@@ -6,9 +6,9 @@ argument-hint: "[change-name or description]"
 
 Run the propose step of the Idea to Code flow in the current repo.
 
-Input: $ARGUMENTS
+The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line.
 
-The text after `Input:` is a change name in kebab-case, or a description of what to build. The line may hold no text after an explore in this conversation: the record of decisions is then the input. That record is the ledger that explore named, `openspec/explore/<name>/questions.yaml`: read the decisions from the file, not from memory of the conversation. When the line holds no text and this conversation holds no explore, take what to build from the owner's message that started this command. When that message holds none, ask the owner what to build in one plain sentence, and wait for the answer.
+The input is a change name in kebab-case, or a description of what to build. There may be no input after an explore in this conversation: the record of decisions is then the input. That record is the ledger that explore named, `openspec/explore/<name>/questions.yaml`: read the decisions from the file, not from memory of the conversation. When there is no input and this conversation holds no explore, take what to build from the owner's message that started this command. When that message holds none, ask the owner what to build in one plain sentence, and wait for the answer.
 
 Propose plans only. Write no project code, make no commit and start no build.
 

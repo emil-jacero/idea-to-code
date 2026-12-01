@@ -9,9 +9,9 @@
 
 ## 2. Step command input without substitution
 
-- [ ] 2.1 Add the fixed phrase for "the text typed after the command" to `P`, and change check 10 to require it and to forbid `$ARGUMENTS`; verify a scratch copy that keeps `$ARGUMENTS` in a step command fails check 10
-- [ ] 2.2 Replace the `$ARGUMENTS` line in `build`, `explore`, `propose` and `verify` with that phrase, keeping each fallback rule as it is; verify check 10 passes
-- [ ] 2.3 Replace `$ARGUMENTS` in `commit` with the same idea for its caller hint; verify `grep -rn '\$ARGUMENTS' skills` finds nothing
+- [x] 2.1 Add the fixed phrase for "the text typed after the command" to `P`, and change check 10 to require it and to forbid `$ARGUMENTS`; verify a scratch copy that keeps `$ARGUMENTS` in a step command fails check 10
+- [x] 2.2 Replace the `$ARGUMENTS` line in `build`, `explore`, `propose` and `verify` with that phrase, keeping each fallback rule as it is; verify check 10 passes
+- [x] 2.3 Replace `$ARGUMENTS` in `commit` with the same idea for its caller hint; verify `grep -rn '\$ARGUMENTS' skills` finds nothing
 
 ## 3. Harness-neutral tool names
 

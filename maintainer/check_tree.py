@@ -138,6 +138,8 @@ P = {
     "CLAUDE-MD": "Claude Code loads `CLAUDE.md` at session start. Where the repo guide is "
                  "`AGENTS.md`, add a `CLAUDE.md` that holds the one line `@AGENTS.md`, so that "
                  "the guide binds a session that loaded no skill.",
+    "INPUT": "The input of this command is the text that the owner typed after the command, if "
+             "any. Claude Code also shows that text on an `ARGUMENTS:` line.",
     "BUILD-LINE": "A request in words to build, apply or implement an OpenSpec change, or to "
                   "work through its tasks, loads `idea-to-code:build` and never "
                   "`openspec-apply-change`.",
@@ -991,8 +993,12 @@ def check_10(run):
                          "LOCKED list does not lock this command")
         # The body.
         body = squeeze((index + 1, doc.lines[index]) for index in range(end, len(doc.lines)))[0]
-        if "$ARGUMENTS" not in body:
-            run.fail(doc, end + 1, "`$ARGUMENTS` is absent from the body")
+        for pos in find_all_exact(doc.norm, "$ARGUMENTS"):
+            run.fail(doc, doc.line_at(pos), "`$ARGUMENTS` stands here: no harness but Claude "
+                     "Code fills it in")
+        if not find_all(body, P["INPUT"]):
+            line, note = nearest(doc, P["INPUT"])
+            run.fail(doc, line, "INPUT is absent from the body; %s" % note)
         if not find_all(body, P["GUIDE"]):
             line, note = nearest(doc, P["GUIDE"])
             run.fail(doc, line, "GUIDE is absent from the body; %s" % note)

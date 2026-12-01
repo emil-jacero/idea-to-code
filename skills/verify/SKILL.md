@@ -6,9 +6,9 @@ argument-hint: "[change-name]"
 
 Run the verify step of the Idea to Code flow in the current repo.
 
-Change: $ARGUMENTS
+The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line. For this command, the input is a change name.
 
-Select the change first. When the `Change:` line holds a name after the colon, use it. When it holds no text, use the change that this conversation names. With none named, run `openspec list --json` and use the only active change. With several active changes, ask the owner which one, as one question in the form of the `idea-to-code:grilling` skill. With no active change, say so and stop: there is nothing to verify. Say which change you use. Run the steps below in order: a step starts only when the step before it is done.
+Select the change first. When the input holds a name, use it. When there is no input, use the change that this conversation names. With none named, run `openspec list --json` and use the only active change. With several active changes, ask the owner which one, as one question in the form of the `idea-to-code:grilling` skill. With no active change, say so and stop: there is nothing to verify. Say which change you use. Run the steps below in order: a step starts only when the step before it is done.
 
 1. Work from the repo root. Read the repo guide (`AGENTS.md`, else `CLAUDE.md`), the files it names and `openspec/config.yaml`.
 2. Read the state of the change: `openspec instructions apply --change <name> --json`. Verify takes in a change whose every slice is closed. When the state is blocked, show what is missing and stop. When a task is not complete (`progress.remaining` is above 0), the build has not ended. Report each task section that holds an open box, name `/idea-to-code:build <name>`, which resumes the build, and stop.

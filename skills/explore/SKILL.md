@@ -6,9 +6,9 @@ argument-hint: "[idea]"
 
 Run the explore step of the Idea to Code flow in the current repo.
 
-Idea: $ARGUMENTS
+The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line.
 
-The text after `Idea:` is the idea in the owner's words. It may also be a topic, or the name of an existing change to think about. When the line holds no text after the colon, take the idea from the owner's message that started this command. When that message holds none, ask the owner for the idea in one plain sentence, and wait for the answer.
+The input is the idea in the owner's words. It may also be a topic, or the name of an existing change to think about. When there is no input, take the idea from the owner's message that started this command. When that message holds none, ask the owner for the idea in one plain sentence, and wait for the answer.
 
 Explore is read-only. Write no code and no change folder, and do not run `openspec new change`. The propose step writes the change, so decline every offer of OpenSpec's explore skill to write change files. Explore makes two writes: the move forward of the fresh-base check in step 1, and the ledger of step 5.
 
