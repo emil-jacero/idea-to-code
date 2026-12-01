@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["contract", "assumption"],
+    "reason": "The change alters the public plugin: the step command frontmatter and text, and a second manifest. Checks d and e and the manifest comparison were planned without an owner answer.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-01T19:22:36Z"
+  }
+}
