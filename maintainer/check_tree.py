@@ -11,8 +11,9 @@ rules, and three more checks:
   c  every relative link of WORKFLOW.md, README.md and profiles/TEMPLATE.md resolves
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
-With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder
-and the `.git` folder are never part of the tree that is read.
+With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
+the `.git` folder and `.agents/skills/` (written by `openspec init` and
+`openspec update`) are never part of the tree that is read.
 
 An optional file, `maintainer/private-words.txt` (git-ignored), adds a
 maintainer's own search words to the leak checks. One line per word:
@@ -507,6 +508,8 @@ def build_tree(tree_dir):
     for path in sorted(base.rglob("*")):
         rel = path.relative_to(base)
         if rel.parts[0] in (".git", "maintainer") or "__pycache__" in rel.parts:
+            continue
+        if rel.parts[:2] == (".agents", "skills"):
             continue
         if path.is_file():
             files[rel.as_posix()] = path
