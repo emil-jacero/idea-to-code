@@ -4,7 +4,7 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and four more checks:
+rules, and five more checks:
 
   a  the leak grep, with an allow list of hits that were read
   b  the three JSON manifests parse, hold no placeholder and hold the expected
@@ -15,6 +15,9 @@ rules, and four more checks:
   c  every relative link of WORKFLOW.md, README.md and profiles/TEMPLATE.md resolves
   d  `agy plugin validate --strict` reports no error and no warning on the tree;
      without `agy` on the PATH the check prints SKIP and does not fail
+  e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
+     Agent tool, the Skill tool) names the matching agy tool (`ask_question`,
+     `invoke_subagent`, `read_file`), and the other way round
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -1153,6 +1156,28 @@ def check_d(run):
                  % (done.returncode, done.stderr.strip()[:200]))
 
 
+# Check e. Each pair names one mechanism: the Claude Code tool, then the agy tool.
+# A line of `skills/` that names one names the other too.
+HARNESS_TOOLS = [
+    ("AskUserQuestion", "ask_question"),
+    ("Agent tool", "invoke_subagent"),
+    ("Skill tool", "read_file"),
+]
+
+
+def check_e(run):
+    """A harness tool name never stands alone."""
+    for doc in run.under("skills/", ".md"):
+        for index, line in enumerate(doc.lines):
+            for claude, agy in HARNESS_TOOLS:
+                has_claude = re.search(r"\b%s\b" % re.escape(claude), line) is not None
+                has_agy = re.search(r"\b%s\b" % re.escape(agy), line) is not None
+                if has_claude != has_agy:
+                    found, missing = (claude, agy) if has_claude else (agy, claude)
+                    run.fail(doc, index + 1, "`%s` stands without `%s` on the same line"
+                             % (found, missing))
+
+
 def slug(heading):
     """The anchor that GitHub gives a Markdown heading."""
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
@@ -1211,6 +1236,7 @@ CHECKS = [
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
+    ("check e", check_e),
 ]
 
 

@@ -32,7 +32,7 @@ The owner has not seen your plan, reports or records. The background of every qu
 
 ## The question
 
-Write the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code, the `AskUserQuestion` tool) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
+Write the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
 
 One question per message, never a batch. Two to four options, lettered. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
 
@@ -101,7 +101,7 @@ When the calling command or skill names a ledger, read [LEDGER.md](LEDGER.md) an
 - A requirement that the owner states outright is the owner's answer: record it, and put the decisions that it opens on the frontier.
 - Only an answer that offers a new option in place of a choice becomes an option: add it, and ask the question again.
 
-When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, call the Skill tool with `idea-to-code:domain-modeling`: it puts the capture question and writes the file at once.
+When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, load the `idea-to-code:domain-modeling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`): it puts the capture question and writes the file at once.
 
 ## Stop
 

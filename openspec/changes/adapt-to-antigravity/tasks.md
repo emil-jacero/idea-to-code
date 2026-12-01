@@ -15,9 +15,9 @@
 
 ## 3. Harness-neutral tool names
 
-- [ ] 3.1 Add check e: a line in `skills/` that names `AskUserQuestion`, the Agent tool or the Skill tool also names the matching `agy` tool, and the other way round; verify a scratch copy with a lone `AskUserQuestion` fails check e with the file and the line
-- [ ] 3.2 Reword the lines in `slice-build`, `grilling`, `tdd`, `propose`, `explore` and `verify` that name a tool: role first, each harness's tool in parentheses; verify check e passes
-- [ ] 3.3 Update `skills/CREDITS.md` where it describes a changed line; verify the tree check passes
+- [x] 3.1 Add check e: a line in `skills/` that names `AskUserQuestion`, the Agent tool or the Skill tool also names the matching `agy` tool, and the other way round; verify a scratch copy with a lone `AskUserQuestion` fails check e with the file and the line
+- [x] 3.2 Reword the lines in `slice-build`, `grilling`, `tdd`, `propose`, `explore` and `verify` that name a tool: role first, each harness's tool in parentheses; verify check e passes
+- [x] 3.3 Update `skills/CREDITS.md` where it describes a changed line; verify the tree check passes
 
 ## 4. Repo setup and docs for both harnesses
 

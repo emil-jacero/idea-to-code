@@ -7,6 +7,8 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   `plugin.json` holds a `version`, and `.antigravity-plugin/plugin.json` equals
   `.claude-plugin/plugin.json` in every field the two share. Check d runs
   `agy plugin validate --strict` on the tree, and prints SKIP when `agy` is not on the PATH.
+  Check e finds a line of `skills/` that names a tool of one harness and not the matching
+  tool of the other.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
 - `check_page.py` checks `workflow.html` against `WORKFLOW.md` and `diagrams/`: word limit,
   anchors and links, colours, dashes, the page frame, and the figures and captions.
