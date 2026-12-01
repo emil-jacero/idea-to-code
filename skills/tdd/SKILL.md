@@ -24,7 +24,7 @@ A **seam** is the place you test at: the public interface where you observe beha
 - In an OpenSpec change, the seam is the Seam field of the slice block your `idea-to-code:slice-build` brief hands you: use it and ask nothing. When the slice block has no Seam field, pick the seam closest to the public interface that reaches the behavior and list it as an assumption, with the same hand-back rule as below. When the agreed seam cannot reach the behavior, use the nearest seam that can and list it as an assumption; stop and hand back only when that pick is an owner decision of the five kinds your brief's rules list.
 - Outside a change, propose seams and put each seam choice to the owner as one question in the form of the `idea-to-code:grilling` skill: one question per seam, each option saying what the seam catches and what it misses.
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with `idea-to-code:codebase-design` for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
+When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), load the `idea-to-code:codebase-design` skill for the vocabulary (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`). It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
 
 ## Anti-patterns
 

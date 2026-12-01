@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "contract",
+      "assumption"
+    ],
+    "reason": "The change alters the public plugin: the step command frontmatter and text, and a second manifest. Checks d and e and the manifest comparison were planned without an owner answer.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-01T19:22:36Z"
+  },
+  "result": {
+    "outcome": "skipped",
+    "source": "owner",
+    "reason": "The owner asked to commit, open the pull request and merge it before verify and the trial tasks 5.1 to 5.3.",
+    "datetime": "2026-12-01T19:41:15Z"
+  }
+}

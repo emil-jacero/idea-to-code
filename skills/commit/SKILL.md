@@ -103,6 +103,6 @@ Commit subjects keep the rules above; the style rules of the PR body apply to th
 
 ## Arguments
 
-Hint from the caller (it may be empty): $ARGUMENTS
+The caller may give a hint: the text typed after the command, or a line of the message that loaded this skill. A hint may be absent. Claude Code also shows the typed text on an `ARGUMENTS:` line.
 
 Use a hint for the commit message or the scope only. With no hint, write both yourself. Every rule above still holds.

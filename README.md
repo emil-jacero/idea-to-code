@@ -2,15 +2,16 @@
 
 Idea to Code is a way to take an idea to merged code with a coding agent. This repo holds the flow
 as one Markdown document, the same flow as a page, the skills and the step commands that run it,
-and the template of a project's profile. The skills and the four step commands ship as one Claude
-Code plugin, `idea-to-code`.
+and the template of a project's profile. The skills and the four step commands ship as one
+plugin, `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
-> **Status:** no version number: each commit on `main` is a new version, and an update
-> installs it. The flow is new. It was tried only in toy repos: a toy trial ran
+> **Status:** version 0.1.0. A release changes the `version` in both plugin manifests, and only
+> then does an update install it. The flow is new. It was tried only in toy repos: a toy trial ran
 > explore to verify, end to end, on 2026-11-24. No real change has gone through it yet.
 > [WORKFLOW.md](WORKFLOW.md) has an "as of" line that says how far it was used.
 
-**What it needs.** Claude Code with plugin support (checked on Claude Code 2.1.331), OpenSpec 2.x
+**What it needs.** Claude Code with plugin support (checked on Claude Code 2.1.331) or `agy`
+(checked on `agy` 1.5.21), OpenSpec 2.x
 (checked on OpenSpec 2.1.1) and git (checked on git 2.56.0).
 
 **Open the page.** GitHub shows `workflow.html` as source. To read it as a page, download the file
@@ -36,7 +37,8 @@ The page loads its fonts from Google Fonts, and it falls back to system fonts wh
 | `skills/` | The skills and the four step commands that run the flow, with their credits and licence. |
 | `examples/` | Example files for a new repo. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of a repo's rules sections. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in explore and propose: a repo copies nothing from it. |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
-| `.claude-plugin/` | The plugin manifest and the marketplace file. |
+| `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |
+| `.antigravity-plugin/` | The `agy` plugin manifest. Its shared fields equal those of the Claude Code manifest. |
 | `LICENSE` | The MIT licence. The adapted skills keep their upstream MIT licence, in `skills/LICENSE-mattpocock-skills.txt`. The show-me part of the `pr` skill keeps its own MIT licence, in `skills/LICENSE-humanlayer-skills.txt`. |
 
 **Start a new project.** Set up each repo in this order:
@@ -48,8 +50,11 @@ The page loads its fonts from Google Fonts, and it falls back to system fonts wh
    ```
 
    OpenSpec prints a note that it collects anonymous usage stats. To opt out, set
-   `OPENSPEC_TELEMETRY=0`.
-2. In the repo root, run the init command for Claude Code:
+   `OPENSPEC_TELEMETRY=0`. Where the repo pins a version, put the pinned binary on the PATH with
+   direnv ([OpenSpec](WORKFLOW.md#openspec) in the flow), and start the agent tool from a shell
+   where direnv has loaded it.
+2. In the repo root, run the init command. The line below is for Claude Code. For `agy`, write
+   `--tools antigravity-cli`, and for both tools, `--tools claude,antigravity-cli`:
 
    ```bash
    openspec config set profile custom
@@ -92,9 +97,11 @@ The page loads its fonts from Google Fonts, and it falls back to system fonts wh
    command then checks by hand. Every repo adds the build line.
 5. Claude Code loads `CLAUDE.md` at session start. Where the repo guide is `AGENTS.md`, add a
    `CLAUDE.md` that holds the one line `@AGENTS.md`, so that the guide binds a session that loaded
-   no skill.
-6. Name the plugin in `.claude/settings.json`, as [Name the plugin in a repo](#name-the-plugin-in-a-repo)
-   shows. Commit that file, the config, all of `.agents/skills/` with the links under
+   no skill. `agy` loads `AGENTS.md` at session start and not `CLAUDE.md`, so a repo used with
+   `agy` keeps its repo guide in `AGENTS.md`.
+6. For Claude Code, name the plugin in `.claude/settings.json`, as
+   [Name the plugin in a repo](#name-the-plugin-in-a-repo) shows. `agy` has no such file. Commit
+   that file where it exists, the config, all of `.agents/skills/` with the links under
    `.claude/skills/`, and the files of steps 4 and 5, so that a lone clone works.
 7. Add a rules section only where the repo differs from a default. `examples/project-rules.md` is
    the template. A repo with no rules of its own adds none.
@@ -110,8 +117,9 @@ each one does.
 
 ## The plugin
 
-The skills and the step commands of the flow ship as one Claude Code plugin named `idea-to-code`.
-This repo is also the marketplace that lists the plugin, under the same name.
+The skills and the step commands of the flow ship as one plugin named `idea-to-code`, for Claude
+Code and for `agy`. For Claude Code, this repo is also the marketplace that lists the plugin, under
+the same name. Both tools list each skill as `/idea-to-code:<skill>`.
 
 The plugin holds twelve method skills and four step commands. It has no agent, no hook and no MCP
 server. A skill holds the method and no rule of one project. It reads the project's rules from the
@@ -183,10 +191,19 @@ claude plugin install idea-to-code@idea-to-code
 From a shell, the install is for you in every project, unless you pass `--scope project` or
 `--scope local`. After the install, start a new session or run `/reload-plugins`.
 
+In `agy`, install the plugin from a shell:
+
+```bash
+agy plugin install https://github.com/emil-jacero/idea-to-code
+```
+
+The install is global: it covers every repo, and `agy` has no per-repo scope. `agy plugin list`
+shows `idea-to-code` as enabled. Start a new session to see the skills.
+
 ### Name the plugin in a repo
 
-Each repo names the marketplace and the plugin in its `.claude/settings.json`, and commits that
-file:
+In Claude Code, each repo names the marketplace and the plugin in its `.claude/settings.json`,
+and commits that file. `agy` has no per-repo setting, so a repo names nothing for it:
 
 ```json
 {
@@ -229,7 +246,15 @@ Then start a new session or run `/reload-plugins`. To turn auto-update on, run `
 Marketplaces tab, select `idea-to-code` and turn auto-update on.
 
 A person gets a new copy only when the `version` in `.claude-plugin/plugin.json` changes. So each
-release of this repo changes that string.
+release of this repo changes that string, in both plugin manifests.
+
+`agy` 1.5.21 has no update command. To get a new version, uninstall the plugin and install it
+again:
+
+```bash
+agy plugin uninstall idea-to-code
+agy plugin install https://github.com/emil-jacero/idea-to-code
+```
 
 ### What stays in the repo
 

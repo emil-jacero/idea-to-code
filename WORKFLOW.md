@@ -1455,7 +1455,8 @@ a repo from inside it.
 Each repo gets the [kit](#the-kit), with one shared rules file and the settings file of the
 [text hook](#the-kit). The skills and the four step commands reach every repo through one plugin,
 `idea-to-code`: each person installs it, and each repo names it in its settings. A clone then
-holds the pointer to them, and no command file. The profile says which parts of the kit stay as
+holds the pointer to them, and no command file. In `agy`, the install is global: one install
+covers every repo, and a repo cannot name the plugin. The profile says which parts of the kit stay as
 files in each repo.
 
 The plugin keeps the [credit and licence duties](#credit-and-licence-duties). The *shared rules
@@ -1638,6 +1639,12 @@ The repo pins one OpenSpec version, and a check fails when the installed version
 A project may install the pinned version per repo from a saved lockfile. Outside CI, a plain
 `openspec update` checks for a newer version and prints an upgrade command (OpenSpec 2.1.0). An
 agent never runs that command, because it moves the installed version off the pin.
+
+The pinned version reaches the agent's shell through the PATH. The flow names direnv for that: the
+repo's `.envrc` holds `PATH_add <folder of the pinned binary>`, and the person starts the agent
+tool (Claude Code or `agy`) from a shell where direnv has loaded it. Each shell call of the session
+then finds the pin, in both tools. No session-start hook is part of the flow: the check command
+holds the version check, and a hook would duplicate it once per tool.
 
 The repo's `openspec/config.yaml` holds the schema, `references:` (where the project has an
 [enhancement store](#an-enhancement-store)), a `context:` block, a `rules:` block per artifact,
