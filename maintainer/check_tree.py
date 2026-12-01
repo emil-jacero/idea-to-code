@@ -4,11 +4,17 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and three more checks:
+rules, and four more checks:
 
   a  the leak grep, with an allow list of hits that were read
-  b  both JSON manifests parse, hold no placeholder and hold the expected values
+  b  the three JSON manifests parse, hold no placeholder and hold the expected
+     values; each plugin.json holds a `version`, and the Antigravity manifest
+     (.antigravity-plugin/plugin.json) equals the Claude Code manifest in
+     `name`, `description`, `version`, `author`, `homepage`, `repository` and
+     `license`
   c  every relative link of WORKFLOW.md, README.md and profiles/TEMPLATE.md resolves
+  d  `agy plugin validate --strict` reports no error and no warning on the tree;
+     without `agy` on the PATH the check prints SKIP and does not fail
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -21,13 +27,15 @@ maintainer's own search words to the leak checks. One line per word:
 starts with `page:` is for the page checker only. The label `allow` marks a
 hit that is fine: its regex matches the line with the hit marked as `<<hit>>`.
 
-Output: one line per check that passes, one line per failure of a check that
-fails. Exit code 1 when a check fails, else 0.
+Output: one line per check that passes or is skipped, one line per failure of
+a check that fails. Exit code 1 when a check fails, else 0.
 """
 
 import json
 import posixpath
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote
@@ -41,7 +49,7 @@ SKILLS = [
     "grilling", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd",
 ]
 
-# The four step commands. Each one is a skill folder with no `name:` field.
+# The four step commands. Each one is a skill folder whose `name:` is the folder name.
 COMMANDS = ["build", "explore", "propose", "verify"]
 
 # THE LOCK. The commands whose frontmatter carries `disable-model-invocation: true`.
@@ -372,6 +380,12 @@ def allowed(line, start, end, names, allow):
     return any(re.search(rule, marked, re.IGNORECASE) for rule in allow)
 
 
+CLAUDE = ".claude-plugin/plugin.json"
+ANTIGRAVITY = ".antigravity-plugin/plugin.json"
+# The fields that the two plugin manifests share, value for value.
+SHARED = ("name", "description", "version", "author", "homepage", "repository", "license")
+SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
+
 PLACEHOLDER = re.compile(
     r"\b(todo|tbd|fixme|xxx+|changeme|placeholder|lorem|example\.(com|org|net)|"
     r"your[-_ ]?(name|org|repo|email|handle|plugin)|owner[-_ ]?name|user[-_ ]?name)\b"
@@ -578,6 +592,7 @@ class Run:
         self.problems = problems
         self.skills_dir = skills_dir
         self.fails = []
+        self.skip = None
 
     def fail(self, rel, line, text):
         """Record one failure. `rel` is a path of the public tree, or a Doc, or None."""
@@ -955,9 +970,13 @@ def check_10(run):
             for field in ("description:", "argument-hint:"):
                 if not any(line.startswith(field) for _, line in front):
                     run.fail(doc, 1, "the frontmatter holds no `%s` line" % field)
-            for number, line in front:
-                if line.startswith("name:"):
-                    run.fail(doc, number, "the frontmatter holds a `name:` line")
+            names = [(number, line) for number, line in front if line.startswith("name:")]
+            if not names:
+                run.fail(doc, 1, "the frontmatter holds no `name: %s` line" % command)
+            for number, line in names:
+                if line.rstrip() != "name: %s" % command:
+                    run.fail(doc, number, "the `name:` line is %r, not `name: %s`"
+                             % (line.rstrip(), command))
         # The lock.
         lock = [(number, line) for number, line in front
                 if line.startswith("disable-model-invocation")]
@@ -1022,6 +1041,7 @@ def check_b(run):
             (("name",), "idea-to-code"), (("owner", "name"), None),
             (("plugins", 0, "name"), "idea-to-code"), (("plugins", 0, "source"), None),
         ],
+        ANTIGRAVITY: [],
     }
 
     def line_of(doc, needle):
@@ -1064,16 +1084,67 @@ def check_b(run):
             if want is not None and value != want:
                 run.fail(doc, line_of(doc, '"%s"' % path[-1]),
                          "the field `%s` is %r, not %r" % (".".join(map(str, path)), value, want))
-        # No `version` field: Claude Code then uses the commit as the version,
-        # so each new commit on main reaches users as an update.
-        entries = [data] + (data.get("plugins") or [] if isinstance(data, dict) else [])
-        if any(isinstance(entry, dict) and "version" in entry for entry in entries):
-            run.fail(doc, line_of(doc, '"version"'), "a `version` field is set: it stops "
-                     "updates until it changes; leave it out so each commit is an update")
-    pair = [handles({rel: run.tree[rel]}) for rel in wanted if rel in run.tree]
+        # A plugin.json holds a `version`: `agy plugin validate --strict` asks for one,
+        # and Claude Code updates when it changes. A release changes it in both
+        # manifests. The marketplace entry holds none, so plugin.json alone sets it.
+        if rel.endswith("plugin.json"):
+            version = data.get("version") if isinstance(data, dict) else None
+            if not isinstance(version, str) or not SEMVER.match(version):
+                run.fail(doc, line_of(doc, '"version"'), "the field `version` is %r, not a "
+                         "version such as `0.1.0`" % (version,))
+        else:
+            entries = [data] + (data.get("plugins") or [] if isinstance(data, dict) else [])
+            if any(isinstance(entry, dict) and "version" in entry for entry in entries):
+                run.fail(doc, line_of(doc, '"version"'), "a `version` field is set: the "
+                         "version stands in the plugin.json files only")
+    # The Antigravity manifest equals the Claude Code manifest in each shared field.
+    docs = [run.tree.get(rel) for rel in (CLAUDE, ANTIGRAVITY)]
+    if all(docs):
+        try:
+            claude, antigravity = (json.loads(doc.text) for doc in docs)
+        except ValueError:
+            claude = antigravity = None
+        if isinstance(claude, dict) and isinstance(antigravity, dict):
+            for field in SHARED:
+                if claude.get(field) != antigravity.get(field):
+                    run.fail(docs[1], line_of(docs[1], '"%s"' % field),
+                             "the field `%s` differs from %s: %r, not %r"
+                             % (field, CLAUDE, antigravity.get(field), claude.get(field)))
+    pair = [handles({rel: run.tree[rel]}) for rel in (CLAUDE, ".claude-plugin/marketplace.json")
+            if rel in run.tree]
     if len(pair) == 2 and pair[0] != pair[1]:
         run.fail(".claude-plugin/plugin.json", 1, "the author of plugin.json and the owner of "
                  "marketplace.json are not the same name")
+
+
+def check_d(run):
+    """Antigravity validates the plugin in strict mode."""
+    agy = shutil.which("agy")
+    if agy is None:
+        run.skip = "agy is not on the PATH"
+        return
+    base = run.skills_dir.parent
+    try:
+        done = subprocess.run([agy, "plugin", "validate", str(base), "--strict", "--json"],
+                              capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        run.fail(None, 0, "`agy plugin validate` did not run: %s" % error)
+        return
+    try:
+        report = json.loads(done.stdout)
+    except ValueError:
+        run.fail(None, 0, "`agy plugin validate` printed no JSON (exit %d): %s"
+                 % (done.returncode, (done.stderr or done.stdout).strip()[:200]))
+        return
+    findings = [item for item in report.get("findings") or []
+                if item.get("severity") in ("error", "warning")]
+    for item in findings:
+        rel = item.get("file") or ""
+        run.fail(rel if rel in run.tree else None, 0, "agy %s: %s%s" % (
+            item.get("severity"), "" if rel in run.tree else rel + ": ", item.get("message")))
+    if done.returncode != 0 and not findings:
+        run.fail(None, 0, "`agy plugin validate --strict` exits %d: %s"
+                 % (done.returncode, done.stderr.strip()[:200]))
 
 
 def slug(heading):
@@ -1133,7 +1204,7 @@ CHECKS = [
     ("check 1", check_1), ("check 2", check_2), ("check 3", check_3), ("check 4", check_4),
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
-    ("check a", check_a), ("check b", check_b), ("check c", check_c),
+    ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
 ]
 
 
@@ -1157,6 +1228,9 @@ def main(argv):
         run = Run(tree, problems, skills_dir)
         function(run)
         title = function.__doc__.strip().splitlines()[0].rstrip(".")
+        if run.skip and not run.fails:
+            print("SKIP  %-8s %s (%s)" % (name, title, run.skip))
+            continue
         if not run.fails:
             print("PASS  %-8s %s" % (name, title))
             continue

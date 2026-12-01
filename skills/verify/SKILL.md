@@ -1,4 +1,5 @@
 ---
+name: verify
 description: "Verify a built OpenSpec change in the current repo. Use it whenever the user asks to verify a change, in place of the repo's openspec-verify-change skill."
 argument-hint: "[change-name]"
 ---
