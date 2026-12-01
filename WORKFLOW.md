@@ -322,8 +322,14 @@ nothing settled, the grill stops and says what blocks it:
 > the same pull request as its backing. A term whose backing the change dropped is removed before
 > that pull request merges.
 >
-> A *decision record* (an ADR) is offered only when the decision is hard to reverse, surprising
-> without context, and the result of a real trade-off. A repo without an ADR folder puts the
+> A *decision record* (an ADR) records an architectural decision, as https://adr.github.io/ and
+> Nygard define it. It is offered only for the owner's answer to an architecture question, and
+> only when the decision changes a named quality attribute, binds the whole system or a core
+> component, meets one significance criterion, and chose between two or more real options. Being
+> important, or hard to change, is not enough. A decision that fails stays in the change's design,
+> or becomes a requirement of a spec. One ADR holds one decision. After an ADR reaches main, it
+> takes only small amendments: a larger change is a new ADR that supersedes it. Verify reviews
+> each ADR that the change adds or changes. A repo without an ADR folder puts the
 > decision in the *decision home* that its `## Decision records` section names, never only in the
 > change's design. Where the repo names none, `domain-modeling` offers a new reference file of the
 > repo, and writes its path as the `Decision home:` point of that section, so that the next decision
