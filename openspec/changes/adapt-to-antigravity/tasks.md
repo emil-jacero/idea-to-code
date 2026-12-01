@@ -21,11 +21,11 @@
 
 ## 4. Repo setup and docs for both harnesses
 
-- [ ] 4.1 Remove the SessionStart hook from `.claude/settings.json` and keep the `OPENSPEC_VERSION` pin; verify the file parses and holds no `hooks` key
-- [ ] 4.2 In `WORKFLOW.md` ("What a repo needs", OpenSpec), name direnv as the way to put the pin on the PATH and say that no session-start hook is part of the flow; verify `check_tree.py` passes
-- [ ] 4.3 In `README.md`, add the `agy` install, the global-only scope, the update, and the setup steps that differ (repo guide, plugin naming); name `agy` 1.5.21 as checked; replace the status line "no version number" with the release rule (a release changes `version` in both manifests); verify check c passes
-- [ ] 4.4 Add the matching question to `profiles/TEMPLATE.md` (how the pin reaches the PATH, which harnesses the project uses); verify check c passes
-- [ ] 4.5 Make the same changes by hand in `workflow.html`; verify `python3 -I maintainer/check_page.py` passes
+- [x] 4.1 Remove the SessionStart hook from `.claude/settings.json` and keep the `OPENSPEC_VERSION` pin; verify the file parses and holds no `hooks` key
+- [x] 4.2 In `WORKFLOW.md` ("What a repo needs", OpenSpec), name direnv as the way to put the pin on the PATH and say that no session-start hook is part of the flow; verify `check_tree.py` passes
+- [x] 4.3 In `README.md`, add the `agy` install, the global-only scope, the update, and the setup steps that differ (repo guide, plugin naming); name `agy` 1.5.21 as checked; replace the status line "no version number" with the release rule (a release changes `version` in both manifests); verify check c passes
+- [x] 4.4 Add the matching question to `profiles/TEMPLATE.md` (how the pin reaches the PATH, which harnesses the project uses); verify check c passes
+- [x] 4.5 Make the same changes by hand in `workflow.html`; verify `python3 -I maintainer/check_page.py` passes
 
 ## 5. Trial in both harnesses
 

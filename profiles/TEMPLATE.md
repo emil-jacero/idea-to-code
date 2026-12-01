@@ -117,6 +117,11 @@ Configures [What a repo needs](https://github.com/emil-jacero/idea-to-code/blob/
 
 Answer:
 
+**How does the pinned version reach the PATH of the agent's shell: an `.envrc` that direnv loads, or another way? What does a person do before starting the agent tool?**
+Configures [OpenSpec](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#openspec).
+
+Answer:
+
 **Which schema does each repo use, and does it have a specs artifact?**
 Configures [A repo without specs](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#a-repo-without-specs).
 
@@ -164,6 +169,11 @@ Configures [The repo's own files](https://github.com/emil-jacero/idea-to-code/bl
 Answer:
 
 ### Skills
+
+**Which agent tools does the project use: Claude Code, `agy`, or both? Where a repo uses `agy`, is its repo guide `AGENTS.md`, and which `--tools` does `openspec init` get?**
+Configures [The kit in every repo](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-kit-in-every-repo).
+
+Answer:
 
 **How does each person install the `idea-to-code` plugin: for every project, or for each repo?**
 Configures [The kit in every repo](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-kit-in-every-repo).

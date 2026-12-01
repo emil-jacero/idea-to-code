@@ -1,18 +1,5 @@
 {
   "env": {
     "OPENSPEC_VERSION": "2.1.1"
-  },
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "v=$(openspec --version 2>/dev/null); [ \"$v\" = \"$OPENSPEC_VERSION\" ] || echo \"This repo pins OpenSpec $OPENSPEC_VERSION, but found ${v:-no openspec}. Install it: npm install -g --ignore-scripts @fission-ai/openspec@$OPENSPEC_VERSION\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
   }
 }
