@@ -69,17 +69,23 @@ When a term is resolved, put its write to the owner as a capture question. On th
 
 ### Put ADRs to the owner sparingly
 
-Only put an ADR-sized decision to the owner, as a capture question, when all three are true:
+An ADR records an architectural decision: one that changes a quality attribute of the system, such as its availability, performance, security or cost, and binds the whole system or a core component. A decision that is only important, or only hard to change, is not architectural. Before you decide, read What is architectural, Significance criteria and What is never an ADR in [ADR-FORMAT.md](./ADR-FORMAT.md).
 
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
+Only put a decision to the owner as an ADR, in a capture question, when all five are true:
 
-If any of the three is missing, skip the ADR. Before you decide, read What qualifies in [ADR-FORMAT.md](./ADR-FORMAT.md): the kinds of decision that usually pass.
+1. **The owner's answer to an architecture question**: a question about the parts of the system and how they talk, the `architecture` scope of the `LEDGER.md` of `idea-to-code:grilling`. An answer to a product question or a program-design question, and a choice of your own, never becomes an ADR.
+2. **A quality attribute**: you can name the quality attribute that the decision changes, and in which direction. The `facing` and `to achieve` parts of its Y-statement hold a real quality.
+3. **System scope**: you can name the parts that it binds: the whole system, a core component, or an interface between parts. A decision inside one part, behind an interface that it does not change, fails.
+4. **Significance**: one of the Significance criteria in [ADR-FORMAT.md](./ADR-FORMAT.md) holds, and you can give one sentence of evidence for it.
+5. **A real trade-off**: two or more options solve the same problem at the same level, and the owner chose one for stated reasons.
+
+A decision of a kind in What is never an ADR fails, even when the five seem to hold. When any test fails, offer no ADR. The decision stays in the record of decisions, and the propose step writes it into the change: into its `design.md`, and, where it states how the system behaves, as a requirement of a spec.
+
+The capture question shows the evidence of tests 2 to 5 in its background: the quality attribute, the parts, the criterion with its sentence, and the options. The owner then judges whether the decision is architectural. One ADR holds one decision: when one answer settles several architectural decisions, offer one ADR for each.
 
 A decision that binds more than one repo is not an ADR. Follow the `Cross-repo decisions:` of `## Decision records` (default: the decision is not written into this repo: name it to the owner as an open next step). An ADR may record this repo's own rule that follows from it.
 
-On the owner's yes, write the ADR at once, in the form of [ADR-FORMAT.md](./ADR-FORMAT.md), into the ADR folder: the `ADR folder:` of `## Decision records` (default: `adr/` where it exists). Then follow After a write. Never create the ADR folder, whether `adr/`, `docs/adr/` or the folder that point names. With the value `none`, or with no point and no `adr/` folder, the repo has no ADR folder. A folder of the same name inside a context's folder holds that context's ADRs.
+On the owner's yes, write the ADR at once, in the form of [ADR-FORMAT.md](./ADR-FORMAT.md), into the ADR folder: the `ADR folder:` of `## Decision records` (default: `adr/` where it exists). Then follow After a write. Never create the ADR folder, whether `adr/`, `docs/adr/` or the folder that point names. With the value `none`, or with no point and no `adr/` folder, the repo has no ADR folder. A folder of the same name inside a context's folder holds that context's ADRs. To change an ADR that exists, follow Changing an ADR in [ADR-FORMAT.md](./ADR-FORMAT.md).
 
 In a repo with no ADR folder, write the same decision, on the owner's yes and at once, into the decision home: the place that the `Decision home:` of `## Decision records` names for decisions a future maintainer needs (default: no decision home), in that place's form. Never write it only into the change's design: that is archived with the change. With no ADR folder and no decision home, the capture question offers a new reference file of the repo, with one line that names it. On the owner's yes, write both at once. That line is the `Decision home:` point of `## Decision records`, so that the next decision finds the file. Write it in the file that holds that section. Where no such section exists, add the heading to the repo guide and write the line under it. Where the repo has no repo guide, the capture question also offers a new `AGENTS.md` that holds the heading and that line.
 
