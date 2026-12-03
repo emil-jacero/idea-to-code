@@ -101,7 +101,7 @@ When the calling command or skill names a ledger, read [LEDGER.md](LEDGER.md) an
 - A requirement that the owner states outright is the owner's answer: record it, and put the decisions that it opens on the frontier.
 - Only an answer that offers a new option in place of a choice becomes an option: add it, and ask the question again.
 
-When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, load the `idea-to-code:domain-modeling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`): it puts the capture question and writes the file at once.
+When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, load the `idea-to-code:domain-modeling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`): it puts the capture question and writes the file as its After a write says.
 
 ## Stop
 

@@ -28,10 +28,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 4. Captures wait in the run folder
 
-- [ ] 4.1 In `maintainer/check_tree.py`, add the fixed phrase of the capture rule to `P`, and require it in `skills/domain-modeling/SKILL.md` and in `skills/propose/SKILL.md`; verify the tree check now fails and names both files
-- [ ] 4.2 With the `writing-for-agents` skill loaded, in `skills/domain-modeling/SKILL.md` (After a write, and the two "at once" rules that point at it), write a capture file with its `Target:` line into `captures/` inside a run, and keep the write at once outside a run; in `skills/explore/SKILL.md`, list the captures in the record; verify the phrase of 4.1 stands in `domain-modeling`
-- [ ] 4.3 With the `writing-for-agents` skill loaded, in `skills/propose/SKILL.md`, add the step that writes each capture into its target, gives a decision record its number there, deletes the capture file and reports the files written; in `skills/slice-build/SKILL.md` (Before the first slice), name those files as written by propose; verify the tree check passes
-- [ ] 4.4 Change the note on the glossary and the decision records in `WORKFLOW.md`, and make the same change by hand in `workflow.html`; verify both maintainer checks pass
+- [x] 4.1 In `maintainer/check_tree.py`, add the fixed phrase of the capture rule to `P`, and require it in `skills/domain-modeling/SKILL.md` and in `skills/propose/SKILL.md`; verify the tree check now fails and names both files
+- [x] 4.2 With the `writing-for-agents` skill loaded, in `skills/domain-modeling/SKILL.md` (After a write, and the two "at once" rules that point at it), write a capture file with its `Target:` line into `captures/` inside a run, and keep the write at once outside a run; in `skills/explore/SKILL.md`, list the captures in the record; verify the phrase of 4.1 stands in `domain-modeling`
+- [x] 4.3 With the `writing-for-agents` skill loaded, in `skills/propose/SKILL.md`, add the step that writes each capture into its target, gives a decision record its number there, deletes the capture file and reports the files written; in `skills/slice-build/SKILL.md` (Before the first slice), name those files as written by propose; verify the tree check passes
+- [x] 4.4 Change the note on the glossary and the decision records in `WORKFLOW.md`, and make the same change by hand in `workflow.html`; verify both maintainer checks pass
 
 ## 5. Trial of two runs side by side
 

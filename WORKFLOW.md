@@ -225,8 +225,8 @@ shows on it. [Chapter 3](#3-other-roads) gives the roads that change it.
 **Checks:** no script check. The grill's stop rule ends the questions ([The grill](#the-grill)).
 
 **Comes out:** decisions, in the question ledger, and the work on a track. The only other files
-so far are the run folder ([The run folder](#the-run-folder)), a new term or decision record, and
-what a side step left as evidence.
+so far are the run folder ([The run folder](#the-run-folder)), with the capture of a new term or
+decision record and what a side step left as evidence.
 
 **Stops for the owner when:**
 - the grill asks a question;
@@ -323,9 +323,11 @@ nothing settled, the grill stops and says what blocks it:
 
 > **Optional:** Glossary and decision records. When the grill settles a new term, or a decision
 > that may need a record, the `domain-modeling` skill asks the *capture question*. That is the
-> offer to write the file, in the question form. On the owner's yes, it writes the file at once,
-> in a pause of explore, one file at a time. The reason: every later agent (the test writer, the
-> code writer and the reviewer) reads it. A term goes into the repo's *glossary*, its terms file.
+> offer to write the file, in the question form. On the owner's yes, it writes a *capture*: one
+> file in `captures/` of the run folder, whose first line names the repo file it goes into.
+> Propose writes each capture into that file, and gives a decision record its number there, so
+> two runs never take one number. The reason: every later agent (the test writer, the code
+> writer and the reviewer) reads it. Outside a run, the skill writes the repo file at once. A term goes into the repo's *glossary*, its terms file.
 > Where a repo's rules require a term to be backed by its spec or code, the term reaches main in
 > the same pull request as its backing. A term whose backing the change dropped is removed before
 > that pull request merges.
@@ -345,9 +347,9 @@ nothing settled, the grill stops and says what blocks it:
 > decision record ([An enhancement store](#an-enhancement-store),
 > [A tracker issue for several repos](#a-tracker-issue-for-several-repos)).
 >
-> The file stays uncommitted until the build's first commit carries it, on the owner's yes
-> ([Before the first slice](#before-the-first-slice)). When explore ends with no change, the agent
-> reports the file, and commits it only when the owner asks.
+> The file that propose writes stays uncommitted until the build's first commit carries it, on
+> the owner's yes ([Before the first slice](#before-the-first-slice)). When explore ends with no
+> change, the captures stay in the run folder, and the record of explore lists them.
 
 #### The ledger
 
@@ -460,7 +462,8 @@ small change may start here instead ([The fast path](#the-fast-path)).
 **What happens:** the propose command runs OpenSpec's propose skill. It plans only, and writes no
 code. It writes the change folder ([The change folder](#the-change-folder)). It reads the
 decisions from the ledger, writes its own questions and choices there, and moves the ledger into
-the change folder. The repo's config
+the change folder. It writes each capture of the run into its repo file (the records callout in
+[The grill](#the-grill)). The repo's config
 rules for each artifact apply ([OpenSpec](#openspec)). It starts with the fresh-base check, as
 explore does. Before it writes the spec deltas, it searches every spec for the behaviour that the
 change alters. Each requirement or scenario that the change makes false gets a delta, also in a
@@ -616,7 +619,7 @@ commit. Nothing is pushed. The owner gets the final report, and the change folde
 - before the first slice ([Before the first slice](#before-the-first-slice)):
     - none of the branches that the default branch rule names exists;
     - a change in the tree that is not part of the build;
-    - whether the first commit carries a term or decision record from explore;
+    - whether the first commit carries a term or decision record that propose wrote;
     - a clash with the repo's apply guidance;
     - a command that the build runs and that the config does not name;
 - during the build:
@@ -664,7 +667,7 @@ The session sets up once:
 >
 > - the name of the default branch, when none of the branches that the rule names exists;
 > - a change in the tree that is not part of this build;
-> - whether the build's first commit carries a term or decision record that explore wrote, so
+> - whether the build's first commit carries a term or decision record that propose wrote, so
 >   that it goes into the change's own pull request. The change folder goes into that commit with
 >   no question;
 > - a clash between the apply guidance and these steps, for example "one commit per section";
@@ -715,7 +718,7 @@ and the two commits that close it: tests, then code.](diagrams/per-slice.svg)
   `Tests-For: <slice name>`, for example `Tests-For: S1`. So the failing tests are committed before
   any code, in a *tests commit*. The first commit that the build makes carries every file of the
   change folder that is not committed yet, `gates.json` included. It carries a term or decision
-  record from explore on the owner's yes. On a resume, that is the next commit that the build
+  record that propose wrote on the owner's yes. On a resume, that is the next commit that the build
   makes. The build makes no commit that holds only `gates.json`. A fix slice's tests commit also
   carries its new slice block and task section. The session lets git write the trailer block, and
   reads the block after the commit. When the block is wrong, the build stops for the owner,
