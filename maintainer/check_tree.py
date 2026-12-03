@@ -208,6 +208,16 @@ P = {
     "RUN-EVENT": "event: started # started | ended | stopped",
     "RUN-NOTE": "note: null # for stopped: what the run waits for",
     "RUN-ASK": "go on, or stop",
+    # Strings of `skills/grilling/LEDGER.md`, word for word from the question-ledger spec and
+    # the design of the claims in the ledger.
+    "LEDGER-PATH": ".i2c/runs/<name>/questions.yaml",
+    "LEDGER-CLAIMS": "claims: - claim:",
+    "LEDGER-MARK": "mark: true # true | false | open",
+    "LEDGER-SOURCE": "# a file and a line, or the folder of a side step",
+    "LEDGER-READ-AT": "read_at:",
+    "LEDGER-COMMIT": "# the commit of the checkout at the read",
+    "LEDGER-EVIDENCE": "evidence/01-retry-backoff",
+    "LEDGER-DIFF": "git diff --quiet <read_at> -- <file>",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -218,6 +228,9 @@ P = {
     "the code span `config`": "`config`",
     "the code span `owner`": "`owner`",
     "the code span `criteria`": "`criteria`",
+    "the key `claims:`": "claims:",
+    "the key `read_at:`": "read_at:",
+    "the key `evidence:`": "evidence:",
 }
 
 # The two gate lines. They are fixed lines, not phrases.
@@ -281,6 +294,10 @@ CHECK1 = [
      ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
       "RUN-LAYOUT-EVIDENCE", "RUN-LAYOUT-CAPTURES", "RUN-LAYOUT-SCRATCH", "RUN-LAYOUT-RESEARCH",
       "RUN-STEP", "RUN-EVENT", "RUN-NOTE", "RUN-ASK"]),
+    ("skills/grilling/LEDGER.md",
+     ["LEDGER-PATH", "LEDGER-CLAIMS", "LEDGER-MARK", "LEDGER-SOURCE", "LEDGER-READ-AT",
+      "LEDGER-COMMIT", "LEDGER-EVIDENCE", "LEDGER-DIFF"]),
+    ("examples/questions.yaml", ["the key `claims:`", "the key `read_at:`", "the key `evidence:`"]),
 ]
 
 NO_LOOKUP = [
@@ -297,7 +314,11 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "has the right scope", "run no test-lock check by hand",
            "When this session holds no final report of the build",
            "the user asks to build a change's slices",
-           "Say that the result gate will ask about this report"]
+           "Say that the result gate will ask about this report",
+           # The ledger lives in the run folder, and propose reads it in any session.
+           "openspec/explore/", "after an explore in the same session",
+           "live only in this conversation", "this conversation holds no explore",
+           "this conversation holds no record of decisions from an explore"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
@@ -312,7 +333,8 @@ RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
 CHECK10 = {
     "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"] + RUN_EVENTS,
     "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
-                "/idea-to-code:explore", "/idea-to-code:build"] + RUN_EVENTS,
+                "/idea-to-code:explore", "/idea-to-code:explore <name>",
+                "/idea-to-code:build"] + RUN_EVENTS,
     "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
