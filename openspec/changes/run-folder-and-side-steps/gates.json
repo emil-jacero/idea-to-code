@@ -1,0 +1,16 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["contract", "assumption"],
+    "reason": "The ledger path and the home of side-step files change, and both are marked BREAKING. The plan also holds choices that no answer of the owner settled: the rules in skills/grilling/RUN.md, no rule for a ledger at the old path, the event name stopped, a changed claim mark stops propose, and captures as files with a Target line.",
+    "result": "approve-with-changes",
+    "comments": [
+      {
+        "comment": "The change should make use of writing-for-agents when it writes skills.",
+        "change": "tasks.md: each of the ten tasks that edit a file under skills/ now names the skill in its own line, because the task list of the build drops the line above the first section."
+      }
+    ],
+    "datetime": "2026-12-03T07:26:24Z"
+  }
+}
