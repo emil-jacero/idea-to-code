@@ -941,6 +941,11 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
             <div class="tr-text"><h3>The ledger: every question and choice, in one file</h3><p>The agent writes the entry before it asks: the options, its recommendation, and the answer and the outcome that it predicts. Its own choices go there too. Propose moves the file into the change folder.</p></div>
             <div class="snip cols" data-src="the-ledger"><span>q1</span><span>predicted answer: A</span><span></span><span><b>answer: A</b></span></div>
           </li>
+          <li class="tr" id="the-run-folder" data-src="the-run-folder">
+            <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-junction" cx="12" cy="12" r="3"/></svg>
+            <div class="tr-text"><h3>The run folder: one per run, ignored by git</h3><p><code>.i2c/runs/&lt;name&gt;/</code> under the main checkout holds the run&rsquo;s working files and <code>run.yaml</code>. Each step appends <code>started</code>, then <code>ended</code> or <code>stopped</code>. A run left at <code>started</code> gets one question: go on, or stop. Only the owner removes the folder.</p></div>
+            <div class="snip cols" data-src="the-run-folder"><span>explore</span><span>started</span><span></span><span><b>ended</b></span></div>
+          </li>
           <li class="tr" data-src="the-grill">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-junction" cx="12" cy="12" r="3"/></svg>
             <div class="tr-text"><h3>Nothing settles in two exchanges: the grill stops</h3>
@@ -977,7 +982,7 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
           <li class="tr" data-src="step-1-explore">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-end" cx="12" cy="12" r="7"/><circle class="d-end-dot" cx="12" cy="12" r="3"/></svg>
             <div class="tr-text"><h3>Decisions, and the work on a track</h3></div>
-            <pre class="snip prose" data-src="the-track-question">Explore writes no file.</pre>
+            <pre class="snip prose" data-src="the-track-question">Explore commits no file.</pre>
           </li>
         </ol>
       </li>

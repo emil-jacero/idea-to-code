@@ -1,0 +1,74 @@
+# The run folder
+
+A **run** is one piece of work on its way through the four step commands: explore, propose, build and verify. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder.
+
+## The name
+
+`<name>` is the short name of the idea in kebab-case. Explore takes it as its first act; propose on the fast path takes a short name of the work. Build and verify use the change name, because propose gives the run folder the name of the change (The rename at propose).
+
+## Find the run folder
+
+From any folder of the checkout, run these three lines in one shell call, with the `<name>` of the run:
+
+```sh
+M=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+[ -f "$M/.i2c/.gitignore" ] || { mkdir -p "$M/.i2c" && printf '*\n' > "$M/.i2c/.gitignore"; }
+echo "Run folder: $M/.i2c/runs/<name>"
+```
+
+`M` is the root of the primary checkout of the repo: the first `worktree` line names it, also in a linked worktree. So every session of the repo, in any worktree, finds the same run folder. The second line writes `.i2c/.gitignore` with the one line `*` when it is missing: the folder then ignores itself, `git status` lists nothing under it, and the repo needs no line of its own.
+
+Use the full path of the `Run folder:` line for every read and write of the run. When that folder does not exist, create it with `mkdir -p`, and write `run.yaml` with `name`, `created` and the event `started` of this step command: a new run has no run in work to check. Done when the `Run folder:` line is printed and the folder holds `run.yaml`.
+
+## The layout
+
+```text
+.i2c/
+  .gitignore            the one line `*`
+  runs/<name>/
+    run.yaml
+    questions.yaml      until propose moves it
+    evidence/<nn>-<name>/   until propose moves it
+    captures/           until propose writes them
+    scratch/<name>/
+  research/<name>/
+```
+
+This file holds the rules of `run.yaml`. Each other entry has its rules in the file of the step or the skill that writes it.
+
+## run.yaml
+
+```yaml
+name: "upload-retries"
+created: 2026-12-02T10:00:00Z
+events:
+  - at: 2026-12-02T10:00:00Z
+    step: explore        # explore | propose | build | verify
+    event: started       # started | ended | stopped
+    note: null           # for stopped: what the run waits for
+```
+
+`created` is a fixed fact, and `name` changes only at The rename at propose. `events` is the last key, and each write appends one event at the end of the file. Never change or delete an event. The last event is the state of the run.
+
+- `started`: the step command starts, after the check of A run in work.
+- `ended`: the last step of the step command is done.
+- `stopped`: the step command ends before its last step. `note` says what the run waits for: a gate that waits for the owner, a blocked build, a question that the owner has not answered, the step that the owner named next.
+
+Each run of a step command appends one `started`, and when it ends, one `ended` or one `stopped`. A step command that goes on in the same session after its `stopped` (the owner answers a gate there) appends a new `started` first. Take each time from `date -u +%Y-%m-%dT%H:%M:%SZ`. Write `name` and each `note` that is not `null` in double quotes, and write a `"` inside a value as `\"`. After each write, parse the file with a YAML parser that the machine has, for example `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' <file>`. Done when the file parses.
+
+## A run in work
+
+Before any other write of the step command, read the last event of `run.yaml`. When it is `ended` or `stopped`, append `started` and go on. When it is `started`, another session can be at work on the run, or a session ended with no event. Only the owner knows which. Put one question to the owner, in the form of The question in [SKILL.md](SKILL.md): go on, or stop. Give the time and the step of that event in the background, and recommend stop.
+
+- Stop: write nothing, and end the step command.
+- Go on: append a new `started`, and run the steps.
+
+The question comes before any write, so it gets no ledger entry.
+
+## The rename at propose
+
+Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "$M/.i2c/runs/<name>" "$M/.i2c/runs/<change>"`, and set `name` in `run.yaml` to the change name. The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is `.i2c/runs/<change>/`, and no folder of the old name is left.
+
+## The run folder stays
+
+The run folder stays after the last step of the flow, also after verify has passed: it is the record of the run. Only the owner removes a run folder, by hand.

@@ -225,7 +225,8 @@ shows on it. [Chapter 3](#3-other-roads) gives the roads that change it.
 **Checks:** no script check. The grill's stop rule ends the questions ([The grill](#the-grill)).
 
 **Comes out:** decisions, in the question ledger, and the work on a track. The only other files
-so far are a new term or decision record, and what a side step left as evidence.
+so far are the run folder ([The run folder](#the-run-folder)), a new term or decision record, and
+what a side step left as evidence.
 
 **Stops for the owner when:**
 - the grill asks a question;
@@ -243,7 +244,7 @@ the hand-offs to the side step and to the record files. It also states that expl
 change folder. It does this from outside the generated skill ([OpenSpec](#openspec) says why).
 
 Explore is read-only. It reads and searches, and it never writes code or a change folder. The
-one file that it writes itself is the question ledger.
+files that it writes itself are the question ledger and the run folder with its `run.yaml`.
 
 > **Note:** OpenSpec's generated explore skill lets explore write change files when the owner
 > confirms (checked on OpenSpec 2.1.1). The flow does not use that permission.
@@ -368,6 +369,30 @@ flow checks no prediction itself: the `observed` field of an entry stays empty, 
 of the change. A choice that is kept with its options, its reason and its prediction can be judged
 later. A decision alone cannot: nobody can tell whether it did what it was meant to do. The
 `grilling` skill holds the exact form of an entry, in [`LEDGER.md`](skills/grilling/LEDGER.md).
+
+#### The run folder
+
+A *run* is one piece of work on its way from explore to verify. Each run has a *run folder*,
+`.i2c/runs/<name>/`. It holds the working files of the run that no commit carries, and
+`run.yaml`, the state of the run. No other run writes into it, so several runs can go on in one
+repo side by side, and a run can stop after a step and go on in a new session.
+
+- **Where:** under the root of the main checkout of the repo, also when a step command runs in a
+  linked worktree. `<name>` is the short name of the idea, and propose renames the folder to the
+  change name. `.i2c/` holds a `.gitignore` with the one line `*`, so git ignores the folder, and
+  a repo needs no line of its own.
+- **Its state:** `run.yaml` is a list of step events. Each step command appends `started` when it
+  starts, `ended` when its last step is done, and `stopped`, with what the run waits for, when it
+  ends early, for example at a gate that waits for the owner. No event is changed or deleted. The
+  last event is the state.
+- **A run in work:** when the last event is `started`, another session may be at work on the run,
+  or a session ended with no event. Before it writes anything, the step command asks the owner
+  one question: go on, or stop.
+- **Who removes it:** no step command, also not after verify. The owner removes a run folder by
+  hand.
+
+The `grilling` skill holds the command that finds the folder, the layout and the form of
+`run.yaml`, in [`RUN.md`](skills/grilling/RUN.md).
 
 #### The track question
 
