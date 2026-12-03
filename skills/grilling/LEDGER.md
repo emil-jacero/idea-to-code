@@ -4,13 +4,18 @@ A **ledger** is one YAML file that holds every question put to the owner and eve
 
 ## Where it lives
 
-A ledger starts at `openspec/explore/<name>/questions.yaml`, where `<name>` is a short name of the idea in kebab-case. The file is not committed there. The propose step moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
+A ledger starts in the run folder, at `.i2c/runs/<name>/questions.yaml`, where `<name>` is the name of the run. The `RUN.md` beside this file gives the command that finds the run folder. No commit carries the file there. The propose step moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
 
 ## The form
 
 ```yaml
 idea: "Upload retries are configurable"     # the idea, in its current wording
 idea_history: []                            # earlier wordings, oldest first
+claims:
+  - claim: "The retry count is a constant in the upload job"
+    mark: true                    # true | false | open
+    source: "upload/job.py:42"    # a file and a line, or the folder of a side step
+    read_at: "3f2a9c1"            # the commit of the checkout at the read
 entries:
   - id: q3
     phase: explore              # explore | propose | build | verify
@@ -35,13 +40,29 @@ entries:
       rule: null                # for by: rule, the file that holds the rule
       at: 2026-11-27T10:00:00Z
     thoughts: "The owner wants no new config key before the service has users."
+    evidence: "evidence/01-retry-backoff"   # the folder of the side step that settled it, or null
     leads_to: none              # adr | glossary | guide | idea | none
     observed: null              # leave null: a later review of the change fills it
 ```
 
 Take each time from `date -u +%Y-%m-%dT%H:%M:%SZ`.
 
-Write each text value in double quotes: `idea`, `question`, each option, `reason`, `predicted_outcome`, `text` and `thoughts`. Write a `"` inside a value as `\"`. A bare value that holds `: ` or ` #`, or that starts with a backtick, breaks the file. After each write, parse the file with a YAML parser that the machine has, for example `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' <file>`. Done when the file parses.
+Write each text value in double quotes: `idea`, `claim`, `source`, `read_at`, `question`, each option, `reason`, `predicted_outcome`, `text`, `thoughts` and `evidence`. Write a `"` inside a value as `\"`. A bare value that holds `: ` or ` #`, or that starts with a backtick, breaks the file. After each write, parse the file with a YAML parser that the machine has, for example `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' <file>`. Done when the file parses.
+
+## Claims
+
+A claim is a fact that the design rests on, with the mark that a lookup gave it. Explore writes each claim of its `Checked claims:` list to `claims` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read, from `git rev-parse --short HEAD`.
+
+`evidence` of an entry is the folder of the side step that settled the entry, relative to the folder that holds the ledger, else `null`. The path stays true after propose moves the ledger and the evidence into the change folder together.
+
+### Check the claims again
+
+The calling step says when to check. For each claim whose source is a file, run `git diff --quiet <read_at> -- <file>`. It compares that commit with the working tree:
+
+- Exit 0: the source did not change. The claim keeps its mark.
+- Any other exit, also when the repo does not hold `read_at`: look the claim up again in the file as it is now. Write the new mark, the new line in `source`, and the commit of the checkout in `read_at`.
+
+A claim whose source is the folder of a side step keeps its mark. Report each claim whose mark changed, with its old and its new mark: the calling step says what a changed mark does. Done when each claim with a file source has exit 0 or a `read_at` of the checkout's commit, and the file parses.
 
 ## The scopes
 

@@ -18,7 +18,7 @@ echo "Run folder: $M/.i2c/runs/<name>"
 
 `M` is the root of the primary checkout of the repo: the first `worktree` line names it, also in a linked worktree. So every session of the repo, in any worktree, finds the same run folder. The second line writes `.i2c/.gitignore` with the one line `*` when it is missing: the folder then ignores itself, `git status` lists nothing under it, and the repo needs no line of its own.
 
-Use the full path of the `Run folder:` line for every read and write of the run. When that folder does not exist, create it with `mkdir -p`, and write `run.yaml` with `name`, `created` and the event `started` of this step command: a new run has no run in work to check. Done when the `Run folder:` line is printed and the folder holds `run.yaml`.
+Use the full path of the `Run folder:` line for every read and write of the run. When that folder holds no `run.yaml` (it does not exist, or holds only a ledger that the owner moved there by hand), create it with `mkdir -p`, and write `run.yaml` with `name`, `created` and the event `started` of this step command: a new run has no run in work to check. Done when the `Run folder:` line is printed and the folder holds `run.yaml`.
 
 ## The layout
 

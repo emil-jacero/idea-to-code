@@ -115,7 +115,15 @@ each one does.
 
 The step commands keep the working files of each run in `.i2c/`, at the root of the main checkout
 of the repo. That folder holds its own `.gitignore`, so a repo adds no line for it, and no step
-command removes a run's folder ([The run folder](WORKFLOW.md#the-run-folder)).
+command removes a run's folder ([The run folder](WORKFLOW.md#the-run-folder)). A ledger that an
+earlier version of the plugin left at `openspec/explore/<name>/` moves into its run folder with
+one line, run at the root of the main checkout:
+
+```sh
+mkdir -p .i2c/runs/<name> && mv openspec/explore/<name>/questions.yaml .i2c/runs/<name>/
+```
+
+The next step command then writes `run.yaml` and `.i2c/.gitignore`.
 
 [The plugin](#the-plugin) says how the project's repos get the skills and the step commands.
 

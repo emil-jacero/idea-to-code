@@ -350,9 +350,14 @@ state. It is the record of decisions: the list at the end of explore is written 
 and the fix round add an entry in one case only: an owner's answer there replaces what an entry
 settled.
 
-- **Where:** explore starts it at `openspec/explore/<name>/questions.yaml`, uncommitted. Propose
-  moves it into the change folder, as `questions.yaml`, and it is archived with the change. On
-  the fast path, with no explore, propose starts it.
+- **Where:** explore starts it in the run folder ([The run folder](#the-run-folder)), as
+  `questions.yaml`. Propose moves it into the change folder, and it is archived with the change.
+  On the fast path, with no explore, propose starts it.
+- **The claims:** explore writes each fact that the design rests on to the ledger, before the
+  first question: the claim, its mark (true, false or open), its source and the commit it was read
+  at. Propose, and explore when it resumes a run, look a claim up again when its source file
+  changed since that commit. A changed mark stops propose, which sends the owner back to explore.
+- **The evidence:** an entry that a side step settled names the folder of that side step.
 - **Before the question:** the agent writes the entry first, with the options, its
   recommendation, the answer that it predicts, and the outcome that it predicts for the choice it
   recommends. Then it asks the question from the entry, so the two never differ. A prediction
@@ -439,10 +444,9 @@ does not ask the track question, because its answer would not change the outcome
 
 ### Step 2: Propose
 
-**Goes in:** the decisions from step 1, in the question ledger ([The ledger](#the-ledger)). The
-owner starts propose in the session that ran explore, because the facts that explore looked up
-live only in that conversation. A small change may start here instead
-([The fast path](#the-fast-path)).
+**Goes in:** the decisions from step 1, in the question ledger ([The ledger](#the-ledger)).
+Propose reads them from the file, so it runs in the session that ran explore or in a new one. A
+small change may start here instead ([The fast path](#the-fast-path)).
 
 **Who acts:** the agent alone.
 

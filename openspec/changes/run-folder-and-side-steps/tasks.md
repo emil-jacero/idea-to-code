@@ -11,12 +11,12 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 2. The ledger in the run folder
 
-- [ ] 2.1 In `maintainer/check_tree.py`, add `openspec/explore/` and the sentence that binds propose to the session of the explore to `RETIRED`; verify the tree check now fails and names `skills/explore/SKILL.md`, `skills/propose/SKILL.md` and `skills/grilling/LEDGER.md`
-- [ ] 2.2 With the `writing-for-agents` skill loaded, in `skills/grilling/LEDGER.md`, replace the old path with the run folder, and add the `claims` list, the `evidence` field of an entry, and the check of a claim whose source changed; verify the YAML example of the file parses with `python3 -c 'import sys, yaml; yaml.safe_load(sys.stdin)'`
-- [ ] 2.3 With the `writing-for-agents` skill loaded, in `skills/explore/SKILL.md`, write the claims into the ledger before the first question, ask "resume or new name" when the run folder exists, check the claims again on a resume, and let the last step name propose for any session; verify no retired string of 2.1 is left in the file
-- [ ] 2.4 With the `writing-for-agents` skill loaded, in `skills/propose/SKILL.md`, take the record of decisions from the ledger of the run (the named run, else the only one that holds a ledger, else one question), check the claims again, stop on a changed mark, and move the ledger from the run folder; verify the tree check passes
-- [ ] 2.5 Add `claims` and `evidence` to `examples/questions.yaml`; verify the file parses with the command of 2.2
-- [ ] 2.6 Change the ledger section and the text on the session of propose in `WORKFLOW.md`, make the same change by hand in `workflow.html`, and give the `mv` line for a ledger at the old path in `README.md`; verify both maintainer checks pass, and `grep -rn 'openspec/explore' skills WORKFLOW.md workflow.html examples` finds nothing
+- [x] 2.1 In `maintainer/check_tree.py`, add `openspec/explore/` and the sentence that binds propose to the session of the explore to `RETIRED`; verify the tree check now fails and names `skills/explore/SKILL.md`, `skills/propose/SKILL.md` and `skills/grilling/LEDGER.md`
+- [x] 2.2 With the `writing-for-agents` skill loaded, in `skills/grilling/LEDGER.md`, replace the old path with the run folder, and add the `claims` list, the `evidence` field of an entry, and the check of a claim whose source changed; verify the YAML example of the file parses with `python3 -c 'import sys, yaml; yaml.safe_load(sys.stdin)'`
+- [x] 2.3 With the `writing-for-agents` skill loaded, in `skills/explore/SKILL.md`, write the claims into the ledger before the first question, ask "resume or new name" when the run folder exists, check the claims again on a resume, and let the last step name propose for any session; verify no retired string of 2.1 is left in the file
+- [x] 2.4 With the `writing-for-agents` skill loaded, in `skills/propose/SKILL.md`, take the record of decisions from the ledger of the run (the named run, else the only one that holds a ledger, else one question), check the claims again, stop on a changed mark, and move the ledger from the run folder; verify the tree check passes
+- [x] 2.5 Add `claims` and `evidence` to `examples/questions.yaml`; verify the file parses with the command of 2.2
+- [x] 2.6 Change the ledger section and the text on the session of propose in `WORKFLOW.md`, make the same change by hand in `workflow.html`, and give the `mv` line for a ledger at the old path in `README.md`; verify both maintainer checks pass, and `grep -rn 'openspec/explore' skills WORKFLOW.md workflow.html examples` finds nothing
 
 ## 3. Side steps
 
