@@ -218,6 +218,11 @@ P = {
     "LEDGER-COMMIT": "# the commit of the checkout at the read",
     "LEDGER-EVIDENCE": "evidence/01-retry-backoff",
     "LEDGER-DIFF": "git diff --quiet <read_at> -- <file>",
+    # Strings of the side steps, word for word from the side-steps spec and the design of the
+    # folders of side steps.
+    "SIDE-RESEARCH": ".i2c/research/",
+    "SIDE-SCRATCH": "scratch/",
+    "SIDE-UI-WORKTREE": "`mktemp -d`",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -298,6 +303,8 @@ CHECK1 = [
      ["LEDGER-PATH", "LEDGER-CLAIMS", "LEDGER-MARK", "LEDGER-SOURCE", "LEDGER-READ-AT",
       "LEDGER-COMMIT", "LEDGER-EVIDENCE", "LEDGER-DIFF"]),
     ("examples/questions.yaml", ["the key `claims:`", "the key `read_at:`", "the key `evidence:`"]),
+    ("skills/research/SKILL.md", ["SIDE-RESEARCH", "SIDE-SCRATCH", "RUN-LAYOUT-EVIDENCE"]),
+    ("skills/prototype/UI.md", ["SIDE-UI-WORKTREE"]),
 ]
 
 NO_LOOKUP = [
@@ -318,7 +325,15 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            # The ledger lives in the run folder, and propose reads it in any session.
            "openspec/explore/", "after an explore in the same session",
            "live only in this conversation", "this conversation holds no explore",
-           "this conversation holds no record of decisions from an explore"]
+           "this conversation holds no record of decisions from an explore",
+           # The session names the folder of a side step, and the folder is in the run folder.
+           "the next free two-digit number in the change's `evidence/`, `01` in a scratch folder",
+           "put that folder in a scratch folder outside any repo",
+           "Every branch works in a scratch folder outside any repo",
+           "a detached git worktree of the app inside the scratch folder",
+           "left a scratch folder in this conversation",
+           # The fourth check of the fast path runs a side step and does not stop.
+           "When one check fails, write nothing more"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
@@ -334,7 +349,7 @@ CHECK10 = {
     "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"] + RUN_EVENTS,
     "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
                 "/idea-to-code:explore", "/idea-to-code:explore <name>",
-                "/idea-to-code:build"] + RUN_EVENTS,
+                "/idea-to-code:build", "`replaces`"] + RUN_EVENTS,
     "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
