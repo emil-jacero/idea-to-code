@@ -35,10 +35,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 5. Trial of two runs side by side
 
-- [ ] 5.1 Set up a trial repo from `README.md` with the plugin of this branch, and start an explore in session 1 on an idea that needs two research runs and one runnable check; verify the three evidence folders, the `evidence` field of each entry and an empty `git status --porcelain`, and record the result in `evidence/trial.md`
-- [ ] 5.2 With that explore open, start a second explore in session 2 of the same repo; verify that each session wrote only its own run folder, and record it in `evidence/trial.md`
-- [ ] 5.3 End session 1, change the source file of one claim, and start propose for that run in a new session; verify that the claim is looked up again, that the ledger and the evidence stand in the change folder, and that `run.yaml` holds the events of both steps, and record it in `evidence/trial.md`
-- [ ] 5.4 Start the build of that change in two sessions; verify that the second one asks the owner before it writes, and that the test and check commands of the trial repo pass with `.i2c/` in place, and record it in `evidence/trial.md`
+- [x] 5.1 Set up a trial repo from `README.md` with the plugin of this branch, and start an explore in session 1 on an idea that needs two research runs and one runnable check; verify the three evidence folders, the `evidence` field of each entry and an empty `git status --porcelain`, and record the result in `evidence/trial.md`
+- [x] 5.2 With that explore open, start a second explore in session 2 of the same repo; verify that each session wrote only its own run folder, and record it in `evidence/trial.md`
+- [x] 5.3 End session 1, change the source file of one claim, and start propose for that run in a new session; verify that the claim is looked up again, that the ledger and the evidence stand in the change folder, and that `run.yaml` holds the events of both steps, and record it in `evidence/trial.md`
+- [x] 5.4 Start the build of that change in two sessions; verify that the second one asks the owner before it writes, and that the test and check commands of the trial repo pass with `.i2c/` in place, and record it in `evidence/trial.md`
 
 ## Workflow follow-up
 
