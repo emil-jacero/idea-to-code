@@ -23,8 +23,8 @@ from Matt Pocock's AI Hero skills. The credit and the licence duties are in
 5. [Pull request and archive](#step-5-pull-request-and-archive): the verified change goes in; it
    comes out squash-merged to main.
 
-Explore may pause for a side step, which settles an open assumption. The side step is not a sixth
-step. The build loops while slices are left. Verify loops once, for the fix round.
+Explore and propose may run a side step, which settles an open assumption. The side step is not
+a sixth step. The build loops while slices are left. Verify loops once, for the fix round.
 
 A *change* is one piece of work in one repo, kept as an OpenSpec change: a folder of files that
 says what must be true. A *slice* is a thin, working piece of a change, built and closed on its
@@ -302,17 +302,24 @@ nothing settled, the grill stops and says what blocks it:
 - a decision that is not ready: the agent offers "decide later".
 
 > **Optional:** The side step. An assumption is open when only running code or a wider search can
-> settle it. Explore names it and pauses. The agent runs a *side step* apart from explore, never
-> inside it: a prototype with the `prototype` skill, or a research run with the `research`
-> skill. Explore resumes with the finding. A research run may read in the background while the
-> grill goes on with other questions. A prototype is throwaway: it is built in a scratch folder
-> outside any repo, and the side step commits nothing: its files reach git only inside the
-> change's evidence folder. Research uses primary sources only.
+> settle it. Explore or propose names it, and the agent runs a *side step* apart from the step,
+> never inside it: a prototype with the `prototype` skill, or a research run with the `research`
+> skill. Research uses primary sources only. A research run or a runnable check may run in the
+> background, several at once: its entry of the ledger stays open, and the grill goes on with
+> other questions. A logic demo or a UI prototype is driven by the owner, so it runs in the
+> foreground, one at a time. A UI prototype runs the app in a worktree in a temporary folder
+> outside the repo. The side step commits nothing and writes no ledger entry: the agent writes
+> the finding. When a finding in propose overturns a settled entry, a new entry replaces it.
 >
-> The side step's files are kept as evidence. Propose moves them into the change's *evidence
-> folder*, `evidence/<nn>-<name>/`, with a short `README.md` note. The folder is archived with the
+> Before a side step starts, the agent creates its folder in the run folder and names it in the
+> brief, so two side steps never write one folder. A side step that settles an entry or a claim
+> is kept, in the *evidence folder* `evidence/<nn>-<name>/`. Any other side step is temporary, in
+> `scratch/<name>/`, and moves into `evidence/` when an entry cites it later. Propose moves each
+> evidence folder into the change under its own name, and the folder is archived with the
 > change. Prototype files never become product code. The finding goes into the design, which
-> points at the folder. Without a side step, the change has no evidence folder.
+> points at the folder. Without a kept side step, the change has no evidence folder. Research
+> with no run writes into `.i2c/research/<name>/`; a prototype with no run works in a temporary
+> folder outside any repo.
 
 > **Optional:** Glossary and decision records. When the grill settles a new term, or a decision
 > that may need a record, the `domain-modeling` skill asks the *capture question*. That is the
@@ -396,8 +403,8 @@ repo side by side, and a run can stop after a step and go on in a new session.
 - **Who removes it:** no step command, also not after verify. The owner removes a run folder by
   hand.
 
-The `grilling` skill holds the command that finds the folder, the layout and the form of
-`run.yaml`, in [`RUN.md`](skills/grilling/RUN.md).
+The `grilling` skill holds the command that finds the folder, the layout, the form of
+`run.yaml` and the folder of a side step, in [`RUN.md`](skills/grilling/RUN.md).
 
 #### The track question
 
@@ -471,7 +478,7 @@ the plan gate.
 **Comes out:** a change folder that says what must be true, slice by slice.
 
 **Stops for the owner when:**
-- on the fast path, one of its checks fails ([The fast path](#the-fast-path));
+- on the fast path, one of its first three checks fails ([The fast path](#the-fast-path));
 - a change of the same name exists already;
 - an owner decision is open: propose puts it to the owner as one question. On the fast path, an
   open owner decision fails the second check instead;
@@ -1225,8 +1232,9 @@ anything is written, propose checks four things, read-only:
 - the change has at most two task sections;
 - no assumption is open.
 
-When one check fails, step 2 writes nothing, and points to the explore command. An open assumption
-is then settled in the side step (the side-step callout in [The grill](#the-grill)).
+When one of the first three checks fails, step 2 writes nothing, and points to the explore command.
+An open assumption stops nothing: propose settles it in a side step (the side-step callout in
+[The grill](#the-grill)) and goes on.
 
 With no explore, no seam is agreed yet. When the four checks pass, propose asks each seam before
 it writes, one question per distinct seam ([Step 2](#step-2-propose)). An open seam fails none of
@@ -1821,8 +1829,8 @@ the skill is upstream's own, the plugin ships no copy of it, and the reader inst
 | Skill | Job | Step | Origin |
 | --- | --- | --- | --- |
 | `grilling` | Runs the grill; holds the question form. | 1, every stop | adapted |
-| `research` | Settles a fact from primary sources, in a cited note. | 1, side step | adapted |
-| `prototype` | Settles a design question with throwaway code. | 1, side step | adapted |
+| `research` | Settles a fact from primary sources, in a cited note. | 1, 2, side step | adapted |
+| `prototype` | Settles a design question with throwaway code. | 1, 2, side step | adapted |
 | `domain-modeling` | Writes a term or a decision record, on the owner's yes. | 1 | adapted |
 | `codebase-design` | A reference: the words for deep modules and seams. | 1, 3 | adapted |
 | `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | 3, 4 | own |

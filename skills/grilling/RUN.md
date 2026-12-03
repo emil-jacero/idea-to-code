@@ -1,6 +1,6 @@
 # The run folder
 
-A **run** is one piece of work on its way through the four step commands: explore, propose, build and verify. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder.
+A **run** is one piece of work on its way through the four step commands: explore, propose, build and verify. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder, or when a side step of a run needs its folder.
 
 ## The name
 
@@ -34,7 +34,7 @@ Use the full path of the `Run folder:` line for every read and write of the run.
   research/<name>/
 ```
 
-This file holds the rules of `run.yaml`. Each other entry has its rules in the file of the step or the skill that writes it.
+This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The folder of a side step). Each other entry has its rules in the file of the step or the skill that writes it.
 
 ## run.yaml
 
@@ -64,6 +64,23 @@ Before any other write of the step command, read the last event of `run.yaml`. W
 - Go on: append a new `started`, and run the steps.
 
 The question comes before any write, so it gets no ledger entry.
+
+## The folder of a side step
+
+A **side step** is a research run or a prototype that a step command starts to settle a fact. The session that runs the step command names the folder of each side step; the side step never picks a number or a name. Before the side step starts:
+
+1. Pick kept or temporary. A side step that settles an entry of the ledger or a claim is kept. Every other side step is temporary, for example background reading that the owner asked for.
+2. Create the folder with `mkdir`, with no `-p` on its last part, so that a name that exists fails. `<name>` is a short name of the side step in kebab-case.
+   - Kept: `evidence/<nn>-<name>/` in the folder that holds the ledger: the run folder until propose has moved the ledger, the change folder after that. `<nn>` is the next free two-digit number of that `evidence/` folder, `01` in an empty one. When `mkdir` fails, take the next number.
+   - Temporary: `scratch/<name>/` in the run folder.
+3. For a kept folder, write its path, relative to the folder that holds the ledger (`evidence/03-retry-backoff`), into the `evidence` field of the entry, or into the `source` of the claim.
+4. Give the side step the full path of the folder in its brief.
+
+Done when the folder exists and the brief names its full path.
+
+The side step writes its files only into that folder. It writes no ledger entry and commits nothing. When it reports, the session writes the finding into the ledger. Several side steps of one run can be at work at once, each in its own folder.
+
+When a later entry or claim cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into the entry or the claim. A folder under `scratch/` that nothing cites stays in the run folder: propose moves only `evidence/`.
 
 ## The rename at propose
 
