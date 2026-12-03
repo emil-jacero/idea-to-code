@@ -191,6 +191,23 @@ P = {
             "the `idea-to-code:grilling` skill. Never work around the hook.",
     "BAN-END": "These bans hold against any default of the agent tool that asks for such a "
                "line. Only the owner, in this session, lifts one.",
+    "RUN": "Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder "
+           "with the command it gives",
+    # Strings of `skills/grilling/RUN.md`, word for word from the design of the run folder.
+    "RUN-FIND": "M=$(git worktree list --porcelain | sed -n '1s/^worktree //p')",
+    "RUN-IGNORE": "[ -f \"$M/.i2c/.gitignore\" ] || { mkdir -p \"$M/.i2c\" && printf '*\\n' > "
+                  "\"$M/.i2c/.gitignore\"; }",
+    "RUN-ECHO": "echo \"Run folder: $M/.i2c/runs/<name>\"",
+    "RUN-LAYOUT-IGNORE": ".gitignore the one line `*`",
+    "RUN-LAYOUT-RUNS": "runs/<name>/",
+    "RUN-LAYOUT-EVIDENCE": "evidence/<nn>-<name>/",
+    "RUN-LAYOUT-CAPTURES": "captures/",
+    "RUN-LAYOUT-SCRATCH": "scratch/<name>/",
+    "RUN-LAYOUT-RESEARCH": "research/<name>/",
+    "RUN-STEP": "step: explore # explore | propose | build | verify",
+    "RUN-EVENT": "event: started # started | ended | stopped",
+    "RUN-NOTE": "note: null # for stopped: what the run waits for",
+    "RUN-ASK": "go on, or stop",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -260,6 +277,10 @@ CHECK1 = [
      ["GATES", "GATE-WORDS", "NO-REPORT", "the code span `guide`", "the code span `config`",
       "the code span `owner`", "the code span `criteria`"]),
     ("skills/prototype/SKILL.md", ["GUIDE"]),
+    ("skills/grilling/RUN.md",
+     ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
+      "RUN-LAYOUT-EVIDENCE", "RUN-LAYOUT-CAPTURES", "RUN-LAYOUT-SCRATCH", "RUN-LAYOUT-RESEARCH",
+      "RUN-STEP", "RUN-EVENT", "RUN-NOTE", "RUN-ASK"]),
 ]
 
 NO_LOOKUP = [
@@ -285,12 +306,15 @@ RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `opens
 
 # Check 10, the strings. An entry that is a key of P stands for that phrase. Every
 # other entry is the string itself.
+# Each step command points at the run folder (`RUN`) and names its three events.
+RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
+
 CHECK10 = {
-    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"],
+    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"] + RUN_EVENTS,
     "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
-                "/idea-to-code:explore", "/idea-to-code:build"],
-    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"],
-    "verify": ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
+                "/idea-to-code:explore", "/idea-to-code:build"] + RUN_EVENTS,
+    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
+    "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
                "TEST-SCRIPT", "TEST-CMD", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
                "Verify rules: none, by hand"],
