@@ -6,10 +6,13 @@ and for the Google Antigravity CLI (`agy`).
 
 ![The five-step path from an idea to main](diagrams/the-path-overview.svg)
 
+*Solid `OWNER` chips mark routine owner steps; dashed `OWNER` chips mark conditional involvement (gates when criteria trigger, step start, or exception stops).*
+
 **Core rules.**
 
 - **The owner decides.** Explore asks one question per message and writes no change. The owner
-  approves the plan gate after propose and the result gate after verify.
+  reviews the plan gate after propose and the result gate after verify when their criteria trigger
+  (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
 - **Fresh-session verify.** Verify runs in a fresh session without the context that wrote the
@@ -306,8 +309,8 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 **Words used here.**
 
 - The *owner* is the person who runs the flow and answers its questions.
-- An *owner gate* is a stop where the owner reviews the work: the plan gate after propose, and
-  the result gate after a passed verify.
+- An *owner gate* is a stop where the owner reviews the work when its criteria trigger: the plan
+  gate after propose, and the result gate after a passed verify.
 - The *test lock* is the check at verify that only a tests commit changes a test file: no other
   commit on the branch, and no uncommitted change, adds, changes, deletes or renames one.
 - A *profile* is one project's answers to the questions in `profiles/TEMPLATE.md`, a plan for

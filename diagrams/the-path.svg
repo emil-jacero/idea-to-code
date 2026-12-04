@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 624" width="420" height="780" role="img" aria-labelledby="the-path-title the-path-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 680" width="420" height="850" role="img" aria-labelledby="the-path-title the-path-desc">
 <title id="the-path-title">The path from an idea to main</title>
-<desc id="the-path-desc">The five steps of the path from an idea to main, who acts at each, the side step that explore may pause for, and the loops of build and verify.</desc>
+<desc id="the-path-desc">The five steps of the path from an idea to main, who acts at each (solid OWNER routinely; dashed OWNER conditionally at gates, start, or stops), the side step that explore may pause for, and the loops of build and verify.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
@@ -27,6 +27,7 @@
 .d-box-owner { fill: var(--owner-tint); stroke: var(--owner); stroke-width: 1.2; }
 .d-chip-agent { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
 .d-chip-owner { fill: var(--owner-tint); stroke: var(--owner); stroke-width: 1; }
+.d-chip-owner-opt { fill: var(--surface); stroke: var(--owner); stroke-width: 1; stroke-dasharray: 3 2; }
 .d-name { font-size: 14px; font-weight: 600; fill: var(--ink); }
 .d-label { font-weight: 600; fill: var(--ink); }
 .d-text { font-weight: 400; fill: var(--ink-soft); }
@@ -40,7 +41,7 @@
 .d-chip-agent-text { fill: var(--ink-soft); }
 </style>
 <defs><marker id="the-path-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="624" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="680" rx="8"/>
 
 <!-- Flow lines: the spine, the side step, the two loops. Each ends 3 short of its target. -->
 <path class="d-flow" d="M 36 28 V 45" marker-end="url(#the-path-arrow)"/>
@@ -64,11 +65,13 @@
 <rect class="d-chip-agent" x="232" y="138" width="76" height="20" rx="10"/>
 <rect class="d-box" x="60" y="206" width="260" height="58" rx="6"/>
 <rect class="d-chip-agent" x="72" y="236" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner-opt" x="154" y="236" width="76" height="20" rx="10"/>
 <rect class="d-box" x="60" y="290" width="260" height="58" rx="6"/>
 <rect class="d-chip-agent" x="72" y="320" width="76" height="20" rx="10"/>
-<rect class="d-chip-owner" x="154" y="320" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner-opt" x="154" y="320" width="76" height="20" rx="10"/>
 <rect class="d-box" x="60" y="402" width="260" height="58" rx="6"/>
 <rect class="d-chip-agent" x="72" y="432" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner-opt" x="154" y="432" width="76" height="20" rx="10"/>
 <rect class="d-box" x="60" y="514" width="260" height="58" rx="6"/>
 <rect class="d-chip-agent" x="72" y="544" width="76" height="20" rx="10"/>
 <rect class="d-chip-owner" x="154" y="544" width="76" height="20" rx="10"/>
@@ -105,6 +108,7 @@
 <text class="d-num" x="36" y="226.5" text-anchor="middle">2</text>
 <text class="d-name" x="72" y="227">Propose</text>
 <text class="d-chip-agent-text" x="110" y="250.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="250.5" text-anchor="middle">OWNER</text>
 
 <text class="d-pass" x="52" y="282">a change folder</text>
 
@@ -119,6 +123,7 @@
 <text class="d-num" x="36" y="422.5" text-anchor="middle">4</text>
 <text class="d-name" x="72" y="423">Verify</text>
 <text class="d-chip-agent-text" x="110" y="446.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="446.5" text-anchor="middle">OWNER</text>
 
 <text class="d-label" x="52" y="481">Findings: <tspan class="d-text">one fix round</tspan></text>
 <text class="d-pass" x="52" y="502">a verified change</text>
@@ -129,4 +134,12 @@
 <text class="d-chip-owner-text" x="192" y="558.5" text-anchor="middle">OWNER</text>
 
 <text class="d-label" x="52" y="605">Squash-merged to main</text>
+
+<!-- Chip key. -->
+<rect class="d-chip-owner" x="16" y="624" width="76" height="20" rx="10"/>
+<text class="d-chip-owner-text" x="54" y="638.5" text-anchor="middle">OWNER</text>
+<text class="d-text" x="100" y="638.5">routine owner step</text>
+<rect class="d-chip-owner-opt" x="16" y="650" width="76" height="20" rx="10"/>
+<text class="d-chip-owner-text" x="54" y="664.5" text-anchor="middle">OWNER</text>
+<text class="d-text" x="100" y="664.5">conditional: gates, start, stops</text>
 </svg>

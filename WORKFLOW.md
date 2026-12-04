@@ -54,7 +54,10 @@ never as direct code. A bug fix or a chore may be [work outside a change](#work-
 **Who does what.** The owner decides. The agent finds the facts and does the work.
 
 The *owner* is the person who decides: the owner answers every question, and approves what the
-flow leaves to the owner. The *agent* is the coding agent that does the work.
+flow leaves to the owner. The *agent* is the coding agent that does the work. In the path figure,
+a solid `OWNER` chip marks a routine owner step (Explore, Pull request and archive); a dashed
+`OWNER` chip marks conditional involvement (gates when criteria hold, step start, or exception
+stops).
 
 The agent looks up every fact in the repo, the tools or the docs, and checks it at its source or
 by running it. A code comment is not a source. The agent never asks the owner for a fact that it
@@ -349,7 +352,7 @@ proceeds to step 2.
 | Field | Summary |
 | --- | --- |
 | **Goes in** | Decisions from step 1 in the question ledger ([The ledger](#the-ledger)), run in the same session as explore (or started here on [the fast path](#the-fast-path)). |
-| **Who acts** | The agent alone. |
+| **Who acts** | The agent writes the change folder; the owner acts conditionally (at the default-on [plan gate](#owner-gates) when its criteria hold, or on an open decision, open seam, or stop below). |
 | **Checks** | OpenSpec's validate before the plan gate; the *slice check* script where configured (check-scripts callout in [Per slice](#per-slice)); four read-only checks on [the fast path](#the-fast-path). |
 | **Comes out** | A change folder stating what must be true, slice by slice. |
 
@@ -480,7 +483,7 @@ nothing else. The slice's code commit ticks its boxes ([Per slice](#per-slice)).
 | Field | Summary |
 | --- | --- |
 | **Goes in** | The change folder with its Slices and task sections (or task sections alone on [No Slices section](#no-slices-section)). |
-| **Who acts** | Both: the owner starts the build, then the agent runs alone. The session writes no test or code; for each slice it starts a fresh test writer, then a fresh code writer (code writer only in a [repo without specs](#a-repo-without-specs)). |
+| **Who acts** | The agent runs the build; the owner acts conditionally (starts the build, and answers only on a stop below or a handed-back decision). The session writes no test or code; for each slice it starts a fresh test writer, then a fresh code writer (code writer only in a [repo without specs](#a-repo-without-specs)). |
 | **Checks** | Per slice: the gate, the red check, the test-lock check, and the test command before the code commit ([Per slice](#per-slice)). |
 | **Comes out** | Every slice closed on the working branch with its tests and code commits, nothing pushed, and the final report in `build-report.md` ([The final report](#the-final-report)). |
 
@@ -722,7 +725,7 @@ session and does not start verify itself.
 | Field | Summary |
 | --- | --- |
 | **Goes in** | Every slice closed on the working branch, nothing pushed, and `build-report.md` committed. |
-| **Who acts** | The agent (a fresh verify session, plus fresh writers in the fix round); the owner starts verify in a fresh session, never in the build session. |
+| **Who acts** | The agent runs verify (a fresh verify session, plus fresh writers in the fix round); the owner acts conditionally (starts verify in a fresh session, never in the build session; reviews the default-on [result gate](#owner-gates) when its criteria hold; and answers any fix-round question or stop below). |
 | **Checks** | Test command, check command, slice check script (if configured), whole-branch test-lock check, repo verify rules (`code-review` + unasked-work check), and OpenSpec's spec/design/task comparison. |
 | **Comes out** | A verified change, or an open finding put to the owner ([The fix round](#the-fix-round)). |
 
