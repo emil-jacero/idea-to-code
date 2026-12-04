@@ -1,0 +1,62 @@
+# Tasks
+
+Each task that edits a file under `skills/` names the `writing-for-agents` skill in its own line, because the task list of the build drops this line. The points to check stand in `design.md`, Skill text is written against `writing-for-agents`. "The flow document" is `WORKFLOW.md`, or the documents under `docs/reference/` when the change that adds them has landed.
+
+## 1. The config file and its check
+
+- [ ] 1.1 Add `maintainer/test_check_config.py` with its fixture files: tests that run `skills/setup/check_config.py` as a command and read its exit code and its output, for the scenarios A sixth block, Text rules stay in the repo guide, An added rule, A section of the project's own, A switch disagrees with a value, A switch is missing, A key with a typing error, A wrong kind of value and Another key in the block, and for exit 2 with no file
+- [ ] 1.2 Write `skills/setup/check_config.py`: the five blocks, the keys and kinds of value of `design.md`, the required `parts` and `gates` blocks, the report of a key of a part that is off, the `workspace` block of the file one folder above, and the three exit codes
+- [ ] 1.3 Add `examples/i2c.yaml` with every key and its default, and one test that the script passes on it; verify `python3 -m unittest` passes
+
+## 2. The rules in the config file
+
+- [ ] 2.1 In `maintainer/check_tree.py`, add the fixed phrase of the lookup in `i2c.yaml` to `P` for the commit, pull request, code review and domain modeling skills, and add the old lookup sentence and the `Rules file:` line to `RETIRED`, for the scenarios The commit skill reads its rules, Text rules stay in the repo guide, An added rule, A section of the project's own, No word cap in the file and A fresh clone
+- [ ] 2.2 With the `writing-for-agents` skill loaded, write `skills/setup/CONFIG.md`: every key of `i2c.yaml`, its kind of value, the skill that reads it, the lists `added` and `read`, `rules.own`, and the rule that an absent key keeps the default of its skill
+- [ ] 2.3 With the `writing-for-agents` skill loaded, change the Project rules part of `skills/commit/SKILL.md`, `skills/pr/SKILL.md`, `skills/code-review/SKILL.md` and `skills/domain-modeling/SKILL.md`: each reads its sections from the `rules` block, the two that read the text rules still read `## Text rules` in the repo guide, and the `Project rules:` line names `i2c.yaml`
+- [ ] 2.4 Rewrite `examples/project-rules.md` as the template of the `## Text rules` section only, and point it at `examples/i2c.yaml` for the six sections; verify `python3 -I -B maintainer/check_tree.py` passes
+
+## 3. The commands and the gates
+
+- [ ] 3.1 In `maintainer/check_tree.py`, add the fixed phrases of the `commands` block and of the `gates` block to `P`, and the sentences that name the `context:` block or the repo guide as their place to `RETIRED`, for the scenarios Verify runs the test command and A gate is off
+- [ ] 3.2 With the `writing-for-agents` skill loaded, in `skills/commit/SKILL.md`, `skills/propose/SKILL.md`, `skills/verify/SKILL.md`, `skills/slice-build/SKILL.md`, `skills/slice-build/CHECKS.md` and `skills/slice-build/NO-SPECS.md`, read the check command, the test command, the test-file patterns and the two check scripts from the `commands` block
+- [ ] 3.3 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md`, read each gate from the `gates` block, name the config file as the source in the record, and keep the owner's word for one change above it
+- [ ] 3.4 Remove the command lines and the gate lines from `examples/openspec-config.yaml`, with their header comments; verify `python3 -I -B maintainer/check_tree.py` passes
+
+## 4. The switches and the review tool
+
+- [ ] 4.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase of each switch in the skill that reads its part, and the two values of the review tool with the sentence for a missing tool, for the scenarios A switch disagrees with a value, The enhancement store is off, The project says none and The tool is missing
+- [ ] 4.2 With the `writing-for-agents` skill loaded, in `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/grilling/SKILL.md`, `skills/domain-modeling/SKILL.md`, `skills/commit/SKILL.md` and `skills/slice-build/SKILL.md`, read the switch of a part before its other keys, as the table of `design.md` says, and read the track question from `rules.tracking`
+- [ ] 4.3 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md`, show the work by `parts.review_tool`, and fall back to the summary with one question, and a sentence on the missing tool, when the session lacks it; verify `python3 -I -B maintainer/check_tree.py` passes
+
+## 5. The needed file and the old places
+
+- [ ] 5.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase of the three checks at the start of each step command, of the pointer to `CONVERT.md` in explore and propose, and of the stop that names the setup command in build, verify and the four skills that read a rule, for the scenarios A step command meets a broken file, Explore in a repo with no config file, A method skill runs alone, Explore finds a rules file, Build finds old places and A key stands in both places
+- [ ] 5.2 With the `writing-for-agents` skill loaded, write `skills/setup/CONVERT.md`: what an old place is, how each kind of old line moves, what is removed, the required blocks with their defaults, the run of the check script, the question for a key in both places, the notice with each changed file, the sentence on a rules file that a project copies, and no commit
+- [ ] 5.3 With the `writing-for-agents` skill loaded, in `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/build/SKILL.md` and `skills/verify/SKILL.md`, add the three checks of the start in their order, before the first other write
+- [ ] 5.4 With the `writing-for-agents` skill loaded, in `skills/commit/SKILL.md`, `skills/pr/SKILL.md`, `skills/code-review/SKILL.md` and `skills/domain-modeling/SKILL.md`, add the stop for an old place outside a step command, and the defaults for a repo with no file; verify `python3 -I -B maintainer/check_tree.py` passes
+
+## 6. The setup command
+
+- [ ] 6.1 In `maintainer/check_tree.py`, add the setup command to the names of the commands, change the count phrase to "twelve method skills, four step commands and the setup command", and add to `P` the fixed phrases of the setup skill, for the scenarios A fresh repo, An answer equals the default, The attribution line, A repo set up the old way, The global OpenSpec config, The end of setup, Setup runs a second time and Text after the command
+- [ ] 6.2 With the `writing-for-agents` skill loaded, write `skills/setup/SKILL.md`: its input, what it finds in the repo, the conversion first, the missing steps of the setup for each harness, the question before a step that changes the machine, each choice as one question in the form of the grill, the write of each asked key, the check script after each write, a second run on a repo that is set up, the list of changed files, no run folder and no commit
+- [ ] 6.3 Change the description in `.claude-plugin/plugin.json` and in `.antigravity-plugin/plugin.json`, and add the setup command to `skills/CREDITS.md`
+- [ ] 6.4 In `README.md`, replace the steps by hand of the setup of a repo with the setup command for each harness, name `python3` and a YAML parser under what the flow needs, and name `i2c.yaml`; make the same change in the flow document and by hand in `workflow.html`; change `profiles/TEMPLATE.md` to name the keys of `i2c.yaml`; verify `python3 -I -B maintainer/check_tree.py` and `python3 -I maintainer/check_page.py` pass
+
+## 7. The workspace block
+
+- [ ] 7.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase of the `workspace` block in the owner gate and in `CONFIG.md`, for the scenarios The workspace wins and A lone clone
+- [ ] 7.2 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md` and `skills/setup/CONFIG.md`, read `workspace.review_tool` from the `i2c.yaml` one folder above the main checkout, let it win over the repo, and name the file that the value came from
+- [ ] 7.3 Name the block in the section on many repos of the flow document, with the rule that the file of the repo stays complete; verify `python3 -I -B maintainer/check_tree.py` and `python3 -I maintainer/check_page.py` pass
+
+## 8. Trial of setup and of the conversion
+
+- [ ] 8.1 With the plugin of this branch, run setup in a fresh trial repo; verify that the check script passes, that explore starts a run there, and that `git log` holds no commit of setup, and record the result in `evidence/trial.md`
+- [ ] 8.2 Make a trial repo with a rules file, a `Rules file:` line and command lines in its OpenSpec config, and run setup there; verify each moved value, the removed lines and the list of changed files, and record it in `evidence/trial.md`
+- [ ] 8.3 In a second copy of that repo, start explore; verify the conversion, its notice and an empty `git log`, then start build in a third copy and verify the stop, and record both in `evidence/trial.md`
+- [ ] 8.4 Put the trial repo under a folder whose `i2c.yaml` holds a `workspace` block, and reach a plan gate; verify the review tool and the source that the gate names, and record it in `evidence/trial.md`
+
+## Workflow follow-up
+
+- [ ] Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed
+- [ ] On the release, raise `version` in both manifests, so that an installed copy of the plugin takes the new skills
+- [ ] Archive the change after its pull request is merged

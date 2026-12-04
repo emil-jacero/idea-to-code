@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The change adds a config file with its keys as a public contract, and it is breaking. Seven choices of the agent stand in design.md as assumptions that no answer of the owner settles.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-04T19:16:28Z"
+  }
+}

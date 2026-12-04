@@ -57,7 +57,14 @@ The `commands` block SHALL hold the check command, the test command, the test-fi
 - **AND** its record names the config file as the source
 
 ### Requirement: Each optional part has a switch
-The `parts` block SHALL hold one switch, `on` or `off`, for each of these optional parts: the enhancement store, tracker issues, many repos in one workspace, releases from commit types, specs, side steps, the glossary with decision records, and check scripts. The two keys of the `gates` block SHALL be the switch of the owner gates. A skill SHALL read the switch of a part before any other key of that part. A part that is off SHALL behave as that part does in a repo that does not have it. The check script SHALL report each key of a part that is off, and SHALL NOT fail for it.
+The `parts` block SHALL hold one switch, `on` or `off`, for each of these optional parts: the enhancement store, tracker issues, many repos in one workspace, releases from commit types, specs, side steps, the glossary with decision records, and check scripts. The two keys of the `gates` block SHALL be the switch of the owner gates. The `parts` block with each of its keys and the `gates` block with both of its keys SHALL be required.
+
+#### Scenario: A switch is missing
+- **WHEN** `i2c.yaml` holds no `parts.side_steps`
+- **THEN** the check script fails and names the key
+
+### Requirement: A switch that is off wins
+A skill SHALL read the switch of a part before any other key of that part. A part that is off SHALL behave as that part does in a repo that does not have it. The check script SHALL report each key of a part that is off, and SHALL NOT fail for it.
 
 #### Scenario: A switch disagrees with a value
 - **WHEN** `parts.check_scripts` is `off` and `commands.slice_check` holds a command
@@ -81,15 +88,11 @@ The `parts` block SHALL hold one switch, `on` or `off`, for each of these option
 - **AND** it says that the review tool of the project is missing in this session
 
 ### Requirement: An absent key keeps its default
-A key of the `commands` block or of the `rules` block that `i2c.yaml` does not state SHALL keep the default of the skill that reads it. The `parts` block with each of its keys and the `gates` block with both of its keys SHALL be required.
+A key of the `commands` block or of the `rules` block that `i2c.yaml` does not state SHALL keep the default of the skill that reads it.
 
 #### Scenario: No word cap in the file
 - **WHEN** `i2c.yaml` holds no `rules.pull_request.word_cap`
 - **THEN** the pull request skill uses its default of 250 words
-
-#### Scenario: A switch is missing
-- **WHEN** `i2c.yaml` holds no `parts.side_steps`
-- **THEN** the check script fails and names the key
 
 ### Requirement: A check script checks the config file
 The plugin SHALL hold a check script that a skill runs as a command on a repo. The script SHALL fail and name the key when the file holds an unknown key, a value of the wrong kind or no value for a required key. It SHALL need only `python3` and a YAML parser. Setup SHALL run it after each write of the file. Each of the four step commands SHALL run it before its first other write, and SHALL stop when it fails.
@@ -117,17 +120,23 @@ Explore, propose, build and verify SHALL stop in a repo that holds no `i2c.yaml`
 - **WHEN** a person asks for a commit in a repo that holds no `i2c.yaml`, outside the four step commands
 - **THEN** the commit skill writes the commit with its defaults
 
-### Requirement: Rules in the old places are converted
-An old place is one of these: a rules section of the six under its heading in the repo guide or in a rules file, the `Rules file:` line, and a command line or a gate line in the `context:` block of `openspec/config.yaml` or in the repo guide. Explore, propose and setup SHALL convert a repo that holds an old place: they move each old value into `i2c.yaml` in its own words, remove the old line, make no commit, and tell the owner each file that changed. Build, verify and a method skill that runs outside the four step commands SHALL NOT convert: they stop before any write and name `/idea-to-code:setup`. When a key stands in `i2c.yaml` and in an old place with another value, the conversion SHALL put one question to the owner and SHALL change neither value before the answer.
+### Requirement: Explore, propose and setup convert the old places
+An old place is a rules section of the six in the repo guide or in a rules file, the `Rules file:` line, or a command line or a gate line outside `i2c.yaml`. Explore, propose and setup SHALL convert a repo that holds one: they SHALL move each old value into `i2c.yaml` in its own words, remove the old line, make no commit, and tell the owner each file that changed.
 
 #### Scenario: Explore finds a rules file
 - **WHEN** explore starts in a repo whose rules file holds `## Commit rules` and whose repo guide holds a `Rules file:` line
 - **THEN** `i2c.yaml` holds those rules under `rules.commit`, and the heading and the `Rules file:` line are gone
 - **AND** explore names each file that changed and makes no commit
 
+### Requirement: Build, verify and a method skill alone stop at an old place
+Build, verify and a method skill that runs outside the four step commands SHALL NOT convert. In a repo that holds an old place, each SHALL stop before any write and name `/idea-to-code:setup`.
+
 #### Scenario: Build finds old places
 - **WHEN** build starts in a repo whose OpenSpec config still holds a `Tests:` line in its `context:` block
 - **THEN** build writes nothing and names `/idea-to-code:setup`
+
+### Requirement: A key in both places is put to the owner
+When a key stands in `i2c.yaml` and in an old place with another value, the conversion SHALL put one question to the owner, and SHALL change neither value before the answer.
 
 #### Scenario: A key stands in both places
 - **WHEN** `i2c.yaml` holds `rules.pull_request.word_cap: 250` and an old section holds `Word cap: 300`
