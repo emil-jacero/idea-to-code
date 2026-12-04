@@ -10,10 +10,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 2. The rules in the config file
 
-- [ ] 2.1 In `maintainer/check_tree.py`, add the fixed phrase of the lookup in `i2c.yaml` to `P` for the commit, pull request, code review and domain modeling skills, and add the old lookup sentence and the `Rules file:` line to `RETIRED`, for the scenarios The commit skill reads its rules, Text rules stay in the repo guide, An added rule, A section of the project's own, No word cap in the file and A fresh clone
-- [ ] 2.2 With the `writing-for-agents` skill loaded, write `skills/setup/CONFIG.md`: every key of `i2c.yaml`, its kind of value, the skill that reads it, the lists `added` and `read`, `rules.own`, and the rule that an absent key keeps the default of its skill
-- [ ] 2.3 With the `writing-for-agents` skill loaded, change the Project rules part of `skills/commit/SKILL.md`, `skills/pr/SKILL.md`, `skills/code-review/SKILL.md` and `skills/domain-modeling/SKILL.md`: each reads its sections from the `rules` block, the two that read the text rules still read `## Text rules` in the repo guide, and the `Project rules:` line names `i2c.yaml`
-- [ ] 2.4 Rewrite `examples/project-rules.md` as the template of the `## Text rules` section only, and point it at `examples/i2c.yaml` for the six sections; verify `python3 -I -B maintainer/check_tree.py` passes
+- [x] 2.1 In `maintainer/check_tree.py`, add the fixed phrase of the lookup in `i2c.yaml` to `P` for the commit, pull request, code review and domain modeling skills, and add the old lookup sentence and the `Rules file:` line to `RETIRED`, for the scenarios The commit skill reads its rules, Text rules stay in the repo guide, An added rule, A section of the project's own, No word cap in the file and A fresh clone
+- [x] 2.2 With the `writing-for-agents` skill loaded, write `skills/setup/CONFIG.md`: every key of `i2c.yaml`, its kind of value, the skill that reads it, the lists `added` and `read`, `rules.own`, and the rule that an absent key keeps the default of its skill
+- [x] 2.3 With the `writing-for-agents` skill loaded, change the Project rules part of `skills/commit/SKILL.md`, `skills/pr/SKILL.md`, `skills/code-review/SKILL.md` and `skills/domain-modeling/SKILL.md`: each reads its sections from the `rules` block, the two that read the text rules still read `## Text rules` in the repo guide, and the `Project rules:` line names `i2c.yaml`
+- [x] 2.4 Rewrite `examples/project-rules.md` as the template of the `## Text rules` section only, and point it at `examples/i2c.yaml` for the six sections; verify `python3 -I -B maintainer/check_tree.py` passes
 
 ## 3. The commands and the gates
 

@@ -1,0 +1,134 @@
+# The keys of `i2c.yaml`
+
+`i2c.yaml` is the config file of a project. It stands at the root of the repo, and a commit carries it. It holds the choices of the project, the same for every person and agent. This file lists every key: its kind of value and the skill that reads it. The default of a key stays in the skill that reads it, and `examples/i2c.yaml` of the plugin writes each default out.
+
+## The file
+
+- The top-level keys are the five blocks `parts`, `gates`, `commands`, `rules` and `workspace`, and no other key.
+- The `parts` block and the `gates` block are required, with each of their keys.
+- Every key of `commands` and of `rules` is optional. An absent key keeps the default of the skill that reads it.
+- A switch is `on` or `off`, written as those two words. The check script also accepts the YAML values true and false.
+- Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed, with one line for each key of a part that is off. Exit 1: one line per finding, with the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
+
+## `parts`
+
+One switch for each optional part of the flow, and the review tool of the owner gates. A switch that is off wins over each other key of its part.
+
+| Key | Value | Read by |
+|---|---|---|
+| `parts.enhancement_store` | `on` or `off` | `idea-to-code:explore`, `idea-to-code:propose` |
+| `parts.tracker_issues` | `on` or `off` | `idea-to-code:explore` |
+| `parts.many_repos` | `on` or `off` | each skill that resolves the repo of the work: `idea-to-code:code-review`, `idea-to-code:slice-build` |
+| `parts.commit_type_releases` | `on` or `off` | `idea-to-code:commit` |
+| `parts.specs` | `on` or `off` | `idea-to-code:slice-build` |
+| `parts.side_steps` | `on` or `off` | `idea-to-code:grilling` |
+| `parts.glossary_and_decision_records` | `on` or `off` | `idea-to-code:domain-modeling` |
+| `parts.check_scripts` | `on` or `off` | `idea-to-code:slice-build` |
+| `parts.review_tool` | `plannotator` or `none` | `idea-to-code:owner-gate` |
+
+## `gates`
+
+The switch of the owner gates.
+
+| Key | Value | Read by |
+|---|---|---|
+| `gates.plan` | `on` or `off` | `idea-to-code:owner-gate` |
+| `gates.result` | `on` or `off` | `idea-to-code:owner-gate` |
+
+## `commands`
+
+The commands of the repo. A command has no default: a skill that needs a command that the file does not name asks the owner.
+
+| Key | Value | Read by |
+|---|---|---|
+| `commands.check` | text, one command | `idea-to-code:commit` |
+| `commands.test` | text, one command | `idea-to-code:slice-build`, `idea-to-code:verify` |
+| `commands.test_files` | list of text, one pattern each | `idea-to-code:slice-build` |
+| `commands.slice_check` | text, one command | `idea-to-code:slice-build`, when `parts.check_scripts` is `on` |
+| `commands.test_check` | text, one command | `idea-to-code:slice-build`, when `parts.check_scripts` is `on` |
+
+## `rules`
+
+The rules of the project. A section of labels holds one key for each label, in snake case: the label `Tests commit:` is the key `tests_commit`. A value keeps the words of the project, as one YAML string. `word_cap` is a number, and `types` is a list of text.
+
+Each section of labels may also hold two lists:
+
+- `added`: each item is an added rule in free words. The skill follows it as written.
+- `read`: each item is a pointer line, with `file` (a path inside the repo) and `before` (the task before which the skill reads the file). The skill opens the file only for that task.
+
+`rules.own` holds the sections of the project's own, and the check script accepts any key there. A skill reads a section under `rules.own` only when a rule of the project points at it.
+
+`rules.text` is refused. The text rules stay in the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`), because a harness loads only the repo guide at session start. `idea-to-code:commit` and `idea-to-code:pr` read that section there.
+
+### `rules.commit`
+
+Read by `idea-to-code:commit`. `idea-to-code:pr` takes the title form through it, and `idea-to-code:slice-build` reads `rules.commit.tests_commit`.
+
+| Key | Value |
+|---|---|
+| `rules.commit.form` | text |
+| `rules.commit.types` | list of text |
+| `rules.commit.scope` | text |
+| `rules.commit.subject` | text |
+| `rules.commit.body` | text |
+| `rules.commit.tests_commit` | text |
+
+### `rules.release`
+
+Read by `idea-to-code:commit`. `idea-to-code:pr` reads `rules.release.squash_commit`, `rules.release.breaking_footer` and `rules.release.body_traps`. Each key holds text.
+
+| Key | What it says |
+|---|---|
+| `rules.release.release_tool` | the release tool of the repo |
+| `rules.release.releases` | which commit type cuts which release |
+| `rules.release.title_check` | the types that the check of a pull request title refuses |
+| `rules.release.typing` | which type a kind of change takes |
+| `rules.release.squash_commit` | how a breaking footer reaches the squash commit |
+| `rules.release.breaking_footer` | where the breaking footer stands |
+| `rules.release.body_traps` | line shapes that a release tool misreads |
+| `rules.release.forced_version` | how to force a version |
+| `rules.release.prerelease_line` | the prerelease line |
+| `rules.release.tags` | who creates, moves or deletes a tag |
+| `rules.release.release_branches` | the release branches |
+| `rules.release.publishing` | who publishes, and how |
+| `rules.release.docs_fixes` | how a docs fix ships |
+
+### `rules.pull_request`
+
+Read by `idea-to-code:pr`.
+
+| Key | Value |
+|---|---|
+| `rules.pull_request.word_cap` | number |
+| `rules.pull_request.not_counted` | text |
+| `rules.pull_request.style` | text |
+| `rules.pull_request.required_lines` | text |
+| `rules.pull_request.exempt` | text |
+
+### `rules.decision_records`
+
+Read by `idea-to-code:domain-modeling`. `idea-to-code:code-review`, `idea-to-code:tdd`, `idea-to-code:diagnosing-bugs`, `idea-to-code:slice-build`, `idea-to-code:propose` and `idea-to-code:verify` read `rules.decision_records.adr_folder`.
+
+| Key | Value |
+|---|---|
+| `rules.decision_records.adr_folder` | text |
+| `rules.decision_records.decision_home` | text |
+| `rules.decision_records.cross_repo_decisions` | text |
+| `rules.decision_records.term_backing` | text |
+
+### The other keys of `rules`
+
+| Key | Value | Read by |
+|---|---|---|
+| `rules.merge` | text, the merge rule | `idea-to-code:pr` |
+| `rules.written_standards` | list of paths inside the repo; it adds to the default list and never shortens it | `idea-to-code:code-review` |
+| `rules.tracking` | text: how the repo names its enhancement store and its tracker issues | `idea-to-code:explore` |
+| `rules.own` | the sections of the project's own, any key | no skill, unless a rule of the project points at it |
+
+## `workspace`
+
+Only in the `i2c.yaml` of the folder above a repo, such as a workspace. The block holds only one key.
+
+| Key | Value | Read by |
+|---|---|---|
+| `workspace.review_tool` | `plannotator` or `none` | `idea-to-code:owner-gate` |

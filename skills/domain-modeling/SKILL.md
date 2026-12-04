@@ -9,7 +9,15 @@ Actively build and sharpen the project's domain model as you design. This is the
 
 ## Project rules
 
-Before you write a term or a decision record, read these sections of the repo's rules: `## Decision records`. A section is a heading of that exact name in the repo guide (`AGENTS.md`, else `CLAUDE.md`), or in the file that the guide names on its `Rules file:` line. A heading that differs only in letter case is the section: report it. Where a section is absent, the defaults of this skill hold. A point in a section replaces only the default of the same label, and the value `none` switches that default off. An absent label keeps its default. Every other line of a section is an added rule. It wins over a default of this skill that has no label. A default that has a label changes only through its point. The flow rules of this skill hold in every repo: a section adds to them and never removes one. When the rules file that the guide names is missing, one section is in both files, or a line of a section names a path that is not in the repo, stop and put it to the owner as one question in the form of the `idea-to-code:grilling` skill. For a path that is missing, the question offers three options: correct the line (fix or remove the path), create the file, or stop. The recommended option is to correct the line. It never offers to go on without the file. In your report, write one line that starts with `Project rules:` and names each section you read, or write `Project rules: defaults`.
+Before you write a term or a decision record, read the section `rules.decision_records` in the `rules` block of `i2c.yaml` at the root of the repo.
+
+The rest of this skill names a rule by its section heading and its label. `## Decision records` is `rules.decision_records`. A label is the key of the same words in snake case, under its section: the `ADR folder:` of `## Decision records` is `rules.decision_records.adr_folder`.
+
+A key replaces only the default of the same label, and the value `none` switches that default off. An absent key keeps the default of this skill, and so does an absent section. Each item of the list `added` of a section is an added rule: follow it as written. An added rule wins over a default of this skill that has no label. A default that has a label changes only through its key. Each item of the list `read` of a section is a pointer line: open its `file` only before its `before` task. Read a section under `rules.own` only when a rule of the project points at it. The flow rules of this skill hold in every repo: a rule of the project adds to them and never removes one.
+
+When a path that a rule of the project names is not in the repo, stop and put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The question offers three options: correct the rule (fix or remove the path), create the file, or stop. The recommended option is to correct the rule. It never offers to go on without the file.
+
+In your report, write one line that starts with `Project rules:` and names `i2c.yaml` with each section of it that you read (for example `Project rules: i2c.yaml rules.decision_records`), or write `Project rules: defaults`.
 
 ## File structure
 
@@ -39,7 +47,7 @@ If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The m
 │       └── adr/
 ```
 
-Create files lazily: only when you have something to write. Write every term into the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names). When the repo has neither, create `GLOSSARY.md` when the owner agrees to write the first term.
+Create files lazily: only when you have something to write. Write every term into the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names). The repo guide is `AGENTS.md`, else `CLAUDE.md`. When the repo has neither, create `GLOSSARY.md` when the owner agrees to write the first term.
 
 ## During the session
 
@@ -87,7 +95,7 @@ A decision that binds more than one repo is not an ADR. Follow the `Cross-repo d
 
 On the owner's yes, write the ADR in the form of [ADR-FORMAT.md](./ADR-FORMAT.md), into the ADR folder: the `ADR folder:` of `## Decision records` (default: `adr/` where it exists). Then follow After a write. Never create the ADR folder, whether `adr/`, `docs/adr/` or the folder that point names. With the value `none`, or with no point and no `adr/` folder, the repo has no ADR folder. A folder of the same name inside a context's folder holds that context's ADRs. To change an ADR that exists, follow Changing an ADR in [ADR-FORMAT.md](./ADR-FORMAT.md).
 
-In a repo with no ADR folder, write the same decision, on the owner's yes, into the decision home: the place that the `Decision home:` of `## Decision records` names for decisions a future maintainer needs (default: no decision home), in that place's form. Never write it only into the change's design: that is archived with the change. With no ADR folder and no decision home, the capture question offers a new reference file of the repo, with one line that names it. On the owner's yes, write both. That line is the `Decision home:` point of `## Decision records`, so that the next decision finds the file. Write it in the file that holds that section. Where no such section exists, add the heading to the repo guide and write the line under it. Where the repo has no repo guide, the capture question also offers a new `AGENTS.md` that holds the heading and that line.
+In a repo with no ADR folder, write the same decision, on the owner's yes, into the decision home: the place that the `Decision home:` of `## Decision records` names for decisions a future maintainer needs (default: no decision home), in that place's form. Never write it only into the change's design: that is archived with the change. With no ADR folder and no decision home, the capture question offers a new reference file of the repo, with one line that names it. On the owner's yes, write both. That line is the key `rules.decision_records.decision_home` of `i2c.yaml`, so that the next decision finds the file. Where the repo holds no `i2c.yaml`, write the reference file only, and name the key and its value in your report, for the setup of the repo.
 
 ### After a write
 
