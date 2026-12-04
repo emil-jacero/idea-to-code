@@ -21,7 +21,7 @@ In your report, write one line that starts with `Project rules:` and names `i2c.
 
 ### 1. Resolve the repo
 
-First resolve the repo the work is about, and run every git and file command from its root. In a lone clone, that is the current repo.
+When `parts.many_repos` is `off` in `i2c.yaml`, the work is in the current repo: ask no question on the repo. Otherwise first resolve the repo the work is about. Run every git and file command from the root of that repo. In a lone clone, that is the current repo.
 
 ### 2. Pin the fixed point
 

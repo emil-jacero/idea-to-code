@@ -24,9 +24,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 4. The switches and the review tool
 
-- [ ] 4.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase of each switch in the skill that reads its part, and the two values of the review tool with the sentence for a missing tool, for the scenarios A switch disagrees with a value, The enhancement store is off, The project says none and The tool is missing
-- [ ] 4.2 With the `writing-for-agents` skill loaded, in `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/grilling/SKILL.md`, `skills/domain-modeling/SKILL.md`, `skills/commit/SKILL.md` and `skills/slice-build/SKILL.md`, read the switch of a part before its other keys, as the table of `design.md` says, and read the track question from `rules.tracking`
-- [ ] 4.3 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md`, show the work by `parts.review_tool`, and fall back to the summary with one question, and a sentence on the missing tool, when the session lacks it; verify `python3 -I -B maintainer/check_tree.py` passes
+- [x] 4.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase of each switch in the skill that reads its part, and the two values of the review tool with the sentence for a missing tool, for the scenarios A switch disagrees with a value, The enhancement store is off, The project says none and The tool is missing
+- [x] 4.2 With the `writing-for-agents` skill loaded, in `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/grilling/SKILL.md`, `skills/domain-modeling/SKILL.md`, `skills/commit/SKILL.md` and `skills/slice-build/SKILL.md`, read the switch of a part before its other keys, as the table of `design.md` says, and read the track question from `rules.tracking`
+- [x] 4.3 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md`, show the work by `parts.review_tool`, and fall back to the summary with one question, and a sentence on the missing tool, when the session lacks it; verify `python3 -I -B maintainer/check_tree.py` passes
 
 ## 5. The needed file and the old places
 

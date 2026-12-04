@@ -9,6 +9,8 @@ Actively build and sharpen the project's domain model as you design. This is the
 
 ## Project rules
 
+First read the switch of this part in the `parts` block of `i2c.yaml` at the root of the repo. When `parts.glossary_and_decision_records` is `off`, offer no capture of a term or of a decision record, and ask no capture question, whatever the rules below hold. A write that the owner asks for in this session still runs.
+
 Before you write a term or a decision record, read the section `rules.decision_records` in the `rules` block of `i2c.yaml` at the root of the repo.
 
 The rest of this skill names a rule by its section heading and its label. `## Decision records` is `rules.decision_records`. A label is the key of the same words in snake case, under its section: the `ADR folder:` of `## Decision records` is `rules.decision_records.adr_folder`.
