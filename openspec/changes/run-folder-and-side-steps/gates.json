@@ -12,5 +12,14 @@
       }
     ],
     "datetime": "2026-12-03T07:26:24Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed a fix round. The build report names a bug fixed in the build and two stops. The verify report and the fix-round report still hold leads.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-04T13:41:00Z"
   }
 }
