@@ -1,12 +1,12 @@
 # Idea to Code
 
-Idea to Code takes an idea to merged code with a coding agent in five steps. The flow, its
+Idea to Code takes an idea to merged code with a coding agent in five phases. The flow, its
 twelve method skills and four step commands ship as one plugin, `idea-to-code`, for Claude Code
 and for the Google Antigravity CLI (`agy`).
 
-![The five-step path from an idea to main](diagrams/the-path-overview.svg)
+![The five-phase path from an idea to main](diagrams/the-path-overview.svg)
 
-*Solid `OWNER` chips mark routine owner steps; dashed `OWNER` chips mark conditional involvement (gates when criteria trigger, step start, or exception stops).*
+*Solid `OWNER` chips mark routine owner phases; dashed `OWNER` chips mark conditional involvement (gates when criteria trigger, phase start, or exception stops).*
 
 **Core rules.**
 
@@ -26,7 +26,7 @@ and for the Google Antigravity CLI (`agy`).
 | [workflow.html](workflow.html) | Interactive visual guide to the flow. GitHub shows it as source: download the file or clone this repo, then open it in a browser. It loads fonts from Google Fonts and falls back to system fonts when offline. |
 | [WORKFLOW.md](WORKFLOW.md) | Full normative reference in plain Markdown. Every rule lives here. |
 
-Start each step with its command: `/idea-to-code:explore`, `/idea-to-code:propose`,
+Start each phase with its command: `/idea-to-code:explore`, `/idea-to-code:propose`,
 `/idea-to-code:build`, `/idea-to-code:verify`.
 
 ## Set up
@@ -243,7 +243,7 @@ is always written in full, because Claude Code has a command of its own named `v
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
 | `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
 
-Type a command to start its step. A request in words to build a change, or a yes after the
+Type a command to start its phase. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
 a fresh session, so that verify reads the work without the context that wrote it.
 

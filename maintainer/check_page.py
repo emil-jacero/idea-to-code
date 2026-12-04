@@ -1,9 +1,14 @@
-"""Check workflow.html against WORKFLOW.md and diagrams/. Reads only; writes nothing.
+"""Check workflow.html against docs/reference/ and diagrams/. Reads only; writes nothing.
 
 Usage: python3 -I maintainer/check_page.py [page]
 
-By default the script reads workflow.html, WORKFLOW.md and diagrams/ at the repo
-root, the parent of `maintainer/`. An optional path names another page.
+By default the script reads workflow.html, every `.md` file of docs/reference/ and
+diagrams/ at the repo root, the parent of `maintainer/`. An optional path names
+another page.
+
+A `data-src` of the page holds one or more pointers, each of the form
+`<document>#<anchor>`: the file name of a reference document without `.md`, and the
+anchor of a heading in it. At least one pointer names each reference document.
 
 An optional file, `maintainer/private-words.txt` (git-ignored), adds a
 maintainer's own search words to the leak check. One line per word:
@@ -106,7 +111,9 @@ PRIVATE_PATTERNS, PRIVATE_ALLOW, PRIVATE_INFO = load_private()
 print(PRIVATE_INFO)
 
 page = PAGE.read_text(encoding="utf-8")
-md = (REPO / "WORKFLOW.md").read_text(encoding="utf-8")
+REFERENCE = REPO / "docs" / "reference"
+# Each reference document by its file name without `.md` (the form of a pointer).
+docs = {path.stem: path.read_text(encoding="utf-8") for path in sorted(REFERENCE.glob("*.md"))}
 results = []
 
 
@@ -124,7 +131,8 @@ def anchor(title):
     return re.sub(r"[^\w-]", "", t)
 
 
-def headings():
+def headings(md):
+    """The heading anchors of a Markdown text, outside code fences: [(anchor, title)]."""
     out, seen, fence = [], {}, False
     for line in md.splitlines():
         if line.startswith("```"):
@@ -145,8 +153,11 @@ def headings():
     return out
 
 
-def workflow_figures(text):
-    """Return sorted unique diagram stems referenced in WORKFLOW.md outside code fences."""
+FIGURE = r"!\[[^\]]*\]\(\.\./\.\./diagrams/([a-z0-9-]+)\.svg\)"
+
+
+def document_figures(text):
+    """Return sorted unique diagram stems that a reference document links outside code fences."""
     out, fence = [], False
     for line in text.splitlines():
         if line.startswith("```"):
@@ -154,7 +165,7 @@ def workflow_figures(text):
             continue
         if not fence:
             out.append(line)
-    return sorted(set(re.findall(r"!\[[^\]]*\]\(diagrams/([a-z0-9-]+)\.svg\)", "\n".join(out), re.S)))
+    return sorted(set(re.findall(FIGURE, "\n".join(out), re.S)))
 
 
 class Walker(HTMLParser):
@@ -214,17 +225,19 @@ class Walker(HTMLParser):
 w = Walker()
 w.feed(page)
 w.close()
-heads = headings()
-anchors = [a for a, _ in heads]
+anchors = {name: {a for a, _ in headings(text)} for name, text in docs.items()}
 ids = [i for i, _ in w.ids]
 
 # 1. words outside SVG
 words = count_words(str(PAGE))
 report("words outside SVG", [] if words <= LIMIT else [f"{words} > {LIMIT}"], f"{words} of {LIMIT}")
 
-# 2. each heading anchor is an id exactly once
-probs = [f"{a}: {ids.count(a)} times" for a in anchors if ids.count(a) != 1]
-report("heading anchors as ids, once each", probs, f"{len(anchors)} anchors")
+# 2. at least one pointer names each reference document
+named = {s.partition("#")[0] for s in w.srcs if "#" in s}
+probs = [f"{name}: no data-src names {name}#..." for name in sorted(docs) if name not in named]
+if not docs:
+    probs.append("docs/reference/ holds no .md file")
+report("every reference document is named by a pointer", probs, f"{len(docs)} documents")
 
 # 2b. no id twice anywhere (page and figures)
 dup = sorted({i for i in ids if ids.count(i) > 1})
@@ -234,9 +247,17 @@ report("no id used twice", [f"{i}: {ids.count(i)} times" for i in dup], f"{len(i
 idset = set(ids)
 report("every href=\"#...\" resolves", sorted({h for h in w.hrefs if h not in idset}), f"{len(w.hrefs)} links")
 
-# 4. every data-src names a heading anchor
-aset = set(anchors)
-report("every data-src names a heading", sorted({s for s in w.srcs if s not in aset}), f"{len(w.srcs)} anchors in data-src")
+# 4. every data-src pointer names a reference document and a heading in it
+probs = []
+for s in sorted(set(w.srcs)):
+    name, sep, a = s.partition("#")
+    if not sep or not name:
+        probs.append(f"{s}: names no document, the form is <document>#<anchor>")
+    elif name not in docs:
+        probs.append(f"{s}: no document docs/reference/{name}.md")
+    elif a not in anchors[name]:
+        probs.append(f"{s}: no heading with the anchor {a!r} in docs/reference/{name}.md")
+report("every data-src names a document and a heading in it", probs, f"{len(w.srcs)} pointers in data-src")
 
 # 5. every <details> has a <summary> child
 missing_summary = list(w.details_without_summary) + [e for e in w.details_stack if not e["has_summary"]]
@@ -370,8 +391,9 @@ for m in re.finditer(r"\b(?:href|src)=\"(https?:[^\"]+)\"", page):
         probs.append(f"external {u}")
 report("page frame: doctype, html lang, head with charset, viewport and title, body, one small script last", probs)
 
-# 10. every inline figure equals its file (style element removed), scoped to figures referenced in WORKFLOW.md
-fig_names = workflow_figures(md)
+# 10. every inline figure equals its file (style element removed), scoped to the figures
+# that the reference documents link as ../../diagrams/<name>.svg
+fig_names = sorted({n for text in docs.values() for n in document_figures(text)})
 inline = re.findall(r"(<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"dg\".*?</svg>\n)", page, re.S)
 probs, seen = [], []
 for s in inline:
@@ -387,23 +409,24 @@ for s in inline:
         probs.append(f"{name}: differs from diagrams/{name}.svg")
 for n in fig_names:
     if not (REPO / "diagrams" / f"{n}.svg").is_file():
-        probs.append(f"{n}: referenced in WORKFLOW.md but diagrams/{n}.svg is missing")
+        probs.append(f"{n}: referenced in docs/reference/ but diagrams/{n}.svg is missing")
     if seen.count(n) != 1:
         probs.append(f"{n}: {seen.count(n)} copies")
 for n in sorted(set(seen)):
     if n not in fig_names and (REPO / "diagrams" / f"{n}.svg").is_file():
-        probs.append(f"{n}: not referenced in WORKFLOW.md")
+        probs.append(f"{n}: not referenced in docs/reference/")
 if "<!-- figure:" in page:
     probs.append("a figure placeholder is left")
 report("inline figures equal their files (style element removed)", probs, f"{len(inline)} figures")
 
-# 10b. each figcaption is the caption of WORKFLOW.md, word for word
-paras = re.split(r"\n\s*\n", md)
+# 10b. each figcaption is the caption of its figure in the reference documents, word for word
 caps = {}
-for i, para in enumerate(paras):
-    m = re.fullmatch(r"!\[[^\]]*\]\(diagrams/([a-z0-9-]+)\.svg\)", para.strip(), re.S)
-    if m:
-        caps[m.group(1)] = " ".join(paras[i + 1].split())[len("*Figure:* "):]
+for text in docs.values():
+    paras = re.split(r"\n\s*\n", text)
+    for i, para in enumerate(paras):
+        m = re.fullmatch(FIGURE, para.strip(), re.S)
+        if m and i + 1 < len(paras):
+            caps[m.group(1)] = " ".join(paras[i + 1].split())[len("*Figure:* "):]
 probs = []
 for fig in re.findall(r"<figure class=\"figure\".*?</figure>", page, re.S):
     m = re.search(r'aria-labelledby="([a-z0-9-]+)-title', fig)
@@ -413,7 +436,7 @@ for fig in re.findall(r"<figure class=\"figure\".*?</figure>", page, re.S):
         continue
     if c.group(1) != caps.get(m.group(1)):
         probs.append(f"{m.group(1)}: caption {c.group(1)!r}")
-report("captions word for word", probs, f"{len(caps)} in WORKFLOW.md")
+report("captions word for word", probs, f"{len(caps)} in docs/reference/")
 
 ok = all(results)
 print("ALL PASS" if ok else "SOME CHECKS FAIL")

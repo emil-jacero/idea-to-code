@@ -84,22 +84,22 @@ Answer:
 ### Small parts at their steps
 
 **Does the project use the side step and its evidence folder, and why?**
-Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
+Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
 
 Answer:
 
 **Does the project keep a glossary and decision records, and why?**
-Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
+Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
 
 Answer:
 
 **Does each proposal carry user stories, and why?**
-Configures [Step 2: Propose](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-2-propose).
+Configures [Phase 2: Propose](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-2-propose).
 
 Answer:
 
 **Does the project run check scripts, or the checks by hand, and why?**
-Configures [Step 3: Build](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-3-build).
+Configures [Phase 3: Build](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-3-build).
 
 Answer:
 
@@ -208,7 +208,7 @@ Configures [The verify rules file](https://github.com/emil-jacero/idea-to-code/b
 Answer:
 
 **Which file is the glossary (the kit skills read `GLOSSARY.md`, or the file that the repo guide names)?**
-Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
+Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
 
 Answer:
 
@@ -218,7 +218,7 @@ Configures [The grill](https://github.com/emil-jacero/idea-to-code/blob/main/WOR
 Answer:
 
 **Must a new term reach main in the same pull request as the spec or code that backs it?**
-Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
+Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
 
 Answer:
 
@@ -247,7 +247,7 @@ Answer:
 ### Verify and checks
 
 **Which repos have a verify rules file (the verify command reads `openspec/verify.md`), and does each of their repo guides hold the verify line?**
-Configures [Step 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-4-verify).
+Configures [Phase 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-4-verify).
 
 Answer:
 
@@ -266,17 +266,17 @@ Configures [The merge](https://github.com/emil-jacero/idea-to-code/blob/main/WOR
 Answer:
 
 **Which pushes does the owner allow outside the flow?**
-Configures [Step 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-5-pull-request-and-archive).
+Configures [Phase 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-5-pull-request-and-archive).
 
 Answer:
 
 **Which merge settings does the host enforce, such as squash only and branch protection?**
-Configures [Step 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-5-pull-request-and-archive).
+Configures [Phase 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-5-pull-request-and-archive).
 
 Answer:
 
 **Who starts the archive, when (before or after the pull request opens), and how?**
-Configures [Step 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-5-pull-request-and-archive).
+Configures [Phase 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-5-pull-request-and-archive).
 
 Answer:
 
@@ -380,17 +380,17 @@ can change.
 ### On the path
 
 **How does the project split the work between OpenSpec's generated skills and the kit skills?**
-Configures [Step 2: Propose](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-2-propose).
+Configures [Phase 2: Propose](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-2-propose).
 
 Answer:
 
 **Which repos have a verify rules file that does not call the code review?**
-Configures [Step 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-4-verify).
+Configures [Phase 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-4-verify).
 
 Answer:
 
 **A listed lead does not keep verify from passing (the default). Does a repo guide say that a listed lead is an open finding?**
-Configures [Step 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-4-verify).
+Configures [Phase 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-4-verify).
 
 Answer:
 

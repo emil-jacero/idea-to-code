@@ -4,7 +4,7 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and six more checks:
+rules, and seven more checks:
 
   a  the leak grep, with an allow list of hits that were read
   b  the three JSON manifests parse, hold no placeholder and hold the expected
@@ -30,6 +30,12 @@ rules, and six more checks:
      `Always` for every other stage, and a numbered list; the stage
      `Test design` of explore.md and propose.md holds one `**Open:**` note on
      the `test strategy`
+  g  the five parts of the flow are called phases: no line of README.md,
+     profiles/TEMPLATE.md, workflow.html, a document of docs/reference/ or a
+     file of diagrams/ holds `five steps`, `five-step`, `five workflow steps`
+     (each also with a capital first letter) or `Step <n>:` with a number from
+     1 to 5; each is matched as whole words, so the page id
+     `2-the-path-five-steps-from-an-idea-to-main` is no hit
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -1125,7 +1131,7 @@ def check_10(run):
 
 
 # ---------------------------------------------------------------------------
-# The six more checks
+# The seven more checks
 # ---------------------------------------------------------------------------
 
 
@@ -1570,12 +1576,32 @@ def check_f(run):
                  "than 19,166" % words)
 
 
+# Check g. The five parts of the flow are phases. The files that the rule reads, and
+# the words that call a phase a step. `step command` and `side step` stay.
+PHASE_WORDING_FILES = ("README.md", "profiles/TEMPLATE.md", "workflow.html")
+PHASE_WORDING_FOLDERS = (REFERENCE, "diagrams/")
+STEP_FOR_PHASE = re.compile(
+    r"\b[Ff]ive steps\b|\b[Ff]ive-step\b|\b[Ff]ive workflow steps\b|\bStep [1-5]:")
+
+
+def check_g(run):
+    """The five parts are called phases."""
+    docs = [run.tree[rel] for rel in PHASE_WORDING_FILES if rel in run.tree]
+    for folder in PHASE_WORDING_FOLDERS:
+        docs += run.under(folder)
+    for doc in docs:
+        for number, line in enumerate(doc.lines, 1):
+            for match in STEP_FOR_PHASE.finditer(line):
+                run.fail(doc, number, "`%s` calls a phase a step; call the five parts of the "
+                         "flow phases" % match.group(0))
+
+
 CHECKS = [
     ("check 1", check_1), ("check 2", check_2), ("check 3", check_3), ("check 4", check_4),
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
-    ("check e", check_e), ("check f", check_f),
+    ("check e", check_e), ("check f", check_f), ("check g", check_g),
 ]
 
 

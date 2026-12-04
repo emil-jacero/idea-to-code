@@ -24,14 +24,28 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   Check c checks the relative links of every
   `.md` file of `docs/reference/`, with those of `WORKFLOW.md`, `README.md` and
   `profiles/TEMPLATE.md`.
+  Check g fails on a line of `README.md`, `profiles/TEMPLATE.md`, `workflow.html`, a document of
+  `docs/reference/` or a file of `diagrams/` that calls a phase a step: `five steps`,
+  `five-step`, `five workflow steps`, or `Step <n>:` with a number from 1 to 5. It matches whole
+  words, so `step command`, `side step` and the page id
+  `2-the-path-five-steps-from-an-idea-to-main` pass.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
-- `check_page.py` checks `workflow.html` against `WORKFLOW.md` and `diagrams/`: word limit
-  (4,900 outside SVG), anchors and links, `<details>` elements (every `<details>` must hold a
-  `<summary>` child) and `popovertarget` references (each must resolve to an existing element
-  `id` with a `popover` attribute), token-only colours, dashes, private words, the page frame
-  (including one inline `<script>` under 120 lines with no network or storage calls), inline
-  figures scoped to diagrams referenced in `WORKFLOW.md` (allowing standalone SVGs such as
-  `diagrams/the-path-overview.svg`), and captions.
+- `check_page.py` checks `workflow.html` against every `.md` file of `docs/reference/` and
+  `diagrams/`: word limit (4,900 outside SVG), pointers, ids and links, `<details>` elements
+  (every `<details>` must hold a `<summary>` child) and `popovertarget` references (each must
+  resolve to an existing element `id` with a `popover` attribute), token-only colours, dashes,
+  private words, the page frame (including one inline `<script>` under 120 lines with no network
+  or storage calls), inline figures and captions.
+  Each pointer of a `data-src` has the form `<document>#<anchor>`: the file name of a reference
+  document without `.md`, and the anchor of a heading in it (`build#stage-3-tests-first`). A
+  pointer without a document, a pointer to a missing document and a pointer to a missing heading
+  fail, and so does a reference document that no pointer names. No id may stand twice, and every
+  `href="#..."` must resolve. The inline figures are the diagrams that the reference documents
+  link as `../../diagrams/<name>.svg`: each stands once in the page and equals its file (with
+  `<style>` removed), and a standalone SVG such as `diagrams/the-path-overview.svg` is allowed.
+  Each `figcaption` equals the `*Figure:*` caption of its figure in the reference documents,
+  word for word. `maintainer/designs/workflow-md-anchors.md` maps each anchor of the old
+  `WORKFLOW.md` to the document and anchor that hold its text now.
   Run `python3 -I maintainer/check_page.py`. An optional path argument names another page.
 - `test_check_page.py` tests `check_page.py` against synthetic fixture pages and the real repo.
   Run `python3 -m unittest` from the repo root.
