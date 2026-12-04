@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption"],
+    "reason": "The plan includes two agent assumptions not settled by an owner answer or checked fact: native HTML popover plus details with an Expand/Collapse all control and hash-target ancestor auto-open in workflow.html, and raising Check 9's script cap to 120 lines alongside details/summary and popovertarget checks in maintainer/check_page.py.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-03T15:22:36Z"
+  }
+}

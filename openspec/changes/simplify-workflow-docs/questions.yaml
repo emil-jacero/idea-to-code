@@ -1,0 +1,314 @@
+idea: "Simplify reading across README.md, WORKFLOW.md, workflow.html, and diagrams/*.svg: extreme high-level README, scannable WORKFLOW.md with low-level mechanics linked to skills, interactive workflow.html with tooltips and collapsible notes/branches, and simpler SVGs."
+idea_history:
+  - "Take another pass at WORKFLOW.md and workflow.html to simplify reading: extreme high-level README, detailed WORKFLOW.md and interactive workflow.html hiding details behind tooltips and NOTE blocks."
+entries:
+  - id: q1
+    phase: explore
+    scope: flow
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-03T12:35:35Z
+    question: "Should the work happen on a separate branch?"
+    options:
+      a: "Work on a separate feature branch (never commit directly to main)"
+    recommended: a
+    reason: "Stated outright by the owner, and also required by the flow's working-branch rule."
+    predicted_answer: null
+    predicted_outcome: "All commits for this change land on a separate working branch, merged via pull request"
+    answer:
+      choice: a
+      text: "I want to work in a separate branch please."
+      by: owner
+      rule: null
+      at: 2026-12-03T12:35:35Z
+    thoughts: "The owner explicitly asked for a separate branch."
+    leads_to: none
+    observed: null
+
+  - id: q2
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-03T12:35:35Z
+    question: "Where should low-level skill mechanics (shell lines, trailer checks, JSON schema fields) live?"
+    options:
+      a: "Keep every rule written in full in WORKFLOW.md"
+      b: "Trim low-level skill mechanics in WORKFLOW.md into concise summaries with links to skills/"
+    recommended: b
+    reason: "WORKFLOW.md is 19,166 words and duplicates exact mechanics already maintained in skills/."
+    predicted_answer: null
+    predicted_outcome: "WORKFLOW.md shrinks substantially while keeping normative workflow rules and linking to skills/ for low-level mechanics"
+    answer:
+      choice: b
+      text: "5. trim low-level mechanics"
+      by: owner
+      rule: null
+      at: 2026-12-03T12:35:35Z
+    thoughts: "The owner wants WORKFLOW.md to focus on workflow specifics and optionals rather than duplicating low-level skill mechanics."
+    leads_to: none
+    observed: null
+
+  - id: q3
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-03T12:35:35Z
+    question: "May this change relax maintainer/check_page.py rules (no details element, 80-line script cap, 4,900-word limit as needed) while keeping no-JS readability?"
+    options:
+      a: "Relax check_page.py checks as needed for interactive disclosure and keep no-JS readability"
+      b: "Keep all existing check_page.py constraints unchanged"
+    recommended: a
+    reason: "check_page.py Check 5 explicitly forbids <details> and Check 9 caps <script> at 79 lines (currently 73)."
+    predicted_answer: null
+    predicted_outcome: "maintainer/check_page.py is updated alongside workflow.html so interactive disclosure passes verification"
+    answer:
+      choice: a
+      text: "3. yes"
+      by: owner
+      rule: null
+      at: 2026-12-03T12:35:35Z
+    thoughts: "The owner approved updating check_page.py while keeping no-JS readability."
+    leads_to: none
+    observed: null
+
+  - id: q4
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-03T12:35:35Z
+    question: "Should the diagrams in diagrams/*.svg be reviewed and simplified where needed?"
+    options:
+      a: "Review and simplify SVGs where needed"
+      b: "Keep all seven SVGs unchanged"
+    recommended: a
+    reason: "Stated outright by the owner; disputed-test.svg (880px) and fix-round.svg (980px) pack multi-line prose inside SVG boxes, and the-path.svg is 900px tall."
+    predicted_answer: null
+    predicted_outcome: "Simplified SVG diagrams in diagrams/ and matching inline copies in workflow.html"
+    answer:
+      choice: a
+      text: "I want you to take a closer look at the SVGs and change them to make them simpler if needed."
+      by: owner
+      rule: null
+      at: 2026-12-03T12:35:35Z
+    thoughts: "Inspecting all seven SVGs shows prose-heavy boxes in disputed-test.svg and fix-round.svg, redundant legends in per-slice.svg and slice-without-specs.svg, and a tall vertical the-path.svg."
+    leads_to: idea
+    observed: null
+
+  - id: q5
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-03T12:35:35Z
+    question: "Where should the install, repo setup, and update instructions live relative to README.md?"
+    options:
+      a: "Keep setup, install, and update in README.md below the extreme high-level overview, folding secondary setup details into collapsible blocks"
+      b: "Move setup, install, and update into a separate SETUP.md so README.md holds only the high-level overview and links (changes the harness-support spec)"
+    recommended: a
+    reason: "openspec/specs/harness-support/spec.md requires README.md to take an agy or Claude Code user from fresh clone to /idea-to-code:explore, and maintainer/check_tree.py Check 8 checks six fixed phrases in README.md."
+    predicted_answer: a
+    predicted_outcome: "No delta spec on harness-support/spec.md and README.md keeps all six fixed phrases checked by check_tree.py"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-03T12:42:12Z
+    thoughts: "Keeping setup below the overview in README.md preserves the harness-support spec and lets new readers scan the top without extra navigation."
+    leads_to: none
+    observed: null
+
+  - id: q6
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-03T12:42:12Z
+    question: "How should the If branch diagrams (disputed test, fix round) be interactive in workflow.html?"
+    options:
+      a: "Collapsed details cards on the Flow spine that expand to show the simplified SVG beside clickable notes/tooltips (keeps 1:1 parity with diagrams/*.svg)"
+      b: "Compact interactive HTML/SVG branch cards on the Flow spine where each branch node expands its rules in place on click (drops 1:1 inline SVG parity for those two figures in check_page.py)"
+    recommended: a
+    reason: "Option A collapses the 880px and 980px branch walls off the main spine, pairs each simplified SVG with interactive popovers and NOTE blocks inside the expanded card, needs no extra JS, and keeps maintainer/check_page.py Check 10 intact so diagrams/*.svg stay the single source of truth."
+    predicted_answer: a
+    predicted_outcome: "check_page.py Check 10 continues to verify inline SVGs against diagrams/*.svg, and the Flow spine stays clean until expanded"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-03T14:17:51Z
+    thoughts: "Preserving 1:1 parity between diagrams/*.svg and workflow.html while folding the If cards into collapsible details keeps maintenance simple."
+    leads_to: none
+    observed: null
+
+  - id: q7
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-03T14:17:51Z
+    question: "How should the README show the high-level path visually, alongside simplifying the seven existing SVGs?"
+    options:
+      a: "Add a compact horizontal overview SVG (diagrams/the-path-overview.svg) for README.md, and simplify the seven existing vertical SVGs (short labels in disputed-test and fix-round, tighter spacing in the-path)"
+      b: "Keep only the seven existing SVGs (simplified in place) and embed the vertical diagrams/the-path.svg in README.md"
+      c: "Keep only the seven existing SVGs (simplified in place) and use a compact five-step Markdown table in README.md with no image"
+    recommended: a
+    reason: "diagrams/the-path.svg is 900px tall (viewBox 336x720), which pushes README content below the fold on GitHub; a wide horizontal strip (~840x200) communicates all five steps at a glance without scrolling, and check_page.py Check 10 can scope its inline check to figures referenced in WORKFLOW.md."
+    predicted_answer: a
+    predicted_outcome: "One new SVG diagrams/the-path-overview.svg embedded in README.md, seven simplified SVGs in WORKFLOW.md and workflow.html, and check_page.py Check 10 checks figures referenced by WORKFLOW.md"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-03T14:32:49Z
+    thoughts: "Adding a horizontal overview SVG gives README.md an at-a-glance diagram while keeping vertical SVGs tailored to workflow.html."
+    leads_to: none
+    observed: null
+
+  - id: q8
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-03T14:32:49Z
+    question: "Should WORKFLOW.md stay pure Markdown with happy-path-first structure and GitHub alerts, or also fold secondary blocks into HTML details tags?"
+    options:
+      a: "Pure Markdown: happy-path-first sections, compact step summary tables, trimmed skill mechanics linked to skills/, and GitHub alerts (> [!NOTE]) with no HTML details tags"
+      b: "Markdown plus HTML details tags: same restructuring and trimming as A, plus folding running examples, exception-stop lists, and Optional/Open callouts into <details> blocks inside WORKFLOW.md"
+    recommended: a
+    reason: "The owner distinguished WORKFLOW.md from workflow.html by making workflow.html the interactive layer; keeping WORKFLOW.md pure Markdown keeps it clean in terminals, editors, and grep/agent reads while GitHub alerts and happy-path-first layout make it scannable."
+    predicted_answer: a
+    predicted_outcome: "WORKFLOW.md contains zero <details> tags, replaces the 6-field step headers with compact tables, and separates happy path from exceptions"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-03T14:38:35Z
+    thoughts: "Clear separation of roles: pure scannable Markdown in WORKFLOW.md, interactive folding and tooltips in workflow.html."
+    leads_to: none
+    observed: null
+
+  - id: q9
+    phase: explore
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-03T14:38:35Z
+    question: "Which HTML/CSS/JS mechanism provides tooltips and collapsible NOTE blocks in workflow.html while staying readable without JS?"
+    options:
+      a: "Native HTML Popover API (popover + button popovertarget) for inline term/rule tooltips and native <details>/<summary> for NOTE blocks, exception stops, Optional/Open callouts, and If branch cards, plus an Expand/Collapse all control and hash-target ancestor auto-open in the small inline script"
+      b: "Custom JS-driven tooltip and accordion components"
+    recommended: a
+    reason: "Native <details> and popover work on click, keyboard, and touch with zero JS, keep the page readable without script as README.md requires, and allow links inside tooltips. My judgement, not researched."
+    predicted_outcome: "workflow.html uses only native <details> and popover elements for disclosure, with a single inline script using no network or storage APIs"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-03T14:38:35Z
+    thoughts: "Native browser primitives satisfy both interactivity and no-JS degradation with minimal script size."
+    leads_to: none
+    observed: null
+
+  - id: q10
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q6
+    replaces: null
+    asked: 2026-12-03T14:38:35Z
+    question: "How should maintainer/check_page.py be updated to validate the new interactive workflow.html and overview SVG?"
+    options:
+      a: "Replace Check 5 (no details element) with details/summary and popovertarget integrity checks, scope Check 10 inline SVG parity to figures referenced by WORKFLOW.md, keep the 4,900-word limit, and raise Check 9's script line cap only as far as needed (e.g. up to 120 lines) while keeping all no-network/no-storage bans"
+      b: "Disable Check 5, Check 9 line cap, and Check 10 altogether"
+    recommended: a
+    reason: "Keeping strict structural checks catches broken popovers, malformed details, and SVG drift while permitting the agreed progressive disclosure and README overview SVG (maintainer/check_page.py)."
+    predicted_outcome: "check_page.py passes on the updated workflow.html and fails on a broken popovertarget, a details without summary, or an out-of-sync WORKFLOW.md inline SVG"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-03T14:38:35Z
+    thoughts: "Preserves automated guardrails on workflow.html while aligning them with the new interactive design."
+    leads_to: none
+    observed: null
+
+  - id: q11
+    phase: explore
+    scope: program-design
+    kind: question
+    status: settled
+    opened_by: q10
+    replaces: null
+    asked: 2026-12-03T14:38:35Z
+    question: "Test seam: where do the tests of the updated page checker, simplified SVGs, and rewritten docs go?"
+    options:
+      a: "Python stdlib unittest suite invoking maintainer/check_page.py and maintainer/check_tree.py against fixture pages and the real repo tree"
+      b: "maintainer/check_page.py and maintainer/check_tree.py run directly as CLI commands on the repo tree (no unittest file), paired with a manual browser check of workflow.html with JS on and off"
+    recommended: a
+    reason: "The repo has python3 (no pytest or playwright) and runs check_page.py and check_tree.py as CLI scripts; a stdlib unittest suite tests both the new check_page.py rules (broken popovertarget, missing summary, SVG scoping) and the real docs reproducibly, while staying zero-dependency. My judgement, not researched."
+    predicted_answer: a
+    predicted_outcome: "Tests run with python3 -m unittest with zero new dependencies, go red before the check_page.py and doc changes, and stay locked during build"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-03T15:07:06Z
+    thoughts: "Stdlib unittest gives locked red-then-green tests for both check_page.py rules and the docs without introducing external test dependencies."
+    leads_to: none
+    observed: null
+
+  - id: q12
+    phase: propose
+    scope: flow
+    kind: question
+    status: settled
+    opened_by: q9
+    replaces: null
+    asked: 2026-12-03T15:13:30Z
+    question: "Plan gate: approve the simplify-workflow-docs plan as written, approve with changes, or change and show again?"
+    options:
+      a: "Approve: write the plan gate outcome and finish propose"
+      b: "Approve with changes: give comments to apply to the change folder and go on without showing again"
+      c: "Change and show again: give comments to apply to the change folder and review the plan again before approving"
+    recommended: a
+    reason: "All product, SVG, Markdown, and test seam decisions match the owner's answers, openspec validate --strict passes, and the two unasked assumptions (native popover/details disclosure and the 120-line script cap in check_page.py) align with the agreed no-JS constraint. My judgement, not researched."
+    predicted_answer: a
+    predicted_outcome: "gates.json records plan outcome reviewed with result approve, unblocking /idea-to-code:build simplify-workflow-docs"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-03T15:22:36Z
+    thoughts: "The owner approved the plan as written, accepting both native popover/details disclosure and the updated check_page.py rules."
+    leads_to: none
+    observed: null
