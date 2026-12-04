@@ -146,7 +146,8 @@ new ones), or an unready decision (the agent offers "decide later").
    ([Stage 2: Test design of propose](propose.md#stage-2-test-design)).
 4. Later, in the build, a fresh test writer loads `tdd`
    ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam for
-   every delivered scenario and Done when line (the stage Tests first of `build.md`).
+   every delivered scenario and Done when line
+   ([Stage 3: Tests first of build](build.md#stage-3-tests-first)).
 
 > [!IMPORTANT]
 > **Stops for the owner when** the grill asks which seam the tests go at: one question per
@@ -231,8 +232,8 @@ new ones), or an unready decision (the agent offers "decide later").
 > `A tracker issue for several repos` of `optional-parts.md`).
 >
 > The file that propose writes stays uncommitted until the build's first commit carries it on the
-> owner's yes (the stage Set-up of `build.md`). When explore ends with no change, captures stay in
-> the run folder and the record of explore lists them.
+> owner's yes ([Stage 2: Set-up of build](build.md#stage-2-set-up)). When explore ends with no
+> change, captures stay in the run folder and the record of explore lists them.
 
 ## Stage 6: Record and hand-off
 

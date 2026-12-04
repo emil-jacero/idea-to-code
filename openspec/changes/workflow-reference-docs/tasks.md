@@ -20,9 +20,9 @@ The source of every text is `WORKFLOW.md` of the base commit. Move a rule in its
 
 ## 3. The Build and Verify documents
 
-- [ ] 3.1 Add tests that run `maintainer/check_tree.py` on the real repo and expect `docs/reference/build.md` and `docs/reference/verify.md` with their stages in order and no failure for either file; verify that the tests fail before tasks 3.2 and 3.3.
-- [ ] 3.2 Write `docs/reference/build.md` from Step 3 in its six stages (Intake, Set-up, Tests first, Code, Trouble, Report and hand-off): parts (a) to (d) of a slice in `Tests first`, parts (e) to (g) in `Code`, and the failed part, the disputed test and the bug found in `Trouble`, with the figures `per-slice` and `disputed-test`; verify that the form check passes and that each `####` section of Step 3 has a place.
-- [ ] 3.3 Write `docs/reference/verify.md` from Step 4 in its six stages (Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off), with the figure `fix-round` and the Open note on the code review; verify that `python3 -m unittest`, `check_tree.py` and `check_page.py` pass.
+- [x] 3.1 Add tests that run `maintainer/check_tree.py` on the real repo and expect `docs/reference/build.md` and `docs/reference/verify.md` with their stages in order and no failure for either file; verify that the tests fail before tasks 3.2 and 3.3.
+- [x] 3.2 Write `docs/reference/build.md` from Step 3 in its six stages (Intake, Set-up, Tests first, Code, Trouble, Report and hand-off): parts (a) to (d) of a slice in `Tests first`, parts (e) to (g) in `Code`, and the failed part, the disputed test and the bug found in `Trouble`, with the figures `per-slice` and `disputed-test`; verify that the form check passes and that each `####` section of Step 3 has a place.
+- [x] 3.3 Write `docs/reference/verify.md` from Step 4 in its six stages (Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off), with the figure `fix-round` and the Open note on the code review; verify that `python3 -m unittest`, `check_tree.py` and `check_page.py` pass.
 
 ## 4. The last phase document and the three topic documents
 

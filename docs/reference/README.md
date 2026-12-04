@@ -194,8 +194,8 @@ These rules hold in every phase:
   ([`skills/commit/SKILL.md`](../../skills/commit/SKILL.md)), which picks the type, scope and
   message, guards any changes the owner staged himself, and runs the repo's check command before
   every non-tests commit in a separate call before `git commit`. The agent commits a change only on
-  a working branch (the stage Set-up of `build.md`) and never amends a commit: it makes a new
-  commit, because the branch tip may have moved.
+  a working branch ([Stage 2: Set-up of build](build.md#stage-2-set-up)) and never amends a
+  commit: it makes a new commit, because the branch tip may have moved.
 - **Text.** Commit, pull request, issue, comment and release note text is permanent. It never
   carries a session ID, a session link, a "Generated with" footer, a model name in an attribution
   or signature line, or a bare `@name`. By default it carries no attribution line and no `@`
@@ -269,8 +269,8 @@ The reference has nine documents, all in this folder:
 | `README.md` | This overview: what the flow is, the three levels, the phases and their stages, who does what, how the agent asks, and the rules of every phase |
 | [`explore.md`](explore.md) | Phase 1, Explore, in six stages |
 | [`propose.md`](propose.md) | Phase 2, Propose, in five stages |
-| `build.md` | Phase 3, Build, in six stages |
-| `verify.md` | Phase 4, Verify, in six stages |
+| [`build.md`](build.md) | Phase 3, Build, in six stages |
+| [`verify.md`](verify.md) | Phase 4, Verify, in six stages |
 | `pull-request-and-archive.md` | Phase 5, Pull request and archive, in three stages, then what happens after main |
 | `other-roads.md` | The roads that change the path: a small change, a bug, work outside a change |
 | `optional-parts.md` | The six optional parts |

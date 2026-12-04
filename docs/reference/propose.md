@@ -64,8 +64,8 @@ decision, an open seam or another stop of a stage below.
    check.
 5. Later, in the build, a fresh test writer loads `tdd`
    ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam for
-   every delivered scenario and Done when line, taking expected values from the spec only (the
-   stage Tests first of `build.md`).
+   every delivered scenario and Done when line, taking expected values from the spec only
+   ([Stage 3: Tests first of build](build.md#stage-3-tests-first)).
 
 > [!IMPORTANT]
 > **Stops for the owner when** a seam is still open (propose asks one question per distinct seam
@@ -145,7 +145,8 @@ Every slice is a real slice. None is a try-out: that is the side step's job.
 ### The task sections
 
 A *task section* is one `## N.` section of `tasks.md`. Section N holds every task of slice SN and
-nothing else. The slice's code commit ticks its boxes (the stage Code of `build.md`).
+nothing else. The slice's code commit ticks its boxes
+([Stage 4: Code of build](build.md#stage-4-code)).
 
 > [!NOTE]
 > Put any extra line of a task section directly under its `## N.` heading: a line there is safe
@@ -227,8 +228,8 @@ nothing else. The slice's code commit ticks its boxes (the stage Code of `build.
 | Stops for the owner | Optional: at the plan gate, when its criteria hold. |
 
 1. The agent runs OpenSpec's validate.
-2. Optional: The agent runs the configured slice check script (the check scripts callout of the
-   stage Tests first of `build.md`).
+2. Optional: The agent runs the configured slice check script (the check scripts callout of
+   [Stage 3: Tests first of build](build.md#stage-3-tests-first)).
 3. Optional: With owner gates (the section `Owner gates` of `optional-parts.md`), propose ends
    with the plan gate, which may stop for the owner.
 4. The agent reports the change folder and leaves it uncommitted: the build's first commit
