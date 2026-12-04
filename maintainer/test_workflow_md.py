@@ -244,11 +244,11 @@ class TestWorkflowMdStructure(unittest.TestCase):
                 )
                 after_stops = intro[first_stop_or_note:]
                 misplaced_happy_path = HAPPY_PATH_LIST_OR_LABEL_RE.search(after_stops)
-                self.assertIsNone(
-                    misplaced_happy_path,
-                    f"Chapter 2 `{step_title}` places happy-path content "
-                    f"({misplaced_happy_path.group(0)!r}) after stops or alert callouts",
-                )
+                if misplaced_happy_path is not None:
+                    self.fail(
+                        f"Chapter 2 `{step_title}` places happy-path content "
+                        f"({misplaced_happy_path.group(0)!r}) after stops or alert callouts"
+                    )
             self.assertLessEqual(
                 table_start,
                 len(intro),
