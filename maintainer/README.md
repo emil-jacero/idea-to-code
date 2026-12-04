@@ -21,9 +21,16 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   row that starts with `Only when` and a condition for `Side work`, `Trouble` and `Fix round`,
   and with `Always` for every other stage; and in the stage `Test design` of `explore.md` and
   of `propose.md`, one note that starts with `**Open:**` and holds the words `test strategy`.
-  Check c checks the relative links of every
-  `.md` file of `docs/reference/`, with those of `WORKFLOW.md`, `README.md` and
-  `profiles/TEMPLATE.md`.
+  Check f also requires the nine reference documents (`README.md`, the five phase documents,
+  `other-roads.md`, `optional-parts.md` and `setup.md`), fails on the file of the old one-file
+  flow at the root, and fails on a line of a file outside `openspec/` that names that file.
+  Check 8 requires the fixed phrase on routing commands in `docs/reference/optional-parts.md`
+  and the other five in `docs/reference/setup.md`, and a link from the reference documents to
+  `examples/project-rules.md`, `examples/verify.md` and `profiles/TEMPLATE.md`.
+  Check c checks the relative links of every `.md` file of `docs/reference/`, `README.md` and
+  `profiles/TEMPLATE.md`, and their links that start with the `repository` address of
+  `.claude-plugin/plugin.json` and `/blob/main/` (links into this repo's main branch): the path
+  must be a file or folder of the tree, and an anchor a heading of the file.
   Check g fails on a line of `README.md`, `profiles/TEMPLATE.md`, `workflow.html`, a document of
   `docs/reference/` or a file of `diagrams/` that calls a phase a step: `five steps`,
   `five-step`, `five workflow steps`, or `Step <n>:` with a number from 1 to 5. It matches whole
@@ -45,7 +52,7 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   `<style>` removed), and a standalone SVG such as `diagrams/the-path-overview.svg` is allowed.
   Each `figcaption` equals the `*Figure:*` caption of its figure in the reference documents,
   word for word. `maintainer/designs/workflow-md-anchors.md` maps each anchor of the old
-  `WORKFLOW.md` to the document and anchor that hold its text now.
+  one-file flow to the document and anchor that hold its text now.
   Run `python3 -I maintainer/check_page.py`. An optional path argument names another page.
 - `test_check_page.py` tests `check_page.py` against synthetic fixture pages and the real repo.
   Run `python3 -m unittest` from the repo root.

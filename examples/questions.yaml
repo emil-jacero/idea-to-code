@@ -1,5 +1,5 @@
-# An example of a question ledger, for the running example of WORKFLOW.md: an upload with an empty
-# file name is refused. The agent writes this file; a repo copies nothing from it.
+# An example of a question ledger, for the running example of docs/reference/README.md: an upload
+# with an empty file name is refused. The agent writes this file; a repo copies nothing from it.
 # The form is in skills/grilling/LEDGER.md.
 idea: "An upload with an empty file name is refused, so the uploader sees the mistake at once"
 idea_history: []

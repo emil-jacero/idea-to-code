@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the three-tier workflow documentation structure (`README.md`, `WORKFLOW.md`, `workflow.html`), the SVG diagrams under `diagrams/`, interactive progressive disclosure in `workflow.html`, and the automated checks in `maintainer/check_page.py` that keep the documentation consistent.
+Defines the three-tier workflow documentation structure (`README.md`, the documents under `docs/reference/`, `workflow.html`), the SVG diagrams under `diagrams/`, interactive progressive disclosure in `workflow.html`, and the automated checks in `maintainer/check_page.py` that keep the documentation consistent.
 
 ## Requirements
 

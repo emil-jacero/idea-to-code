@@ -12,16 +12,21 @@ rules, and seven more checks:
      (.antigravity-plugin/plugin.json) equals the Claude Code manifest in
      `name`, `description`, `version`, `author`, `homepage`, `repository` and
      `license`
-  c  every relative link of WORKFLOW.md, README.md, profiles/TEMPLATE.md and each
-     `.md` file of docs/reference/ resolves
+  c  every relative link of README.md, profiles/TEMPLATE.md and each `.md` file
+     of docs/reference/ resolves, and so does each link of these files that starts
+     with the `repository` address of .claude-plugin/plugin.json and `/blob/main/`
+     (a link into this repo's main branch): its path is a file or folder of the
+     tree, and its anchor is a heading of the file
   d  `agy plugin validate --strict` reports no error and no warning on the tree;
      without `agy` on the PATH the check prints SKIP and does not fail
   e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
      Agent tool, the Skill tool) names the matching agy tool (`ask_question`,
      `invoke_subagent`, `read_file`), and the other way round
-  f  the reference documents of docs/reference/: the list of the five phases and
-     their 26 stages in docs/reference/README.md matches the stage table
-     (PHASES), no document holds a `<details>` element, each blockquote is a
+  f  the reference documents of docs/reference/: the nine documents
+     (REFERENCE_DOCUMENTS) exist, the file of the old one-file flow does not stand
+     at the root, and no file of the tree outside openspec/ names it; the list of
+     the five phases and their 26 stages in docs/reference/README.md matches the
+     stage table (PHASES), no document holds a `<details>` element, each blockquote is a
      GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
      fewer than 19,166 words together; each phase document that exists
      (PHASE_DOCUMENTS) holds its stages as `## Stage <n>: <name>` in the order
@@ -695,7 +700,7 @@ def group_of(rel):
         return parts[1]
     if parts[0] == "examples":
         return "examples"
-    if rel in ("WORKFLOW.md", "workflow.html") or parts[0] == "diagrams":
+    if rel == "workflow.html" or parts[0] == "diagrams":
         return "doc"
     if parts[:2] == ["docs", "reference"]:
         return "doc"
@@ -951,6 +956,41 @@ def resolve(doc, target):
     return posixpath.normpath(posixpath.join(posixpath.dirname(doc.rel), path)), anchor
 
 
+# The three files that a document of docs/reference/ links to (check 8).
+LINK_TARGETS = ("examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md")
+
+
+def main_branch(run):
+    """The address of this repo's main branch: the `repository` field of
+    `.claude-plugin/plugin.json` and `/blob/main/`, or None when the field is absent.
+    Check b reports a manifest that is absent or is not JSON."""
+    doc = run.tree.get(".claude-plugin/plugin.json")
+    if doc is None:
+        return None
+    try:
+        repository = json.loads(doc.text).get("repository")
+    except (ValueError, AttributeError):
+        return None
+    if not isinstance(repository, str) or not repository.strip():
+        return None
+    return repository.strip().rstrip("/") + "/blob/main/"
+
+
+def link_path(doc, target, base):
+    """The path in the public tree and the anchor that a link names, or None.
+
+    A relative link names a path from the folder of `doc`. A link that starts with
+    `base` (this repo's main branch) names the path after `base`, from the root of
+    the tree. Every other link with a scheme names no path of the tree.
+    """
+    if base and target.startswith(base):
+        path, _, anchor = target[len(base):].partition("#")
+        return posixpath.normpath(unquote(path)) if path else "", anchor
+    if re.match(r"[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("//"):
+        return None
+    return resolve(doc, target)
+
+
 def check_8(run):
     """What another file names exists."""
     doc = run.need("skills/slice-build/SKILL.md")
@@ -975,16 +1015,19 @@ def check_8(run):
                 run.fail(doc, 1, "no line is exactly `%s`" % heading)
         if "gh pr merge <n> --squash --body-file <file>" not in doc.norm:
             run.fail(doc, 1, "`gh pr merge <n> --squash --body-file <file>` is absent")
-    targets = ("examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md")
-    for rel in targets:
+    for rel in LINK_TARGETS:
         run.need(rel)
-    doc = run.need("WORKFLOW.md")
-    if doc:
-        linked = {resolve(doc, target)[0] for _, target in md_links(doc)
-                  if not re.match(r"[a-z][a-z0-9+.-]*:", target)}
-        for rel in targets:
-            if rel not in linked:
-                run.fail(doc, 1, "no link points at `%s`" % rel)
+    base = main_branch(run)
+    linked = set()
+    for doc in run.under(REFERENCE, ".md"):
+        for _, target in md_links(doc):
+            found = link_path(doc, target, base)
+            if found is not None:
+                linked.add(found[0])
+    for rel in LINK_TARGETS:
+        if rel not in linked:
+            run.fail(REFERENCE, 0, "no link of a document of `%s` points at `%s`"
+                     % (REFERENCE, rel))
     doc = run.need("examples/openspec-config.yaml")
     if doc:
         for string in ["Test files:", "Slice check:", "Test check:", "idea-to-code:slice-build",
@@ -998,10 +1041,12 @@ def check_8(run):
                 run.fail(doc, 1, "`%s` is absent" % string)
     for rel, names in (
             ("examples/project-rules.md", ["NONE", "NONE-BAN"]),
-            ("WORKFLOW.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "ROUTING", "BUILD-LINE"]),
+            (REFERENCE + "optional-parts.md", ["ROUTING"]),
+            (REFERENCE + "setup.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "BUILD-LINE"]),
             ("README.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "CLAUDE-MD", "BUILD-LINE"]),
             ("skills/CREDITS.md", ["COUNT"])):
-        # The lines above report the first two files when they are absent.
+        # The lines above report the first two files when they are absent; check f
+        # reports an absent reference document.
         doc = run.need(rel) if rel in ("README.md", "skills/CREDITS.md") else run.tree.get(rel)
         if doc is None:
             continue
@@ -1320,15 +1365,20 @@ def check_c(run):
     folders = {posixpath.dirname(rel) for rel in run.tree}
     folders |= {folder[:end] for folder in folders for end in range(len(folder)) if folder[end] == "/"}
     cache = {}
-    docs = [run.need(rel) for rel in ("WORKFLOW.md", "README.md", "profiles/TEMPLATE.md")]
+    base = main_branch(run)
+    docs = [run.need(rel) for rel in ("README.md", "profiles/TEMPLATE.md")]
     docs += run.under(REFERENCE, ".md")
     for doc in docs:
         if doc is None:
             continue
         for number, target in md_links(doc):
-            if re.match(r"[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("//"):
+            found = link_path(doc, target, base)
+            if found is None:
                 continue
-            path, anchor = resolve(doc, target)
+            path, anchor = found
+            if path in ("", ".") and base and target.startswith(base):
+                run.fail(doc, number, "the link `%s` names no file of the tree" % target)
+                continue
             if path.startswith("..") or path.startswith("/"):
                 run.fail(doc, number, "the link `%s` points outside the public tree" % target)
                 continue
@@ -1377,7 +1427,13 @@ ONLY_WHEN = {("Explore", "Side work"), ("Build", "Trouble"), ("Verify", "Fix rou
 TEST_STRATEGY = {("Explore", "Test design"), ("Propose", "Test design")}
 STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
 
-# The old WORKFLOW.md held 19,166 words. The reference documents hold fewer together.
+# The nine reference documents. The file of the old flow is gone, and no file outside
+# `openspec/` names it (OLD_FLOW matches its name).
+REFERENCE_DOCUMENTS = ("README.md",) + PHASE_DOCUMENTS + (
+    "other-roads.md", "optional-parts.md", "setup.md")
+OLD_FLOW = re.compile(r"WORKFLOW\.md")
+
+# The old one-file flow held 19,166 words. The reference documents hold fewer together.
 BASELINE_WORDS = 19166
 ALERTS = ("> [!NOTE]", "> [!IMPORTANT]")
 
@@ -1551,8 +1607,27 @@ def check_phase_document(run, doc, phase, stages):
                          "words `test strategy`, not one" % (name, len(notes)))
 
 
+def check_set(run):
+    """The nine reference documents exist, and the file of the old flow neither stands
+    in the tree nor is named by a file outside `openspec/`."""
+    for name in REFERENCE_DOCUMENTS:
+        run.need(REFERENCE + name)
+    for rel, doc in sorted(run.tree.items()):
+        if OLD_FLOW.fullmatch(rel):
+            run.fail(rel, 0, "the file of the old flow stands in the tree; the flow is in "
+                     "the documents of `%s`" % REFERENCE)
+        if rel.startswith("openspec/"):
+            continue
+        for number, line in enumerate(doc.lines, 1):
+            match = OLD_FLOW.search(line)
+            if match:
+                run.fail(doc, number, "`%s` names the file of the old flow; point at the "
+                         "documents of `%s`" % (match.group(0), REFERENCE))
+
+
 def check_f(run):
     """The reference documents."""
+    check_set(run)
     check_overview(run)
     for (phase, stages), name in zip(PHASES, PHASE_DOCUMENTS):
         doc = run.tree.get(REFERENCE + name)
