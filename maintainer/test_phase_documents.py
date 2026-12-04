@@ -9,6 +9,8 @@ order, a numbered list in each stage, a `Runs` row that starts with `Always` or
 """
 
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -20,6 +22,8 @@ from maintainer.test_reference_docs import (
     fail_lines,
     run_check_tree,
 )
+
+CHECK_PAGE = REPO_ROOT / "maintainer" / "check_page.py"
 
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
 
@@ -206,13 +210,40 @@ class TestPhaseDocumentFaultsFailCheckTree(unittest.TestCase):
         self.assertFailNames(res, "Propose", ("Test design",))
 
 
-class TestExploreAndProposeOnRealRepo(unittest.TestCase):
-    """The real explore.md and propose.md; check_tree.py passes on the real repo."""
+class PhaseDocumentOnRealRepo:
+    """Reads a real phase document and checks its form (design.md, "The form of a phase
+    document")."""
 
     def read(self, phase):
         path = REPO_ROOT / REFERENCE / DOCUMENTS[phase]
         self.assertTrue(path.is_file(), "%s is absent" % path.relative_to(REPO_ROOT))
         return path.read_text(encoding="utf-8")
+
+    def assertPhaseInForm(self, phase):
+        """The document holds the stages of the phase in order, each in the form."""
+        sections = sections_of(self.read(phase))
+        expected = [(number, stage) for number, stage in enumerate(stages_of(phase), 1)]
+        self.assertEqual([(number, name) for number, name, _ in sections], expected)
+        for _, stage, lines in sections:
+            rows = frame_rows(lines)
+            self.assertEqual(tuple(row for row, _ in rows), FRAME_ROWS,
+                             "%s, stage `%s`: the frame rows" % (phase, stage))
+            runs = rows[0][1]
+            start = "Only when" if (phase, stage) in CONDITIONAL else "Always"
+            self.assertTrue(runs.startswith(start),
+                            "%s, stage `%s`: Runs is %r, not %s..."
+                            % (phase, stage, runs, start))
+            self.assertTrue(any(re.match(r"^\d+\.\s", line) for line in lines),
+                            "%s, stage `%s`: no numbered list" % (phase, stage))
+
+    def assertNoFailIn(self, res, phase):
+        rel = (REFERENCE / DOCUMENTS[phase]).as_posix()
+        fails = [line for line in fail_lines(res.stdout) if rel in line]
+        self.assertEqual(fails, [], "check_tree.py fails in `%s`" % rel)
+
+
+class TestExploreAndProposeOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
+    """The real explore.md and propose.md; check_tree.py passes on the real repo."""
 
     def test_both_test_design_stages_hold_the_open_note(self):
         """Scenario: Both Test design stages hold the Open note."""
@@ -233,23 +264,67 @@ class TestExploreAndProposeOnRealRepo(unittest.TestCase):
         """Done when of S2: explore.md and propose.md hold their stages in the form."""
         for phase in ("Explore", "Propose"):
             with self.subTest(phase=phase):
-                text = self.read(phase)
-                sections = sections_of(text)
-                expected = [(number, stage)
-                            for number, stage in enumerate(stages_of(phase), 1)]
-                self.assertEqual([(number, name) for number, name, _ in sections], expected)
-                for _, stage, lines in sections:
-                    rows = frame_rows(lines)
-                    self.assertEqual(tuple(row for row, _ in rows), FRAME_ROWS,
-                                     "%s, stage `%s`: the frame rows" % (phase, stage))
-                    runs = rows[0][1]
-                    start = "Only when" if (phase, stage) in CONDITIONAL else "Always"
-                    self.assertTrue(runs.startswith(start),
-                                    "%s, stage `%s`: Runs is %r, not %s..."
-                                    % (phase, stage, runs, start))
-                    self.assertTrue(any(re.match(r"^\d+\.\s", line) for line in lines),
-                                    "%s, stage `%s`: no numbered list" % (phase, stage))
+                self.assertPhaseInForm(phase)
 
+
+# The figures of Step 3 and Step 4, linked from the reference documents (tasks 3.2, 3.3).
+FIGURES = {"Build": ("per-slice", "disputed-test"), "Verify": ("fix-round",)}
+
+
+class TestBuildAndVerifyOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
+    """The real build.md and verify.md; check_tree.py and check_page.py pass."""
+
+    def test_build_holds_its_stages_in_order(self):
+        """Scenario: Each phase document holds its stages in order (the build.md line)."""
+        self.assertPhaseInForm("Build")
+        res = run_check_tree()
+        self.assertNoFailIn(res, "Build")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+    def test_verify_holds_its_stages_in_order(self):
+        """Scenario: Each phase document holds its stages in order (the verify.md line)."""
+        self.assertPhaseInForm("Verify")
+        res = run_check_tree()
+        self.assertNoFailIn(res, "Verify")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+    def test_build_and_verify_hold_their_figures(self):
+        """Done when of S3: the three figures of Step 3 and Step 4, as `../../diagrams/`."""
+        for phase, names in FIGURES.items():
+            text = self.read(phase)
+            for name in names:
+                with self.subTest(phase=phase, figure=name):
+                    self.assertRegex(
+                        text, r"!\[[^\]]+\]\(\.\./\.\./diagrams/%s\.svg\)" % re.escape(name),
+                        "%s has no figure `../../diagrams/%s.svg` with a caption"
+                        % (DOCUMENTS[phase], name))
+
+    def test_verify_holds_the_open_note_on_the_code_review(self):
+        """Done when of S3 (a rule of Step 4): the Open note on the code review."""
+        notes, note = [], None
+        for line in self.read("Verify").splitlines():
+            body = re.sub(r"^>\s?", "", line.strip()) if line.startswith(">") else None
+            if body is not None and body.startswith("**Open:**"):
+                note = [body]
+                notes.append(note)
+            elif body is not None and note is not None and body:
+                note.append(body)
+            else:
+                note = None
+        self.assertTrue(any("code review" in " ".join(n) for n in notes),
+                        "verify.md holds no note `**Open:**` on the code review; notes: %r"
+                        % notes)
+
+    def test_unittest_check_tree_and_check_page_pass(self):
+        """Done when of S3: both documents exist, and check_tree.py and check_page.py pass."""
+        for phase in ("Build", "Verify"):
+            self.assertTrue((REPO_ROOT / REFERENCE / DOCUMENTS[phase]).is_file(),
+                            "%s is absent" % DOCUMENTS[phase])
+        res = run_check_tree()
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        page = subprocess.run([sys.executable, "-I", str(CHECK_PAGE)], cwd=REPO_ROOT,
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(page.returncode, 0, msg=page.stdout + page.stderr)
 
 if __name__ == "__main__":
     unittest.main()
