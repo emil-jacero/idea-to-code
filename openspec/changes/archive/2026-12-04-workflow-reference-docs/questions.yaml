@@ -1,0 +1,734 @@
+idea: "Analyse the idea-to-code workflow and its phases, find the subphases of each phase, and rewrite the workflow reference documentation under docs/reference, one Markdown document per phase, each detailing its subphases"
+idea_history: []
+entries:
+  - id: q1
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-04T12:33:13Z
+    question: "Which text does the rewrite start from?"
+    options:
+      a: "Land both built changes first (the one that shortens the workflow docs, and the one that adds the run folder and moves the side steps), then split the merged text"
+      b: "Drop the change that shortens the workflow docs, land only the run-folder change, and write the phase documents from the long text"
+      c: "Start now from main, beside both built branches"
+    recommended: a
+    reason: "Both built branches rewrite WORKFLOW.md (git diff --stat main...simplify-workflow-docs: 2,119 lines; main...build/run-folder-and-side-steps: 110 lines), and the run-folder change moves subphases of explore and propose (its proposal.md). A split from main would be redone twice."
+    predicted_answer: a
+    predicted_outcome: "The first commit of this change sits on a main that holds both merged changes, its delta modifies the workflow-docs spec, and WORKFLOW.md has no merge conflict"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T12:35:30Z
+    thoughts: "The owner keeps the built work. So the workflow-docs spec and its tests exist when this change starts, and propose waits until both builds are on main."
+    leads_to: none
+    observed: null
+  - id: q2
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-04T12:35:30Z
+    question: "What becomes of WORKFLOW.md once the phase documents exist?"
+    options:
+      a: "It is removed: docs/reference holds the whole reference, and README.md is the entry page"
+      b: "It stays as a short entry page: the five phases in a table, each with a link to its document, and no rule text"
+      c: "It stays whole, and docs/reference is a second, deeper text per phase"
+    recommended: a
+    reason: "After the shortening lands, README.md opens with the overview and a reading map (requirement Extreme high-level README overview of the workflow-docs spec), so a short WORKFLOW.md would be a second entry page. No skill links to WORKFLOW.md (grep over skills/). My judgement on the weight of broken links, not researched."
+    predicted_answer: a
+    predicted_outcome: "WORKFLOW.md is absent from the tree, the requirements of harness-support and workflow-docs that name it get a delta, check_tree.py and check_page.py read docs/reference, and profiles/TEMPLATE.md holds no link to WORKFLOW.md"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T12:46:45Z
+    thoughts: "The owner removes the file. In the same message he asked for the phase list to be read again from the shortened text in the worktree, so that text is the source of the split."
+    leads_to: none
+    observed: null
+  - id: q3
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-04T12:46:45Z
+    question: "Where does the text that belongs to no phase go?"
+    options:
+      a: "Into docs/reference too, one document per topic beside the five phase documents: an overview, the other roads, the optional parts and the set-up"
+      b: "Into the phase documents: each phase carries the roads and optional parts that change it, and only the shared rules and the set-up stay outside"
+      c: "Into other folders by kind: docs/reference holds only the five phases, and the rest goes to folders such as docs/concepts and docs/guides"
+    recommended: a
+    reason: "In the shortened WORKFLOW.md of the worktree, 45 percent of the words belong to no phase (chapters 1, 3, 4 and 5: 5,539 of 12,810 words). Each optional part there has one home with a list of where it joins the path, and owner gates join four steps (its section Owner gates), so option b would tell them four times. Option c is my judgement, not researched."
+    predicted_answer: a
+    predicted_outcome: "Every heading of the shortened WORKFLOW.md has exactly one target file under docs/reference, and check_tree.py resolves the links of that one folder"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T12:49:10Z
+    thoughts: "The owner keeps the whole reference in one folder. So docs/reference holds an overview, the five phases, the other roads, the optional parts and the set-up, and each old chapter maps to one file."
+    leads_to: none
+    observed: null
+  - id: q4
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-04T12:49:10Z
+    question: "How deep does a phase document go?"
+    options:
+      a: "Every subphase of the agreed list gets a section with one fixed frame, the ones that only the step commands hold included; exact commands, trailer syntax and JSON fields stay in the skills, by link"
+      b: "A pure split: the text of the shortened file moves into the documents as it is, with no new subphase"
+      c: "Full rules: each subphase also restates the exact rules of its skill, so that a reader never opens a skill"
+    recommended: a
+    reason: "The idea asks that each phase document details its subphases, and the step lists of the shortened file are coarser than the step commands (Propose: 3 items against 9 steps in skills/propose/SKILL.md). The requirement Low-level skill mechanics linked to skills, in the workflow-docs spec of the shortening change, keeps the mechanics in the skills."
+    predicted_answer: a
+    predicted_outcome: "Each phase document holds one heading per subphase of the agreed list, and no fenced shell block of a skill file is repeated under docs/reference"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T12:50:42Z
+    thoughts: "The owner wants every subphase told, the ones that only the step commands hold included, and accepts that the reference grows. The mechanics stay in the skills, so the docs spec keeps its rule on links."
+    leads_to: none
+    observed: null
+  - id: q5
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-04T12:50:43Z
+    question: "Which words name the two levels in the documents?"
+    options:
+      a: "Step and part, the words that the shortened file uses today"
+      b: "Phase and subphase in the documents and the page, while the skills keep step and step command"
+      c: "Phase and subphase everywhere, the skills and the name step command included"
+    recommended: a
+    reason: "The shortened WORKFLOW.md of the worktree says step for the five and part for what is inside (13 lines, for example parts (a) to (g), five parts, three parts) and never phase. The name step command stands in 29 places (skills 7, the file 12, README.md 7, the page 3) and in a fixed phrase of maintainer/check_tree.py. Only the ledger field phase uses the other word."
+    predicted_answer: a
+    predicted_outcome: "No heading under docs/reference holds the word phase or subphase, and the fixed phrases of check_tree.py do not change"
+    answer:
+      choice: other
+      text: "I want phase for the large items. But can you help me find a better word for the subphase?"
+      by: owner
+      rule: null
+      at: 2026-12-04T12:59:47Z
+    thoughts: "The owner's own word wins over the file's word for the top level, and he finds subphase not good enough. The answer names no reach, so it opens two questions: the word for the lower level, and how far the word phase reaches."
+    leads_to: none
+    observed: null
+  - id: q6
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q5
+    replaces: null
+    asked: 2026-12-04T12:59:47Z
+    question: "Which word names what is inside a phase?"
+    options:
+      a: "Step: a phase has steps"
+      b: "Stage: a phase has stages"
+      c: "Part: a phase has parts, the word of the shortened file"
+    recommended: a
+    reason: "The skills already say step for this level in 71 numbered or lettered places (for example steps (a) to (g) in skills/slice-build/SKILL.md), so with phase on top the word step keeps one meaning. Stage meets the 18 uses of staged for git, and part meets the 10 uses of optional part in the shortened WORKFLOW.md of the worktree."
+    predicted_answer: a
+    predicted_outcome: "Each phase document heads its lower level with the word step, and no document says step for one of the five phases"
+    answer:
+      choice: other
+      text: "The PHASES are quite large and could benefit from having smaller phases that are more focused on a specific area within that PHASE. For example the Phase Propose may have a section focused only on testing. So i still want Step to be a singular action item."
+      by: owner
+      rule: null
+      at: 2026-12-04T13:03:49Z
+    thoughts: "Step stays the word for one action. The owner wants a third level between phase and step: a smaller phase with one focus, such as test design inside propose. So the model has three levels, and the middle one needs a word."
+    leads_to: none
+    observed: null
+  - id: q7
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q5
+    replaces: null
+    asked: 2026-12-04T12:59:47Z
+    question: "How far does the word phase reach?"
+    options:
+      a: "Everywhere: the documents, the page, the README, the skills and the checked phrases, so step command becomes phase command"
+      b: "The documents, the page and the README only, and the skills keep their words"
+    recommended: a
+    reason: "The skills name one of the five a step in 16 places (step command 7, the explore, propose, build or verify step 9), and maintainer/check_tree.py requires phrases that hold step command. Left as they are, the skills and the documents would use one word for two levels."
+    predicted_answer: a
+    predicted_outcome: "A search for step command finds nothing in skills, docs, README.md and workflow.html, and check_tree.py passes with its phrases renamed"
+    answer:
+      choice: other
+      text: "It is not that i want each Step in a phase, like step command, to be called phase command."
+      by: owner
+      rule: null
+      at: 2026-12-04T13:03:49Z
+    thoughts: "The name step command stays, so no skill is renamed for the word phase. The question was settled by a statement of the owner before it was shown."
+    leads_to: none
+    observed: null
+  - id: q8
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q6
+    replaces: null
+    asked: 2026-12-04T13:03:49Z
+    question: "Which word names the level between a phase and a step?"
+    options:
+      a: "Stage: a phase has stages, and a stage has steps"
+      b: "Area: a phase has areas of focus, and an area has steps"
+      c: "Section: a phase has sections, and a section has steps"
+    recommended: a
+    reason: "The owner describes the level as a smaller phase with one focus, which is what stage means, and stage above step is the pair of CI pipelines (my judgement, not researched). The shortened WORKFLOW.md of the worktree never uses the noun stage, while section already names the task sections and the Slices section there."
+    predicted_answer: a
+    predicted_outcome: "Each phase document heads its middle level with the word stage, and each stage lists its steps"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T13:04:58Z
+    thoughts: "The three levels are phase, stage and step. The owner took the word although a focus does not always keep the time order."
+    leads_to: none
+    observed: null
+  - id: q9
+    phase: explore
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q7
+    replaces: null
+    asked: 2026-12-04T13:03:49Z
+    question: "What happens to the nine places where a skill calls one of the five phases a step?"
+    options:
+      a: "They stay as they are, and the overview document says once that a skill's word for a phase is step"
+      b: "They are reworded to phase in the skills"
+    recommended: a
+    reason: "The owner keeps the name step command, so the skills keep their words (grep: the explore, propose, build or verify step, 9 places in skills/). Rewording them is a change of skills that the idea does not ask for. This is an assumption until the plan gate."
+    predicted_outcome: "No file under skills/ changes for the word phase"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T13:03:49Z
+    thoughts: null
+    leads_to: none
+    observed: null
+  - id: q10
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q6
+    replaces: null
+    asked: 2026-12-04T13:05:10Z
+    question: "Does this change add a test strategy to the flow, or only tell what exists?"
+    options:
+      a: "Tell what exists: the stage Test design holds the four steps of today, and a test strategy is a later change of its own"
+      b: "Tell what exists and mark the gap: the same, plus one Open callout in that stage that says the flow has no test strategy yet"
+      c: "Add it now: this change also gives propose a test-strategy question, in the skills"
+    recommended: b
+    reason: "The flow holds no test strategy (grep for strategy over skills/ and the shortened WORKFLOW.md of the worktree finds none on tests). Propose settles where the tests go and what they show; how to test sits in skills/tdd, which the test writer loads in the build. A new question in propose changes skills and needs decisions of its own, and the Open callout is the file's form for a point that is not decided."
+    predicted_answer: b
+    predicted_outcome: "The stage Test design of the propose document holds four steps and one Open callout, and no file under skills/ changes"
+    answer:
+      choice: b
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T13:06:48Z
+    thoughts: "The owner keeps this change a rewrite of docs and wants the gap visible. So the rule for the whole change is: tell what exists, and mark what is missing with an Open note."
+    leads_to: none
+    observed: null
+  - id: q11
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q8
+    replaces: null
+    asked: 2026-12-04T13:06:48Z
+    question: "Are these the stages of the five phases?"
+    options:
+      a: "The lists as shown: each phase opens with Intake, closes with a report or hand-off stage, and has its focus stages between (Explore 6, Propose 5, Build 6, Verify 6, Pull request and archive 3)"
+      b: "The same lists, with the changes that the owner names"
+      c: "One shared set of stage names for all five phases (Intake, Design, Tests, Checks, Hand-off), filled per phase"
+    recommended: a
+    reason: "Each stage of the lists holds only steps that the step commands hold today (skills/explore, propose, build, verify, slice-build and pr). A shared set would force a test stage on the last phase, which has no test step. The grouping itself is my judgement, not researched."
+    predicted_answer: a
+    predicted_outcome: "The five phase documents hold 26 stage headings in all, with the names of the lists"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T13:12:40Z
+    thoughts: "The owner takes the 26 stages as listed, with names per phase and no shared set. Explore: Intake, Facts, Decisions, Test design, Side work, Record and hand-off. Propose: Intake, Test design, Change design, Open points and records, Checks and gate. Build: Intake, Set-up, Tests first, Code, Trouble, Report and hand-off. Verify: Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off. Pull request and archive: Archive, Pull request, Merge."
+    leads_to: none
+    observed: null
+  - id: q12
+    phase: explore
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q10
+    replaces: null
+    asked: 2026-12-04T13:06:48Z
+    question: "Does this change settle a point that the reference marks as open, such as the order of the archive and the pull request?"
+    options:
+      a: "No: the five Open notes of the shortened file move as they are, and the last phase lists its three stages with the note that their order is open"
+      b: "Yes: the change settles the order of the last phase"
+    recommended: a
+    reason: "The owner's answer on the test strategy keeps this change a rewrite of docs: tell what exists and mark the gap. Settling an open point changes the flow. The shortened WORKFLOW.md of the worktree holds five Open notes."
+    predicted_outcome: "docs/reference holds the five Open notes of the shortened file and one new note on the test strategy"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T13:06:48Z
+    thoughts: null
+    leads_to: none
+    observed: null
+  - id: q13
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q8
+    replaces: null
+    asked: 2026-12-04T13:06:48Z
+    question: "Where does the fixed frame of the depth answer sit, now that there are three levels?"
+    options:
+      a: "At the stage: each stage has the frame (goes in, who acts, checks, comes out, stops for the owner) and lists its steps as a numbered list; where a focus breaks the time order, the step says when it runs"
+      b: "At the step: each step has the frame"
+    recommended: a
+    reason: "The depth answer gave every subphase a section with one frame, when the model had two levels. A step is one action by the owner's word, so a frame per step would be mostly empty fields. My judgement, not researched."
+    predicted_outcome: "Each stage section holds the frame fields and a numbered list of steps, and no step has a heading of its own"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T13:06:48Z
+    thoughts: null
+    leads_to: none
+    observed: null
+  - id: q14
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-04T13:13:00Z
+    question: "What does the page follow, once WORKFLOW.md is gone?"
+    options:
+      a: "The page is drawn again on the three levels: each phase shows its stages, and the check asks for every stage heading on the page"
+      b: "The page keeps its layout: its pointers move to the new documents, its words follow them (phase for the five), and the check asks that every pointer resolves and that every phase has its place"
+      c: "The page is retired, and docs/reference with the README overview takes its place"
+    recommended: b
+    reason: "On the built branch of the shortening, maintainer/check_page.py reports 4,853 of 4,900 words outside figures, 57 heading anchors and 210 pointers into WORKFLOW.md. So 26 stages do not fit on the page without a higher word cap, which the workflow-docs spec fixes, or cut text. A new drawing of the page is a change of its own size. The split is my judgement, not researched."
+    predicted_answer: b
+    predicted_outcome: "check_page.py reads the documents under docs/reference, every pointer of the page resolves to a heading of one of them, and the page stays at or under 4,900 words"
+    answer:
+      choice: other
+      text: "I want A and B. A as a new html document and B editing the existing one."
+      by: owner
+      rule: null
+      at: 2026-12-04T13:23:16Z
+    thoughts: "The owner wants both: the page of today kept and re-pointed, and a second page drawn on the three levels. The answer does not say whether the second page is part of this change."
+    leads_to: none
+    observed: null
+  - id: q15
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q14
+    replaces: null
+    asked: 2026-12-04T13:23:16Z
+    question: "Does the new page come in this change, or as a change of its own right after?"
+    options:
+      a: "A change of its own, right after this one: this change moves the text and re-points the page of today, and the new page gets its own explore, with its layout drawn first"
+      b: "In this change, as its last slices, built when the documents exist"
+    recommended: a
+    reason: "The new page shows the stages that this change writes, so it can only be built after them. In the shortening change the page alone took 742 changed lines and a test file of 675 lines (git diff --stat main...simplify-workflow-docs). Its layout has open choices that a UI prototype settles (skills/prototype/UI.md). The split is my judgement, not researched."
+    predicted_answer: a
+    predicted_outcome: "This change adds no new HTML file, and a later change adds the page drawn on phase, stage and step"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T13:24:14Z
+    thoughts: "The new page is a change of its own, after this one, with its layout drawn first. This change adds no HTML file."
+    leads_to: none
+    observed: null
+  - id: q16
+    phase: explore
+    scope: program-design
+    kind: question
+    status: settled
+    opened_by: q11
+    replaces: null
+    asked: 2026-12-04T13:24:14Z
+    question: "Where do the tests of this change go?"
+    options:
+      a: "One seam, the command line of the two check scripts: the rules for the documents go into maintainer/check_tree.py, and the unittest suite runs both scripts on the real tree and on small made-up trees with planted faults"
+      b: "Two seams: the command line of the two check scripts for what the scripts do, and test files that read the documents directly for their structure, as the shortening change did"
+    recommended: a
+    reason: "The shortening change agreed the unittest suite that runs check_page.py and check_tree.py as its seam (its design.md, slice S1), and added test files that read README.md and WORKFLOW.md directly (maintainer/test_readme.py, test_workflow_md.py). A rule that lives in a check script has one home, and a made-up tree with a planted fault proves that the rule fails. That weighing is my judgement, not researched."
+    predicted_answer: a
+    predicted_outcome: "check_tree.py fails on a tree where a phase document lacks one of its stage headings, and no test file of this change opens a document under docs/reference itself"
+    answer:
+      choice: a
+      text: "AA"
+      by: owner
+      rule: null
+      at: 2026-12-04T13:58:58Z
+    thoughts: "The owner typed AA, read as A. Every part of the work tests at one seam, the command line of the two check scripts, so the rules for the documents go into the tree check."
+    leads_to: none
+    observed: null
+  - id: q17
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-04T13:58:58Z
+    question: "What are the nine documents of docs/reference called?"
+    options:
+      a: "README.md (the overview and the rules of every phase), explore.md, propose.md, build.md, verify.md, pull-request-and-archive.md, other-roads.md, optional-parts.md and setup.md"
+      b: "The same with a number in front of each phase document, such as 03-build.md"
+    recommended: a
+    reason: "A name without a number keeps its links when a document is added, and the overview gives the order. My judgement, not researched."
+    predicted_outcome: "docs/reference holds exactly these nine Markdown files"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T13:58:58Z
+    thoughts: null
+    leads_to: none
+    observed: null
+  - id: q18
+    phase: explore
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-04T13:58:58Z
+    question: "Where do the things go that are bound to WORKFLOW.md by name?"
+    options:
+      a: "Each follows its text: the six fixed phrases of maintainer/check_tree.py are required in the document that holds them, the requirement Setup docs cover each harness names README.md and docs/reference/setup.md, the requirements of the workflow-docs spec that name WORKFLOW.md get deltas, and the links of profiles/TEMPLATE.md (66) and README.md (5) point at the new documents"
+      b: "All six fixed phrases are required in the overview document"
+    recommended: a
+    reason: "The owner removed the file, so each rule that names it needs a new target (openspec/specs/harness-support/spec.md line 65, maintainer/check_tree.py lines 888 and 1210, maintainer/check_page.py line 105). A phrase is checked where a reader meets it. My judgement, not researched."
+    predicted_outcome: "check_tree.py and check_page.py pass on a tree with no WORKFLOW.md, and openspec validate passes with the deltas of both specs"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T13:58:58Z
+    thoughts: null
+    leads_to: none
+    observed: null
+  - id: q19
+    phase: propose
+    scope: flow
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-04T14:09:22Z
+    question: "The shortening build is not on main yet. Does propose wait for it?"
+    options:
+      a: "Wait: the shortening lands first, and propose runs again after it. Nothing is written now"
+      b: "Plan now, build later: the change folder is written now from the shortened text of the branch, and the build waits until the shortening is on main"
+      c: "Drop the wait: plan and build from the long text that main holds, which replaces the first answer of explore"
+    recommended: a
+    reason: "The first answer of explore lands both builds first. Main holds the run-folder change (pull request 7) and the long WORKFLOW.md (19,834 words), and openspec/specs holds no workflow-docs spec. The shortening branch is verified but not merged, and git merge-tree main simplify-workflow-docs reports conflicts in README.md, WORKFLOW.md and workflow.html."
+    predicted_answer: a
+    predicted_outcome: "This run writes no change folder, and propose runs again on a main that holds the workflow-docs spec"
+    answer:
+      choice: a
+      text: "It is done now"
+      by: owner
+      rule: null
+      at: 2026-12-04T15:52:20Z
+    thoughts: "The owner landed the shortening first (pull request 8, commit 62616ff, archived, workflow-docs spec on main) and then answered. Propose goes on, on a main that holds the shortened text and the workflow-docs spec."
+    leads_to: none
+    observed: null
+
+  - id: q20
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q13
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "What form does the frame of a stage have?"
+    options:
+      a: "A table with six rows under a heading Stage <n>: <name>: Runs, Goes in, Who acts, Checks, Comes out, Stops for the owner. A step that does not always run starts with Optional: or with If"
+      b: "The five fields as sub-headings, and a conditional stage marked in its heading"
+    recommended: a
+    reason: "The summary table of a step in WORKFLOW.md has the same job, and the checker can read table rows. A mark in the heading changes the anchor of the stage. The row Runs is added to the five fields that the owner agreed in q13. This is an assumption until the plan gate."
+    predicted_outcome: "Every stage section of the five phase documents opens with the same six-row table"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q21
+    phase: propose
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q14
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "How does a pointer of workflow.html name its place in nine documents, and which rule replaces the rule that each heading is an id of the page?"
+    options:
+      a: "A pointer is <document>#<anchor>. At least one pointer names each document. The rule that each heading anchor is an id of the page is removed, and the page keeps its ids"
+      b: "The page gets an id for every heading of every document, with the document name in the id"
+    recommended: a
+    reason: "An anchor alone cannot work: four phase documents hold a stage Intake. An id per heading would add a place on the page for each of the 26 stages, and the owner keeps the layout of this page; the second page shows the stages. This loosens a check of check_page.py. This is an assumption until the plan gate."
+    predicted_outcome: "check_page.py passes on a page whose layout and ids did not change"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q22
+    phase: propose
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q17
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "Where do the texts on the ledger and the run folder go?"
+    options:
+      a: "To the overview, under the rules of every phase, with a link from the stage of explore that starts them"
+      b: "They stay in the Explore document, where WORKFLOW.md has them"
+    recommended: a
+    reason: "Explore, propose, the build and verify all use the ledger and the run folder (skills/grilling/LEDGER.md and RUN.md, read by all four step commands). q17 gives the overview the rules of every phase. This is an assumption until the plan gate."
+    predicted_outcome: "docs/reference/README.md holds the sections on the ledger and the run folder"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q23
+    phase: propose
+    scope: flow
+    kind: choice
+    status: settled
+    opened_by: q16
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "Main fails its own tree check on two en-dashes of the research document. Who removes them?"
+    options:
+      a: "The first slice of this change replaces them with a hyphen"
+      b: "The owner removes them on main before the build starts"
+    recommended: a
+    reason: "check_tree.py reports docs/research/scientific-method-in-software-engineering.md lines 20 and 160, and four guard tests fail with it. The agreed seam is the command line of that script, so no slice can show a pass on a main that fails. Two characters change. This is an assumption until the plan gate."
+    predicted_outcome: "The tree check and the unittest suite pass at the end of slice 1"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q24
+    phase: propose
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "Does the word baseline of the removed requirement stay?"
+    options:
+      a: "Yes: the nine documents together hold fewer than 19,166 words, checked by check_tree.py"
+      b: "No: the documents have no size rule"
+    recommended: a
+    reason: "The requirement Low-level skill mechanics linked to skills is removed because its name and scenario hold WORKFLOW.md. Its baseline is the one rule that stops the mechanics from growing back. The documents start near 15,000 words. This is an assumption until the plan gate."
+    predicted_outcome: "A copy of the repo with documents at 19,166 words fails the tree check"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q25
+    phase: propose
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q18
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "The 68 links of profiles/TEMPLATE.md are full addresses on the main branch, which the link check skips. Are they checked after the move?"
+    options:
+      a: "Yes: a link that starts with the repository address of the plugin manifest and /blob/main/ is checked like a relative link, in README.md, the template and the reference documents"
+      b: "No: they are moved by hand and stay unchecked"
+    recommended: a
+    reason: "check_tree.py check c skips a target with a scheme (line 1308 of the file on main). 68 links with anchors are moved by hand in this change, and a wrong anchor would show to nobody. The address is in .claude-plugin/plugin.json. This is an assumption until the plan gate."
+    predicted_outcome: "A template link to a missing heading fails the tree check"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q26
+    phase: propose
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q8
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "How far does a check hold the word phase for the five parts?"
+    options:
+      a: "The checker fails on five steps, five-step, five workflow steps and Step <n>: in README.md, the template, the page, the reference documents and the diagrams. Other uses of step for a phase are found by the review of verify"
+      b: "No check: the wording is reviewed only"
+    recommended: a
+    reason: "The word step stays right for one action, for a step command and for a side step, so a ban of the word cannot work. The fixed forms are the ones that main holds today (README.md line 3, 16 link texts of the template, two diagrams, the headings of WORKFLOW.md). This is an assumption until the plan gate."
+    predicted_outcome: "A copy of the repo with a heading Step 3: Build in build.md fails the tree check"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q27
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q18
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "Where is the move of the old anchors recorded?"
+    options:
+      a: "In maintainer/designs/workflow-md-anchors.md: one row per heading of the old WORKFLOW.md with its new document and anchor"
+      b: "Nowhere: the pointers and links are moved one by one"
+    recommended: a
+    reason: "The page has 244 pointers with 78 values, and the template has 68 links: both move by the same map. A project with a profile of its own needs the map to move its links. The folder maintainer/ is outside the tree that the rule on the name WORKFLOW.md reads. This is an assumption until the plan gate."
+    predicted_outcome: "The map has a row for each of the 58 old anchors"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q28
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q18
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "The Purpose of the workflow-docs spec names WORKFLOW.md, and a delta cannot change a Purpose. What happens to it?"
+    options:
+      a: "The last slice edits the Purpose line in openspec/specs/workflow-docs/spec.md"
+      b: "The line stays as it is"
+    recommended: a
+    reason: "OpenSpec's instructions for spec deltas say that the Purpose of an existing capability is edited in the spec file directly. A Purpose that names a removed file is false. This is an assumption until the plan gate."
+    predicted_outcome: "The Purpose names README.md, the documents under docs/reference and workflow.html"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null
+
+  - id: q29
+    phase: propose
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q16
+    replaces: null
+    asked: 2026-12-04T16:02:59Z
+    question: "When do the rules of the checker arrive, so that the repo passes after every slice?"
+    options:
+      a: "A rule comes with the slice whose documents it reads, a form rule reads each phase document that exists, and the rules on the full set come with the removal of WORKFLOW.md in the last slice"
+      b: "All rules come in the first slice, and the real repo fails its check until the last document is written"
+    recommended: a
+    reason: "Four guard tests run check_tree.py on the real repo, so a rule that needs all nine documents would fail the suite for five slices. The build expects a passing suite at the end of a slice. This is an assumption until the plan gate."
+    predicted_outcome: "python3 -m unittest passes at the end of each of the six slices"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T16:02:59Z
+    thoughts: null
+    leads_to: none
+    observed: null

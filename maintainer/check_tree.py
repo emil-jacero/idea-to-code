@@ -4,7 +4,7 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and five more checks:
+rules, and seven more checks:
 
   a  the leak grep, with an allow list of hits that were read
   b  the three JSON manifests parse, hold no placeholder and hold the expected
@@ -12,12 +12,39 @@ rules, and five more checks:
      (.antigravity-plugin/plugin.json) equals the Claude Code manifest in
      `name`, `description`, `version`, `author`, `homepage`, `repository` and
      `license`
-  c  every relative link of WORKFLOW.md, README.md and profiles/TEMPLATE.md resolves
+  c  every relative link of README.md, profiles/TEMPLATE.md and each `.md` file
+     of docs/reference/ resolves, and so does each link of these files that starts
+     with the `repository` address of .claude-plugin/plugin.json and `/blob/main/`
+     (a link into this repo's main branch): its path is a file or folder of the
+     tree, and its anchor is a heading of the file
   d  `agy plugin validate --strict` reports no error and no warning on the tree;
      without `agy` on the PATH the check prints SKIP and does not fail
   e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
      Agent tool, the Skill tool) names the matching agy tool (`ask_question`,
      `invoke_subagent`, `read_file`), and the other way round
+  f  the reference documents of docs/reference/: the nine documents
+     (REFERENCE_DOCUMENTS) exist, the file of the old one-file flow does not stand
+     at the root, and no file of the tree outside openspec/ names it; the list of
+     the five phases and their 26 stages in docs/reference/README.md matches the
+     stage table (PHASES), no document holds a `<details>` element, each blockquote is a
+     GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
+     fewer than 19,166 words together; each phase document that exists
+     (PHASE_DOCUMENTS) holds its stages as `## Stage <n>: <name>` in the order
+     of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
+     row that starts with `Only when` for a stage of ONLY_WHEN and with
+     `Always` for every other stage, and a numbered list; the stage
+     `Test design` of explore.md and propose.md holds one `**Open:**` note on
+     the `test strategy`; before its first stage section each phase document
+     holds one stage list, a numbered list with one link per stage section, in
+     order, each with the text `Stage <n>: <name>` and the heading of that
+     section as its target, and a link to the list of the overview
+     (`README.md#the-phases-and-their-stages`)
+  g  the five parts of the flow are called phases: no line of README.md,
+     profiles/TEMPLATE.md, workflow.html, a document of docs/reference/ or a
+     file of diagrams/ holds `five steps`, `five-step`, `five workflow steps`
+     (each also with a capital first letter) or `Step <n>:` with a number from
+     1 to 5; each is matched as whole words, so the page id
+     `2-the-path-five-steps-from-an-idea-to-main` is no hit
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -31,7 +58,8 @@ starts with `page:` is for the page checker only. The label `allow` marks a
 hit that is fine: its regex matches the line with the hit marked as `<<hit>>`.
 
 Output: one line per check that passes or is skipped, one line per failure of
-a check that fails. Exit code 1 when a check fails, else 0.
+a check that fails. A failure names the file by its path in the tree that is
+read, also with `--tree DIR`. Exit code 1 when a check fails, else 0.
 """
 
 import json
@@ -558,10 +586,8 @@ class Doc:
 
     @property
     def shown(self):
-        try:
-            return str(self.path.relative_to(ROOT))
-        except ValueError:
-            return str(self.path)
+        """The path of the file in the tree that is read, also with `--tree DIR`."""
+        return self.rel
 
     @property
     def norm(self):
@@ -678,7 +704,9 @@ def group_of(rel):
         return parts[1]
     if parts[0] == "examples":
         return "examples"
-    if rel in ("WORKFLOW.md", "workflow.html") or parts[0] == "diagrams":
+    if rel == "workflow.html" or parts[0] == "diagrams":
+        return "doc"
+    if parts[:2] == ["docs", "reference"]:
         return "doc"
     if parts[0] == "profiles":
         return "template"
@@ -932,6 +960,41 @@ def resolve(doc, target):
     return posixpath.normpath(posixpath.join(posixpath.dirname(doc.rel), path)), anchor
 
 
+# The three files that a document of docs/reference/ links to (check 8).
+LINK_TARGETS = ("examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md")
+
+
+def main_branch(run):
+    """The address of this repo's main branch: the `repository` field of
+    `.claude-plugin/plugin.json` and `/blob/main/`, or None when the field is absent.
+    Check b reports a manifest that is absent or is not JSON."""
+    doc = run.tree.get(".claude-plugin/plugin.json")
+    if doc is None:
+        return None
+    try:
+        repository = json.loads(doc.text).get("repository")
+    except (ValueError, AttributeError):
+        return None
+    if not isinstance(repository, str) or not repository.strip():
+        return None
+    return repository.strip().rstrip("/") + "/blob/main/"
+
+
+def link_path(doc, target, base):
+    """The path in the public tree and the anchor that a link names, or None.
+
+    A relative link names a path from the folder of `doc`. A link that starts with
+    `base` (this repo's main branch) names the path after `base`, from the root of
+    the tree. Every other link with a scheme names no path of the tree.
+    """
+    if base and target.startswith(base):
+        path, _, anchor = target[len(base):].partition("#")
+        return posixpath.normpath(unquote(path)) if path else "", anchor
+    if re.match(r"[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("//"):
+        return None
+    return resolve(doc, target)
+
+
 def check_8(run):
     """What another file names exists."""
     doc = run.need("skills/slice-build/SKILL.md")
@@ -956,16 +1019,19 @@ def check_8(run):
                 run.fail(doc, 1, "no line is exactly `%s`" % heading)
         if "gh pr merge <n> --squash --body-file <file>" not in doc.norm:
             run.fail(doc, 1, "`gh pr merge <n> --squash --body-file <file>` is absent")
-    targets = ("examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md")
-    for rel in targets:
+    for rel in LINK_TARGETS:
         run.need(rel)
-    doc = run.need("WORKFLOW.md")
-    if doc:
-        linked = {resolve(doc, target)[0] for _, target in md_links(doc)
-                  if not re.match(r"[a-z][a-z0-9+.-]*:", target)}
-        for rel in targets:
-            if rel not in linked:
-                run.fail(doc, 1, "no link points at `%s`" % rel)
+    base = main_branch(run)
+    linked = set()
+    for doc in run.under(REFERENCE, ".md"):
+        for _, target in md_links(doc):
+            found = link_path(doc, target, base)
+            if found is not None:
+                linked.add(found[0])
+    for rel in LINK_TARGETS:
+        if rel not in linked:
+            run.fail(REFERENCE, 0, "no link of a document of `%s` points at `%s`"
+                     % (REFERENCE, rel))
     doc = run.need("examples/openspec-config.yaml")
     if doc:
         for string in ["Test files:", "Slice check:", "Test check:", "idea-to-code:slice-build",
@@ -979,10 +1045,12 @@ def check_8(run):
                 run.fail(doc, 1, "`%s` is absent" % string)
     for rel, names in (
             ("examples/project-rules.md", ["NONE", "NONE-BAN"]),
-            ("WORKFLOW.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "ROUTING", "BUILD-LINE"]),
+            (REFERENCE + "optional-parts.md", ["ROUTING"]),
+            (REFERENCE + "setup.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "BUILD-LINE"]),
             ("README.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "CLAUDE-MD", "BUILD-LINE"]),
             ("skills/CREDITS.md", ["COUNT"])):
-        # The lines above report the first two files when they are absent.
+        # The lines above report the first two files when they are absent; check f
+        # reports an absent reference document.
         doc = run.need(rel) if rel in ("README.md", "skills/CREDITS.md") else run.tree.get(rel)
         if doc is None:
             continue
@@ -1112,7 +1180,7 @@ def check_10(run):
 
 
 # ---------------------------------------------------------------------------
-# The three more checks
+# The seven more checks
 # ---------------------------------------------------------------------------
 
 
@@ -1280,8 +1348,9 @@ def slug(heading):
     return text.replace(" ", "-")
 
 
-def anchors(doc):
-    found = set()
+def heading_anchors(doc):
+    """The anchor of each heading of a Markdown file: {line: anchor}."""
+    found = {}
     if doc.rel.endswith(".md"):
         fenced, seen = doc.fenced(), {}
         for number, line in enumerate(doc.lines, 1):
@@ -1291,7 +1360,12 @@ def anchors(doc):
             base = slug(match.group(1))
             count = seen.get(base, 0)
             seen[base] = count + 1
-            found.add(base if count == 0 else "%s-%d" % (base, count))
+            found[number] = base if count == 0 else "%s-%d" % (base, count)
+    return found
+
+
+def anchors(doc):
+    found = set(heading_anchors(doc).values())
     found.update(re.findall(r"\b(?:id|name)=\"([^\"]+)\"", doc.text))
     return found
 
@@ -1301,14 +1375,20 @@ def check_c(run):
     folders = {posixpath.dirname(rel) for rel in run.tree}
     folders |= {folder[:end] for folder in folders for end in range(len(folder)) if folder[end] == "/"}
     cache = {}
-    for rel in ("WORKFLOW.md", "README.md", "profiles/TEMPLATE.md"):
-        doc = run.need(rel)
+    base = main_branch(run)
+    docs = [run.need(rel) for rel in ("README.md", "profiles/TEMPLATE.md")]
+    docs += run.under(REFERENCE, ".md")
+    for doc in docs:
         if doc is None:
             continue
         for number, target in md_links(doc):
-            if re.match(r"[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("//"):
+            found = link_path(doc, target, base)
+            if found is None:
                 continue
-            path, anchor = resolve(doc, target)
+            path, anchor = found
+            if path in ("", ".") and base and target.startswith(base):
+                run.fail(doc, number, "the link `%s` names no file of the tree" % target)
+                continue
             if path.startswith("..") or path.startswith("/"):
                 run.fail(doc, number, "the link `%s` points outside the public tree" % target)
                 continue
@@ -1325,12 +1405,388 @@ def check_c(run):
                              % (target, path))
 
 
+# Check f. The reference documents of the flow.
+REFERENCE = "docs/reference/"
+OVERVIEW = REFERENCE + "README.md"
+STAGES_HEADING = "## The phases and their stages"
+
+# THE STAGE TABLE. The five phases and their 26 stages, in order. This is the one
+# place that holds the names: the overview's list is checked against it.
+PHASES = (
+    ("Explore", ("Intake", "Facts", "Decisions", "Test design", "Side work",
+                 "Record and hand-off")),
+    ("Propose", ("Intake", "Test design", "Change design", "Open points and records",
+                 "Checks and gate")),
+    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
+    ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
+                "Result gate and hand-off")),
+    ("Pull request and archive", ("Archive", "Pull request", "Merge")),
+)
+
+# The phase documents, one per phase of PHASES, in the same order.
+PHASE_DOCUMENTS = ("explore.md", "propose.md", "build.md", "verify.md",
+                   "pull-request-and-archive.md")
+
+# The form of a phase document. Before its first stage section the document holds a
+# link to the list of the overview (OVERVIEW_LIST) and one stage list: a numbered
+# list with one link per stage section, in order, each with the text
+# `Stage <n>: <name>` and the heading of that section as its target. A numbered list
+# is a stage list when the text of one of its links has that form (STAGE_LINK_TEXT).
+# Each stage section opens with a frame, a table with these rows in this order. The
+# `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
+# condition; the `Runs` row of every other stage starts with `Always`. The stage
+# `Test design` of Explore and of Propose holds one note that starts with
+# `**Open:**` and holds the words `test strategy`.
+FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
+ONLY_WHEN = {("Explore", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
+TEST_STRATEGY = {("Explore", "Test design"), ("Propose", "Test design")}
+STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
+OVERVIEW_LIST = "README.md#" + slug(STAGES_HEADING.lstrip("# "))
+STAGE_LINK_TEXT = re.compile(r"Stage \d+: \S")
+LIST_ITEM = re.compile(r" {0,3}\d+[.)]\s+(.*)")
+INLINE_LINK = re.compile(r"\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+
+# The nine reference documents. The file of the old flow is gone, and no file outside
+# `openspec/` names it (OLD_FLOW matches its name).
+REFERENCE_DOCUMENTS = ("README.md",) + PHASE_DOCUMENTS + (
+    "other-roads.md", "optional-parts.md", "setup.md")
+OLD_FLOW = re.compile(r"WORKFLOW\.md")
+
+# The old one-file flow held 19,166 words. The reference documents hold fewer together.
+BASELINE_WORDS = 19166
+ALERTS = ("> [!NOTE]", "> [!IMPORTANT]")
+
+
+def masked_lines(doc):
+    """The lines of a Markdown file with fenced lines empty and code spans blanked."""
+    fenced = doc.fenced()
+    return [(number, "" if number in fenced
+             else re.sub(r"`+[^`]*`+", lambda m: " " * len(m.group(0)), line))
+            for number, line in enumerate(doc.lines, 1)]
+
+
+def item_name(text, name):
+    """True when a list item's text starts with `name` as a whole name."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"[`*_]", "", text).strip()
+    return re.match(r"%s(?![\w-])" % re.escape(name), text) is not None
+
+
+def check_overview(run):
+    """The list of the phases and their stages in the overview matches PHASES."""
+    doc = run.need(OVERVIEW)
+    if doc is None:
+        return
+    heading = exact_line(doc, STAGES_HEADING)
+    if heading is None:
+        run.fail(doc, 1, "no line is exactly `%s`" % STAGES_HEADING)
+        return
+    end = next((index for index in range(heading, len(doc.lines))
+                if doc.lines[index].startswith("## ")), len(doc.lines))
+    fenced = doc.fenced()
+    # The list: a top-level item is a phase, an indented item is a stage of it.
+    found = []
+    for index in range(heading, end):
+        number = index + 1
+        match = re.match(r"( *)(?:\d+[.)]|[-*+])\s+(.*)", doc.lines[index])
+        if number in fenced or not match:
+            continue
+        if len(match.group(1)) < 2:
+            found.append((number, match.group(2), []))
+        elif found:
+            found[-1][2].append((number, match.group(2)))
+    for place, (phase, stages) in enumerate(PHASES):
+        if place >= len(found) or not item_name(found[place][1], phase):
+            line = found[place][0] if place < len(found) else heading
+            run.fail(doc, line, "the list of `%s` does not name the phase `%s` as phase %d"
+                     % (STAGES_HEADING, phase, place + 1))
+            continue
+        line, _, items = found[place]
+        named = []
+        for number, text in items:
+            stage = next((stage for stage in stages if item_name(text, stage)), None)
+            if stage is None:
+                run.fail(doc, number, "phase `%s`: the item %r names no stage of the stage "
+                         "table" % (phase, text))
+            else:
+                named.append(stage)
+        for stage in stages:
+            if stage not in named:
+                run.fail(doc, line, "phase `%s`: the list does not name the stage `%s`"
+                         % (phase, stage))
+        kept = [stage for stage in named if stage in stages]
+        if sorted(kept) == sorted(stages) and kept != list(stages):
+            run.fail(doc, line, "phase `%s`: the stages stand in the order %s, not %s"
+                     % (phase, ", ".join(kept), ", ".join(stages)))
+    for number, text, _ in found[len(PHASES):]:
+        run.fail(doc, number, "the item %r names no phase of the stage table" % text)
+
+
+def stage_sections(doc):
+    """The stage sections of a phase document: (line, number, name, [(line, text)]).
+
+    A section runs from its heading `## Stage <n>: <name>` to the next `#` or `##`
+    heading. Fenced lines are empty and code spans are blanked in its lines.
+    """
+    found, inside = [], False
+    for number, line in masked_lines(doc):
+        heading = doc.lines[number - 1] if line else line
+        match = STAGE_HEADING.match(heading)
+        if match:
+            found.append((number, int(match.group(1)), match.group(2), []))
+            inside = True
+        elif re.match(r"#{1,2}\s", line):
+            inside = False
+            if re.match(r"##\s+Stage\b", line):
+                found.append((number, None, line[2:].strip(), []))
+        elif inside:
+            found[-1][3].append((number, line))
+    return found
+
+
+def frame_of(lines):
+    """The rows of the first table of a stage section: [(line, first cell, second cell)].
+
+    The header row (an empty first cell) and the rule row are left out.
+    """
+    rows, started = [], False
+    for number, line in lines:
+        if line.lstrip().startswith("|"):
+            started = True
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if cells[0] and not set(cells[0]) <= set("-: "):
+                rows.append((number, cells[0], cells[1] if len(cells) > 1 else ""))
+        elif started:
+            break
+    return rows
+
+
+def open_notes(lines):
+    """The notes of a stage section that start with `**Open:**`: [(line, text of the note)].
+
+    A note runs to the end of its paragraph (or of its blockquote paragraph).
+    """
+    notes, current = [], None
+    for number, line in lines:
+        text = re.sub(r"^\s*>\s?", "", line).strip()
+        if text.startswith("**Open:**"):
+            current = [number, text]
+            notes.append(current)
+        elif current is not None and text and not text.startswith("[!"):
+            current[1] += " " + text
+        else:
+            current = None
+    return [(number, text) for number, text in notes]
+
+
+def numbered_lists(lines):
+    """The numbered lists in the lines [(line, text)]: each a list of its items,
+    (line of the item, text of the item).
+
+    An item runs over its indented lines. An empty line does not end a list; a line
+    that is not empty, not indented and no item does.
+    """
+    lists, current = [], None
+    for number, line in lines:
+        match = LIST_ITEM.match(line)
+        if match:
+            if current is None:
+                current = []
+                lists.append(current)
+            current.append([number, match.group(1).strip()])
+        elif current is not None and line.strip() and line[0] in " \t":
+            current[-1][1] += " " + line.strip()
+        elif line.strip():
+            current = None
+    return lists
+
+
+def check_stage_list(run, doc, sections):
+    """The part of a phase document before its first stage section: one stage list and
+    a link to the list of the overview (spec, "Phase documents list their stages").
+
+    `sections` holds the stage sections of the document, as `stage_sections` gives them.
+    """
+    first = sections[0][0] if sections else len(doc.lines) + 1
+    where = sections[0][0] if sections else 1
+    overview = resolve(doc, OVERVIEW_LIST)
+    if not any(number < first and resolve(doc, target) == overview
+               for number, target in md_links(doc)):
+        run.fail(doc, where, "no link to `%s`, the list of the overview, stands before the "
+                 "first stage section" % OVERVIEW_LIST)
+    head = [(number, line) for number, line in masked_lines(doc) if number < first]
+    found = []
+    for items in numbered_lists(head):
+        links = [(number, " ".join(text.split()), target) for number, item in items
+                 for text, target in INLINE_LINK.findall(item)]
+        if any(STAGE_LINK_TEXT.match(text) for _, text, _ in links):
+            found.append((items[0][0], links))
+    if not found:
+        run.fail(doc, where, "no stage list stands before the first stage section: a "
+                 "numbered list with one link per stage section, in order, each with the "
+                 "text `Stage <n>: <name>` and the heading of that section as its target")
+    if len(found) > 1:
+        run.fail(doc, found[1][0], "%d stage lists stand before the first stage section, "
+                 "not one" % len(found))
+    # What the list must hold: (name of the stage, text of its link, anchor of its heading).
+    anchor_of = heading_anchors(doc)
+    expected = [(name, doc.lines[line - 1].strip()[2:].strip(), anchor_of.get(line))
+                for line, number, name, _ in sections if number is not None]
+    for top, links in found:
+        named = []
+        for number, text, target in links:
+            path, _, anchor = target.partition("#")
+            same = resolve(doc, path)[0] == doc.rel
+            by_text = next((place for place, (_, want, _) in enumerate(expected)
+                            if want == text), None)
+            by_target = next((place for place, (_, _, want) in enumerate(expected)
+                              if same and want == unquote(anchor)), None)
+            if by_text is not None:
+                if by_target != by_text:
+                    run.fail(doc, number, "the stage list: the link `%s` has the target "
+                             "`%s`, not the heading of its stage section, `#%s`"
+                             % (text, target, expected[by_text][2]))
+                named.append(by_text)
+            elif by_target is not None:
+                run.fail(doc, number, "the stage list: the link to the stage `%s` has the "
+                         "text `%s`, not `%s`" % (expected[by_target][0], text,
+                                                  expected[by_target][1]))
+                named.append(by_target)
+            else:
+                run.fail(doc, number, "the stage list: the link `[%s](%s)` names no stage "
+                         "section of the document" % (text, target))
+        for place, (name, text, anchor) in enumerate(expected):
+            if place not in named:
+                run.fail(doc, top, "the stage list has no link for the stage `%s`: "
+                         "`[%s](#%s)`" % (name, text, anchor))
+            elif named.count(place) > 1:
+                run.fail(doc, top, "the stage list holds %d links for the stage `%s`, not "
+                         "one" % (named.count(place), name))
+        if named != sorted(named):
+            run.fail(doc, top, "the stage list holds the stages in the order %s, not in the "
+                     "order of the stage sections"
+                     % ", ".join(expected[place][0] for place in named))
+
+
+def check_phase_document(run, doc, phase, stages):
+    """The form of one phase document (design.md, "The form of a phase document", and the
+    spec, "Phase documents list their stages")."""
+    sections = stage_sections(doc)
+    check_stage_list(run, doc, sections)
+    for place, (line, number, name, _) in enumerate(sections):
+        if number is None:
+            run.fail(doc, line, "the heading `## %s` is not of the form `## Stage <n>: <name>`"
+                     % name)
+        elif place >= len(stages):
+            run.fail(doc, line, "the stage `%s` is stage %d, but phase `%s` has %d stages in "
+                     "the stage table" % (name, number, phase, len(stages)))
+        elif (number, name) != (place + 1, stages[place]):
+            run.fail(doc, line, "the heading `## Stage %d: %s` stands where the stage table has "
+                     "`## Stage %d: %s`" % (number, name, place + 1, stages[place]))
+    for place in range(len(sections), len(stages)):
+        line = sections[-1][0] if sections else 1
+        run.fail(doc, line, "the stage `%s` (`## Stage %d: %s`) is missing"
+                 % (stages[place], place + 1, stages[place]))
+    for line, number, name, lines in sections:
+        if number is None:
+            continue
+        rows = frame_of(lines)
+        names = [row for _, row, _ in rows]
+        for row in FRAME_ROWS:
+            if row not in names:
+                run.fail(doc, line, "stage `%s`: the frame has no row `%s`" % (name, row))
+        if set(FRAME_ROWS) <= set(names) and tuple(names) != FRAME_ROWS:
+            run.fail(doc, line, "stage `%s`: the frame rows stand in the order %s, not %s"
+                     % (name, ", ".join(names), ", ".join(FRAME_ROWS)))
+        runs = next(((row_line, value) for row_line, row, value in rows if row == "Runs"), None)
+        if runs is not None:
+            row_line, value = runs
+            if (phase, name) in ONLY_WHEN:
+                if not re.match(r"Only when\s+\S", value):
+                    run.fail(doc, row_line, "stage `%s`: the row `Runs` is `%s`; it must start "
+                             "with `Only when` and name the condition" % (name, value))
+            elif not re.match(r"Always\b", value):
+                run.fail(doc, row_line, "stage `%s`: the row `Runs` is `%s`; it must start with "
+                         "`Always`" % (name, value))
+        if not any(re.match(r" {0,3}\d+\.\s", text) for _, text in lines):
+            run.fail(doc, line, "stage `%s`: no numbered list of steps" % name)
+        if (phase, name) in TEST_STRATEGY:
+            notes = [note for note in open_notes(lines) if "test strategy" in note[1]]
+            if len(notes) != 1:
+                run.fail(doc, line, "stage `%s`: %d notes start with `**Open:**` and hold the "
+                         "words `test strategy`, not one" % (name, len(notes)))
+
+
+def check_set(run):
+    """The nine reference documents exist, and the file of the old flow neither stands
+    in the tree nor is named by a file outside `openspec/`."""
+    for name in REFERENCE_DOCUMENTS:
+        run.need(REFERENCE + name)
+    for rel, doc in sorted(run.tree.items()):
+        if OLD_FLOW.fullmatch(rel):
+            run.fail(rel, 0, "the file of the old flow stands in the tree; the flow is in "
+                     "the documents of `%s`" % REFERENCE)
+        if rel.startswith("openspec/"):
+            continue
+        for number, line in enumerate(doc.lines, 1):
+            match = OLD_FLOW.search(line)
+            if match:
+                run.fail(doc, number, "`%s` names the file of the old flow; point at the "
+                         "documents of `%s`" % (match.group(0), REFERENCE))
+
+
+def check_f(run):
+    """The reference documents."""
+    check_set(run)
+    check_overview(run)
+    for (phase, stages), name in zip(PHASES, PHASE_DOCUMENTS):
+        doc = run.tree.get(REFERENCE + name)
+        if doc is not None:
+            check_phase_document(run, doc, phase, stages)
+    docs = run.under(REFERENCE, ".md")
+    words = 0
+    for doc in docs:
+        words += len(doc.text.split())
+        open_quote = False
+        for number, line in masked_lines(doc):
+            if re.search(r"<details\b", line, re.IGNORECASE):
+                run.fail(doc, number, "a `<details>` element stands here")
+            quote = re.match(r"\s*>", line) is not None
+            if quote and not open_quote and doc.lines[number - 1].strip() not in ALERTS:
+                run.fail(doc, number, "the blockquote is no GitHub alert: its first line is "
+                         "not `> [!NOTE]` or `> [!IMPORTANT]`")
+            open_quote = quote or (open_quote and line.strip() != "")
+    if words >= BASELINE_WORDS:
+        run.fail(REFERENCE, 0, "the reference documents hold %d words together, not fewer "
+                 "than 19,166" % words)
+
+
+# Check g. The five parts of the flow are phases. The files that the rule reads, and
+# the words that call a phase a step. `step command` and `side step` stay.
+PHASE_WORDING_FILES = ("README.md", "profiles/TEMPLATE.md", "workflow.html")
+PHASE_WORDING_FOLDERS = (REFERENCE, "diagrams/")
+STEP_FOR_PHASE = re.compile(
+    r"\b[Ff]ive steps\b|\b[Ff]ive-step\b|\b[Ff]ive workflow steps\b|\bStep [1-5]:")
+
+
+def check_g(run):
+    """The five parts are called phases."""
+    docs = [run.tree[rel] for rel in PHASE_WORDING_FILES if rel in run.tree]
+    for folder in PHASE_WORDING_FOLDERS:
+        docs += run.under(folder)
+    for doc in docs:
+        for number, line in enumerate(doc.lines, 1):
+            for match in STEP_FOR_PHASE.finditer(line):
+                run.fail(doc, number, "`%s` calls a phase a step; call the five parts of the "
+                         "flow phases" % match.group(0))
+
+
 CHECKS = [
     ("check 1", check_1), ("check 2", check_2), ("check 3", check_3), ("check 4", check_4),
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
-    ("check e", check_e),
+    ("check e", check_e), ("check f", check_f), ("check g", check_g),
 ]
 
 

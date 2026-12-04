@@ -1,12 +1,12 @@
 # Idea to Code
 
-Idea to Code takes an idea to merged code with a coding agent in five steps. The flow, its
+Idea to Code takes an idea to merged code with a coding agent in five phases. The flow, its
 twelve method skills and four step commands ship as one plugin, `idea-to-code`, for Claude Code
 and for the Google Antigravity CLI (`agy`).
 
-![The five-step path from an idea to main](diagrams/the-path-overview.svg)
+![The five-phase path from an idea to main](diagrams/the-path-overview.svg)
 
-*Solid `OWNER` chips mark routine owner steps; dashed `OWNER` chips mark conditional involvement (gates when criteria trigger, step start, or exception stops).*
+*Solid `OWNER` chips mark routine owner phases; dashed `OWNER` chips mark conditional involvement (gates when criteria trigger, phase start, or exception stops).*
 
 **Core rules.**
 
@@ -24,9 +24,9 @@ and for the Google Antigravity CLI (`agy`).
 | Document | What it is |
 | --- | --- |
 | [workflow.html](workflow.html) | Interactive visual guide to the flow. GitHub shows it as source: download the file or clone this repo, then open it in a browser. It loads fonts from Google Fonts and falls back to system fonts when offline. |
-| [WORKFLOW.md](WORKFLOW.md) | Full normative reference in plain Markdown. Every rule lives here. |
+| [docs/reference/README.md](docs/reference/README.md) | Full normative reference in plain Markdown: the overview and its reading map, then one document per phase and one per other topic. Every rule lives there. |
 
-Start each step with its command: `/idea-to-code:explore`, `/idea-to-code:propose`,
+Start each phase with its command: `/idea-to-code:explore`, `/idea-to-code:propose`,
 `/idea-to-code:build`, `/idea-to-code:verify`.
 
 ## Set up
@@ -88,7 +88,7 @@ Set up each repo in this order:
 
    OpenSpec prints a note that it collects anonymous usage stats. To opt out, set
    `OPENSPEC_TELEMETRY=0`. Where the repo pins a version, put the pinned binary on the PATH with
-   direnv ([OpenSpec](WORKFLOW.md#openspec) in the flow), and start the agent tool from a shell
+   direnv ([OpenSpec](docs/reference/setup.md#openspec) in the flow), and start the agent tool from a shell
    where direnv has loaded it.
 
    </details>
@@ -160,7 +160,7 @@ Set up each repo in this order:
    that file where it exists, `openspec/config.yaml`, all of `.agents/skills/` (with the links
    under `.claude/skills/` when used), and the files of steps 4 and 5, so that a lone clone works.
 7. Add a rules section only where the repo differs from a default (`examples/project-rules.md` is
-   the template). Read [chapter 5](WORKFLOW.md#5-setting-up-a-project) of the flow for the other
+   the template). Read [Setting up a project](docs/reference/setup.md) for the other
    parts of the kit, then copy `profiles/TEMPLATE.md` into the project's own repo to record its
    answers.
 
@@ -243,13 +243,13 @@ is always written in full, because Claude Code has a command of its own named `v
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
 | `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
 
-Type a command to start its step. A request in words to build a change, or a yes after the
+Type a command to start its phase. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
 a fresh session, so that verify reads the work without the context that wrote it.
 
 The step commands keep the working files of each run in `.i2c/`, at the root of the main checkout
 of the repo. That folder holds its own `.gitignore`, so a repo adds no line for it, and no step
-command removes a run's folder ([The run folder](WORKFLOW.md#the-run-folder)). A ledger that an
+command removes a run's folder ([The run folder](docs/reference/README.md#the-run-folder)). A ledger that an
 earlier version of the plugin left at `openspec/explore/<name>/` moves into its run folder with
 one line, run at the root of the main checkout:
 
@@ -289,7 +289,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 <details>
 <summary>What stays in the repo</summary>
 
-The plugin holds the skills and the four step commands of the [kit](WORKFLOW.md#the-kit): what a
+The plugin holds the skills and the four step commands of the [kit](docs/reference/setup.md#the-kit): what a
 repo carries, or names, so that the whole flow runs in a lone clone. A repo carries no command
 file. The other parts of the kit stay as files in the repo:
 
@@ -303,7 +303,7 @@ one in the `context:` block of its `openspec/config.yaml`: the slice check scrip
 `Slice check:`, and the test check script after `Test check:`.
 
 The plugin ships no config check script either. A repo writes its own and runs it from its check
-command: it refuses the three things that [OpenSpec](WORKFLOW.md#openspec) names.
+command: it refuses the three things that [OpenSpec](docs/reference/setup.md#openspec) names.
 
 The repo's own rules stay in the repo too. `examples/project-rules.md` is the template of the
 rules sections.
@@ -316,7 +316,7 @@ rules sections.
 **Status:** version 0.1.0. A release changes the `version` in both plugin manifests, and only
 then does an update install it. The flow is new. It was tried only in toy repos: a toy trial ran
 explore to verify, end to end, on 2026-11-24. No real change has gone through it yet.
-[WORKFLOW.md](WORKFLOW.md) has an "as of" line that says how far it was used.
+[The overview of the flow](docs/reference/README.md) has an "as of" line that says how far it was used.
 
 **Words used here.**
 
@@ -333,7 +333,7 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 
 | File | What it is |
 | --- | --- |
-| `WORKFLOW.md` | The flow, in full. Every rule lives here. |
+| `docs/reference/` | The flow, in full, in nine documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
 | `workflow.html` | The page: the same flow as an interactive picture, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
 | `skills/` | The skills and the four step commands that run the flow, with their credits and licence. |
@@ -347,21 +347,22 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 
 ## Edit this repo
 
-**Edit the flow.** Change `WORKFLOW.md` first. Each rule has one home: other sections link to it.
+**Edit the flow.** Change the document of `docs/reference/` that holds the rule first. Each rule has one home: other sections link to it.
 Never write an em-dash or an en-dash. Then make the same change by hand in `workflow.html`, and
 commit both together.
 The scripts `maintainer/check_tree.py` and `maintainer/check_page.py`, plus `python3 -m unittest`,
 check the repo and the page.
 
 The page has five tabs: Flow, Who and how, Roads, Parts, Set up. It orders its
-sections by its tabs; `WORKFLOW.md` keeps its chapter order.
+sections by its tabs; the documents of `docs/reference/` keep the order of the phases.
 
 The page follows five rules:
 
-- It says nothing that `WORKFLOW.md` does not say.
+- It says nothing that the documents of `docs/reference/` do not say.
 - It stays under 4,900 words outside its figures.
-- Each section names the heading of `WORKFLOW.md` that holds the full text, and the anchor of
-  every heading is an id on the page.
+- Each section names the document and the heading that hold the full text, as a pointer
+  `<document>#<anchor>` (for example `build#stage-3-tests-first`), and at least one pointer names
+  each document of `docs/reference/`.
 - Secondary details use native HTML disclosure: `<details>` blocks with a `<summary>` child for
   callouts, exception stops and `If` branch cards, and native `popover` tooltips
   (`<button popovertarget="...">` pointing to an existing element `id` with a `popover`
@@ -371,9 +372,9 @@ The page follows five rules:
   and auto-opens folded `<details>` ancestors on `#hash` navigation. Without it the page is one
   scroll, in the order of the tabs, with `<details>` disclosure still readable.
 
-**Edit a figure.** Change the SVG file in `diagrams/`. `WORKFLOW.md` places each workflow figure
-once, as an image with a `*Figure:*` caption under it. Inline figure parity in `workflow.html` is
-scoped to the figures referenced in `WORKFLOW.md`: the page holds a copy of each such file's text
+**Edit a figure.** Change the SVG file in `diagrams/`. The documents of `docs/reference/` place each
+workflow figure once, as an image with a `*Figure:*` caption under it. Inline figure parity in
+`workflow.html` is scoped to the figures referenced in those documents: the page holds a copy of each such file's text
 without its `<style>` element. After a change, copy the file's text into the page again; never
 edit the copy. Standalone figures used only by `README.md` (such as
 `diagrams/the-path-overview.svg`) stay outside `workflow.html`.
@@ -383,7 +384,7 @@ edit the copy. Standalone figures used only by `README.md` (such as
 The flow is built on OpenSpec and on skills adapted from Matt Pocock's AI Hero skills
 ([github.com/mattpocock/skills](https://github.com/mattpocock/skills), MIT licence). The `pr` skill also carries text from the `show-me` skill by Dex Horthy
 ([github.com/humanlayer/skills](https://github.com/humanlayer/skills), MIT licence, Copyright (c) 2026 HumanLayer). The flow's
-[Credit and licence duties](WORKFLOW.md#credit-and-licence-duties) name both, and say what a copy
+[Credit and licence duties](docs/reference/setup.md#credit-and-licence-duties) name both, and say what a copy
 must keep. `skills/CREDITS.md` records every local change to an upstream skill.
 
 The figures follow the method of the diagram-design skills

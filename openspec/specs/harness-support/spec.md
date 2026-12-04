@@ -62,7 +62,7 @@ The flow SHALL name direnv (an `.envrc` with `PATH_add`) as the way a repo puts 
 - **THEN** the check command fails and names both versions
 
 ### Requirement: Setup docs cover each harness
-`README.md` and `WORKFLOW.md` SHALL describe the install, the repo setup and the update of the plugin for each supported harness. Where a step differs between harnesses, the docs SHALL name the step for each one.
+`README.md` and `docs/reference/setup.md` SHALL describe the install, the repo setup and the update of the plugin for each supported harness. Where a step differs between harnesses, the docs SHALL name the step for each one.
 
 #### Scenario: A person on agy follows the README
 - **WHEN** a person who uses only `agy` follows the README from a fresh clone of a repo

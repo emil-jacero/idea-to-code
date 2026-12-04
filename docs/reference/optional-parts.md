@@ -1,0 +1,250 @@
+# Optional parts
+
+Each part below says when a project needs it, where it joins the path, and how the flow reads
+without it. Four smaller optional parts sit in Optional callouts at their stages: the side step
+and the evidence folder ([The side step](explore.md#the-side-step)), the glossary and decision
+records ([Glossary and decision records](explore.md#glossary-and-decision-records)), user stories
+([The change folder](propose.md#the-change-folder)), and check scripts
+([Stage 3: Tests first](build.md#stage-3-tests-first)).
+
+## An enhancement store
+
+**When a project needs it.** When it designs major cross-repo features before any repo change.
+Feature size decides, not merely touching several repos or breaking a public contract, so the
+design record stays undiluted.
+
+An *enhancement* is a major cross-repo feature designed in the *store* (an OpenSpec store repo) as
+one *entry* (an OpenSpec change).
+
+**Where it joins the path.** Questions 1 and 2 of [the track
+question](explore.md#the-track-question); the entry line in the proposal ([The change
+folder](propose.md#the-change-folder)) and in the pull request body ([Stage 2: Pull
+request](pull-request-and-archive.md#stage-2-pull-request)); and the tracker repo lists and store
+corrections ([Opening the issue](#opening-the-issue), [Closing the issue](#closing-the-issue)).
+
+**Without it.** The track question drops its first two questions; proposals name no entry line;
+tracker issues have no store correction line and use the project's own repo list.
+
+A person registers the store as an OpenSpec store on each machine (never an agent), and each repo
+lists it under `references:` in `openspec/config.yaml` (checked on OpenSpec 2.1.1). If it is
+unregistered, the agent reports it and goes on.
+
+### An entry
+
+One entry is one OpenSpec change in the store with an immutable id. A citation names the reason in
+words beside the id, never an id alone or a decision number. Entries stay high level: themes in
+design, cross-repo observable SHALL/MUST requirements with scenarios in delta specs, remaining
+repos in tasks (order advice, not a schedule), and cited dated notes in evidence. Store proposals
+leave out user stories by default.
+
+> [!NOTE]
+> The *proposer*, the person who proposes the entry, owns the proposal word for word. An agent
+> drafts it only from what the proposer said, and changes it only on the proposer's instruction.
+
+### From draft to delivered
+
+An open entry is a *live entry*. Acceptance refuses an entry with blocking or answered open
+questions. A delivering repo change names the *entry line* in its proposal and pull request body
+(a non-delivering proposal says so in the same place); a later store pull request ticks the line,
+and a delivered entry is archived. Store main specs hold delivered behaviour only, and change only
+by delivery, seeds, store corrections or purpose fixes. Each project's profile defines its
+commands for creating or updating entries.
+
+> [!NOTE]
+> **Open:** Whether the track question's test of what makes work an enhancement needs more than
+> feature size is not decided, and nothing on the store's side verifies delivery of a live entry
+> line. Until decided, the track question of explore stands and the profile says how delivery is
+> checked.
+
+### Corrections
+
+A *store correction* brings delivered requirements in line with already-shipped behaviour. It
+carries no new behaviour and cites only merged changes.
+
+## A tracker issue for several repos
+
+**When a project needs it.** For cross-repo work that is not a major feature (or all cross-repo
+work when there is no store). Each repo runs an ordinary change, and one *tracker issue* in an
+issue-hosting repo ties them together, so that no repo is forgotten.
+
+**Where it joins the path.** The open tracker listing at the start of explore
+([Stage 1: Intake of explore](explore.md#stage-1-intake)), question 3 of
+[the track question](explore.md#the-track-question) and the repo list
+([Opening the issue](#opening-the-issue)), `Part of` in the pull request
+([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-request)), the links, ticks and
+close in the last phase ([While the changes run](#while-the-changes-run),
+[Closing the issue](#closing-the-issue)), and any [store correction](#corrections).
+
+**Without it.** Each repo change stands alone with no repo list, no `Part of` line, and no
+cross-repo completion tracking. A one-repo project drops this part entirely.
+
+![The track question, which the owner answers: its three questions in their order, the optional
+part that adds each, the track that each yes leads to, and one change in one repo when all are
+no.](../../diagrams/track-question.svg)
+
+*Figure:* The track question with both parts: the questions in their order, and the track that
+each yes leads to.
+
+### Opening the issue
+
+At the end of explore, the agent presents the *repo list* (every affected repo, and every
+unaffected repo with a reason), drawn from the project's or the store's repo list.
+
+> [!IMPORTANT]
+> **Owner:** The owner approves the repo list. Without that approval, the agent opens no issue.
+
+On approval, the agent opens one issue with the project's label and no code. It holds an intro
+sentence, one unticked line per repo in merge order, a "Not affected" section, and (with a store)
+a "Store correction" section. A line that names N repos needs N pull request links; a public
+tracker never names a private repo; issue text follows the same text rules as pull requests.
+
+### While the changes run
+
+Each repo pull request ends with `Part of <issue URL>`, which closes nothing; a pull request
+without a change carries it in the body only. The issue receives three writes: a link when a pull
+request opens, a tick when it merges, and one close. Each write reads the body first and edits only
+one repo line.
+
+### Closing the issue
+
+The session that merges the last pull request closes the issue once every repo line is ticked. If
+the work made a store spec wrong, a [store correction](#corrections) is the final line, started
+right after the last code pull request merges, and the issue closes once the correction ships.
+
+## Many repos in one workspace
+
+**When a project needs it.** Several independent repos sit side by side in one workspace and share
+the flow, while each repo still works in a lone clone
+([What a repo needs before its first change](setup.md#what-a-repo-needs-before-its-first-change)).
+
+**Where it joins the path.** Naming the target repo before explore
+([Stage 1: Intake of explore](explore.md#stage-1-intake)), resolving the repo root in build
+([Stage 2: Set-up](build.md#stage-2-set-up)), and optional root routing commands
+([The kit](setup.md#the-kit)).
+
+**Without it.** A one-repo project keeps only the repo's files and scripts plus the plugin, with no
+shared rules file and no root command.
+
+Nothing that the flow needs may live only at the workspace root. A project with many repos may
+keep routing commands of its own: such a command picks the repo, and then starts the plugin's step
+command there. Where only a person can start a step command, the routing command names it, and the
+owner types it. No step command is locked, so a routing command may start the build command too
+([Steering the build](setup.md#steering-the-build)). A routing command at the workspace root is a
+*root command*. Everything else lives in the repo or is named there
+([The kit in every repo](#the-kit-in-every-repo)). When the target repo is unclear or spans repos,
+the agent asks one question; it names the repo before it edits, and commits from inside it.
+
+### The kit in every repo
+
+Each repo gets the [kit](setup.md#the-kit), one shared rules file, and any text hook settings.
+Skills and step commands arrive through the `idea-to-code` plugin: each person installs it, and in
+Claude Code each repo names it in `.claude/settings.json` (in `agy`, the install is global and a
+repo cannot name the plugin). The plugin carries the
+[credit and licence duties](setup.md#credit-and-licence-duties). Each repo keeps its own copy of
+the *shared rules file* inside the repo and names it with `Rules file:` in its repo guide (an
+import line may also load it, though no skill relies on that).
+
+## Release rules tied to commit types
+
+**When a project needs it.** A release tool versions from squash-merged pull request titles.
+
+**Where it joins the path.** [Stage 3: Merge](pull-request-and-archive.md#stage-3-merge) and
+[After main](pull-request-and-archive.md#after-main).
+
+**Without it.** One merge rule covers every pull request, and commit types carry no release
+meaning; the rules for a breaking pull request still hold.
+
+The title type decides whether a pull request cuts a release (for example, `feat` and `fix` do;
+`chore` and `test` do not; `## Release rules` holds the full list). Where `## Merge rule` allows
+it, the agent merges a pull request that cuts no release under the conditions of
+[Stage 3: Merge](pull-request-and-archive.md#stage-3-merge).
+
+> [!IMPORTANT]
+> **Owner:** A pull request whose title cuts a release waits for the owner's approval. The owner
+> can override this rule (by default, either way for one pull request at a time).
+
+## A repo without specs
+
+**When a project needs it.** A repo whose OpenSpec schema has no specs artifact (for example a
+docs, config or content repo): a *repo without specs*.
+
+**Where it joins the path.** Propose, build, verify, and pull request and archive, detected
+automatically (the full rules are in
+[`skills/slice-build/NO-SPECS.md`](../../skills/slice-build/NO-SPECS.md)).
+
+**Without it.** Every repo has a specs artifact and spec-first tests, or stays outside the flow.
+
+Each slice skips four parts (the test writer, the red check, the tests commit and the test-lock
+check) and runs the gate, the code writer and one closing commit:
+
+- **Propose:** no delta specs; the Done when lines cover any user stories.
+- **Build:** one fresh code writer builds from `Delivers` and `Done when` and reports how it
+  verified each Done when line; the check command must pass; one commit closes the slice (it
+  carries uncommitted change files, never `Tests-For`). By default, bugs in this change's code are
+  fixed in that commit, and existing tests stay untouched.
+- **Verify:** verify runs the check command as its test command (and asks the owner if none is
+  configured), and skips the red check and the test lock; user-story checks read the Done when
+  lines; the fix round skips the test-writer parts and writes the owner's spec or behaviour edits
+  into `design.md` (routed to Fix).
+- **Pull request and archive:** the archive only moves the change folder.
+
+![The seven parts of a slice in a repo without specs: the gate, the code writer and one commit
+run, and the other four parts are skipped.](../../diagrams/slice-without-specs.svg)
+
+*Figure:* A slice in a repo without specs skips four of its seven parts, and one commit closes it.
+
+`openspec update` restores the sync skill whenever archive or bulk-archive is enabled (OpenSpec
+2.1.0); running it in a repo without specs changes nothing.
+
+> [!IMPORTANT]
+> **Owner:** By default, a disputed test, or a needed test change, goes straight to the owner,
+> because there is no spec to rule by.
+
+> [!NOTE]
+> **Open:** A small change in a repo without specs has no Done when line, although this build
+> relies on it. Until this is decided, the profile says how the project builds such a change.
+
+## Owner gates
+
+**When a project needs it.** The owner wants to review the plan before the build, or the verified
+change before the pull request, only when criteria show that a look matters.
+
+**Where it joins the path.** Propose (the *plan gate*,
+[Stage 5: Checks and gate](propose.md#stage-5-checks-and-gate)), build
+([Stage 2: Set-up](build.md#stage-2-set-up)), verify (the *result gate*,
+[Stage 6: Result gate and hand-off](verify.md#stage-6-result-gate-and-hand-off)), and the pull
+request ([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-request)).
+
+**Without it.** No owner gate runs; the owner still decides at every stop on the path.
+
+An *owner gate* is a soft check that `owner-gate`
+([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. Both gates
+are on unless a literal gate line (`Plan gate: off.` or `Result gate: off.`) stands in the repo
+guide or in the `context:` of `openspec/config.yaml`. A paraphrased line turns no gate off (the
+agent reports it and asks one question). The owner can override either gate for a single change.
+
+When a gate is on, the agent evaluates its criteria; if none holds, the gate passes and the work
+goes on. The default criteria (the repo guide may add more):
+
+| Owner gate | The owner looks when |
+| --- | --- |
+| The plan gate | the plan rests on an assumption; or the change touches a public contract or is breaking |
+| The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report |
+
+The result gate reads `build-report.md` (and asks the owner if it is missing, unless another
+criterion already triggers the review or the repo guide says otherwise), and surfaces every
+recorded test-lock or past-commit answer. With an optional *review tool*, the agent opens the
+change folder (plan gate) or the branch diff (result gate) and waits; without one, it presents a
+summary in the question form.
+
+> [!IMPORTANT]
+> **Owner:** The owner answers with: approve; approve with changes (applied before the work goes
+> on; code or test changes run one more fix round and verify); or change and show again. The agent
+> never approves for the owner; while the owner is away, the work waits.
+
+The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
+OpenSpec validate and archive on OpenSpec 2.1.1, and archived with the change). Build reads it
+before the first slice and does not start while an enabled plan gate lacks an outcome. Build's
+first commit carries `gates.json` (never alone), and after the result gate the agent commits
+`gates.json` alone as the gate's commit. The exact JSON fields and allowed values are in
+[`skills/owner-gate/SKILL.md#the-record`](../../skills/owner-gate/SKILL.md#the-record).

@@ -17,7 +17,7 @@ SVG_TAG = f"{{{SVG_NS}}}svg"
 STYLE_TAG = f"{{{SVG_NS}}}style"
 TEXT_TAG = f"{{{SVG_NS}}}text"
 
-FIVE_STEPS = (
+FIVE_PHASES = (
     "Explore",
     "Propose",
     "Build",
@@ -193,7 +193,8 @@ def check_svg_colour_tokens(root: ET.Element, path: Path) -> list[str]:
 
 
 class TestOverviewSvg(unittest.TestCase):
-    """Scenario: Overview SVG has compact horizontal geometry and valid tokens."""
+    """Guards for the MODIFIED scenario: Overview SVG has compact horizontal geometry and
+    valid tokens (it shows the five phases)."""
 
     OVERVIEW_PATH = DIAGRAMS_DIR / "the-path-overview.svg"
 
@@ -209,22 +210,23 @@ class TestOverviewSvg(unittest.TestCase):
         self.assertGreater(width, height, f"rendered size must be horizontal (got {width}x{height})")
         self.assertLessEqual(height, 300, f"rendered height {height}px exceeds 300px limit")
 
-    def test_overview_svg_labels_all_five_steps(self):
+    def test_overview_svg_labels_all_five_phases(self):
+        """Guard for the MODIFIED scenario: it labels all five phases."""
         root = parse_svg(self.OVERVIEW_PATH)
         text = extract_text_labels(root)
 
         last_pos = -1
-        for step in FIVE_STEPS:
-            pos = text.find(step)
+        for phase in FIVE_PHASES:
+            pos = text.find(phase)
             self.assertNotEqual(
                 pos,
                 -1,
-                f"diagrams/the-path-overview.svg missing step label {step!r} in <text>: {text!r}",
+                f"diagrams/the-path-overview.svg missing phase label {phase!r} in <text>: {text!r}",
             )
             self.assertGreater(
                 pos,
                 last_pos,
-                f"step label {step!r} appears out of order in diagrams/the-path-overview.svg",
+                f"phase label {phase!r} appears out of order in diagrams/the-path-overview.svg",
             )
             last_pos = pos
 
@@ -235,7 +237,8 @@ class TestOverviewSvg(unittest.TestCase):
 
 
 class TestSimplifiedVerticalSvgs(unittest.TestCase):
-    """Scenario: Simplified branch SVGs are shorter and synced with workflow.html."""
+    """Guards for the MODIFIED scenario: Simplified branch SVGs are shorter and synced with
+    workflow.html (the vertical SVGs that the documents under docs/reference/ reference)."""
 
     def test_disputed_test_svg_viewbox_height_under_560(self):
         path = DIAGRAMS_DIR / "disputed-test.svg"
@@ -262,11 +265,11 @@ class TestSimplifiedVerticalSvgs(unittest.TestCase):
             f"the-path.svg rendered height {height}px is not shortened from the 900px baseline",
         )
         text = extract_text_labels(root)
-        for step in FIVE_STEPS:
+        for phase in FIVE_PHASES:
             self.assertIn(
-                step,
+                phase,
                 text,
-                f"diagrams/the-path.svg missing step label {step!r} after simplification",
+                f"diagrams/the-path.svg missing phase label {phase!r} after simplification",
             )
 
 
@@ -287,7 +290,8 @@ class TestDiagramGuards(unittest.TestCase):
         self.assertEqual(all_problems, [], "\n".join(all_problems))
 
     def test_guard_check_page_passes_with_synced_inline_figures(self):
-        """Guard for Simplified branch SVGs are shorter and synced with workflow.html."""
+        """Guard for Simplified branch SVGs are shorter and synced with workflow.html: Check 10
+        passes on the figures of the reference documents."""
         res = subprocess.run(
             [sys.executable, "-I", str(CHECK_PAGE)],
             cwd=REPO_ROOT,
