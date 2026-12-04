@@ -80,7 +80,7 @@ class TreeCopy:
         test.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name) / "tree"
         shutil.copytree(
-            REPO_ROOT, self.root,
+            REPO_ROOT, self.root, symlinks=True,
             ignore=shutil.ignore_patterns(".git", "__pycache__", "maintainer"),
         )
 
