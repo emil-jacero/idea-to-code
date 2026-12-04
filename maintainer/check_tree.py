@@ -280,6 +280,36 @@ P = {
     "the skill `idea-to-code:pr`": "`idea-to-code:pr`",
     "the skill `idea-to-code:code-review`": "`idea-to-code:code-review`",
     "the skill `idea-to-code:domain-modeling`": "`idea-to-code:domain-modeling`",
+    # The switches of the optional parts in `i2c.yaml`, word for word from the spec of the
+    # project config: a skill reads the switch of a part before any other key of that part,
+    # and a part that is off behaves as that part does in a repo that does not have it (the
+    # table What off means for each switch of the design). Each phrase starts at the key, so
+    # that the skill writes "When ...", "Unless ..." or "Where ..." around it. SWITCH_FIRST
+    # below checks the order.
+    "SWITCH-STORE": "`parts.enhancement_store` is `off`",
+    "SWITCH-TRACKER": "`parts.tracker_issues` is `off`",
+    "SWITCH-REPOS": "`parts.many_repos` is `off`",
+    "SWITCH-RELEASES": "`parts.commit_type_releases` is `off`",
+    "SWITCH-SPECS": "`parts.specs` is `off`",
+    "SWITCH-SIDE-STEPS": "`parts.side_steps` is `off`",
+    "SWITCH-CAPTURES": "`parts.glossary_and_decision_records` is `off`",
+    "SWITCH-CHECKS": "`parts.check_scripts` is `off`",
+    # Explore with the enhancement store off asks no track question for a store (scenario The
+    # enhancement store is off), and reads the words of the track question from
+    # `rules.tracking`, not from the repo guide.
+    "STORE-OFF": "no track question for a store",
+    "TRACKER-OFF": "no track question for a tracker issue",
+    "the key `rules.tracking`": "`rules.tracking`",
+    # The review tool of the owner gate, word for word from the spec of the project config:
+    # `parts.review_tool` is `plannotator` or `none`. With `none`, the gate shows its summary
+    # and asks one question, also in a session that has the tool (scenario The project says
+    # none). With `plannotator` and no tool in the session, it does the same and says that the
+    # tool is missing (scenario The tool is missing).
+    "the key `parts.review_tool`": "`parts.review_tool`",
+    "REVIEW-PLANNOTATOR": "`parts.review_tool` is `plannotator`",
+    "REVIEW-NONE": "`parts.review_tool` is `none`",
+    "REVIEW-NONE-TOOL": "also in a session that has the tool",
+    "REVIEW-MISSING": "the review tool of the project is missing in this session",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -314,7 +344,7 @@ CHECK1 = [
      ["TEST-CMD", "CHECK-CMD", "TEST-FILES", "NO-CMD", "TESTS-COMMIT", "TESTS-TRAILER",
       "SLICE-NAME", "TESTS-KNOWN", "TESTS-WRITE", "TESTS-CHECK", "TESTS-REDO", "FIRST-COMMIT",
       "RULES-LINE", "NEXT-VERIFY", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
-      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK"]),
+      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK", "SWITCH-CHECKS", "SWITCH-SPECS", "SWITCH-REPOS"]),
     ("skills/slice-build/CHECKS.md",
      ["SLICE-SCRIPT", "TEST-SCRIPT", "TEST-CMD", "TEST-FILES", "LOCK-VERIFY"]),
     ("skills/slice-build/BRIEFS.md",
@@ -326,7 +356,7 @@ CHECK1 = [
     ("skills/codebase-design/DESIGN-IT-TWICE.md", ["GLOSSARY", "GUIDE-DEF"]),
     ("skills/commit/SKILL.md",
      ["AMEND", "HOOK", "BAN-END", "TESTS-TRAILER", "NONE", "NONE-BAN", "CHECK-RUN",
-      "CHECK-LINE"]),
+      "CHECK-LINE", "SWITCH-RELEASES"]),
     ("skills/slice-build/NO-SPECS.md", ["CHECK-CMD", "NO-CHECK"]),
     ("skills/pr/SKILL.md", ["GLOSSARY", "PUSH", "HOOK", "BAN-END", "PR-TITLE", "HAND-OVER",
                             "the key `word_cap`", "the default of the word cap"]),
@@ -337,12 +367,14 @@ CHECK1 = [
       "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
       "the skill `idea-to-code:domain-modeling`"]),
-    ("skills/code-review/SKILL.md", ["GLOSSARY"]),
+    ("skills/code-review/SKILL.md", ["GLOSSARY", "SWITCH-REPOS"]),
     ("skills/domain-modeling/SKILL.md",
-     ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN"]),
+     ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN", "SWITCH-CAPTURES"]),
+    ("skills/grilling/SKILL.md", ["SWITCH-SIDE-STEPS"]),
     ("skills/owner-gate/SKILL.md",
      ["GATES", "the key `gates.plan`", "the key `gates.result`", "GATE-OFF", "GATE-SOURCE",
-      "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`"]),
+      "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
+      "REVIEW-PLANNOTATOR", "REVIEW-NONE", "REVIEW-NONE-TOOL", "REVIEW-MISSING"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
      ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
@@ -356,6 +388,25 @@ CHECK1 = [
     ("skills/research/SKILL.md",
      ["SIDE-RESEARCH", "SIDE-SCRATCH", "RUN-LAYOUT-EVIDENCE", "IN-A-RUN"]),
     ("skills/prototype/UI.md", ["SIDE-UI-WORKTREE"]),
+]
+
+# Check 1, the order. A skill names the switch of a part (or the review tool) before the
+# other keys or the behaviour of that part: in each file, the first hit of the phrase stands
+# before the first hit of each later string. An entry that is a key of P stands for that
+# phrase. Every other entry is the string itself. Check 1 and check 10 report a phrase that
+# is absent, so this list reports only a string that stands before it.
+SWITCH_FIRST = [
+    ("skills/explore/SKILL.md", "SWITCH-STORE", ["the key `rules.tracking`"]),
+    ("skills/explore/SKILL.md", "SWITCH-TRACKER", ["the key `rules.tracking`"]),
+    ("skills/propose/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
+    ("skills/verify/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
+    ("skills/slice-build/SKILL.md", "SWITCH-CHECKS",
+     ["`commands.slice_check`", "`commands.test_check`"]),
+    ("skills/slice-build/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
+    ("skills/code-review/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
+    ("skills/commit/SKILL.md", "SWITCH-RELEASES", ["`Release tool:`", "`Releases:`"]),
+    ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `rules.decision_records`"]),
+    ("skills/owner-gate/SKILL.md", "the key `parts.review_tool`", ["Plannotator"]),
 ]
 
 NO_LOOKUP = [
@@ -422,7 +473,13 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "write the gate line in its place",
            "the source is `guide` when the repo guide holds the line, else `config`",
            "`guide`, `config`, `owner` or `criteria`",
-           '"source": "config"']
+           '"source": "config"',
+           # The review tool is `parts.review_tool` of `i2c.yaml`, and the words on an
+           # enhancement store and on tracker issues stand in `rules.tracking`. These are the
+           # old ways: the owner gate found the tool at run time, and explore read the words
+           # in the repo guide.
+           "With a review tool such as Plannotator",
+           "Ask a track question only when the repo guide names"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
@@ -435,14 +492,17 @@ RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `opens
 RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
 
 CHECK10 = {
-    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"] + RUN_EVENTS,
+    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose",
+                "SWITCH-STORE", "SWITCH-TRACKER", "STORE-OFF", "TRACKER-OFF",
+                "the key `rules.tracking`"] + RUN_EVENTS,
     "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
                 "/idea-to-code:explore", "/idea-to-code:explore <name>",
-                "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE"] + RUN_EVENTS,
+                "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE",
+                "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"] + RUN_EVENTS,
     "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
-               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
+               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "SWITCH-CHECKS", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
                "Verify rules: none, by hand"],
 }
 
@@ -787,6 +847,19 @@ def check_1(run):
             if not find_all(doc.norm, P[name]):
                 line, note = nearest(doc, P[name])
                 run.fail(doc, line, "%s is absent; %s" % (name, note))
+    for rel, first, later in SWITCH_FIRST:
+        doc = run.need(rel)
+        if doc is None:
+            continue
+        hits = find_all(doc.norm, P[first])
+        if not hits:
+            continue
+        for name in later:
+            string = P.get(name, name)
+            before = [pos for pos in find_all(doc.norm, string) if pos < hits[0]]
+            if before:
+                run.fail(doc, doc.line_at(before[0]), "%s stands here, before %s"
+                         % (name, first))
     doc = run.tree.get("skills/prototype/SKILL.md")
     if doc is None:
         return
