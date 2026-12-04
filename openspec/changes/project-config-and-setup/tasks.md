@@ -50,10 +50,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 8. Trial of setup and of the conversion
 
-- [ ] 8.1 With the plugin of this branch, run setup in a fresh trial repo; verify that the check script passes, that explore starts a run there, and that `git log` holds no commit of setup, and record the result in `evidence/trial.md`
-- [ ] 8.2 Make a trial repo with a rules file, a `Rules file:` line and command lines in its OpenSpec config, and run setup there; verify each moved value, the removed lines and the list of changed files, and record it in `evidence/trial.md`
-- [ ] 8.3 In a second copy of that repo, start explore; verify the conversion, its notice and an empty `git log`, then start build in a third copy and verify the stop, and record both in `evidence/trial.md`
-- [ ] 8.4 Put the trial repo under a folder whose `i2c.yaml` holds a `workspace` block, and reach a plan gate; verify the review tool and the source that the gate names, and record it in `evidence/trial.md`
+- [x] 8.1 With the plugin of this branch, run setup in a fresh trial repo; verify that the check script passes, that explore starts a run there, and that `git log` holds no commit of setup, and record the result in `evidence/trial.md`
+- [x] 8.2 Make a trial repo with a rules file, a `Rules file:` line and command lines in its OpenSpec config, and run setup there; verify each moved value, the removed lines and the list of changed files, and record it in `evidence/trial.md`
+- [x] 8.3 In a second copy of that repo, start explore; verify the conversion, its notice and an empty `git log`, then start build in a third copy and verify the stop, and record both in `evidence/trial.md`
+- [x] 8.4 Put the trial repo under a folder whose `i2c.yaml` holds a `workspace` block, and reach a plan gate; verify the review tool and the source that the gate names, and record it in `evidence/trial.md`
 
 ## Workflow follow-up
 
