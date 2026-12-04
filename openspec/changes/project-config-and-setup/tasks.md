@@ -17,10 +17,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 3. The commands and the gates
 
-- [ ] 3.1 In `maintainer/check_tree.py`, add the fixed phrases of the `commands` block and of the `gates` block to `P`, and the sentences that name the `context:` block or the repo guide as their place to `RETIRED`, for the scenarios Verify runs the test command and A gate is off
-- [ ] 3.2 With the `writing-for-agents` skill loaded, in `skills/commit/SKILL.md`, `skills/propose/SKILL.md`, `skills/verify/SKILL.md`, `skills/slice-build/SKILL.md`, `skills/slice-build/CHECKS.md` and `skills/slice-build/NO-SPECS.md`, read the check command, the test command, the test-file patterns and the two check scripts from the `commands` block
-- [ ] 3.3 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md`, read each gate from the `gates` block, name the config file as the source in the record, and keep the owner's word for one change above it
-- [ ] 3.4 Remove the command lines and the gate lines from `examples/openspec-config.yaml`, with their header comments; verify `python3 -I -B maintainer/check_tree.py` passes
+- [x] 3.1 In `maintainer/check_tree.py`, add the fixed phrases of the `commands` block and of the `gates` block to `P`, and the sentences that name the `context:` block or the repo guide as their place to `RETIRED`, for the scenarios Verify runs the test command and A gate is off
+- [x] 3.2 With the `writing-for-agents` skill loaded, in `skills/commit/SKILL.md`, `skills/propose/SKILL.md`, `skills/verify/SKILL.md`, `skills/slice-build/SKILL.md`, `skills/slice-build/CHECKS.md` and `skills/slice-build/NO-SPECS.md`, read the check command, the test command, the test-file patterns and the two check scripts from the `commands` block
+- [x] 3.3 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md`, read each gate from the `gates` block, name the config file as the source in the record, and keep the owner's word for one change above it
+- [x] 3.4 Remove the command lines and the gate lines from `examples/openspec-config.yaml`, with their header comments; verify `python3 -I -B maintainer/check_tree.py` passes
 
 ## 4. The switches and the review tool
 
