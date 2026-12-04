@@ -313,10 +313,29 @@ P = {
     # none). With `plannotator` and no tool in the session, it does the same and says that the
     # tool is missing (scenario The tool is missing).
     "the key `parts.review_tool`": "`parts.review_tool`",
-    "REVIEW-PLANNOTATOR": "`parts.review_tool` is `plannotator`",
-    "REVIEW-NONE": "`parts.review_tool` is `none`",
+    # The branches act on the review tool that the gate found, from the workspace or from the
+    # repo (WS-WINS below), so they name the review tool and not the key of the repo.
+    "REVIEW-PLANNOTATOR": "the review tool is `plannotator`",
+    "REVIEW-NONE": "the review tool is `none`",
     "REVIEW-NONE-TOOL": "also in a session that has the tool",
     "REVIEW-MISSING": "the review tool of the project is missing in this session",
+    # The workspace block, word for word from the spec of the project config (A workspace may
+    # override the review tool): the owner gate reads `workspace.review_tool` of the `i2c.yaml`
+    # in the folder that holds the main checkout of the repo, and no other key of that file
+    # (check 7 bans the word for the branch in skills/, so the phrase says "primary checkout",
+    # the word of the `RUN.md` of the grilling skill for the same folder);
+    # that value wins over `parts.review_tool` of the repo (scenario The workspace wins); the
+    # gate names the file that its review tool came from; with no such file, the repo's own
+    # value holds (scenario A lone clone). WORKFLOW.md names the block in its section on many
+    # repos, with the rule that the file of each repo stays complete (check 8).
+    "the key `workspace.review_tool`": "`workspace.review_tool`",
+    "WS-FILE": "the `i2c.yaml` in the folder that holds the primary checkout of the repo",
+    "WS-ONE-KEY": "no other key of that file",
+    "WS-WINS": "wins over `parts.review_tool` of the repo",
+    "WS-SOURCE": "the file that the review tool came from",
+    "WS-LONE": "with no such file, use `parts.review_tool` of the repo",
+    "WS-BLOCK": "the `workspace` block",
+    "WS-COMPLETE": "the `i2c.yaml` of each repo stays complete",
     # The start of a step command, word for word from the spec of the project config and the
     # design (The start of a step command): before its first other write, each of the four
     # step commands looks for an old place, then stops with no `i2c.yaml`, then runs the
@@ -456,7 +475,8 @@ CHECK1 = [
      ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `rules.own`", "the key `rules.text`",
       "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
-      "the skill `idea-to-code:domain-modeling`"]),
+      "the skill `idea-to-code:domain-modeling`", "the key `workspace.review_tool`", "WS-FILE",
+      "WS-WINS", "WS-SOURCE"]),
     # The conversion of the old places, which explore, propose and setup load.
     ("skills/setup/CONVERT.md",
      ["OLD-LINES", "the `Rules file:` line", "MOVE-WORDS", "the key `rules.commit`",
@@ -470,7 +490,9 @@ CHECK1 = [
     ("skills/owner-gate/SKILL.md",
      ["GATES", "the key `gates.plan`", "the key `gates.result`", "GATE-OFF", "GATE-SOURCE",
       "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
-      "REVIEW-PLANNOTATOR", "REVIEW-NONE", "REVIEW-NONE-TOOL", "REVIEW-MISSING"]),
+      "REVIEW-PLANNOTATOR", "REVIEW-NONE", "REVIEW-NONE-TOOL", "REVIEW-MISSING",
+      "the key `workspace.review_tool`", "WS-FILE", "WS-ONE-KEY", "WS-WINS", "WS-SOURCE",
+      "WS-LONE"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
      ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
@@ -522,6 +544,10 @@ SWITCH_FIRST = [
     ("skills/commit/SKILL.md", "SWITCH-RELEASES", ["`Release tool:`", "`Releases:`"]),
     ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `rules.decision_records`"]),
     ("skills/owner-gate/SKILL.md", "the key `parts.review_tool`", ["Plannotator"]),
+    # The gate reads the workspace value before it acts on the review tool, because that
+    # value wins over the repo (scenario The workspace wins).
+    ("skills/owner-gate/SKILL.md", "the key `workspace.review_tool`",
+     ["REVIEW-PLANNOTATOR", "REVIEW-NONE"]),
 ]
 
 # Check 1, the order of the start of a step command, by the same rule as SWITCH_FIRST: the
@@ -1291,6 +1317,23 @@ def check_8(run):
             line = next((index + 1 for index, text in enumerate(doc.lines)
                          if '"description"' in text), 1)
             run.fail(doc, line, "COUNT is absent from the `description`")
+    # The section on many repos of the flow document names the workspace block, with the rule
+    # that the file of each repo stays complete (scenarios The workspace wins, A lone clone).
+    doc = run.tree.get("WORKFLOW.md")
+    if doc:
+        heading = exact_line(doc, "### Many repos in one workspace")
+        if heading is None:
+            run.fail(doc, 1, "no line is exactly `### Many repos in one workspace`")
+        else:
+            start = heading - 1
+            end = next((index for index in range(start + 1, len(doc.lines))
+                        if doc.lines[index].startswith(("## ", "### "))), len(doc.lines))
+            numbered = [(index + 1, doc.lines[index]) for index in range(start + 1, end)]
+            part = Para([(start + 1, "")] + numbered)
+            for name in ("WS-BLOCK", "WS-COMPLETE"):
+                if not find_all(part.text, P[name]):
+                    run.fail(doc, start + 1, "%s is absent from the section on many repos"
+                             % name)
 
 
 def check_9(run):
