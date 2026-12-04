@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on ten choices that no answer of the owner covers: the ledger entries q20 to q29, among them a weaker page check and a new link check. The removal of WORKFLOW.md is breaking.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-04T16:37:01Z"
+  }
+}
