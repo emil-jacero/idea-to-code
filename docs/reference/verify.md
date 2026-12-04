@@ -12,6 +12,16 @@ only on a condition: the owner starts verify in a fresh session, never in the bu
 the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
 and answers any fix-round question or stop of a stage below.
 
+The stages of this phase follow, and the overview lists the stages of every phase
+([The phases and their stages](README.md#the-phases-and-their-stages)).
+
+1. [Stage 1: Intake](#stage-1-intake)
+2. [Stage 2: Repo checks](#stage-2-repo-checks)
+3. [Stage 3: Review](#stage-3-review)
+4. [Stage 4: Report and verdict](#stage-4-report-and-verdict)
+5. [Stage 5: Fix round](#stage-5-fix-round)
+6. [Stage 6: Result gate and hand-off](#stage-6-result-gate-and-hand-off)
+
 ## Stage 1: Intake
 
 | | |

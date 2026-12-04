@@ -17,6 +17,13 @@ time order: when the archive runs is open.
 > - the merge rule makes the merge wait for the owner;
 > - a review finding on the pull request is still open.
 
+The stages of this phase follow, and the overview lists the stages of every phase
+([The phases and their stages](README.md#the-phases-and-their-stages)).
+
+1. [Stage 1: Archive](#stage-1-archive)
+2. [Stage 2: Pull request](#stage-2-pull-request)
+3. [Stage 3: Merge](#stage-3-merge)
+
 ## Stage 1: Archive
 
 | | |

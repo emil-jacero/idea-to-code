@@ -10,6 +10,16 @@ evidence of side steps. The ledger and the run folder are rules of every phase, 
 Explore is read-only: it never writes code or a change folder. The files it writes itself are the
 question ledger and the run folder with its `run.yaml`.
 
+The stages of this phase follow, and the overview lists the stages of every phase
+([The phases and their stages](README.md#the-phases-and-their-stages)).
+
+1. [Stage 1: Intake](#stage-1-intake)
+2. [Stage 2: Facts](#stage-2-facts)
+3. [Stage 3: Decisions](#stage-3-decisions)
+4. [Stage 4: Test design](#stage-4-test-design)
+5. [Stage 5: Side work](#stage-5-side-work)
+6. [Stage 6: Record and hand-off](#stage-6-record-and-hand-off)
+
 ## Stage 1: Intake
 
 | | |

@@ -56,6 +56,11 @@ The ledger and the run folder go to the overview because every phase uses them. 
 
 <what the phase is for, its command, what goes in and what comes out>
 
+<one sentence with a link to README.md#the-phases-and-their-stages>
+
+1. [Stage 1: <name>](#stage-1-<name>)
+2. ...  (the stage list: one link per stage section, in order)
+
 ## Stage <n>: <name>
 
 | | |
@@ -122,7 +127,7 @@ The ledger and the run folder go to the overview because every phase uses them. 
 `check_tree.py` gets one new check for the reference documents, and three of its present checks change. The new rules, in the words of the specs:
 
 - The set: the nine documents exist, `WORKFLOW.md` does not, and no file outside `openspec/` names it.
-- The form: stage headings in order, the frame rows, a numbered list, the `Runs` values, the Open note of both `Test design` stages, the overview's list of stages.
+- The form: the stage list and the link to the overview's list before the first stage, stage headings in order, the frame rows, a numbered list, the `Runs` values, the Open note of both `Test design` stages, the overview's list of stages.
 - Pure Markdown: no `<details>`, each blockquote is a GitHub alert.
 - The size: fewer than 19,166 words together. This keeps the baseline of the requirement that this change removes (assumption).
 - The wording: `five steps`, `five-step`, `five workflow steps` and `Step <n>:` (1 to 5) fail in `README.md`, `profiles/TEMPLATE.md`, `workflow.html`, `docs/reference/` and `diagrams/`. Other uses of the word step for a phase are found by the review of verify, not by the checker (assumption).

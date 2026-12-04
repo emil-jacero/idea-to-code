@@ -13,6 +13,16 @@ answers only on a stop of a stage below or a handed-back decision. The session w
 code: for each slice it starts a fresh test writer, then a fresh code writer (a code writer only in
 a repo without specs, [A repo without specs](optional-parts.md#a-repo-without-specs)).
 
+The stages of this phase follow, and the overview lists the stages of every phase
+([The phases and their stages](README.md#the-phases-and-their-stages)).
+
+1. [Stage 1: Intake](#stage-1-intake)
+2. [Stage 2: Set-up](#stage-2-set-up)
+3. [Stage 3: Tests first](#stage-3-tests-first)
+4. [Stage 4: Code](#stage-4-code)
+5. [Stage 5: Trouble](#stage-5-trouble)
+6. [Stage 6: Report and hand-off](#stage-6-report-and-hand-off)
+
 ## Stage 1: Intake
 
 | | |

@@ -34,7 +34,11 @@ rules, and seven more checks:
      row that starts with `Only when` for a stage of ONLY_WHEN and with
      `Always` for every other stage, and a numbered list; the stage
      `Test design` of explore.md and propose.md holds one `**Open:**` note on
-     the `test strategy`
+     the `test strategy`; before its first stage section each phase document
+     holds one stage list, a numbered list with one link per stage section, in
+     order, each with the text `Stage <n>: <name>` and the heading of that
+     section as its target, and a link to the list of the overview
+     (`README.md#the-phases-and-their-stages`)
   g  the five parts of the flow are called phases: no line of README.md,
      profiles/TEMPLATE.md, workflow.html, a document of docs/reference/ or a
      file of diagrams/ holds `five steps`, `five-step`, `five workflow steps`
@@ -1344,8 +1348,9 @@ def slug(heading):
     return text.replace(" ", "-")
 
 
-def anchors(doc):
-    found = set()
+def heading_anchors(doc):
+    """The anchor of each heading of a Markdown file: {line: anchor}."""
+    found = {}
     if doc.rel.endswith(".md"):
         fenced, seen = doc.fenced(), {}
         for number, line in enumerate(doc.lines, 1):
@@ -1355,7 +1360,12 @@ def anchors(doc):
             base = slug(match.group(1))
             count = seen.get(base, 0)
             seen[base] = count + 1
-            found.add(base if count == 0 else "%s-%d" % (base, count))
+            found[number] = base if count == 0 else "%s-%d" % (base, count)
+    return found
+
+
+def anchors(doc):
+    found = set(heading_anchors(doc).values())
     found.update(re.findall(r"\b(?:id|name)=\"([^\"]+)\"", doc.text))
     return found
 
@@ -1417,15 +1427,24 @@ PHASES = (
 PHASE_DOCUMENTS = ("explore.md", "propose.md", "build.md", "verify.md",
                    "pull-request-and-archive.md")
 
-# The form of a phase document. Each stage section opens with a frame, a table with
-# these rows in this order. The `Runs` row of a stage of ONLY_WHEN starts with
-# `Only when` and names the condition; the `Runs` row of every other stage starts
-# with `Always`. The stage `Test design` of Explore and of Propose holds one note
-# that starts with `**Open:**` and holds the words `test strategy`.
+# The form of a phase document. Before its first stage section the document holds a
+# link to the list of the overview (OVERVIEW_LIST) and one stage list: a numbered
+# list with one link per stage section, in order, each with the text
+# `Stage <n>: <name>` and the heading of that section as its target. A numbered list
+# is a stage list when the text of one of its links has that form (STAGE_LINK_TEXT).
+# Each stage section opens with a frame, a table with these rows in this order. The
+# `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
+# condition; the `Runs` row of every other stage starts with `Always`. The stage
+# `Test design` of Explore and of Propose holds one note that starts with
+# `**Open:**` and holds the words `test strategy`.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
 ONLY_WHEN = {("Explore", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
 TEST_STRATEGY = {("Explore", "Test design"), ("Propose", "Test design")}
 STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
+OVERVIEW_LIST = "README.md#" + slug(STAGES_HEADING.lstrip("# "))
+STAGE_LINK_TEXT = re.compile(r"Stage \d+: \S")
+LIST_ITEM = re.compile(r" {0,3}\d+[.)]\s+(.*)")
+INLINE_LINK = re.compile(r"\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 
 # The nine reference documents. The file of the old flow is gone, and no file outside
 # `openspec/` names it (OLD_FLOW matches its name).
@@ -1560,9 +1579,100 @@ def open_notes(lines):
     return [(number, text) for number, text in notes]
 
 
+def numbered_lists(lines):
+    """The numbered lists in the lines [(line, text)]: each a list of its items,
+    (line of the item, text of the item).
+
+    An item runs over its indented lines. An empty line does not end a list; a line
+    that is not empty, not indented and no item does.
+    """
+    lists, current = [], None
+    for number, line in lines:
+        match = LIST_ITEM.match(line)
+        if match:
+            if current is None:
+                current = []
+                lists.append(current)
+            current.append([number, match.group(1).strip()])
+        elif current is not None and line.strip() and line[0] in " \t":
+            current[-1][1] += " " + line.strip()
+        elif line.strip():
+            current = None
+    return lists
+
+
+def check_stage_list(run, doc, sections):
+    """The part of a phase document before its first stage section: one stage list and
+    a link to the list of the overview (spec, "Phase documents list their stages").
+
+    `sections` holds the stage sections of the document, as `stage_sections` gives them.
+    """
+    first = sections[0][0] if sections else len(doc.lines) + 1
+    where = sections[0][0] if sections else 1
+    overview = resolve(doc, OVERVIEW_LIST)
+    if not any(number < first and resolve(doc, target) == overview
+               for number, target in md_links(doc)):
+        run.fail(doc, where, "no link to `%s`, the list of the overview, stands before the "
+                 "first stage section" % OVERVIEW_LIST)
+    head = [(number, line) for number, line in masked_lines(doc) if number < first]
+    found = []
+    for items in numbered_lists(head):
+        links = [(number, " ".join(text.split()), target) for number, item in items
+                 for text, target in INLINE_LINK.findall(item)]
+        if any(STAGE_LINK_TEXT.match(text) for _, text, _ in links):
+            found.append((items[0][0], links))
+    if not found:
+        run.fail(doc, where, "no stage list stands before the first stage section: a "
+                 "numbered list with one link per stage section, in order, each with the "
+                 "text `Stage <n>: <name>` and the heading of that section as its target")
+    if len(found) > 1:
+        run.fail(doc, found[1][0], "%d stage lists stand before the first stage section, "
+                 "not one" % len(found))
+    # What the list must hold: (name of the stage, text of its link, anchor of its heading).
+    anchor_of = heading_anchors(doc)
+    expected = [(name, doc.lines[line - 1].strip()[2:].strip(), anchor_of.get(line))
+                for line, number, name, _ in sections if number is not None]
+    for top, links in found:
+        named = []
+        for number, text, target in links:
+            path, _, anchor = target.partition("#")
+            same = resolve(doc, path)[0] == doc.rel
+            by_text = next((place for place, (_, want, _) in enumerate(expected)
+                            if want == text), None)
+            by_target = next((place for place, (_, _, want) in enumerate(expected)
+                              if same and want == unquote(anchor)), None)
+            if by_text is not None:
+                if by_target != by_text:
+                    run.fail(doc, number, "the stage list: the link `%s` has the target "
+                             "`%s`, not the heading of its stage section, `#%s`"
+                             % (text, target, expected[by_text][2]))
+                named.append(by_text)
+            elif by_target is not None:
+                run.fail(doc, number, "the stage list: the link to the stage `%s` has the "
+                         "text `%s`, not `%s`" % (expected[by_target][0], text,
+                                                  expected[by_target][1]))
+                named.append(by_target)
+            else:
+                run.fail(doc, number, "the stage list: the link `[%s](%s)` names no stage "
+                         "section of the document" % (text, target))
+        for place, (name, text, anchor) in enumerate(expected):
+            if place not in named:
+                run.fail(doc, top, "the stage list has no link for the stage `%s`: "
+                         "`[%s](#%s)`" % (name, text, anchor))
+            elif named.count(place) > 1:
+                run.fail(doc, top, "the stage list holds %d links for the stage `%s`, not "
+                         "one" % (named.count(place), name))
+        if named != sorted(named):
+            run.fail(doc, top, "the stage list holds the stages in the order %s, not in the "
+                     "order of the stage sections"
+                     % ", ".join(expected[place][0] for place in named))
+
+
 def check_phase_document(run, doc, phase, stages):
-    """The form of one phase document (design.md, "The form of a phase document")."""
+    """The form of one phase document (design.md, "The form of a phase document", and the
+    spec, "Phase documents list their stages")."""
     sections = stage_sections(doc)
+    check_stage_list(run, doc, sections)
     for place, (line, number, name, _) in enumerate(sections):
         if number is None:
             run.fail(doc, line, "the heading `## %s` is not of the form `## Stage <n>: <name>`"

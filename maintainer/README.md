@@ -15,12 +15,15 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the
   documents hold fewer than 19,166 words together. Check f also reads the form of each phase
   document that exists (`explore.md`, `propose.md`, `build.md`, `verify.md`,
-  `pull-request-and-archive.md`): its headings `## Stage <n>: <name>` in the order of the stage
-  table, in each stage a frame table with the rows `Runs`, `Goes in`, `Who acts`, `Checks`,
-  `Comes out` and `Stops for the owner` in that order, and a numbered list of steps; a `Runs`
-  row that starts with `Only when` and a condition for `Side work`, `Trouble` and `Fix round`,
-  and with `Always` for every other stage; and in the stage `Test design` of `explore.md` and
-  of `propose.md`, one note that starts with `**Open:**` and holds the words `test strategy`.
+  `pull-request-and-archive.md`): before its first stage section, one stage list (a numbered
+  list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the
+  heading of that section as its target) and a link to `README.md#the-phases-and-their-stages`;
+  its headings `## Stage <n>: <name>` in the order of the stage table, in each stage a frame
+  table with the rows `Runs`, `Goes in`, `Who acts`, `Checks`, `Comes out` and
+  `Stops for the owner` in that order, and a numbered list of steps; a `Runs` row that starts
+  with `Only when` and a condition for `Side work`, `Trouble` and `Fix round`, and with `Always`
+  for every other stage; and in the stage `Test design` of `explore.md` and of `propose.md`, one
+  note that starts with `**Open:**` and holds the words `test strategy`.
   Check f also requires the nine reference documents (`README.md`, the five phase documents,
   `other-roads.md`, `optional-parts.md` and `setup.md`), fails on the file of the old one-file
   flow at the root, and fails on a line of a file outside `openspec/` that names that file.

@@ -281,8 +281,10 @@ The reference has nine documents, all in this folder:
 | [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |
 
 Each phase document opens with what the phase is for, its command, what goes in and what comes
-out. Each stage opens with a frame, a table with the rows *Runs*, *Goes in*, *Who acts*,
-*Checks*, *Comes out* and *Stops for the owner*. The steps of the stage follow as a numbered list.
+out. Its stage list follows, before the first stage: a numbered list with one link to each stage
+of the document, and a link to [The phases and their stages](#the-phases-and-their-stages). Each
+stage opens with a frame, a table with the rows *Runs*, *Goes in*, *Who acts*, *Checks*,
+*Comes out* and *Stops for the owner*. The steps of the stage follow as a numbered list.
 A step that does not always run starts with `Optional:` or with `If`. Detail sections of a stage
 follow its steps. Callouts use GitHub alerts:
 
