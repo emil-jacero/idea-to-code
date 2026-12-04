@@ -2,10 +2,30 @@
   "plan": {
     "outcome": "reviewed",
     "source": "criteria",
-    "criteria": ["assumption", "contract"],
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
     "reason": "The plan rests on ten choices that no answer of the owner covers: the ledger entries q20 to q29, among them a weaker page check and a new link check. The removal of WORKFLOW.md is breaking.",
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-04T16:37:01Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed a fix round, and its reports hold leads. The build report names no disputed test, no bug and no stop, so the report criterion did not hold.",
+    "result": "approve",
+    "comments": [
+      {
+        "comment": "At the top of all phase reference documents i want a table of contents showing all stages.",
+        "change": "Each of the five phase documents holds a linked list of its own stages above its first stage, and a link to the overview's list. The delta spec holds the requirement \"Phase documents list their stages\", and check_tree.py requires the list. A second fix round made the change, and verify passed once more."
+      }
+    ],
+    "datetime": "2026-12-04T21:12:24Z"
   }
 }
