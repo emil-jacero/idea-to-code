@@ -68,7 +68,8 @@ profile](setup.md#the-projects-profile)).
    2. Facts
    3. Decisions
    4. Test design
-   5. Side work (only when an open assumption needs a side step)
+   5. Side work (only when an open assumption needs a side step, the grill settles a new term or
+      an architectural decision, or a reported bug needs a diagnosis loop)
    6. Record and hand-off
 2. Propose: the decisions go in; a change folder comes out.
    1. Intake
@@ -89,7 +90,8 @@ profile](setup.md#the-projects-profile)).
    2. Repo checks
    3. Review
    4. Report and verdict
-   5. Fix round (only when verify reports a finding)
+   5. Fix round (only when verify reports an open finding, or the owner asks for a round at the
+      result gate)
    6. Result gate and hand-off
 5. Pull request and archive: the verified change goes in; it comes out squash-merged to main.
    1. Archive

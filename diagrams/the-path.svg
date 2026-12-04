@@ -57,7 +57,7 @@
 <path class="d-flow" d="M 36 476 V 515" marker-end="url(#the-path-arrow)"/>
 <path class="d-flow" d="M 36 542 V 590" marker-end="url(#the-path-arrow)"/>
 
-<!-- Boxes and chips. Step boxes are 58 tall: name at top + 21, chips at top + 30. -->
+<!-- Boxes and chips. Phase boxes are 58 tall: name at top + 21, chips at top + 30. -->
 <rect class="d-box" x="60" y="44" width="260" height="58" rx="6"/>
 <rect class="d-chip-agent" x="72" y="74" width="76" height="20" rx="10"/>
 <rect class="d-chip-owner" x="154" y="74" width="76" height="20" rx="10"/>

@@ -82,7 +82,7 @@ Configures [Owner gates](https://github.com/emil-jacero/idea-to-code/blob/main/d
 
 Answer:
 
-### Small parts at their steps
+### Small parts at their phases
 
 **Does the project use the side step and its evidence folder, and why?**
 Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/explore.md#phase-1-explore).
@@ -150,7 +150,7 @@ Answer:
 
 ## 4. Commands and skills
 
-The commands that start each step and check each repo, and how the skills reach a repo.
+The commands that start each phase and check each repo, and how the skills reach a repo.
 
 ### Commands
 
