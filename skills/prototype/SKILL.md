@@ -11,7 +11,7 @@ It runs as its own step when explore or propose meets an open assumption: the st
 
 ## The folder
 
-Before you build, create the folder of the prototype. In a run (a step command of the flow is at work), create it as The folder of a side step in the `RUN.md` of the `idea-to-code:grilling` skill says. A prototype that serves no run works in a temporary folder outside any repo, made with `mktemp -d` under `$TMPDIR` (else `/tmp`). When you are a sub-agent, your brief names the folder. Done when the folder exists and you hold its full path.
+Before you build, create the folder of the prototype. In a run (a step command of the flow printed its `Run folder:` line in this session), create it as The folder of a side step in the `RUN.md` of the `idea-to-code:grilling` skill says. A prototype that serves no run works in a temporary folder outside any repo, made with `mktemp -d` under `$TMPDIR` (else `/tmp`). When you are a sub-agent, your brief names the folder. Done when the folder exists and you hold its full path.
 
 ## Background or foreground
 

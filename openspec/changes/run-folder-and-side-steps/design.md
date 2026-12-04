@@ -92,7 +92,7 @@ claims:
 
 An entry gets one more field, `evidence`, the folder of the side step that settled it, relative to the folder that holds the ledger (`evidence/01-retry-backoff`), else `null`. The path is relative so that it holds after propose moves the ledger and the evidence together.
 
-Propose and a resumed explore check each claim with a file source: `git diff --quiet <read_at> -- <file>`, which compares the commit with the working tree. A file that differs, or a `read_at` that the repo does not hold, means a new lookup. One file keeps one parse check and one move.
+Propose and a resumed explore check each claim with a file source: `git diff --quiet <read_at> -- <file>`, which compares the commit with the working tree. A file that differs, or a `read_at` that the repo does not hold, means a new lookup. That command exits 0 for a file that git does not track, whatever the file holds. So the check first runs `git ls-files --error-unmatch -- <file>`, and a claim whose source file git does not track is looked up again at every check. One file keeps one parse check and one move.
 
 Alternative: a `facts.md` beside the ledger (free text has no form that a re-check can read, and a second file can fall out of step).
 
@@ -118,7 +118,7 @@ The UI prototype's detached worktree moves from "inside the scratch folder" to a
 
 A capture in `captures/` is one Markdown file. Its first line is `Target: <path of the repo file>`, or `Target: ADR folder` for a decision record, and the rest is the text in the form of that file. Propose writes each one into its target and deletes the capture file. A decision record takes its number at that write, so two explores cannot take one number while they wait. The files that propose writes are uncommitted files written for the change, and the build asks about them as it does today.
 
-`domain-modeling` keeps its rule "write at once" outside a run.
+A capture waits only while propose can still write it: in explore, and in propose until propose has written the captures. In propose after that step, in build and in verify, and outside a run, `domain-modeling` keeps its rule "write at once", because no later step reads `captures/`.
 
 ### No rule for a ledger at the old path
 
@@ -156,16 +156,16 @@ Depends on: S1
 Done when: no file under `skills/` holds `openspec/explore/` or binds propose to the session of the explore; the tree check fails on a scratch copy that holds the old path; `examples/questions.yaml` shows `claims` and `evidence` and parses
 
 ### S3: Side steps
-Delivers: scenarios A claim settled by a side step, The path holds after the move, An assumption shows up in propose, A finding overturns a settled entry, Two research runs at once, The report of a side step, A side step of explore, A side step after the change folder exists, Background reading in explore, A temporary note is cited later, Research with no run, Evidence of explore reaches the change, The grill goes on during research, Two UI prototypes, A UI prototype ends (text only; S5 runs them)
+Delivers: scenarios A claim settled by a side step, The path holds after the move, An assumption shows up in propose, A finding overturns a settled entry, Two research runs at once, The report of a side step, A side step of explore, A side step before propose has moved the ledger, A side step after propose has moved the ledger, Background reading in explore, A temporary note is cited later, Research with no run, Evidence of explore reaches the change, The grill goes on during research, Two UI prototypes, A UI prototype ends (text only; S5 runs them)
 Seam: the text of `skills/research/SKILL.md`, `skills/prototype/` and the side-step lines of `skills/grilling/SKILL.md`, `skills/explore/SKILL.md` and `skills/propose/SKILL.md`, checked by `maintainer/check_tree.py`
 Depends on: S2
 Done when: no file under `skills/` sends a side step of a run to a `mktemp` folder or lets a side step pick its number; the fourth fast-path check of propose no longer stops on an open assumption; the tree check passes
 
 ### S4: Captures wait in the run folder
-Delivers: scenarios A term is captured in explore, Propose writes the captures, Explore ends with no change (text only; S5 runs them)
+Delivers: scenarios A term is captured in explore, Propose writes the captures, Explore ends with no change, A term is captured in build or verify, A term is captured outside a run (text only; S5 runs the first three)
 Seam: the text of `skills/domain-modeling/SKILL.md` (After a write) and of `skills/propose/SKILL.md`, checked by `maintainer/check_tree.py`
 Depends on: S1
-Done when: inside a run `domain-modeling` writes a capture file with its `Target:` line, propose has a step that writes each capture, and `slice-build` still asks about the files that propose wrote
+Done when: in explore, and in propose until propose has written the captures, `domain-modeling` writes a capture file with its `Target:` line, propose has a step that writes each capture, and `slice-build` still asks about the files that propose wrote
 
 ### S5: Trial of two runs side by side
 Delivers: the scenarios of S1 to S4, run by hand

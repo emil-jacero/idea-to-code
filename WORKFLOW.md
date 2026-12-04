@@ -311,15 +311,16 @@ nothing settled, the grill stops and says what blocks it:
 > outside the repo. The side step commits nothing and writes no ledger entry: the agent writes
 > the finding. When a finding in propose overturns a settled entry, a new entry replaces it.
 >
-> Before a side step starts, the agent creates its folder in the run folder and names it in the
-> brief, so two side steps never write one folder. A side step that settles an entry or a claim
-> is kept, in the *evidence folder* `evidence/<nn>-<name>/`. Any other side step is temporary, in
-> `scratch/<name>/`, and moves into `evidence/` when an entry cites it later. Propose moves each
-> evidence folder into the change under its own name, and the folder is archived with the
-> change. Prototype files never become product code. The finding goes into the design, which
-> points at the folder. Without a kept side step, the change has no evidence folder. Research
-> with no run writes into `.i2c/research/<name>/`; a prototype with no run works in a temporary
-> folder outside any repo.
+> Before a side step starts, the agent creates its folder and names it in the brief, so two side
+> steps never write one folder. A side step that settles an entry or a claim is kept, in the
+> *evidence folder* `evidence/<nn>-<name>/`, in the folder that holds the ledger: the run folder
+> until propose has moved the ledger, and the change folder after that. Any other side step is
+> temporary, in `scratch/<name>/` of the run folder, and moves into `evidence/` when an entry
+> cites it later. Propose moves each evidence folder of the run folder into the change under its
+> own name, and the folder is archived with the change. Prototype files never become product
+> code. The finding goes into the design, which points at the folder. Without a kept side step,
+> the change has no evidence folder. Research with no run writes into `.i2c/research/<name>/`; a
+> prototype with no run works in a temporary folder outside any repo.
 
 > **Optional:** Glossary and decision records. When the grill settles a new term, or a decision
 > that may need a record, the `domain-modeling` skill asks the *capture question*. That is the
@@ -327,7 +328,10 @@ nothing settled, the grill stops and says what blocks it:
 > file in `captures/` of the run folder, whose first line names the repo file it goes into.
 > Propose writes each capture into that file, and gives a decision record its number there, so
 > two runs never take one number. The reason: every later agent (the test writer, the code
-> writer and the reviewer) reads it. Outside a run, the skill writes the repo file at once. A term goes into the repo's *glossary*, its terms file.
+> writer and the reviewer) reads it. A capture waits only while propose can still write it: in
+> explore, and in propose until propose has written the captures. In propose after that, in build
+> and in verify, and outside a run, the skill writes the repo file at once. A term goes into the
+> repo's *glossary*, its terms file.
 > Where a repo's rules require a term to be backed by its spec or code, the term reaches main in
 > the same pull request as its backing. A term whose backing the change dropped is removed before
 > that pull request merges.
@@ -365,7 +369,8 @@ settled.
 - **The claims:** explore writes each fact that the design rests on to the ledger, before the
   first question: the claim, its mark (true, false or open), its source and the commit it was read
   at. Propose, and explore when it resumes a run, look a claim up again when its source file
-  changed since that commit. A changed mark stops propose, which sends the owner back to explore.
+  changed since that commit, and each time when git does not track that file. A changed mark
+  stops propose, which sends the owner back to explore.
 - **The evidence:** an entry that a side step settled names the folder of that side step.
 - **Before the question:** the agent writes the entry first, with the options, its
   recommendation, the answer that it predicts, and the outcome that it predicts for the choice it

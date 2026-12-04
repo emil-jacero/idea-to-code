@@ -13,7 +13,7 @@ Two runs of the flow in one repo can meet today, and a run pauses badly before i
 - Propose runs in any session. It reads the ledger from the run folder, and looks up again each claim whose source changed since it was read.
 - An explore on a name whose run folder exists asks the owner: resume that run, or take a new name.
 - Research and prototypes are side steps of explore and of propose. The session names the folder of each side step before it starts. A side step that a ledger entry or a claim cites is kept as evidence. Every other one is temporary.
-- **BREAKING** A side step of a run writes into the run folder, or into the change folder when that exists, and no longer under `/tmp`. Research that serves no run goes to `.i2c/research/`.
+- **BREAKING** A side step of a run writes into the run folder, or, for a kept side step after propose has moved the ledger, into the change folder, and no longer under `/tmp`. Research that serves no run goes to `.i2c/research/`.
 - Research and runnable checks may run in the background, several at once. A logic demo and a UI prototype run one at a time, with the owner.
 - A glossary term or a decision record that explore captures waits in the run folder. Propose writes it into the repo.
 

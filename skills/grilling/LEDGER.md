@@ -57,12 +57,19 @@ A claim is a fact that the design rests on, with the mark that a lookup gave it.
 
 ### Check the claims again
 
-The calling step says when to check. For each claim whose source is a file, run `git diff --quiet <read_at> -- <file>`. It compares that commit with the working tree:
+The calling step says when to check. For each claim whose source is a file, first run `git ls-files --error-unmatch -- <file>`. It says whether git tracks the file:
+
+- Exit 0: git tracks the file. Run the second command.
+- Any other exit: git does not track the file. `git diff --quiet` exits 0 for an untracked or an ignored file, whatever it holds, so git cannot show that the file is unchanged. Look the claim up again at every check.
+
+The second command is `git diff --quiet <read_at> -- <file>`. It compares that commit with the working tree:
 
 - Exit 0: the source did not change. The claim keeps its mark.
-- Any other exit, also when the repo does not hold `read_at`: look the claim up again in the file as it is now. Write the new mark, the new line in `source`, and the commit of the checkout in `read_at`.
+- Any other exit, also when the repo does not hold `read_at`: look the claim up again.
 
-A claim whose source is the folder of a side step keeps its mark. Report each claim whose mark changed, with its old and its new mark: the calling step says what a changed mark does. Done when each claim with a file source has exit 0 or a `read_at` of the checkout's commit, and the file parses.
+To look a claim up again, read the file as it is now. Write the new mark, the new line in `source`, and the commit of the checkout in `read_at`.
+
+A claim whose source is the folder of a side step keeps its mark. Report each claim whose mark changed, with its old and its new mark: the calling step says what a changed mark does. Done when each claim with a file source has exit 0 from both commands, or was looked up again in this check and holds the commit of the checkout in `read_at`, and the file parses.
 
 ## The scopes
 
