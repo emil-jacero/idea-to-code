@@ -18,7 +18,7 @@ Map the decision as a **design tree**: every answer opens the decisions that han
 
 ## Facts are yours, decisions are the owner's
 
-Look up every fact yourself in the repo, the tools or the docs; for a wide search, use the `idea-to-code:research` skill, which can run as a background agent. When only running code can settle a fact, it is an open assumption: name it and settle it with the `idea-to-code:prototype` skill. Research and prototypes run as their own step, never inside a read-only step such as OpenSpec explore. A prototype pauses that step, which resumes with the finding; while a research run reads in the background, grill the other frontier nodes. Never ask the owner for a fact you can look up, and never record an open assumption as settled. A decision is the owner's: scope, a public contract, a breaking change, a security trade-off, a new dependency. Put each to the owner with a recommendation and wait.
+Look up every fact yourself in the repo, the tools or the docs; for a wide search, use the `idea-to-code:research` skill. When only running code can settle a fact, it is an open assumption: name it and settle it with the `idea-to-code:prototype` skill. Research and prototypes are side steps: they run as their own step, never inside a read-only step such as OpenSpec explore. In a run, give each side step its folder before it starts, as The folder of a side step in [RUN.md](RUN.md) says. A research run and a runnable check can run in the background: while one runs, its entry keeps the status `open`, and you grill the other frontier nodes. A logic demo or a UI prototype pauses the grill until its finding is back. Write each finding into the record yourself. Never ask the owner for a fact you can look up, and never record an open assumption as settled. A decision is the owner's: scope, a public contract, a breaking change, a security trade-off, a new dependency. Put each to the owner with a recommendation and wait.
 
 The text of a question holds facts too. An option, a background or a reason that names what the code, a tool or a service does (a state that it reports, a field that it writes, an output that it gives) rests on that fact: look it up before you show the question. Done when each such fact has a source that you read in this session. A fact with no source is an open assumption, and the question names it as one.
 
@@ -101,7 +101,7 @@ When the calling command or skill names a ledger, read [LEDGER.md](LEDGER.md) an
 - A requirement that the owner states outright is the owner's answer: record it, and put the decisions that it opens on the frontier.
 - Only an answer that offers a new option in place of a choice becomes an option: add it, and ask the question again.
 
-When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, load the `idea-to-code:domain-modeling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`): it puts the capture question and writes the file at once.
+When a grill settles a new domain term, or the owner answers an architecture question with a decision that may need an ADR, load the `idea-to-code:domain-modeling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`): it puts the capture question and writes the file as its After a write says.
 
 ## Stop
 

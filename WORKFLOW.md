@@ -24,8 +24,8 @@ from Matt Pocock's AI Hero skills. The credit and the licence duties are in
 5. [Pull request and archive](#step-5-pull-request-and-archive): the verified change goes in; it
    comes out squash-merged to main.
 
-Explore may pause for a side step, which settles an open assumption. The side step is not a sixth
-step. The build loops while slices are left. Verify loops once, for the fix round.
+Explore and propose may run a side step, which settles an open assumption. The side step is not
+a sixth step. The build loops while slices are left. Verify loops once, for the fix round.
 
 A *change* is one piece of work in one repo, kept as an OpenSpec change: a folder of files that
 says what must be true. A *slice* is a thin, working piece of a change, built and closed on its
@@ -181,7 +181,7 @@ shows on it. [Chapter 3](#3-other-roads) gives the roads that change it.
 | **Goes in** | An idea, in the owner's own words. |
 | **Who acts** | Both: the agent looks up facts and asks; the owner decides. |
 | **Checks** | No script check. The grill's stop rule ends the questions ([The grill](#the-grill)). |
-| **Comes out** | Decisions in the question ledger and the work on a track, plus any new term, decision record, or side-step evidence. |
+| **Comes out** | Decisions in the question ledger and the work on a track, plus the run folder ([The run folder](#the-run-folder)) holding captures of new terms or decision records and side-step evidence. |
 
 **What happens:**
 
@@ -214,8 +214,8 @@ The explore command runs OpenSpec's generated `openspec-explore` skill and layer
 the question form, the question ledger, and hand-offs to side steps and record files. It does so
 from outside the generated skill ([OpenSpec](#openspec) says why).
 
-Explore is read-only: it never writes code or a change folder. The one file it writes itself is
-the question ledger.
+Explore is read-only: it never writes code or a change folder. The files it writes itself are the
+question ledger and the run folder with its `run.yaml`.
 
 > [!NOTE]
 > OpenSpec's generated explore skill lets explore write change files when the owner confirms
@@ -259,21 +259,36 @@ new ones), or an unready decision (the agent offers "decide later").
 
 > [!NOTE]
 > **Optional:** The side step. When only running code or a wider search can settle an open
-> assumption, explore pauses and the agent runs a *side step* apart from explore: a throwaway
-> prototype ([`skills/prototype/SKILL.md`](skills/prototype/SKILL.md)) in a scratch folder outside
-> any repo, or primary-source research ([`skills/research/SKILL.md`](skills/research/SKILL.md),
-> which may run in the background). The side step commits nothing. Propose moves its files into
-> the change's *evidence folder*, `evidence/<nn>-<name>/`, with a short `README.md` note, archived
-> with the change. Prototype files never become product code; the design cites the folder. Without
-> a side step, the change has no evidence folder.
+> assumption, explore or propose runs a *side step* apart from the step, never inside it: a
+> throwaway prototype ([`skills/prototype/SKILL.md`](skills/prototype/SKILL.md)) or primary-source
+> research ([`skills/research/SKILL.md`](skills/research/SKILL.md)). Research runs and runnable
+> checks may run in the background, several at once (keeping the ledger entry open while the grill
+> continues). Owner-driven logic demos and UI prototypes run in the foreground, one at a time (UI
+> prototypes use a worktree in a temporary folder outside the repo). The side step commits nothing
+> and writes no ledger entry: the agent records the finding (appending a replacement entry if a
+> propose finding overturns a settled one).
+>
+> Before starting a side step, the agent creates and names its folder so two side steps never
+> share one. A kept side step settling an entry or claim lives in the *evidence folder*
+> `evidence/<nn>-<name>/` beside the ledger (in the run folder until propose moves the ledger, and
+> in the change folder after that). Other side steps sit in `scratch/<name>/` of the run folder
+> and move to `evidence/` if cited later. Propose moves each evidence folder into the change under
+> its own name, archived with the change. Prototype files never become product code; the design
+> cites the folder. Without a kept side step, the change has no evidence folder. Outside a run,
+> research writes to `.i2c/research/<name>/` and prototypes use a temporary folder outside any
+> repo.
 
 > [!NOTE]
 > **Optional:** Glossary and decision records. When the grill settles a new term or an
 > architectural decision, `domain-modeling`
 > ([`skills/domain-modeling/SKILL.md`](skills/domain-modeling/SKILL.md)) asks the *capture
-> question* and, on the owner's yes, writes the file immediately in a pause of explore so later
-> sub-agents read it. Terms go into the repo's *glossary* and ship in the same pull request as
-> their backing spec or code (dropped if the backing is dropped).
+> question* and, on the owner's yes, writes a *capture* in `captures/` of the run folder (its
+> first line names the target repo file). Propose writes each capture into that file and assigns
+> ADR numbers there so concurrent runs never collide, making them readable by later sub-agents. A
+> capture waits only while propose can still write it (in explore, and in propose until captures
+> are written); after that, in build, in verify, and outside a run, the skill writes the repo file
+> immediately. Terms go into the repo's *glossary* and ship in the same pull request as their
+> backing spec or code (dropped if the backing is dropped).
 >
 > A *decision record* (an ADR, as https://adr.github.io/ and Nygard define it; format in
 > [`skills/domain-modeling/ADR-FORMAT.md`](skills/domain-modeling/ADR-FORMAT.md)) is offered only
@@ -286,9 +301,9 @@ new ones), or an unready decision (the agent offers "decide later").
 > store or tracker, not an ADR ([An enhancement store](#an-enhancement-store),
 > [A tracker issue for several repos](#a-tracker-issue-for-several-repos)).
 >
-> The file stays uncommitted until the build's first commit carries it on the owner's yes
-> ([Before the first slice](#before-the-first-slice)), or is committed only if the owner asks when
-> explore ends without a change.
+> The file that propose writes stays uncommitted until the build's first commit carries it on the
+> owner's yes ([Before the first slice](#before-the-first-slice)). When explore ends with no
+> change, captures stay in the run folder and the record of explore lists them.
 
 #### The ledger
 
@@ -296,8 +311,14 @@ The *question ledger* (`questions.yaml`) is one YAML file per piece of work hold
 explore and propose put to the owner and every agent choice reflected in the change's files. The
 build and fix round append an entry only when an owner's answer replaces an earlier settlement.
 
-- **Location:** explore starts it uncommitted at `openspec/explore/<name>/questions.yaml`; propose
-  moves it into the change folder (or starts it there on the fast path), and archive preserves it.
+- **Location:** explore starts it in the run folder ([The run folder](#the-run-folder)) as
+  `questions.yaml`; propose moves it into the change folder (or starts it on the fast path), and
+  archive preserves it.
+- **Claims:** explore records each fact the design rests on before the first question (claim, mark
+  `true`, `false` or `open`, source, and commit read at). Propose, and explore when resuming a
+  run, re-check a claim when its source file changed since that commit, or every time if untracked
+  by git; a changed mark stops propose and sends the owner back to explore.
+- **Evidence:** an entry that a side step settled names that side step's folder.
 - **Before and after asking:** the agent writes the entry first (options, recommendation,
   predicted answer and observable predicted outcome) and asks from it so the two never drift;
   after the answer, it records what was decided, what it learned, and any newly opened questions.
@@ -307,6 +328,30 @@ build and fix round append an entry only when an owner's answer replaces an earl
 The `observed` field stays empty for later review so decisions can be judged against predicted
 outcomes. [`skills/grilling/LEDGER.md`](skills/grilling/LEDGER.md) holds the exact YAML schema and
 field rules.
+
+#### The run folder
+
+A *run* is one piece of work on its way from explore to verify. Each run has a *run folder*,
+`.i2c/runs/<name>/`. It holds the working files of the run that no commit carries, and
+`run.yaml`, the state of the run. No other run writes into it, so several runs can go on in one
+repo side by side, and a run can stop after a step and go on in a new session.
+
+- **Where:** under the root of the main checkout of the repo, also when a step command runs in a
+  linked worktree. `<name>` is the short name of the idea, and propose renames the folder to the
+  change name. `.i2c/` holds a `.gitignore` with the one line `*`, so git ignores the folder, and
+  a repo needs no line of its own.
+- **Its state:** `run.yaml` is a list of step events. Each step command appends `started` when it
+  starts, `ended` when its last step is done, and `stopped`, with what the run waits for, when it
+  ends early, for example at a gate that waits for the owner. No event is changed or deleted. The
+  last event is the state.
+- **A run in work:** when the last event is `started`, another session may be at work on the run,
+  or a session ended with no event. Before it writes anything, the step command asks the owner
+  one question: go on, or stop.
+- **Who removes it:** no step command, also not after verify. The owner removes a run folder by
+  hand.
+
+The `grilling` skill holds the command that finds the folder, the layout, the form of
+`run.yaml` and the folder of a side step, in [`RUN.md`](skills/grilling/RUN.md).
 
 #### The track question
 
@@ -351,7 +396,7 @@ proceeds to step 2.
 
 | Field | Summary |
 | --- | --- |
-| **Goes in** | Decisions from step 1 in the question ledger ([The ledger](#the-ledger)), run in the same session as explore (or started here on [the fast path](#the-fast-path)). |
+| **Goes in** | Decisions from step 1 in the question ledger ([The ledger](#the-ledger)); propose reads them from the file, so it runs in the explore session or a new one (or starts here on [the fast path](#the-fast-path)). |
 | **Who acts** | The agent writes the change folder; the owner acts conditionally (at the default-on [plan gate](#owner-gates) when its criteria hold, or on an open decision, open seam, or stop below). |
 | **Checks** | OpenSpec's validate before the plan gate; the *slice check* script where configured (check-scripts callout in [Per slice](#per-slice)); four read-only checks on [the fast path](#the-fast-path). |
 | **Comes out** | A change folder stating what must be true, slice by slice. |
@@ -364,12 +409,14 @@ proceeds to step 2.
    (even in unnamed specs) so every broken requirement gets a delta, and reads decisions from the
    question ledger.
 3. It writes the [change folder](#the-change-folder) following the repo's artifact rules
-   ([OpenSpec](#openspec)), moves the ledger into the change folder (recording any new choices
-   there), and runs OpenSpec's validate and any configured slice check script.
+   ([OpenSpec](#openspec)), moves the ledger and kept evidence folders into the change folder
+   (recording any new choices there), writes each capture of the run into its repo file (the
+   records callout in [The grill](#the-grill)), and runs OpenSpec's validate and any configured
+   slice check script.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
-> - on the fast path, one of its four checks fails ([The fast path](#the-fast-path));
+> - on the fast path, one of its first three checks fails ([The fast path](#the-fast-path));
 > - a change of the same name already exists;
 > - an owner decision is open (propose asks it as one question; on the fast path this fails the
 >   second check instead);
@@ -504,7 +551,7 @@ nothing else. The slice's code commit ticks its boxes ([Per slice](#per-slice)).
 > - at the start, when no change is named and several changes are active: which change to build;
 > - before the first slice ([Before the first slice](#before-the-first-slice)): no default branch
 >   matches, an unrelated change sits in the tree, whether the first commit carries a term or
->   decision record from explore, an apply-guidance clash, or an unconfigured required command;
+>   decision record that propose wrote, an apply-guidance clash, or an unconfigured required command;
 > - during the build: ambiguous resume trailers, a blocked gate, a failed or unwritable tests
 >   commit trailer block ([Per slice](#per-slice)), an exhausted retry ([When a part fails](#when-a-part-fails)),
 >   a writer handing back an owner decision ([chapter 1](#1-start-here)), an unsettled or repeated
@@ -534,8 +581,8 @@ The session sets up once ([`skills/slice-build/SKILL.md#before-the-first-slice`]
 
 > [!IMPORTANT]
 > **Owner:** The session asks one question each for: a missing default branch, any unrelated
-> working-tree change, whether the first commit carries a term or decision record from explore
-> (the change folder is carried without asking), any clash with apply guidance (such as "one
+> working-tree change, whether the first commit carries a term or decision record that propose
+> wrote (the change folder is carried without asking), any clash with apply guidance (such as "one
 > commit per section"), and any required command missing from OpenSpec config (such as the test
 > command). Setup finishes once the session is at the repo root on the working branch with a clean
 > tree and every question answered.
@@ -569,13 +616,13 @@ and the two commits that close it: tests, then code.](diagrams/per-slice.svg)
   `Tests only:`) runs a *break check* instead, briefly breaking the covered code to prove each
   guard test fails.
 - **(d) Tests commit.** The session commits only the test files, stubs, and uncommitted
-  change-folder files (`gates.json` included, plus any explore term or ADR on the owner's yes, and
-  for a fix slice its new slice block and task section). The build never makes a commit holding
-  only `gates.json`. The commit uses the repo's tests commit title form (default
-  `test(<scope>): <what the tests cover>`) and ends with `Tests-For: <slice name>` (for example,
-  `Tests-For: S1`), written and verified via git trailers. If the trailer block is wrong or git
-  cannot write it, the build stops for the owner rather than amending (exact trailer command and
-  verification mechanics in [`skills/slice-build/SKILL.md`](skills/slice-build/SKILL.md) and
+  change-folder files (`gates.json` included, plus any term or decision record that propose wrote
+  on the owner's yes, and for a fix slice its new slice block and task section). The build never
+  makes a commit holding only `gates.json`. The commit uses the repo's tests commit title form
+  (default `test(<scope>): <what the tests cover>`) and ends with `Tests-For: <slice name>` (for
+  example, `Tests-For: S1`), written and verified via git trailers. If the trailer block is wrong
+  or git cannot write it, the build stops for the owner rather than amending (exact trailer command
+  and verification mechanics in [`skills/slice-build/SKILL.md`](skills/slice-build/SKILL.md) and
   [`skills/commit/SKILL.md`](skills/commit/SKILL.md)). The session keeps the commit hash in its
   own notes.
 - **(e) Code writer.** A second fresh sub-agent replaces each stub and writes production code
@@ -985,9 +1032,11 @@ runs four read-only checks:
 - at most two task sections;
 - no assumption is open.
 
-If any check fails, propose writes nothing and points to `/idea-to-code:explore` (with open
-assumptions settled by a side step). If all four pass, propose asks one question per distinct seam
-before writing ([Step 2](#step-2-propose)); an open seam does not fail the four checks.
+When one of the first three checks fails, propose writes nothing and points to
+`/idea-to-code:explore`. An open assumption stops nothing: propose settles it in a side step (the
+side-step callout in [The grill](#the-grill)) and goes on. When the four checks pass, propose asks
+one question per distinct seam before writing ([Step 2](#step-2-propose)); an open seam does not
+fail the four checks.
 
 #### No Slices section
 
@@ -1384,8 +1433,8 @@ installed from
 | Skill | Job | Step | Origin |
 | --- | --- | --- | --- |
 | `grilling` | Runs the grill; holds the question form. | 1, every stop | adapted |
-| `research` | Settles a fact from primary sources, in a cited note. | 1, side step | adapted |
-| `prototype` | Settles a design question with throwaway code. | 1, side step | adapted |
+| `research` | Settles a fact from primary sources, in a cited note. | 1, 2, side step | adapted |
+| `prototype` | Settles a design question with throwaway code. | 1, 2, side step | adapted |
 | `domain-modeling` | Writes a term or a decision record, on the owner's yes. | 1 | adapted |
 | `codebase-design` | A reference: the words for deep modules and seams. | 1, 3 | adapted |
 | `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | 3, 4 | own |

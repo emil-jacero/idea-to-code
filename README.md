@@ -247,6 +247,18 @@ Type a command to start its step. A request in words to build a change, or a yes
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
 a fresh session, so that verify reads the work without the context that wrote it.
 
+The step commands keep the working files of each run in `.i2c/`, at the root of the main checkout
+of the repo. That folder holds its own `.gitignore`, so a repo adds no line for it, and no step
+command removes a run's folder ([The run folder](WORKFLOW.md#the-run-folder)). A ledger that an
+earlier version of the plugin left at `openspec/explore/<name>/` moves into its run folder with
+one line, run at the root of the main checkout:
+
+```sh
+mkdir -p .i2c/runs/<name> && mv openspec/explore/<name>/questions.yaml .i2c/runs/<name>/
+```
+
+The next step command then writes `run.yaml` and `.i2c/.gitignore`.
+
 <details>
 <summary>The twelve method skills</summary>
 
