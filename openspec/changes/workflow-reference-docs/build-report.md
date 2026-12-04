@@ -106,3 +106,74 @@ None. The build ran from S1 to S6 in one run.
 Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`)
 
 Check command: none
+
+## Fix round
+
+Base: main
+
+The first verify of this change reported five findings. Verify rules: none, by hand.
+
+### Findings, routes and outcomes
+
+| Finding | Cites | Route | Outcome |
+| --- | --- | --- | --- |
+| The test command failed 16 of 106 tests. One cause: line 5 of this report held a local path, so `check_tree.py` failed checks 9 and a. | The test command; the scenarios that say `check_tree.py` passes on the repo tree; task 6.7 | Fix | Fixed in `a667ffa`. The line says the same fact with no path. |
+| `profiles/TEMPLATE.md` called a phase a step in two lines (the heading `Small parts at their steps`, and "The commands that start each step"). | Requirement "The five parts are called phases" | Fix | Fixed in `cbddb83`. The writer found the same breach in the comment "Step boxes" of `diagrams/the-path.svg` and of its inline copy in `workflow.html`, and fixed it there too. |
+| The stage list of `docs/reference/README.md` gave a narrower condition than the `Runs` row for `Side work` and for `Fix round`. | `tasks.md`: "Drop no rule and change no rule"; task 1.4 | Fix | Fixed in `cbddb83`. Each list item names every condition of its `Runs` row. |
+| The title of the tests commit `8facd14` has 82 characters. | Commit rules, `Subject:` default (under 72 characters) | Past commit | The owner answered Keep. |
+| 13 commits of the build end with an attribution line. | Commit rules, `Attribution:` default (no attribution line) | Past commit | The owner answered Keep for each. |
+
+No finding was routed to Test first, so the round has no tests commit. The test lock held against `a0116c7`: no test file changed. After the fix, `python3 -m unittest` runs 106 tests, OK, `check_tree.py` gives 17 checks with 0 failed, and `check_page.py` gives ALL PASS. The nine reference documents hold 18,405 words.
+
+### Commits of the round
+
+- `cbddb83` docs(workflow-docs): name the phases and the full stage conditions
+- `a667ffa` docs(openspec): remove a local path from the build report
+
+Both commits carry no attribution line, by the `Attribution:` default of the commit rules.
+
+### Assumptions of the writer
+
+- A comment in a file of `diagrams/` counts under the rule that these files call the five parts phases. So the comment "Step boxes" became "Phase boxes", and the S5 note above no longer lists that comment among the uses that stay.
+- The item of `Trouble` in the stage list does not copy the actor of its `Runs` row. No condition is missing there.
+- The "If" lines of `workflow.html` on the side step and on the fix round claim no "only when", and they are the same on `main`. They stay.
+
+### Questions put to the owner
+
+- Does the tests commit `8facd14` stay as it is (a title of 82 characters and an attribution line)? Answer: Keep.
+- Does the code commit `335df7e` stay as it is (an attribution line)? Answer: Keep.
+- Does the tests commit `9f0a834` stay as it is (an attribution line)? Answer: Keep.
+- Does the code commit `90cdaef` stay as it is (an attribution line)? Answer, in the owner's words: "All commits containing an attribution stays". This answer settles `90cdaef` and the nine commits after it that carry the line, so the session asked no more.
+
+The session started the code writer before it asked these questions. No answer on a past commit could change the fix.
+
+The test command of this verify is `python3 -m unittest`, from the owner's answer in the build (above). The session did not ask again.
+
+### Leads
+
+- The tests copy the tables of the checker: the stage table, the list of the nine documents (four times), the parser of the Open notes (three times) and `assertFailNames` (three times).
+- Test helpers that nothing needs now: `FIXTURE_OVERVIEW`, `TreeCopy.ensure_overview` and `test_test_workflow_md_is_gone`.
+- Four commits of the type `docs` also change a check script: `335df7e`, `90cdaef`, `168b643` and `27f1ec8`.
+- Docstrings of `check_tree.py` and of the tests cite `design.md`, task numbers and slice names of a change folder that the archive moves.
+- Small wording drifts in the documents: `pull-request-and-archive.md` says "commits with failing tests" where the old text said "failing tests commits"; `optional-parts.md` adds "only" to the ways a store main spec changes; the skills table of `setup.md` names the last phase in three ways; the step list of `Trouble` in `build.md` says that the session routes a bug, and its detail section says the code writer; `build.md` puts the resume check in `Intake`, and the skill runs it after the branch steps.
+- `profiles/TEMPLATE.md` holds the heading `Parts with a section in chapter 4`, which names a chapter of the old one-file flow. The line is the same on `main`.
+
+Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`)
+
+Check command: none
+
+### Answers
+
+- Answer: past | 8facd14f2d10a8657c291034ffa2702a1cab2910 | keep | title of 82 characters and attribution line | 2026-12-04T18:55Z
+- Answer: past | 335df7eccaf70fe48b94eb1868a8d3ed9bdf0f01 | keep | attribution line | 2026-12-04T19:01Z
+- Answer: past | 9f0a834d7f69a4afc811c23c676e0603e4c9e493 | keep | attribution line | 2026-12-04T19:04Z
+- Answer: past | 90cdaef720a68f90992e3e14dde76b1477672da0 | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | e65b3717c54e07ff1beb171cf58d092ddf589861 | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | 4b03814abb89ecf48a7c93e213a4866a9fee4e96 | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | 3642d385421ffb8105354456d029a363470b7893 | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | 2b572169d426c4c2db6c9aa026405c00790ab2ec | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | 1d0486a08115dd64c27154ed2a5fa1d1ce0f3585 | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | 168b643b52078b7a5be15270d9fe317dc1b96cbe | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | f90273dca6313b1bd4518c9dac0208032cfa857a | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | 27f1ec86649141b0aac25b311351282918405558 | keep | attribution line | 2026-12-04T19:05Z
+- Answer: past | a0116c7fdf77505856794bc435de13b28e3ac295 | keep | attribution line | 2026-12-04T19:05Z
