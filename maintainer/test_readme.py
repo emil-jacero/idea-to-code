@@ -369,10 +369,14 @@ class TestReadmeGuards(unittest.TestCase):
         self.assertGreater(edit_pos, setup_pos, "`## Edit this repo` must follow setup")
         setup_area = raw[setup_pos:edit_pos]
 
+        # The change project-config-and-setup (task 6.4) replaces the steps by hand of the
+        # setup of a repo with the setup command, the same in both harnesses: the README names
+        # the command, the file it writes, and `python3` with a YAML parser as a need.
         required_markers = {
-            "OpenSpec repo init": "openspec init",
-            "agy OpenSpec tool flag": "antigravity-cli",
-            "OpenSpec config template": "examples/openspec-config.yaml",
+            "the setup command": "/idea-to-code:setup",
+            "the project config file": "i2c.yaml",
+            "python3 as a need of the flow": "python3",
+            "a YAML parser as a need of the flow": "YAML parser",
             "Claude Code repo settings": ".claude/settings.json",
             "Claude Code plugin install": "plugin install idea-to-code@idea-to-code",
             "agy plugin install": "agy plugin install https://github.com/emil-jacero/idea-to-code",

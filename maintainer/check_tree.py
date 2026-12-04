@@ -55,6 +55,10 @@ SKILLS = [
 # The four step commands. Each one is a skill folder whose `name:` is the folder name.
 COMMANDS = ["build", "explore", "propose", "verify"]
 
+# The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
+# no step command: it has no run folder, so check 10 does not read it, and check 1 reads it.
+SETUP = "setup"
+
 # THE LOCK. The commands whose frontmatter carries `disable-model-invocation: true`.
 # To change the lock, change this list and the frontmatter of the command file
 # together. Check 10 reads this list and nothing else.
@@ -129,15 +133,18 @@ P = {
              "instruction to load a skill then uses the full name, `idea-to-code:<skill>`. "
              "Claude Code ships a skill of its own named `code-review`, so the short name "
              "`code-review` loads that skill and not the plugin's.",
-    "CMD-NAMES": "The four step commands ship in the plugin: `/idea-to-code:explore`, "
-                 "`/idea-to-code:propose`, `/idea-to-code:build` and `/idea-to-code:verify`. A "
-                 "repo carries no command file. A step command is always written in full, "
-                 "because Claude Code has a command of its own named `verify`.",
+    "CMD-NAMES": "The four step commands and the setup command ship in the plugin: "
+                 "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
+                 "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command "
+                 "file. A step command is always written in full, because Claude Code has a "
+                 "command of its own named `verify`.",
     "ROUTING": "A project with many repos may keep routing commands of its own: such a command "
                "picks the repo, and then starts the plugin's step command there. Where only a "
                "person can start a step command, the routing command names it, and the owner "
                "types it.",
-    "COUNT": "twelve method skills and four step commands",
+    "COUNT": "twelve method skills, four step commands and the setup command",
+    "the setup command": "`/idea-to-code:setup`",
+    "the file `i2c.yaml`": "`i2c.yaml`",
     "VERIFY-LINE": "A verify run on an OpenSpec change also applies `openspec/verify.md`, "
                    "because the generated verify skill does not name that file.",
     "CLAUDE-MD": "Claude Code loads `CLAUDE.md` at session start. Where the repo guide is "
@@ -349,6 +356,47 @@ P = {
     "NOTICE": "each file that changed",
     "COPIED": "copies one rules file into several repos",
     "NO-COMMIT": "make no commit",
+    # Strings of `skills/setup/SKILL.md`, word for word from the spec of the setup command and
+    # the design (The setup command). SETUP_ORDER below checks the order of its parts.
+    # Its parts: find what the repo holds, run the conversion first when there is an old place
+    # (scenario A repo set up the old way), run the steps of the setup that are missing for
+    # each harness (scenario A fresh repo), ask before a step that changes the machine
+    # (scenario The global OpenSpec config), ask each choice as one question per message in the
+    # form of the grill, write each asked key also when the answer equals the default (scenario
+    # An answer equals the default), run the check script after each write, show the values and
+    # ask which choice to change on a second run (scenario Setup runs a second time), and list
+    # each changed file with no commit (scenario The end of setup).
+    "SETUP-FIND": "find what the repo holds",
+    "SETUP-CONVERT": "run the conversion first",
+    "SETUP-CONVERTED": "the converted values in one list",
+    "SETUP-KEEP": "keep them all, or go through them one by one",
+    "SETUP-NO-VALUE": "each choice that holds no value after the conversion",
+    "SETUP-STEPS": "the steps of the setup that are missing",
+    "SETUP-MACHINE": "a step that changes the machine",
+    "SETUP-YES": "ask the owner for a yes",
+    "SETUP-NO": "name the lines for the owner to run, and stop",
+    "SETUP-ONE-QUESTION": "one question per message",
+    "SETUP-RECOMMENDED": "as the recommended option",
+    "SETUP-WRITE-ASKED": "also when the answer equals the default",
+    "SETUP-CHECK-EACH": "after each write of `i2c.yaml`",
+    "SETUP-SHOW": "show the values that the repo holds",
+    "SETUP-AGAIN": "ask which choice to change",
+    "SETUP-ONLY-NAMED": "no key that the owner did not name",
+    # Scenario Text after the command: the text after the command names a choice.
+    "SETUP-GO-TO": "go to that choice",
+    "SETUP-FILES": "each file that setup wrote or changed",
+    "SETUP-NO-RUN": "creates no run folder and writes no run event",
+    # Scenario The attribution line: setup writes an `Attribution:` point in `## Text rules`.
+    "the point `Attribution:`": "`Attribution:`",
+    # The steps of the setup that an agent can run, for each harness.
+    "the line `openspec init`": "`openspec init`",
+    "the tool `antigravity-cli`": "antigravity-cli",
+    "the global profile line": "`openspec config set profile custom`",
+    "the line `@AGENTS.md`": "`@AGENTS.md`",
+    "the file `.claude/settings.json`": "`.claude/settings.json`",
+    "the harness `agy`": "`agy`",
+    "the command `/idea-to-code:explore`": "`/idea-to-code:explore`",
+    "the file `CONVERT.md`": "`CONVERT.md`",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -436,6 +484,25 @@ CHECK1 = [
     ("skills/research/SKILL.md",
      ["SIDE-RESEARCH", "SIDE-SCRATCH", "RUN-LAYOUT-EVIDENCE", "IN-A-RUN"]),
     ("skills/prototype/UI.md", ["SIDE-UI-WORKTREE"]),
+    # The setup command, for its eight scenarios.
+    ("skills/setup/SKILL.md",
+     ["INPUT", "SETUP-GO-TO", "SETUP-FIND", "SETUP-CONVERT", "the file `CONVERT.md`",
+      "SETUP-CONVERTED", "SETUP-KEEP", "SETUP-NO-VALUE", "SETUP-STEPS", "the line `openspec init`",
+      "the tool `antigravity-cli`", "BUILD-LINE", "the line `@AGENTS.md`",
+      "the file `.claude/settings.json`", "the harness `agy`", "SETUP-MACHINE",
+      "the global profile line", "SETUP-YES", "SETUP-NO", "SETUP-ONE-QUESTION",
+      "the skill `idea-to-code:grilling`", "SETUP-RECOMMENDED", "SETUP-WRITE-ASKED",
+      "TEXT-RULES", "the point `Attribution:`", "SETUP-CHECK-EACH", "CHECK-CALL", "SETUP-SHOW",
+      "SETUP-AGAIN", "SETUP-ONLY-NAMED", "SETUP-FILES", "NO-COMMIT", "SETUP-NO-RUN",
+      "the command `/idea-to-code:explore`"]),
+]
+
+# Check 1, strings that a file never holds, in any letter case. The setup command makes no
+# commit (scenario The end of setup), makes no run (Setup is no step of a run: `RUN` is the
+# pointer of a step command at its run folder), and reads no placeholder that only Claude
+# Code fills in (scenario Text after the command).
+ABSENT = [
+    ("skills/setup/SKILL.md", ["git commit", "$ARGUMENTS", "RUN"]),
 ]
 
 # Check 1, the order. A skill names the switch of a part (or the review tool) before the
@@ -464,6 +531,17 @@ START_FIRST = [row for command in COMMANDS for row in (
     ("skills/%s/SKILL.md" % command, "START-OLD", ["START-FILE", "CHECK-CALL", "RUN"]),
     ("skills/%s/SKILL.md" % command, "START-FILE", ["CHECK-CALL", "RUN"]),
     ("skills/%s/SKILL.md" % command, "CHECK-CALL", ["RUN"]))]
+
+# Check 1, the order of the parts of the setup command, by the same rule as SWITCH_FIRST:
+# each part stands before the next one. Its input, what it finds, the conversion first, the
+# missing steps for each harness, the question before a step that changes the machine, each
+# choice as one question in the form of the grill, the write of each asked key, the check
+# script after each write, the second run, the list of the changed files.
+SETUP_PARTS = ["INPUT", "SETUP-FIND", "SETUP-CONVERT", "SETUP-STEPS", "SETUP-MACHINE",
+               "SETUP-ONE-QUESTION", "SETUP-WRITE-ASKED", "SETUP-CHECK-EACH", "SETUP-AGAIN",
+               "SETUP-FILES"]
+SETUP_ORDER = [("skills/%s/SKILL.md" % SETUP, first, [later])
+               for first, later in zip(SETUP_PARTS, SETUP_PARTS[1:])]
 
 NO_LOOKUP = [
     "the repo guide", "AGENTS.md", "CLAUDE.md", "Rules file:", "openspec/config.yaml",
@@ -543,7 +621,11 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
                 "refused on `Tags:` and on `Publishing:`", "master copy", "copy task",
-                "one shared package"]
+                "one shared package",
+                # The plugin also ships the setup command: the count and the names of the
+                # commands name it (`COUNT`, `CMD-NAMES`).
+                "twelve method skills and four step commands",
+                "The four step commands ship in the plugin"]
 
 # Check 10, the strings. An entry that is a key of P stands for that phrase. Every
 # other entry is the string itself.
@@ -913,8 +995,9 @@ def check_1(run):
             if not find_all(doc.norm, P[name]):
                 line, note = nearest(doc, P[name])
                 run.fail(doc, line, "%s is absent; %s" % (name, note))
-    for rel, first, later in SWITCH_FIRST + START_FIRST:
-        doc = run.need(rel)
+    for rel, first, later in SWITCH_FIRST + START_FIRST + SETUP_ORDER:
+        # A CHECK1 row or check 10 reports a file that is absent.
+        doc = run.tree.get(rel)
         if doc is None:
             continue
         hits = find_all(doc.norm, P[first])
@@ -926,6 +1009,21 @@ def check_1(run):
             if before:
                 run.fail(doc, doc.line_at(before[0]), "%s stands here, before %s"
                          % (name, first))
+    for rel, strings in ABSENT:
+        doc = run.tree.get(rel)
+        if doc is None:
+            continue
+        for name in strings:
+            for pos in find_all_any_case(doc.norm, P.get(name, name)):
+                run.fail(doc, doc.line_at(pos), "%s stands here, and this file never holds it"
+                         % name)
+    # The frontmatter of the setup command names its folder. The CHECK1 row above reports
+    # a file that is absent.
+    doc = run.tree.get("skills/%s/SKILL.md" % SETUP)
+    if doc is not None:
+        front = doc.lines[1:max(doc.frontmatter_end() - 1, 1)]
+        if "name: %s" % SETUP not in [line.rstrip() for line in front]:
+            run.fail(doc, 1, "the frontmatter holds no line `name: %s`" % SETUP)
     doc = run.tree.get("skills/prototype/SKILL.md")
     if doc is None:
         return
@@ -1166,9 +1264,12 @@ def check_8(run):
                 run.fail(doc, 1, "`%s` is absent" % string)
     for rel, names in (
             ("examples/project-rules.md", ["NONE", "NONE-BAN"]),
-            ("WORKFLOW.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "ROUTING", "BUILD-LINE"]),
-            ("README.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "CLAUDE-MD", "BUILD-LINE"]),
-            ("skills/CREDITS.md", ["COUNT"])):
+            ("WORKFLOW.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "ROUTING", "BUILD-LINE",
+                             "the file `i2c.yaml`"]),
+            ("README.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "CLAUDE-MD", "BUILD-LINE",
+                           "the file `i2c.yaml`"]),
+            ("skills/CREDITS.md", ["COUNT", "the setup command"]),
+            ("profiles/TEMPLATE.md", ["the file `i2c.yaml`"])):
         # The lines above report the first two files when they are absent.
         doc = run.need(rel) if rel in ("README.md", "skills/CREDITS.md") else run.tree.get(rel)
         if doc is None:
@@ -1178,8 +1279,10 @@ def check_8(run):
                 line, note = nearest(doc, P[name])
                 run.fail(doc, line, "%s is absent; %s" % (name, note))
     # Check b reports a manifest that is absent or is not JSON.
-    doc = run.tree.get(".claude-plugin/plugin.json")
-    if doc:
+    for rel in (CLAUDE, ANTIGRAVITY):
+        doc = run.tree.get(rel)
+        if not doc:
+            continue
         try:
             description = json.loads(doc.text).get("description")
         except (ValueError, AttributeError):
@@ -1219,7 +1322,7 @@ def check_9(run):
             run.fail(folder + "/", 0, "the public tree holds a `%s/` folder" % folder)
     found = sorted(path.name for path in run.skills_dir.iterdir() if path.is_dir()) \
         if run.skills_dir.is_dir() else []
-    wanted = sorted(SKILLS + COMMANDS + ["setup"])
+    wanted = sorted(SKILLS + COMMANDS + [SETUP])
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))

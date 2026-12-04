@@ -634,6 +634,12 @@ class TestWorkflowHtmlGuards(unittest.TestCase):
                 f"(found {len(visible_h3s)})",
             )
 
+    def test_setup_of_a_project_names_the_setup_command_and_its_file(self):
+        """Change project-config-and-setup, task 6.4: the page names the setup command and `i2c.yaml`."""
+        page = WORKFLOW_HTML.read_text(encoding="utf-8")
+        for needle in ("/idea-to-code:setup", "i2c.yaml"):
+            self.assertIn(needle, page, f"workflow.html must name {needle!r}")
+
     def test_guard_check_page_passes_all_checks(self):
         """Guard for S5 scenarios and Done when: maintainer/check_page.py passes every check (< 4,900 words)."""
         res = subprocess.run(
