@@ -1,8 +1,8 @@
 # Idea to Code
 
 Idea to Code takes an idea to merged code with a coding agent in five steps. The flow, its
-twelve method skills and four step commands ship as one plugin, `idea-to-code`, for Claude Code
-and for the Google Antigravity CLI (`agy`).
+twelve method skills, four step commands and the setup command ship as one plugin,
+`idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
 ![The five-step path from an idea to main](diagrams/the-path-overview.svg)
 
@@ -26,14 +26,14 @@ and for the Google Antigravity CLI (`agy`).
 | [workflow.html](workflow.html) | Interactive visual guide to the flow. GitHub shows it as source: download the file or clone this repo, then open it in a browser. It loads fonts from Google Fonts and falls back to system fonts when offline. |
 | [WORKFLOW.md](WORKFLOW.md) | Full normative reference in plain Markdown. Every rule lives here. |
 
-Start each step with its command: `/idea-to-code:explore`, `/idea-to-code:propose`,
-`/idea-to-code:build`, `/idea-to-code:verify`.
+Set up a repo once with `/idea-to-code:setup`. Then start each step with its command:
+`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, `/idea-to-code:verify`.
 
 ## Set up
 
 **What it needs.** Claude Code with plugin support (checked on Claude Code 2.1.331) or `agy`
-(checked on `agy` 1.5.21), OpenSpec 2.x (checked on OpenSpec 2.1.1) and git (checked on git
-2.56.0).
+(checked on `agy` 1.5.21), OpenSpec 2.x (checked on OpenSpec 2.1.1), git (checked on git
+2.56.0), and `python3` with the YAML parser PyYAML, which the check script of `i2c.yaml` needs.
 
 ### Install the plugin
 
@@ -75,94 +75,83 @@ shows `idea-to-code` as enabled. Start a new session to see the skills.
 
 ### Set up a repo
 
-Set up each repo in this order:
+Set up each repo with the setup command, the same in both harnesses. Open a session in the repo
+root and run:
 
-1. Install OpenSpec 2.x, the npm package `@fission-ai/openspec`:
+```text
+/idea-to-code:setup
+```
 
-   ```bash
-   npm install -g @fission-ai/openspec
-   ```
+Setup finds what the repo holds and runs each step that is missing: `openspec init` with the
+tools of the harness (`claude`, `antigravity-cli` or both), `openspec/config.yaml` from
+[`examples/openspec-config.yaml`](examples/openspec-config.yaml), the build line in the repo
+guide, and for Claude Code the `.claude/settings.json` of
+[Name the plugin in a repo](#name-the-plugin-in-a-repo). It then asks each choice of the project,
+one question per message, and writes the answers to `i2c.yaml` at the root of the repo. Setup
+makes no commit: at its end it lists each file that it wrote or changed, and you commit them, so
+that a lone clone works. Run it again to change one choice: `/idea-to-code:setup review tool`
+goes to that choice.
 
-   <details>
-   <summary>Telemetry opt-out and pinned OpenSpec versions</summary>
+<details>
+<summary>What setup asks before it changes the machine</summary>
 
-   OpenSpec prints a note that it collects anonymous usage stats. To opt out, set
-   `OPENSPEC_TELEMETRY=0`. Where the repo pins a version, put the pinned binary on the PATH with
-   direnv ([OpenSpec](WORKFLOW.md#openspec) in the flow), and start the agent tool from a shell
-   where direnv has loaded it.
+Three steps change the machine, and not only the repo. Setup shows their lines and waits for your
+yes. On a no, it names the lines for you to run, and stops:
 
-   </details>
+- the install of OpenSpec 2.x, the npm package `@fission-ai/openspec`
+  (`npm install -g @fission-ai/openspec`);
+- the two lines that set OpenSpec's custom profile, `openspec config set profile custom` and the
+  line of the workflows. OpenSpec's default profile writes only six skills, and verify stops
+  without `openspec-verify-change`. The lines change the global config of OpenSpec on this
+  machine, and a machine whose profile is `core` deletes the verify skill on `openspec update`
+  (checked on OpenSpec 2.1.1);
+- the install of PyYAML, the YAML parser of the check script.
 
-2. In the repo root, set OpenSpec's custom profile and run `openspec init`. The line below is for
-   Claude Code. For `agy`, write `--tools antigravity-cli`, and for both tools,
-   `--tools claude,antigravity-cli`:
+OpenSpec prints a note that it collects anonymous usage stats. To opt out, set
+`OPENSPEC_TELEMETRY=0`. Where the repo pins a version, put the pinned binary on the PATH with
+direnv ([OpenSpec](WORKFLOW.md#openspec) in the flow), and start the agent tool from a shell
+where direnv has loaded it.
 
-   ```bash
-   openspec config set profile custom
-   openspec config set workflows '["propose","explore","new","continue","apply","update","verify","archive","sync","ff","bulk-archive","onboard"]'
-   openspec init --tools claude --scope project --no-animation .
-   ```
+</details>
 
-   <details>
-   <summary>Why the custom profile is needed and what init writes</summary>
+<details>
+<summary>What the repo holds after setup</summary>
 
-   The first two lines are needed because OpenSpec's default profile writes only six skills. It
-   leaves out `openspec-new-change`, `openspec-continue-change` and `openspec-verify-change`, and
-   verify stops without the last one. The two `config` lines change the global config of OpenSpec
-   on this machine, not only this repo. They are set once, and they apply to every repo you init
-   there. The init writes twelve generated skills under `.agents/skills/`, with links under
-   `.claude/skills/` when Claude Code is enabled, and a first `openspec/config.yaml` (checked on
-   OpenSpec 2.1.1). Everyone who runs `openspec init` or `openspec update` in the repo sets the
-   same two `config` lines first: a machine whose profile is `core` deletes the verify skill on
-   `openspec update` (checked on OpenSpec 2.1.1). Without `--no-copilot-cloud`, the init is the
-   same: that flag only prints a warning when `--tools` is `claude`.
+- `i2c.yaml`: the switch of each optional part, the review tool, the owner gates, the commands
+  and the rules of the project. [`examples/i2c.yaml`](examples/i2c.yaml) shows every key with its
+  default. A step command stops in a repo with no `i2c.yaml`, and names `/idea-to-code:setup`.
+- The `## Text rules` section of the repo guide, with the `Attribution:` and `Mentions:` points
+  ([`examples/project-rules.md`](examples/project-rules.md)).
+- The build line in the repo guide (`AGENTS.md`, else `CLAUDE.md`):
 
-   </details>
+  ```text
+  A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
+  ```
 
-3. Copy `examples/openspec-config.yaml` over `openspec/config.yaml`. Fill `context:` (including
-   `Checks before a commit:`, `Tests:` and `Test files:`), remove any unused Optional parts, and
-   delete the header comment above `schema:`.
+- Where the repo keeps verify rules, `openspec/verify.md` from
+  [`examples/verify.md`](examples/verify.md), and the verify line in the repo guide:
 
-   <details>
-   <summary>Placeholders, optional parts and gate lines</summary>
+  ```text
+  A verify run on an OpenSpec change also applies `openspec/verify.md`, because the generated verify skill does not name that file.
+  ```
 
-   Read the header comment of `examples/openspec-config.yaml`, then replace the placeholders of
-   the `context:` block, of the Optional parts above `rules:` and of the example design rule.
-   Every other form in angle brackets under `rules:`, such as `S<n>`, `<name>`, `<actor>` and
-   `<entry>`, stays: the flow fills it. To turn an owner gate off, add its gate line
-   (`Plan gate: off.` or `Result gate: off.`) at the end of the `context:` block, indented as the
-   lines above it, or put the line in the repo guide.
+  A repo that wants no verify rules of its own has neither; verify then checks by hand.
+- The repo guide that the harness loads. Claude Code loads `CLAUDE.md` at session start. Where the
+  repo guide is `AGENTS.md`, add a `CLAUDE.md` that holds the one line `@AGENTS.md`, so that the
+  guide binds a session that loaded no skill. `agy` loads `AGENTS.md` at session start and not
+  `CLAUDE.md`, so a repo used with `agy` keeps its repo guide in `AGENTS.md`.
+- The twelve generated skills under `.agents/skills/`, with links under `.claude/skills/` when
+  Claude Code is enabled.
 
-   </details>
+A repo set up before `i2c.yaml` holds its rules, commands and gate lines in the old places: rules
+sections in the repo guide or a rules file, and lines in the `context:` block of
+`openspec/config.yaml`. Setup, explore and propose move each value into `i2c.yaml`, remove the
+old lines and make no commit. Build and verify stop there and name `/idea-to-code:setup`.
 
-4. Add the build line to the repo guide (`AGENTS.md`, else `CLAUDE.md`):
+</details>
 
-   ```text
-   A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
-   ```
-
-   Optionally, copy `examples/verify.md` to `openspec/verify.md`, edit it to fit the repo, delete
-   its comments, and add the verify line to the repo guide:
-
-   ```text
-   A verify run on an OpenSpec change also applies `openspec/verify.md`, because the generated verify skill does not name that file.
-   ```
-
-   A repo that wants no verify rules of its own skips the copy and the verify line; verify then
-   checks by hand. Every repo adds the build line.
-
-5. Match the repo guide to the harness. Claude Code loads `CLAUDE.md` at session start. Where the
-   repo guide is `AGENTS.md`, add a `CLAUDE.md` that holds the one line `@AGENTS.md`, so that the
-   guide binds a session that loaded no skill. `agy` loads `AGENTS.md` at session start and not
-   `CLAUDE.md`, so a repo used with `agy` keeps its repo guide in `AGENTS.md`.
-6. For Claude Code, name the plugin in `.claude/settings.json`, as
-   [Name the plugin in a repo](#name-the-plugin-in-a-repo) shows. `agy` has no such file. Commit
-   that file where it exists, `openspec/config.yaml`, all of `.agents/skills/` (with the links
-   under `.claude/skills/` when used), and the files of steps 4 and 5, so that a lone clone works.
-7. Add a rules section only where the repo differs from a default (`examples/project-rules.md` is
-   the template). Read [chapter 5](WORKFLOW.md#5-setting-up-a-project) of the flow for the other
-   parts of the kit, then copy `profiles/TEMPLATE.md` into the project's own repo to record its
-   answers.
+Read [chapter 5](WORKFLOW.md#5-setting-up-a-project) of the flow for the other parts of the kit,
+then copy `profiles/TEMPLATE.md` into the project's own repo to record its answers.
 
 ### Name the plugin in a repo
 
@@ -224,17 +213,18 @@ agy plugin install https://github.com/emil-jacero/idea-to-code
 
 ## The plugin
 
-The plugin holds twelve method skills and four step commands. It has no agent, no hook and no MCP
-server. For Claude Code, this repo is also the marketplace that lists the plugin under the same
-name. Both tools list each skill as `/idea-to-code:<skill>`. A skill holds the method and no rule
-of one project; it reads project rules from the repo guide (`AGENTS.md`, else `CLAUDE.md`),
-`openspec/config.yaml`, or the rules file that the guide names.
+The plugin holds twelve method skills, four step commands and the setup command. It has no
+agent, no hook and no MCP server. For Claude Code, this repo is also the marketplace that lists
+the plugin under the same name. Both tools list each skill as `/idea-to-code:<skill>`. A skill
+holds the method and no rule of one project; it reads the choices of the project from `i2c.yaml`
+at the root of the repo, and the text rules from the repo guide (`AGENTS.md`, else `CLAUDE.md`).
 
 ### The step commands
 
-The four step commands ship in the plugin: `/idea-to-code:explore`, `/idea-to-code:propose`,
-`/idea-to-code:build` and `/idea-to-code:verify`. A repo carries no command file. A step command
-is always written in full, because Claude Code has a command of its own named `verify`.
+The four step commands and the setup command ship in the plugin: `/idea-to-code:explore`,
+`/idea-to-code:propose`, `/idea-to-code:build`, `/idea-to-code:verify` and `/idea-to-code:setup`.
+A repo carries no command file. A step command is always written in full, because Claude Code has
+a command of its own named `verify`.
 
 | Command | Argument | What it does |
 | --- | --- | --- |
@@ -242,6 +232,7 @@ is always written in full, because Claude Code has a command of its own named `v
 | `/idea-to-code:propose` | `[change-name or description]` | Writes the change folder, and ends with the plan gate. |
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
 | `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
+| `/idea-to-code:setup` | `[choice]` | Sets up the repo and writes the choices of the project to `i2c.yaml`. On a repo that is set up, it changes one choice. It is no step of a run, and it makes no commit. |
 
 Type a command to start its step. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in

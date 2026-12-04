@@ -296,9 +296,10 @@ new ones), or an unready decision (the agent offers "decide later").
 > the system or a core component, meets a significance criterion, and chose among real options.
 > One ADR holds one decision; once on main, larger changes supersede it with a new ADR. Verify
 > reviews every added or changed ADR. Repos without an ADR folder use the *decision home* named in
-> `## Decision records` (or let `domain-modeling` create a reference file and record its
-> `Decision home:` point); agents never create the ADR folder. Cross-repo decisions belong in the
-> store or tracker, not an ADR ([An enhancement store](#an-enhancement-store),
+> `rules.decision_records` of `i2c.yaml` (or let `domain-modeling` create a reference file and
+> record it as `rules.decision_records.decision_home`); agents never create the ADR folder.
+> Cross-repo decisions belong in the store or tracker, not an ADR
+> ([An enhancement store](#an-enhancement-store),
 > [A tracker issue for several repos](#a-tracker-issue-for-several-repos)).
 >
 > The file that propose writes stays uncommitted until the build's first commit carries it on the
@@ -647,19 +648,20 @@ mismatched trailers stop for the owner ([`skills/slice-build/CHECKS.md#resume`](
 > 1.17.0 and 2.1.0), so the gate reads `design.md` and `tasks.md` directly.
 
 > [!NOTE]
-> **Optional:** Check scripts in place of checks by hand. A repo may provide a `Slice check:`
-> script (run after propose, at verify, and as each slice's gate) and a `Test check:` script (run
-> as each slice's red check and test-lock check), both named in `context:` of
-> `openspec/config.yaml`. Verify and its fix round do not run `Test check:` (verify uses its own
+> **Optional:** Check scripts in place of checks by hand. With `parts.check_scripts` on in
+> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run after propose,
+> at verify, and as each slice's gate) and a test check script (`commands.test_check`, run as
+> each slice's red check and test-lock check). Verify and its fix round do not run the test check
+> (verify uses its own
 > whole-branch test-lock check, and the fix round checks by hand). Without scripts, the session
 > runs all checks by hand ([`skills/slice-build/CHECKS.md`](skills/slice-build/CHECKS.md)). No
 > check script ships with the kit.
 
 > [!NOTE]
-> The *test command* sits after `Tests:` and the [check command](#the-repos-own-files) after
-> `Checks before a commit:` in `openspec/config.yaml` `context:`. Because `commit` runs the check
-> command before every non-tests commit, the build does not repeat it. If `Tests:` is absent (or
-> `Checks before a commit:` in a repo without specs), the session asks the owner once before the
+> The *test command* is `commands.test` and the [check command](#the-repos-own-files) is
+> `commands.check` in `i2c.yaml`. Because `commit` runs the check command before every non-tests
+> commit, the build does not repeat it. If `commands.test` is absent (or `commands.check` in a
+> repo without specs), the session asks the owner once before the
 > first slice with the command it found in build files as recommendation, never guessing.
 
 > [!NOTE]
@@ -820,7 +822,8 @@ verify rules and two verify checks:
 
 - **The code review.** `idea-to-code:code-review` ([`skills/code-review/SKILL.md`](skills/code-review/SKILL.md))
   reviews the change once per verify run against the repo's *written standards* (guide, standards
-  files, and `## Written standards`) and a fixed smell baseline only (OpenSpec checks the specs).
+  files, and `rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only (OpenSpec
+  checks the specs).
   It remains callable by hand on any branch.
 - **The check for unasked work.** Every added behaviour must be asked for by a requirement,
   scenario, task, or Done when line; any unasked behaviour is a finding.
@@ -979,14 +982,14 @@ pull request.
 
 #### The merge
 
-The project's *merge rule* (`## Merge rule`) says who merges. By default, the owner merges and the
-agent merges nothing. When `## Merge rule` allows an agent merge
+The project's *merge rule* (`rules.merge` in `i2c.yaml`) says who merges. By default, the owner
+merges and the agent merges nothing. When the merge rule allows an agent merge
 ([`skills/pr/SKILL.md`](skills/pr/SKILL.md)), the agent merges only a pull request it
 opened, after every required check is green, verify has passed, every review finding is closed,
 and text rules hold, using a plain squash merge that respects branch protection.
 
 By default, whoever merges a breaking pull request passes the breaking-change footer text (without
-fence lines) as the squash commit message; `## Release rules` may name another way. Squash merging
+fence lines) as the squash commit message; `rules.release` may name another way. Squash merging
 ensures failing tests commits never reach main.
 
 > [!IMPORTANT]
@@ -1213,13 +1216,13 @@ the agent asks one question; it names the repo before editing and commits from i
 
 #### The kit in every repo
 
-Each repo gets the [kit](#the-kit), one shared rules file, and any [text hook](#the-kit) settings.
+Each repo gets the [kit](#the-kit), its own `i2c.yaml`, and any [text hook](#the-kit) settings.
 Skills and step commands arrive via the `idea-to-code` plugin: each person installs it, and in
 Claude Code each repo names it in `.claude/settings.json` (in `agy`, install is global and a repo
 cannot name the plugin). The plugin carries the
-[credit and licence duties](#credit-and-licence-duties). Each repo keeps its own copy of the
-*shared rules file* inside the repo and names it via `Rules file:` in its repo guide (an import
-line may also load it, though no skill relies on that).
+[credit and licence duties](#credit-and-licence-duties). Each repo keeps its own `i2c.yaml`;
+a project that wants the files of its repos alike keeps
+them alike with a task of its own.
 
 ### Release rules tied to commit types
 
@@ -1231,7 +1234,8 @@ line may also load it, though no skill relies on that).
 meaning; breaking PR rules still hold.
 
 The title type decides whether a PR cuts a release (for example, `feat` and `fix` do; `chore` and
-`test` do not; `## Release rules` holds the full list). Where `## Merge rule` allows, the agent
+`test` do not; `rules.release` holds the full list). With `parts.commit_type_releases` off, the
+type carries no release meaning. Where `rules.merge` allows, the agent
 merges non-releasing PRs under the conditions of [The merge](#the-merge).
 
 > [!IMPORTANT]
@@ -1289,10 +1293,9 @@ gate*), and step 5 ([the pull request](#the-pull-request)).
 **Without it.** No owner gate runs; the owner still decides at every stop on the path.
 
 An *owner gate* is a soft check applied and recorded by `owner-gate`
-([`skills/owner-gate/SKILL.md`](skills/owner-gate/SKILL.md)). Both gates are on unless a literal
-gate line (`Plan gate: off.` or `Result gate: off.`) stands in the repo guide or `openspec/config.yaml`
-`context:`. Paraphrased lines turn no gate off (the agent reports them and asks one question). The
-owner can override either gate for a single change.
+([`skills/owner-gate/SKILL.md`](skills/owner-gate/SKILL.md)). The `gates` block of `i2c.yaml`
+turns each gate on or off (`gates.plan`, `gates.result`), and `parts.review_tool` names the review
+tool. The owner can override either gate for a single change.
 
 When a gate is on, the agent evaluates its criteria; if none hold, the gate passes and work
 continues. Default criteria (the repo guide may add more):
@@ -1326,8 +1329,13 @@ A project sets up each repo once, before the repo's first change, and answers it
 ### What a repo needs before its first change
 
 The repo's own files must be enough to run the whole flow in a *lone clone* (cloned outside any
-workspace). Step-by-step install, repo setup, and plugin update commands for both Claude Code and
-`agy` live in [`README.md`](README.md#set-up).
+workspace). The setup command, `/idea-to-code:setup`, sets up a repo in both harnesses: it runs
+each step of the setup that an agent can run, asks each choice of the project one question per
+message, and writes the answers to `i2c.yaml` at the root of the repo. It asks before a step that
+changes the machine, and it makes no commit. A step command stops in a repo with no `i2c.yaml`, and
+names the setup command. The flow needs `python3` with the YAML parser PyYAML, because each step
+command runs the check script of `i2c.yaml` at its start. The install and update commands of the
+plugin for both Claude Code and `agy` live in [`README.md`](README.md#set-up).
 
 #### OpenSpec
 
@@ -1393,34 +1401,41 @@ The repo also carries:
 
 - the repo guide (`AGENTS.md`, else `CLAUDE.md`; for Claude Code add a one-line `@AGENTS.md`
   `CLAUDE.md` when the guide is `AGENTS.md`, while `agy` reads `AGENTS.md` directly);
-- optional *rules sections* (`## Commit rules`, `## Release rules`, `## Text rules`,
-  `## Pull request rules`, `## Merge rule`, `## Decision records`, `## Written standards`) in the
-  repo guide or a `Rules file:`. Absent sections use skill defaults. The value `none` is refused
-  on `Tags:`, `Publishing:` and `Mentions:` (default bans), prompting the owner to write a rule,
-  remove the point, or stop. Template: [`examples/project-rules.md`](examples/project-rules.md);
+- `i2c.yaml`, the *project config*: the switch of each optional part and the review tool
+  (`parts`), the owner gates (`gates`), the commands (`commands`) and the rules of the project
+  (`rules`: commit, release, pull request, merge, decision records, written standards). Absent
+  keys of `commands` and `rules` use skill defaults. Example with every key:
+  [`examples/i2c.yaml`](examples/i2c.yaml);
+- the `## Text rules` section of the repo guide (`Attribution:`, `Mentions:`), which stays there
+  because a harness loads only the repo guide at session start. The value `none` is refused on
+  `Mentions:`, `rules.release.tags` and `rules.release.publishing` (default bans), prompting the
+  owner to write a rule, remove the point, or stop. Template:
+  [`examples/project-rules.md`](examples/project-rules.md);
 - written standards ([The verify rules file](#the-verify-rules-file));
-- a *check command* (`Checks before a commit:` in `openspec/config.yaml` `context:`, run by
-  `commit` before every non-tests commit) and a test command (`Tests:`);
-- where used, a glossary and an ADR folder or `Decision home:` ([The grill](#the-grill)).
+- a *check command* (`commands.check`, run by `commit` before every non-tests commit) and a test
+  command (`commands.test`);
+- where used, a glossary and an ADR folder or a decision home ([The grill](#the-grill)).
 
 #### The kit
 
 The *kit* is what a repo carries or names so the whole flow runs in a lone clone:
 
-- the kit skills ([The skills](#the-skills)) and the four step commands, installed via the
-  `idea-to-code` plugin (in Claude Code, named per repo in `.claude/settings.json` and installed
-  via `/plugin` or `claude plugin`, updated via `claude plugin update`; in `agy`, installed
-  globally via `agy plugin install` with no per-repo file, and updated by uninstalling and
-  reinstalling; full commands in [`README.md`](README.md#set-up));
+- the kit skills ([The skills](#the-skills)), the four step commands and the setup command,
+  installed via the `idea-to-code` plugin (in Claude Code, named per repo in
+  `.claude/settings.json` and installed via `/plugin` or `claude plugin`, updated via
+  `claude plugin update`; in `agy`, installed globally via `agy plugin install` with no per-repo
+  file, and updated by uninstalling and reinstalling; full commands in
+  [`README.md`](README.md#set-up));
 - `openspec/verify.md` with the verify guard line ([Steering verify](#steering-verify)) and the
   build guard line ([Steering the build](#steering-the-build));
 - the config check script ([OpenSpec](#openspec)), plus optional check scripts
   ([Per slice](#per-slice)) and an optional *text hook* blocking rule-breaking commit/PR text.
 
-Each step command adds what the flow needs at its step. The four step commands ship in the
-plugin: `/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build` and
-`/idea-to-code:verify`. A repo carries no command file. A step command is always written in full,
-because Claude Code has a command of its own named `verify`.
+Each step command adds what the flow needs at its step. The four step commands and the setup
+command ship in the plugin: `/idea-to-code:explore`, `/idea-to-code:propose`,
+`/idea-to-code:build`, `/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command
+file. A step command is always written in full, because Claude Code has a command of its own named
+`verify`.
 
 ### The skills
 
@@ -1446,6 +1461,7 @@ installed from
 | `owner-gate` | Applies the two owner gates, and records the outcome. | 2 to 5, with owner gates | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before 2 | upstream, not shipped |
 | The four step commands | Start explore, propose, build and verify. | 1 to 4 | own |
+| The setup command | Sets up a repo, and writes the choices of the project to `i2c.yaml`. | before 1 | own |
 | OpenSpec's generated skills | Explore; write, check and archive the change files. | 1, 2, 4, 5 | OpenSpec |
 
 OpenSpec's generated skills on the path are `openspec-explore`, `openspec-propose`,
@@ -1456,7 +1472,7 @@ The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `co
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
 `prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds twelve method skills and four step commands
+The plugin `idea-to-code` holds twelve method skills, four step commands and the setup command
 ([The kit](#the-kit), [The kit in every repo](#the-kit-in-every-repo)). In the plugin, a skill's
 full name starts with the plugin's name, for example `idea-to-code:commit`. This document uses the
 short names. With the plugin, a short skill name in prose means the plugin's skill. An instruction
@@ -1489,5 +1505,5 @@ commands, paths, merge rule, handling of Open points, build state, and decision 
 copies [the profile template](profiles/TEMPLATE.md) into its repo and answers it.
 
 A profile is a temporary plan, not a lasting file: every answer goes into the repo files that
-skills read (repo guide, rules sections, OpenSpec config), no skill reads the profile, and the
+skills read (`i2c.yaml`, the repo guide, the OpenSpec config), no skill reads the profile, and the
 project deletes it once adoption is complete.

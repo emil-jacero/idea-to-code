@@ -9,12 +9,13 @@ each answer stays next to its question. A question about a part the project does
 answer "not used". Where the project keeps a default of the skills, the answer is "default".
 
 A profile is a plan, and no skill reads it. Each answer also goes into the repo files that the
-skills read: the repo guide, the rules sections and the OpenSpec config. Where a question names
-such a file, a section or a label, the answer goes there too. When the flow is built, the project
-deletes the profile
+skills read: `i2c.yaml` at the root of the repo, the `## Text rules` section of the repo guide and
+the OpenSpec config. Where a question names such a file, a key or a label, the answer goes there
+too. The setup command, `/idea-to-code:setup`, asks the choices of `i2c.yaml` and writes them.
+When the flow is built, the project deletes the profile
 ([The project's profile](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-projects-profile)).
 
-> **Status:** These questions follow `WORKFLOW.md` as written on 2026-11-24.
+> **Status:** These questions follow `WORKFLOW.md` as written on 2026-12-04.
 
 ## 1. The project
 
@@ -51,44 +52,44 @@ Which optional parts the project uses, and why.
 
 ### Parts with a section in chapter 4
 
-**Does the project use an enhancement store, and why?**
+**Does the project use an enhancement store (`parts.enhancement_store`), and why?**
 Configures [An enhancement store](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#an-enhancement-store).
 
 Answer:
 
-**Does the project use tracker issues for work over several repos, and why?**
+**Does the project use tracker issues for work over several repos (`parts.tracker_issues`), and why?**
 Configures [A tracker issue for several repos](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#a-tracker-issue-for-several-repos).
 
 Answer:
 
-**Does the project keep many repos in one workspace, and why?**
+**Does the project keep many repos in one workspace (`parts.many_repos`), and why?**
 Configures [Many repos in one workspace](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#many-repos-in-one-workspace).
 
 Answer:
 
-**Does the project release from commit types, and why?**
+**Does the project release from commit types (`parts.commit_type_releases`), and why?**
 Configures [Release rules tied to commit types](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#release-rules-tied-to-commit-types).
 
 Answer:
 
-**Which repos, if any, have no specs, and why?**
+**Which repos, if any, have no specs (`parts.specs`), and why?**
 Configures [A repo without specs](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#a-repo-without-specs).
 
 Answer:
 
-**Does the project use owner gates: which of the two does a gate line (`Plan gate: off.`, `Result gate: off.`) in the repo guide or in the OpenSpec config turn off, which criteria does the repo guide add, and which review tool does it use?**
+**Does the project use owner gates: which of the two does `i2c.yaml` turn off (`gates.plan`, `gates.result`), which criteria does the repo guide add, and which review tool does it use (`parts.review_tool`)?**
 Configures [Owner gates](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#owner-gates).
 
 Answer:
 
 ### Small parts at their steps
 
-**Does the project use the side step and its evidence folder, and why?**
+**Does the project use the side step and its evidence folder (`parts.side_steps`), and why?**
 Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
 
 Answer:
 
-**Does the project keep a glossary and decision records, and why?**
+**Does the project keep a glossary and decision records (`parts.glossary_and_decision_records`), and why?**
 Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
 
 Answer:
@@ -98,7 +99,7 @@ Configures [Step 2: Propose](https://github.com/emil-jacero/idea-to-code/blob/ma
 
 Answer:
 
-**Does the project run check scripts, or the checks by hand, and why?**
+**Does the project run check scripts, or the checks by hand (`parts.check_scripts`), and why?**
 Configures [Step 3: Build](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-3-build).
 
 Answer:
@@ -158,12 +159,12 @@ Configures [What a repo needs](https://github.com/emil-jacero/idea-to-code/blob/
 
 Answer:
 
-**Which command is the test command of each repo (the OpenSpec config names it after `Tests:`)?**
+**Which command is the test command of each repo (`commands.test` in `i2c.yaml`)?**
 Configures [Per slice](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#per-slice).
 
 Answer:
 
-**Which command is the check command of each repo (the OpenSpec config names it after `Checks before a commit:`, and the `commit` skill runs it before every commit that is not a tests commit)?**
+**Which command is the check command of each repo (`commands.check` in `i2c.yaml`; the `commit` skill runs it before every commit that is not a tests commit)?**
 Configures [The repo's own files](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-repos-own-files).
 
 Answer:
@@ -180,7 +181,7 @@ Configures [The kit in every repo](https://github.com/emil-jacero/idea-to-code/b
 
 Answer:
 
-**The plugin holds the skills and the four step commands. Which parts of the kit stay as files in each repo?**
+**The plugin holds the skills, the four step commands and the setup command. Which parts of the kit stay as files in each repo?**
 Configures [The kit](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-kit).
 
 Answer:
@@ -202,7 +203,7 @@ Configures [Start here](https://github.com/emil-jacero/idea-to-code/blob/main/WO
 
 Answer:
 
-**Which files hold the written standards, and which of them does the `## Written standards` section list?**
+**Which files hold the written standards, and which of them does `rules.written_standards` list?**
 Configures [The verify rules file](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-verify-rules-file).
 
 Answer:
@@ -212,34 +213,29 @@ Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/ma
 
 Answer:
 
-**Where do decision records go: an ADR folder (the kit skills use `adr/`, or the folder that the `## Decision records` section names), or a decision home that the section names?**
+**Where do decision records go: an ADR folder (the kit skills use `adr/`, or the folder of `rules.decision_records.adr_folder`), or the decision home of `rules.decision_records.decision_home`?**
 Configures [The grill](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-grill).
 
 Answer:
 
-**Must a new term reach main in the same pull request as the spec or code that backs it?**
+**Must a new term reach main in the same pull request as the spec or code that backs it (`rules.decision_records.term_backing`)?**
 Configures [Step 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#step-1-explore).
 
 Answer:
 
-### The rules sections
+### The rules of the project
 
-The project's own rules sit under seven fixed headings: `## Commit rules`, `## Release rules`,
-`## Text rules`, `## Pull request rules`, `## Merge rule`, `## Decision records` and
-`## Written standards`. A repo with no rules of its own writes none, and each skill then uses its
-defaults.
+The project's own rules sit in the `rules` block of `i2c.yaml`: `rules.commit`, `rules.release`,
+`rules.pull_request`, `rules.merge`, `rules.decision_records`, `rules.written_standards`,
+`rules.tracking` and `rules.own`. The text rules stay in the `## Text rules` section of the repo
+guide. An absent key keeps the default of the skill that reads it.
 
-**Which of the seven sections does each repo write?**
+**Which keys of the `rules` block does each repo write?**
 Configures [The repo's own files](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-repos-own-files).
 
 Answer:
 
-**Where does each section sit: in the repo guide, or in one rules file that the guide names on a `Rules file:` line?**
-Configures [The repo's own files](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-repos-own-files).
-
-Answer:
-
-**With several repos: how does each repo get its own copy of the shared rules file?**
+**With several repos: how does each repo get its own `i2c.yaml`, and how are they kept alike?**
 Configures [The kit in every repo](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-kit-in-every-repo).
 
 Answer:
@@ -251,7 +247,7 @@ Configures [Step 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/mai
 
 Answer:
 
-**Where the repo has check scripts: which commands does the OpenSpec config name after `Slice check:` and `Test check:`?**
+**Where the repo has check scripts: which commands does `i2c.yaml` name as `commands.slice_check` and `commands.test_check`?**
 Configures [Per slice](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#per-slice).
 
 Answer:
@@ -260,7 +256,7 @@ Answer:
 
 Who merges, what may be pushed, and who starts the archive.
 
-**What is the merge rule: does the default hold (the owner merges, and the agent merges no pull request), or does the repo's `## Merge rule` section say who merges, and when?**
+**What is the merge rule: does the default hold (the owner merges, and the agent merges no pull request), or does `rules.merge` in `i2c.yaml` say who merges, and when?**
 Configures [The merge](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-merge).
 
 Answer:
@@ -283,8 +279,8 @@ Answer:
 ## 7. Text rules
 
 The rules that the project sets for commit, pull request, issue and comment text. Each rule has a
-default in the skills. A rule of the project goes into the repo's `## Text rules` or
-`## Pull request rules` section.
+default in the skills. A rule of the project goes into the repo's `## Text rules` section or
+into `rules.pull_request` of `i2c.yaml`.
 
 **Which attribution line, if any, ends a commit message (by default none; the `Attribution:` point names the exact line)?**
 Configures [Start here](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#1-start-here).
@@ -296,27 +292,27 @@ Configures [Start here](https://github.com/emil-jacero/idea-to-code/blob/main/WO
 
 Answer:
 
-**What is the word cap and the language of a pull request body, where the project changes the defaults of the `pr` skill?**
+**What is the word cap (`rules.pull_request.word_cap`) and the language of a pull request body, where the project changes the defaults of the `pr` skill?**
 Configures [The pull request](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-pull-request).
 
 Answer:
 
-**Where do the text rules live: the `## Text rules` section of the repo guide, a rules file, a text hook?**
+**Where do the text rules live: only the `## Text rules` section of the repo guide, or also a text hook?**
 Configures [The repo's own files](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#the-repos-own-files).
 
 Answer:
 
 ## 8. Releases
 
-How releases are cut once a change is on main. The repo's `## Release rules` section holds these
-rules, and its `## Merge rule` section says who merges.
+How releases are cut once a change is on main. `rules.release` of `i2c.yaml` holds these rules,
+and `rules.merge` says who merges.
 
-**Which release tool cuts releases?**
+**Which release tool cuts releases (`rules.release.release_tool`)?**
 Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#after-main).
 
 Answer:
 
-**May a tag be moved, deleted or re-created?**
+**May a tag be moved, deleted or re-created (`rules.release.tags`)?**
 Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#after-main).
 
 Answer:
@@ -355,7 +351,7 @@ Configures [An enhancement store](https://github.com/emil-jacero/idea-to-code/bl
 
 Answer:
 
-**How does the project make and change an entry?**
+**How does the project make and change an entry, and how does `rules.tracking` name the store?**
 Configures [An enhancement store](https://github.com/emil-jacero/idea-to-code/blob/main/WORKFLOW.md#an-enhancement-store).
 
 Answer:

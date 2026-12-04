@@ -1,13 +1,13 @@
 # Credits
 
-This folder holds twelve method skills and four step commands. Nine of the method skills come from Matt Pocock's AI Hero skills. The three skills under Local skills and the four step commands have no upstream folder.
+This folder holds twelve method skills, four step commands and the setup command. Nine of the method skills come from Matt Pocock's AI Hero skills. The three skills under Local skills, the four step commands and the setup command have no upstream folder.
 
 - Source: https://github.com/mattpocock/skills
 - Commit: `abeeaf95660ba9e8b7c753eb38f441ca707a8823` (2026-11-19), package `mattpocock-skills` 1.3.2
 - License of the adapted skills: MIT, Copyright (c) 2026 Matt Pocock. The nine adapted skills stay under this upstream MIT licence, except the show-me part of `idea-to-code:pr` (see Other credit). The full text is in `LICENSE-mattpocock-skills.txt` in this folder. It must stay with any copy. The local changes to these skills are by emil-jacero, under the same MIT terms.
-- License of the rest: MIT, Copyright (c) 2026 emil-jacero. This covers the three local skills, the four step commands and every other file of the plugin. The full text is in `LICENSE` at the root of the plugin.
+- License of the rest: MIT, Copyright (c) 2026 emil-jacero. This covers the three local skills, the four step commands, the setup command and every other file of the plugin. The full text is in `LICENSE` at the root of the plugin.
 - State: every upstream skill in this folder is adapted. The Local changes table holds each change. Record every later change to an upstream skill in that table, so a later upstream update can be merged by hand.
-- Plugin: the twelve method skills and four step commands ship together as the plugin `idea-to-code`, with this file, `LICENSE-mattpocock-skills.txt` and `LICENSE-humanlayer-skills.txt`. `idea-to-code:slice-build` loads `idea-to-code:tdd`, `idea-to-code:grilling`, `idea-to-code:commit`, `idea-to-code:diagnosing-bugs`, `idea-to-code:codebase-design` and `idea-to-code:owner-gate`, and they load `idea-to-code:code-review`, `idea-to-code:domain-modeling`, `idea-to-code:pr`, `idea-to-code:prototype` and `idea-to-code:research`. The plugin's `/idea-to-code:build` command loads `idea-to-code:slice-build`. The plugin ships the four step commands: `/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build` and `/idea-to-code:verify`.
+- Plugin: the twelve method skills, four step commands and the setup command ship together as the plugin `idea-to-code`, with this file, `LICENSE-mattpocock-skills.txt` and `LICENSE-humanlayer-skills.txt`. `idea-to-code:slice-build` loads `idea-to-code:tdd`, `idea-to-code:grilling`, `idea-to-code:commit`, `idea-to-code:diagnosing-bugs`, `idea-to-code:codebase-design` and `idea-to-code:owner-gate`, and they load `idea-to-code:code-review`, `idea-to-code:domain-modeling`, `idea-to-code:pr`, `idea-to-code:prototype` and `idea-to-code:research`. The plugin's `/idea-to-code:build` command loads `idea-to-code:slice-build`. The plugin ships the four step commands: `/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build` and `/idea-to-code:verify`, and the setup command, `/idea-to-code:setup`.
 - Other credit: the `idea-to-code:pr` skill also carries text from the `show-me` skill by Dex Horthy (`plugins/show-me/skills/show-me/SKILL.md` in `github.com/humanlayer/skills`). That part of the pr skill stays under the MIT licence of HumanLayer, Copyright (c) 2026 HumanLayer, whose full text is in `LICENSE-humanlayer-skills.txt` in this folder. It is not under the MIT licence of Matt Pocock's skills. The credit and the local changes are in `pr/CREDITS.md`.
 - Idea credit: the three scopes of a question in the ledger of `idea-to-code:grilling` (product, architecture, program design) follow the Software Factory playbook of Dex Horthy, as secondary sources describe it. The method of the ledger (one entry per question, a prediction that is written before the answer, no entry deleted) follows the paper "Self-Improvement Memory Enables Continual Recursive Self-Improvement" (arXiv 2611.18856). No text of either is copied.
 
@@ -35,6 +35,12 @@ Each command starts one step of the flow in the current repo.
 - `/idea-to-code:verify`: starts verify. It runs the repo's `openspec-verify-change` skill. It loads `idea-to-code:code-review`, `idea-to-code:slice-build` for the test lock at verify and for the fix round, `idea-to-code:domain-modeling` for the review of each ADR that the diff adds or changes, and `idea-to-code:owner-gate` for the result gate.
 
 The four commands were written for this flow. No upstream text is copied.
+
+## The setup command
+
+- `/idea-to-code:setup`: sets up a repo for the flow, and writes the choices of the project to `i2c.yaml`. It runs the conversion of the old places, the steps of the setup that an agent can run, and asks each choice of the project. It loads `idea-to-code:grilling` for each question. It holds the check script of `i2c.yaml`, `check_config.py`, that each step command runs at its start. It makes no commit, and it is no step of a run.
+
+The setup command was written for this flow. No upstream text is copied.
 
 ## Not taken from upstream
 

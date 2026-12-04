@@ -2032,7 +2032,7 @@ Depends on: S1</pre>
       <dt>When</dt><dd>the owner wants to see the plan or the verified change, only where a look matters</dd>
       <dt>Without it</dt><dd>no owner gate runs; the owner still decides at every stop</dd>
     </dl>
-    <ul class="tags" data-src="owner-gates"><li>soft: no hook, no script</li><li>both on; <code>Plan gate: off.</code> or <code>Result gate: off.</code> turns one off</li><li>the owner can override for one change</li></ul>
+    <ul class="tags" data-src="owner-gates"><li>soft: no hook, no script</li><li>both on; the <code>gates</code> block of <code>i2c.yaml</code> turns one off</li><li>the owner can override for one change</li></ul>
     <div class="cards-row two">
       <article class="card" data-src="owner-gates">
         <h3>The plan gate: after propose</h3>
@@ -2069,7 +2069,7 @@ Depends on: S1</pre>
   <section class="chapter" id="5-setting-up-a-project" data-view="setup" aria-labelledby="h-5-setting-up-a-project" data-src="5-setting-up-a-project">
     <div class="sec-head">
       <h2 id="h-5-setting-up-a-project">Setting up a project: once per repo, before its first change</h2>
-      <p data-src="what-a-repo-needs-before-its-first-change">The repo's own files must be enough to run the whole flow in a lone clone.</p>
+      <p data-src="what-a-repo-needs-before-its-first-change">The repo's own files must be enough to run the whole flow in a lone clone. <code>/idea-to-code:setup</code> sets them up and writes <code>i2c.yaml</code>.</p>
     </div>
     <div class="checklist" id="what-a-repo-needs-before-its-first-change" data-src="what-a-repo-needs-before-its-first-change">
       <div class="cl-group" id="openspec" data-src="openspec">
@@ -2103,11 +2103,11 @@ Depends on: S1</pre>
       </div>
       <div class="cl-group" id="the-repos-own-files" data-src="the-repos-own-files">
         <p class="label">The repo's own files</p>
-        <ul><li>the repo guide</li><li>the rules sections</li><li>the written standards</li><li>a check command</li><li>a test command</li><li>a glossary and decision records <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></li></ul>
+        <ul><li>the repo guide, with the text rules</li><li><code>i2c.yaml</code>: parts, gates, commands, rules</li><li>the written standards</li><li>a check command</li><li>a test command</li><li>a glossary and decision records <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></li></ul>
       </div>
       <div class="cl-group" id="the-kit" data-src="the-kit">
         <p class="label">The kit</p>
-        <ul><li>the kit skills and the four step commands: <a href="#the-kit-in-every-repo">from the plugin</a></li><li>the config check script</li><li>check scripts <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></li><li>a text hook <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></li></ul>
+        <ul><li>the kit skills, the four step commands and the setup command: <a href="#the-kit-in-every-repo">from the plugin</a></li><li>the config check script</li><li>check scripts <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></li><li>a text hook <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></li></ul>
       </div>
     </div>
     <div data-src="openspec">
