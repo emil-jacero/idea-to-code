@@ -1,0 +1,215 @@
+# Design
+
+## Context
+
+A repo states its settings for the flow in three places: seven rules sections under fixed headings in the repo guide or in a rules file, lines in the `context:` block of `openspec/config.yaml` (the commands and the gate lines), and nowhere for the review tool, which the owner gate finds at run time. Each skill holds the defaults, and reads the repo's lines when it needs them. A repo with no line runs on defaults, and nothing records that the owner chose them.
+
+Three paths bring a setting to an agent. A skill reads a file when it needs a value. OpenSpec adds the `context:` and `rules:` of its own config to each artifact and to the apply step. A harness loads the repo guide at session start, and no other file. The flow must not require a session-start hook (`harness-support`), so only the first path can carry a new file.
+
+The decisions of the owner stand in `questions.yaml` of this change folder. This document states what follows from them.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One committed file holds every setting that a skill reads when it needs it.
+- A file that is wrong is found by a script, not by an agent that reads it.
+- No rule of a repo is lost without a sign when the plugin changes its home.
+- One command takes a repo from nothing, or from the old setup, to a working flow.
+
+**Non-Goals:**
+
+- No hook and no MCP server. The `## Text rules` section and the lines that OpenSpec carries stay where a harness or OpenSpec loads them (issue 9 of this repo).
+- No layer for one person, and no tool that copies a file between the repos of a workspace.
+- No change to what a rule says. Each default of each skill stays as it is.
+
+## Decisions
+
+### The file and its blocks
+
+`i2c.yaml` stands at the root of the repo. `examples/i2c.yaml` shows every key with its default. A short example:
+
+```yaml
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: off
+  commit_type_releases: off
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: on
+  check_scripts: off
+  review_tool: plannotator      # plannotator | none
+gates:
+  plan: on
+  result: on
+commands:
+  check: "python3 -I -B maintainer/check_tree.py"
+  test: "python3 -m unittest"
+  test_files: ["maintainer/test_*.py"]
+rules:
+  pull_request:
+    word_cap: 250
+    added:
+      - "A rule in free words."
+  merge: "The owner merges. The agent merges no pull request."
+```
+
+The `parts` block and the `gates` block are required, with each of their keys, so that one look shows what the project uses. Every key of `commands` and of `rules` is optional, and an absent key keeps the default of the skill that reads it. `on` and `off` are written as those two words, and the check script also accepts the YAML values true and false for them.
+
+### The keys of the rules block
+
+Each label of a rules section becomes a key in snake case under the name of its section: `rules.commit` (`form`, `types`, `scope`, `subject`, `body`, `tests_commit`), `rules.release` (the thirteen labels of the release rules), `rules.pull_request` (`word_cap`, `not_counted`, `style`, `required_lines`, `exempt`) and `rules.decision_records` (`adr_folder`, `decision_home`, `cross_repo_decisions`, `term_backing`). A value keeps the words of the project, as one YAML string. `word_cap` is a number, and `types` is a list.
+
+- `rules.merge` is one string, because the merge rule has no label.
+- `rules.written_standards` is a list of paths inside the repo.
+- `rules.tracking` holds, in free words, how the repo names its enhancement store and its tracker issues. Explore reads it for the track question.
+- Each section may hold `added`, a list of rules in free words, and `read`, a list of pointer lines with `file` and `before`.
+- `rules.own` holds the sections of the project's own. The check script accepts any key there.
+- `rules.text` is refused: the text rules stay in the repo guide.
+
+`skills/setup/CONFIG.md` lists every key, its kind of value and the skill that reads it. The default of a key stays in the skill that reads it, as today, so each default keeps one home.
+
+### What stays outside the file
+
+- In the repo guide: the `## Text rules` section, the build line and the verify line. Each must hold in a session that loaded no skill.
+- In `openspec/config.yaml`: `schema`, `references`, the short text about the repo in `context:`, the line on the owner gates there, `rules:` and `operations:`. OpenSpec carries them.
+- `openspec/verify.md` stays as it is.
+
+### What off means for each switch
+
+A part that is off behaves as it does today in a repo that does not have it.
+
+| Switch | Off means |
+|---|---|
+| `enhancement_store` | Explore asks no track question for a store, and propose writes no store line. |
+| `tracker_issues` | Explore asks no track question for a tracker issue. |
+| `many_repos` | No skill asks which repo of a workspace the work is in. |
+| `commit_type_releases` | The commit type carries no release meaning, whatever `rules.release` holds. |
+| `specs` | The build runs as in a repo without specs (`skills/slice-build/NO-SPECS.md`). |
+| `side_steps` | The grill starts no research run and no prototype. It names an open assumption to the owner as a question. |
+| `glossary_and_decision_records` | No skill offers a capture of a term or of a decision record. |
+| `check_scripts` | The build checks by hand, whatever `commands.slice_check` and `commands.test_check` hold. |
+
+The two keys of `gates` are the switch of the owner gates, so that part has no key in `parts`.
+
+### The check script
+
+`skills/setup/check_config.py` is one file for `python3`, with a YAML parser as its only need beyond the standard library. A skill runs it by its path in the folder of the plugin, which a session knows in both harnesses.
+
+- Call: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`.
+- It reads `<root>/i2c.yaml`, and the `workspace` block of `i2c.yaml` in the folder above the root, when that file exists.
+- Exit 0: the file is well formed. It prints one line for each key of a part that is off.
+- Exit 1: one line per finding, with the file, the key and what it accepts.
+- Exit 2: the root holds no `i2c.yaml`.
+
+### The start of a step command
+
+Each of the four step commands runs these checks before its first other write, in this order:
+
+1. Old places. The step command looks for the six headings, the `Rules file:` line, and a command line or a gate line in the `context:` block or in the repo guide. Explore and propose convert, as `skills/setup/CONVERT.md` says. Build and verify stop and name `/idea-to-code:setup`.
+2. The file. With no `i2c.yaml`, the step command stops and names `/idea-to-code:setup`.
+3. The check script. When it fails, the step command shows its messages and stops.
+
+A method skill that reads a rule (commit, pull request, code review, domain modeling) makes check 1 only. With an old place and outside a step command it stops and names setup. With no old place and no file it goes on with its defaults.
+
+### The conversion
+
+`skills/setup/CONVERT.md` holds the conversion, and explore, propose and setup load it. It moves each old value into its key in the words of the project, an added rule into `added`, a pointer line into `read`, and a section that the plugin does not know into `rules.own`. It removes each old line, and a rules file that is then empty. It writes the required blocks with their defaults when the repo has none, and runs the check script. It makes no commit, and its notice lists each changed file. When a key stands in both places with two values, it asks the owner one question and changes neither value before the answer.
+
+A project that copies one rules file into several repos must convert its master too, or its task that copies the file writes the old file back. The notice of the conversion says so when the repo guide holds a `Rules file:` line.
+
+### The setup command
+
+`skills/setup/SKILL.md` is a command of its own kind: it is no step of a run, so it has no run folder and writes no run event. Its parts, in order: find what the repo holds, run the conversion when there is an old place, run the steps of the setup that are missing, ask the choices, write, check, list the changed files. A step that changes the machine waits for the owner's yes. The fixed phrase on the count becomes "twelve method skills, four step commands and the setup command".
+
+### The workspace block
+
+The owner gate reads `workspace.review_tool` from the `i2c.yaml` in the folder that holds the main checkout of the repo, one level up and no further. The folder above can be a repo of its own, and its file is then also the complete config of that repo, so the values for the repos below stand in a block of their own. The gate names the file its value came from.
+
+### The specs that the search found
+
+The search read `harness-support`, `run-folder`, `question-ledger`, `side-steps` and `workflow-docs` for the repo guide, the rules file, the `context:` block, the gate lines, the review tool and the step commands. No requirement becomes false:
+
+- `harness-support`, Setup docs cover each harness: the docs still describe the setup of a repo for each harness; the setup command is the same in both.
+- `run-folder`: each requirement on "a step command" still holds, because setup is no step command.
+
+Three written rules bind the design, and it keeps each: the flow requires no session-start hook; a skill names a harness tool by its role, with the tool of each harness; a command reads its input from the text typed after it.
+
+### Skill text is written against `writing-for-agents`
+
+Each task that writes text under `skills/` loads the `writing-for-agents` skill first, and checks the new text against it before the tree check runs.
+
+### Assumptions for the plan gate
+
+Choices of the agent that no answer of the owner settled. Each has an entry in the ledger.
+
+- The `parts` and `gates` blocks are required; every other key is optional (q29).
+- The words on an enhancement store and on tracker issues stand in `rules.tracking` (q30).
+- A key in both places with two values gives one question (q31).
+- Setup shows the converted values in one list, and asks one question on them (q32).
+- The call and the exit codes of the check script (q33).
+- What off means for each switch (q34).
+- `CONFIG.md` lists the keys, and each default stays in its skill (q35).
+
+## Risks / Trade-offs
+
+- [Another open change removes `WORKFLOW.md` and adds `docs/reference/`] The change that is built second moves its edits of the docs. The tasks of this change name the flow document by its role, so that the build reads which file holds it then.
+- [A conversion changes files that the owner wrote] It moves each value word for word, makes no commit, and lists each changed file, so `git diff` shows the whole move before a commit.
+- [A sentence in a YAML string cannot be checked] The script checks keys and kinds of value only. Verify still reads each commit against the rules.
+- [A machine with no YAML parser] A step command stops with the message of `python3`. The README names the need.
+- [A stop in a build that was in work at the update] Build and verify do not convert. The owner runs setup once, and starts the build again.
+
+## Migration Plan
+
+A repo that is set up today runs explore, propose or setup once after the update of the plugin. The conversion moves its rules, commands and gate lines, and the owner commits the changed files. Nothing is rolled back by the plugin: `git checkout` of the changed files undoes a conversion that is not committed.
+
+## Slices
+
+### S1: The config file and its check
+Delivers: scenarios A sixth block, Text rules stay in the repo guide (the refusal of `rules.text`), An added rule (the check), A section of the project's own (the check), A switch disagrees with a value (the report), A switch is missing, A key with a typing error, A wrong kind of value, Another key in the block
+Seam: the command line of `skills/setup/check_config.py`, run on fixture files by `maintainer/test_check_config.py`
+Depends on: none
+Done when: the script exits 0 on `examples/i2c.yaml`, and exits 1 and names the key on a fixture for each kind of error
+
+### S2: The rules in the config file
+Delivers: scenarios A fresh clone, The commit skill reads its rules, Text rules stay in the repo guide (the skills), An added rule (the skill), A section of the project's own (the skill), No word cap in the file
+Seam: the text of `skills/commit/SKILL.md`, `skills/pr/SKILL.md`, `skills/code-review/SKILL.md`, `skills/domain-modeling/SKILL.md` and `skills/setup/CONFIG.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S1
+Done when: each of the four skills names `i2c.yaml` as the place of its sections, none names the repo guide or a rules file for one of the six, and a scratch copy of the tree with the old lookup in one skill fails the tree check
+
+### S3: The commands and the gates
+Delivers: scenarios Verify runs the test command, A gate is off
+Seam: the text of `skills/commit/SKILL.md`, `skills/propose/SKILL.md`, `skills/slice-build/`, `skills/verify/SKILL.md`, `skills/owner-gate/SKILL.md` and `examples/openspec-config.yaml`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S1
+Done when: no skill names the `context:` block or the repo guide as the place of a command or of a gate line, and the example OpenSpec config holds no command line and no gate line
+
+### S4: The switches and the review tool
+Delivers: scenarios A switch disagrees with a value (the skills), The enhancement store is off, The project says none, The tool is missing
+Seam: the text of the skills that read a part, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S2, S3
+Done when: each skill that reads a key of an optional part names the switch of that part first, and the owner gate holds the two values of the review tool and the sentence for a missing tool
+
+### S5: The needed file and the old places
+Delivers: scenarios A step command meets a broken file, Explore in a repo with no config file, A method skill runs alone, Explore finds a rules file, Build finds old places, A key stands in both places
+Seam: the text of the four step commands, of the four skills that read a rule and of `skills/setup/CONVERT.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S2, S3
+Done when: each step command holds the three checks of its start in their order, explore and propose point at `CONVERT.md`, build, verify and the four skills hold the stop that names the setup command, and a scratch copy with the stop removed from one of them fails the tree check
+
+### S6: The setup command
+Delivers: scenarios A fresh repo, An answer equals the default, The attribution line, A repo set up the old way, The global OpenSpec config, The end of setup, Setup runs a second time, Text after the command (text only; S8 runs three of them)
+Seam: the text of `skills/setup/SKILL.md`, of both manifests and of the docs, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S5
+Done when: the setup skill holds its parts in order, the question before a step that changes the machine and no commit command; the count phrase names the setup command in the README, the flow document, the credits and both manifests; the tree check and the page check pass
+
+### S7: The workspace block
+Delivers: scenarios The workspace wins, A lone clone
+Seam: the text of `skills/owner-gate/SKILL.md` and of `skills/setup/CONFIG.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S4
+Done when: the owner gate names the folder above the main checkout, the one key that it reads there and the notice of the source, and the section on many repos of the flow document names the block
+
+### S8: Trial of setup and of the conversion
+Delivers: the scenarios A fresh repo, A repo set up the old way, Explore finds a rules file and The workspace wins, run by hand
+Seam: a trial repo, run by hand
+Depends on: S6, S7
+Done when: setup ran on a fresh trial repo and on a trial repo with rules in the old places, explore converted a third copy, and a workspace block changed the review tool of a gate; the findings stand in `evidence/trial.md` of this change folder

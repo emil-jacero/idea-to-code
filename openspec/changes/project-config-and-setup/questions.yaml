@@ -1,0 +1,1092 @@
+idea: "A committed project config file, i2c.yaml at the repo root, holds the settings of the flow, the optional tools in use, such as Plannotator, and six of the seven rules sections of a repo; the Text rules section stays in the repo guide. A new step command and skill, setup, walks the owner through every choice of a project"
+idea_history:
+  - "A project config file (the owner suggests the name i2c.yaml) holds the flow's settings, behaviours and the optional tools in use, such as Plannotator, and a new step command and skill, setup, walks the owner through every choice of a project"
+claims:
+  - claim: "Each run has a run folder under the main checkout for its work in progress"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:10"
+    read_at: "62616ff"
+  - claim: "The folder .i2c ignores every file in it, so no file under it reaches a commit"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:26"
+    read_at: "62616ff"
+  - claim: "The flow has no config file of its own: a repo states its rules as labelled points under seven fixed headings in the repo guide or a rules file"
+    mark: true
+    source: "examples/project-rules.md:3"
+    read_at: "62616ff"
+  - claim: "The commands of a repo and its gate lines stand as plain lines in the context block of the OpenSpec config"
+    mark: true
+    source: "examples/openspec-config.yaml:48"
+    read_at: "62616ff"
+  - claim: "No setting names the review tool: the owner gate uses a tool such as Plannotator when there is one, and a summary with one question without one"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:28"
+    read_at: "62616ff"
+  - claim: "The attribution line is a project rule today: the Attribution point of the Text rules section, with the default of no line"
+    mark: true
+    source: "skills/commit/SKILL.md:75"
+    read_at: "62616ff"
+  - claim: "The plugin has no setup command: the setup of a repo is seven steps by hand in the README"
+    mark: true
+    source: "README.md:76"
+    read_at: "62616ff"
+  - claim: "The count of method skills and step commands is a fixed phrase that the tree check tests in the README, the flow document, the credits and both manifests"
+    mark: true
+    source: "maintainer/check_tree.py:138"
+    read_at: "62616ff"
+  - claim: "A repo must run the whole flow in a lone clone, from its own committed files"
+    mark: true
+    source: "WORKFLOW.md:1328"
+    read_at: "62616ff"
+  - claim: "No skill reads the profile of a project: it is a plan that the owner fills by hand"
+    mark: true
+    source: "profiles/TEMPLATE.md:11"
+    read_at: "62616ff"
+  - claim: "An open change, not merged into the default branch, removes the flow document and adds a setup document under docs/reference"
+    mark: true
+    source: "openspec/changes/workflow-reference-docs/proposal.md:9"
+    read_at: "242acaf"
+  - claim: "Nothing that the flow needs may live only at the workspace root: each repo of a workspace keeps its own copy of the shared rules file"
+    mark: true
+    source: "WORKFLOW.md:1205"
+    read_at: "62616ff"
+  - claim: "The plugin holds skills and step commands only, and no tool that copies a shared file into the repos of a workspace: the project keeps the copies alike itself"
+    mark: true
+    source: "README.md:227"
+    read_at: "62616ff"
+  - claim: "Each step command runs in one repo, the current repo"
+    mark: true
+    source: "skills/explore/SKILL.md:7"
+    read_at: "62616ff"
+  - claim: "A rules section holds three kinds of line: a point with a label and a value, an added rule in free words, and a pointer line to a file. About thirty labels have a default"
+    mark: true
+    source: "examples/project-rules.md:11"
+    read_at: "62616ff"
+  - claim: "A skill finds a rules section by its fixed heading in the repo guide, or in the file that the guide names on its Rules file line; an absent section means the defaults of the skill"
+    mark: true
+    source: "skills/commit/SKILL.md:12"
+    read_at: "62616ff"
+  - claim: "At session start a harness loads only the repo guide: Claude Code loads CLAUDE.md, and agy loads AGENTS.md. Neither loads another file of the repo by itself"
+    mark: true
+    source: "README.md:154"
+    read_at: "62616ff"
+  - claim: "The Text rules section stays where the harness loads it at session start, because issue and comment text is written with no skill loaded"
+    mark: true
+    source: "examples/project-rules.md:17"
+    read_at: "62616ff"
+  - claim: "The flow must not require a session-start hook in any harness"
+    mark: true
+    source: "openspec/specs/harness-support/spec.md:53"
+    read_at: "62616ff"
+  - claim: "OpenSpec adds the context block of its own config to every artifact and to the apply step, and it reads no other config file"
+    mark: true
+    source: "examples/openspec-config.yaml:47"
+    read_at: "62616ff"
+  - claim: "Four skills read the rules at the point of use, as their first step, and name what they read on a Project rules line of their report"
+    mark: true
+    source: "skills/commit/SKILL.md:12"
+    read_at: "62616ff"
+  - claim: "The check command, the test command, the test-file patterns and the check scripts are read by the commit, propose, build and verify skills at the point of use, from the context block of the OpenSpec config"
+    mark: true
+    source: "skills/verify/SKILL.md:19"
+    read_at: "62616ff"
+  - claim: "A gate line stands in the repo guide or in the context block of the OpenSpec config, and the owner gate reads it at the point of use"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:26"
+    read_at: "62616ff"
+  - claim: "A skill stops and asks the owner one question when the homes of the rules do not fit: the rules file is missing, or one section is in both files"
+    mark: true
+    source: "examples/project-rules.md:16"
+    read_at: "62616ff"
+  - claim: "A repo with no rules of its own needs no heading, no line and no file: every default of the skills then holds"
+    mark: true
+    source: "examples/project-rules.md:9"
+    read_at: "62616ff"
+  - claim: "A step command stops today in a repo that is not set up: explore stops when the repo holds no generated OpenSpec explore skill"
+    mark: true
+    source: "skills/explore/SKILL.md:20"
+    read_at: "62616ff"
+  - claim: "A method skill such as commit also runs alone, outside the four step commands, in any repo"
+    mark: true
+    source: "skills/commit/SKILL.md:3"
+    read_at: "62616ff"
+  - claim: "The setup of a repo by hand has steps that an agent can run with no dialog, such as openspec init with its flags"
+    mark: true
+    source: "README.md:103"
+    read_at: "62616ff"
+  - claim: "Two lines of the setup by hand change the global OpenSpec config of the machine, not only the repo"
+    mark: true
+    source: "README.md:111"
+    read_at: "62616ff"
+  - claim: "The flow commits only on the working branch, never on the default branch, and explore and propose run before a working branch exists"
+    mark: true
+    source: "examples/openspec-config.yaml:125"
+    read_at: "62616ff"
+  - claim: "The profile template asks about nine optional parts: an enhancement store, tracker issues, many repos in one workspace, releases from commit types, repos without specs, owner gates with a review tool, side steps, a glossary with decision records, and check scripts"
+    mark: true
+    source: "profiles/TEMPLATE.md:52"
+    read_at: "62616ff"
+  - claim: "The plugin ships skills and step commands only: no script that a skill runs in a user's repo, no hook and no MCP server"
+    mark: true
+    source: "README.md:227"
+    read_at: "62616ff"
+  - claim: "The skills already ask for a YAML parser that the machine has, by a python3 line, to parse the files of a run"
+    mark: true
+    source: "skills/grilling/RUN.md:57"
+    read_at: "62616ff"
+  - claim: "In agy the install copies the files of the plugin into one global folder, and a session loads a skill by the path of its file, so a skill can name a script of the plugin by its path in both harnesses"
+    mark: true
+    source: "openspec/changes/archive/2026-12-01-adapt-to-antigravity/design.md:7"
+    read_at: "62616ff"
+  - claim: "The tests of this repo are the fixed phrases of the tree check and the unit tests beside the maintainer scripts"
+    mark: true
+    source: "maintainer/README.md:5"
+    read_at: "62616ff"
+  - claim: "The owner gate writes the outcome of each gate into a file of the change folder, which a commit carries; a gate that is off has the outcome off"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:26"
+    read_at: "62616ff"
+  - claim: "The unit tests of this repo run a script through its command line, on fixture files, and read its exit code and its output"
+    mark: true
+    source: "maintainer/test_check_page.py:4"
+    read_at: "62616ff"
+  - claim: "The last change of this repo tested its skill text by the fixed phrases of the tree check, and closed with one trial in a trial repo, recorded as evidence"
+    mark: true
+    source: "openspec/changes/archive/2026-12-04-run-folder-and-side-steps/tasks.md:36"
+    read_at: "62616ff"
+entries:
+  - id: q1
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-04T16:43:44Z
+    question: "Whose choices does the config file hold?"
+    options:
+      a: "The project's only: one committed file, i2c.yaml at the repo root, the same for every person and agent; a tool that a person lacks falls back at run time"
+      b: "Two layers: the committed i2c.yaml for the project, and an ignored file under .i2c for one person's own choices, which wins on the points marked personal"
+      c: "One person's only: an ignored file under .i2c, and nothing committed"
+    recommended: a
+    reason: "The flow's own rule is that a lone clone runs from committed files, and .i2c ignores itself, so a project setting cannot live there. Both examples of the owner fit one committed file: the attribution line is a rule about shared history, and the owner gate has a fallback for a missing review tool already. A personal layer can be added later without a break. Sources: WORKFLOW.md (lone clone), the run-folder spec, skills/owner-gate/SKILL.md."
+    predicted_answer: a
+    predicted_outcome: "One committed file i2c.yaml at the repo root, no change to the requirement that .i2c ignores every file in it, and no precedence rule in any spec"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T16:49:26Z
+    thoughts: "The owner took the project file at once, and asked in the same message how a workspace of many repos shares it. The shared file matters more to the owner than a personal layer."
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q2
+    phase: explore
+    scope: architecture
+    kind: question
+    status: replaced
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-04T16:49:26Z
+    question: "How do the repos of a workspace of many repos share the choices of the config file?"
+    options:
+      a: "Each repo carries its own complete i2c.yaml, and the flow reads only that file; the project keeps the copies alike with a task of its own that copies them, as it does for the shared rules file"
+      b: "A parent file: the flow also reads an i2c.yaml at the workspace root, and the file of the repo wins over it"
+      c: "Each repo carries its own complete i2c.yaml, and the plugin keeps the copies alike: the setup command, run at the workspace root, writes the file into every repo from one set of answers and reports a copy that differs"
+    recommended: a
+    reason: "The flow says that nothing it needs may live only at the workspace root, and each repo keeps its own copy of the shared rules file (WORKFLOW.md, Many repos in one workspace). Option b breaks that rule for a lone clone. Option c keeps the rule, but one run then writes into several repos, which no step command does today; it can follow as a change of its own, on top of a, with no break."
+    predicted_answer: a
+    predicted_outcome: "The spec says that a step command reads only the i2c.yaml of the repo it runs in, no requirement names a workspace root, and the section on many repos names the config file beside the shared rules file"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T16:52:41Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q3
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-04T16:52:41Z
+    question: "Do the rules of a repo, the seven rules sections, move into the config file?"
+    options:
+      a: "No: the rules stay in the repo guide or the rules file, and i2c.yaml holds only how the flow runs, such as the review tool; setup writes each answer to its own home, so the attribution choice becomes the Attribution point of the Text rules section"
+      b: "Yes, all of them: i2c.yaml is the one home, and the seven headings and the Rules file line retire"
+      c: "Only the labelled points move into i2c.yaml, and the added rules in free words stay in the rules sections"
+    recommended: a
+    reason: "A rules section holds three kinds of line, and only a point is a key with a value (examples/project-rules.md). Four skills read the sections today, and repos use them. The attribution clash of the last verify came from a rule that no file stated, which setup mends by writing the point; the form of the file did not cause it. My judgement on the last sentence, from the transcript of that verify."
+    predicted_answer: a
+    predicted_outcome: "No skill changes how it finds a rules section, the change carries no break for the rules sections, and the spec of the config file says that it holds no rule of the seven sections"
+    answer:
+      choice: b
+      text: "B, with text rules staying in the repo guide. Add an issue to move every context like this into the YAML file in the future; it will require hooks or custom tools."
+      by: owner
+      rule: null
+      at: 2026-12-04T17:06:48Z
+    thoughts: "The owner wants one home for the rules and accepts the break. The Text rules section stays in the repo guide, because a harness loads only the guide at session start, so this change needs no hook. The later move of the remaining context is issue 9 of the repo, which the owner asked for."
+    evidence: null
+    leads_to: idea
+    observed: null
+
+  - id: q4
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-04T17:06:48Z
+    question: "Do the commands and the gate lines of a repo move into the config file in this change?"
+    options:
+      a: "Both move: i2c.yaml holds the gates and the commands, the skills read them there, and the OpenSpec config keeps only what OpenSpec itself uses"
+      b: "Only the gate lines move; the commands stay in the context block of the OpenSpec config until the later issue"
+      c: "Neither moves: this change holds the six rules sections and the new settings only, and the later issue covers both"
+    recommended: a
+    reason: "The skills read both at the point of use, so neither needs a hook or OpenSpec to carry it (skills/verify/SKILL.md, skills/owner-gate/SKILL.md). The rule of the last answer then holds without an exception: what a skill reads at the point of use stands in i2c.yaml, and only what a harness or OpenSpec must carry stays outside. I found no artifact rule that relies on the commands in the context block."
+    predicted_answer: a
+    predicted_outcome: "No skill reads a command or a gate line from the context block of the OpenSpec config or from the repo guide, the example OpenSpec config holds no command line and no gate line, and the tree check tests the new lookup phrases"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:08:26Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q5
+    phase: explore
+    scope: product
+    kind: question
+    status: replaced
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-04T17:08:26Z
+    question: "What does a skill do in a repo that still holds its rules, commands or gate lines in the old places?"
+    options:
+      a: "It stops: no skill reads the old places, and a skill that finds one of them stops with one message that names the lines to move into i2c.yaml"
+      b: "A transition: a skill reads i2c.yaml first, and for a key that is absent it still reads the old place, until a later release ends that"
+      c: "It ignores them: no skill reads the old places and no skill looks for them, so the defaults hold"
+    recommended: a
+    reason: "Option c makes a repo lose its rules with no sign, which is the kind of gap that caused the attribution breach. Option b writes every lookup twice, in about eight skills, and needs a rule for which place wins. The skills stop and ask today when the homes of the rules do not fit (examples/project-rules.md), so a stop is the form the flow has already."
+    predicted_answer: a
+    predicted_outcome: "No skill text names an old place as a place to read from, each skill that reads i2c.yaml has one check for an old place that ends in a stop, and the tree check retires the old lookup phrases"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:22:16Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q6
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q5
+    replaces: null
+    asked: 2026-12-04T17:22:16Z
+    question: "Must a repo have the config file before a step command runs?"
+    options:
+      a: "Yes, for the step commands: explore, propose, build and verify stop in a repo with no i2c.yaml and name the setup command; a method skill that runs alone, such as commit, goes on with its defaults"
+      b: "No: the file is optional everywhere, and a repo with no i2c.yaml runs on the defaults of the skills, as a repo with no rules does today"
+      c: "No, with a notice: a step command goes on with the defaults, and says on one line that the repo has no i2c.yaml and that setup writes one"
+    recommended: a
+    reason: "A step command needs a repo that is set up already, and stops without it (skills/explore/SKILL.md), so one more required file adds no new kind of stop. The file then proves that the owner made the choices before a build commits anything, which a silent default does not. A method skill that runs alone keeps its defaults, because it must work in any repo (skills/commit/SKILL.md)."
+    predicted_answer: a
+    predicted_outcome: "Each of the four step commands has one check for i2c.yaml before its first write, with a stop that names the setup command, and no method skill has that check"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:25:10Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q7
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q6
+    replaces: null
+    asked: 2026-12-04T17:25:10Z
+    question: "How much of the setup of a repo does the setup command do?"
+    options:
+      a: "The choices only: it asks each choice and writes i2c.yaml and the Text rules section of the repo guide; every other step of the README stays by hand"
+      b: "The whole setup of a new repo: it also runs each README step that an agent can run, such as openspec init, the OpenSpec config, the build line of the repo guide and the plugin name in the Claude Code settings, and then asks the choices"
+      c: "The whole setup, and the move: as b, and in a repo with rules in the old places it offers each old value as the answer, writes i2c.yaml and removes the old lines"
+    recommended: c
+    reason: "The last two answers make the setup command the fix of every stop, so a repo with old places needs it to do the move; without that, the move by hand needs a path and docs of its own. The README steps run with no dialog (README.md), so an agent can run them. A step that changes the machine, such as the global OpenSpec config, needs the owner's yes first."
+    predicted_answer: c
+    predicted_outcome: "The setup skill has one part for a new repo and one for a repo with old places, the README section on the setup of a repo names the setup command in place of its steps by hand, and the stop message of the skills names the setup command"
+    answer:
+      choice: c
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:27:23Z
+    thoughts: "The owner wants the tool to do the move, not the owner by hand. The same message changed the answer on the old places from a stop to a conversion."
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q8
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q3
+    replaces: q5
+    asked: 2026-12-04T17:27:23Z
+    question: "What does a skill do in a repo that still holds its rules, commands or gate lines in the old places?"
+    options:
+      a: "It stops: no skill reads the old places, and a skill that finds one of them stops with one message that names the lines to move into i2c.yaml"
+      b: "A transition: a skill reads i2c.yaml first, and for a key that is absent it still reads the old place, until a later release ends that"
+      c: "It ignores them: no skill reads the old places and no skill looks for them, so the defaults hold"
+      d: "It converts: the old lines are moved into i2c.yaml, the old places are cleaned up, and the owner is told what moved"
+    recommended: a
+    reason: "The recommendation of the replaced entry stood when the owner changed the answer. The owner added option d in words."
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: d
+      text: "I want to change Q5 to B. I want it to convert to the new way and cleanup. But it should inform the user."
+      by: owner
+      rule: null
+      at: 2026-12-04T17:27:23Z
+    thoughts: "The owner named the letter b, but the words describe a conversion with a notice, not a time of reading both places. The words are recorded as the answer. The stop of the replaced entry rested on the thought that the owner moves the lines; the owner wants the tool to move them and to say so. The conversion moves each old value as it stands and asks nothing; a key with no old value keeps its default."
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q9
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q8
+    replaces: null
+    asked: 2026-12-04T17:27:23Z
+    question: "Which commands may run the conversion of the old places?"
+    options:
+      a: "Explore, propose and setup convert, leave the changed files uncommitted and list them; build, verify and a method skill that runs alone stop and name the setup command"
+      b: "Every command and skill that finds old places converts on first contact, leaves the changed files uncommitted and lists them"
+      c: "Every command and skill converts, and commits the conversion at once as a commit of its own on the branch in use"
+    recommended: a
+    reason: "Explore and propose run before a working branch exists, and the flow commits nothing on the default branch (examples/openspec-config.yaml), so their conversion can only be left for the owner to commit. Build and verify make the commits of one change, slice by slice, and the converted files belong to no slice. A commit skill that runs alone would mix the conversion into a commit that the owner asked for something else. Option c breaks the rule on the default branch."
+    predicted_answer: a
+    predicted_outcome: "The conversion is one text that explore, propose and setup load; build, verify and the method skills hold a stop that names the setup command; no conversion makes a commit"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:28:32Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q10
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-04T17:28:32Z
+    question: "Which optional parts get a switch of their own in the first version of the config file?"
+    options:
+      a: "The review tool only: one key, review_tool, with the value plannotator or none; every other optional part is on or off by the keys that hold its values, such as a check script command or an ADR folder"
+      b: "Every optional part: a block with one switch for each of the nine parts that the profile template asks about"
+      c: "None: the owner gate goes on finding the review tool at run time, as today, and the file holds no tool setting"
+    recommended: a
+    reason: "After the moves, most optional parts have a key that holds their value, so a second switch would state the same fact twice: a repo with no check script command has no check script. The review tool is the one part with no value of its own (skills/owner-gate/SKILL.md). Each further switch needs new text in a skill for what off means, and a test. My judgement on the size, not researched."
+    predicted_answer: a
+    predicted_outcome: "The spec of the config file names one tool key, review_tool, with two values, the owner gate reads it and falls back to the summary when the session lacks the tool, and no other optional part gets a new key"
+    answer:
+      choice: b
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:33:47Z
+    thoughts: "The owner wants the file to show at one look which parts a project uses, and takes the cost of a switch beside a value. The prediction was a."
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q11
+    phase: explore
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q10
+    replaces: null
+    asked: 2026-12-04T17:33:47Z
+    question: "What holds when the switch of a part and a value of that part disagree?"
+    options:
+      a: "The switch wins: a part that is off is not used, a skill reads the switch before the keys of the part, and the check of the file reports each key of a part that is off"
+      b: "The file is refused until the switch and the values agree"
+    recommended: a
+    reason: "The owner chose the switches so that one list shows what a project uses, so the list is the truth. A refusal would stop a step command over a value that nothing reads. My judgement, not researched."
+    predicted_outcome: "Each skill that reads the keys of an optional part reads its switch first, and a part that is off behaves as that part does today in a repo that does not have it"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T17:33:47Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q12
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-04T17:33:47Z
+    question: "What checks that the config file is well formed?"
+    options:
+      a: "A check script in the plugin: setup runs it after each write, and each step command runs it at its start; it refuses an unknown key, a wrong kind of value and a missing required key, and reports a key of a part that is off"
+      b: "No script: the setup skill holds the list of keys in a reference file, and the agent checks the config file against it by reading"
+      c: "A schema file in the plugin and no runner: an editor or any tool can check against it, and the skills check by reading"
+    recommended: a
+    reason: "A check by reading can miss a key with a typing error, which then keeps its default with no sign: the gap that the owner wants closed. The skills ask for python3 with a YAML parser already (skills/grilling/RUN.md), so the script adds no new kind of tool, but it makes that parser a stated need. Open assumption: a skill can find the path of a script of the plugin in agy, as it can in Claude Code; a runnable check settles it before the change is written."
+    predicted_answer: a
+    predicted_outcome: "The plugin holds one check script with tests of its own, the README names python3 and a YAML parser under what the flow needs, and each step command runs the script before its first write"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:36:49Z
+    thoughts: "The open assumption of the reason is settled by a lookup, with no side step: agy copies the whole plugin folder into one global folder at install, scripts included, and a skill there is loaded by the path of its file. The claim is in the list of claims."
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q13
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-04T17:36:49Z
+    question: "May the rules block of the config stand in a file of its own?"
+    options:
+      a: "No: i2c.yaml holds everything, and a workspace of many repos builds the file of each repo with a tool of its own"
+      b: "Yes, as an option: i2c.yaml may name one more YAML file inside the repo that holds the rules block, which a workspace copies byte for byte; a repo without that key keeps everything in i2c.yaml"
+    recommended: b
+    reason: "After the commands moved in, i2c.yaml differs from repo to repo, so a workspace can no longer copy one identical file and compare the copies. The rules file of today exists for that case: one shared copy in each repo, named by a line (WORKFLOW.md, Many repos in one workspace). The file stays inside the repo, so a lone clone works."
+    predicted_answer: b
+    predicted_outcome: "The spec names one optional key that points at a file inside the repo for the rules block, the check script reads both files and refuses a rules block in both, and the section on many repos names that file as the shared copy"
+    answer:
+      choice: a
+      text: "A. We need to discuss and define what to merge and what to not. Maybe a workspace i2c.yaml file contains other settings and some settings will override the repo specific. One setting that could override is the gate/review tool: a repo could say plain command, and the workspace says plannotator, then plannotator wins."
+      by: owner
+      rule: null
+      at: 2026-12-04T17:44:37Z
+    thoughts: "The owner keeps one file in a repo, and opens the workspace again: a file at the workspace root whose value wins over the repo for some keys. That differs from the earlier answer that the flow reads only the file of the repo, so that question is asked again with the new option. The prediction was b."
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q14
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: q13
+    replaces: q2
+    asked: 2026-12-04T17:44:37Z
+    question: "Does the flow read a config file of the workspace too, and how far may it override the file of the repo?"
+    options:
+      a: "No: the flow reads only the i2c.yaml of the repo, as answered before"
+      b: "A short, fixed list: the i2c.yaml of the repo stays complete, and an i2c.yaml in the folder that holds the repos may override only the keys on a fixed list, such as the review tool; the workspace value wins, and the check script refuses any other key there"
+      c: "Any key: the workspace file may hold every key, and its value wins over the repo for each"
+    recommended: b
+    reason: "The flow says that nothing it needs may live only at the workspace root, because a repo must run in a lone clone (WORKFLOW.md, Many repos in one workspace). An override keeps that rule only for a key whose value may differ between a lone clone and the workspace with no harm: how a gate is shown to the owner, not what lands in git. Option c lets a rule or a command differ between the two, which breaks the rule."
+    predicted_answer: b
+    predicted_outcome: "The spec names how the workspace file is found, a fixed list of keys that it may override, and the notice that names the file a value came from; the check script refuses any other key in the workspace file; the rule on the workspace root keeps its wording"
+    answer:
+      choice: b
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:46:07Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q15
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q14
+    replaces: null
+    asked: 2026-12-04T17:46:07Z
+    question: "Where does the flow find the values of the workspace?"
+    options:
+      a: "In a block of its own, workspace, in the i2c.yaml of the folder that holds the main checkout of the repo, one level up and no further"
+      b: "In a file with a name of its own in that folder, and no block"
+    recommended: a
+    reason: "The folder that holds the repos can be a repo itself that runs the flow, and its i2c.yaml is then the complete config of that repo. A block keeps the two apart in one file, and the owner spoke of a workspace i2c.yaml. One level up only, so that a stray file higher in the file system never applies. My judgement, not researched."
+    predicted_outcome: "The spec says that a step command reads the block workspace of the i2c.yaml one folder above the main checkout, when that file exists, and no other key of that file"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T17:46:07Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q16
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q14
+    replaces: null
+    asked: 2026-12-04T17:46:07Z
+    question: "Which keys may the workspace override?"
+    options:
+      a: "The review tool only"
+      b: "The review tool, and the two gates: the workspace turns the plan gate or the result gate on or off for every repo"
+      c: "The review tool, the two gates, and the nine switches of the optional parts"
+    recommended: a
+    reason: "The test of the last answer is that a lone clone without the override puts the same things into git. The review tool passes it. A gate does not: the owner gate writes the outcome of each gate into a file of the change folder (skills/owner-gate/SKILL.md), so a gate that only the workspace turns off gives another record than a lone clone. A switch of a part changes which files the flow writes."
+    predicted_answer: a
+    predicted_outcome: "The spec names one key in the block of the workspace, review_tool, the check script refuses every other key there, and the notice of the owner gate names the file its review tool came from"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:53:38Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q17
+    phase: explore
+    scope: flow
+    kind: question
+    status: settled
+    opened_by: q14
+    replaces: null
+    asked: 2026-12-04T17:53:38Z
+    question: "Is the work one change or more?"
+    options:
+      a: "One change: the config file, the moves, the check script, the conversion, the setup command and the block of the workspace"
+      b: "Two changes: first everything for one repo (the config file, the moves, the check script, the conversion and the setup command), then the block of the workspace"
+      c: "Three changes: the config file with the moves and the check script, then the setup command with the conversion, then the block of the workspace"
+    recommended: b
+    reason: "The first five parts need each other: a step command stops and names the setup command, so a plugin that holds one part without the others stops with no fix. The block of the workspace only adds, with no break, and one workspace uses it today. Without it the first change is already larger than any change of this repo so far. My judgement on the size, not researched."
+    predicted_answer: b
+    predicted_outcome: "Propose writes one change folder that holds no requirement on a workspace file, and the ledger entries on the workspace stay settled for a later run"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:55:01Z
+    thoughts: "The owner wants the override of the workspace in the first release, and takes the larger change. The prediction was b."
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q18
+    phase: explore
+    scope: program-design
+    kind: question
+    status: settled
+    opened_by: q12
+    replaces: null
+    asked: 2026-12-04T17:55:01Z
+    question: "Where do the tests of the config check go?"
+    options:
+      a: "The command line of the check script: a test runs the script on a fixture i2c.yaml and reads the exit code and the messages"
+      b: "The functions inside the script: a test calls each check on parsed data"
+    recommended: a
+    reason: "A skill sees only the exit code and the messages of the script, so that is the public interface. The tests of this repo run its scripts through the command line already (maintainer/test_check_page.py)."
+    predicted_answer: a
+    predicted_outcome: "One test file runs the check script as a command on fixture files, with one fixture for each kind of error, for the switches and for the block of the workspace"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T17:57:33Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q19
+    phase: explore
+    scope: program-design
+    kind: question
+    status: settled
+    opened_by: q7
+    replaces: null
+    asked: 2026-12-04T17:57:33Z
+    question: "Where do the tests of the skill text go?"
+    options:
+      a: "The fixed phrases of the tree check: each rule of a skill gets a phrase that the tree check requires, and each old lookup gets a phrase that it retires"
+      b: "The fixed phrases of the tree check, and one trial in a trial repo, recorded as evidence: the setup command on a fresh repo, and the conversion on a repo with rules in the old places"
+    recommended: b
+    reason: "A phrase shows that a skill holds a rule, and not that an agent who reads it does the right thing. The setup command and the conversion are new behaviour over several files, and the last change of this repo closed with a trial for the same reason (the tasks of the run folder change)."
+    predicted_answer: b
+    predicted_outcome: "The tree check holds the new and the retired phrases, and the last slice of the change is a trial whose record stands in the evidence folder of the change"
+    answer:
+      choice: b
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q20
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q10
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "Which blocks does the file have, and where does the switch of each part stand?"
+    options:
+      a: "Five blocks: parts, gates, commands, rules and workspace. The block parts holds one switch for each optional part and the key review_tool. The owner gates have no switch beside the two keys of the block gates"
+      b: "A switch for the owner gates too, beside the two gates"
+    recommended: a
+    reason: "A third key for the owner gates would state the same fact as the two gates. My judgement, not researched."
+    predicted_outcome: "The spec lists five top-level keys, and the check script refuses a sixth"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q21
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "How does a rules section stand in the file?"
+    options:
+      a: "Each label is a key under rules and its section, with its value as a string in the words of today. A rule in free words is an item of the list added of its section, a pointer line is an item of the list read with a file and a task, a section with no label is a string or a list, and a section of the project's own stands under rules.own, where the check script accepts any key"
+      b: "Every value is split into typed fields"
+    recommended: a
+    reason: "Most values of a real rules file are sentences (examples/project-rules.md), so typed fields would fit only a few labels. A project needs a place for a section that the plugin does not know."
+    predicted_outcome: "The spec gives one form for a labelled value, an added rule, a pointer line and a section of the project's own, and the conversion moves each old line into that form word for word"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q22
+    phase: explore
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q6
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "What holds for a key that the file does not state?"
+    options:
+      a: "An absent key keeps the default of the skill, and setup writes each key that it asked about, also one whose answer equals the default"
+    recommended: a
+    reason: "An absent label keeps its default today. Setup writes the answer out so that a default the owner chose is told apart from one that nobody chose."
+    predicted_outcome: "A file that setup wrote holds every key that setup asked about, and the check script accepts a file that lacks an optional key"
+    answer:
+      choice: a
+      text: null
+      by: rule
+      rule: "examples/project-rules.md"
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q23
+    phase: explore
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "Which lines of the flow stay in the repo guide and in the OpenSpec config?"
+    options:
+      a: "The Text rules section, the build line and the verify line stay in the repo guide, because they must hold with no skill loaded. The rules for the artifacts, the guidance of apply and archive, the short text about the repo and the references to a store stay in the OpenSpec config, because OpenSpec carries them. The name of an enhancement store and of tracker issues, which explore reads when it needs it, moves into the file under its part"
+      b: "Every line of the flow moves, the repo guide and the OpenSpec config hold none"
+    recommended: a
+    reason: "It applies the rule of the answers on the rules and on the commands: what a skill reads when it needs it stands in i2c.yaml, and what a harness or OpenSpec must carry stays outside. Option b is the later issue of the repo."
+    predicted_outcome: "The example OpenSpec config keeps its rules and operations blocks, and the README names the three lines of the repo guide that stay"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q24
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q10
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "Which values does the review tool take?"
+    options:
+      a: "plannotator or none. When the value is plannotator and the session lacks the tool, the owner gate shows its summary with one question, and says that the tool is missing"
+    recommended: a
+    reason: "The owner gate has these two ways today (skills/owner-gate/SKILL.md). The fall back is part of the first answer of the owner."
+    predicted_outcome: "The check script refuses a third value, and the owner gate holds one sentence for the missing tool"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q25
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q12
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "Where does the check script stand?"
+    options:
+      a: "Beside the setup skill, in its folder, as one python3 file that needs a YAML parser; the README names both under what the flow needs"
+      b: "Under maintainer, with the scripts that check this repo"
+    recommended: a
+    reason: "The scripts under maintainer check the plugin repo itself, and this script runs in the repo of a user, so it belongs to the skill that owns the file form."
+    predicted_outcome: "One script file in the folder of the setup skill, one test file that runs it as a command, and one line of the README on python3 and a YAML parser"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q26
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q7
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "What kind of command is setup?"
+    options:
+      a: "A command of its own kind, beside the four step commands: it is no step of a run, so it has no run folder and writes no run event. The fixed phrase on the count names twelve method skills, four step commands and the setup command"
+      b: "A fifth step command"
+    recommended: a
+    reason: "A step command is a step of the path from an idea to main, with a run folder and events (skills/grilling/RUN.md). Setup runs once for a repo, before any run."
+    predicted_outcome: "The tree check holds the new count phrase, and the setup skill names no run folder"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q27
+    phase: explore
+    scope: flow
+    kind: choice
+    status: settled
+    opened_by: q7
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "What does setup do with a step that changes the machine, and with the files it changes?"
+    options:
+      a: "It asks for the owner's yes before each step that changes the machine, such as the global OpenSpec config or a global install, and it commits nothing: it lists each file it changed, as the conversion does"
+    recommended: a
+    reason: "A change of the machine is the owner's decision (README.md, the two config lines). The answer on the conversion says that the changed files are listed and left for the owner."
+    predicted_outcome: "The setup skill holds one question before a step that changes the machine, and no commit command"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q28
+    phase: explore
+    scope: flow
+    kind: choice
+    status: settled
+    opened_by: q17
+    replaces: null
+    asked: 2026-12-04T18:18:00Z
+    question: "How does this change stand to the open change that rewrites the docs?"
+    options:
+      a: "It is written against the default branch as it stands at propose. Propose checks the claims again, and the change that is built second moves its edits of the docs"
+    recommended: a
+    reason: "The ledger holds the claims on the docs with their commit, so a check at propose finds each one that the other change moved. Which change is built first is the owner's call at that time."
+    predicted_outcome: "No requirement of this change names a file of the other change"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T18:18:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q29
+    phase: propose
+    scope: architecture
+    kind: choice
+    status: settled
+    opened_by: q12
+    replaces: null
+    asked: 2026-12-04T19:04:49Z
+    question: "Which keys of the file are required?"
+    options:
+      a: "The parts block with each of its keys and the gates block with both of its keys; every key of commands and of rules is optional"
+      b: "No key is required"
+    recommended: a
+    reason: "The owner chose the switches so that one look shows what a project uses, which holds only when each switch is stated. A command or a rule has a default in its skill. An assumption for the plan gate."
+    predicted_outcome: "The check script fails on a file with a missing switch and passes on a file with no rules block"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T19:04:49Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q30
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-04T19:04:49Z
+    question: "Where do the words on an enhancement store and on tracker issues stand?"
+    options:
+      a: "In rules.tracking, as free words that explore reads for the track question"
+      b: "In keys of their own under the parts block"
+    recommended: a
+    reason: "The repo guide holds them in free words today, and a part switch is on or off only. An assumption for the plan gate."
+    predicted_outcome: "The check script accepts rules.tracking as a string, and explore names that key"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T19:04:49Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q31
+    phase: propose
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q8
+    replaces: null
+    asked: 2026-12-04T19:04:49Z
+    question: "What does the conversion do when a key stands in the file and in an old place with two values?"
+    options:
+      a: "It asks the owner one question, and changes neither value before the answer"
+      b: "The value of the file wins, and the old line is removed"
+    recommended: a
+    reason: "A value that is dropped with no question is a rule that is lost with no sign, which the owner ruled out for the old places. An assumption for the plan gate."
+    predicted_outcome: "The conversion text holds one question for that case, and a trial with two values ends with both unchanged until the answer"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T19:04:49Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q32
+    phase: propose
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q7
+    replaces: null
+    asked: 2026-12-04T19:04:49Z
+    question: "How does setup offer the values that the conversion moved?"
+    options:
+      a: "It shows them in one list and asks one question: keep them all, or go through them one by one"
+      b: "It asks one question for each moved value"
+    recommended: a
+    reason: "A rules file can hold about thirty values, and one question for each is poor value for the owner's time when most stay. The owner's answer asked that each old value is offered as the answer; the list offers them, and the owner can still take each in turn. An assumption for the plan gate."
+    predicted_outcome: "The setup skill holds one question on the list of moved values"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T19:04:49Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q33
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q12
+    replaces: null
+    asked: 2026-12-04T19:04:49Z
+    question: "How is the check script called, and what does it answer?"
+    options:
+      a: "With the root of the repo as its one argument; exit 0 for a well formed file, exit 1 with one line for each finding, exit 2 when the root holds no file; it reads the workspace block one folder above too"
+    recommended: a
+    reason: "A skill needs to tell a missing file from a broken one, because the first names the setup command and the second shows the findings. My judgement, not researched."
+    predicted_outcome: "The tests of the script read the three exit codes"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T19:04:49Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q34
+    phase: propose
+    scope: product
+    kind: choice
+    status: settled
+    opened_by: q10
+    replaces: null
+    asked: 2026-12-04T19:04:49Z
+    question: "What does off mean for each switch?"
+    options:
+      a: "A part that is off behaves as it does today in a repo that does not have it; the table of the design names the behaviour for each of the eight switches"
+    recommended: a
+    reason: "The owner chose a switch for each part, and no answer says what off does. The behaviour of a repo without the part exists today for each of them, so off adds no new behaviour. An assumption for the plan gate."
+    predicted_outcome: "Each row of the table has one fixed phrase in the skill that reads the part"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T19:04:49Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q35
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-04T19:04:49Z
+    question: "Where do the list of keys and their defaults stand?"
+    options:
+      a: "One reference file beside the setup skill lists each key, its kind of value and the skill that reads it; the default of a key stays in the skill that reads it"
+      b: "The reference file holds the defaults too"
+    recommended: a
+    reason: "Each default has one home today, the skill that applies it. A second copy in a reference file could drift."
+    predicted_outcome: "The reference file names no default value, and the example file is the one place that shows them together"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-04T19:04:49Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null

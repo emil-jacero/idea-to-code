@@ -1,0 +1,4 @@
+workspace:
+  review_tool: plannotator
+  gates:
+    plan: off
