@@ -1,0 +1,93 @@
+# Example `i2c.yaml` for a repo that runs the idea-to-code flow. It stands at the root of the
+# repo, and a commit carries it.
+#
+# This file shows every key with its default. The `parts` block and the `gates` block are
+# required, with each of their keys. Every key of `commands` and of `rules` is optional: delete
+# a key that equals its default, because an absent key keeps the default of the skill that
+# reads it. Write `on` and `off` as those two words.
+#
+# Check the file with: python3 <folder of the setup skill>/check_config.py --root <root of the repo>
+
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: off
+  commit_type_releases: off
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: on
+  check_scripts: off
+  review_tool: plannotator      # plannotator | none
+
+gates:
+  plan: on
+  result: on
+
+# A command has no default: a skill that needs a command the file does not name asks the owner.
+# Replace each placeholder with the repo's command, or delete the key.
+commands:
+  check: "<check command>"
+  test: "<test command>"
+  test_files: ["<test-file pattern>"]
+  slice_check: "<slice check command>"    # read only when parts.check_scripts is on
+  test_check: "<test check command>"      # read only when parts.check_scripts is on
+
+# Each value keeps the words of the project, as one YAML string. `word_cap` is a number, and
+# `types` is a list. Each section of labels may also hold `added`, a list of rules in free
+# words, and `read`, a list of pointer lines, each with `file` (a path inside the repo) and
+# `before` (the task before which the skill reads the file). The `## Text rules` section is
+# not here: it stays in the repo guide.
+rules:
+  commit:
+    form: "Conventional Commits, `type(scope): description`."
+    types: ["feat", "fix", "refactor", "docs", "chore", "test", "style", "ci", "build", "perf"]
+    scope: "A scope always, except for a repo-wide change."
+    subject: "Lowercase, imperative, no period, under 72 characters."
+    body: "No body, except in an unusual case (a trailer line is not a body)."
+    tests_commit: "`test(<scope>): <what the tests cover>`."
+    added: []
+    read: []
+  release:
+    release_tool: "No release tool."
+    releases: "Types carry no release meaning, so the type follows the kind of edit."
+    title_check: "No title check."
+    typing: "No typing rule."
+    squash_commit: "Whoever merges a breaking pull request gives the text of the footer block as the squash commit message."
+    breaking_footer: "The footer stands in the footer block of the pull request body, not in a commit body."
+    body_traps: "No body trap."
+    forced_version: "No rule of the repo."
+    prerelease_line: "No rule of the repo."
+    tags: "Create, move or delete no tag, unless the owner asks for it in this session."
+    release_branches: "No rule of the repo."
+    publishing: "Publish nothing, unless the owner asks for it in this session."
+    docs_fixes: "No rule of the repo."
+    added: []
+    read: []
+  pull_request:
+    word_cap: 250
+    not_counted: "Fenced code, URLs, trailer lines and the breaking footer block."
+    style: "Short sentences, one idea each, active voice, no hedging."
+    required_lines: "No required line."
+    exempt: "No exempt body."
+    added: []
+    read: []
+  merge: "The owner merges. The agent merges no pull request."
+  decision_records:
+    adr_folder: "`adr/` where it exists."
+    decision_home: "No decision home."
+    cross_repo_decisions: "A decision that binds several repos is not written into this repo. Name it to the owner as an open next step."
+    term_backing: "No backing rule for a term."
+    added: []
+    read: []
+  # Each path names one file inside the repo. The list adds to the default list of the code
+  # review and never shortens it.
+  written_standards: []
+  # How the repo names its enhancement store and its tracker issues, in free words.
+  tracking: "No enhancement store and no tracker issues."
+  # The sections of the project's own. Any key is accepted here.
+  own: {}
+
+# Only in the i2c.yaml of the folder above a repo, such as a workspace: its value of the review
+# tool wins over `parts.review_tool` of each repo below. The block holds only this key.
+# workspace:
+#   review_tool: plannotator    # plannotator | none

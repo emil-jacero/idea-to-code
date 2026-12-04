@@ -4,9 +4,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 1. The config file and its check
 
-- [ ] 1.1 Add `maintainer/test_check_config.py` with its fixture files: tests that run `skills/setup/check_config.py` as a command and read its exit code and its output, for the scenarios A sixth block, Text rules stay in the repo guide, An added rule, A section of the project's own, A switch disagrees with a value, A switch is missing, A key with a typing error, A wrong kind of value and Another key in the block, and for exit 2 with no file
-- [ ] 1.2 Write `skills/setup/check_config.py`: the five blocks, the keys and kinds of value of `design.md`, the required `parts` and `gates` blocks, the report of a key of a part that is off, the `workspace` block of the file one folder above, and the three exit codes
-- [ ] 1.3 Add `examples/i2c.yaml` with every key and its default, and one test that the script passes on it; verify `python3 -m unittest` passes
+- [x] 1.1 Add `maintainer/test_check_config.py` with its fixture files: tests that run `skills/setup/check_config.py` as a command and read its exit code and its output, for the scenarios A sixth block, Text rules stay in the repo guide, An added rule, A section of the project's own, A switch disagrees with a value, A switch is missing, A key with a typing error, A wrong kind of value and Another key in the block, and for exit 2 with no file
+- [x] 1.2 Write `skills/setup/check_config.py`: the five blocks, the keys and kinds of value of `design.md`, the required `parts` and `gates` blocks, the report of a key of a part that is off, the `workspace` block of the file one folder above, and the three exit codes
+- [x] 1.3 Add `examples/i2c.yaml` with every key and its default, and one test that the script passes on it; verify `python3 -m unittest` passes
 
 ## 2. The rules in the config file
 

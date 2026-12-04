@@ -1032,11 +1032,11 @@ def check_9(run):
             run.fail(folder + "/", 0, "the public tree holds a `%s/` folder" % folder)
     found = sorted(path.name for path in run.skills_dir.iterdir() if path.is_dir()) \
         if run.skills_dir.is_dir() else []
-    wanted = sorted(SKILLS + COMMANDS)
+    wanted = sorted(SKILLS + COMMANDS + ["setup"])
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the sixteen folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the seventeen folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)
