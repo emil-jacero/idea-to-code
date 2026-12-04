@@ -23,10 +23,10 @@ question ledger and the run folder with its `run.yaml`.
 
 1. The explore command starts explore with the grill added
    ([The explore command](#the-explore-command)).
-2. Optional: With tracker issues (the section `A tracker issue for several repos` of
-   `optional-parts.md`), explore first lists the open ones. With many repos (the section
-   `Many repos in one workspace` of `optional-parts.md`), the session first names the repo it
-   works in.
+2. Optional: With tracker issues ([A tracker issue for several
+   repos](optional-parts.md#a-tracker-issue-for-several-repos)), explore first lists the open ones.
+   With many repos ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)),
+   the session first names the repo it works in.
 3. The agent reads the repo guide, the files that it names and the repo's OpenSpec config
    ([The rules of every phase](README.md#the-rules-of-every-phase)).
 4. The agent runs the fresh-base check
@@ -38,7 +38,7 @@ question ledger and the run folder with its `run.yaml`.
 
 The explore command runs OpenSpec's generated `openspec-explore` skill and layers on the grill,
 the question form, the question ledger, and hand-offs to side steps and record files. It does so
-from outside the generated skill (the section `OpenSpec` of `setup.md` says why).
+from outside the generated skill ([OpenSpec](setup.md#openspec) says why).
 
 > [!NOTE]
 > OpenSpec's generated explore skill lets explore write change files when the owner confirms
@@ -75,9 +75,9 @@ rejections). The flow counts that grill as the explore grill, and the next phase
 
 > [!IMPORTANT]
 > **Owner:** A design question is an idea of the form "how do we make X possible". For one, the
-> agent presents the researched design with its recommendation, the open questions and one
-> proposed next step, and stops. No change folder, enhancement entry (the section
-> `An enhancement store` of `optional-parts.md`), branch or pull request comes before the owner
+> agent presents the researched design with its recommendation, the open questions and one proposed
+> next step, and stops. No change folder, enhancement entry ([An enhancement
+> store](optional-parts.md#an-enhancement-store)), branch or pull request comes before the owner
 > approves the design.
 
 ## Stage 3: Decisions
@@ -181,7 +181,7 @@ new ones), or an unready decision (the agent offers "decide later").
    ([Glossary and decision records](#glossary-and-decision-records)).
 5. If a reported bug needs a diagnosis loop: `diagnosing-bugs`
    ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)) runs apart from
-   explore, because it writes loop code (the section `A bug` of `other-roads.md`).
+   explore, because it writes loop code ([A bug](other-roads.md#a-bug)).
 
 ### The side step
 
@@ -228,8 +228,8 @@ new ones), or an unready decision (the agent offers "decide later").
 > Verify reviews every added or changed ADR. Repos without an ADR folder use the *decision home*
 > named in `## Decision records` (or let `domain-modeling` create a reference file and record its
 > `Decision home:` point); agents never create the ADR folder. Cross-repo decisions belong in the
-> store or tracker, not an ADR (the sections `An enhancement store` and
-> `A tracker issue for several repos` of `optional-parts.md`).
+> store or tracker, not an ADR ([An enhancement store](optional-parts.md#an-enhancement-store) and
+> [A tracker issue for several repos](optional-parts.md#a-tracker-issue-for-several-repos)).
 >
 > The file that propose writes stays uncommitted until the build's first commit carries it on the
 > owner's yes ([Stage 2: Set-up of build](build.md#stage-2-set-up)). When explore ends with no
@@ -262,16 +262,16 @@ adds tracks, there is only one track (one change in one repo), so the agent skip
 proceeds to propose.
 
 > [!NOTE]
-> **Optional:** An enhancement store (the section `An enhancement store` of `optional-parts.md`)
-> adds questions 1 and 2 here, and tracker issues (the section
-> `A tracker issue for several repos` of `optional-parts.md`) add question 3. A project asks only
-> the questions of the parts it has, in this order:
+> **Optional:** An enhancement store ([An enhancement
+> store](optional-parts.md#an-enhancement-store)) adds questions 1 and 2 here, and tracker issues
+> ([A tracker issue for several repos](optional-parts.md#a-tracker-issue-for-several-repos)) add
+> question 3. A project asks only the questions of the parts it has, in this order:
 >
-> 1. Does the work deliver a line of a live entry? Yes: it goes through that entry (the section
->    `An enhancement store` of `optional-parts.md`).
+> 1. Does the work deliver a line of a live entry? Yes: it goes through that entry ([An enhancement
+>    store](optional-parts.md#an-enhancement-store)).
 > 2. Is it a major feature? Yes: it becomes an enhancement in the store (same part).
-> 3. Does it touch several repos? Yes: one tracker issue ties one change per repo (the section
->    `A tracker issue for several repos` of `optional-parts.md`).
+> 3. Does it touch several repos? Yes: one tracker issue ties one change per repo ([A tracker issue
+>    for several repos](optional-parts.md#a-tracker-issue-for-several-repos)).
 >
 > All no: one change in one repo.
 

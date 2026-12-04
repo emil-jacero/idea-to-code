@@ -1,14 +1,15 @@
 # Phase 2: Propose
 
-Propose writes the change folder for work that is decided. The propose command, `/idea-to-code:propose`
-([`skills/propose/SKILL.md`](../../skills/propose/SKILL.md)), runs OpenSpec's `openspec-propose`
-skill. It plans only and writes no code. The decisions of explore go in, from the question ledger
-([The ledger](README.md#the-ledger)). Propose reads them from the file, so it runs in the explore
-session or a new one, or it starts here on the fast path (the section `The fast path` of
-`other-roads.md`). A change folder comes out, which states what must be true, slice by slice.
+Propose writes the change folder for work that is decided. The propose command,
+`/idea-to-code:propose` ([`skills/propose/SKILL.md`](../../skills/propose/SKILL.md)), runs
+OpenSpec's `openspec-propose` skill. It plans only and writes no code. The decisions of explore go
+in, from the question ledger ([The ledger](README.md#the-ledger)). Propose reads them from the file,
+so it runs in the explore session or a new one, or it starts here on the fast path ([The fast
+path](other-roads.md#the-fast-path)). A change folder comes out, which states what must be true,
+slice by slice.
 
 The agent writes the change folder. The owner acts only on a condition: at the plan gate when its
-criteria hold (the section `Owner gates` of `optional-parts.md`, on by default), or on an open
+criteria hold ([Owner gates](optional-parts.md#owner-gates), on by default), or on an open
 decision, an open seam or another stop of a stage below.
 
 ## Stage 1: Intake
@@ -31,13 +32,13 @@ decision, an open seam or another stop of a stage below.
    sends the owner back to explore ([The ledger](README.md#the-ledger)).
 5. If propose starts on the fast path: before it writes anything, it runs four read-only checks.
    When one of the first three fails, propose writes nothing and points to
-   `/idea-to-code:explore` (the section `The fast path` of `other-roads.md`).
+   `/idea-to-code:explore` ([The fast path](other-roads.md#the-fast-path)).
 6. If a change of the same name already exists: propose stops for the owner.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
-> - on the fast path, one of its first three checks fails (the section `The fast path` of
->   `other-roads.md`);
+> - on the fast path, one of its first three checks fails ([The fast
+>   path](other-roads.md#the-fast-path));
 > - a change of the same name already exists.
 
 ## Stage 2: Test design
@@ -90,8 +91,8 @@ decision, an open seam or another stop of a stage below.
 
 1. The agent searches every spec for affected behaviour or workflow rules, also in specs that the
    decisions do not name, so that every broken requirement gets a delta.
-2. The agent writes the change folder following the repo's artifact rules (the section `OpenSpec`
-   of `setup.md`): the proposal, the delta specs, `design.md` and `tasks.md`
+2. The agent writes the change folder following the repo's artifact rules
+   ([OpenSpec](setup.md#openspec)): the proposal, the delta specs, `design.md` and `tasks.md`
    ([The change folder](#the-change-folder)).
 3. The agent ends `design.md` with the `## Slices` section ([The Slices section](#the-slices-section)).
 4. The agent writes one task section per slice ([The task sections](#the-task-sections)).
@@ -120,13 +121,13 @@ build or revise planning files part by part.
 > requirement covers each story.
 
 > [!NOTE]
-> **Optional:** With an enhancement store (the section `An enhancement store` of
-> `optional-parts.md`), a change that delivers a line of a live entry names the entry and the line
-> in its proposal.
+> **Optional:** With an enhancement store ([An enhancement
+> store](optional-parts.md#an-enhancement-store)), a change that delivers a line of a live entry
+> names the entry and the line in its proposal.
 
 > [!NOTE]
 > **Open:** One split is tentative: OpenSpec's generated skills keep writing the change files, and
-> the kit skills (the section `The kit` of `setup.md`) give them input and check them. Until it is
+> the kit skills ([The kit](setup.md#the-kit)) give them input and check them. Until it is
 > settled, a project works with that split.
 
 ### The Slices section
@@ -230,7 +231,7 @@ nothing else. The slice's code commit ticks its boxes
 1. The agent runs OpenSpec's validate.
 2. Optional: The agent runs the configured slice check script (the check scripts callout of
    [Stage 3: Tests first of build](build.md#stage-3-tests-first)).
-3. Optional: With owner gates (the section `Owner gates` of `optional-parts.md`), propose ends
+3. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), propose ends
    with the plan gate, which may stop for the owner.
 4. The agent reports the change folder and leaves it uncommitted: the build's first commit
    carries it. It appends `ended` to `run.yaml` and names the next phase, build.

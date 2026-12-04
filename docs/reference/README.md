@@ -6,7 +6,7 @@ Where a repo has specs, the tests are written from the spec first, and the code 
 them. The flow follows Matt Pocock's method (grill, spec, vertical slices, tests first, review),
 with OpenSpec changes in place of a spec and tickets. It is built on OpenSpec and on skills adapted
 from Matt Pocock's AI Hero skills. The credit and the licence duties are in the section
-`Credit and licence duties` of the setup document (`setup.md`).
+[Credit and licence duties](setup.md#credit-and-licence-duties) of the setup document.
 
 > [!NOTE]
 > **Status:** As of 2026-11-24, a toy trial ran the flow from explore to verify, end to end. No
@@ -21,7 +21,8 @@ A *change* is one piece of work in one repo, kept as an OpenSpec change: a folde
 says what must be true. A *slice* is a thin, working piece of a change, built and closed on its
 own. *Main* is the repo's main branch. A *road* is a way from an idea to main. The *path* is the
 main road: five phases for one change in one repo with specs. The five phase documents tell the
-path, the other roads are in `other-roads.md`, and the optional parts are in `optional-parts.md`
+path, the other roads are in [`other-roads.md`](other-roads.md), and the optional parts are in
+[`optional-parts.md`](optional-parts.md)
 ([The reading map](#the-reading-map)).
 
 ![The five phases of the path from an idea to main, who acts at each, the side step that
@@ -31,7 +32,8 @@ explore may pause for, and the loops of build and verify.](../../diagrams/the-pa
 and the two loops.
 
 In a repo with OpenSpec, feature work is always delivered as a change: never as a plan alone, and
-never as direct code. A bug fix or a chore may be work outside a change (`other-roads.md`).
+never as direct code. A bug fix or a chore may be work outside a change
+([Work outside a change](other-roads.md#work-outside-a-change)).
 
 **What the flow assumes.** A project that uses the flow has:
 
@@ -52,12 +54,12 @@ The flow has three levels:
 - A *step* is one action of a stage. A stage lists its steps as a numbered list.
 
 Some skills call a phase a step, for example the field `step:` of `run.yaml`. A *step command*
-keeps its name: it starts a phase and ships with the kit (the section `The kit` of `setup.md`).
+keeps its name: it starts a phase and ships with the kit ([The kit](setup.md#the-kit)).
 The *side step* keeps its name too.
 
-Placeholders such as "the test command" are filled in per repo (the section
-`The repo's own files` of `setup.md`) and planned in a project's *profile* (the section
-`The project's profile` of `setup.md`).
+Placeholders such as "the test command" are filled in per repo ([The repo's own
+files](setup.md#the-repos-own-files)) and planned in a project's *profile* ([The project's
+profile](setup.md#the-projects-profile)).
 
 ## The phases and their stages
 
@@ -183,8 +185,8 @@ and propose, the agent writes each question to the *question ledger* before aski
 > Next: answer A or B.
 > ```
 
-The service of the running example has one repo, uses no part of `optional-parts.md`,
-and uses one small optional part: check scripts.
+The service of the running example has one repo, uses no part of
+[`optional-parts.md`](optional-parts.md), and uses one small optional part: check scripts.
 
 ## The rules of every phase
 
@@ -200,7 +202,7 @@ These rules hold in every phase:
   carries a session ID, a session link, a "Generated with" footer, a model name in an attribution
   or signature line, or a bare `@name`. By default it carries no attribution line and no `@`
   before a word (code included). A repo's `## Text rules` section sets an `Attribution:` line or a
-  looser `Mentions:` rule (the section `The repo's own files` of `setup.md`);
+  looser `Mentions:` rule ([The repo's own files](setup.md#the-repos-own-files));
   [`skills/commit/SKILL.md`](../../skills/commit/SKILL.md) holds the full text-ban rules.
 - **Hooks.** When a hook blocks a command, the agent asks the owner. It never works around the
   hook.
@@ -220,7 +222,7 @@ build and fix round append an entry only when an owner's answer replaces an earl
 
 - **Location:** explore starts it in the run folder ([The run folder](#the-run-folder)) as
   `questions.yaml`; propose moves it into the change folder (or starts it on the fast path,
-  `other-roads.md`), and archive preserves it.
+  [The fast path](other-roads.md#the-fast-path)), and archive preserves it.
 - **Claims:** explore records each fact the design rests on before the first question (claim, mark
   `true`, `false` or `open`, source, and commit read at). Propose, and explore when resuming a
   run, re-check a claim when its source file changed since that commit, or every time if untracked
@@ -271,10 +273,10 @@ The reference has nine documents, all in this folder:
 | [`propose.md`](propose.md) | Phase 2, Propose, in five stages |
 | [`build.md`](build.md) | Phase 3, Build, in six stages |
 | [`verify.md`](verify.md) | Phase 4, Verify, in six stages |
-| `pull-request-and-archive.md` | Phase 5, Pull request and archive, in three stages, then what happens after main |
-| `other-roads.md` | The roads that change the path: a small change, a bug, work outside a change |
-| `optional-parts.md` | The six optional parts |
-| `setup.md` | Setting up a project: what a repo needs, the skills, the project's profile |
+| [`pull-request-and-archive.md`](pull-request-and-archive.md) | Phase 5, Pull request and archive, in three stages, then what happens after main |
+| [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change |
+| [`optional-parts.md`](optional-parts.md) | The six optional parts |
+| [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |
 
 Each phase document opens with what the phase is for, its command, what goes in and what comes
 out. Each stage opens with a frame, a table with the rows *Runs*, *Goes in*, *Who acts*,

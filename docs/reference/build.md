@@ -1,17 +1,17 @@
 # Phase 3: Build
 
 Build builds the change slice by slice, tests first. The owner starts it with the build command,
-`/idea-to-code:build` ([`skills/build/SKILL.md`](../../skills/build/SKILL.md)), or with a request
-in words, which loads the build command (the section `Steering the build` of `setup.md`). The
-change folder with its Slices and task sections goes in (or task sections alone, the section
-`No Slices section` of `other-roads.md`). Every slice comes out closed on the working branch with
-its tests and code commits, nothing pushed, and the final report in `build-report.md`
-([Stage 6: Report and hand-off](#stage-6-report-and-hand-off)).
+`/idea-to-code:build` ([`skills/build/SKILL.md`](../../skills/build/SKILL.md)), or with a request in
+words, which loads the build command ([Steering the build](setup.md#steering-the-build)). The change
+folder with its Slices and task sections goes in (or task sections alone, [No Slices
+section](other-roads.md#no-slices-section)). Every slice comes out closed on the working branch with
+its tests and code commits, nothing pushed, and the final report in `build-report.md` ([Stage 6:
+Report and hand-off](#stage-6-report-and-hand-off)).
 
 The agent runs the build. The owner acts only on a condition: the owner starts the build, and
 answers only on a stop of a stage below or a handed-back decision. The session writes no test or
 code: for each slice it starts a fresh test writer, then a fresh code writer (a code writer only in
-a repo without specs, the section `A repo without specs` of `optional-parts.md`).
+a repo without specs, [A repo without specs](optional-parts.md#a-repo-without-specs)).
 
 ## Stage 1: Intake
 
@@ -57,10 +57,10 @@ a repo without specs, the section `A repo without specs` of `optional-parts.md`)
 The session sets up once, before the first slice
 ([`skills/slice-build/SKILL.md#before-the-first-slice`](../../skills/slice-build/SKILL.md#before-the-first-slice)):
 
-1. Optional: With many repos (the section `Many repos in one workspace` of `optional-parts.md`),
-   the session first resolves which repo the work is about. With owner gates (the section
-   `Owner gates` of `optional-parts.md`), the session reads `gates.json` and does not start while
-   an enabled plan gate has no outcome.
+1. Optional: With many repos ([Many repos in one
+   workspace](optional-parts.md#many-repos-in-one-workspace)), the session first resolves which repo
+   the work is about. With owner gates ([Owner gates](optional-parts.md#owner-gates)), the session
+   reads `gates.json` and does not start while an enabled plan gate has no outcome.
 2. The session runs every git and file command from the repo root, and checks `git status`.
 3. The session resolves the *default branch* (remote default, else `main`, else `master`; recorded
    as `Base: <branch>` in `build-report.md`) and runs the fresh-base check (a clean default branch
@@ -76,12 +76,12 @@ The session sets up once, before the first slice
    ([Stage 5: Trouble](#stage-5-trouble)).
 
 > [!NOTE]
-> The *test command* sits after `Tests:` and the check command (the section `The repo's own files`
-> of `setup.md`) after `Checks before a commit:` in `openspec/config.yaml` `context:`. Because
-> `commit` runs the check command before every non-tests commit, the build does not repeat it. If
-> `Tests:` is absent (or `Checks before a commit:` in a repo without specs), the session asks the
-> owner once before the first slice with the command it found in build files as recommendation,
-> never guessing.
+> The *test command* sits after `Tests:` and the check command ([The repo's own
+> files](setup.md#the-repos-own-files)) after `Checks before a commit:` in `openspec/config.yaml`
+> `context:`. Because `commit` runs the check command before every non-tests commit, the build does
+> not repeat it. If `Tests:` is absent (or `Checks before a commit:` in a repo without specs), the
+> session asks the owner once before the first slice with the command it found in build files as
+> recommendation, never guessing.
 
 > [!IMPORTANT]
 > **Owner:** The session asks one question each for: a missing default branch, any unrelated
@@ -284,8 +284,9 @@ and one answer by the owner.
 > owner's answer replaces the ruling; if it calls for a correction, a fresh test writer makes it.
 
 > [!NOTE]
-> **Optional:** A repo without specs (the section `A repo without specs` of `optional-parts.md`)
-> has no spec to rule by, and its own rule for a disputed test.
+> **Optional:** A repo without specs ([A repo without
+> specs](optional-parts.md#a-repo-without-specs)) has no spec to rule by, and its own rule for a
+> disputed test.
 
 ### A bug found during the build
 

@@ -8,9 +8,9 @@ change comes out, or an open finding put to the owner
 ([Stage 5: Fix round](#stage-5-fix-round)).
 
 The agent runs verify: a fresh verify session, plus fresh writers in the fix round. The owner acts
-only on a condition: the owner starts verify in a fresh session, never in the build session;
-reviews the default-on result gate when its criteria hold (the section `Owner gates` of
-`optional-parts.md`); and answers any fix-round question or stop of a stage below.
+only on a condition: the owner starts verify in a fresh session, never in the build session; reviews
+the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
+and answers any fix-round question or stop of a stage below.
 
 ## Stage 1: Intake
 
@@ -71,8 +71,8 @@ reviews the default-on result gate when its criteria hold (the section `Owner ga
 > [!IMPORTANT]
 > **Stops for the owner when:**
 > - no default branch matches ([Stage 2: Set-up](build.md#stage-2-set-up));
-> - the config names no test command (or no check command in a repo without specs, the section
->   `A repo without specs` of `optional-parts.md`).
+> - the config names no test command (or no check command in a repo without specs, [A repo without
+>   specs](optional-parts.md#a-repo-without-specs)).
 
 ## Stage 3: Review
 
@@ -86,7 +86,7 @@ reviews the default-on result gate when its criteria hold (the section `Owner ga
 | Stops for the owner | None |
 
 1. The session applies the repo's verify rules file where it exists
-   ([The verify rules file](#the-verify-rules-file); the section `Steering verify` of `setup.md`).
+   ([The verify rules file](#the-verify-rules-file); [Steering verify](setup.md#steering-verify)).
 2. If the repo has no verify rules file: the session loads `code-review` once and checks for
    unasked work by hand.
 3. Optional: With user stories, the session runs the user-story check
@@ -208,8 +208,8 @@ The round runs five parts in order:
 
 An owner answer requesting a fix moves the finding to Fix; keeping unasked behaviour updates the
 delta spec and closes it; changing the spec updates the delta spec and routes to Test first. Only
-one fix round runs per verify (apart from a round triggered by the owner at the result gate; the
-section `Owner gates` of `optional-parts.md`).
+one fix round runs per verify (apart from a round triggered by the owner at the result gate;
+[Owner gates](optional-parts.md#owner-gates)).
 
 > [!IMPORTANT]
 > **Owner:** The session puts each of these to the owner as one question:
@@ -217,14 +217,14 @@ section `Owner gates` of `optional-parts.md`).
 > - each Owner finding other than a test-lock offence or past-commit finding (those are asked as
 >   the frame of this stage says), before the code writer starts;
 > - every bug on a `Bugs left` line;
-> - any finding still open after the second verify (the stage Pull request of
->   `pull-request-and-archive.md` says what this blocks);
+> - any finding still open after the second verify ([Stage 2: Pull
+>   request](pull-request-and-archive.md#stage-2-pull-request) says what this blocks);
 > - any stop from [When a part fails](build.md#when-a-part-fails), a failed check command on
 >   `build-report.md`, or a handed-back owner decision.
 
 > [!NOTE]
-> **Optional:** A repo without specs (the section `A repo without specs` of `optional-parts.md`)
-> changes verify and the fix round.
+> **Optional:** A repo without specs ([A repo without
+> specs](optional-parts.md#a-repo-without-specs)) changes verify and the fix round.
 
 > [!NOTE]
 > **Example:** Tests, check command, slice check, test lock, and OpenSpec comparison pass. Code
@@ -245,7 +245,7 @@ section `Owner gates` of `optional-parts.md`).
 | Comes out | A verified change, ready for the last phase. |
 | Stops for the owner | Optional: at the result gate, when its criteria hold. |
 
-1. Optional: With owner gates (the section `Owner gates` of `optional-parts.md`), the result gate
+1. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), the result gate
    follows a passed verify, and may stop for the owner.
 2. The session appends `ended` to `run.yaml` and names the next phase, pull request and archive
-   (`pull-request-and-archive.md`).
+   ([`pull-request-and-archive.md`](pull-request-and-archive.md)).
