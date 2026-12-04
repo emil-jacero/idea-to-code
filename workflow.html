@@ -7,12 +7,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap">
 <style>
 /* Layout: one reading column of 1120px, cut by rules: 1px for a section, 3px ink for a chapter.
-   The bar at the top holds the five views and, under them, the sections of the view in use.
-   With the script one view shows at a time; without it all show, in one scroll.
-   Each step hangs its actions on a 2px ink
-   spine, with the text on the left and the running example on the right. The marks on the spine
-   are the marks of the figures in diagrams/. Plum marks the owner's
-   moments, and nothing else. Inside a view nothing folds: everything is visible at rest. */
+   The bar at the top holds the five views, an Expand/Collapse toggle and, under them, the sections
+   of the view in use. With the script one view shows at a time; without it all show, in one scroll.
+   Each step hangs its actions on a 2px ink spine, with the text on the left and the running example
+   on the right. The marks on the spine are the marks of the figures in diagrams/. Plum marks the
+   owner's moments, and nothing else. On the Flow spine the happy path stays visible at rest, while
+   secondary callouts, exception stops and If branch cards fold into native <details> blocks and
+   inline terms open native popover tooltips. */
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --panel: #e8edf1;
   --ink: #15202b; --ink-soft: #364250; --muted: #5a6673;
@@ -21,6 +22,7 @@
   --owner: #a23468; --owner-tint: #f8e4ed;
   --pass: #2b7547; --fail: #9a5b00;
   --req: #34509f; --req-tint: #e1e7f7;
+  --shadow: 0 10px 28px rgba(21, 32, 43, 0.16);
   --font-sans: "IBM Plex Sans", "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -36,6 +38,7 @@
     --owner: #e687b5; --owner-tint: #3b1c2c;
     --pass: #6cc48d; --fail: #e4a33d;
     --req: #a3b5f2; --req-tint: #1e2849;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
 }
@@ -47,6 +50,7 @@
   --owner: #e687b5; --owner-tint: #3b1c2c;
   --pass: #6cc48d; --fail: #e4a33d;
   --req: #a3b5f2; --req-tint: #1e2849;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; }
@@ -94,6 +98,7 @@ a:focus-visible { outline: 2px solid var(--agent); outline-offset: 3px; border-r
 html { scroll-padding-top: calc(var(--bar-h) + 16px + env(safe-area-inset-top, 0px)); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto; }
+  details > summary::before { transition: none; }
 }
 
 /* marks: one set for the figures and the page; the shapes take the figure classes (end of sheet) */
@@ -260,6 +265,7 @@ p:has(> .os:first-child) > * { text-indent: 0; }
   vertical-align: 0.14em;
 }
 .hchip.owner { color: var(--owner); background: var(--owner-tint); border-color: var(--owner); }
+.hchip.owner-opt { color: var(--owner); background: var(--surface); border-color: var(--owner); border-style: dashed; }
 
 /* legend: the page's one key, for the marks on a step's line */
 .legend {
@@ -532,20 +538,84 @@ ol.mrail { list-style: none; margin: 0; padding: 0; display: flex; align-items: 
 /* below 721px the third column is too narrow for its longest word, so the rows stack */
 @media (max-width: 720px) { .mtab, .mrow { grid-template-columns: minmax(0, 1fr); } }
 
-/* the static If block: a side route, always open, in its own row of the trace */
-.if { display: grid; gap: 10px; min-width: 0; max-width: 940px; box-sizing: border-box; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 16px; }
-.if-head { display: grid; gap: 3px; min-width: 0; }
-.if-head h3 { font-size: 0.98rem; }
-.if-head h3 .label { margin-right: 6px; color: var(--ink-soft); }
-.if > p:not([class]) { font-size: 0.9rem; color: var(--ink-soft); }
+/* collapsible If branch card: a side route folded at rest in its own row of the trace */
+details.if { display: block; min-width: 0; max-width: 940px; box-sizing: border-box; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; }
+details.if[open] { padding-bottom: 16px; }
+details.if > summary.if-head {
+  display: flex; align-items: baseline; gap: 8px; list-style: none; cursor: pointer;
+  font-size: 0.98rem; font-weight: 600; line-height: 1.3; min-width: 0;
+}
+details.if > summary.if-head::-webkit-details-marker { display: none; }
+details.if > summary.if-head::before {
+  content: ""; flex: none; width: 0; height: 0; align-self: center;
+  border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 6px solid var(--muted);
+  transition: transform 0.15s ease;
+}
+details.if[open] > summary.if-head::before { transform: rotate(90deg); border-left-color: var(--ink); }
+details.if > summary.if-head:hover { color: var(--agent); }
+details.if > summary.if-head:focus-visible { outline: 2px solid var(--agent); outline-offset: 3px; border-radius: 4px; }
+.if-head .label { margin-right: 6px; color: var(--ink-soft); }
+.if-body { display: grid; gap: 10px; min-width: 0; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.if-body > p:not([class]) { font-size: 0.9rem; color: var(--ink-soft); }
 .back { font-size: 0.9rem; color: var(--ink-soft); }
 .back b { color: var(--ink); }
+
+/* folded callouts (Optional, Open, Default, Note) and exception-stop bars */
+details.fold {
+  display: block; min-width: 0; max-width: 76ch;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 11px; margin-top: 4px; font-size: 0.88rem; color: var(--ink-soft);
+}
+details.fold.stop { border-left: 3px solid var(--owner); }
+.if-body details.fold { background: var(--bg); }
+details.fold > summary {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap; list-style: none; cursor: pointer;
+  font-size: 0.84rem; font-weight: 600; color: var(--ink-soft); line-height: 1.35;
+}
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before {
+  content: ""; flex: none; width: 0; height: 0;
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 5px solid var(--muted);
+  transition: transform 0.15s ease;
+}
+details.fold[open] > summary::before { transform: rotate(90deg); border-left-color: var(--ink); }
+details.fold > summary:hover { color: var(--ink); }
+details.fold > summary:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; border-radius: 4px; }
+details.fold > summary .state { margin: 0; vertical-align: 0; }
+details.fold > summary .os { vertical-align: 0; margin: 0; }
+.fold-body { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); min-width: 0; }
+.fold-body ul { margin: 0; padding-left: 1.25em; display: grid; gap: 4px; }
+
+/* native popover tooltips for inline terms and micro-rules */
+.tip-btn {
+  font: inherit; color: var(--agent); background: none; border: 0;
+  border-bottom: 1.5px dotted var(--agent); padding: 0 1px; cursor: pointer; border-radius: 2px;
+}
+.tip-btn:hover { background: var(--panel); }
+.tip-btn:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; }
+[popover].tip {
+  max-width: min(40ch, calc(100vw - 32px)); padding: 12px 14px; margin: auto;
+  border: 1px solid var(--line-strong); border-radius: 10px;
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  font-size: 0.88rem; line-height: 1.5;
+}
+[popover].tip::backdrop { background: transparent; }
+.tip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.tip-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--agent); }
+.tip-close {
+  font: inherit; font-size: 0.85rem; line-height: 1; color: var(--muted);
+  background: none; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; cursor: pointer;
+}
+.tip-close:hover { color: var(--ink); border-color: var(--line-strong); }
+.tip p { margin: 0; color: var(--ink-soft); }
+.wrap > .tips { margin-top: 0; }
+
 @media (max-width: 720px) {
   .tr > .if, .tr > .pair { grid-column: 1 / -1; }
   /* a pair spans the spine here: the spine stops at it and starts again under it, as at an If block */
   .tr > .pair { background: var(--bg); }
-  .if { padding-inline: 10px; }
+  details.if { padding-inline: 10px; }
 }
 
 /* hooks and open lines: one line led by an OPTIONAL or OPEN chip */
@@ -620,6 +690,7 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
 .d-box-owner { fill: var(--owner-tint); stroke: var(--owner); stroke-width: 1.2; }
 .d-chip-agent { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
 .d-chip-owner { fill: var(--owner-tint); stroke: var(--owner); stroke-width: 1; }
+.d-chip-owner-opt { fill: var(--surface); stroke: var(--owner); stroke-width: 1; stroke-dasharray: 3 2; }
 .d-name { font-size: 14px; font-weight: 600; fill: var(--ink); }
 .d-label { font-weight: 600; fill: var(--ink); }
 .d-text { font-weight: 400; fill: var(--ink-soft); }
@@ -659,7 +730,7 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
 /* a plain block in a side column stacks its label and its content */
 .side > div:not([class]) { display: grid; gap: 8px; min-width: 0; }
 /* a flex or grid child that holds text may shrink */
-:is(.wrap, .top, .sec-head, .head-meta, .rows, .tr-head, .tr-text, .if, .side, .mrow, .squash, section, .snip.cols, .card, .band, .part, .if-head, .mtab, .legend) > * { min-width: 0; }
+:is(.wrap, .top, .sec-head, .head-meta, .rows, .tr-head, .tr-text, .if, .if-body, .fold-body, .side, .mrow, .squash, section, .snip.cols, .card, .band, .part, .if-head, .mtab, .legend) > * { min-width: 0; }
 
 /* text floor: no text under 12px on screen (chips, labels, eyebrows, the numbers in rings, code in tags) */
 .label, .band-step, .cond, .tbl thead th, .twin, .eyebrow, .where, .squash ol { font-size: 0.75rem; }
@@ -708,11 +779,18 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
 .bar li, .bar a { flex: none; white-space: nowrap; }
 /* the views and the sections of a view are tabs, not a path: no line joins them */
 .views li + li::before, .subbar li + li::before { display: none; }
-.views { border-bottom: 1px solid var(--line); }
+.views { border-bottom: 1px solid var(--line); gap: 8px; }
 .views ol { column-gap: 6px; }
 .subbar ol { column-gap: 4px; }
 .views a { padding: 4px 11px; border-radius: 6px; font-size: 0.86rem; font-weight: 500; }
 .views .here a { background: var(--ink); color: var(--bg); font-weight: 600; }
+.toggle-all {
+  margin-left: auto; flex: none; font-family: var(--font-sans); font-size: 0.78rem; font-weight: 600;
+  color: var(--ink-soft); background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: 999px; padding: 3px 11px; cursor: pointer; white-space: nowrap;
+}
+.toggle-all:hover { color: var(--ink); background: var(--panel); }
+.toggle-all:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; }
 /* the step row: the step rail on one line; the marked step gives way when the row is short */
 .stepbar ol { flex: 0 1 auto; min-width: 0; }
 .stepbar li.here, .stepbar li.here a { flex: 0 1 auto; min-width: 0; }
@@ -756,6 +834,10 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
 @media screen { .wrap > [data-view][hidden] { margin: 0; padding: 0; border: 0; } }
 @media print {
   .bar { position: static; }
+  .toggle-all, .tip-close { display: none !important; }
+  .tip-btn { color: inherit; border-bottom: 0; }
+  details.if { break-inside: avoid; }
+  details::details-content { content-visibility: visible; display: block; }
   [hidden="until-found"] { content-visibility: visible; }
 }
 </style>
@@ -771,7 +853,7 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
     <p class="small"><a href="#credit-and-licence-duties">Built on OpenSpec and on skills adapted from Matt Pocock's AI Hero skills.</a></p>
   </header>
   <div class="bar">
-    <nav class="rail plain views" aria-label="The five views"><ol><li data-view="flow"><a href="#idea-to-code"><span>Flow</span></a></li><li data-view="who"><a href="#p-who"><span>Who and how</span></a></li><li data-view="roads"><a href="#3-other-roads"><span>Roads</span></a></li><li data-view="parts"><a href="#4-optional-parts"><span>Parts</span></a></li><li data-view="setup"><a href="#5-setting-up-a-project"><span>Set up</span></a></li></ol></nav>
+    <nav class="rail plain views" aria-label="The five views"><ol><li data-view="flow"><a href="#idea-to-code"><span>Flow</span></a></li><li data-view="who"><a href="#p-who"><span>Who and how</span></a></li><li data-view="roads"><a href="#3-other-roads"><span>Roads</span></a></li><li data-view="parts"><a href="#4-optional-parts"><span>Parts</span></a></li><li data-view="setup"><a href="#5-setting-up-a-project"><span>Set up</span></a></li></ol><button type="button" class="toggle-all" hidden>Expand all</button></nav>
     <nav class="rail stepbar" data-view="flow" aria-label="The five steps"><ol><li><a href="#step-1-explore"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-step" cx="12" cy="12" r="10"/><text class="d-num" x="12" y="16.2" text-anchor="middle">1</text></svg><span>Explore</span></a></li><li><a href="#step-2-propose"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-step" cx="12" cy="12" r="10"/><text class="d-num" x="12" y="16.2" text-anchor="middle">2</text></svg><span>Propose</span></a></li><li><a href="#step-3-build"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-step" cx="12" cy="12" r="10"/><text class="d-num" x="12" y="16.2" text-anchor="middle">3</text></svg><span>Build</span></a></li><li><a href="#step-4-verify"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-step" cx="12" cy="12" r="10"/><text class="d-num" x="12" y="16.2" text-anchor="middle">4</text></svg><span>Verify</span></a></li><li><a href="#step-5-pull-request-and-archive"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-step" cx="12" cy="12" r="10"/><text class="d-num" x="12" y="16.2" text-anchor="middle">5</text></svg><span>Pull request and archive</span></a></li></ol></nav>
     <nav class="rail plain subbar" data-view="who" aria-label="The two sections of this view" hidden><ol><li><a href="#p-who"><span>Who does what</span></a></li><li><a href="#p-question-form"><span>How the agent asks</span></a></li></ol></nav>
     <nav class="rail plain subbar" data-view="roads" aria-label="The sections of this view" hidden><ol><li><a href="#3-other-roads"><span>Overview</span></a></li><li><a href="#a-small-change"><span>A small change</span></a></li><li><a href="#a-bug"><span>A bug</span></a></li><li><a href="#work-outside-a-change"><span>Outside a change</span></a></li></ol></nav>
@@ -784,100 +866,112 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
     </div>
     <div class="pair">
       <figure class="figure" id="2-the-path-five-steps-from-an-idea-to-main" data-src="1-start-here">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 720" width="420" height="900" role="img" aria-labelledby="the-path-title the-path-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 680" width="420" height="850" role="img" aria-labelledby="the-path-title the-path-desc">
 <title id="the-path-title">The path from an idea to main</title>
-<desc id="the-path-desc">The five steps of the path from an idea to main, who acts at each, the side step that explore may pause for, and the loops of build and verify.</desc>
+<desc id="the-path-desc">The five steps of the path from an idea to main, who acts at each (solid OWNER routinely; dashed OWNER conditionally at gates, start, or stops), the side step that explore may pause for, and the loops of build and verify.</desc>
 
 <defs><marker id="the-path-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="720" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="680" rx="8"/>
 
 <!-- Flow lines: the spine, the side step, the two loops. Each ends 3 short of its target. -->
-<path class="d-flow" d="M 36 30 V 51" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 78 V 247" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 100 112 V 145" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 292 148 V 115" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 274 V 347" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 374 V 428"/>
-<path class="d-flow" d="M 36 428 H 12 Q 6 428 6 422 V 368 Q 6 362 12 362 H 21" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 428 V 475" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 502 V 556"/>
-<path class="d-flow" d="M 36 556 H 12 Q 6 556 6 550 V 496 Q 6 490 12 490 H 21" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 556 V 603" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 630 V 682" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 28 V 45" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 72 V 207" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 100 102 V 127" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 292 130 V 105" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 234 V 291" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 318 V 364"/>
+<path class="d-flow" d="M 36 364 H 12 Q 6 364 6 358 V 312 Q 6 306 12 306 H 21" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 364 V 403" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 430 V 476"/>
+<path class="d-flow" d="M 36 476 H 12 Q 6 476 6 470 V 424 Q 6 418 12 418 H 21" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 476 V 515" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 542 V 590" marker-end="url(#the-path-arrow)"/>
 
-<!-- Boxes and chips. Step boxes are 64 tall: name at top + 23, chips at top + 33. -->
-<rect class="d-box" x="60" y="48" width="260" height="64" rx="6"/>
-<rect class="d-chip-agent" x="72" y="81" width="76" height="20" rx="10"/>
-<rect class="d-chip-owner" x="154" y="81" width="76" height="20" rx="10"/>
-<rect class="d-box" x="84" y="148" width="236" height="60" rx="6"/>
-<rect class="d-chip-agent" x="232" y="158" width="76" height="20" rx="10"/>
-<rect class="d-box" x="60" y="244" width="260" height="64" rx="6"/>
-<rect class="d-chip-agent" x="72" y="277" width="76" height="20" rx="10"/>
-<rect class="d-box" x="60" y="344" width="260" height="64" rx="6"/>
-<rect class="d-chip-agent" x="72" y="377" width="76" height="20" rx="10"/>
-<rect class="d-chip-owner" x="154" y="377" width="76" height="20" rx="10"/>
-<rect class="d-box" x="60" y="472" width="260" height="64" rx="6"/>
-<rect class="d-chip-agent" x="72" y="505" width="76" height="20" rx="10"/>
-<rect class="d-box" x="60" y="600" width="260" height="64" rx="6"/>
-<rect class="d-chip-agent" x="72" y="633" width="76" height="20" rx="10"/>
-<rect class="d-chip-owner" x="154" y="633" width="76" height="20" rx="10"/>
+<!-- Boxes and chips. Step boxes are 58 tall: name at top + 21, chips at top + 30. -->
+<rect class="d-box" x="60" y="44" width="260" height="58" rx="6"/>
+<rect class="d-chip-agent" x="72" y="74" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner" x="154" y="74" width="76" height="20" rx="10"/>
+<rect class="d-box" x="84" y="130" width="236" height="52" rx="6"/>
+<rect class="d-chip-agent" x="232" y="138" width="76" height="20" rx="10"/>
+<rect class="d-box" x="60" y="206" width="260" height="58" rx="6"/>
+<rect class="d-chip-agent" x="72" y="236" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner-opt" x="154" y="236" width="76" height="20" rx="10"/>
+<rect class="d-box" x="60" y="290" width="260" height="58" rx="6"/>
+<rect class="d-chip-agent" x="72" y="320" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner-opt" x="154" y="320" width="76" height="20" rx="10"/>
+<rect class="d-box" x="60" y="402" width="260" height="58" rx="6"/>
+<rect class="d-chip-agent" x="72" y="432" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner-opt" x="154" y="432" width="76" height="20" rx="10"/>
+<rect class="d-box" x="60" y="514" width="260" height="58" rx="6"/>
+<rect class="d-chip-agent" x="72" y="544" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner" x="154" y="544" width="76" height="20" rx="10"/>
 
 <!-- Marks on the spine. -->
-<circle class="d-start" cx="36" cy="24" r="6"/>
-<circle class="d-step" cx="36" cy="66" r="12"/>
-<circle class="d-step" cx="36" cy="262" r="12"/>
-<circle class="d-step" cx="36" cy="362" r="12"/>
-<circle class="d-junction" cx="36" cy="428" r="3"/>
-<circle class="d-step" cx="36" cy="490" r="12"/>
-<circle class="d-junction" cx="36" cy="556" r="3"/>
-<circle class="d-step" cx="36" cy="618" r="12"/>
-<circle class="d-end" cx="36" cy="692" r="7"/>
-<circle class="d-end-dot" cx="36" cy="692" r="3"/>
+<circle class="d-start" cx="36" cy="22" r="6"/>
+<circle class="d-step" cx="36" cy="60" r="12"/>
+<circle class="d-step" cx="36" cy="222" r="12"/>
+<circle class="d-step" cx="36" cy="306" r="12"/>
+<circle class="d-junction" cx="36" cy="364" r="3"/>
+<circle class="d-step" cx="36" cy="418" r="12"/>
+<circle class="d-junction" cx="36" cy="476" r="3"/>
+<circle class="d-step" cx="36" cy="530" r="12"/>
+<circle class="d-end" cx="36" cy="600" r="7"/>
+<circle class="d-end-dot" cx="36" cy="600" r="3"/>
 
 <!-- Text. -->
-<text class="d-label" x="52" y="29">An idea, in the owner's words</text>
+<text class="d-label" x="52" y="27">An idea, in the owner's words</text>
 
-<text class="d-num" x="36" y="70.5" text-anchor="middle">1</text>
-<text class="d-name" x="72" y="71">Explore</text>
-<text class="d-chip-agent-text" x="110" y="95.5" text-anchor="middle">AGENT</text>
-<text class="d-chip-owner-text" x="192" y="95.5" text-anchor="middle">OWNER</text>
+<text class="d-num" x="36" y="64.5" text-anchor="middle">1</text>
+<text class="d-name" x="72" y="65">Explore</text>
+<text class="d-chip-agent-text" x="110" y="88.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="88.5" text-anchor="middle">OWNER</text>
 
-<text class="d-pass" x="112" y="135">may pause</text>
-<text class="d-pass" x="280" y="135" text-anchor="end">the finding</text>
+<text class="d-pass" x="110" y="120">may pause</text>
+<text class="d-pass" x="282" y="120" text-anchor="end">the finding</text>
 
-<text class="d-name" x="96" y="172">Side step</text>
-<text class="d-chip-agent-text" x="270" y="172.5" text-anchor="middle">AGENT</text>
-<text class="d-text" x="96" y="196">Settles an open assumption</text>
+<text class="d-name" x="96" y="152">Side step</text>
+<text class="d-chip-agent-text" x="270" y="152.5" text-anchor="middle">AGENT</text>
+<text class="d-text" x="96" y="172">Settles an open assumption</text>
 
-<text class="d-pass" x="52" y="231">decisions</text>
+<text class="d-pass" x="52" y="199">decisions</text>
 
-<text class="d-num" x="36" y="266.5" text-anchor="middle">2</text>
-<text class="d-name" x="72" y="267">Propose</text>
-<text class="d-chip-agent-text" x="110" y="291.5" text-anchor="middle">AGENT</text>
+<text class="d-num" x="36" y="226.5" text-anchor="middle">2</text>
+<text class="d-name" x="72" y="227">Propose</text>
+<text class="d-chip-agent-text" x="110" y="250.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="250.5" text-anchor="middle">OWNER</text>
 
-<text class="d-pass" x="52" y="331">a change folder</text>
+<text class="d-pass" x="52" y="282">a change folder</text>
 
-<text class="d-num" x="36" y="366.5" text-anchor="middle">3</text>
-<text class="d-name" x="72" y="367">Build</text>
-<text class="d-chip-agent-text" x="110" y="391.5" text-anchor="middle">AGENT</text>
-<text class="d-chip-owner-text" x="192" y="391.5" text-anchor="middle">OWNER</text>
+<text class="d-num" x="36" y="310.5" text-anchor="middle">3</text>
+<text class="d-name" x="72" y="311">Build</text>
+<text class="d-chip-agent-text" x="110" y="334.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="334.5" text-anchor="middle">OWNER</text>
 
-<text class="d-label" x="52" y="433">Slices left</text>
-<text class="d-pass" x="52" y="457">every slice closed, nothing pushed</text>
+<text class="d-label" x="52" y="369">Slices left</text>
+<text class="d-pass" x="52" y="390">every slice closed, nothing pushed</text>
 
-<text class="d-num" x="36" y="494.5" text-anchor="middle">4</text>
-<text class="d-name" x="72" y="495">Verify</text>
-<text class="d-chip-agent-text" x="110" y="519.5" text-anchor="middle">AGENT</text>
+<text class="d-num" x="36" y="422.5" text-anchor="middle">4</text>
+<text class="d-name" x="72" y="423">Verify</text>
+<text class="d-chip-agent-text" x="110" y="446.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="446.5" text-anchor="middle">OWNER</text>
 
-<text class="d-label" x="52" y="561">Findings: <tspan class="d-text">one fix round</tspan></text>
-<text class="d-pass" x="52" y="585">a verified change</text>
+<text class="d-label" x="52" y="481">Findings: <tspan class="d-text">one fix round</tspan></text>
+<text class="d-pass" x="52" y="502">a verified change</text>
 
-<text class="d-num" x="36" y="622.5" text-anchor="middle">5</text>
-<text class="d-name" x="72" y="623">Pull request and archive</text>
-<text class="d-chip-agent-text" x="110" y="647.5" text-anchor="middle">AGENT</text>
-<text class="d-chip-owner-text" x="192" y="647.5" text-anchor="middle">OWNER</text>
+<text class="d-num" x="36" y="534.5" text-anchor="middle">5</text>
+<text class="d-name" x="72" y="535">Pull request and archive</text>
+<text class="d-chip-agent-text" x="110" y="558.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="558.5" text-anchor="middle">OWNER</text>
 
-<text class="d-label" x="52" y="697">Squash-merged to main</text>
+<text class="d-label" x="52" y="605">Squash-merged to main</text>
+
+<!-- Chip key. -->
+<rect class="d-chip-owner" x="16" y="624" width="76" height="20" rx="10"/>
+<text class="d-chip-owner-text" x="54" y="638.5" text-anchor="middle">OWNER</text>
+<text class="d-text" x="100" y="638.5">routine owner step</text>
+<rect class="d-chip-owner-opt" x="16" y="650" width="76" height="20" rx="10"/>
+<text class="d-chip-owner-text" x="54" y="664.5" text-anchor="middle">OWNER</text>
+<text class="d-text" x="100" y="664.5">conditional: gates, start, stops</text>
 </svg>
         <figcaption>The path from an idea to main: five steps, the side step that explore may pause for, and the two loops.</figcaption>
       </figure>
@@ -923,7 +1017,7 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
         <ol class="rows">
           <li class="tr" data-src="step-1-explore">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-start" cx="12" cy="12" r="6"/></svg>
-            <div class="tr-text"><h3>An idea, in the owner's words</h3><p class="hook" data-src="the-explore-command"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#a-tracker-issue-for-several-repos">Tracker issues</a>, <a href="#many-repos-in-one-workspace">many repos</a></p><p class="hook" data-src="the-explore-command">Another way in: <code>improve-codebase-architecture</code>, an upstream skill (<a href="https://github.com/mattpocock/skills">Matt Pocock's skills</a>, <code>skills/engineering/</code>) that the plugin does not ship; install it from upstream</p></div>
+            <div class="tr-text"><h3>An idea, in the owner's words</h3><details class="fold" data-src="the-explore-command"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Entry hooks and upstream skill</summary><div class="fold-body"><p class="hook"><a href="#a-tracker-issue-for-several-repos">Tracker issues</a>, <a href="#many-repos-in-one-workspace">many repos</a></p><p class="hook">Another way in: <code>improve-codebase-architecture</code>, an upstream skill (<a href="https://github.com/mattpocock/skills">Matt Pocock's skills</a>, <code>skills/engineering/</code>) that the plugin does not ship; install it from upstream</p></div></details></div>
             <pre class="snip prose" data-src="the-track-question">"An upload with an <mark class="req">empty file name</mark> should be refused&hellip;"</pre>
           </li>
           <li class="tr" data-src="step-1-explore">
@@ -933,52 +1027,66 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
           </li>
           <li class="tr" id="the-grill" data-src="the-grill">
             <svg class="tmk mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>
-            <div class="tr-text"><h3>The grill: one question per message</h3><p>One decision per question, in the order product, architecture, program design. It stops when no open decision that the work needs is left.</p><p data-src="the-grill"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> The seams, after the decisions that fix what is built: one question per distinct seam, headed <code>Test seam</code>, each option saying what the seam catches and what it misses.</p></div>
+            <div class="tr-text"><h3>The grill: one question per message</h3><p>One decision per question, in the order product, architecture, program design. It stops when no open decision that the work needs is left.</p><p data-src="the-grill"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> The <button type="button" class="tip-btn" popovertarget="tip-seam">seams</button>, after the decisions that fix what is built: one question per distinct seam, headed <code>Test seam</code>, each option saying what the seam catches and what it misses.</p></div>
             <div class="snip cols" data-src="the-track-question"><span>Q1</span><span>What does the refusal tell the uploader?</span><span></span><span><b>A: name the field</b></span><span>Q2</span><span>Does a name of only spaces count as empty?</span><span></span><span><b>A: yes</b></span></div>
           </li>
           <li class="tr" id="the-ledger" data-src="the-ledger">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-junction" cx="12" cy="12" r="3"/></svg>
-            <div class="tr-text"><h3>The ledger: every question and choice, in one file</h3><p>The agent writes the entry before it asks: the options, its recommendation, and the answer and the outcome that it predicts. Its own choices go there too, and each fact the design rests on, with its source. Propose moves the file into the change folder.</p></div>
+            <div class="tr-text"><h3>The <button type="button" class="tip-btn" popovertarget="tip-ledger">ledger</button>: every question and choice, in one file</h3><p>The agent writes the entry before it asks: options, recommendation, predicted answer and outcome. Own choices and verified facts (with sources) go there too. Propose moves it into the change folder.</p></div>
             <div class="snip cols" data-src="the-ledger"><span>q1</span><span>predicted answer: A</span><span></span><span><b>answer: A</b></span></div>
           </li>
           <li class="tr" id="the-run-folder" data-src="the-run-folder">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-junction" cx="12" cy="12" r="3"/></svg>
-            <div class="tr-text"><h3>The run folder: one per run, ignored by git</h3><p><code>.i2c/runs/&lt;name&gt;/</code> under the main checkout holds the run&rsquo;s working files and <code>run.yaml</code>. Each step appends <code>started</code>, then <code>ended</code> or <code>stopped</code>. A run left at <code>started</code> gets one question: go on, or stop. Only the owner removes the folder.</p></div>
+            <div class="tr-text"><h3>The run folder: ignored by git</h3><p><code>.i2c/runs/&lt;name&gt;/</code> under the main checkout holds working files and <code>run.yaml</code>. Steps append <code>started</code>, then <code>ended</code> or <code>stopped</code>. Left at <code>started</code>: go on, or stop. Only the owner removes it.</p></div>
             <div class="snip cols" data-src="the-run-folder"><span>explore</span><span>started</span><span></span><span><b>ended</b></span></div>
           </li>
           <li class="tr" data-src="the-grill">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-junction" cx="12" cy="12" r="3"/></svg>
-            <div class="tr-text"><h3>Nothing settles in two exchanges: the grill stops</h3>
-              <ul class="routes">
-                <li><span class="cond">Missing fact</span><span>the agent finds it</span></li>
-                <li><span class="cond">An option nobody likes</span><span>the agent finds new ones</span></li>
-                <li><span class="cond">Not ready</span><span>the agent offers "decide later"</span></li>
-              </ul>
+            <div class="tr-text">
+              <details class="fold stop">
+                <summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Exception stop: nothing settles in two exchanges</summary>
+                <div class="fold-body">
+                  <ul class="routes">
+                    <li><span class="cond">Missing fact</span><span>the agent finds it</span></li>
+                    <li><span class="cond">An option nobody likes</span><span>the agent finds new ones</span></li>
+                    <li><span class="cond">Not ready</span><span>the agent offers "decide later"</span></li>
+                  </ul>
+                </div>
+              </details>
             </div>
           </li>
           <li class="tr">
-            <div class="if" id="p-side-step" data-src="the-grill">
-              <div class="if-head"><h3><span class="label">If</span> an assumption is open: the side step settles it <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></h3></div>
-              <ul class="tags"><li><code>prototype</code></li><li><code>research</code></li></ul>
-              <p>The agent creates its folder: <code>evidence/</code> beside the ledger when an entry cites it, else <code>scratch/</code> in the run folder. Research and checks may run in the background.</p>
-              <p class="back"><b>Back to:</b> explore or propose, with the finding.</p>
-            </div>
+            <details class="if" id="p-side-step" data-src="the-grill">
+              <summary class="if-head"><span><span class="label">If</span> an assumption is open: the side step settles it <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></span></summary>
+              <div class="if-body">
+                <ul class="tags"><li><code>prototype</code></li><li><code>research</code></li></ul>
+                <p>The agent creates its folder: <code>evidence/</code> beside the ledger when cited, else <code>scratch/</code> in the run folder. Research and checks may run in background.</p>
+                <p class="back"><b>Back to:</b> explore or propose, with the finding.</p>
+              </div>
+            </details>
           </li>
           <li class="tr">
-            <div class="if" id="p-records" data-src="the-grill">
-              <div class="if-head"><h3><span class="label">If</span> the grill settles a new term, or a decision that may need a record <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></h3></div>
-              <p>On the owner's yes, <code>domain-modeling</code> writes it as a capture in the run folder. Propose writes it into the repo. After propose has written the captures, and outside a run, the skill writes the repo file at once.</p>
-              <p class="label">A record only for an architectural decision</p>
-              <ul class="tags"><li>a quality attribute</li><li>the whole system or a core component</li><li>a significance criterion</li><li>two or more options</li></ul>
-            </div>
+            <details class="if" id="p-records" data-src="the-grill">
+              <summary class="if-head"><span><span class="label">If</span> the grill settles a new term, or a decision that may need a record <span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span></span></summary>
+              <div class="if-body">
+                <p>On yes, <code>domain-modeling</code> writes a capture in the run folder; propose writes it into the repo. Later, and outside a run, it writes directly.</p>
+                <p class="label">A record only for an architectural decision</p>
+                <ul class="tags"><li>a quality attribute</li><li>the whole system or a core component</li><li>a significance criterion</li><li>two or more options</li></ul>
+              </div>
+            </details>
           </li>
           <li class="tr" id="the-track-question" data-src="the-track-question">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><polygon class="d-decision" points="12 3 21 12 12 21 3 12"/></svg>
-            <div class="tr-text"><h3>The track question</h3><p>Only where an optional part adds tracks.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> The owner answers it.</p><p class="hook"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#an-enhancement-store">Enhancement store</a>, <a href="#a-tracker-issue-for-several-repos">tracker issues</a></p></div>
+            <div class="tr-text"><h3>The track question</h3><p>Only where an optional part adds tracks.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> The owner answers it.</p><details class="fold"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Parts that add tracks</summary><div class="fold-body"><p class="hook"><a href="#an-enhancement-store">Enhancement store</a>, <a href="#a-tracker-issue-for-several-repos">tracker issues</a></p></div></details></div>
           </li>
           <li class="tr" data-src="the-track-question">
             <svg class="tmk mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>
-            <div class="tr-text"><h3>A design question: the agent presents and stops</h3><p>An idea of the form "how do we make X possible".</p><p class="label">Nothing before the owner approves</p><ul class="held"><li>change folder</li><li>enhancement entry</li><li>branch</li><li>pull request</li></ul></div>
+            <div class="tr-text">
+              <details class="fold stop">
+                <summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Stop: a design question presents and waits</summary>
+                <div class="fold-body"><p>An idea of the form "how do we make X possible".</p><p class="label">Nothing before the owner approves</p><ul class="held"><li>change folder</li><li>enhancement entry</li><li>branch</li><li>pull request</li></ul></div>
+              </details>
+            </div>
           </li>
           <li class="tr" data-src="step-1-explore">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-end" cx="12" cy="12" r="7"/><circle class="d-end-dot" cx="12" cy="12" r="3"/></svg>
@@ -1002,7 +1110,7 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
         <ol class="rows">
           <li class="tr" data-src="step-2-propose">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-start" cx="12" cy="12" r="6"/></svg>
-            <div class="tr-text"><h3>The decisions from step 1</h3><p data-src="step-2-propose">Read from the ledger, in any session. The fresh-base check first. Before the deltas, every spec is searched: each requirement that the change makes false gets a delta.</p><p data-src="step-2-propose the-fast-path"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> <a href="#the-fast-path">A failed fast-path check.</a></p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A change name that exists.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> One open owner decision.</p><p data-src="step-2-propose"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A seam still open: one question per distinct seam.</p></div>
+            <div class="tr-text"><h3>The decisions from step 1</h3><p data-src="step-2-propose">Read from the ledger in any session. Fresh-base check first; every spec is searched so each falsified requirement gets a delta.</p><details class="fold stop" data-src="step-2-propose the-fast-path"><summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Exception stops before writing (4 stops)</summary><div class="fold-body"><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> <a href="#the-fast-path">A failed fast-path check.</a></p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A change name that exists.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> One open owner decision.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A <button type="button" class="tip-btn" popovertarget="tip-seam">seam</button> still open: one question per distinct seam.</p></div></details></div>
           </li>
         </ol>
       </li>
@@ -1011,7 +1119,7 @@ section > div:not([class]) > ul:not([class]) { margin: 0; padding-left: 1.25em; 
         <ol class="rows">
           <li class="tr" data-src="the-change-folder">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><path class="p-file" d="M6 2.5h8l4.5 4.5v14.5H6z"/><path class="p-file" d="M14 2.5V7h4.5"/></svg>
-            <div class="tr-text"><h3><code>proposal.md</code></h3><p>why the change exists, and what it changes</p><p class="hook" data-src="the-change-folder"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> User stories: <code>proposal.md</code> lists them; verify checks that a requirement covers each.</p><p class="hook" data-src="the-change-folder"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#an-enhancement-store">Enhancement store</a></p></div>
+            <div class="tr-text"><h3><code>proposal.md</code></h3><p>why the change exists, and what it changes</p><details class="fold" data-src="the-change-folder"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> User stories and enhancement store</summary><div class="fold-body"><p class="hook">User stories: <code>proposal.md</code> lists them; verify checks that a requirement covers each.</p><p class="hook"><a href="#an-enhancement-store">Enhancement store</a></p></div></details></div>
           </li>
           <li class="tr" data-src="the-change-folder">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><path class="p-file" d="M6 2.5h8l4.5 4.5v14.5H6z"/><path class="p-file" d="M14 2.5V7h4.5"/></svg>
@@ -1038,7 +1146,7 @@ Depends on: S1</pre>
             <pre class="snip prose" data-src="the-task-sections">None: no side step ran.</pre>
           </li>
           <li class="tr" data-src="the-change-folder">
-            <div class="tr-text"><p class="openl" data-src="the-change-folder"><span class="state open"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.2 1.6"/></svg>Open</span> Tentative: generated skills write the change files; <a href="#the-kit">kit skills</a> give input and check them. <span class="label">until then</span> a project works with that split.</p></div>
+            <div class="tr-text"><details class="fold" data-src="the-change-folder"><summary><span class="state open"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.2 1.6"/></svg>Open</span> Generated skills and kit skills</summary><div class="fold-body"><p class="openl">Tentative: generated skills write the change files; <a href="#the-kit">kit skills</a> give input and check them. <span class="label">until then</span> a project works with that split.</p></div></details></div>
           </li>
         </ol>
       </li>
@@ -1051,7 +1159,7 @@ Depends on: S1</pre>
           </li>
           <li class="tr" data-src="step-2-propose">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-end" cx="12" cy="12" r="7"/><circle class="d-end-dot" cx="12" cy="12" r="3"/></svg>
-            <div class="tr-text"><h3>A change folder that says what must be true, slice by slice</h3><p class="hook" data-src="step-2-propose owner-gates"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#owner-gates">Owner gates</a></p></div>
+            <div class="tr-text"><h3>A change folder that says what must be true, slice by slice</h3><details class="fold" data-src="step-2-propose owner-gates"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Plan gate</summary><div class="fold-body"><p class="hook">Where enabled, the <button type="button" class="tip-btn" popovertarget="tip-owner-gate">plan gate</button> runs after propose (<a href="#owner-gates">Owner gates</a>).</p></div></details></div>
           </li>
         </ol>
       </li>
@@ -1062,13 +1170,13 @@ Depends on: S1</pre>
     <div class="sec-head">
       <h2 id="h-step-3-build"><svg class="hnum mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-step" cx="12" cy="12" r="10"/><text class="d-num" x="12" y="16.2" text-anchor="middle">3</text></svg><span class="hstep">Build: </span><span class="hrest">each slice becomes tests, then code</span></h2>
       <div class="head-meta" data-src="step-3-build"><span class="cmd">the build command</span><span class="pill"><svg class="os mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>14 stops for the owner</span></div>
-      <p>The owner types the build command, or asks for the build in words and the session loads it. Then the agent works alone.</p>
+      <p>The owner types the build command, or asks for the build in words and the session loads it. Then the agent runs alone unless stopped.</p>
     </div>
       <article class="card narrow" data-src="step-3-build per-slice">
         <h3>Who is who</h3>
         <ul>
           <li><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-session" x="6" y="6" width="12" height="12" rx="2"/></svg> <span><b>The session:</b> writes no test and no code.</span></li>
-          <li><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-subagent" x="5" y="5" width="14" height="14" rx="3"/></svg> <span><b>The test writer:</b> tests at the Seam; expected values from the spec, never from running code.</span></li>
+          <li><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-subagent" x="5" y="5" width="14" height="14" rx="3"/></svg> <span><b>The test writer:</b> tests at the <button type="button" class="tip-btn" popovertarget="tip-seam">Seam</button>; expected values from the spec, never from running code.</span></li>
           <li><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-subagent" x="5" y="5" width="14" height="14" rx="3"/></svg> <span><b>The code writer:</b> code until the tests pass.</span></li>
         </ul>
         <p class="label">The code writer never</p>
@@ -1080,7 +1188,7 @@ Depends on: S1</pre>
         <ol class="rows">
           <li class="tr" data-src="step-3-build">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-start" cx="12" cy="12" r="6"/></svg>
-            <div class="tr-text"><h3>The change folder</h3><p data-src="step-3-build"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> No change named, and several changes active: which change to build.</p></div>
+            <div class="tr-text"><h3>The change folder</h3><details class="fold stop" data-src="step-3-build"><summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Stop: several active changes</summary><div class="fold-body"><p>No change named, and several changes active: which change to build.</p></div></details></div>
           </li>
         </ol>
       </li>
@@ -1089,12 +1197,17 @@ Depends on: S1</pre>
         <ol class="rows">
           <li class="tr" data-src="before-the-first-slice">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-session" x="6" y="6" width="12" height="12" rx="2"/></svg>
-            <div class="tr-text"><h3>Sets up once</h3><ul><li>from the repo root</li><li><code>git status</code></li><li>the default branch, brought up to date</li><li>the working branch</li><li>the apply guidance</li></ul><p class="hook" data-src="before-the-first-slice many-repos-in-one-workspace owner-gates"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#many-repos-in-one-workspace">Many repos</a>, <a href="#owner-gates">owner gates</a></p></div>
+            <div class="tr-text"><h3>Sets up once</h3><ul><li>from the repo root</li><li><code>git status</code></li><li>the default branch, brought up to date</li><li>the working branch</li><li>the apply guidance</li></ul><details class="fold" data-src="before-the-first-slice many-repos-in-one-workspace owner-gates"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Many repos and owner gates</summary><div class="fold-body"><p class="hook"><a href="#many-repos-in-one-workspace">Many repos</a>, <a href="#owner-gates">owner gates</a></p></div></details></div>
             <div class="snip cols"><span>branch</span><span><mark class="req">refuse-empty-file-name</mark></span></div>
           </li>
           <li class="tr" data-src="before-the-first-slice">
             <svg class="tmk mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>
-            <div class="tr-text"><h3>The set-up questions go to the owner</h3><ul><li>the default branch, when none of main, master or the remote's default exists</li><li>an unrelated change in the tree</li><li>whether the first commit carries a term or decision record that propose wrote</li><li>a clash with the apply guidance</li><li>a command the config does not name</li></ul><p data-src="per-slice">The OpenSpec config names the test command, after <code>Tests:</code>.</p></div>
+            <div class="tr-text">
+              <details class="fold stop">
+                <summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Exception stops during set-up (5 stops)</summary>
+                <div class="fold-body"><ul><li>the default branch, when none of main, master or the remote's default exists</li><li>an unrelated change in the tree</li><li>whether the first commit carries a term or decision record that propose wrote</li><li>a clash with the apply guidance</li><li>a command the config does not name</li></ul><p data-src="per-slice">The OpenSpec config names the test command, after <code>Tests:</code>.</p></div>
+              </details>
+            </div>
             <pre class="snip prose">No question: the first tests commit carries the change folder.</pre>
           </li>
         </ol>
@@ -1105,12 +1218,12 @@ Depends on: S1</pre>
           <li class="tr" data-src="per-slice">
             <div class="pair">
               <figure class="figure" data-src="per-slice">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 568" width="420" height="710" role="img" aria-labelledby="per-slice-title per-slice-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 456" width="420" height="570" role="img" aria-labelledby="per-slice-title per-slice-desc">
 <title id="per-slice-title">The seven parts of a slice</title>
 <desc id="per-slice-desc">The seven parts of a slice, (a) to (g), each marked as the session, a sub-agent or a check, and the two commits that close it: tests, then code.</desc>
 
 <defs><marker id="per-slice-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="568" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="456" rx="8"/>
 
 <!-- Flow lines: one segment from each mark to the next, the loop back to (a), the end. -->
 <path class="d-flow" d="M 36 30 V 56" marker-end="url(#per-slice-arrow)"/>
@@ -1149,14 +1262,6 @@ Depends on: S1</pre>
 <text class="d-text" x="52" y="355">after the test command passes</text>
 <text class="d-label" x="52" y="389">Slices left</text>
 <text class="d-label" x="52" y="433">Every slice closed</text>
-
-<!-- Legend: the two actor marks and the decision. -->
-<rect class="d-session" x="30" y="482" width="12" height="12" rx="2"/>
-<rect class="d-subagent" x="29" y="505" width="14" height="14" rx="3"/>
-<polygon class="d-decision" points="36 527 45 536 36 545 27 536"/>
-<text class="d-text" x="52" y="493">the session</text>
-<text class="d-text" x="52" y="517">a sub-agent</text>
-<text class="d-text" x="52" y="541">a check or a ruling</text>
 </svg>
                 <figcaption>The seven parts of a slice, which closes with two commits: tests first, then code.</figcaption>
               </figure>
@@ -1165,21 +1270,24 @@ Depends on: S1</pre>
               </div>
             </div>
           </li>
-          <li class="tr" data-src="step-3-build per-slice">
-            <svg class="tmk mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>
-            <div class="tr-text"><h3>The gate stops the build</h3></div>
-          </li>
           <li class="tr" data-src="per-slice">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><polygon class="d-decision" points="12 3 21 12 12 21 3 12"/></svg>
-            <div class="tr-text"><h3>The red check</h3><p>Before any code for the slice exists, every new test must fail for the right reason. A guard test, which covers a behaviour that stays, passes by design: the build report lists it. Without check scripts, the session runs it by hand, as <a href="#the-skills"><code>slice-build</code></a> describes.</p><p class="hook" data-src="per-slice"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Check scripts: scripts run the slice check, the gate, the red check and the test-lock check.</p></div>
+            <div class="tr-text"><h3>The red check</h3><p>Before any code for the slice exists, every new test must fail for the right reason. A <button type="button" class="tip-btn" popovertarget="tip-guard-test">guard test</button>, which covers a behaviour that stays, passes by design: the build report lists it. Without check scripts, the session runs it by hand, as <a href="#the-skills"><code>slice-build</code></a> describes.</p><details class="fold" data-src="per-slice"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Check scripts</summary><div class="fold-body"><p class="hook">Scripts run the slice check, the gate, the red check and the <button type="button" class="tip-btn" popovertarget="tip-test-lock">test-lock check</button>.</p></div></details></div>
           </li>
-          <li class="tr" data-src="step-3-build per-slice">
+          <li class="tr" data-src="step-3-build per-slice 1-start-here">
             <svg class="tmk mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>
-            <div class="tr-text"><h3>The trailers of a tests commit stop the build</h3><ul><li>the trailer block fails its check, or git cannot write it</li><li>a resumed build cannot tell from the <code>Tests-For</code> trailers which slice resumes</li></ul></div>
-          </li>
-          <li class="tr" data-src="step-3-build 1-start-here">
-            <svg class="tmk mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>
-            <div class="tr-text"><h3>A writer hands back an owner decision</h3><p><a href="#p-who">The session asks the owner.</a></p></div>
+            <div class="tr-text">
+              <details class="fold stop">
+                <summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Exception stops during a slice (gate, trailers, owner decision)</summary>
+                <div class="fold-body">
+                  <ul>
+                    <li>The gate stops the build.</li>
+                    <li>The trailer block of a tests commit fails its check, git cannot write it, or a resumed build cannot tell from <code>Tests-For</code> trailers which slice resumes.</li>
+                    <li>A writer hands back an owner decision: <a href="#p-who">the session asks the owner</a>.</li>
+                  </ul>
+                </div>
+              </details>
+            </div>
           </li>
         </ol>
       </li>
@@ -1188,94 +1296,83 @@ Depends on: S1</pre>
         <ol class="rows">
           <li class="tr" id="when-a-part-fails" data-src="when-a-part-fails">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><polygon class="d-decision" points="12 3 21 12 12 21 3 12"/></svg>
-            <div class="tr-text"><h3>A part fails: fresh writers retry <span class="state def"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span></h3><p><a href="#the-skills"><code>slice-build</code></a> holds the exact rule.</p></div>
-          </li>
-          <li class="tr" data-src="when-a-part-fails">
-            <svg class="tmk mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg>
-            <div class="tr-text"><h3>The last retry fails: the build stops</h3><p>One question to the owner, with the evidence.</p></div>
+            <div class="tr-text"><h3>A part fails: fresh writers retry <span class="state def"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span></h3><p><a href="#the-skills"><code>slice-build</code></a> holds the exact rule.</p><details class="fold stop" data-src="when-a-part-fails"><summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Stop: the last retry fails</summary><div class="fold-body"><p>One question to the owner, with the evidence.</p></div></details></div>
           </li>
           <li class="tr">
-            <div class="if" id="a-disputed-test" data-src="a-disputed-test">
-              <div class="if-head"><h3><span class="label">If</span> the code writer says a committed test is wrong: the spec rules, never the code writer</h3></div>
+            <details class="if" id="a-disputed-test" data-src="a-disputed-test">
+              <summary class="if-head"><span><span class="label">If</span> the code writer says a committed test is wrong: the spec rules, never the code writer</span></summary>
+              <div class="if-body">
               <div class="pair">
               <figure class="figure" data-src="a-disputed-test">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 704" width="420" height="880" role="img" aria-labelledby="disputed-test-title disputed-test-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 512" width="420" height="640" role="img" aria-labelledby="disputed-test-title disputed-test-desc">
 <title id="disputed-test-title">A disputed test</title>
 <desc id="disputed-test-desc">A fresh test writer rules on a disputed test by the spec, the owner answers when the spec cannot settle it or the test is disputed a second time, and the work then comes back.</desc>
 
 <defs><marker id="disputed-test-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="704" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="512" rx="8"/>
 
 <!-- Flow lines: the spine to the question, the three exits, the rail that merges them. -->
 <path class="d-flow" d="M 36 30 V 59" marker-end="url(#disputed-test-arrow)"/>
 <path class="d-flow" d="M 36 74 V 102" marker-end="url(#disputed-test-arrow)"/>
-<path class="d-flow" d="M 36 119 V 200" marker-end="url(#disputed-test-arrow)"/>
-<path class="d-flow" d="M 36 221 V 485 Q 36 491 42 491 H 57" marker-end="url(#disputed-test-arrow)"/>
-<path class="d-flow" d="M 36 282 H 57" marker-end="url(#disputed-test-arrow)"/>
-<path class="d-flow" d="M 36 364 H 57" marker-end="url(#disputed-test-arrow)"/>
-<path class="d-flow" d="M 296 282 H 306 Q 312 282 312 288 V 598 Q 312 604 306 604 H 42 Q 36 604 36 610 V 624" marker-end="url(#disputed-test-arrow)"/>
-<path class="d-flow" d="M 296 364 H 312"/>
-<path class="d-flow" d="M 296 491 H 312"/>
+<path class="d-flow" d="M 36 119 V 159" marker-end="url(#disputed-test-arrow)"/>
+<path class="d-flow" d="M 36 180 V 371 Q 36 377 42 377 H 57" marker-end="url(#disputed-test-arrow)"/>
+<path class="d-flow" d="M 36 229 H 57" marker-end="url(#disputed-test-arrow)"/>
+<path class="d-flow" d="M 36 298 H 57" marker-end="url(#disputed-test-arrow)"/>
+<path class="d-flow" d="M 296 229 H 306 Q 312 229 312 235 V 434 Q 312 440 306 440 H 42 Q 36 440 36 446 V 457" marker-end="url(#disputed-test-arrow)"/>
+<path class="d-flow" d="M 296 298 H 312"/>
+<path class="d-flow" d="M 296 377 H 312"/>
 
 <!-- Boxes: two outcomes by the spec, one by the owner. -->
-<rect class="d-box" x="60" y="240" width="236" height="84" rx="6"/>
-<rect class="d-box" x="60" y="340" width="236" height="48" rx="6"/>
-<rect class="d-box-owner" x="60" y="404" width="236" height="174" rx="6"/>
-<rect class="d-owner-mark" x="270" y="411" width="18" height="18" rx="4"/>
-<rect class="d-owner-bar" x="275" y="415.5" width="2.5" height="9"/>
-<rect class="d-owner-bar" x="280.5" y="415.5" width="2.5" height="9"/>
+<rect class="d-box" x="60" y="196" width="236" height="66" rx="6"/>
+<rect class="d-box" x="60" y="274" width="236" height="48" rx="6"/>
+<rect class="d-box-owner" x="60" y="334" width="236" height="86" rx="6"/>
+<rect class="d-owner-mark" x="270" y="341" width="18" height="18" rx="4"/>
+<rect class="d-owner-bar" x="275" y="345.5" width="2.5" height="9"/>
+<rect class="d-owner-bar" x="280.5" y="345.5" width="2.5" height="9"/>
 
 <!-- Marks on the spine and the merge dots on the rail. -->
 <circle class="d-start" cx="36" cy="24" r="6"/>
 <rect class="d-session" x="30" y="62" width="12" height="12" rx="2"/>
 <rect class="d-subagent" x="29" y="105" width="14" height="14" rx="3"/>
-<polygon class="d-decision" points="36 203 45 212 36 221 27 212"/>
-<circle class="d-junction" cx="36" cy="282" r="3"/>
-<circle class="d-junction" cx="36" cy="364" r="3"/>
-<circle class="d-junction" cx="312" cy="364" r="3"/>
-<circle class="d-junction" cx="312" cy="491" r="3"/>
-<circle class="d-end" cx="36" cy="634" r="7"/>
-<circle class="d-end-dot" cx="36" cy="634" r="3"/>
+<polygon class="d-decision" points="36 162 45 171 36 180 27 171"/>
+<circle class="d-junction" cx="36" cy="229" r="3"/>
+<circle class="d-junction" cx="36" cy="298" r="3"/>
+<circle class="d-junction" cx="312" cy="298" r="3"/>
+<circle class="d-junction" cx="312" cy="377" r="3"/>
+<circle class="d-end" cx="36" cy="467" r="7"/>
+<circle class="d-end-dot" cx="36" cy="467" r="3"/>
 
 <!-- Text. -->
 <text class="d-label" x="52" y="29">The code writer disputes a test</text>
-<text class="d-label" x="52" y="73">The session sets the work aside</text>
-<text class="d-label" x="52" y="117">A fresh test writer</text>
-<text class="d-text" x="52" y="135">It has never seen the code</text>
-<text class="d-text" x="52" y="153">It reads the test, the spec and</text>
-<text class="d-text" x="52" y="171">the evidence</text>
-<text class="d-label" x="52" y="217">Which side does the spec back?</text>
+<text class="d-label" x="52" y="73">Session sets the work aside</text>
+<text class="d-label" x="52" y="117">Fresh test writer</text>
+<text class="d-text" x="52" y="135">reads test, spec and evidence</text>
+<text class="d-label" x="52" y="176">Which side does the spec back?</text>
 
-<text class="d-cond" x="72" y="259">THE CODE WRITER</text>
-<text class="d-label" x="72" y="277">The test writer corrects it</text>
-<text class="d-text" x="72" y="295">Red check, then one more</text>
-<text class="d-text" x="72" y="313">tests commit</text>
+<text class="d-cond" x="72" y="215">THE CODE WRITER</text>
+<text class="d-label" x="72" y="233">Test writer fixes it</text>
+<text class="d-text" x="72" y="251">red check, new tests commit</text>
 
-<text class="d-cond" x="72" y="359">THE TEST</text>
-<text class="d-label" x="72" y="377">It stays as committed</text>
+<text class="d-cond" x="72" y="293">THE TEST</text>
+<text class="d-label" x="72" y="311">Stays as committed</text>
 
-<text class="d-cond-owner" x="72" y="423">SILENT OR UNCLEAR,</text>
-<text class="d-cond-owner" x="72" y="441">OR A SECOND DISPUTE</text>
-<text class="d-label" x="72" y="459">The owner answers it</text>
-<text class="d-text" x="72" y="477">The answer takes the place</text>
-<text class="d-text" x="72" y="495">of the ruling</text>
-<text class="d-text" x="72" y="513">A fresh test writer makes</text>
-<text class="d-text" x="72" y="531">a correction it asks for</text>
-<text class="d-text" x="72" y="549">Red check, then one more</text>
-<text class="d-text" x="72" y="567">tests commit</text>
+<text class="d-cond-owner" x="72" y="353">SILENT OR UNCLEAR,</text>
+<text class="d-cond-owner" x="72" y="371">OR A SECOND DISPUTE</text>
+<text class="d-label" x="72" y="389">Owner answers</text>
+<text class="d-text" x="72" y="407">new tests commit if changed</text>
 
-<text class="d-label" x="52" y="639">The work comes back</text>
-<text class="d-text" x="52" y="657">A fresh code writer runs part (e)</text>
-<text class="d-text" x="52" y="675">again, with the rulings</text>
+<text class="d-label" x="52" y="472">Work returns to fresh code writer</text>
+<text class="d-text" x="52" y="490">reruns part (e) with the rulings</text>
 </svg>
                 <figcaption>A disputed test, from the dispute to the work coming back: two rulings by the spec, and one answer by the owner.</figcaption>
               </figure>
               <div class="side">
-              <p><span class="state def solo"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span> The steps are defaults; that the spec rules is the owner's decision.</p>
-              <p class="hook" data-src="a-disputed-test a-repo-without-specs"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#a-repo-without-specs">A repo without specs</a></p>
+              <p>A fresh test writer makes the <button type="button" class="tip-btn" popovertarget="tip-dispute">spec ruling</button>; the code writer never edits the test.</p>
+              <details class="fold" data-src="a-disputed-test a-repo-without-specs"><summary><span class="state def"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span> Note: defaults and repos without specs</summary><div class="fold-body"><p>The steps are defaults; that the spec rules is the owner's decision.</p><p class="hook"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#a-repo-without-specs">A repo without specs</a></p></div></details>
               </div>
               </div>
-            </div>
+              </div>
+            </details>
           </li>
           <li class="tr" id="a-bug-found-during-the-build" data-src="a-bug-found-during-the-build">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-junction" cx="12" cy="12" r="3"/></svg>
@@ -1289,7 +1386,7 @@ Depends on: S1</pre>
           </li>
           <li class="tr" id="the-final-report" data-src="step-3-build the-final-report">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-end" cx="12" cy="12" r="7"/><circle class="d-end-dot" cx="12" cy="12" r="3"/></svg>
-            <div class="tr-text"><h3>Every slice closed on the working branch; nothing pushed</h3><p>The owner gets the final report. The session writes it to <code>build-report.md</code> and commits that file alone.</p><p data-src="step-3-build the-final-report"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> The check command fails at that commit: correct the report, or stop.</p></div>
+            <div class="tr-text"><h3>Every slice closed on the working branch; nothing pushed</h3><p>The owner gets the final report. The session writes it to <code>build-report.md</code> and commits that file alone.</p><details class="fold stop" data-src="step-3-build the-final-report"><summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Stop: check command fails on the report commit</summary><div class="fold-body"><p>Correct the report, or stop.</p></div></details></div>
             <div class="snip cols tail"><span>slices with commits</span><span>four commits</span><span>assumptions</span><span>one</span><span>bugs, disputed tests, failed checks</span><span>none</span></div>
           </li>
         </ol>
@@ -1312,16 +1409,16 @@ Depends on: S1</pre>
           </li>
           <li class="tr" data-src="step-4-verify">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-session" x="6" y="6" width="12" height="12" rx="2"/></svg>
-            <div class="tr-text"><h3>The verify command starts verify</h3><p data-src="step-4-verify"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> No change named, and several changes active: which change to verify.</p><p data-src="step-4-verify before-the-first-slice"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> None of the branches that the default branch rule names exists.</p><p data-src="step-4-verify"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A repo with specs whose config names no test command.</p><p data-src="step-4-verify a-repo-without-specs"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A <a href="#a-repo-without-specs">repo without specs</a> whose config names no check command.</p></div>
+            <div class="tr-text"><h3>The verify command starts verify</h3><p>Run in a <button type="button" class="tip-btn" popovertarget="tip-fresh-session">fresh session</button>.</p><details class="fold stop" data-src="step-4-verify before-the-first-slice a-repo-without-specs"><summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Exception stops at start (4 stops)</summary><div class="fold-body"><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> No change named, and several changes active: which change to verify.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> None of the branches that the default branch rule names exists.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A repo with specs whose config names no test command.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A <a href="#a-repo-without-specs">repo without specs</a> whose config names no check command.</p></div></details></div>
           </li>
           <li class="tr" data-src="step-4-verify per-slice">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><polygon class="d-decision" points="12 3 21 12 12 21 3 12"/></svg>
-            <div class="tr-text"><h3>The test command and the check command run once</h3><p data-src="step-4-verify">In a repo with specs, one test-lock check then runs over the working branch, with or without check scripts. The report names the default branch on a line <code>Base: &lt;branch&gt;</code>, and lists each answered offence.</p><p class="hook" data-src="step-4-verify per-slice"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> With <a href="#per-slice">check scripts</a>, the slice check runs again.</p></div>
+            <div class="tr-text"><h3>The test command and the check command run once</h3><p data-src="step-4-verify">In a repo with specs, one <button type="button" class="tip-btn" popovertarget="tip-test-lock">test-lock check</button> then runs over the working branch, with or without check scripts. The report names the default branch on a line <code>Base: &lt;branch&gt;</code>, and lists each answered offence.</p><details class="fold" data-src="step-4-verify per-slice"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Slice check script</summary><div class="fold-body"><p class="hook">With <a href="#per-slice">check scripts</a>, the slice check runs again.</p></div></details></div>
             <div class="snip cols tail" data-src="the-fix-round"><span>test command, check command, slice check</span><span class="pass">pass</span><span>test lock</span><span class="pass">holds</span></div>
           </li>
           <li class="tr" id="the-verify-rules-file" data-src="the-verify-rules-file">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><polygon class="d-decision" points="12 3 21 12 12 21 3 12"/></svg>
-            <div class="tr-text"><h3>The verify rules file: the repo's own rules, and two checks</h3><ul class="checks"><li>the code review, once per verify run</li><li>the check for unasked work: each added behaviour must be asked for</li></ul><p class="hook" data-src="the-verify-rules-file the-change-folder"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#the-change-folder">User stories</a></p><p class="openl" data-src="the-verify-rules-file"><span class="state open"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.2 1.6"/></svg>Open</span> A verify rules file without the code review gives no code review. <span class="label">until then</span> the profile records which repos have such a file.</p></div>
+            <div class="tr-text"><h3>The verify rules file: the repo's own rules, and two checks</h3><ul class="checks"><li>the code review, once per verify run</li><li>the check for unasked work: each added behaviour must be asked for</li></ul><details class="fold" data-src="the-verify-rules-file the-change-folder"><summary><span class="state open"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.2 1.6"/></svg>Open</span> Verify rules and optional user stories</summary><div class="fold-body"><p class="hook"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#the-change-folder">User stories</a></p><p class="openl">A verify rules file without the code review gives no code review. <span class="label">until then</span> the profile records which repos have such a file.</p></div></details></div>
             <div class="snip cols tail" data-src="the-fix-round"><span>code review (the message is inline)</span><span class="fail">one breach</span><span>smell: Primitive Obsession</span><span>a lead</span><span>unasked work</span><span>none</span></div>
           </li>
           <li class="tr" data-src="step-4-verify">
@@ -1331,103 +1428,97 @@ Depends on: S1</pre>
           </li>
           <li class="tr" data-src="step-4-verify the-fix-round">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><polygon class="d-decision" points="12 3 21 12 12 21 3 12"/></svg>
-            <div class="tr-text"><h3>No finding: verify has passed</h3><p class="hook" data-src="step-4-verify owner-gates"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#owner-gates">Owner gates</a></p></div>
+            <div class="tr-text"><h3>No finding: verify has passed</h3><details class="fold" data-src="step-4-verify owner-gates"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Result gate</summary><div class="fold-body"><p class="hook">Where enabled, the <button type="button" class="tip-btn" popovertarget="tip-owner-gate">result gate</button> runs after verify (<a href="#owner-gates">Owner gates</a>).</p></div></details></div>
           </li>
           <li class="tr">
-            <div class="if" id="the-fix-round" data-src="the-fix-round">
-              <div class="if-head"><h3><span class="label">If</span> verify has findings: one fix round, then verify once more</h3></div>
+            <details class="if" id="the-fix-round" data-src="the-fix-round">
+              <summary class="if-head"><span><span class="label">If</span> verify has findings: one fix round, then verify once more</span></summary>
+              <div class="if-body">
               <div class="pair">
                 <figure class="figure" data-src="the-fix-round">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 784" width="420" height="980" role="img" aria-labelledby="fix-round-title fix-round-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 584" width="420" height="730" role="img" aria-labelledby="fix-round-title fix-round-desc">
 <title id="fix-round-title">The fix round</title>
 <desc id="fix-round-desc">The fix round sorts each finding into one route, puts each Owner finding and each Past commit finding to the owner, and runs the Fix and Test first findings in five parts.</desc>
 
 <defs><marker id="fix-round-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="784" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="584" rx="8"/>
 
 <!-- Flow lines: the spine, the three taps, the two returns from the owner, the five parts. -->
-<path class="d-flow" d="M 36 30 V 59" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 74 V 482" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 132 H 57" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 224 H 57" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 352 H 57" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 84 276 V 278 Q 84 284 78 284 H 42" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 84 404 V 428 Q 84 434 78 434 H 42" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 499 V 578" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 595 V 636" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 657 V 683" marker-end="url(#fix-round-arrow)"/>
-<path class="d-flow" d="M 36 698 V 742" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 30 V 56" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 71 V 349" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 111 H 57" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 179 H 57" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 269 H 57" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 84 212 V 218 Q 84 224 78 224 H 42" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 84 302 V 308 Q 84 314 78 314 H 42" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 366 V 401" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 418 V 450" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 471 V 495" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 510 V 545" marker-end="url(#fix-round-arrow)"/>
 
-<!-- Boxes: a lead ends its branch; an Owner finding comes back. -->
-<rect class="d-box" x="60" y="108" width="260" height="48" rx="6"/>
-<rect class="d-box-owner" x="60" y="172" width="260" height="104" rx="6"/>
-<rect class="d-owner-mark" x="290" y="179" width="18" height="18" rx="4"/>
-<rect class="d-owner-bar" x="295" y="183.5" width="2.5" height="9"/>
-<rect class="d-owner-bar" x="300.5" y="183.5" width="2.5" height="9"/>
-<rect class="d-box-owner" x="60" y="300" width="260" height="104" rx="6"/>
-<rect class="d-owner-mark" x="290" y="307" width="18" height="18" rx="4"/>
-<rect class="d-owner-bar" x="295" y="311.5" width="2.5" height="9"/>
-<rect class="d-owner-bar" x="300.5" y="311.5" width="2.5" height="9"/>
+<!-- Boxes: a lead ends its branch; Owner and Past commit findings return to the spine. -->
+<rect class="d-box" x="60" y="88" width="260" height="46" rx="6"/>
+<rect class="d-box-owner" x="60" y="146" width="260" height="66" rx="6"/>
+<rect class="d-owner-mark" x="290" y="153" width="18" height="18" rx="4"/>
+<rect class="d-owner-bar" x="295" y="157.5" width="2.5" height="9"/>
+<rect class="d-owner-bar" x="300.5" y="157.5" width="2.5" height="9"/>
+<rect class="d-box-owner" x="60" y="236" width="260" height="66" rx="6"/>
+<rect class="d-owner-mark" x="290" y="243" width="18" height="18" rx="4"/>
+<rect class="d-owner-bar" x="295" y="247.5" width="2.5" height="9"/>
+<rect class="d-owner-bar" x="300.5" y="247.5" width="2.5" height="9"/>
 
 <!-- Marks on the spine. -->
 <circle class="d-start" cx="36" cy="24" r="6"/>
-<rect class="d-session" x="30" y="62" width="12" height="12" rx="2"/>
-<circle class="d-junction" cx="36" cy="132" r="3"/>
+<rect class="d-session" x="30" y="59" width="12" height="12" rx="2"/>
+<circle class="d-junction" cx="36" cy="111" r="3"/>
+<circle class="d-junction" cx="36" cy="179" r="3"/>
 <circle class="d-junction" cx="36" cy="224" r="3"/>
-<circle class="d-junction" cx="36" cy="284" r="3"/>
-<circle class="d-junction" cx="36" cy="352" r="3"/>
-<circle class="d-junction" cx="36" cy="434" r="3"/>
-<rect class="d-subagent" x="29" y="485" width="14" height="14" rx="3"/>
-<rect class="d-subagent" x="29" y="581" width="14" height="14" rx="3"/>
-<polygon class="d-decision" points="36 639 45 648 36 657 27 648"/>
-<rect class="d-session" x="30" y="686" width="12" height="12" rx="2"/>
-<circle class="d-end" cx="36" cy="752" r="7"/>
-<circle class="d-end-dot" cx="36" cy="752" r="3"/>
+<circle class="d-junction" cx="36" cy="269" r="3"/>
+<circle class="d-junction" cx="36" cy="314" r="3"/>
+<rect class="d-subagent" x="29" y="352" width="14" height="14" rx="3"/>
+<rect class="d-subagent" x="29" y="404" width="14" height="14" rx="3"/>
+<polygon class="d-decision" points="36 453 45 462 36 471 27 462"/>
+<rect class="d-session" x="30" y="498" width="12" height="12" rx="2"/>
+<circle class="d-end" cx="36" cy="555" r="7"/>
+<circle class="d-end-dot" cx="36" cy="555" r="3"/>
 
 <!-- Text. -->
 <text class="d-label" x="52" y="29">Verify has findings</text>
-<text class="d-label" x="52" y="73">The session sorts each finding</text>
-<text class="d-text" x="52" y="91">into one route</text>
+<text class="d-label" x="52" y="70">Session sorts each finding</text>
 
-<text class="d-cond" x="72" y="127">LEAD</text>
-<text class="d-label" x="72" y="145">The report only lists it</text>
+<text class="d-cond" x="72" y="106">LEAD</text>
+<text class="d-label" x="72" y="124">Listed in report only</text>
 
-<text class="d-cond-owner" x="72" y="191">OWNER</text>
-<text class="d-label" x="72" y="209">The session asks the owner</text>
-<text class="d-text" x="72" y="227">before the code writer starts</text>
-<text class="d-text" x="72" y="245">The answer moves it to Fix or</text>
-<text class="d-text" x="72" y="263">Test first, or closes it</text>
+<text class="d-cond-owner" x="72" y="165">OWNER</text>
+<text class="d-label" x="72" y="183">Session asks the owner</text>
+<text class="d-text" x="72" y="201">moves to Fix, Test first, or closes</text>
 
-<text class="d-cond-owner" x="72" y="319">PAST COMMIT</text>
-<text class="d-label" x="72" y="337">The session asks the owner</text>
-<text class="d-text" x="72" y="355">one question per commit</text>
-<text class="d-text" x="72" y="373">Keep closes it. Stop leaves it</text>
-<text class="d-text" x="72" y="391">open.</text>
+<text class="d-cond-owner" x="72" y="255">PAST COMMIT</text>
+<text class="d-label" x="72" y="273">One question per commit</text>
+<text class="d-text" x="72" y="291">Keep closes it; Stop leaves it open</text>
 
-<text class="d-cond" x="52" y="462">FIX AND TEST FIRST</text>
+<text class="d-cond" x="52" y="338">FIX AND TEST FIRST</text>
 
-<text class="d-label" x="52" y="497">(1) One fresh test writer</text>
-<text class="d-text" x="52" y="515">tests for the Test first findings</text>
-<text class="d-text" x="52" y="533">then the red check, and the</text>
-<text class="d-text" x="52" y="551">session makes a tests commit</text>
-<text class="d-label" x="52" y="593">(2) One fresh code writer</text>
-<text class="d-text" x="52" y="611">every Fix and Test first finding</text>
-<text class="d-label" x="52" y="653">(3) Test-lock check</text>
-<text class="d-label" x="52" y="697">(4) The session commits the fix</text>
-<text class="d-text" x="52" y="715">after the test command passes</text>
-<text class="d-label" x="52" y="757">(5) Verify runs once more</text>
+<text class="d-label" x="52" y="364">(1) Fresh test writer</text>
+<text class="d-text" x="52" y="382">Test first cases, red check, tests commit</text>
+<text class="d-label" x="52" y="416">(2) Fresh code writer</text>
+<text class="d-text" x="52" y="434">every Fix and Test first finding</text>
+<text class="d-label" x="52" y="467">(3) Test-lock check</text>
+<text class="d-label" x="52" y="509">(4) Session commits the fix</text>
+<text class="d-text" x="52" y="527">after the test command passes</text>
+<text class="d-label" x="52" y="560">(5) Verify runs once more</text>
 </svg>
                   <figcaption>The fix round sorts each finding into one route, and runs the Fix and Test first findings in its five parts.</figcaption>
                 </figure>
                 <div class="side">
-                  <p data-src="step-4-verify the-fix-round"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> One question each: a tests commit of an earlier fix round at the end of the working branch; each test-lock offence that no answer in <code>build-report.md</code> covers (keep the edit, or restore the test); each finding about a past commit that no answer covers (keep the commit, or stop); each base failure, a test that fails on the default branch too, that no answer covers (keep it out, or fix it here); every bug on a Bugs left line; a finding still open after the second verify; every stop of a <a href="#when-a-part-fails">failure default</a>; a failed check command at the commit of <code>build-report.md</code>; every hand-back of an <a href="#p-who">owner decision</a>.</p>
                   <ul class="tags"><li>no bug becomes a fix slice</li><li>inside a change, refactoring only as a Fix finding that cites a written standard</li></ul>
-                  <p class="hook"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#a-repo-without-specs">A repo without specs</a></p>
-                  <p class="hook"><span class="state def"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span> A listed lead does not keep verify from passing.</p>
+                  <details class="fold stop" data-src="step-4-verify the-fix-round"><summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Owner stops in the fix round</summary><div class="fold-body"><p>One question each: earlier fix-round tests commit at branch tip; unanswered <button type="button" class="tip-btn" popovertarget="tip-test-lock">test-lock offence</button> (keep or restore); unanswered past-commit finding (keep or stop); unanswered <button type="button" class="tip-btn" popovertarget="tip-base-failure">base failure</button> (keep out, fix, or run changed); Bugs left items; open finding after second verify; <a href="#when-a-part-fails">failure default</a> stops; failed check committing <code>build-report.md</code>; handed-back <a href="#p-who">owner decisions</a>.</p></div></details>
+                  <details class="fold"><summary><span class="state def"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span> Note: leads and repos without specs</summary><div class="fold-body"><p class="hook">A listed lead does not keep verify from passing.</p><p class="hook"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#a-repo-without-specs">A repo without specs</a></p></div></details>
                   <div class="snip cols"><span>commit 6</span><span>refactor(upload)</span><span>verify again</span><span>only the lead, which does not block: <span class="pass">passed</span></span></div>
                 </div>
               </div>
-            </div>
+              </div>
+            </details>
           </li>
           <li class="tr" data-src="step-4-verify">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><circle class="d-end" cx="12" cy="12" r="7"/><circle class="d-end-dot" cx="12" cy="12" r="3"/></svg>
@@ -1459,17 +1550,17 @@ Depends on: S1</pre>
         <ol class="rows">
           <li class="tr" id="the-pull-request" data-src="the-pull-request step-5-pull-request-and-archive">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-session" x="6" y="6" width="12" height="12" rx="2"/></svg>
-            <div class="tr-text"><h3>The pull request</h3><ul class="tags"><li>after a passed verify</li><li>pushes on its own, with a lease push</li><li>opens the pull request</li></ul><p class="label">Never</p><ul class="nevers"><li>to main</li><li><code>--force</code> or <code>-f</code></li></ul><ul class="held"><li>any other push: only on the owner's ask</li></ul><p>The <a href="#the-skills"><code>pr</code></a> skill checks the body before the pull request opens.</p><p class="hook" data-src="the-pull-request"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#while-the-changes-run">Tracker issues</a>, <a href="#from-draft-to-delivered">enhancement store</a>, <a href="#owner-gates">owner gates</a></p><p data-src="the-pull-request">A labelled line in a repo's pull request or text rules replaces that label's default.</p></div>
+            <div class="tr-text"><h3>The pull request</h3><ul class="tags"><li>after a passed verify</li><li>pushes on its own, with a lease push</li><li>opens the pull request</li></ul><p class="label">Never</p><ul class="nevers"><li>to main</li><li><code>--force</code> or <code>-f</code></li></ul><ul class="held"><li>any other push: only on the owner's ask</li></ul><p>The <a href="#the-skills"><code>pr</code></a> skill checks the body before the pull request opens.</p><details class="fold" data-src="the-pull-request"><summary><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> Note: hooks and rule overrides</summary><div class="fold-body"><p class="hook"><a href="#while-the-changes-run">Tracker issues</a>, <a href="#from-draft-to-delivered">enhancement store</a>, <a href="#owner-gates">owner gates</a></p><p>A labelled line in a repo's pull request or text rules replaces that label's default.</p></div></details></div>
             <div class="snip cols" data-src="the-merge"><span>branch</span><span><mark class="req">refuse-empty-file-name</mark></span><span>body</span><span>links the archived change folder</span></div>
           </li>
           <li class="tr" id="the-archive" data-src="the-archive">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><path class="p-file" d="M6 2.5h8l4.5 4.5v14.5H6z"/><path class="p-file" d="M14 2.5V7h4.5"/></svg>
-            <div class="tr-text"><h3>The archive</h3><ul class="tags"><li>moves the change folder into the archive</li><li>its commit goes into the change's own pull request</li></ul><p class="openl"><span class="state open"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.2 1.6"/></svg>Open</span> Who starts it, and when. <span class="label">until then</span> the profile names both.</p><p class="hook"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#a-repo-without-specs">A repo without specs</a></p></div>
+            <div class="tr-text"><h3>The archive</h3><ul class="tags"><li>moves the change folder into the archive</li><li>its commit goes into the change's own pull request</li></ul><details class="fold"><summary><span class="state open"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.2 1.6"/></svg>Open</span> Archive timing and repos without specs</summary><div class="fold-body"><p class="openl">Who starts it, and when. <span class="label">until then</span> the profile names both.</p><p class="hook"><span class="state opt"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v4.8M3.6 6h4.8" stroke="currentColor" stroke-width="1.4"/></svg>Optional</span> <a href="#a-repo-without-specs">A repo without specs</a></p></div></details></div>
             <div class="snip cols" data-src="the-merge"><span>the profile</span><span>archive before the push</span></div>
           </li>
           <li class="tr" id="the-merge" data-src="the-merge">
             <svg class="tmk mk" viewBox="0 0 24 24" aria-hidden="true"><polygon class="d-decision" points="12 3 21 12 12 21 3 12"/></svg>
-            <div class="tr-text"><h3>The merge: the owner merges <span class="state def"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span></h3><p>A repo's <code>## Merge rule</code> section sets another rule.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A breaking pull request waits for the owner's approval.</p><p data-src="the-merge"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> The merge rule makes the merge wait.</p><p data-src="the-merge"><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A review finding on the pull request is still open.</p><p>An agent merge has its own conditions; the <a href="#the-skills"><code>pr</code></a> skill applies the merge rule as its last step.</p></div>
+            <div class="tr-text"><h3>The merge: the owner merges <span class="state def"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><rect x="0.8" y="1.8" width="10.4" height="6.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.8" cy="5" r="1.9" fill="currentColor"/></svg>Default</span></h3><p>A repo's <code>## Merge rule</code> section sets another rule. An agent merge has its own conditions; the <a href="#the-skills"><code>pr</code></a> skill applies the merge rule as its last step.</p><details class="fold stop" data-src="the-merge"><summary><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> Exception stops before merge (3 stops)</summary><div class="fold-body"><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A breaking pull request waits for the owner's approval.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> The merge rule makes the merge wait.</p><p><svg class="os mk" viewBox="0 0 24 24" role="img" aria-label="Stop for the owner"><rect class="d-owner-mark" x="3" y="3" width="18" height="18" rx="4"/><rect class="d-owner-bar" x="8" y="7.5" width="2.5" height="9"/><rect class="d-owner-bar" x="13.5" y="7.5" width="2.5" height="9"/></svg> A review finding on the pull request is still open.</p></div></details></div>
             <div class="snip cols" data-src="the-merge"><span>merge rule</span><span>no section: the owner merges</span></div>
           </li>
         </ol>
@@ -1503,7 +1594,8 @@ Depends on: S1</pre>
     <article class="card narrow" data-src="1-start-here">
       <h3>Who is who</h3>
       <ul>
-        <li><span class="hchip owner">owner</span> <span><b>The owner:</b> answers every question; approves what the flow leaves to the owner.</span></li>
+        <li><span class="hchip owner">owner</span> <span><b>The owner (routine):</b> answers every question; approves what the flow leaves to the owner.</span></li>
+        <li><span class="hchip owner-opt">owner</span> <span><b>The owner (conditional):</b> acts at gates when criteria hold, step start, or exception stops.</span></li>
         <li><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-session" x="6" y="6" width="12" height="12" rx="2"/></svg> <span><b>The session:</b> the agent conversation the owner talks to; makes every commit.</span></li>
         <li><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect class="d-subagent" x="5" y="5" width="14" height="14" rx="3"/></svg> <span><b>A sub-agent:</b> fresh, one job; commits nothing, ticks no task box, starts no other agent.</span></li>
       </ul>
@@ -1873,12 +1965,12 @@ Depends on: S1</pre>
     </dl>
     <div class="pair">
       <figure class="figure" data-src="a-repo-without-specs">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 568" width="420" height="710" role="img" aria-labelledby="slice-without-specs-title slice-without-specs-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 456" width="420" height="570" role="img" aria-labelledby="slice-without-specs-title slice-without-specs-desc">
 <title id="slice-without-specs-title">A slice in a repo without specs</title>
 <desc id="slice-without-specs-desc">The seven parts of a slice in a repo without specs: the gate, the code writer and one commit run, and the other four parts are skipped.</desc>
 
 <defs><marker id="slice-without-specs-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="568" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="456" rx="8"/>
 
 <!-- Flow lines: the spine passes each skipped row with no head; the loop back to (a); the end. -->
 <path class="d-flow" d="M 36 30 V 56" marker-end="url(#slice-without-specs-arrow)"/>
@@ -1913,14 +2005,6 @@ Depends on: S1</pre>
 <text class="d-text" x="52" y="355">after the check command passes</text>
 <text class="d-label" x="52" y="389">Slices left</text>
 <text class="d-label" x="52" y="433">Every slice closed</text>
-
-<!-- Legend: the two actor marks and the decision. -->
-<rect class="d-session" x="30" y="482" width="12" height="12" rx="2"/>
-<rect class="d-subagent" x="29" y="505" width="14" height="14" rx="3"/>
-<polygon class="d-decision" points="36 527 45 536 36 545 27 536"/>
-<text class="d-text" x="52" y="493">the session</text>
-<text class="d-text" x="52" y="517">a sub-agent</text>
-<text class="d-text" x="52" y="541">a check or a ruling</text>
 </svg>
         <figcaption>A slice in a repo without specs skips four of its seven parts, and one commit closes it.</figcaption>
       </figure>
@@ -2073,7 +2157,7 @@ Depends on: S1</pre>
       <h3>Credit and licence duties</h3>
       <p>Upstream: <a href="https://github.com/mattpocock/skills">github.com/mattpocock/skills</a></p>
       <p>OpenSpec is the npm package <code>@fission-ai/openspec</code></p>
-      <ul><li>The upstream licence is MIT; its full text must stay with any copy.</li><li>The copied part of the <code>pr</code> skill is MIT too, from HumanLayer; its licence text stands beside the upstream licence file.</li><li>The credits file names the upstream source and the upstream commit.</li><li>The credits file records every local change to an upstream skill.</li></ul>
+      <ul><li>Upstream MIT licence stays intact with copies.</li><li>Copied HumanLayer <code>pr</code> MIT licence stands beside it.</li><li>Credits file names upstream source, commit, and local edits.</li></ul>
     </article>
   </section>
 
@@ -2082,23 +2166,75 @@ Depends on: S1</pre>
       <h2 id="h-the-projects-profile">The project's profile: one project's answers</h2>
     </div>
     <ul class="tags" data-src="the-projects-profile"><li>the optional parts it uses</li><li>its names, commands and paths</li><li>its merge rule</li><li>how it handles each Open point</li><li>its state and dated decisions</li></ul>
-    <p data-src="the-projects-profile">A new project copies <code>profiles/TEMPLATE.md</code> into its own repo and answers it. The profile is a plan: each answer also goes into the repo files that the skills read, and the project deletes the profile when the flow is built.</p>
+    <p data-src="the-projects-profile">Copy <code>profiles/TEMPLATE.md</code> into the repo and answer it. Each answer also goes into skill-read repo files; delete the profile once set up.</p>
   </section>
+  <div class="tips" aria-label="Term definitions">
+    <div id="tip-seam" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Test seam</span><button type="button" class="tip-close" popovertarget="tip-seam" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>Boundary where tests exercise a slice. Agreed in explore or propose, noting catches and misses.</p>
+    </div>
+    <div id="tip-ledger" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Ledger</span><button type="button" class="tip-close" popovertarget="tip-ledger" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>YAML file (<code>questions.yaml</code>) storing claims, questions, predictions, answers and choices. Propose moves it to the change folder.</p>
+    </div>
+    <div id="tip-guard-test" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Guard test</span><button type="button" class="tip-close" popovertarget="tip-guard-test" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>Test for unchanged behaviour. Passes red check by design; listed in <code>build-report.md</code>.</p>
+    </div>
+    <div id="tip-test-lock" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Test lock</span><button type="button" class="tip-close" popovertarget="tip-test-lock" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>Only commits with a valid <code>Tests-For</code> trailer may change test files; no uncommitted test edits allowed.</p>
+    </div>
+    <div id="tip-dispute" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Spec ruling</span><button type="button" class="tip-close" popovertarget="tip-dispute" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>Fresh test writer judges the test against the spec; if unclear or repeated, the owner rules.</p>
+    </div>
+    <div id="tip-base-failure" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Base failure</span><button type="button" class="tip-close" popovertarget="tip-base-failure" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>Fails identically on the default branch. Owner decides: keep out, fix here, or run changed.</p>
+    </div>
+    <div id="tip-owner-gate" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Owner gates</span><button type="button" class="tip-close" popovertarget="tip-owner-gate" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>Soft review stops after propose and verify when criteria hold, recorded in <code>gates.json</code>.</p>
+    </div>
+    <div id="tip-fresh-session" class="tip" popover>
+      <div class="tip-head"><span class="tip-title">Fresh session</span><button type="button" class="tip-close" popovertarget="tip-fresh-session" popovertargetaction="hide" aria-label="Close">&times;</button></div>
+      <p>New conversation checking the branch without the context that wrote the code.</p>
+    </div>
+  </div>
 </main>
 <script>
-/* The bar: show one view at a time, and mark the view and the section the reader is in.
-   No library, no network, no storage. Without this script the page is one scroll, and the bar
-   holds plain links: the five views over the five steps. */
+/* The bar, disclosure and anchors: show one view at a time, mark the active section,
+   toggle all <details> in the active view, and auto-open folded <details> on #hash jumps.
+   No library, no network, no storage. Without this script the page is one scroll where native
+   <details> and popover tooltips still work. */
 (() => {
   const bar = document.querySelector(".bar");
   if (!bar) return;
   const blocks = [...document.querySelectorAll(".wrap > [data-view]")];
   const rows = [...bar.querySelectorAll("nav[data-view]")];
   const views = [...bar.querySelectorAll(".views li")];
+  const toggleBtn = bar.querySelector(".toggle-all");
   /* a browser that can search hidden text keeps the other views findable */
   const hide = "onbeforematch" in document.body ? "until-found" : "";
   const target = a => document.getElementById(a.getAttribute("href").slice(1));
   const blockOf = el => el && el.closest(".wrap > [data-view]");
+  const reveal = el => {
+    for (let cur = el; cur; cur = cur.parentElement) {
+      if (cur.tagName === "DETAILS") cur.open = true;
+    }
+  };
+  const viewDetails = () =>
+    blocks.filter(b => b.dataset.view === view).flatMap(b => [...b.querySelectorAll("details")]);
+  const syncToggle = () => {
+    if (!toggleBtn) return;
+    const ds = viewDetails();
+    toggleBtn.hidden = ds.length === 0;
+    if (!ds.length) return;
+    const anyClosed = ds.some(d => !d.open);
+    toggleBtn.textContent = anyClosed ? "Expand all" : "Collapse all";
+    toggleBtn.setAttribute("aria-expanded", String(!anyClosed));
+  };
   const set = (li, on) => {
     li.classList.toggle("here", on);
     if (!on) return li.firstElementChild.removeAttribute("aria-current");
@@ -2108,11 +2244,9 @@ Depends on: S1</pre>
   let view = "", tabs = [], marks = [], now = -2, queued = false, aim = null;
   const mark = () => {
     queued = false;
-    /* the reading line lies 24px under the bar: a link target stops 16px under it */
     const line = bar.getBoundingClientRect().bottom + 24;
     let n = -1;
     marks.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) n = i; });
-    /* at the end of a view a short section cannot reach the line: mark the one aimed at, or the last */
     if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
       const k = marks.indexOf(aim);
       n = Math.max(n, k < 0 ? marks.length - 1 : k);
@@ -2122,9 +2256,7 @@ Depends on: S1</pre>
     tabs.forEach((li, i) => set(li, i === n));
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
-  /* after a new view, a new width or new fonts, mark again even if the section is the same */
   const again = () => { now = -2; queue(); };
-  /* open the view v; true if it was not open */
   const open = v => {
     if (v === view) return false;
     view = v;
@@ -2133,24 +2265,43 @@ Depends on: S1</pre>
     views.forEach(li => set(li, li.dataset.view === v));
     tabs = [...rows.find(r => r.dataset.view === v).querySelectorAll("li")];
     marks = tabs.map(li => target(li.firstElementChild));
+    syncToggle();
     again();
     return true;
   };
-  /* go where the address says: on load, and after Back or Forward */
   const go = () => {
     const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     const b = blockOf(el);
-    if (open(b ? b.dataset.view : "flow")) { if (b) el.scrollIntoView(); else scrollTo(0, 0); }
+    const switched = open(b ? b.dataset.view : "flow");
+    if (el) { reveal(el); syncToggle(); }
+    if (switched) { if (b) el.scrollIntoView(); else scrollTo(0, 0); }
+    else if (el) el.scrollIntoView();
   };
-  /* a link into another view opens that view first; the browser then scrolls to the target */
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      const ds = viewDetails();
+      const expand = ds.some(d => !d.open);
+      ds.forEach(d => { d.open = expand; });
+      syncToggle();
+      again();
+    });
+  }
   addEventListener("click", e => {
     const a = e.target.closest('a[href^="#"]');
-    const b = a && blockOf(target(a));
-    if (b) { open(b.dataset.view); aim = target(a); }
+    const t = a && target(a);
+    const b = blockOf(t);
+    if (b) { open(b.dataset.view); reveal(t); syncToggle(); aim = t; }
   });
+  document.addEventListener("toggle", e => {
+    if (e.target.tagName === "DETAILS") { syncToggle(); again(); }
+  }, true);
   ["wheel", "touchmove", "keydown"].forEach(t => addEventListener(t, () => { aim = null; }, { passive: true }));
-  /* a search hit in a hidden view opens that view */
-  addEventListener("beforematch", e => { const b = blockOf(e.target); if (b) open(b.dataset.view); });
+  addEventListener("beforematch", e => {
+    const b = blockOf(e.target);
+    if (b) open(b.dataset.view);
+    reveal(e.target);
+    syncToggle();
+  });
   addEventListener("hashchange", go);
   addEventListener("scroll", queue, { passive: true });
   addEventListener("resize", again);

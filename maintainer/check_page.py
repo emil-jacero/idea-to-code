@@ -28,6 +28,10 @@ LIMIT = 4900
 STYLE = re.compile(r"<style>.*?</style>", re.S)
 
 SKIP = {"svg", "style", "script", "title"}
+VOID = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+}
 
 
 class Counter(HTMLParser):
@@ -141,11 +145,29 @@ def headings():
     return out
 
 
+def workflow_figures(text):
+    """Return sorted unique diagram stems referenced in WORKFLOW.md outside code fences."""
+    out, fence = [], False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            fence = not fence
+            continue
+        if not fence:
+            out.append(line)
+    return sorted(set(re.findall(r"!\[[^\]]*\]\(diagrams/([a-z0-9-]+)\.svg\)", "\n".join(out), re.S)))
+
+
 class Walker(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.ids, self.hrefs, self.srcs, self.tags = [], [], [], []
         self.svg_depth = 0
+        self.popover_ids = set()
+        self.popovertargets = []
+        self.tag_stack = []
+        self.details_stack = []
+        self.details_without_summary = []
+        self.details_count = 0
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -154,23 +176,44 @@ class Walker(HTMLParser):
             self.svg_depth += 1
         if "id" in a:
             self.ids.append((a["id"], self.svg_depth > 0))
+            if a["id"] and "popover" in a:
+                self.popover_ids.add(a["id"])
         if a.get("href", "").startswith("#"):
             self.hrefs.append(a["href"][1:])
         if "data-src" in a:
             self.srcs.extend(a["data-src"].split())
+        if "popovertarget" in a:
+            self.popovertargets.append(a["popovertarget"] or "")
+        if tag == "summary" and self.tag_stack and self.tag_stack[-1] == "details" and self.details_stack:
+            self.details_stack[-1]["has_summary"] = True
+        if tag == "details":
+            self.details_count += 1
+            self.details_stack.append({"id": a.get("id", ""), "line": self.getpos()[0], "has_summary": False})
+        if tag not in VOID:
+            self.tag_stack.append(tag)
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
-        if tag == "svg":
-            self.svg_depth -= 1
+        if tag not in VOID:
+            self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
-        if tag == "svg" and self.svg_depth:
-            self.svg_depth -= 1
+        if tag in self.tag_stack:
+            while self.tag_stack:
+                popped = self.tag_stack.pop()
+                if popped == "svg" and self.svg_depth:
+                    self.svg_depth -= 1
+                if popped == "details" and self.details_stack:
+                    entry = self.details_stack.pop()
+                    if not entry["has_summary"]:
+                        self.details_without_summary.append(entry)
+                if popped == tag:
+                    break
 
 
 w = Walker()
 w.feed(page)
+w.close()
 heads = headings()
 anchors = [a for a, _ in heads]
 ids = [i for i, _ in w.ids]
@@ -195,8 +238,25 @@ report("every href=\"#...\" resolves", sorted({h for h in w.hrefs if h not in id
 aset = set(anchors)
 report("every data-src names a heading", sorted({s for s in w.srcs if s not in aset}), f"{len(w.srcs)} anchors in data-src")
 
-# 5. no details element
-report("no details element", ["details found"] if re.search(r"<details\b", page, re.I) else [])
+# 5. every <details> has a <summary> child
+missing_summary = list(w.details_without_summary) + [e for e in w.details_stack if not e["has_summary"]]
+probs = [
+    f"details#{e['id']} (line {e['line']}): missing <summary> child" if e["id"]
+    else f"details (line {e['line']}): missing <summary> child"
+    for e in missing_summary
+]
+report("every <details> has a <summary>", probs, f"{w.details_count} details")
+
+# 5b. every popovertarget resolves to an existing element id with a popover attribute
+probs = []
+for target in w.popovertargets:
+    if not target:
+        probs.append("empty popovertarget attribute")
+    elif target not in idset:
+        probs.append(f"popovertarget={target!r}: no element with id {target!r}")
+    elif target not in w.popover_ids:
+        probs.append(f"popovertarget={target!r}: target has no popover attribute")
+report("every popovertarget resolves to a popover", probs, f"{len(w.popovertargets)} targets")
 
 # 6. no colour outside the token blocks
 styles = re.findall(r"<style>(.*?)</style>", page, re.S)
@@ -288,8 +348,8 @@ if not re.match(r'<!doctype html>\n<html lang="[a-z-]+">\n<head>\n', page):
     probs.append("the page does not start with the doctype, <html lang> and <head> on lines of their own")
 if "</head>\n<body>\n" not in page:
     probs.append("</head> is not followed directly by <body>")
-# one small inline script is allowed (for views and marks): it is the last
-# thing inside the body, has no attribute, is under 80 lines and uses no network or storage
+# one small inline script is allowed (for views, marks and disclosure): it is the last
+# thing inside the body, has no attribute, is under 120 lines and uses no network or storage
 scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", page, re.S | re.I)
 if len(scripts) != 1 or len(re.findall(r"<script\b", page, re.I)) != len(scripts):
     probs.append(f"{len(re.findall(r'<script\b', page, re.I))} script elements, exactly one required")
@@ -298,8 +358,8 @@ if not re.search(r"</script>\n</body>\n</html>\n?$", page):
 for attrs, code in scripts:
     if attrs.strip():
         probs.append(f"script with attributes {attrs.strip()!r}")
-    if len(code.strip().splitlines()) >= 80:
-        probs.append(f"script of {len(code.strip().splitlines())} lines, under 80 allowed")
+    if len(code.strip().splitlines()) >= 120:
+        probs.append(f"script of {len(code.strip().splitlines())} lines, under 120 allowed")
     for api in ("fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "import(",
                 "localStorage", "sessionStorage", "indexedDB", "document.cookie", "src="):
         if api in code:
@@ -310,23 +370,29 @@ for m in re.finditer(r"\b(?:href|src)=\"(https?:[^\"]+)\"", page):
         probs.append(f"external {u}")
 report("page frame: doctype, html lang, head with charset, viewport and title, body, one small script last", probs)
 
-# 10. every inline figure equals its file but for the style element; seven, once each
-fig_names = sorted(p.stem for p in (REPO / "diagrams").glob("*.svg"))
+# 10. every inline figure equals its file (style element removed), scoped to figures referenced in WORKFLOW.md
+fig_names = workflow_figures(md)
 inline = re.findall(r"(<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"dg\".*?</svg>\n)", page, re.S)
 probs, seen = [], []
 for s in inline:
     m = re.search(r'aria-labelledby="([a-z0-9-]+)-title', s)
     name = m.group(1) if m else "?"
     seen.append(name)
-    want = STYLE.sub("", (REPO / "diagrams" / f"{name}.svg").read_text(encoding="utf-8"))
+    svg_path = REPO / "diagrams" / f"{name}.svg"
+    if not svg_path.is_file():
+        probs.append(f"{name}: no file")
+        continue
+    want = STYLE.sub("", svg_path.read_text(encoding="utf-8"))
     if s != want:
         probs.append(f"{name}: differs from diagrams/{name}.svg")
 for n in fig_names:
+    if not (REPO / "diagrams" / f"{n}.svg").is_file():
+        probs.append(f"{n}: referenced in WORKFLOW.md but diagrams/{n}.svg is missing")
     if seen.count(n) != 1:
         probs.append(f"{n}: {seen.count(n)} copies")
-for n in seen:
-    if n not in fig_names:
-        probs.append(f"{n}: no file")
+for n in sorted(set(seen)):
+    if n not in fig_names and (REPO / "diagrams" / f"{n}.svg").is_file():
+        probs.append(f"{n}: not referenced in WORKFLOW.md")
 if "<!-- figure:" in page:
     probs.append("a figure placeholder is left")
 report("inline figures equal their files (style element removed)", probs, f"{len(inline)} figures")

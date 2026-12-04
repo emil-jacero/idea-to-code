@@ -8,6 +8,7 @@ with OpenSpec changes in place of a spec and tickets. It is built on OpenSpec an
 from Matt Pocock's AI Hero skills. The credit and the licence duties are in
 [Credit and licence duties](#credit-and-licence-duties).
 
+> [!NOTE]
 > **Status:** As of 2026-11-24, a toy trial ran the flow from explore to verify, end to end. No
 > real change has gone through the flow yet. A project's profile says which parts it has built.
 
@@ -53,7 +54,10 @@ never as direct code. A bug fix or a chore may be [work outside a change](#work-
 **Who does what.** The owner decides. The agent finds the facts and does the work.
 
 The *owner* is the person who decides: the owner answers every question, and approves what the
-flow leaves to the owner. The *agent* is the coding agent that does the work.
+flow leaves to the owner. The *agent* is the coding agent that does the work. In the path figure,
+a solid `OWNER` chip marks a routine owner step (Explore, Pull request and archive); a dashed
+`OWNER` chip marks conditional involvement (gates when criteria hold, step start, or exception
+stops).
 
 The agent looks up every fact in the repo, the tools or the docs, and checks it at its source or
 by running it. A code comment is not a source. The agent never asks the owner for a fact that it
@@ -75,8 +79,8 @@ its whole task in one brief.
 A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it stops
 and hands the question back, drafted in the question form (below). The session asks the owner,
 and a fresh sub-agent of the same role goes on with the answer. Every other choice the sub-agent
-makes itself, and it lists the choice as an assumption, with the question it answered. It never
-invents an owner answer.
+makes itself, and lists as an assumption with the question it answered. It never invents an owner
+answer.
 
 ![An owner decision goes from the sub-agent back to the session, which asks the owner, and every
 other choice the sub-agent makes itself and lists as an assumption.](diagrams/owner-decision.svg)
@@ -87,23 +91,18 @@ A sub-agent commits nothing, ticks no task box and starts no other agent.
 
 These rules hold at every step:
 
-- **Commits.** Before every commit, the agent loads the `commit` skill, which picks the type, the
-  scope and the message. When the owner staged changes himself and they hold more than one unrelated
-  concern, the skill asks once: A two commits (the skill restages), or B one commit as staged. The
-  owner's index changes only after that answer. The skill runs the repo's check command before every
-  commit that is not a tests commit, and a failed check command stops the commit ([The repo's own
-  files](#the-repos-own-files)). The agent runs each check alone, reads its exit status, and only
-  then runs `git commit` in a separate call. It never chains a check and a commit in one call. The
-  agent commits a change only on a branch other than the default branch: [Before the first
-  slice](#before-the-first-slice) names it the working branch. The agent never amends a commit. It
+- **Commits.** Before every commit, the agent loads the `commit` skill
+  ([`skills/commit/SKILL.md`](skills/commit/SKILL.md)), which picks the type, scope and message,
+  guards any changes the owner staged himself, and runs the repo's check command before every
+  non-tests commit in a separate call before `git commit`. The agent commits a change only on a
+  working branch ([Before the first slice](#before-the-first-slice)) and never amends a commit: it
   makes a new commit, because the branch tip may have moved.
-- **Text.** Commit, pull request, issue, comment and release note text is permanent. So it never
-  carries a session ID, a session link or a "Generated with" footer, and no attribution or signature
-  line in it names a model. It never carries a bare `@name`, because the name can be a real account,
-  and the mention cannot be undone. By default, it carries no attribution line, and no `@` stands
-  before a word, code spans and fenced code included. The repo's `## Text rules` section sets the
-  project's own rules: an exact attribution line on its `Attribution:` point, and a looser mention
-  rule on its `Mentions:` point ([The repo's own files](#the-repos-own-files)).
+- **Text.** Commit, pull request, issue, comment and release note text is permanent. It never
+  carries a session ID, a session link, a "Generated with" footer, a model name in an attribution
+  or signature line, or a bare `@name`. By default it carries no attribution line and no `@`
+  before a word (code included). A repo's `## Text rules` section sets an `Attribution:` line or a
+  looser `Mentions:` rule ([The repo's own files](#the-repos-own-files));
+  [`skills/commit/SKILL.md`](skills/commit/SKILL.md) holds the full text-ban rules.
 - **Hooks.** When a hook blocks a command, the agent asks the owner. It never works around the
   hook.
 - **The repo guide.** The *repo guide* is `AGENTS.md`, else `CLAUDE.md`. Before the agent works in
@@ -111,32 +110,21 @@ These rules hold at every step:
   applies the strictest combination of their rules. It checks the branch before it edits.
 - **Defaults.** A rule that this document calls a default holds until the owner sets another.
 
-Apart from the moments that stop for the owner, the agent works alone. It finds the facts and
-writes the change folder ([Step 2](#step-2-propose)). It builds ([Step 3](#step-3-build)) and
-verifies ([Step 4](#step-4-verify)). It pushes the working branch and opens the pull request
-([The pull request](#the-pull-request)). It merges when the merge rule lets it
-([The merge](#the-merge)).
+Apart from the moments that stop for the owner, the agent works alone: it writes the change folder
+([Step 2](#step-2-propose)), builds ([Step 3](#step-3-build)), verifies ([Step 4](#step-4-verify)),
+pushes the working branch and opens the pull request ([The pull request](#the-pull-request)), and
+merges when the merge rule lets it ([The merge](#the-merge)).
 
-**How the agent asks a question.** Every question to the owner has one form, the *question form*.
-The agent asks one question per message, never a batch. A question has these parts:
+**How the agent asks a question.** Every question to the owner uses one form, the *question form*:
+one question per message, never a batch. It holds a numbered heading, plain-English background
+(naming decisions in words, never by id), two to four lettered options with concrete examples and
+pros/cons, a sourced recommendation, and a `Next:` prompt. Offers to write files and picks among
+review findings use this form too; a missing input is asked in one plain sentence.
+[`skills/grilling/SKILL.md`](skills/grilling/SKILL.md) holds the exact template. In explore and
+propose, the agent writes each question to the *question ledger* before asking
+([The ledger](#the-ledger)).
 
-- a heading: `### <name>, Q<k> of about <m>: <question>`;
-- a background in plain English: what exists now, and why the choice matters;
-- two to four lettered options, each with what it means and a concrete example, a `Pro:` and a
-  `Con:`;
-- a recommendation that names its source (a file, a report, or a skill and its subject), or says
-  "my judgement, not researched";
-- a last line: "Next: answer A, B or C."
-
-The background names a decision, a review or a change in words, never by an id. It names a file,
-a field or a command only when the owner will touch it. The owner answers by letter, or in words.
-
-An offer to write files is a question in this form too, and so is a pick among review findings.
-The agent offers findings as classes of fixes, described in words. A request for an input that is
-missing, such as the idea or what to build, is not a decision: the agent asks it in one
-plain sentence. The `grilling` skill holds the exact form. In explore and propose, the agent
-writes each question to the *question ledger* before it asks it ([The ledger](#the-ledger)).
-
+> [!NOTE]
 > **Example:** The running example is a made-up change in a small web service that stores
 > uploaded files. Its first question, in the question form:
 >
@@ -164,33 +152,22 @@ writes each question to the *question ledger* before it asks it ([The ledger](#t
 > Next: answer A or B.
 > ```
 
-**How to read this document.** Each step of chapter 2 starts with six fields, in this order:
+**How to read this document.** Each step of chapter 2 opens with a compact summary table
+(*Goes in*, *Who acts*, *Checks*, *Comes out*), followed by the happy path (*What happens*),
+then edge-case stops for the owner and notes, and detail subsections. Callouts use GitHub alerts:
 
-- *Goes in*: what the step starts from.
-- *Who acts*: the owner, the agent, or both.
-- *What happens*: the step's actions, in order.
-- *Checks*: what is checked in the step.
-- *Comes out*: what the step hands to the next step.
-- *Stops for the owner when*: each moment the work waits for the owner.
+- `> [!IMPORTANT]` marks a moment where the work stops for the owner (*Owner* or *Stops for the
+  owner when*).
+- `> [!NOTE]` marks *Example* (the running example), *Open* (an undecided point and its interim
+  rule), *Optional* (where an optional part joins the path), *Status*, and general notes.
 
-Subsections with the detail follow the fields. Callouts mark what must stand out:
+The service of the running example has one repo, uses no part of chapter 4, and uses one small
+optional part: check scripts.
 
-- *Example*: the running example at this point of the path.
-- *Open*: a point that is not decided, and what a project does until it is decided.
-- *Optional*: where an optional part joins the path, with a link to chapter 4, or the whole of a
-  small optional part.
-- *Owner*: a moment where the work stops for the owner.
-- *Note*: anything else that must stand out.
-
-The service of the running example has one repo, and the example uses no part of chapter 4. Of
-the small optional parts, it uses one: check scripts.
-
-Some words name things that each project fills in, such as "the test command". Each project names
-these things in the repo's own files ([The repo's own files](#the-repos-own-files)). While it
-builds the flow in, it plans them in its *profile*
-([The project's profile](#the-projects-profile)). A *step command* is the command that starts a
-step: the explore command, the propose command, the build command or the verify command. The step
-commands come with the kit ([The kit](#the-kit)).
+Placeholders such as "the test command" are filled in per repo
+([The repo's own files](#the-repos-own-files)) and planned in a project's *profile*
+([The project's profile](#the-projects-profile)). A *step command* starts a step and ships with
+the kit ([The kit](#the-kit)).
 
 ## 2. The path: five steps from an idea to main
 
@@ -199,65 +176,59 @@ shows on it. [Chapter 3](#3-other-roads) gives the roads that change it.
 
 ### Step 1: Explore
 
-**Goes in:** an idea, in the owner's own words.
-
-**Who acts:** both. The agent asks, and the owner decides.
+| Field | Summary |
+| --- | --- |
+| **Goes in** | An idea, in the owner's own words. |
+| **Who acts** | Both: the agent looks up facts and asks; the owner decides. |
+| **Checks** | No script check. The grill's stop rule ends the questions ([The grill](#the-grill)). |
+| **Comes out** | Decisions in the question ledger and the work on a track, plus the run folder ([The run folder](#the-run-folder)) holding captures of new terms or decision records and side-step evidence. |
 
 **What happens:**
-1. The explore command starts explore, with the grill added
-   ([The explore command](#the-explore-command)).
-2. The agent looks up the facts itself. First it brings the checkout up to date with the remote's
-   default branch, or says that the checkout is behind (the fresh-base check, in
-   [`CHECKS.md`, Fresh base](skills/slice-build/CHECKS.md#fresh-base)). It also searches every spec
-   for the behaviour that the idea changes, not only the specs that the idea names. It reads them
-   also for rules on how the work is done (a requirement with never, only, must, always or no).
-   When the idea comes from an issue or a report, it checks each claim in it (the cause, the
-   proposed fix and the result the fix should give) before the first question, and its first
-   answer lists the checked claims as true, false or open.
-3. The grill asks the owner questions, until no open decision is left
-   ([The grill](#the-grill)). It writes each question, and each choice that the agent makes
-   itself, to the question ledger ([The ledger](#the-ledger)).
-4. When an assumption is open, a side step settles it (the side-step callout in
+
+1. The explore command starts explore with the grill added
+   ([The explore command](#the-explore-command), [`skills/explore/SKILL.md`](skills/explore/SKILL.md)).
+2. The agent checks facts first: it runs the fresh-base check
+   ([`CHECKS.md`, Fresh base](skills/slice-build/CHECKS.md#fresh-base)), searches every spec for
+   affected behaviour and workflow rules (requirements with never, only, must, always or no), and
+   verifies every claim in an issue or report before asking the first question.
+3. The grill asks the owner one question per message until no open decision remains
+   ([The grill](#the-grill)), recording every question and agent choice in the question ledger
+   ([The ledger](#the-ledger)).
+4. When an assumption is open, a side step settles it outside explore (the side-step callout in
    [The grill](#the-grill)).
 5. Where an optional part adds tracks, the agent asks the track question
    ([The track question](#the-track-question)).
 
-**Checks:** no script check. The grill's stop rule ends the questions ([The grill](#the-grill)).
-
-**Comes out:** decisions, in the question ledger, and the work on a track. The only other files
-so far are the run folder ([The run folder](#the-run-folder)), with the capture of a new term or
-decision record and what a side step left as evidence.
-
-**Stops for the owner when:**
-- the grill asks a question;
-- the grill asks which seam the tests go at: one question per distinct seam
-  ([The grill](#the-grill));
-- the agent asks the track question (only where an optional part adds tracks);
-- the idea is a design question (the second Owner callout in
-  [The track question](#the-track-question)).
+> [!IMPORTANT]
+> **Stops for the owner when:**
+> - the grill asks a question;
+> - the grill asks which seam the tests go at: one question per distinct seam
+>   ([The grill](#the-grill));
+> - the agent asks the track question (only where an optional part adds tracks);
+> - the idea is a design question (the second Owner callout in
+>   [The track question](#the-track-question)).
 
 #### The explore command
 
-The explore command runs OpenSpec's explore skill, a *generated skill*: a skill that OpenSpec
-writes into the repo. The command adds the grill, the question form, the question ledger, and
-the hand-offs to the side step and to the record files. It also states that explore writes no
-change folder. It does this from outside the generated skill ([OpenSpec](#openspec) says why).
+The explore command runs OpenSpec's generated `openspec-explore` skill and layers on the grill,
+the question form, the question ledger, and hand-offs to side steps and record files. It does so
+from outside the generated skill ([OpenSpec](#openspec) says why).
 
-Explore is read-only. It reads and searches, and it never writes code or a change folder. The
-files that it writes itself are the question ledger and the run folder with its `run.yaml`.
+Explore is read-only: it never writes code or a change folder. The files it writes itself are the
+question ledger and the run folder with its `run.yaml`.
 
-> **Note:** OpenSpec's generated explore skill lets explore write change files when the owner
-> confirms (checked on OpenSpec 2.1.1). The flow does not use that permission.
+> [!NOTE]
+> OpenSpec's generated explore skill lets explore write change files when the owner confirms
+> (checked on OpenSpec 2.1.1). The flow does not use that permission.
 
 `improve-codebase-architecture` is another way into the path. It is an
 [upstream skill](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/improve-codebase-architecture)
 that the plugin does not ship; a reader who wants it installs it from upstream. It scans the code
-for modules to deepen, and writes a report of its candidates to the temporary directory, outside
-the repo. It asks the owner which candidate to explore, and then runs the `grilling` skill on that
-one. It may add or sharpen a term in the glossary as decisions settle. When the owner rejects a
-candidate for a reason that lasts, it offers a decision record. The flow counts that grill as the
-explore grill, and the next step is propose.
+for modules to deepen, writes a candidate report outside the repo, asks the owner which candidate
+to explore, and runs `grilling` on it (offering glossary updates or a decision record for lasting
+rejections). The flow counts that grill as the explore grill, and the next step is propose.
 
+> [!NOTE]
 > **Optional:** With [tracker issues](#a-tracker-issue-for-several-repos), explore first lists the
 > open ones. With [many repos](#many-repos-in-one-workspace), the session first names the repo it
 > works in.
@@ -265,129 +236,98 @@ explore grill, and the next step is propose.
 #### The grill
 
 The *grill* is the run of questions in explore. Facts come first ([chapter 1](#1-start-here)).
-Then the `grilling` skill asks the owner questions, in the question form:
+Then `grilling` ([`skills/grilling/SKILL.md`](skills/grilling/SKILL.md)) asks one decision per
+question, skipping any question that cannot change the outcome:
 
-- Of the questions whose prerequisites are already answered, it asks first the one that opens the
-  most other questions. After each answer, it works out again which questions it can ask next.
-- It asks one decision per question. Two decisions joined by "and" are two questions.
-- It asks no question whose answer would not change the outcome.
-- Among the questions that it can ask next, it asks in the order of three *scopes*: product (what
-  the work does for its user), then architecture (the parts and how they talk), then program
-  design (how the code is laid out).
-- It asks a point of program design (the file or package that holds a part, a type and its
-  fields, a function signature, the call path) only when the point has two real options and no
-  written rule settles it: the repo guide, a decision record, the glossary or a spec. Otherwise
-  the agent decides the point itself, and the ledger records the choice. Each of the five kinds
-  of owner decision is still always asked.
-- It asks the *seams* too. A seam is the public interface where a slice's tests go. It asks them
-  after the decisions that fix what is built, because a seam depends on them. It asks one question
-  per distinct seam, not one per slice, and each option says what the seam catches and what it
-  misses. The heading of a seam question starts with `Test seam`, and its background says that
-  the build writes the tests there first and then locks them. Every seam is agreed with the owner
+- **Order and scopes:** among questions whose prerequisites are answered, it asks first the one
+  that opens the most other questions, ordered across three *scopes*: product, then architecture,
+  then program design.
+- **Program design:** asked only when two real options exist and no written rule (repo guide,
+  decision record, glossary or spec) settles it; otherwise the agent decides and logs the choice.
+  All five kinds of owner decision are still always asked.
+- **Seams:** after decisions fix what is built, it asks the *seams* (the public interface where a
+  slice's tests go), one question per distinct seam, stating what each option catches and misses
+  ([`skills/grilling/SEAM.md`](skills/grilling/SEAM.md)). Every seam is agreed with the owner
   before the change is written.
-- It keeps a running record of each decision in the question ledger, marked as the owner's answer
-  or as the agent's assumption. An open assumption is never recorded as settled. "You decide" is an answer: the
-  agent decides, and records the decision as delegated.
-- When an answer contradicts an earlier one, the agent says so, and the owner says which one
-  stands.
-- A requirement that the owner states outright is the owner's answer. The agent records it, and
-  adds the questions that it opens to those it can ask next. Only an answer that offers a new
-  option in place of a choice becomes an option, and the question is asked again.
+- **Answers and contradictions:** every decision is recorded as the owner's answer, delegated
+  ("You decide"), or the agent's assumption; an open assumption is never recorded as settled.
+  Contradictions are raised for the owner to resolve. A stated requirement is recorded directly.
 
-The grill stops when no open decision that the work needs is left. After two exchanges in which
-nothing settled, the grill stops and says what blocks it:
+The grill stops when no open decision remains. After two exchanges with nothing settled, it stops
+and names the blocker: a missing fact (the agent finds it), options nobody likes (the agent finds
+new ones), or an unready decision (the agent offers "decide later").
 
-- a missing fact: the agent finds it;
-- an option nobody likes: the agent finds new ones;
-- a decision that is not ready: the agent offers "decide later".
-
-> **Optional:** The side step. An assumption is open when only running code or a wider search can
-> settle it. Explore or propose names it, and the agent runs a *side step* apart from the step,
-> never inside it: a prototype with the `prototype` skill, or a research run with the `research`
-> skill. Research uses primary sources only. A research run or a runnable check may run in the
-> background, several at once: its entry of the ledger stays open, and the grill goes on with
-> other questions. A logic demo or a UI prototype is driven by the owner, so it runs in the
-> foreground, one at a time. A UI prototype runs the app in a worktree in a temporary folder
-> outside the repo. The side step commits nothing and writes no ledger entry: the agent writes
-> the finding. When a finding in propose overturns a settled entry, a new entry replaces it.
+> [!NOTE]
+> **Optional:** The side step. When only running code or a wider search can settle an open
+> assumption, explore or propose runs a *side step* apart from the step, never inside it: a
+> throwaway prototype ([`skills/prototype/SKILL.md`](skills/prototype/SKILL.md)) or primary-source
+> research ([`skills/research/SKILL.md`](skills/research/SKILL.md)). Research runs and runnable
+> checks may run in the background, several at once (keeping the ledger entry open while the grill
+> continues). Owner-driven logic demos and UI prototypes run in the foreground, one at a time (UI
+> prototypes use a worktree in a temporary folder outside the repo). The side step commits nothing
+> and writes no ledger entry: the agent records the finding (appending a replacement entry if a
+> propose finding overturns a settled one).
 >
-> Before a side step starts, the agent creates its folder and names it in the brief, so two side
-> steps never write one folder. A side step that settles an entry or a claim is kept, in the
-> *evidence folder* `evidence/<nn>-<name>/`, in the folder that holds the ledger: the run folder
-> until propose has moved the ledger, and the change folder after that. Any other side step is
-> temporary, in `scratch/<name>/` of the run folder, and moves into `evidence/` when an entry
-> cites it later. Propose moves each evidence folder of the run folder into the change under its
-> own name, and the folder is archived with the change. Prototype files never become product
-> code. The finding goes into the design, which points at the folder. Without a kept side step,
-> the change has no evidence folder. Research with no run writes into `.i2c/research/<name>/`; a
-> prototype with no run works in a temporary folder outside any repo.
+> Before starting a side step, the agent creates and names its folder so two side steps never
+> share one. A kept side step settling an entry or claim lives in the *evidence folder*
+> `evidence/<nn>-<name>/` beside the ledger (in the run folder until propose moves the ledger, and
+> in the change folder after that). Other side steps sit in `scratch/<name>/` of the run folder
+> and move to `evidence/` if cited later. Propose moves each evidence folder into the change under
+> its own name, archived with the change. Prototype files never become product code; the design
+> cites the folder. Without a kept side step, the change has no evidence folder. Outside a run,
+> research writes to `.i2c/research/<name>/` and prototypes use a temporary folder outside any
+> repo.
 
-> **Optional:** Glossary and decision records. When the grill settles a new term, or a decision
-> that may need a record, the `domain-modeling` skill asks the *capture question*. That is the
-> offer to write the file, in the question form. On the owner's yes, it writes a *capture*: one
-> file in `captures/` of the run folder, whose first line names the repo file it goes into.
-> Propose writes each capture into that file, and gives a decision record its number there, so
-> two runs never take one number. The reason: every later agent (the test writer, the code
-> writer and the reviewer) reads it. A capture waits only while propose can still write it: in
-> explore, and in propose until propose has written the captures. In propose after that, in build
-> and in verify, and outside a run, the skill writes the repo file at once. A term goes into the
-> repo's *glossary*, its terms file.
-> Where a repo's rules require a term to be backed by its spec or code, the term reaches main in
-> the same pull request as its backing. A term whose backing the change dropped is removed before
-> that pull request merges.
+> [!NOTE]
+> **Optional:** Glossary and decision records. When the grill settles a new term or an
+> architectural decision, `domain-modeling`
+> ([`skills/domain-modeling/SKILL.md`](skills/domain-modeling/SKILL.md)) asks the *capture
+> question* and, on the owner's yes, writes a *capture* in `captures/` of the run folder (its
+> first line names the target repo file). Propose writes each capture into that file and assigns
+> ADR numbers there so concurrent runs never collide, making them readable by later sub-agents. A
+> capture waits only while propose can still write it (in explore, and in propose until captures
+> are written); after that, in build, in verify, and outside a run, the skill writes the repo file
+> immediately. Terms go into the repo's *glossary* and ship in the same pull request as their
+> backing spec or code (dropped if the backing is dropped).
 >
-> A *decision record* (an ADR) records an architectural decision, as https://adr.github.io/ and
-> Nygard define it. It is offered only for the owner's answer to an architecture question, and
-> only when the decision changes a named quality attribute, binds the whole system or a core
-> component, meets one significance criterion, and chose between two or more real options. Being
-> important, or hard to change, is not enough. A decision that fails stays in the change's design,
-> or becomes a requirement of a spec. One ADR holds one decision. After an ADR reaches main, it
-> takes only small amendments: a larger change is a new ADR that supersedes it. Verify reviews
-> each ADR that the change adds or changes. A repo without an ADR folder puts the
-> decision in the *decision home* that its `## Decision records` section names, never only in the
-> change's design. Where the repo names none, `domain-modeling` offers a new reference file of the
-> repo, and writes its path as the `Decision home:` point of that section, so that the next decision
-> finds it. Agents never create the ADR folder. A decision that binds several repos is not a
-> decision record ([An enhancement store](#an-enhancement-store),
+> A *decision record* (an ADR, as https://adr.github.io/ and Nygard define it; format in
+> [`skills/domain-modeling/ADR-FORMAT.md`](skills/domain-modeling/ADR-FORMAT.md)) is offered only
+> for an owner's answer to an architecture question that changes a named quality attribute, binds
+> the system or a core component, meets a significance criterion, and chose among real options.
+> One ADR holds one decision; once on main, larger changes supersede it with a new ADR. Verify
+> reviews every added or changed ADR. Repos without an ADR folder use the *decision home* named in
+> `## Decision records` (or let `domain-modeling` create a reference file and record its
+> `Decision home:` point); agents never create the ADR folder. Cross-repo decisions belong in the
+> store or tracker, not an ADR ([An enhancement store](#an-enhancement-store),
 > [A tracker issue for several repos](#a-tracker-issue-for-several-repos)).
 >
-> The file that propose writes stays uncommitted until the build's first commit carries it, on
-> the owner's yes ([Before the first slice](#before-the-first-slice)). When explore ends with no
-> change, the captures stay in the run folder, and the record of explore lists them.
+> The file that propose writes stays uncommitted until the build's first commit carries it on the
+> owner's yes ([Before the first slice](#before-the-first-slice)). When explore ends with no
+> change, captures stay in the run folder and the record of explore lists them.
 
 #### The ledger
 
-The *question ledger* is one YAML file per piece of work. It holds every question that explore and
-propose put to the owner, and every choice that the agent made itself and that the change's files
-state. It is the record of decisions: the list at the end of explore is written from it. The build
-and the fix round add an entry in one case only: an owner's answer there replaces what an entry
-settled.
+The *question ledger* (`questions.yaml`) is one YAML file per piece of work holding every question
+explore and propose put to the owner and every agent choice reflected in the change's files. The
+build and fix round append an entry only when an owner's answer replaces an earlier settlement.
 
-- **Where:** explore starts it in the run folder ([The run folder](#the-run-folder)), as
-  `questions.yaml`. Propose moves it into the change folder, and it is archived with the change.
-  On the fast path, with no explore, propose starts it.
-- **The claims:** explore writes each fact that the design rests on to the ledger, before the
-  first question: the claim, its mark (true, false or open), its source and the commit it was read
-  at. Propose, and explore when it resumes a run, look a claim up again when its source file
-  changed since that commit, and each time when git does not track that file. A changed mark
-  stops propose, which sends the owner back to explore.
-- **The evidence:** an entry that a side step settled names the folder of that side step.
-- **Before the question:** the agent writes the entry first, with the options, its
-  recommendation, the answer that it predicts, and the outcome that it predicts for the choice it
-  recommends. Then it asks the question from the entry, so the two never differ. A prediction
-  counts only when it is written before the answer.
-- **After the answer:** the agent adds the owner's answer and what the answer taught it. It adds
-  one open entry for each question that the answer opens.
-- **A choice of the agent:** the entry holds the options that the agent weighed. When a written
-  rule settled the choice, the entry names the file that holds the rule.
-- **Nothing is deleted:** an answer that replaces an earlier one is a new entry, and the old entry
-  stays.
+- **Location:** explore starts it in the run folder ([The run folder](#the-run-folder)) as
+  `questions.yaml`; propose moves it into the change folder (or starts it on the fast path), and
+  archive preserves it.
+- **Claims:** explore records each fact the design rests on before the first question (claim, mark
+  `true`, `false` or `open`, source, and commit read at). Propose, and explore when resuming a
+  run, re-check a claim when its source file changed since that commit, or every time if untracked
+  by git; a changed mark stops propose and sends the owner back to explore.
+- **Evidence:** an entry that a side step settled names that side step's folder.
+- **Before and after asking:** the agent writes the entry first (options, recommendation,
+  predicted answer and observable predicted outcome) and asks from it so the two never drift;
+  after the answer, it records what was decided, what it learned, and any newly opened questions.
+- **Agent choices and append-only history:** agent choices record the options weighed and any
+  governing rule file; replacing an earlier decision appends a new entry without deleting the old.
 
-A predicted outcome names something that a test, a check, verify or a later change can see. The
-flow checks no prediction itself: the `observed` field of an entry stays empty, for a later review
-of the change. A choice that is kept with its options, its reason and its prediction can be judged
-later. A decision alone cannot: nobody can tell whether it did what it was meant to do. The
-`grilling` skill holds the exact form of an entry, in [`LEDGER.md`](skills/grilling/LEDGER.md).
+The `observed` field stays empty for later review so decisions can be judged against predicted
+outcomes. [`skills/grilling/LEDGER.md`](skills/grilling/LEDGER.md) holds the exact YAML schema and
+field rules.
 
 #### The run folder
 
@@ -415,11 +355,11 @@ The `grilling` skill holds the command that finds the folder, the layout, the fo
 
 #### The track question
 
-The *track question* ends explore: it puts the work on a *track*. Without an optional part that
-adds tracks, there is one track, one change in one repo, which goes on to step 2. Then the agent
-does not ask the track question, because its answer would not change the outcome
-([The grill](#the-grill)).
+The *track question* ends explore and puts the work on a *track*. Without an optional part that
+adds tracks, there is only one track (one change in one repo), so the agent skips the question and
+proceeds to step 2.
 
+> [!NOTE]
 > **Optional:** An [enhancement store](#an-enhancement-store) adds questions 1 and 2 here, and
 > [tracker issues](#a-tracker-issue-for-several-repos) add question 3. A project asks only the
 > questions of the parts it has, in this order:
@@ -432,111 +372,107 @@ does not ask the track question, because its answer would not change the outcome
 >
 > All no: one change in one repo.
 
-> **Owner:** Where an optional part adds tracks, the owner answers the track question. The agent
-> asks it in the question form, with the track it recommends.
+> [!IMPORTANT]
+> **Owner:** Where an optional part adds tracks, the owner answers the track question in the
+> question form, with the agent's recommended track.
 
+> [!IMPORTANT]
 > **Owner:** A design question is an idea of the form "how do we make X possible". For one, the
 > agent presents the researched design with its recommendation, the open questions and one
 > proposed next step, and stops. No change folder, enhancement entry
 > ([An enhancement store](#an-enhancement-store)), branch or pull request comes before the owner
 > approves the design.
 
+> [!NOTE]
 > **Example:** The owner's idea: "An upload with an empty file name should be refused, so the
-> uploader sees the mistake at once." The agent looks up two facts itself: the upload handler
-> stores such a file and answers 201, and the service's other errors name their field. Then it
-> asks three questions, one per message. The first, shown in full in [chapter 1](#1-start-here),
-> asks what the refusal tells the uploader. The owner answers A: a 400 error whose message names
-> the field, `filename must not be empty`. The second asks whether a file name of only spaces
-> counts as empty. The owner answers A: yes. These two answers fix what is built, so the third
-> asks where the tests go. Both behaviours show at one seam, so it is one question. Option A, the
-> upload API, `POST /files` (recommended): its tests catch the 400 answer and whether a file is
-> stored. Option B, the name check inside the handler: its tests run faster, and miss the 400
-> answer and the stored file. The owner answers A. No optional part adds tracks, so the agent asks
-> no track question: the work is one change in one repo, `upload-service`. Explore writes one file,
-> the question ledger. It holds the three questions, each with the answer that the agent predicted
-> and the answer that the owner gave.
+> uploader sees the mistake at once." The agent looks up two facts: the handler stores such a file
+> and answers 201, and existing errors name their field. It asks three questions, one per message:
+> (1) refusal text (owner picks A: 400 with `filename must not be empty`), (2) whether whitespace
+> counts as empty (owner picks A: yes), and (3) test seam (owner picks A: `POST /files`, catching
+> both the 400 and the absence of a stored file). With no optional tracks, the work is one change
+> in `upload-service`, and explore writes the three entries into the question ledger.
 
 ### Step 2: Propose
 
-**Goes in:** the decisions from step 1, in the question ledger ([The ledger](#the-ledger)).
-Propose reads them from the file, so it runs in the session that ran explore or in a new one. A
-small change may start here instead ([The fast path](#the-fast-path)).
+| Field | Summary |
+| --- | --- |
+| **Goes in** | Decisions from step 1 in the question ledger ([The ledger](#the-ledger)); propose reads them from the file, so it runs in the explore session or a new one (or starts here on [the fast path](#the-fast-path)). |
+| **Who acts** | The agent writes the change folder; the owner acts conditionally (at the default-on [plan gate](#owner-gates) when its criteria hold, or on an open decision, open seam, or stop below). |
+| **Checks** | OpenSpec's validate before the plan gate; the *slice check* script where configured (check-scripts callout in [Per slice](#per-slice)); four read-only checks on [the fast path](#the-fast-path). |
+| **Comes out** | A change folder stating what must be true, slice by slice. |
 
-**Who acts:** the agent alone.
+**What happens:**
 
-**What happens:** the propose command runs OpenSpec's propose skill. It plans only, and writes no
-code. It writes the change folder ([The change folder](#the-change-folder)). It reads the
-decisions from the ledger, writes its own questions and choices there, and moves the ledger into
-the change folder. It writes each capture of the run into its repo file (the records callout in
-[The grill](#the-grill)). The repo's config
-rules for each artifact apply ([OpenSpec](#openspec)). It starts with the fresh-base check, as
-explore does. Before it writes the spec deltas, it searches every spec for the behaviour that the
-change alters. Each requirement or scenario that the change makes false gets a delta, also in a
-spec that the decisions do not name. So does a rule on how the work is done (a requirement with
-never, only, must, always or no) that a choice of the design breaks.
+1. The propose command ([`skills/propose/SKILL.md`](skills/propose/SKILL.md)) runs OpenSpec's
+   `openspec-propose` skill. It plans only and writes no code.
+2. It runs the fresh-base check, searches every spec for affected behaviour or workflow rules
+   (even in unnamed specs) so every broken requirement gets a delta, and reads decisions from the
+   question ledger.
+3. It writes the [change folder](#the-change-folder) following the repo's artifact rules
+   ([OpenSpec](#openspec)), moves the ledger and kept evidence folders into the change folder
+   (recording any new choices there), writes each capture of the run into its repo file (the
+   records callout in [The grill](#the-grill)), and runs OpenSpec's validate and any configured
+   slice check script.
 
-**Checks:** the *slice check* checks the Slices section: its form, and that every slice it names
-exists. After propose, it runs only as a script, where the project has check scripts (the
-check-scripts callout in [Per slice](#per-slice)). The slice check has no by-hand form, and
-OpenSpec's validate never reads `design.md` (OpenSpec 1.17.0 and 2.1.0). So without the scripts,
-no form check runs in this step. On the fast path, propose first runs four read-only checks
-([The fast path](#the-fast-path)). Propose runs OpenSpec's validate on the change folder before
-the plan gate.
+> [!IMPORTANT]
+> **Stops for the owner when:**
+> - on the fast path, one of its first three checks fails ([The fast path](#the-fast-path));
+> - a change of the same name already exists;
+> - an owner decision is open (propose asks it as one question; on the fast path this fails the
+>   second check instead);
+> - a seam is still open (propose asks one question per distinct seam before writing, including on
+>   the fast path).
 
-**Comes out:** a change folder that says what must be true, slice by slice.
-
-**Stops for the owner when:**
-- on the fast path, one of its first three checks fails ([The fast path](#the-fast-path));
-- a change of the same name exists already;
-- an owner decision is open: propose puts it to the owner as one question. On the fast path, an
-  open owner decision fails the second check instead;
-- a seam is still open: propose asks it before it writes, one question per distinct seam. On the
-  fast path, with no explore, it asks each seam here ([The fast path](#the-fast-path)).
-
+> [!NOTE]
 > **Optional:** With [owner gates](#owner-gates), propose ends with the plan gate, which may stop
 > for the owner.
 
+> [!NOTE]
+> The slice check has no by-hand form, and OpenSpec's validate never reads `design.md` (OpenSpec
+> 1.17.0 and 2.1.0). Without check scripts, no Slices form check runs in this step.
+
 #### The change folder
 
-The *change folder* holds the change's files, at `openspec/changes/<name>/`. Every word that the
-build uses later is met here first.
+The *change folder* sits at `openspec/changes/<name>/` and holds:
 
-- `proposal.md`: why the change exists, and what it changes.
-- Delta specs, under `specs/<capability>/spec.md`. A *delta spec* adds, changes or removes
-  requirements, in ADDED, MODIFIED or REMOVED sections. Each requirement states what must hold
-  with SHALL or MUST, and has scenarios in WHEN and THEN form. The archive folds the delta specs
-  into the *main specs*: the repo's living specs, which hold delivered behaviour only.
-- `design.md`: the design, with the `## Slices` section ([The Slices section](#the-slices-section)).
+- `proposal.md`: why the change exists and what it changes.
+- Delta specs (`specs/<capability>/spec.md`): ADDED, MODIFIED or REMOVED requirements using SHALL
+  or MUST with WHEN/THEN scenarios; archive folds them into the repo's *main specs* (delivered
+  behaviour only).
+- `design.md`: the design, including `## Slices` ([The Slices section](#the-slices-section)).
 - `tasks.md`: one task section per slice ([The task sections](#the-task-sections)).
-- The evidence folder, when a side step ran (the side-step callout in [The grill](#the-grill)).
+- `evidence/<nn>-<name>/`: present only when a side step ran (side-step callout in
+  [The grill](#the-grill)).
 - `questions.yaml`: the question ledger ([The ledger](#the-ledger)).
 
-OpenSpec's new, continue and update skills (`openspec-new-change`, `openspec-continue-change`,
-`openspec-update-change`) start a change part by part, or revise its planning files.
+OpenSpec's `openspec-new-change`, `openspec-continue-change` and `openspec-update-change` skills
+build or revise planning files part by part.
 
-> **Optional:** User stories. `proposal.md` holds a `## User stories` list, at most about seven
-> lines by default, one line per story: `As a <actor>, I want <feature>, so that <benefit>`. A
-> change with no user-visible behaviour writes none. Verify then checks that a requirement covers
-> each story: this is the *user-story check*.
+> [!NOTE]
+> **Optional:** User stories. `proposal.md` holds a `## User stories` list (at most about seven
+> lines by default, `As a <actor>, I want <feature>, so that <benefit>`). Changes with no
+> user-visible behaviour write none. Verify then runs the *user-story check* to ensure a
+> requirement covers each story.
 
+> [!NOTE]
 > **Optional:** With an [enhancement store](#an-enhancement-store), a change that delivers a line
 > of a live entry names the entry and the line in its proposal.
 
+> [!NOTE]
 > **Open:** One split is tentative: OpenSpec's generated skills keep writing the change files, and
-> the [kit](#the-kit) skills (the skills that each repo gets) give them input and check them.
-> Until it is settled, a project works with that split.
+> the [kit](#the-kit) skills give them input and check them. Until it is settled, a project works
+> with that split.
 
 #### The Slices section
 
 The `## Slices` section of `design.md` holds one *slice block* per slice, headed
-`### S<n>: <name>`. Each block has four fields:
+`### S<n>: <name>`, with four fields:
 
 - `Delivers`: what the slice delivers, such as the scenarios it makes true.
-- `Seam`: the public interface where the slice's tests go. The owner agreed it in explore or in
-  propose ([The grill](#the-grill), [Step 2](#step-2-propose)).
+- `Seam`: the public interface where the slice's tests go, agreed in explore or propose.
 - `Depends on`: the slices it needs first, or "none".
-- `Done when`: when the slice is done. This *Done when line* needs a test too. A Done when line
-  that only says that the delivered scenarios pass is covered by their tests.
+- `Done when`: when the slice is done. This *Done when line* needs a test too unless it only
+  restates that the delivered scenarios pass.
 
 Every slice is a real slice. None is a try-out: that is the side step's job.
 
@@ -545,20 +481,17 @@ Every slice is a real slice. None is a try-out: that is the side step's job.
 A *task section* is one `## N.` section of `tasks.md`. Section N holds every task of slice SN and
 nothing else. The slice's code commit ticks its boxes ([Per slice](#per-slice)).
 
-> **Note:** Put any extra line of a task section directly under its `## N.` heading: a line there
-> is safe (OpenSpec 1.17.0 and 2.1.0). A plain paragraph line right after a checkbox line is glued
-> onto that task (OpenSpec 2.1.0). OpenSpec's validate warns, and with `--strict` fails, when a
-> task id does not match its section number or when ids repeat (built-in schema `spec-driven`,
-> OpenSpec 1.17.0 and 2.1.0).
+> [!NOTE]
+> Put any extra line of a task section directly under its `## N.` heading: a line there is safe
+> (OpenSpec 1.17.0 and 2.1.0). A plain paragraph line right after a checkbox line is glued onto
+> that task (OpenSpec 2.1.0). OpenSpec's validate warns, and with `--strict` fails, when a task id
+> does not match its section number or when ids repeat (built-in schema `spec-driven`, OpenSpec
+> 1.17.0 and 2.1.0).
 
-> **Example:** Propose writes the change folder `openspec/changes/refuse-empty-file-name/`. It has
-> no evidence folder, because no side step ran. The proposal says why: an upload with an empty
-> file name is stored and answered 201, so the uploader does not see the mistake. It says what:
-> the service refuses such an upload with a 400 error that names the field. The delta spec for the
-> capability `upload` holds one requirement with two scenarios. The second scenario,
-> `Blank file name`, has the same form, with the file name `"   "`. The slice check script passes:
-> both slices have the right form, and S2 names S1, which exists. The requirement with its first
-> scenario, the two slice blocks and the two task sections:
+> [!NOTE]
+> **Example:** Propose writes `openspec/changes/refuse-empty-file-name/` (no evidence folder) with
+> two slices and matching task sections; the slice check script passes. The delta spec, slice
+> blocks and task sections:
 >
 > ```text
 > // specs/upload/spec.md
@@ -594,201 +527,149 @@ nothing else. The slice's code commit ticks its boxes ([Per slice](#per-slice)).
 
 ### Step 3: Build
 
-**Goes in:** the change folder, with its Slices section and its task sections. A change with no
-Slices section builds each task section as a slice ([No Slices section](#no-slices-section)).
+| Field | Summary |
+| --- | --- |
+| **Goes in** | The change folder with its Slices and task sections (or task sections alone on [No Slices section](#no-slices-section)). |
+| **Who acts** | The agent runs the build; the owner acts conditionally (starts the build, and answers only on a stop below or a handed-back decision). The session writes no test or code; for each slice it starts a fresh test writer, then a fresh code writer (code writer only in a [repo without specs](#a-repo-without-specs)). |
+| **Checks** | Per slice: the gate, the red check, the test-lock check, and the test command before the code commit ([Per slice](#per-slice)). |
+| **Comes out** | Every slice closed on the working branch with its tests and code commits, nothing pushed, and the final report in `build-report.md` ([The final report](#the-final-report)). |
 
-**Who acts:** both. The owner starts the build, then the agent works alone. The session writes no
-test and no code. For each slice it starts a fresh test writer, then a fresh code writer (in a
-[repo without specs](#a-repo-without-specs), only a code writer). A *writer* is a sub-agent of
-the build or of the fix round: the test writer writes only tests, and the code writer writes only
-code.
+**What happens:**
 
-**What happens:** the owner starts the build with the build command, which loads the
-`slice-build` skill. A request in words, or a yes after the session named the build command,
-starts it too: the session then loads the build command
-([Steering the build](#steering-the-build)). The build command runs no generated skill of OpenSpec.
-One `slice-build` run builds every slice of the change, not one slice per run. Slices go in
-order, one at a time, never in parallel. Before the first slice, the session sets up
-([Before the first slice](#before-the-first-slice)). Then each slice runs seven parts, (a) to (g)
-([Per slice](#per-slice)).
+1. The owner starts the build with `/idea-to-code:build` (or a request in words, which loads the
+   build command; [Steering the build](#steering-the-build), [`skills/build/SKILL.md`](skills/build/SKILL.md)).
+   The build command loads `slice-build` ([`skills/slice-build/SKILL.md`](skills/slice-build/SKILL.md))
+   and runs no generated skill of OpenSpec.
+2. Once before the first slice, the session sets up the repo root, default branch, fresh base,
+   working branch, and apply guidance ([Before the first slice](#before-the-first-slice)).
+3. One `slice-build` run builds every slice in order, never in parallel, running parts (a) to (g)
+   for each slice ([Per slice](#per-slice)) and finishing with `build-report.md`
+   ([The final report](#the-final-report)).
 
-**Checks:** for each slice, the gate, the red check, the test-lock check, and the test command
-before the code commit ([Per slice](#per-slice)).
-
-**Comes out:** every slice closed on the working branch, each with its tests commits and its code
-commit. Nothing is pushed. The owner gets the final report, and the change folder holds it as
-`build-report.md` ([The final report](#the-final-report)).
-
-**Stops for the owner when:**
-- at the start, when no change is named and several changes are active: which change to build;
-- before the first slice ([Before the first slice](#before-the-first-slice)):
-    - none of the branches that the default branch rule names exists;
-    - a change in the tree that is not part of the build;
-    - whether the first commit carries a term or decision record that propose wrote;
-    - a clash with the repo's apply guidance;
-    - a command that the build runs and that the config does not name;
-- during the build:
-    - a resumed build cannot tell from the `Tests-For` trailers which slice resumes
-      ([Per slice](#per-slice));
-    - the gate stops the build ([Per slice](#per-slice));
-    - the trailer block of a tests commit fails its check, or git cannot write it
-      ([Per slice](#per-slice));
-    - a default for a failed part says stop ([When a part fails](#when-a-part-fails));
-    - a writer hands back an owner decision ([chapter 1](#1-start-here));
-    - the spec cannot settle a disputed test, or a test is disputed a second time
-      ([A disputed test](#a-disputed-test));
-    - the slice cannot be done without a fix to older code
-      ([A bug found during the build](#a-bug-found-during-the-build));
-- after the last slice: the check command fails at the commit of `build-report.md`
-  ([The final report](#the-final-report)).
+> [!IMPORTANT]
+> **Stops for the owner when:**
+> - at the start, when no change is named and several changes are active: which change to build;
+> - before the first slice ([Before the first slice](#before-the-first-slice)): no default branch
+>   matches, an unrelated change sits in the tree, whether the first commit carries a term or
+>   decision record that propose wrote, an apply-guidance clash, or an unconfigured required command;
+> - during the build: ambiguous resume trailers, a blocked gate, a failed or unwritable tests
+>   commit trailer block ([Per slice](#per-slice)), an exhausted retry ([When a part fails](#when-a-part-fails)),
+>   a writer handing back an owner decision ([chapter 1](#1-start-here)), an unsettled or repeated
+>   disputed test ([A disputed test](#a-disputed-test)), or a bug in older code blocking the slice
+>   ([A bug found during the build](#a-bug-found-during-the-build));
+> - after the last slice: the check command fails at the commit of `build-report.md`
+>   ([The final report](#the-final-report)).
 
 #### Before the first slice
 
-The session sets up once:
+The session sets up once ([`skills/slice-build/SKILL.md#before-the-first-slice`](skills/slice-build/SKILL.md#before-the-first-slice)):
 
-1. It runs every git and file command from the repo's root.
-2. It runs `git status`.
-3. It finds the *default branch*, the branch that the change is compared against: the remote's
-   default branch, else `main` when that branch exists, else `master` when that branch exists. It
-   asks the owner only when none exists. It names the result on a line `Base: <branch>`, in
-   `build-report.md`. `slice-build` holds the shell lines
-   ([`CHECKS.md`, Default branch](skills/slice-build/CHECKS.md#default-branch)). In the same call
-   it runs the fresh-base check: a clean default branch moves forward to the remote, and a
-   default branch with local work that is behind stops the run
-   ([`CHECKS.md`, Fresh base](skills/slice-build/CHECKS.md#fresh-base)).
-4. It picks the working branch. The *working branch* is the branch that the build commits to: the
-   branch the run started on, or, when the run started on the default branch, a branch named after
-   the change. The repo's apply guidance may name another form for that branch. The session
-   creates or switches to the branch before the first commit.
-5. It reads the apply guidance: the apply entry under `operations` in `openspec/config.yaml`.
+1. Run every git and file command from the repo root, and check `git status`.
+2. Resolve the *default branch* (remote default, else `main`, else `master`; recorded as
+   `Base: <branch>` in `build-report.md`) and run the fresh-base check (a clean default branch
+   fast-forwards; a behind default branch with local work stops the run). Exact shell commands
+   live in [`CHECKS.md`, Default branch](skills/slice-build/CHECKS.md#default-branch) and
+   [`CHECKS.md`, Fresh base](skills/slice-build/CHECKS.md#fresh-base).
+3. Select or create the *working branch* (the current branch if not the default branch, else a
+   branch named after the change or as the repo's apply guidance specifies) before any commit.
+4. Read `operations.apply` guidance in `openspec/config.yaml`.
 
+> [!NOTE]
 > **Optional:** With [many repos](#many-repos-in-one-workspace), the session first resolves which
-> repo the work is about.
+> repo the work is about. With [owner gates](#owner-gates), the session reads `gates.json` and
+> does not start while an enabled plan gate has no outcome.
 
-> **Optional:** With [owner gates](#owner-gates), the session reads `gates.json` before the first
-> slice. It does not start while a plan gate that is on has no outcome.
-
-> **Owner:** The session puts each of these to the owner as one question, in the question form:
->
-> - the name of the default branch, when none of the branches that the rule names exists;
-> - a change in the tree that is not part of this build;
-> - whether the build's first commit carries a term or decision record that propose wrote, so
->   that it goes into the change's own pull request. The change folder goes into that commit with
->   no question;
-> - a clash between the apply guidance and these steps, for example "one commit per section";
-> - a command that the build runs and that the repo's OpenSpec config does not name, such as the
->   test command (the test-command note in [Per slice](#per-slice)).
->
-> The set-up is done when the session works from the repo root on the working branch, the tree
-> holds no unrelated change, and every question has the owner's answer.
+> [!IMPORTANT]
+> **Owner:** The session asks one question each for: a missing default branch, any unrelated
+> working-tree change, whether the first commit carries a term or decision record that propose
+> wrote (the change folder is carried without asking), any clash with apply guidance (such as "one
+> commit per section"), and any required command missing from OpenSpec config (such as the test
+> command). Setup finishes once the session is at the repo root on the working branch with a clean
+> tree and every question answered.
 
 #### Per slice
 
-Each part starts only when the part before it is done.
+Each part starts only when the part before it is done. A *writer* is a fresh sub-agent of the
+build or fix round: the test writer writes only tests, and the code writer writes only code. Full
+part-by-part rules and writer briefs live in
+[`skills/slice-build/SKILL.md#per-slice`](skills/slice-build/SKILL.md#per-slice) and
+[`skills/slice-build/BRIEFS.md`](skills/slice-build/BRIEFS.md).
 
 ![The seven parts of a slice, (a) to (g), each marked as the session, a sub-agent or a check,
 and the two commits that close it: tests, then code.](diagrams/per-slice.svg)
 
 *Figure:* The seven parts of a slice, which closes with two commits: tests first, then code.
 
-- **(a) Gate.** The *gate* checks, at the start of a slice, that every task box of each slice in
-  `Depends on` is ticked. If one is not, the build stops, with a message such as "S2 is blocked
-  by S1".
-- **(b) Test writer.** A fresh sub-agent loads the `tdd` skill and writes tests at the slice's Seam:
-  one or more for each scenario the slice delivers, and for its Done when line. It takes expected
-  values from the spec, never from running code. It may add compile-only stubs, and it writes no
-  other production code. A *stub* is a signature that only makes the code build. A stub never
-  returns a value: it raises the language's "not implemented" error, so a test that asserts a
-  value cannot pass on a stub. Wiring that a test needs to reach the Seam (an export line, a
-  registration) belongs to the stub. It may stand in the tests commit when it holds no behaviour.
-  Where the language has no such error, the stub stops the program instead, with the message
-  "not implemented" (a panic, an abort). A test that expects an error names the error of its
-  scenario, by a type or a message that the stub's error does not match. A stub is not a test
-  file, and the code writer replaces it. When the slice deepens a module, the test writer deletes
-  the old tests that the new tests replace (the `codebase-design` skill).
-- **(c) Red check.** Before any code for the slice exists, every new test must fail on the
-  behaviour that its scenario names. The right reason is an assertion on that behaviour, or a
-  stub's "not implemented" error. A wrong reason is a build or syntax error, a missing import
-  or symbol, or a missing fixture. A test that passes fails the *red check*, and so does a report
-  that leaves a scenario or the Done when line without a test. A *guard test* is the one
-  exception: it covers a scenario that says a behaviour of the code before the change stays (a
-  refusal that still holds), so it passes before the code by design. The test writer marks it,
-  the build report lists it, and the owner gets no question for it. A *tests-only slice*
-  (its Delivers line starts with `Tests only:`) adds only guard tests. In place of the red check,
-  the *break check* breaks the covered code for one run and shows that each test fails. When a stub ends the test run at
-  the first test, each new test runs alone.
-- **(d) Tests commit.** The session commits only the test files, the stubs and the change-folder
-  files named here. The title has the repo's tests commit title form, by default
-  `test(<scope>): <what the tests cover>`. The message ends with the trailer line
-  `Tests-For: <slice name>`, for example `Tests-For: S1`. So the failing tests are committed before
-  any code, in a *tests commit*. The first commit that the build makes carries every file of the
-  change folder that is not committed yet, `gates.json` included. It carries a term or decision
-  record that propose wrote on the owner's yes. On a resume, that is the next commit that the build
-  makes. The build makes no commit that holds only `gates.json`. A fix slice's tests commit also
-  carries its new slice block and task section. The session lets git write the trailer block, and
-  reads the block after the commit. When the block is wrong, the build stops for the owner,
-  because the flow never amends. The owner's question offers a new, empty tests commit with the
-  right block, or a stop. The build also stops before the commit when git cannot write the block:
-  the git is too old, or the attribution line does not have the form `<key>: <value>`. The
-  session keeps the commit's hash in its own notes, never in a file that a sub-agent writes.
-- **(e) Code writer.** A second fresh sub-agent writes code until the tests pass. It may not
-  edit, add, delete or rename a test file or a test fixture. It replaces each stub, and does every
-  task of the section and nothing beyond. For a failure it cannot explain, it may load the
-  `diagnosing-bugs` skill. A special case for a test input is never the fix.
-- **(f) Test-lock check.** A test file that was changed, added, deleted or renamed since the
-  slice's newest tests commit, committed or not, fails the *test-lock check*. Nobody weakens a
-  test. No hook blocks the edits: this check is the guard.
-- **(g) Code commit.** The test command passes first. The session ticks every box of the slice's
-  task section, and commits the code and `tasks.md`. The `commit` skill runs the check command
-  before that commit. This *code commit* closes the slice. The next slice starts at (a).
+- **(a) Gate.** Checks that every task box of every slice in `Depends on` is ticked; otherwise the
+  build stops (for example, "S2 is blocked by S1").
+- **(b) Test writer.** A fresh sub-agent loads `tdd` ([`skills/tdd/SKILL.md`](skills/tdd/SKILL.md))
+  and writes tests at the slice's Seam for every delivered scenario and Done when line, taking
+  expected values from the spec only. It may add compile-only *stubs* (signatures and minimal
+  wiring that raise the language's "not implemented" error and never return a value; exact stub
+  rules in [`skills/slice-build/BRIEFS.md`](skills/slice-build/BRIEFS.md)). When deepening a
+  module, it removes replaced tests (`codebase-design`).
+- **(c) Red check.** Every new test must fail before production code exists, on a behaviour
+  assertion or a stub's "not implemented" error (never a syntax, build, import, or fixture error).
+  A passing test or an uncovered scenario fails the *red check*. Exception: a *guard test* covers
+  preserved pre-existing behaviour (passing by design, marked by the test writer and listed in the
+  build report without asking the owner). A *tests-only slice* (`Delivers:` starts with
+  `Tests only:`) runs a *break check* instead, briefly breaking the covered code to prove each
+  guard test fails.
+- **(d) Tests commit.** The session commits only the test files, stubs, and uncommitted
+  change-folder files (`gates.json` included, plus any term or decision record that propose wrote
+  on the owner's yes, and for a fix slice its new slice block and task section). The build never
+  makes a commit holding only `gates.json`. The commit uses the repo's tests commit title form
+  (default `test(<scope>): <what the tests cover>`) and ends with `Tests-For: <slice name>` (for
+  example, `Tests-For: S1`), written and verified via git trailers. If the trailer block is wrong
+  or git cannot write it, the build stops for the owner rather than amending (exact trailer command
+  and verification mechanics in [`skills/slice-build/SKILL.md`](skills/slice-build/SKILL.md) and
+  [`skills/commit/SKILL.md`](skills/commit/SKILL.md)). The session keeps the commit hash in its
+  own notes.
+- **(e) Code writer.** A second fresh sub-agent replaces each stub and writes production code
+  until the tests pass, doing every task of the section and nothing beyond. It may not edit, add,
+  delete or rename any test file or fixture, and never special-cases a test input. For unexplained
+  failures it may load `diagnosing-bugs` ([`skills/diagnosing-bugs/SKILL.md`](skills/diagnosing-bugs/SKILL.md)).
+- **(f) Test-lock check.** Any test file changed, added, deleted or renamed since the slice's
+  newest tests commit, committed or not, fails the *test-lock check* (details in
+  [`skills/slice-build/CHECKS.md#test-lock`](skills/slice-build/CHECKS.md#test-lock)). No hook
+  blocks edits: this check is the guard.
+- **(g) Code commit.** Once the test command passes, the session ticks every box of the slice's
+  task section and commits the code and `tasks.md` via `commit` (which runs the check command).
+  This *code commit* closes the slice, and the next slice starts at (a).
 
-Each test correction adds one more tests commit before the code commit. A build can resume: a slice
-whose boxes are all ticked is skipped, and a branch that ends in tests commits resumes at the code
-writer of the slice that their trailer names. The build knows a tests commit by its `Tests-For`
-trailer, never by its title. The build stops for the owner when those trailers carry different
-values, or name no slice with an unticked box. It stops too when an older tests commit on the
-branch names another slice with an unticked box. `slice-build` holds the exact rule.
+Each test correction adds one more tests commit before the code commit. A build can resume: slices
+whose boxes are all ticked are skipped, and a branch ending in tests commits resumes at the code
+writer of the slice named by their `Tests-For` trailer (never by commit title). Ambiguous or
+mismatched trailers stop for the owner ([`skills/slice-build/CHECKS.md#resume`](skills/slice-build/CHECKS.md#resume)).
 
-> **Note:** OpenSpec's apply output is a flat task list, with no sections and no dependencies
-> (OpenSpec 1.17.0 and 2.1.0). So the gate reads `design.md` and `tasks.md` itself.
+> [!NOTE]
+> OpenSpec's apply output is a flat task list, with no sections and no dependencies (OpenSpec
+> 1.17.0 and 2.1.0), so the gate reads `design.md` and `tasks.md` directly.
 
-> **Optional:** Check scripts in place of checks by hand. A project may run the slice check and the
-> gate as one script: the slice check after propose and again at verify, the gate at each slice. At
-> the gate, a non-zero exit of that script stops the build. It may run the red check and the
-> test-lock check as a second script at each slice. Verify and its fix round do not run that
-> script: verify checks the test lock in a form of its own ([Step 4](#step-4-verify)), and the fix
-> round runs the red check and the test-lock check by hand. A failure of the second script
-> is a failed red check or a failed test-lock check, and the defaults
-> of [When a part fails](#when-a-part-fails) apply. Without the scripts, the session runs the gate,
-> the red check and the test-lock check by hand, as `slice-build` describes. The repo's OpenSpec
-> config names each script in its `context:` block: the first after `Slice check:`, the second after
-> `Test check:`. No check script ships with the kit skills: a repo writes its own.
+> [!NOTE]
+> **Optional:** Check scripts in place of checks by hand. A repo may provide a `Slice check:`
+> script (run after propose, at verify, and as each slice's gate) and a `Test check:` script (run
+> as each slice's red check and test-lock check), both named in `context:` of
+> `openspec/config.yaml`. Verify and its fix round do not run `Test check:` (verify uses its own
+> whole-branch test-lock check, and the fix round checks by hand). Without scripts, the session
+> runs all checks by hand ([`skills/slice-build/CHECKS.md`](skills/slice-build/CHECKS.md)). No
+> check script ships with the kit.
 
-> **Note:** The *test command* is the command after `Tests:` in the `context:` block of the repo's
-> OpenSpec config. The [check command](#the-repos-own-files) is the command after `Checks before a
-> commit:` there. The `commit` skill runs the check command before every commit except a tests
-> commit, so the build does not run it a second time. When the config does not name the test
-> command, the session asks the owner one question before the first slice, with the command it found
-> in the repo's build files as its recommendation. It never guesses. A repo with no `Checks before a
-> commit:` line has no check command. In a repo without specs, the check command takes the place of
-> the test command, and the build asks for it the same way.
+> [!NOTE]
+> The *test command* sits after `Tests:` and the [check command](#the-repos-own-files) after
+> `Checks before a commit:` in `openspec/config.yaml` `context:`. Because `commit` runs the check
+> command before every non-tests commit, the build does not repeat it. If `Tests:` is absent (or
+> `Checks before a commit:` in a repo without specs), the session asks the owner once before the
+> first slice with the command it found in build files as recommendation, never guessing.
 
-> **Example:** The owner asks in words for the build, and the session loads the build command. It
-> finds the default branch `main`, and names it on the line `Base: main`. The session works on the
-> branch `refuse-empty-file-name`, named after the change. Before the first slice, it asks no
-> question: the tree holds only the change folder, and the first tests commit carries it. In S1, the
-> gate passes, because S1 depends on none. The test writer writes `test_empty_file_name_is_refused`
-> at the upload API. The red check reads `test_empty_file_name_is_refused FAILED: expected 400, got
-> 201`. That is an assertion on the behaviour, so the reason is right. The session makes tests
-> commit 1, with `tests/test_upload.py` and the change folder. Its message ends with the trailer
-> `Tests-For: S1`. The code writer adds the check in `upload/handler.py`, and the test passes. The
-> test-lock check finds no changed test file. `pytest` passes, the session ticks tasks 1.1 and 1.2,
-> and it makes code commit 2, with `upload/handler.py` and `tasks.md`.
->
-> S2 runs the same way. Its gate passes, because every box of section 1 is ticked. With one box
-> left open, it would stop with "S2 is blocked by S1". The final report lists four commits and one
-> assumption (the code writer kept the service's existing error form). It lists no failed check,
-> no bug and no disputed test. The four commit titles:
+> [!NOTE]
+> **Example:** The owner asks in words to build, loading `/idea-to-code:build`. The session sets
+> `Base: main`, switches to `refuse-empty-file-name`, and runs S1: gate passes, test writer adds
+> `test_empty_file_name_is_refused` at `POST /files`, red check sees `expected 400, got 201`,
+> tests commit 1 carries `tests/test_upload.py` and the change folder with `Tests-For: S1`, code
+> writer updates `upload/handler.py`, test-lock check and `pytest` pass, and code commit 2 ticks
+> 1.1 and 1.2. S2 runs the same way (commits 3 and 4). The session then writes and commits
+> `build-report.md` alone as commit 5:
 >
 > ```text
 > test(upload): cover the empty file name refusal
@@ -796,46 +677,37 @@ branch names another slice with an unticked box. `slice-build` holds the exact r
 > test(upload): cover a file name of only spaces
 > feat(upload): refuse a file name of only spaces
 > ```
->
-> The session writes the same report to `build-report.md`, and commits that file alone, as
-> commit 5.
 
 #### When a part fails
 
-These defaults ([chapter 1](#1-start-here)) hold when a part fails:
+These defaults ([chapter 1](#1-start-here)) hold when a part fails (full retry and recovery rules
+in [`skills/slice-build/FAILURES.md`](skills/slice-build/FAILURES.md)):
 
-- After a failed red check, a fresh test writer gets the evidence: each failing test and its
-  output. At most three fresh test writers follow the first.
-- After a failed test-lock check, the session restores the test files from the newest tests
-  commit, and removes each test file added after it. Then one fresh code writer gets the finding.
-- Before the first slice, the session runs the test command and the check command once. No line
-  of the change is in the code yet, so a failure there is not the change's, and it shows before
-  any writer starts.
-- When the test command or the check command fails on a test that the slice did not change, the
-  session first runs that test on a clean checkout of the default branch. When it fails the same
-  way there, it is a *base failure*: the owner answers once, keep it out of the change or fix it
-  here. Where a changed form of the command passes, a third answer runs the command in that
-  form. The answer is a record in `build-report.md`, and later verify runs read it
-  ([`CHECKS.md`, A failure that the default branch has too](skills/slice-build/CHECKS.md#a-failure-that-the-default-branch-has-too)).
-- When the command passes on a clean checkout of the same commit, the cause is in the checkout:
-  a file or a folder that git does not track. It is a *checkout failure*. The owner clears the
-  checkout, and the session changes nothing there itself
-  ([`CHECKS.md`, A failure of the checkout](skills/slice-build/CHECKS.md#a-failure-of-the-checkout)).
-- The session runs each configured command as the config gives it. A changed form (a variable
-  set before the command, a part left out) is evidence for the question, and it runs only on the
-  owner's answer.
-- When the slice's tests fail after the code writer, or the test command or the check command
-  fails at the code commit, one fresh code writer gets the output. After a failed check command,
-  the session first unticks the boxes of the slice.
+- **Baseline run:** before the first slice, the session runs the test and check commands once so
+  pre-existing failures surface before any writer starts.
+- **Failed red check:** up to three fresh test writers follow the first, each given the failing
+  test output.
+- **Failed test-lock check:** the session restores test files from the newest tests commit,
+  removes any added test files, and starts one fresh code writer with the finding.
+- **Failed code-writer tests or check command:** one fresh code writer gets the output (after a
+  failed check command, the session first unticks the slice's task boxes).
+- **Base failure vs checkout failure:** when a command fails on an untouched test, the session
+  checks a clean checkout of the default branch. If it fails identically there, it is a *base
+  failure* (owner decides once: leave out, fix here, or run an approved alternate form; recorded
+  in `build-report.md` for verify; [`CHECKS.md`, A failure that the default branch has too](skills/slice-build/CHECKS.md#a-failure-that-the-default-branch-has-too)).
+  If a clean checkout of the current commit passes, it is a *checkout failure* caused by untracked
+  local state, which the owner clears ([`CHECKS.md`, A failure of the checkout](skills/slice-build/CHECKS.md#a-failure-of-the-checkout)).
+  Configured commands always run as written unless the owner approves a changed form.
 
-> **Owner:** When the last retry still fails, the build stops. The session puts the failure to the
-> owner as one question, with the evidence.
+> [!IMPORTANT]
+> **Owner:** When the last retry still fails, the build stops and puts the failure to the owner as
+> one question with the evidence.
 
 #### A disputed test
 
 A *disputed test* is a committed test that the code writer says is wrong. The spec rules on it,
-never the code writer. That the spec rules is the owner's decision. The steps below are defaults
-([chapter 1](#1-start-here)).
+never the code writer. The steps below are defaults ([chapter 1](#1-start-here); full mechanics in
+[`skills/slice-build/FAILURES.md`](skills/slice-build/FAILURES.md)).
 
 ![A fresh test writer rules on a disputed test by the spec, the owner answers when the spec
 cannot settle it or the test is disputed a second time, and the work then comes
@@ -844,210 +716,156 @@ back.](diagrams/disputed-test.svg)
 *Figure:* A disputed test, from the dispute to the work coming back: two rulings by the spec,
 and one answer by the owner.
 
-The session sets the code writer's work aside: it restores the test files, and stashes every
-other file that the writer changed or added. A fresh test writer that has never seen the code
-reads the test, the spec and the evidence, and rules on each disputed test:
+The session restores test files and stashes the code writer's other edits. A fresh test writer
+that has never seen the code reads the test, spec, and evidence and rules on each dispute: if the
+spec backs the code writer, it corrects the test; if the spec backs the test, the test stands.
+Any correction passes the red check while code stays stashed and becomes a new tests commit. The
+stashed work then returns and a fresh code writer runs part (e) with the rulings.
 
-- The spec backs the code writer: the test writer corrects the test.
-- The spec backs the test: the test stays as committed.
-
-After a correction, the red check runs on the corrected tests while the work stays aside. The
-corrections become one more tests commit. In every case, also when every test stays as committed,
-the work then comes back, and a fresh code writer runs part (e) again with the rulings.
-
+> [!IMPORTANT]
 > **Owner:** When the spec is silent or unclear, or the same test is disputed a second time, the
-> session puts it to the owner as one question. The question carries the test, the spec text and
-> the evidence of both writers. The owner's answer takes the place of the ruling. When the answer
-> asks for a correction, a fresh test writer makes it.
+> session puts the test, spec text, and both writers' evidence to the owner as one question. The
+> owner's answer replaces the ruling; if it calls for a correction, a fresh test writer makes it.
 
+> [!NOTE]
 > **Optional:** A [repo without specs](#a-repo-without-specs) has no spec to rule by, and its own
 > rule for a disputed test.
 
 #### A bug found during the build
 
-The code writer reports each bug it finds. Where the bug sits decides what happens. These routes
-are defaults ([chapter 1](#1-start-here)):
+The code writer reports every bug it finds ([`skills/slice-build/BRIEFS.md`](skills/slice-build/BRIEFS.md)).
+These routes are defaults ([chapter 1](#1-start-here)):
 
-- **A test reaches it, or the code is new.** A failing test of the slice or the test command
-  reaches the bug, or the bug sits in code not yet committed. The code writer fixes it, and lists
-  it under Bugs fixed, with a minimised repro, its seam and the confirmed hypothesis. The slice
-  goes on, and the bug goes into the final report.
-- **No test reaches it, in code of this change.** The bug sits in code that an earlier slice of
-  this change committed. The code writer leaves it, and lists it under Bugs left. It becomes a
-  *fix slice*: a new slice, added after the current slice's code commit, at the next free number,
-  and built next. The session writes its slice block in `design.md`, beside a new task section
-  with one task box for the fix. Its fields: `Delivers` the corrected behaviour; `Seam` the
-  reported seam; `Depends on` the slice with the bug; `Done when` the minimised repro, written out
-  in full, passes.
-- **The code is older than the change.** The bug is a *lead*: a bug or a finding that is only
-  listed in a report. It goes into the final report.
+- **Reached by a test, or in new uncommitted code:** the code writer fixes it and lists it under
+  `Bugs fixed` with a minimised repro, seam, and confirmed hypothesis; the final report records it.
+- **Unreached, in code committed by an earlier slice of this change:** the code writer leaves it
+  under `Bugs left`. After the current slice's code commit, the session appends a *fix slice* (a
+  new slice block in `design.md` and one-task section in `tasks.md`, with `Done when` stating the
+  minimised repro) and builds it next.
+- **In code older than the change:** recorded as a *lead* (a finding listed in the report only).
 
-> **Owner:** A bug in code from before the change goes to the owner, as a scope question, only
-> when the slice cannot be done without the fix.
+> [!IMPORTANT]
+> **Owner:** A bug in code from before the change goes to the owner as a scope question only when
+> the slice cannot be done without the fix.
 
 #### The final report
 
-After the last slice, the owner gets one report:
+After the last slice, the session gives the owner one report and writes the same text to
+`build-report.md` in the change folder, committed alone after the last code commit
+([`skills/slice-build/SKILL.md#after-the-last-slice`](skills/slice-build/SKILL.md#after-the-last-slice)).
+It records:
 
-- the default branch of the build, on a line `Base: <branch>`;
-- each slice with its commits (hash and title);
-- every assumption, with the question it answered;
-- every bug fixed, every fix slice and every lead;
-- every disputed test, with its ruling and its correction commit;
-- every guard test, and every base failure and checkout failure with the owner's answer;
-- every failed check, with its slice, its round and what was restored or retried;
-- every stop of the build, with its cause and the owner's answer. A resume counts as a stop: the
-  report names the slice and the part that the run resumed at, and says that it does not hold
-  what the earlier run reported;
-- the `Project rules:` line of the `commit` skill, once for the build: it names each rules section
-  that the skill read, or it says `defaults` ([The repo's own files](#the-repos-own-files));
-- the `Check command:` line of the `commit` skill at the code commits, once for the build: it
-  names the check command and its result, or it says `none`.
+- `Base: <branch>`, each slice's commits (hash and title), and the `Project rules:` and
+  `Check command:` lines once for the build;
+- every assumption (with the question it answered), bug fixed, fix slice, lead, disputed test
+  (ruling and correction commit), guard test, base/checkout failure (with owner answer), failed
+  check, and stop (including resume point).
 
-The session writes the same report to `build-report.md` in the change folder, and commits that
-file alone, after the last code commit: the report names every commit, and a commit cannot hold
-its own hash. A build that ends at a stop before its last slice is closed writes no
-`build-report.md`: the run that resumes it writes the file. The result gate reads the file there
-([Owner gates](#owner-gates)), because verify runs in a fresh session. When the check command fails
-at that commit, no code changes, and the session asks the owner one question: correct the report
-and commit it again, or stop.
-
-The item on failed checks shows the owner when the test-lock check fires, so that the owner can
-add a hook then. The next step is [verify](#step-4-verify). The session names the verify command,
-and the owner runs it in a fresh session. The build session does not start verify, so that verify
-reads the work without the context that wrote it.
+A build stopped before its last slice writes no `build-report.md`; the resumed run writes it. If
+the check command fails on the report commit, the session asks the owner to correct and recommit
+or stop. Failed-check entries show when the test lock fired so the owner can add a hook if wanted.
+The build session then names `/idea-to-code:verify <change>` for the owner to run in a fresh
+session and does not start verify itself.
 
 ### Step 4: Verify
 
-**Goes in:** every slice closed on the working branch, nothing pushed, and the final report in
-`build-report.md`.
-
-**Who acts:** the agent: the session that runs verify, and fresh writers in the fix round. The
-owner starts verify in a fresh session, not in the session that built the change.
+| Field | Summary |
+| --- | --- |
+| **Goes in** | Every slice closed on the working branch, nothing pushed, and `build-report.md` committed. |
+| **Who acts** | The agent runs verify (a fresh verify session, plus fresh writers in the fix round); the owner acts conditionally (starts verify in a fresh session, never in the build session; reviews the default-on [result gate](#owner-gates) when its criteria hold; and answers any fix-round question or stop below). |
+| **Checks** | Test command, check command, slice check script (if configured), whole-branch test-lock check, repo verify rules (`code-review` + unasked-work check), and OpenSpec's spec/design/task comparison. |
+| **Comes out** | A verified change, or an open finding put to the owner ([The fix round](#the-fix-round)). |
 
 **What happens:**
-1. The verify command starts verify. It runs parts 2 and 3 itself, and it runs OpenSpec's
-   generated `openspec-verify-change` skill for part 4.
-2. Verify finds the default branch by the rule of [Before the first slice](#before-the-first-slice).
-   The test command and the check command run once. With check scripts, the slice check runs
-   again (the check-scripts callout in [Per slice](#per-slice)). In a repo with specs, the
-   test-lock check then runs once over the working branch (the Note below).
-3. Verify follows the repo's verify rules file: the repo's own rules, and the verify checks
-   ([The verify rules file](#the-verify-rules-file)).
-4. OpenSpec's own comparison checks the code against the specs, the design and the tasks.
-5. Verify writes its report as text to the owner, on every pass, the second pass of the fix round
-   included. The report names the default branch on a line `Base: <branch>`, and lists each answered
-   offence and each answered finding about a past commit. The fix round and the result gate start
-   only after the report.
-6. With no finding, verify has passed. With findings, one fix round follows
-   ([The fix round](#the-fix-round)). Each later verify run starts a round of its own, which
-   appends its own `## Fix round` section to `build-report.md`.
 
-**Checks:** parts 2 to 4 above.
+1. The verify command ([`skills/verify/SKILL.md`](skills/verify/SKILL.md)) starts verify in a fresh
+   session, running parts 2 and 3 itself and OpenSpec's `openspec-verify-change` for part 4.
+2. It resolves the default branch, runs the test command, check command, any configured slice
+   check script, and (in a repo with specs) the whole-branch test-lock check.
+3. It applies the repo's [verify rules file](#the-verify-rules-file).
+4. It runs OpenSpec's comparison of code against specs, design, and tasks.
+5. It writes its report as text to the owner on every pass (including the second pass after a fix
+   round), naming `Base: <branch>` and any previously answered offences or past-commit findings,
+   before starting a fix round or result gate.
+6. With no open finding, verify passes. With findings, one [fix round](#the-fix-round) runs,
+   appending its `## Fix round` section to `build-report.md`.
 
-**Comes out:** a verified change, or a finding that is still open, with the owner
-([The fix round](#the-fix-round)).
+> [!IMPORTANT]
+> **Stops for the owner when:**
+> - at the start, when no change is named and several changes are active: which change to verify;
+> - no default branch matches ([Before the first slice](#before-the-first-slice));
+> - the config names no test command (or no check command in a [repo without specs](#a-repo-without-specs));
+> - in the fix round, each unanswered test-lock offending commit (keep edit or restore test), each
+>   unanswered past-commit finding (keep or stop), and the stops listed in
+>   [The fix round](#the-fix-round).
 
-**Stops for the owner when:**
-- at the start, when no change is named and several changes are active: which change to verify;
-- none of the branches that the default branch rule names exists
-  ([Before the first slice](#before-the-first-slice));
-- in a repo with specs, the config names no test command;
-- in a [repo without specs](#a-repo-without-specs), the config names no check command;
-- in the fix round, for each offending commit that no answer in `build-report.md` covers: keep the
-  edit, or restore the test (the Note below);
-- in the fix round, for each finding about a past commit that no answer in `build-report.md`
-  covers: keep the commit, or stop ([The fix round](#the-fix-round));
-- in the fix round (its Owner callout in [The fix round](#the-fix-round)).
-
+> [!NOTE]
 > **Optional:** With [owner gates](#owner-gates), the result gate follows a passed verify, and may
 > stop for the owner.
 
-> **Note:** At verify, the test lock is one check over the whole working branch, with or without
-> check scripts. It holds when no commit in `<default branch>..HEAD` without a `Tests-For`
-> trailer adds, changes, deletes or renames a test file, and the tree holds no uncommitted
-> test-file change. A `Tests-For` trailer whose value is not one slice name or `verify` counts as
-> missing. So a tests commit whose trailer check failed in the build shows as an offence here (for
-> the owner's veto). `slice-build` holds the commands
-> ([`CHECKS.md`, Test lock at verify](skills/slice-build/CHECKS.md#test-lock-at-verify)). Each
-> failure of the test command or the check command, each offending commit that no answer covers
-> and each uncommitted test-file change is a finding for the fix round. A base failure that a
-> record in `build-report.md` answers is no finding, as long as it still fails on the default
-> branch: verify runs that check again on each pass.
->
-> An offending commit stays on the branch, because the flow never amends. Only the owner's answer
-> clears it. Verify puts one question per offending commit to the owner: keep the edit, or restore
-> the test. The session writes the answer into `build-report.md` with the commit's full hash. A
-> later verify reports that offence as answered, and it is no finding. A test-file change that is
-> not committed is never answered away: it stays a finding until it is committed in a tests commit
-> or the owner removes it.
+> [!NOTE]
+> At verify, the test lock checks the whole working branch (`<default branch>..HEAD`), with or
+> without check scripts: no commit without a valid `Tests-For` trailer (slice name or `verify`)
+> may touch a test file, and no uncommitted test-file change may sit in the tree
+> ([`CHECKS.md`, Test lock at verify](skills/slice-build/CHECKS.md#test-lock-at-verify)). Because
+> the flow never amends, an offending commit stays in history and only the owner's answer (keep or
+> restore, recorded with its full hash in `build-report.md`) clears it for later passes. An
+> uncommitted test change is never answered away. A recorded base failure stays non-blocking only
+> if it still fails on the default branch.
 
 #### The verify rules file
 
-The *verify rules file* is a file that the repo keeps beside its OpenSpec config. OpenSpec never
-writes it. It holds the repo's own verify rules and the verify checks:
+The *verify rules file* (`openspec/verify.md`, never written by OpenSpec) holds the repo's own
+verify rules and two verify checks:
 
-- **The code review.** The `code-review` skill reviews the change once in each verify run, against
-  the repo's written standards and a smell baseline (the skill's fixed list of code smells) only.
-  The *written standards* are the repo's written rules for code, in its guide or in a standards
-  file. The repo's `## Written standards` section may list further files. OpenSpec's comparison
-  (part 4 of verify) checks the specs, so the review has no spec part. The skill stays callable by
-  hand on any branch. The verify rules file names the skill by its full name,
-  `idea-to-code:code-review`.
-- **The check for unasked work.** Each behaviour that the diff adds must be asked for by a
-  requirement, a scenario, a task or a Done when line. Each miss is a finding.
+- **The code review.** `idea-to-code:code-review` ([`skills/code-review/SKILL.md`](skills/code-review/SKILL.md))
+  reviews the change once per verify run against the repo's *written standards* (guide, standards
+  files, and `## Written standards`) and a fixed smell baseline only (OpenSpec checks the specs).
+  It remains callable by hand on any branch.
+- **The check for unasked work.** Every added behaviour must be asked for by a requirement,
+  scenario, task, or Done when line; any unasked behaviour is a finding.
 
+> [!NOTE]
 > **Optional:** With user stories, the user-story check is a verify check too (the user-stories
 > callout in [The change folder](#the-change-folder)).
 
-The verify command applies the verify rules file, where the repo has one
-([Steering verify](#steering-verify)). In a repo with no verify rules file, the verify command
-loads `code-review` once, and runs the check for unasked work by hand.
+The verify command applies the verify rules file where it exists
+([Steering verify](#steering-verify)); without one, it loads `code-review` once and checks for
+unasked work by hand.
 
+> [!NOTE]
 > **Open:** A repo whose verify rules file does not call the code review gets no code review at
 > verify. The load by hand holds only in a repo with no verify rules file. Until this is decided,
 > the profile records which repos have a verify rules file without the code review.
 
 #### The fix round
 
-The *fix round* is the one round after verify that fixes the findings. The session that ran
-verify loads `slice-build` for it. The round runs like a slice: fresh writers do the work, the
-session commits, and the defaults of [When a part fails](#when-a-part-fails) apply. One
-exception: in this round, no bug becomes a fix slice.
+The *fix round* is the single round after verify that resolves findings. The verify session loads
+`slice-build` ([`skills/slice-build/FIX-ROUND.md`](skills/slice-build/FIX-ROUND.md)): fresh
+writers do the work, the session commits, the retry defaults of
+[When a part fails](#when-a-part-fails) apply, and no bug becomes a fix slice.
 
-A *finding* is a result of verify that points at something to fix or to list. The session sorts
-each finding into one route:
+The session sorts each *finding* into one of five routes:
 
-- **Fix.** The finding cites something written: an unticked task, a requirement or scenario not
-  met, a behaviour nobody asked for, or a breach of a written standard.
-- **Test first.** A Fix finding that needs a test changed or added before the code.
-- **Owner.** The finding needs a spec change, or it is unasked behaviour that is worth keeping,
-  or it is a base failure that no record answers: keep it out of the change, or fix it here.
-- **Lead.** A smell with no cited rule. It is a [lead](#a-bug-found-during-the-build), and the
-  report only lists it.
-- **Past commit.** A finding about a commit already made, which no code can fix, because the flow
-  never amends: its message breaks a commit rule of the repo. It goes to the owner, one question per commit: keep it as it is, or stop, which leaves
-  the finding open. No option offers a fix.
+- **Fix:** cites something written (unticked task, unmet requirement/scenario, unasked behaviour,
+  or breached written standard; also a failed test or check command). Inside a change, refactoring
+  happens only as a Fix finding citing a written standard.
+- **Test first:** a Fix finding needing a test added or changed before production code.
+- **Owner:** needs a spec change, is unasked behaviour worth keeping, is an unanswered base
+  failure, or is a verify test-lock offence (restoring a test adds a `Tests-For: verify` tests
+  commit; keeping records the answer in `build-report.md`).
+- **Lead:** a smell with no cited rule, listed in the report only.
+- **Past commit:** a commit-message rule breach in history (never amended; owner chooses keep,
+  recorded in `build-report.md`, or stop, leaving it open).
 
-A failure of the test command or of the check command at verify is a Fix finding. A test-lock
-finding of verify is an Owner finding: its commit stays on the working branch, because the flow
-never amends, so no route of the round removes it. Only the owner's answer clears it (the Note on
-the test lock in [Step 4](#step-4-verify)). The answer to restore the test brings the test back in
-a tests commit with `Tests-For: verify`. The offending commit stays in the history, and its record
-in `build-report.md` answers it.
-
-A finding of the route Past commit works the same way. The answer to keep closes the finding. The
-answer to stop writes no record, and a later verify asks the question again. The session writes
-each keep answer into `build-report.md` with the commit's full hash, and commits that file. A later verify lists the
-finding as answered, and it is no finding. Both kinds of answer have one record form: one line
-with a kind field (`lock`, `past` or `base`), under `### Answers` in the part `## Fix round` of the file
+Owner answers for `lock`, `past`, and `base` findings are recorded under `### Answers` in
+`## Fix round` of `build-report.md`
 ([`CHECKS.md`, Answers in the build report](skills/slice-build/CHECKS.md#answers-in-the-build-report)).
 
-> **Note:** A lead that the report lists does not keep verify from passing. This is a default
+> [!NOTE]
+> A lead that the report lists does not keep verify from passing. This is a default
 > ([chapter 1](#1-start-here)): a rule of the repo guide may say that a listed lead is an open
 > finding.
-
-Inside a change, refactoring happens only as a Fix finding that cites a written standard.
 
 ![The fix round sorts each finding into one route, puts each Owner finding and each Past commit
 finding to the owner, and runs the Fix and Test first findings in five parts.](diagrams/fix-round.svg)
@@ -1055,373 +873,290 @@ finding to the owner, and runs the Fix and Test first findings in five parts.](d
 *Figure:* The fix round sorts each finding into one route, and runs the Fix and Test first
 findings in its five parts.
 
-The round runs five parts, in this order:
+The round runs five parts in order:
 
-1. One fresh test writer writes the tests for the Test first findings. The red check runs on
-   them, and the session makes a tests commit. That commit belongs to no slice, so its trailer is
-   `Tests-For: verify`.
-2. One fresh code writer gets every Fix and Test first finding, and the diff of the change. It
-   fixes each finding at every place of the diff that breaks the same rule, not only at the place
-   that the finding names. The test files are locked at the commit it starts from.
+1. One fresh test writer adds tests for Test first findings; red check runs; session makes a
+   `Tests-For: verify` tests commit (carrying any owner-approved spec edits on the round's first
+   commit).
+2. One fresh code writer fixes every Fix and Test first finding across every matching place in the
+   diff, with test files locked at the starting commit.
 3. The test-lock check runs against that commit.
-4. The test command passes. The session ticks each task box that the fix completes, and commits
-   the fix.
-5. Verify runs once more.
+4. The test command passes; the session ticks completed task boxes and commits the fix.
+5. The session appends the round's report (findings, commits, questions, leads, `Project rules:`,
+   `Check command:`, and any `lock`/`past`/`base` answers) to `build-report.md`, commits it alone,
+   and runs verify once more.
 
-An owner's answer that asks for a fix moves the finding to Fix. An answer that keeps unasked
-behaviour writes the behaviour into the change's delta spec, and closes the finding. An answer
-that changes the spec writes the change the same way, and the finding goes to Test first. The
-round's first commit carries each spec edit.
+An owner answer requesting a fix moves the finding to Fix; keeping unasked behaviour updates the
+delta spec and closes it; changing the spec updates the delta spec and routes to Test first. Only
+one fix round runs per verify (apart from a round triggered by the owner at the result gate;
+[Owner gates](#owner-gates)).
 
-There is one round only, apart from a round that the owner's answer at the result gate starts
-([Owner gates](#owner-gates)). The round's report lists each finding with its route and outcome, the
-round's commits, every question put to the owner, every lead, the `Project rules:` line and the
-`Check command:` line ([The final report](#the-final-report)). Before verify runs once more, the
-session appends that report to `build-report.md`, with the record of each owner's answer on a
-test-lock offence or on a past commit, and commits that file alone.
-
+> [!IMPORTANT]
 > **Owner:** The session puts each of these to the owner as one question:
->
-> - a tests commit of an earlier fix round at the end of the working branch, before the round
->   sorts a finding;
-> - each Owner finding other than a test-lock offence or a finding about a past commit (the stops
->   of [Step 4](#step-4-verify) cover those), before the code writer starts;
-> - every bug on a Bugs left line;
-> - a finding still open after the second verify ([The pull request](#the-pull-request) says what
->   this blocks);
-> - every stop of a default of [When a part fails](#when-a-part-fails);
-> - a failed check command at the commit of `build-report.md`;
-> - every hand-back of an owner decision.
+> - a tests commit of an earlier fix round at the end of the working branch, before sorting;
+> - each Owner finding other than a test-lock offence or past-commit finding (covered in
+>   [Step 4](#step-4-verify)), before the code writer starts;
+> - every bug on a `Bugs left` line;
+> - any finding still open after the second verify ([The pull request](#the-pull-request) says
+>   what this blocks);
+> - any stop from [When a part fails](#when-a-part-fails), a failed check command on
+>   `build-report.md`, or a handed-back owner decision.
 
+> [!NOTE]
 > **Optional:** A [repo without specs](#a-repo-without-specs) changes verify and the fix round.
 
-> **Example:** The test command and the check command pass, and so does the slice check script.
-> The test-lock check finds no commit without a `Tests-For` trailer that touched a test file. The
-> code review finds one breach of a written standard. The handler
-> writes `filename must not be empty` inline, but the repo guide says that every message a client
-> sees comes from `upload/messages.py`. The review also notes a smell with no cited rule: the file
-> name is a plain string in four functions (Primitive Obsession). The check for unasked work finds
-> nothing, and so does OpenSpec's comparison.
->
-> In the fix round, the breach is a Fix finding, and the smell is a lead. One fresh code writer
-> moves the text into `upload/messages.py`, with the test files locked. The test-lock check
-> passes, and `pytest` passes. The session makes commit 6,
-> `refactor(upload): take the empty-name message from the messages file`, with
-> `upload/handler.py` and `upload/messages.py`. It appends the round's report to
-> `build-report.md`, and commits it as commit 7. Verify runs once more. It finds only the lead
-> again. A listed lead does not keep verify from passing, so verify has passed. The lead stays in
-> the fix round's report.
+> [!NOTE]
+> **Example:** Tests, check command, slice check, test lock, and OpenSpec comparison pass. Code
+> review finds one written-standard breach (error text inline instead of in `upload/messages.py`)
+> and one smell with no cited rule (Primitive Obsession). In the fix round, the breach is Fix and
+> the smell is a lead. A fresh code writer moves the message to `upload/messages.py` with tests
+> locked; test lock and `pytest` pass; commit 6 lands the refactor and commit 7 appends the fix
+> round to `build-report.md`. Verify reruns, sees only the lead, and passes.
 
 ### Step 5: Pull request and archive
 
-**Goes in:** a verified change.
+| Field | Summary |
+| --- | --- |
+| **Goes in** | A verified change. |
+| **Who acts** | Both: the agent pushes and opens the pull request; the merge rule says who merges; who starts the archive is open ([The archive](#the-archive)). |
+| **Checks** | `pr` checks word cap, no bare `@`, and breaking footer on `!` titles ([The pull request](#the-pull-request)); agent merge checks green CI, passed verify, closed reviews, and text rules ([The merge](#the-merge)). |
+| **Comes out** | The change squash-merged to main, requirements folded into main specs, and change folder archived. |
 
-**Who acts:** both. The agent pushes the working branch and opens the pull request. The merge
-rule says who merges. Who starts the archive is open ([The archive](#the-archive)).
+**What happens:**
 
-**What happens:** three parts, one subsection each: [the pull request](#the-pull-request),
-[the archive](#the-archive) and [the merge](#the-merge). The order of the subsections is not a
-time order: when the archive runs is open.
+Three parts follow, one subsection each: [the pull request](#the-pull-request),
+[the archive](#the-archive), and [the merge](#the-merge). The order of subsections is not a time
+order: when the archive runs is open.
 
-**Checks:** before the pull request opens, the `pr` skill checks the body. It refuses a body over
-its word cap, and a bare `@` in the title or the body. It also refuses a body under a `!` title
-that does not end with its footer block ([The pull request](#the-pull-request)). An agent merge
-has its own conditions ([The merge](#the-merge)).
-
-**Comes out:** the change squash-merged to main: its requirements in the main specs, and its change
-folder in the archive.
-
-**Stops for the owner when:**
-- the pull request is breaking ([The merge](#the-merge));
-- the merge rule makes the merge wait for the owner ([The merge](#the-merge));
-- a review finding on the pull request is still open ([The merge](#the-merge)).
+> [!IMPORTANT]
+> **Stops for the owner when:**
+> - the pull request is breaking ([The merge](#the-merge));
+> - the merge rule makes the merge wait for the owner ([The merge](#the-merge));
+> - a review finding on the pull request is still open ([The merge](#the-merge)).
 
 #### The pull request
 
-Nothing is pushed while verify has not passed. After a passed verify, the agent pushes the
-change's working branch on its own, with a lease push (`--force-with-lease`), and opens the pull
-request on its own. It never pushes to main. It never pushes with `--force` or `-f`: every push of
-the working branch is a lease push. This holds only for a change built through the flow. Any
-other push needs the owner's ask.
+Nothing is pushed while verify has not passed. After a passed verify, the agent pushes the working
+branch on its own with a lease push (`--force-with-lease`, never `--force` or `-f`, never to main)
+and opens the pull request. This applies only to a change built through the flow; any other push
+needs the owner's ask.
 
-The title of the pull request has the form of a commit title, by the repo's commit rules. The `pr`
-skill writes the body in the project's text rules. The body is short, and says only what the diff
-and the title cannot. It links the change folder in the archive, instead of restating the change.
-Then the agent gives the owner the link to the pull request. Under the default merge rule, it says
-that the owner merges.
+The title uses the repo's commit-title form. The `pr` skill
+([`skills/pr/SKILL.md`](skills/pr/SKILL.md)) writes a short body under the project's text rules,
+saying only what the diff and title cannot and linking the archived change folder, then gives the
+owner the pull request link (noting that the owner merges under the default merge rule).
 
-A *breaking pull request* has `!` in its title. The `pr` skill ends its body with the
-*breaking-change footer*, in a fenced block. The footer says what broke, and how a consumer
-migrates.
+A *breaking pull request* has `!` in its title; `pr` ends its body with a fenced *breaking-change
+footer* stating what broke and how consumers migrate
+([`skills/pr/SKILL.md#squash-footer`](skills/pr/SKILL.md#squash-footer)).
 
+> [!NOTE]
 > **Optional:** With [tracker issues](#while-the-changes-run), the body ends with a
 > `Part of <issue URL>` line. With an [enhancement store](#from-draft-to-delivered), the body
 > names the entry line that the change delivers.
 
+> [!NOTE]
 > **Optional:** With [owner gates](#owner-gates), nothing is pushed before the result gate ends.
 
-> **Note:** The `pr` skill states defaults, such as its word cap. A point of the repo's
-> `## Pull request rules` or `## Text rules` section (a line that starts with a fixed label, such
-> as `Word cap:`) replaces the default of its own label. A plain line of a section wins only over a
-> default that has no label. A rule that this document states for every project, such as the ban on
-> a bare `@name`, wins over the repo's rules and over the defaults.
+> [!NOTE]
+> `pr` states defaults such as its word cap. Labeled points in `## Pull request rules` or
+> `## Text rules` replace their own defaults, plain lines override unlabeled defaults, and
+> universal flow rules (such as no bare `@name`) always win.
 
 #### The archive
 
-Archiving moves the change folder into the archive, and folds its delta specs into the repo's
-main specs. OpenSpec's `openspec-archive-change` skill does the archive. The archive commit goes
-into the change's own pull request.
+Archiving moves the change folder into the archive and folds its delta specs into the repo's main
+specs via OpenSpec's `openspec-archive-change` skill. The archive commit rides the change's own
+pull request.
 
+> [!NOTE]
 > **Open:** Who starts the archive, and whether it runs before or after the pull request opens, is
 > not decided. No step command starts it. Until this is decided, the profile names who starts
 > OpenSpec's archive skill, and when.
 
+> [!NOTE]
 > **Optional:** A [repo without specs](#a-repo-without-specs) changes the archive.
 
 #### The merge
 
-The project's *merge rule* says who merges a pull request. By default, the owner merges, and the
-agent merges no pull request. A repo sets another rule in its `## Merge rule` section, and the `pr`
-skill applies that section as its last step. Without release rules, one rule holds for every pull
-request. For example, the agent merges on green checks and a passed verify.
+The project's *merge rule* (`## Merge rule`) says who merges. By default, the owner merges and the
+agent merges nothing. When `## Merge rule` allows an agent merge
+([`skills/pr/SKILL.md`](skills/pr/SKILL.md)), the agent merges only a pull request it
+opened, after every required check is green, verify has passed, every review finding is closed,
+and text rules hold, using a plain squash merge that respects branch protection.
 
-When the agent merges, it merges only a pull request that it opened. It merges only after every
-required check is green, verify has passed, every review finding on the pull request is closed,
-and the text keeps the project's text rules. It uses a plain squash merge, never a merge that
-bypasses the host's branch protection.
+By default, whoever merges a breaking pull request passes the breaking-change footer text (without
+fence lines) as the squash commit message; `## Release rules` may name another way. Squash merging
+ensures failing tests commits never reach main.
 
-By default, whoever merges a breaking pull request gives the footer's text, without the fence
-lines, as the squash commit message. A repo's `## Release rules` section may name another way.
-
-Pull requests are squash-merged, so main never sees a failing tests commit.
-
+> [!IMPORTANT]
 > **Owner:** A breaking pull request waits for the owner's approval. Another pull request waits
 > for the owner when the merge rule says so.
 
+> [!NOTE]
 > **Optional:** With [release rules](#release-rules-tied-to-commit-types), the merge rule may let
 > the type in the title decide who merges.
 
-> **Example:** The service's profile says that the agent runs the archive before it pushes. The
-> archive moves the change folder into the archive, and folds the requirement into
-> `openspec/specs/upload/spec.md`. The archive commit goes into the pull request. The agent
-> pushes `refuse-empty-file-name` with a lease push, and opens the pull request
-> `feat(upload): refuse an upload with an empty file name`. The `pr` skill writes the body, which
-> links the archived change folder. The owner gets the link. The service's repo has no
-> `## Merge rule` section, so the default holds: the owner merges the pull request. It is
-> squash-merged: main gets one commit, and the failing tests commits never reach main.
+> [!NOTE]
+> **Example:** The profile runs archive before pushing: `openspec-archive-change` moves the change
+> folder and folds the requirement into `openspec/specs/upload/spec.md`. The agent lease-pushes
+> `refuse-empty-file-name`, opens `feat(upload): refuse an upload with an empty file name` linking
+> the archive, and hands the link to the owner, who squash-merges it under the default merge rule.
 
 ### After main
 
-Releases follow the project's release process, with its rules for tags and for publishing. The
-repo's `## Release rules` section holds them. Where a release tool cuts releases, nobody tags or
-publishes by hand.
+Releases follow the project's release process (`## Release rules`) for tags and publishing. Where
+a release tool cuts releases, nobody tags or publishes by hand.
 
+> [!NOTE]
 > **Optional:** With [release rules](#release-rules-tied-to-commit-types), the release tool reads
 > the merged titles, and opens a release pull request only for a commit whose type cuts a release.
 
 ## 3. Other roads
 
-Three kinds of work change the path. Each road says which steps it changes. The tracks that need
-an enhancement store or a tracker issue are in [chapter 4](#4-optional-parts).
+Three kinds of work change the path. Each road says which steps it changes. Tracks needing an
+enhancement store or tracker issue live in [chapter 4](#4-optional-parts).
 
 ### A small change
 
-A small change may take two shortcuts: the fast path skips step 1, and the form with no Slices
-section changes steps 2 to 4. A *small change* is a change in one repo, with at most two task
-sections by default.
+A *small change* is a change in one repo with at most two task sections by default. It may take
+two shortcuts: the fast path skips step 1, and omitting `## Slices` changes steps 2 to 4.
 
 #### The fast path
 
-The fast path skips step 1 and starts at step 2: the owner types the propose command. Before
-anything is written, propose checks four things, read-only:
+The owner starts directly at step 2 with `/idea-to-code:propose`. Before writing anything, propose
+runs four read-only checks:
 
-- the outcome and the done-test each fit in one sentence;
+- outcome and done-test each fit in one sentence;
 - no owner decision is open;
-- the change has at most two task sections;
+- at most two task sections;
 - no assumption is open.
 
-When one of the first three checks fails, step 2 writes nothing, and points to the explore command.
-An open assumption stops nothing: propose settles it in a side step (the side-step callout in
-[The grill](#the-grill)) and goes on.
-
-With no explore, no seam is agreed yet. When the four checks pass, propose asks each seam before
-it writes, one question per distinct seam ([Step 2](#step-2-propose)). An open seam fails none of
-the four checks.
+When one of the first three checks fails, propose writes nothing and points to
+`/idea-to-code:explore`. An open assumption stops nothing: propose settles it in a side step (the
+side-step callout in [The grill](#the-grill)) and goes on. When the four checks pass, propose asks
+one question per distinct seam before writing ([Step 2](#step-2-propose)); an open seam does not
+fail the four checks.
 
 #### No Slices section
 
-A small change needs no Slices section, and it may have no `design.md` at all. `slice-build`
-treats any change without a Slices section as a small change. Each task section is then one slice,
-built in order, with no Done when line. By default, each slice depends on the section before it,
-and the gate checks that section's boxes. Propose writes the slice's agreed seam on a `Seam:` line
-directly under the `## N.` heading of its task section, where a line is safe
-([The task sections](#the-task-sections)). Where a task section has no such line, as in a change
-written by hand, the test writer picks the seam closest to the public interface, and lists it as
-an assumption. The slice delivers the scenarios whose behaviour its tasks add.
-
-A fix slice in a small change writes its four fields as the first lines of its new task section.
-It depends only on the slice that its `Depends on` line names.
-[A bug found during the build](#a-bug-found-during-the-build) has the base rule. The check scripts
-and verify must handle a change with no Slices section too.
+A small change needs no `## Slices` section and may omit `design.md`. `slice-build` treats each
+task section as a slice in order (no `Done when` line), each depending on the previous section by
+default. Propose writes the agreed seam on a `Seam:` line directly under `## N.`
+([The task sections](#the-task-sections)); if absent, the test writer picks the seam closest to
+the public interface and logs it as an assumption. Fix slices in a small change write their four
+fields at the top of their new task section. Check scripts and verify must handle changes without
+`## Slices`.
 
 ### A bug
 
-Where a bug is found decides its road. This road changes step 3 or step 4, or it runs outside the
-steps.
+Where a bug is found decides its road:
 
-- A bug found during a build: [A bug found during the build](#a-bug-found-during-the-build).
-- A bug found in the fix round: [The fix round](#the-fix-round).
-- A reported bug: the `diagnosing-bugs` skill, below.
+- During a build: [A bug found during the build](#a-bug-found-during-the-build).
+- In the fix round: [The fix round](#the-fix-round).
+- A reported bug: `diagnosing-bugs` ([`skills/diagnosing-bugs/SKILL.md`](skills/diagnosing-bugs/SKILL.md)).
 
-For a reported bug, `diagnosing-bugs` runs a diagnosis loop:
-
-1. It redacts every secret first.
-2. It builds a loop that goes red on the bug.
-3. It minimises the repro.
-4. It ranks its hypotheses, and shows them to the owner, without waiting when the owner is away.
-5. It tags its debug logs, so that the cleanup is one search.
-6. It writes a regression test where a correct seam exists, then the fix. When no correct seam
-   exists, it reports that as a finding.
-7. It checks the cleanup.
-
-The skill writes loop code, so it never runs inside a read-only step such as explore. Explore
-names the bug and pauses, the skill runs, and explore resumes with the finding. A bug fix may be
+For a reported bug, `diagnosing-bugs` runs a diagnosis loop: redact secrets first, build a red
+feedback loop, minimise the repro, rank hypotheses, tag debug logs for one-search cleanup, write a
+regression test at a real seam (or report its absence) before the fix, and verify cleanup. Because
+it writes loop code, it runs outside read-only steps like explore. As a last resort when a person
+must act, the agent writes a capture script for the owner to run and paste back. A bug fix may be
 [work outside a change](#work-outside-a-change).
 
-As a last resort, for a loop where a person must act, the agent writes a script. The owner runs
-it in their own terminal, and pastes the captured block back.
-
-> **Owner:** When no loop can be built, the agent asks the owner one question with three options:
->
-> - access to an environment that reproduces the bug;
-> - a captured artifact, with its secrets redacted;
-> - temporary instrumentation in production, named as a security trade-off.
->
-> The agent forms no hypothesis without a loop. When the redacted output is not enough to
-> diagnose the bug, the agent says so, and asks the owner for the missing signal as one question.
+> [!IMPORTANT]
+> **Owner:** When no loop can be built, the agent asks one question with three options: access to
+> a reproducing environment, a redacted captured artifact, or temporary production instrumentation
+> (named as a security trade-off). It forms no hypothesis without a loop, and asks one question if
+> redacted output lacks the needed signal.
 
 ### Work outside a change
 
-Some work never becomes a change. This road uses none of the five steps.
-
-For a bug fix or a chore, one agent may write both the test that shows the bug and the fix. The
-split into two writers, and the test-lock check, hold inside a change only.
-
-The `tdd` skill covers test-first work here: one seam, one test and one minimal implementation per
-cycle. Each new test is red for the right reason (the red check in [Per slice](#per-slice)).
-
-> **Owner:** The agent proposes the seams, and puts each seam to the owner as one question, one per
-> seam. Each option says what that seam catches and what it misses.
-
-Refactoring outside a change belongs to the `code-review` skill. The commit rules of
-[chapter 1](#1-start-here) still hold, and a push needs the owner's ask
+Some work (a bug fix or chore) never becomes a change and uses none of the five steps. One agent
+may write both the test and the fix; the two-writer split and test lock apply inside a change
+only. `tdd` ([`skills/tdd/SKILL.md`](skills/tdd/SKILL.md)) governs test-first cycles (one seam,
+one red test, one minimal fix). Refactoring outside a change belongs to `code-review`
+([`skills/code-review/SKILL.md`](skills/code-review/SKILL.md)). Commit rules of
+[chapter 1](#1-start-here) still hold, and pushing needs the owner's ask
 ([The pull request](#the-pull-request)).
+
+> [!IMPORTANT]
+> **Owner:** The agent proposes the seams and asks one question per seam, stating what each option
+> catches and misses.
 
 ## 4. Optional parts
 
 Each part below says when a project needs it, where it joins the path, and how the flow reads
-without it. A project skips what it does not use. Four smaller optional parts sit in Optional
-callouts at their steps:
-
-- the side step and the evidence folder ([The grill](#the-grill));
-- glossary and decision records ([The grill](#the-grill));
-- user stories ([The change folder](#the-change-folder));
-- check scripts in place of checks by hand ([Per slice](#per-slice)).
+without it. Four smaller optional parts sit in Optional callouts at their steps: the side step and
+evidence folder ([The grill](#the-grill)), glossary and decision records ([The grill](#the-grill)),
+user stories ([The change folder](#the-change-folder)), and check scripts
+([Per slice](#per-slice)).
 
 ### An enhancement store
 
-**When a project needs it.** A project needs a store when it designs major features that span
-repos before any repo change. Only a major feature becomes an enhancement. Work is not an
-enhancement only because it spans repos: the size of the feature decides. A breaking change to a
-public contract is not an enhancement by that fact alone. The reason: the store is the design
-record of major features, and an entry for every change across repos dilutes it.
+**When a project needs it.** When it designs major cross-repo features before any repo change.
+Feature size decides, not merely touching multiple repos or breaking a public contract, so the
+design record stays undiluted.
 
-An *enhancement* is a major feature that spans repos, designed in the store before any repo
-change. The *store* is the repo where enhancements are designed, registered as an OpenSpec store.
-An *entry* is one enhancement in the store, kept as an OpenSpec change.
+An *enhancement* is a major cross-repo feature designed in the *store* (an OpenSpec store repo) as
+one *entry* (an OpenSpec change).
 
-**Where it joins the path.**
+**Where it joins the path.** Questions 1 and 2 of [the track question](#the-track-question); the
+entry line in [the change folder](#the-change-folder) proposal and
+[pull request](#the-pull-request) body; and tracker repo lists and store corrections
+([Opening the issue](#opening-the-issue), [Closing the issue](#closing-the-issue)).
 
-- the first two questions of [the track question](#the-track-question);
-- the entry line, named in the proposal ([The change folder](#the-change-folder)) and in the pull
-  request body ([The pull request](#the-pull-request));
-- the repo list of a tracker issue, taken from the store's list of repos
-  ([Opening the issue](#opening-the-issue));
-- the store correction line of a tracker issue ([Closing the issue](#closing-the-issue)).
+**Without it.** The track question drops its first two questions; proposals name no entry line;
+tracker issues have no store correction line and use the project's own repo list.
 
-**Without it.** The track question loses its first two questions, and every feature is one change
-per repo. A proposal names no entry line. A tracker issue has no store correction line, and its
-repo list comes from the project's own list of repos.
-
-The store is one repo, registered as an OpenSpec store on each machine that uses it, and each repo
-lists it under `references:` in its OpenSpec config (checked on OpenSpec 2.1.1). When the store is
-not registered, the agent reports it and goes on. A person registers the store; an agent never does.
+A person registers the store as an OpenSpec store on each machine (never an agent), and each repo
+lists it under `references:` in `openspec/config.yaml` (checked on OpenSpec 2.1.1). If
+unregistered, the agent reports it and continues.
 
 #### An entry
 
-One entry is one OpenSpec change in the store, with an id that is never reused or renumbered. A
-text that cites an entry gives the reason in words, beside the id. It never gives the id alone,
-and never a decision number.
+One entry is one OpenSpec change in the store with an immutable id. Citations name the reason in
+words beside the id, never an id alone or a decision number. Entries stay high level: themes in
+design, cross-repo observable SHALL/MUST requirements with scenarios in delta specs, remaining
+repos in tasks (order advice, not schedule), and cited dated notes in evidence. Store proposals
+omit user stories by default.
 
-- Its design holds themes, not numbered decisions. Entries stay short and high level.
-- Its delta specs hold the requirements until delivery. Each requirement must be observable from
-  outside one repo, and must carry SHALL or MUST and at least one scenario.
-- Its tasks list which repos still have work. That list is advice on order, not a schedule.
-- Its evidence folder holds cited, dated notes.
-
-By default, a store proposal has no user stories, because an agent that works in one repo cannot
-read the store.
-
-> **Note:** The *proposer*, the person who proposes the entry, owns the proposal word for word. An
-> agent drafts it only from what the proposer said, and changes it only on the proposer's
-> instruction.
+> [!NOTE]
+> The *proposer*, the person who proposes the entry, owns the proposal word for word. An agent
+> drafts it only from what the proposer said, and changes it only on the proposer's instruction.
 
 #### From draft to delivered
 
-An open entry is a draft: a *live entry*. The accept step refuses the entry while its open
-questions still list a blocking question or an answered one. Repo changes deliver its task lines.
-Each such change names the entry and its line, the *entry line*, in its proposal and in its pull
-request body. A proposal that delivers no line says so, in the same place. A later pull request on
-the store ticks the line. A delivered entry is archived.
+An open entry is a *live entry*. Acceptance refuses entries with blocking or answered open
+questions. Delivering repo changes name the *entry line* in their proposal and pull request body
+(non-delivering proposals say so in the same place); a later store PR ticks the line, and
+delivered entries are archived. Store main specs hold delivered behaviour only, changing via
+delivery, seeds, store corrections, or purpose fixes. Each project's profile defines its commands
+for creating or updating entries.
 
-The store's main specs hold delivered behaviour only. They change only on delivery, by a seed or a
-store correction (store changes that are not entries), or by a fix to a spec's purpose.
-
-The flow names no command that makes or changes an entry. Each project builds that part its own
-way, and its profile says how.
-
+> [!NOTE]
 > **Open:** Whether the track question's test of what makes work an enhancement needs more than
-> the size of the feature is not decided. Nothing on the store's side checks that a line of a
-> live entry was delivered. Until these are decided, the track question stays as step 1 gives it,
-> and the profile says how the project checks a delivered line.
+> feature size is not decided, and nothing on the store's side verifies delivery of a live entry
+> line. Until decided, step 1's track question stands and the profile says how delivery is checked.
 
 #### Corrections
 
-A *store correction* brings delivered requirements in line with behaviour that has already
-shipped. It never carries new behaviour, and it may cite only merged changes.
+A *store correction* brings delivered requirements in line with already-shipped behaviour. It
+carries no new behaviour and cites only merged changes.
 
 ### A tracker issue for several repos
 
-**When a project needs it.** A project needs it for work over several repos that is not a major
-feature. Where the project has no store, it needs it for all work over several repos. Each repo
-gets one ordinary change, and one issue ties the changes together: a *tracker issue*, in a repo
-that hosts such issues. That repo does not become a store. The reason: the failure this part
-prevents is a forgotten repo, not a wrong order.
+**When a project needs it.** For cross-repo work that is not a major feature (or all cross-repo
+work when there is no store). Each repo runs an ordinary change, tied together by one *tracker
+issue* in an issue-hosting repo to prevent forgotten repos.
 
-**Where it joins the path.**
+**Where it joins the path.** Open tracker listing at [explore](#the-explore-command), question 3
+of [the track question](#the-track-question) and the repo list ([Opening the issue](#opening-the-issue)),
+`Part of` in [the pull request](#the-pull-request), links/ticks/close in step 5
+([While the changes run](#while-the-changes-run), [Closing the issue](#closing-the-issue)), and
+any [store correction](#corrections).
 
-- the start of explore, which lists the open tracker issues
-  ([The explore command](#the-explore-command));
-- the third question of [the track question](#the-track-question), and the repo list at the end
-  of explore ([Opening the issue](#opening-the-issue));
-- the pull request body ([The pull request](#the-pull-request));
-- step 5 of each change: a link when its pull request opens, a tick when it merges, and the close
-  ([While the changes run](#while-the-changes-run), [Closing the issue](#closing-the-issue));
-- the store correction, where the project has a store ([Corrections](#corrections)).
-
-**Without it.** Each repo's change stands alone. The track question loses its third question.
-Explore ends with no repo list, pull request bodies have no "Part of" line, and nothing checks that
-every repo was done. A one-repo project drops this part entirely.
+**Without it.** Each repo change stands alone with no repo list, no `Part of` line, and no
+cross-repo completion tracking. One-repo projects drop this part entirely.
 
 ![The track question, which the owner answers: its three questions in their order, the optional
 part that adds each, the track that each yes leads to, and one change in one repo when all are
@@ -1432,242 +1167,157 @@ each yes leads to.
 
 #### Opening the issue
 
-At the end of explore, the agent shows the *repo list*: each affected repo, and each unaffected
-repo with a reason. The list comes from the project's list of repos, or from the store's list
-where there is a store.
+At the end of explore, the agent presents the *repo list* (every affected repo, and every
+unaffected repo with a reason) drawn from the project's or store's repo list.
 
+> [!IMPORTANT]
 > **Owner:** The owner approves the repo list. Without that approval, the agent opens no issue.
 
-On the owner's approval, the agent opens one issue, with the project's label and no code. The
-body holds:
-
-- an intro sentence;
-- one unticked line per repo, in merge order;
-- a "Not affected" section;
-- a "Store correction" section, where the project has a store.
-
-A line that names N repos needs N pull request links. A public tracker never names a private
-repo. The issue's text keeps the same rules as a pull request's ([chapter 1](#1-start-here),
-[The pull request](#the-pull-request)).
+On approval, the agent opens one issue with the project's label and no code, containing an intro
+sentence, one unticked line per repo in merge order, a "Not affected" section, and (with a store)
+a "Store correction" section. A line naming N repos needs N PR links; a public tracker never names
+a private repo; issue text follows the same text rules as PRs.
 
 #### While the changes run
 
-Each repo gets its own change and its own pull request. The body of each pull request ends with a
-`Part of <issue URL>` line. "Part of" closes nothing. A pull request with no change carries the
-link in its body only.
-
-The issue gets three kinds of write: a link when a pull request opens, a tick when it merges, and
-one close. Each write reads the body first, and changes only one repo's line. Sending the saved
-body back undoes a wrong tick or link, but only while no later edit followed.
+Each repo PR ends with `Part of <issue URL>` (which closes nothing; PRs without a change carry it
+in the body only). The issue receives three writes: link when a PR opens, tick when it merges, and
+one close. Each write reads the body first and edits only one repo line.
 
 #### Closing the issue
 
-The session that merges the last pull request closes the issue, once every repo line is ticked.
-When the work made a store spec wrong, a [store correction](#corrections) is the issue's last
-line. The session that merges the last code pull request starts the correction at once, because
-a correction may cite only merged changes. Then the issue closes only when the correction is
-delivered.
+The session merging the last PR closes the issue once every repo line is ticked. If the work made
+a store spec wrong, a [store correction](#corrections) is the final line, started immediately
+after the last code PR merges, and the issue closes once the correction ships.
 
 ### Many repos in one workspace
 
-**When a project needs it.** A project keeps several independent repos side by side in one
-workspace, and wants the same flow in each. Each repo must still work in a lone clone
-([What a repo needs before its first change](#what-a-repo-needs-before-its-first-change)).
+**When a project needs it.** Several independent repos sit side by side in one workspace and share
+the flow, while each repo still works in a [lone clone](#what-a-repo-needs-before-its-first-change).
 
-**Where it joins the path.**
+**Where it joins the path.** Naming the target repo before [step 1](#the-explore-command),
+resolving the repo root in [step 3](#before-the-first-slice), and optional root routing commands
+([The kit](#the-kit)).
 
-- before step 1: the session names the repo it works in
-  ([The explore command](#the-explore-command));
-- step 3: the session resolves the repo root ([Before the first slice](#before-the-first-slice));
-- every step: a root command may pick the repo first ([The kit](#the-kit)).
-
-**Without it.** In a one-repo project, the kit is the repo's own files and scripts, with the
-skills and the step commands from the plugin ([The kit in every repo](#the-kit-in-every-repo)).
-There is no shared rules file and no root command.
+**Without it.** One-repo projects keep only the repo's files/scripts plus the plugin, with no
+shared rules file and no root command.
 
 Nothing that the flow needs may live only at the workspace root. A project with many repos may
 keep routing commands of its own: such a command picks the repo, and then starts the plugin's step
 command there. Where only a person can start a step command, the routing command names it, and
 the owner types it. No step command is locked, so a routing command may start the build command
 too ([Steering the build](#steering-the-build)). A routing command at the workspace root is a *root
-command*. Everything else is in the repo, or the repo names where it comes from
-([The kit in every repo](#the-kit-in-every-repo)). When the target repo is unclear, or the work
-spans repos, the agent asks one question. The agent names the repo before it edits, and commits to
-a repo from inside it.
+command*. Everything else lives in the repo or is named there
+([The kit in every repo](#the-kit-in-every-repo)). When the target repo is unclear or spans repos,
+the agent asks one question; it names the repo before editing and commits from inside it.
 
 #### The kit in every repo
 
-Each repo gets the [kit](#the-kit), with one shared rules file and the settings file of the
-[text hook](#the-kit). The skills and the four step commands reach every repo through one plugin,
-`idea-to-code`: each person installs it, and each repo names it in its settings. A clone then
-holds the pointer to them, and no command file. In `agy`, the install is global: one install
-covers every repo, and a repo cannot name the plugin. The profile says which parts of the kit stay as
-files in each repo.
-
-The plugin keeps the [credit and licence duties](#credit-and-licence-duties). The *shared rules
-file* holds the rules sections for every repo. Each repo keeps its own copy inside the repo, and
-its repo guide names the copy on a `Rules file:` line
-([The repo's own files](#the-repos-own-files)). An import line (a line of the repo guide that
-loads another file) may also load the copy, but no skill relies on it.
+Each repo gets the [kit](#the-kit), one shared rules file, and any [text hook](#the-kit) settings.
+Skills and step commands arrive via the `idea-to-code` plugin: each person installs it, and in
+Claude Code each repo names it in `.claude/settings.json` (in `agy`, install is global and a repo
+cannot name the plugin). The plugin carries the
+[credit and licence duties](#credit-and-licence-duties). Each repo keeps its own copy of the
+*shared rules file* inside the repo and names it via `Rules file:` in its repo guide (an import
+line may also load it, though no skill relies on that).
 
 ### Release rules tied to commit types
 
-**When a project needs it.** A release tool versions from the titles of squash-merged pull
-requests.
+**When a project needs it.** A release tool versions from squash-merged pull request titles.
 
-**Where it joins the path.**
+**Where it joins the path.** Step 5 [merge](#the-merge) and [After main](#after-main).
 
-- step 5, [the merge](#the-merge);
-- [after main](#after-main).
+**Without it.** One merge rule covers every pull request and commit types carry no release
+meaning; breaking PR rules still hold.
 
-**Without it.** One merge rule holds for every pull request ([The merge](#the-merge)), and commit
-types carry no release meaning. The rules of step 5 for a breaking pull request still hold
-([The pull request](#the-pull-request), [The merge](#the-merge)).
+The title type decides whether a PR cuts a release (for example, `feat` and `fix` do; `chore` and
+`test` do not; `## Release rules` holds the full list). Where `## Merge rule` allows, the agent
+merges non-releasing PRs under the conditions of [The merge](#the-merge).
 
-The type at the start of a pull request's title says whether the pull request cuts a release. For
-example, `feat` and `fix` do, and `chore` and `test` do not. The repo's `## Release rules` section
-holds the full list. Where the repo's `## Merge rule` section says so, the agent merges a pull
-request whose title cuts no release, under the conditions of [The merge](#the-merge).
-
+> [!IMPORTANT]
 > **Owner:** A pull request whose title cuts a release waits for the owner's approval. The owner
-> can override this rule. By default, an override works either way, for one pull request at a
-> time.
+> can override this rule (by default, either way for one pull request at a time).
 
 ### A repo without specs
 
-**When a project needs it.** A project needs it when a repo's OpenSpec schema has no specs
-artifact, for example a repo of docs, configuration, or content with few or no tests. Such a repo
-is a *repo without specs*.
+**When a project needs it.** A repo whose OpenSpec schema has no specs artifact (for example docs,
+config, or content repos): a *repo without specs*.
 
-**Where it joins the path.** Steps 2 to 5, as listed below. Detection is automatic.
+**Where it joins the path.** Steps 2 to 5, detected automatically (full rules in
+[`skills/slice-build/NO-SPECS.md`](skills/slice-build/NO-SPECS.md)).
 
-**Without it.** Every repo has a specs artifact and tests written from specs, or such repos stay
-outside the flow.
+**Without it.** Every repo has a specs artifact and spec-first tests, or stays outside the flow.
 
-When the repo's schema has no specs artifact, the build skips four parts for every slice: the
-test writer, the red check, the tests commit and the test-lock check. The gate, the code writer
-and the commit still run. Each step changes like this:
+Each slice skips four parts (test writer, red check, tests commit, test-lock check) and runs the
+gate, code writer, and one closing commit:
 
-- **Step 2.** The change has no delta specs. A Done when line covers each user story (the
-  user-stories callout in [The change folder](#the-change-folder)).
-- **Step 3.** One fresh code writer builds each slice from its `Delivers` and `Done when` lines.
-  Its report says how it showed that each Done when line holds. The check command must pass. One
-  commit closes the slice. It carries the files that a tests commit would add, and never the
-  `Tests-For` trailer. By default, a bug in this change's code is fixed in that slice's commit,
-  and listed. By default, the code writer leaves the existing tests as committed.
-- **Step 4.** Verify runs the check command once, as its test command, and skips the red check
-  and the test-lock check. When the config names no check command, verify asks the owner for it,
-  as the build does. The user-story check reads the Done when lines. In the fix round, the test
-  writer, the red check, the tests commit and the test-lock check are skipped. An owner's answer
-  that keeps unasked behaviour, or that changes the spec, is written into `design.md`, and a
-  spec-change finding goes to Fix, not to Test first.
-- **Step 5.** The archive only moves the change folder, because the repo has no main specs.
+- **Step 2:** no delta specs; Done when lines cover any user stories.
+- **Step 3:** one fresh code writer builds from `Delivers` and `Done when` and reports how it
+  verified each Done when line; the check command must pass; one commit closes the slice (carrying
+  uncommitted change files, never `Tests-For`). By default, bugs in this change's code are fixed
+  in that commit and existing tests stay untouched.
+- **Step 4:** verify runs the check command as its test command (asking the owner if unconfigured)
+  and skips the red check and test lock; user-story checks read Done when lines; the fix round
+  skips test-writer parts and writes owner spec/behaviour edits into `design.md` (routing to Fix).
+- **Step 5:** archive only moves the change folder.
 
 ![The seven parts of a slice in a repo without specs: the gate, the code writer and one commit
 run, and the other four parts are skipped.](diagrams/slice-without-specs.svg)
 
 *Figure:* A slice in a repo without specs skips four of its seven parts, and one commit closes it.
 
-`openspec update` puts the sync skill back whenever archive or bulk-archive is in the workflow
-list (OpenSpec 2.1.0). In a repo without specs, following the sync skill changes no file.
+`openspec update` restores the sync skill whenever archive or bulk-archive is enabled (OpenSpec
+2.1.0); running it in a repo without specs changes nothing.
 
+> [!IMPORTANT]
 > **Owner:** By default, a disputed test, or a needed test change, goes straight to the owner,
 > because there is no spec to rule by.
 
+> [!NOTE]
 > **Open:** A small change in a repo without specs has no Done when line, although this build
 > relies on it. Until this is decided, the profile says how the project builds such a change.
 
 ### Owner gates
 
-**When a project needs it.** The owner wants to see the plan before the build, or the verified
-change before the pull request, but only on the changes where a look matters.
+**When a project needs it.** The owner wants to review the plan before build or the verified
+change before the PR, only when criteria indicate a look matters.
 
-**Where it joins the path.**
+**Where it joins the path.** Step 2 ([propose](#step-2-propose), *plan gate*), step 3
+([before the first slice](#before-the-first-slice)), step 4 ([verify](#step-4-verify), *result
+gate*), and step 5 ([the pull request](#the-pull-request)).
 
-- step 2, [propose](#step-2-propose): the *plan gate*, after the change folder is written;
-- step 3, [before the first slice](#before-the-first-slice): the build reads the outcome;
-- step 4, [verify](#step-4-verify): the *result gate*, after a passed verify;
-- step 5, [the pull request](#the-pull-request): nothing is pushed before the result gate ends.
+**Without it.** No owner gate runs; the owner still decides at every stop on the path.
 
-**Without it.** No owner gate runs. The owner still decides at every stop of the path.
+An *owner gate* is a soft check applied and recorded by `owner-gate`
+([`skills/owner-gate/SKILL.md`](skills/owner-gate/SKILL.md)). Both gates are on unless a literal
+gate line (`Plan gate: off.` or `Result gate: off.`) stands in the repo guide or `openspec/config.yaml`
+`context:`. Paraphrased lines turn no gate off (the agent reports them and asks one question). The
+owner can override either gate for a single change.
 
-An *owner gate* is a point where the agent decides whether the owner looks at the work before the
-work goes on. An owner gate is soft: no hook and no script enforces it. The agent applies it, and
-records what it did. There are two owner gates, and each is optional on its own. Both are on, unless
-a gate line turns one off: `Plan gate: off.` or `Result gate: off.` The line stands in the repo
-guide, or in the `context:` block of the OpenSpec config. A line that says in other words that a
-gate is off turns no gate off: the agent reports it, and asks the owner one question. The owner
-can turn one on or off for a single change, with a word.
-
-For an owner gate that is on, the agent checks the gate's criteria. When no criterion holds, the
-gate passes and the work goes on. When one holds, the agent stops and shows the work to the owner.
-By default, the criteria are these, and a rule of the repo guide may add others:
+When a gate is on, the agent evaluates its criteria; if none hold, the gate passes and work
+continues. Default criteria (the repo guide may add more):
 
 | Owner gate | The owner looks when |
 | --- | --- |
 | The plan gate | the plan rests on an assumption; or the change touches a public contract or is breaking |
 | The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report |
 
-The result gate reads the build's final report from `build-report.md` in the change folder ([The
-final report](#the-final-report)). Where that file is missing, as after a build by hand, the agent
-asks the owner one question about the report. This is a default: a rule of the repo guide may say
-what holds then. Where another criterion already holds, the agent asks no question about the report:
-the owner looks at the result anyway, and the `reason` in `gates.json` says that the report was not
-checked. At the result gate, the agent also lists each answer in the build report (each test-lock
-offence and each finding about a past commit that the owner answered), so that the owner sees what
-the test lock and the flow let stand.
+The result gate reads `build-report.md` (asking the owner if missing unless another criterion
+already triggers review or the repo guide says otherwise) and surfaces every recorded test-lock or
+past-commit answer. With an optional *review tool*, the agent opens the change folder (plan gate)
+or branch diff (result gate) and waits; without one, it presents a summary in the question form.
 
-With a *review tool*, the agent opens the real files in the tool and waits: the change folder at the
-plan gate, and the diff of the working branch at the result gate. The tool is optional: the flow
-needs none. Without one, the agent shows a summary and asks one question, in the question form.
+> [!IMPORTANT]
+> **Owner:** The owner answers with: approve; approve with changes (applied before continuing;
+> code/test changes run one more fix round and verify); or change and show again. The agent never
+> approves for the owner; while the owner is away, the work waits.
 
-> **Owner:** The owner answers the review with one of three: approve; approve with changes (the
-> agent makes them and goes on; a change to code or tests runs one more fix round, and verify
-> runs once more); or change and show again (the agent makes them and runs the review again).
-> The agent never approves for the owner. While the owner is away, the work waits.
-
-The agent writes the outcome of each owner gate to `gates.json` in the change folder. The file is
-one of the change's files: it reaches main in the change's own pull request, and it is archived
-with the change. OpenSpec's validate and archive accept it (checked on OpenSpec 2.1.1). The build
-reads it before the first slice, and does not start while a plan gate that is on has no outcome.
-The first commit that the build makes carries the file. The build makes no commit that holds only
-`gates.json`. After the result gate, the agent commits the file once more. That commit holds only
-`gates.json`: it is the gate's commit, not a commit of the build.
-
-```json
-{
-  "plan": {
-    "outcome": "reviewed",
-    "source": "criteria",
-    "criteria": ["assumption"],
-    "reason": "The plan stores the error text in a new messages file. No explore answer covers where the text lives.",
-    "result": "approve-with-changes",
-    "comments": [
-      {
-        "comment": "Put the text in the handler, no new file.",
-        "change": "design.md: the messages file is removed; S1 names the handler."
-      }
-    ],
-    "datetime": "2026-11-23T08:14:00Z"
-  },
-  "result": { "outcome": "off", "source": "config" }
-}
-```
-
-- `outcome`: `off` (a gate line), `skipped` (the owner's word), `passed` (no criterion held) or
-  `reviewed`.
-- `source`: what set the outcome: `guide`, `config`, `owner` or `criteria`.
-- `criteria`: the criteria that held. Only with `passed` and `reviewed`.
-- `reason`: the agent's reasoning, in one to three sentences. It is not a transcript. For
-  `skipped`, it is the owner's word. Only with `passed`, `reviewed` and `skipped`.
-- `result`: the owner's last answer: `approve` or `approve-with-changes`. Only with `reviewed`.
-- `comments`: each comment of the owner, with the change that the agent made for it. Only with
-  `reviewed`.
-- `datetime`: when the gate ended, in UTC, as ISO 8601 with `Z`. Only with `passed`, `reviewed` and
-  `skipped`.
-
-A record with the outcome `off` holds `outcome` and `source`, and no other field. A record with
-the outcome `skipped` holds `outcome`, `source`, `reason` and `datetime`.
+The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
+OpenSpec validate and archive on OpenSpec 2.1.1, archived with the change). Build reads it before
+the first slice and will not start while an enabled plan gate lacks an outcome; build's first
+commit carries `gates.json` (never alone), and after the result gate the agent commits `gates.json`
+alone as the gate's commit. Exact JSON fields and allowed values live in
+[`skills/owner-gate/SKILL.md#the-record`](skills/owner-gate/SKILL.md#the-record).
 
 ## 5. Setting up a project
 
@@ -1675,163 +1325,109 @@ A project sets up each repo once, before the repo's first change, and answers it
 
 ### What a repo needs before its first change
 
-The repo's own files must be enough to run the whole flow in a lone clone. A *lone clone* is the
-repo cloned on its own, outside any workspace.
+The repo's own files must be enough to run the whole flow in a *lone clone* (cloned outside any
+workspace). Step-by-step install, repo setup, and plugin update commands for both Claude Code and
+`agy` live in [`README.md`](README.md#set-up).
 
 #### OpenSpec
 
-The repo pins one OpenSpec version, and a check fails when the installed version is not the pin.
-A project may install the pinned version per repo from a saved lockfile. Outside CI, a plain
-`openspec update` checks for a newer version and prints an upgrade command (OpenSpec 2.1.0). An
-agent never runs that command, because it moves the installed version off the pin.
+The repo pins one OpenSpec version and fails its check command if the installed version differs.
+Outside CI, `openspec update` prints an upgrade command (OpenSpec 2.1.0) that agents never run.
+The pinned binary reaches the shell through direnv (`.envrc` with `PATH_add`): starting Claude
+Code or `agy` from a direnv-loaded shell puts the pin on the PATH in both tools, without any
+session-start hook.
 
-The pinned version reaches the agent's shell through the PATH. The flow names direnv for that: the
-repo's `.envrc` holds `PATH_add <folder of the pinned binary>`, and the person starts the agent
-tool (Claude Code or `agy`) from a shell where direnv has loaded it. Each shell call of the session
-then finds the pin, in both tools. No session-start hook is part of the flow: the check command
-holds the version check, and a hook would duplicate it once per tool.
+`openspec/config.yaml` holds the schema, `references:` (with an enhancement store), `context:`,
+artifact `rules:` (`design` asks for `## Slices`, `tasks` asks for one task section per slice,
+`proposal` asks for `## User stories` where used), and `operations:` guidance (worded so it does
+not clash with slice commits). Config text points only inside the repo; see
+[`examples/openspec-config.yaml`](examples/openspec-config.yaml).
 
-The repo's `openspec/config.yaml` holds the schema, `references:` (where the project has an
-[enhancement store](#an-enhancement-store)), a `context:` block, a `rules:` block per artifact,
-and `operations:` guidance. Config text points only at files inside the repo. An example config,
-with the flow's lines marked, is [`examples/openspec-config.yaml`](examples/openspec-config.yaml).
+A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
+config, an unknown artifact key under `rules`, or a non-plain-text rule (`openspec validate` does
+not replace it).
 
-The `rules:` block carries the flow's lines. The `design` rule asks for the `## Slices` section
-([The Slices section](#the-slices-section)), and the `tasks` rule asks for one task section per
-slice ([The task sections](#the-task-sections)). Where the project uses user stories, the
-`proposal` rule asks for the `## User stories` list. A rule that clashes with the build, such as
-"one commit per section", is reworded to fit it.
+Three OpenSpec tool facts govern setup:
 
-A *config check*, run by the repo's [check command](#the-repos-own-files), refuses three things:
-
-- a config that does not parse;
-- a key under `rules` that names no artifact of the schema;
-- a rule that is not plain text.
-
-No `openspec validate` step stands in for it.
-
-Three tool facts decide what a repo may change:
-
-- `operations` accepts only `apply` and `archive`. An `operations.verify` key is dropped with
-  "Unknown operation ID" (OpenSpec 1.17.0 and 2.1.0).
-- `openspec instructions apply --json` carries the config `context` and the apply guidance. The
-  `rules` reach only each artifact's own instructions, from `openspec instructions <artifact>`.
-  The generated verify skill runs the same apply command (OpenSpec 1.17.0 and 2.1.0).
-- `openspec update` writes each generated skill as a real file under `.agents/skills/`, and makes
-  each generated skill's folder in the agent's skill folder a link to it. It compares each skill
-  with the generated text, so every plain update wipes any hand edit (OpenSpec 2.1.0).
-
-Because an update wipes every hand edit, nobody edits a [generated skill](#the-explore-command) by
-hand. The repo commits the generated skills: the files under `.agents/skills/` and the links in the
-agent's skill folder. A lone clone then holds them.
+- `operations` accepts only `apply` and `archive` (`operations.verify` is dropped; OpenSpec 1.17.0
+  and 2.1.0).
+- `openspec instructions apply --json` carries `context` and apply guidance (also run by generated
+  verify); `rules` reach only each artifact's own instructions (OpenSpec 1.17.0 and 2.1.0).
+- `openspec update` writes generated skills under `.agents/skills/` and links them into the
+  agent's skill folder, wiping hand edits (OpenSpec 2.1.0). Never hand-edit a generated skill;
+  commit `.agents/skills/` and its links so a lone clone works.
 
 #### Steering verify
 
-The repo owns the verify rules file, which OpenSpec never writes
-([The verify rules file](#the-verify-rules-file) says what it holds). An example is
-[`examples/verify.md`](examples/verify.md). The verify command applies the file on every run: it
-tests whether the file exists, runs the checks of the repo ([Step 4](#step-4-verify)), and then
-follows the file, before OpenSpec's comparison.
-
-OpenSpec's generated verify skill does not name the verify rules file, so a run of that skill
-alone skips it. As the guard, the repo guide holds one fixed line:
+The repo owns `openspec/verify.md` ([The verify rules file](#the-verify-rules-file); example in
+[`examples/verify.md`](examples/verify.md)). Because OpenSpec's generated verify skill does not
+name it (and `context:` can be truncated), the repo guide holds this fixed guard line:
 
 ```text
 A verify run on an OpenSpec change also applies `openspec/verify.md`, because the generated verify skill does not name that file.
 ```
 
-A pointer in the `context:` block of the OpenSpec config is not a safe carrier, because a long
-instructions output can be cut before the agent reads it. A line of the repo guide is always read.
-Nothing writes into a generated skill.
-
+> [!NOTE]
 > **Open:** OpenSpec's workflow list is set per machine. On a machine whose list lacks verify,
-> `openspec update` deletes the verify skill (OpenSpec 2.1.0). The verify command then says so and
-> stops. What a project does about the workflow list is not decided. Until it is, the profile says
-> what the project does.
+> `openspec update` deletes the verify skill (OpenSpec 2.1.0), and the verify command stops.
+> Until decided, the profile records how the project manages the workflow list.
 
-OpenSpec's default init profile, `core`, writes six skills. It does not write
-`openspec-new-change`, `openspec-continue-change` or `openspec-verify-change`. The README's
-setup steps set the custom profile with the full workflow list before init, and that init writes
-twelve skills, with all the generated skills that this document names (checked on OpenSpec 2.1.1).
+OpenSpec's default `core` profile writes only six skills (omitting `openspec-new-change`,
+`openspec-continue-change`, and `openspec-verify-change`); [`README.md`](README.md#set-up) sets
+the custom profile with all twelve workflows before `openspec init` (checked on OpenSpec 2.1.1).
 
 #### Steering the build
 
-The owner starts a build with the build command, `/idea-to-code:build <change>`, typed or loaded
-by the session. A request in words to build, apply or implement a change, or to work through its
-tasks, may start a build. So may a yes or a go-ahead in words, after the agent named the build
-command. The session then loads `idea-to-code:build`, never `slice-build` alone. The build command
-runs its own first steps: it picks the change, then the plan gate, then the branch check. No step
-command is locked. The plan gate, tests first, the test lock and the rule that the build never
-starts verify stay.
-
-OpenSpec's generated apply skill, `openspec-apply-change`, runs a task loop of its own, with no
-tests first. The build command never loads it, and a request in words must not load it either. As
-the guard, the repo guide holds one fixed line:
+`/idea-to-code:build <change>` (typed or loaded on a request in words or go-ahead) runs change
+selection, the plan gate, and branch setup before `slice-build`. No step command is locked.
+Because OpenSpec's `openspec-apply-change` runs a task loop without tests first, the repo guide
+holds this fixed guard line (mirrored in `operations.apply`):
 
 ```text
 A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
 ```
 
-The apply guidance of the OpenSpec config says the same for a run of the apply skill. It is no
-safe carrier, for the reason that [Steering verify](#steering-verify) gives.
-
 #### The repo's own files
 
-The repo also has these files and commands:
+The repo also carries:
 
-- the repo guide, which the agent reads first ([chapter 1](#1-start-here));
-- the *rules sections*: the project's own rules, under seven fixed headings (`## Commit rules`,
-  `## Release rules`, `## Text rules`, `## Pull request rules`, `## Merge rule`,
-  `## Decision records`, `## Written standards`). A section sits in the repo guide, or in one
-  *rules file* inside the repo, which the guide names on a `Rules file:` line. A repo with no rules
-  of its own writes none, and each skill then uses its defaults. The value `none` is refused on
-  the three labels whose default is a ban, `Tags:`, `Publishing:` and `Mentions:`: the agent asks
-  the owner one question with three options (write the rule in words, remove the point, or stop);
-  until then the default ban holds. A template with every heading,
-  label and default is [`examples/project-rules.md`](examples/project-rules.md);
-- the written standards ([The verify rules file](#the-verify-rules-file));
-- a *check command*: the repo's one command that runs its checks, named after
-  `Checks before a commit:` in the `context:` block of the OpenSpec config. The `commit` skill
-  runs it before every commit that is not a tests commit, after its own checks of the message, and
-  a failure stops the commit. A repo with no such line has no check command;
-- a test command, named after `Tests:` in the same block (the test-command note in
-  [Per slice](#per-slice));
-- where the project uses them, a glossary and a place for decision records: an ADR folder that a
-  person makes, or a decision home that the `## Decision records` section names
-  ([The grill](#the-grill)).
+- the repo guide (`AGENTS.md`, else `CLAUDE.md`; for Claude Code add a one-line `@AGENTS.md`
+  `CLAUDE.md` when the guide is `AGENTS.md`, while `agy` reads `AGENTS.md` directly);
+- optional *rules sections* (`## Commit rules`, `## Release rules`, `## Text rules`,
+  `## Pull request rules`, `## Merge rule`, `## Decision records`, `## Written standards`) in the
+  repo guide or a `Rules file:`. Absent sections use skill defaults. The value `none` is refused
+  on `Tags:`, `Publishing:` and `Mentions:` (default bans), prompting the owner to write a rule,
+  remove the point, or stop. Template: [`examples/project-rules.md`](examples/project-rules.md);
+- written standards ([The verify rules file](#the-verify-rules-file));
+- a *check command* (`Checks before a commit:` in `openspec/config.yaml` `context:`, run by
+  `commit` before every non-tests commit) and a test command (`Tests:`);
+- where used, a glossary and an ADR folder or `Decision home:` ([The grill](#the-grill)).
 
 #### The kit
 
-The *kit* is what a repo carries, or names, so that the whole flow runs in a lone clone:
+The *kit* is what a repo carries or names so the whole flow runs in a lone clone:
 
-- the kit skills ([The skills](#the-skills)) and the four step commands: the explore command
-  ([The explore command](#the-explore-command)), the propose command ([Step 2](#step-2-propose),
-  [The fast path](#the-fast-path)), the build command ([Step 3](#step-3-build)) and the verify
-  command ([Step 4](#step-4-verify)). They come from the plugin, which the repo's settings
-  name ([The kit in every repo](#the-kit-in-every-repo));
-- the verify rules file, with the verify line in the repo guide
-  ([Steering verify](#steering-verify));
-- the build line in the repo guide ([Steering the build](#steering-the-build));
-- the config check script, which the check command runs ([OpenSpec](#openspec));
-- where the project uses them, the check scripts (the check-scripts callout in
-  [Per slice](#per-slice));
-- where the project uses one, a *text hook*: a hook that blocks a commit or pull request command
-  whose text breaks the project's text rules. [Chapter 1](#1-start-here) says what the agent does
-  then.
+- the kit skills ([The skills](#the-skills)) and the four step commands, installed via the
+  `idea-to-code` plugin (in Claude Code, named per repo in `.claude/settings.json` and installed
+  via `/plugin` or `claude plugin`, updated via `claude plugin update`; in `agy`, installed
+  globally via `agy plugin install` with no per-repo file, and updated by uninstalling and
+  reinstalling; full commands in [`README.md`](README.md#set-up));
+- `openspec/verify.md` with the verify guard line ([Steering verify](#steering-verify)) and the
+  build guard line ([Steering the build](#steering-the-build));
+- the config check script ([OpenSpec](#openspec)), plus optional check scripts
+  ([Per slice](#per-slice)) and an optional *text hook* blocking rule-breaking commit/PR text.
 
 Each step command adds what the flow needs at its step. The four step commands ship in the
-plugin: `/idea-to-code:explore`, `/idea-to-code:propose`,
-`/idea-to-code:build` and `/idea-to-code:verify`. A repo carries no command file. A step command
-is always written in full, because Claude Code has a command of its own named `verify`.
+plugin: `/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build` and
+`/idea-to-code:verify`. A repo carries no command file. A step command is always written in full,
+because Claude Code has a command of its own named `verify`.
 
 ### The skills
 
-The skills hold the exact rules that agents run. This document names each skill, and says what it
-does. A skill holds the method and its defaults. The project's own rules sit in the repo ([The
-repo's own files](#the-repos-own-files)). In the Origin column, *adapted* means that the skill comes
-from Matt Pocock's AI Hero skills, with local changes. *Own* means that the skill was written for
-this flow. *OpenSpec* means that OpenSpec generates the skill. *Upstream, not shipped* means that
-the skill is upstream's own, the plugin ships no copy of it, and the reader installs it from
+The skills hold the exact rules agents run (method and defaults; project rules stay in the repo).
+In the Origin column: *adapted* means adapted from Matt Pocock's AI Hero skills; *own* means
+written for this flow; *OpenSpec* means generated by OpenSpec; *upstream, not shipped* means
+installed from
 [upstream](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/improve-codebase-architecture).
 
 | Skill | Job | Step | Origin |
@@ -1856,52 +1452,42 @@ OpenSpec's generated skills on the path are `openspec-explore`, `openspec-propos
 `openspec-new-change`, `openspec-continue-change`, `openspec-update-change`,
 `openspec-verify-change` and `openspec-archive-change` (checked on OpenSpec 2.1.1).
 
-The kit skills are `slice-build` and the skills it loads. `slice-build` loads `tdd`, `grilling`,
-`commit`, `diagnosing-bugs`, `codebase-design` and `owner-gate`, and those load `code-review`,
-`domain-modeling`, `pr`, `prototype` and `research`. The kit set does not hold
-`improve-codebase-architecture` ([The explore command](#the-explore-command)), so a repo that wants
-that way into the path installs the skill from upstream and carries it beside the kit. The path
-needs no other skill. A project may keep other skills beside the kit.
+The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `commit`,
+`diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
+`prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds twelve method skills and four step commands: the twelve kit
-skills, and the commands of [The kit](#the-kit) ([The kit in every repo](#the-kit-in-every-repo)).
-In the plugin, a skill's full name starts with the plugin's name,
-for example `idea-to-code:commit`. This document uses the short names. With the plugin, a short
-skill name in prose means the plugin's skill. An instruction to load a skill then uses the full
-name, `idea-to-code:<skill>`. Claude Code ships a skill of its own named `code-review`, so the
-short name `code-review` loads that skill and not the plugin's. Claude Code also ships skills of its
-own named `verify`, `commit` and `pr` (checked on Claude Code 2.1.331), so those short names load
-Claude Code's skill in the same way.
+The plugin `idea-to-code` holds twelve method skills and four step commands
+([The kit](#the-kit), [The kit in every repo](#the-kit-in-every-repo)). In the plugin, a skill's
+full name starts with the plugin's name, for example `idea-to-code:commit`. This document uses the
+short names. With the plugin, a short skill name in prose means the plugin's skill. An instruction
+to load a skill then uses the full name, `idea-to-code:<skill>`. Claude Code ships a skill of its
+own named `code-review`, so the short name `code-review` loads that skill and not the plugin's.
+Claude Code also ships skills of its own named `verify`, `commit` and `pr` (checked on Claude Code
+2.1.331), so those short names load Claude Code's skill in the same way.
 
-Some upstream skills have a local replacement. Upstream's build skill, `implement`, becomes `slice-
-build`. Upstream's `grill-with-docs` becomes `grilling` and `domain-modeling`. Upstream's
-`wayfinder` becomes an entry in the store, where a project has a store. The flow removes `triage`,
-and upstream's `retro` is not a step of the path.
+Local replacements for upstream skills: `implement` becomes `slice-build`; `grill-with-docs`
+becomes `grilling` and `domain-modeling`; `wayfinder` becomes an enhancement store entry where
+used; `triage` is removed; `retro` is not part of the path.
 
 #### Credit and licence duties
 
 Most skills come from Matt Pocock's AI Hero skills,
 [github.com/mattpocock/skills](https://github.com/mattpocock/skills). OpenSpec is the npm package
-`@fission-ai/openspec`. The plugin keeps three duties, and so does anyone who copies the skill
-files by hand:
+`@fission-ai/openspec`. The plugin (and any manual copy of the skill files) keeps three duties:
 
-- The upstream licence is MIT. Its full text, in the licence file, must stay with any copy.
-- The credits file names the upstream source and the upstream commit.
-- The credits file's table of local changes records every local change to an upstream skill, so
-  that a later upstream update can be merged by hand.
+- keep the full upstream MIT licence text in the licence file;
+- name the upstream source and commit in [`skills/CREDITS.md`](skills/CREDITS.md);
+- record every local change in the credits table so upstream updates can be merged by hand.
 
-A skill that copies a part from elsewhere carries its own credits file, which goes with every copy.
-The `pr` skill has one, and the licence text of that part (MIT, HumanLayer) stands beside the
-upstream licence file.
+Any skill copying a third-party part carries its own credits file and licence (`pr` carries the
+HumanLayer MIT licence beside the upstream licence).
 
 ### The project's profile
 
-A profile holds one project's answers while the project builds the flow in. It says which
-optional parts the project uses, its names, commands and paths, its merge rule, and how it handles
-each Open point. It also holds the project's state (what is built, what is decided but not built,
-and what is done by hand) and its dated log of decisions. A new project copies
-[the profile template](profiles/TEMPLATE.md) into its own repo and answers it.
+A profile holds one project's answers while adopting the flow: chosen optional parts, names,
+commands, paths, merge rule, handling of Open points, build state, and decision log. A new project
+copies [the profile template](profiles/TEMPLATE.md) into its repo and answers it.
 
-A profile is a plan, not a lasting file. Each answer also goes into the repo files that the skills
-read: the repo guide, the rules sections and the OpenSpec config. No skill reads the profile. When
-the flow is built, the project deletes the profile.
+A profile is a temporary plan, not a lasting file: every answer goes into the repo files that
+skills read (repo guide, rules sections, OpenSpec config), no skill reads the profile, and the
+project deletes it once adoption is complete.
