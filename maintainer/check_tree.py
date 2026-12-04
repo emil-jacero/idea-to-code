@@ -107,12 +107,14 @@ P = {
             "scope also writes an added rule.",
     "NONE-BAN": "The value `none` is refused on `Tags:`, on `Publishing:` and on `Mentions:`, "
                 "because the default of each is a ban.",
-    "CHECK-RUN": "Before every commit, run the check command (the command after `Checks before "
-                 "a commit:` in the `context:` of `openspec/config.yaml`). Run it after the "
-                 "checks of the message and before `git commit`. When it fails, stop, make no "
-                 "commit and report its output. A tests commit is the one exception: no check "
-                 "command runs before it, because its tests fail by design. A repo with no "
-                 "`Checks before a commit:` line has no check command.",
+    # The commands of a repo in `i2c.yaml`, word for word from the spec of the project config:
+    # the `commands` block holds `check`, `test`, `test_files`, `slice_check` and `test_check`,
+    # and no skill reads a command from the `context:` of `openspec/config.yaml`.
+    "CHECK-RUN": "Before every commit, run the check command (`commands.check` in `i2c.yaml`). "
+                 "Run it after the checks of the message and before `git commit`. When it "
+                 "fails, stop, make no commit and report its output. A tests commit is the one "
+                 "exception: no check command runs before it, because its tests fail by design. "
+                 "A repo with no `commands.check` has no check command.",
     "CHECK-LINE": "In your report, write one line that starts with `Check command:`. It names "
                   "the command and its result, or it says `Check command: none`. For a tests "
                   "commit, it says `Check command: not run, tests commit`.",
@@ -159,27 +161,30 @@ P = {
     "ADR": "the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the "
            "`idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` "
            "where it exists)",
-    "TEST-CMD": "the test command (the command after `Tests:` in the `context:` of "
-                "`openspec/config.yaml`)",
-    "CHECK-CMD": "the check command (the command after `Checks before a commit:` in the "
-                 "`context:` of `openspec/config.yaml`)",
-    "TEST-FILES": "the repo's test-file patterns (after `Test files:` in the `context:` of "
-                  "`openspec/config.yaml`, else the patterns of the repo's language and test "
-                  "runner)",
-    "SLICE-SCRIPT": "the slice check script (the command after `Slice check:` in the `context:` "
-                    "of `openspec/config.yaml`)",
-    "TEST-SCRIPT": "the test check script (the command after `Test check:` in the `context:` of "
-                   "`openspec/config.yaml`)",
+    "TEST-CMD": "the test command (`commands.test` in `i2c.yaml`)",
+    "CHECK-CMD": "the check command (`commands.check` in `i2c.yaml`)",
+    "TEST-FILES": "the repo's test-file patterns (`commands.test_files` in `i2c.yaml`, else the "
+                  "patterns of the repo's language and test runner)",
+    "SLICE-SCRIPT": "the slice check script (`commands.slice_check` in `i2c.yaml`)",
+    "TEST-SCRIPT": "the test check script (`commands.test_check` in `i2c.yaml`)",
+    # A repo whose `i2c.yaml` names no check command has none.
+    "NO-CHECK": "no `commands.check`",
+    # Verify runs the test command of `i2c.yaml` once (scenario Verify runs the test command).
+    "VERIFY-TEST-ONCE": "The test command (`commands.test` in `i2c.yaml`), once.",
     "NO-CMD": "When the config does not name a command this build runs, then before the first "
               "slice put it to the owner as one question in the form of the "
               "`idea-to-code:grilling` skill, with the command you found in the repo's build "
               "files as the recommended option.",
-    "GATES": "Both gates are on, unless a gate line turns one off: `Plan gate: off.` or "
-             "`Result gate: off.` The line stands in the repo guide (`AGENTS.md`, else "
-             "`CLAUDE.md`), or in the `context:` of `openspec/config.yaml`.",
-    "GATE-WORDS": "A line that says in other words that a gate is off turns no gate off. Report "
-                  "that line, and put it to the owner as one question in the form of the "
-                  "`idea-to-code:grilling` skill.",
+    # The gates of a repo in `i2c.yaml`, word for word from the spec of the project config: the
+    # `gates` block holds `plan` and `result`, each `on` or `off`. A gate whose key is `off` has
+    # the outcome `off`, and its record names the config file as the source. The owner's word
+    # for one change stays above the file.
+    "GATES": "the `gates` block of `i2c.yaml` at the root of the repo",
+    "the key `gates.plan`": "`gates.plan`",
+    "the key `gates.result`": "`gates.result`",
+    "GATE-OFF": "A gate whose key is `off` has the outcome `off`",
+    "GATE-SOURCE": "the source is `i2c.yaml`",
+    "OWNER-WORD": "The owner's word for this change wins over the `gates` block",
     "NO-REPORT": "Read the build report, `build-report.md` in the change folder, for the "
                  "`report` criterion. When that file does not exist, do not judge the `report` "
                  "criterion from memory. Put it to the owner as one question in the form of the "
@@ -281,17 +286,12 @@ P = {
     "the test-file patterns placeholder": "<test-file patterns>",
     "the glossary placeholder": "<glossary file>",
     "the ADR placeholder": "<ADR folder>",
-    "the code span `guide`": "`guide`",
-    "the code span `config`": "`config`",
     "the code span `owner`": "`owner`",
     "the code span `criteria`": "`criteria`",
     "the key `claims:`": "claims:",
     "the key `read_at:`": "read_at:",
     "the key `evidence:`": "evidence:",
 }
-
-# The two gate lines. They are fixed lines, not phrases.
-GATE_LINES = ["Plan gate: off.", "Result gate: off."]
 
 # Check 2. The four skills that read a rule of the project. In each one, the part under
 # `## Project rules` (the first `## ` heading after the frontmatter, up to the next `## `
@@ -314,7 +314,7 @@ CHECK1 = [
      ["TEST-CMD", "CHECK-CMD", "TEST-FILES", "NO-CMD", "TESTS-COMMIT", "TESTS-TRAILER",
       "SLICE-NAME", "TESTS-KNOWN", "TESTS-WRITE", "TESTS-CHECK", "TESTS-REDO", "FIRST-COMMIT",
       "RULES-LINE", "NEXT-VERIFY", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
-      "GUIDE-DEF", "CAPTURE-ASK"]),
+      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK"]),
     ("skills/slice-build/CHECKS.md",
      ["SLICE-SCRIPT", "TEST-SCRIPT", "TEST-CMD", "TEST-FILES", "LOCK-VERIFY"]),
     ("skills/slice-build/BRIEFS.md",
@@ -327,6 +327,7 @@ CHECK1 = [
     ("skills/commit/SKILL.md",
      ["AMEND", "HOOK", "BAN-END", "TESTS-TRAILER", "NONE", "NONE-BAN", "CHECK-RUN",
       "CHECK-LINE"]),
+    ("skills/slice-build/NO-SPECS.md", ["CHECK-CMD", "NO-CHECK"]),
     ("skills/pr/SKILL.md", ["GLOSSARY", "PUSH", "HOOK", "BAN-END", "PR-TITLE", "HAND-OVER",
                             "the key `word_cap`", "the default of the word cap"]),
     # The list of the keys of `i2c.yaml`. maintainer/test_config_doc.py checks that it names
@@ -340,8 +341,8 @@ CHECK1 = [
     ("skills/domain-modeling/SKILL.md",
      ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN"]),
     ("skills/owner-gate/SKILL.md",
-     ["GATES", "GATE-WORDS", "NO-REPORT", "the code span `guide`", "the code span `config`",
-      "the code span `owner`", "the code span `criteria`"]),
+     ["GATES", "the key `gates.plan`", "the key `gates.result`", "GATE-OFF", "GATE-SOURCE",
+      "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
      ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
@@ -396,7 +397,32 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "the file that the guide names on its `Rules file:` line",
            "When the rules file that the guide names is missing",
            "one section is in both files",
-           "a rules file that is missing, a section that is in both files"]
+           "a rules file that is missing, a section that is in both files",
+           # The commands and the gates stand in the `commands` and `gates` blocks of
+           # `i2c.yaml`. These are the old lookups in the `context:` of `openspec/config.yaml`
+           # and in the repo guide. A bare label such as `Tests:` stays allowed, so that the
+           # conversion and the stops for an old place can name the old line.
+           "test command (the command after `Tests:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "check command (the command after `Checks before a commit:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "test-file patterns (after `Test files:` in the `context:` of `openspec/config.yaml`",
+           "slice check script (the command after `Slice check:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "test check script (the command after `Test check:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "A repo with no `Checks before a commit:` line has no check command",
+           "A repo with specs and no `Checks before a commit:` line has no check command",
+           "When the config holds no `Checks before a commit:` line",
+           "the line `Checks before a commit:` of the config",
+           "unless a gate line turns one off",
+           "The line stands in the repo guide (`AGENTS.md`, else `CLAUDE.md`), or in the "
+           "`context:` of `openspec/config.yaml`.",
+           "A gate line may be a list item",
+           "write the gate line in its place",
+           "the source is `guide` when the repo guide holds the line, else `config`",
+           "`guide`, `config`, `owner` or `criteria`",
+           '"source": "config"']
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
@@ -416,7 +442,7 @@ CHECK10 = {
     "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
-               "TEST-SCRIPT", "TEST-CMD", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
+               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
                "Verify rules: none, by hand"],
 }
 
@@ -989,8 +1015,9 @@ def check_8(run):
                 run.fail(doc, 1, "no link points at `%s`" % rel)
     doc = run.need("examples/openspec-config.yaml")
     if doc:
-        for string in ["Test files:", "Slice check:", "Test check:", "idea-to-code:slice-build",
-                       "idea-to-code:owner-gate"] + GATE_LINES:
+        # The command lines and the gate lines left this file for `i2c.yaml`:
+        # maintainer/test_openspec_config_example.py checks that none stands here.
+        for string in ["idea-to-code:slice-build", "idea-to-code:owner-gate"]:
             if string not in doc.norm:
                 run.fail(doc, 1, "`%s` is absent" % string)
     doc = run.tree.get("examples/verify.md")
