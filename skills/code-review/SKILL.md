@@ -7,6 +7,8 @@ One-axis review of the diff between `HEAD` and a fixed point: does the code foll
 
 ## Project rules
 
+Outside the four step commands (explore, propose, build and verify), first look for an old place: a rules section of the six in the repo guide (`AGENTS.md`, else `CLAUDE.md`) or in its rules file, the `Rules file:` line, or a command line or a gate line outside `i2c.yaml`. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section only. When the repo holds one, do not convert: write nothing, stop and name `/idea-to-code:setup`, which converts the repo. In a repo with no `i2c.yaml` and no old place, go on with the defaults of this skill. Inside a step command, the command made this check at its start.
+
 Before you list the standards sources, read the sections `rules.written_standards` and `rules.decision_records` in the `rules` block of `i2c.yaml` at the root of the repo.
 
 The rest of this skill names a rule by its section heading and its label. `## Written standards` is `rules.written_standards`, a list of paths inside the repo with no label. `## Decision records` is `rules.decision_records`. A label is the key of the same words in snake case, under its section: the `ADR folder:` of `## Decision records` is `rules.decision_records.adr_folder`.

@@ -9,6 +9,8 @@ Create a git commit following these rules strictly. Before you put any question 
 
 ## Project rules
 
+Outside the four step commands (explore, propose, build and verify), first look for an old place: a rules section of the six in the repo guide (`AGENTS.md`, else `CLAUDE.md`) or in its rules file, the `Rules file:` line, or a command line or a gate line outside `i2c.yaml`. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section only. When the repo holds one, do not convert: write nothing, stop and name `/idea-to-code:setup`, which converts the repo. In a repo with no `i2c.yaml` and no old place, go on with the defaults of this skill. Inside a step command, the command made this check at its start.
+
 Before you write a commit message, read the sections `rules.commit` and `rules.release` in the `rules` block of `i2c.yaml` at the root of the repo. Also read the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`): the text rules stay there, because a harness loads only the repo guide at session start. A point of that section is a line that starts with its label and a colon. A heading that differs only in letter case is the section: report it.
 
 The rest of this skill names a rule by its section heading and its label. `## Commit rules` is `rules.commit`, and `## Release rules` is `rules.release`. A label is the key of the same words in snake case, under its section: the `Tests commit:` of `## Commit rules` is `rules.commit.tests_commit`. `## Text rules` and its labels stay in the repo guide.
