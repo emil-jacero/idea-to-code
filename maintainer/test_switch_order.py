@@ -18,20 +18,26 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 SKILL = Path("skills") / "slice-build" / "SKILL.md"
 SWITCH = "When `parts.check_scripts` is `off`, check by hand."
+SWITCH_PHRASE = "`parts.check_scripts` is `off`"
 ORDER_FAIL = "`commands.slice_check` stands here, before SWITCH-CHECKS"
 
 
-def run_with_switch(place):
+def run_with_switch(place, only=False):
     """Run the tree check on a scratch copy whose slice-build skill holds SWITCH.
 
-    `place` is "top" (right after the frontmatter) or "end" (the last line).
+    `place` is "top" (right after the frontmatter) or "end" (the last line). With `only`,
+    each switch phrase the real skill already holds is first replaced by other words, so
+    the inserted SWITCH is the only one in the copy, whatever the real skill text holds.
     """
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp) / "tree"
         shutil.copytree(REPO_ROOT, tree,
                         ignore=shutil.ignore_patterns(".git", "__pycache__", ".i2c"))
         path = tree / SKILL
-        lines = path.read_text(encoding="utf-8").split("\n")
+        text = path.read_text(encoding="utf-8")
+        if only:
+            text = text.replace(SWITCH_PHRASE, "the check scripts part is turned off")
+        lines = text.split("\n")
         if place == "top":
             end = lines.index("---", 1)
             lines.insert(end + 1, "\n" + SWITCH + "\n")
@@ -50,7 +56,7 @@ class TestSwitchFirst(unittest.TestCase):
     """Slice S4, Done when: the switch of a part stands before the other keys of the part."""
 
     def test_a_switch_after_the_key_of_its_part_fails(self):
-        hits = [line for line in run_with_switch("end") if ORDER_FAIL in line]
+        hits = [line for line in run_with_switch("end", only=True) if ORDER_FAIL in line]
         self.assertTrue(hits, "no order failure for a switch on the last line")
 
     def test_a_switch_before_the_key_of_its_part_passes_the_order(self):
