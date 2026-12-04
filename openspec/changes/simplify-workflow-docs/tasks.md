@@ -2,9 +2,9 @@
 
 ## 1. Page checker rules for interactive disclosure and overview SVG
 
-- [ ] 1.1 Update `maintainer/check_page.py` Check 5 to allow `<details>` elements while requiring a `<summary>` child in every `<details>` and requiring every `popovertarget` to resolve to an existing element `id` with a `popover` attribute; verify via `python3 -m unittest` fixture tests for valid and broken pages.
-- [ ] 1.2 Update `maintainer/check_page.py` Check 10 to scope inline SVG parity to figures referenced in `WORKFLOW.md` (allowing standalone `diagrams/the-path-overview.svg`) and raise Check 9's `<script>` line cap to 120 lines while keeping word, colour, dash, private-word, and no-network/no-storage checks; verify via `python3 -m unittest` and `python3 -I maintainer/check_page.py`.
-- [ ] 1.3 Update `maintainer/README.md` to describe the updated `check_page.py` rules and the `python3 -m unittest` test command; verify by running `python3 -m unittest`.
+- [x] 1.1 Update `maintainer/check_page.py` Check 5 to allow `<details>` elements while requiring a `<summary>` child in every `<details>` and requiring every `popovertarget` to resolve to an existing element `id` with a `popover` attribute; verify via `python3 -m unittest` fixture tests for valid and broken pages.
+- [x] 1.2 Update `maintainer/check_page.py` Check 10 to scope inline SVG parity to figures referenced in `WORKFLOW.md` (allowing standalone `diagrams/the-path-overview.svg`) and raise Check 9's `<script>` line cap to 120 lines while keeping word, colour, dash, private-word, and no-network/no-storage checks; verify via `python3 -m unittest` and `python3 -I maintainer/check_page.py`.
+- [x] 1.3 Update `maintainer/README.md` to describe the updated `check_page.py` rules and the `python3 -m unittest` test command; verify by running `python3 -m unittest`.
 
 ## 2. Simplified workflow SVGs and horizontal README overview SVG
 

@@ -10,9 +10,16 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   Check e finds a line of `skills/` that names a tool of one harness and not the matching
   tool of the other.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
-- `check_page.py` checks `workflow.html` against `WORKFLOW.md` and `diagrams/`: word limit,
-  anchors and links, colours, dashes, the page frame, and the figures and captions.
+- `check_page.py` checks `workflow.html` against `WORKFLOW.md` and `diagrams/`: word limit
+  (4,900 outside SVG), anchors and links, `<details>` elements (every `<details>` must hold a
+  `<summary>` child) and `popovertarget` references (each must resolve to an existing element
+  `id` with a `popover` attribute), token-only colours, dashes, private words, the page frame
+  (including one inline `<script>` under 120 lines with no network or storage calls), inline
+  figures scoped to diagrams referenced in `WORKFLOW.md` (allowing standalone SVGs such as
+  `diagrams/the-path-overview.svg`), and captions.
   Run `python3 -I maintainer/check_page.py`. An optional path argument names another page.
+- `test_check_page.py` tests `check_page.py` against synthetic fixture pages and the real repo.
+  Run `python3 -m unittest` from the repo root.
 
 An optional file, `maintainer/private-words.txt`, adds a maintainer's own search words to the
 leak checks. Git ignores it. Each line is `<label>`, a tab, then `<regex>`. A line that starts
