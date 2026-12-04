@@ -13,7 +13,15 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   `## The phases and their stages` in `docs/reference/README.md` names the five phases and their
   26 stages in the order of the stage table of the script, no document holds a `<details>`
   element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the
-  documents hold fewer than 19,166 words together. Check c checks the relative links of every
+  documents hold fewer than 19,166 words together. Check f also reads the form of each phase
+  document that exists (`explore.md`, `propose.md`, `build.md`, `verify.md`,
+  `pull-request-and-archive.md`): its headings `## Stage <n>: <name>` in the order of the stage
+  table, in each stage a frame table with the rows `Runs`, `Goes in`, `Who acts`, `Checks`,
+  `Comes out` and `Stops for the owner` in that order, and a numbered list of steps; a `Runs`
+  row that starts with `Only when` and a condition for `Side work`, `Trouble` and `Fix round`,
+  and with `Always` for every other stage; and in the stage `Test design` of `explore.md` and
+  of `propose.md`, one note that starts with `**Open:**` and holds the words `test strategy`.
+  Check c checks the relative links of every
   `.md` file of `docs/reference/`, with those of `WORKFLOW.md`, `README.md` and
   `profiles/TEMPLATE.md`.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.

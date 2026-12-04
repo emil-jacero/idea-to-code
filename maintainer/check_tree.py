@@ -23,7 +23,13 @@ rules, and six more checks:
      their 26 stages in docs/reference/README.md matches the stage table
      (PHASES), no document holds a `<details>` element, each blockquote is a
      GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
-     fewer than 19,166 words together
+     fewer than 19,166 words together; each phase document that exists
+     (PHASE_DOCUMENTS) holds its stages as `## Stage <n>: <name>` in the order
+     of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
+     row that starts with `Only when` for a stage of ONLY_WHEN and with
+     `Always` for every other stage, and a numbered list; the stage
+     `Test design` of explore.md and propose.md holds one `**Open:**` note on
+     the `test strategy`
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -37,7 +43,8 @@ starts with `page:` is for the page checker only. The label `allow` marks a
 hit that is fine: its regex matches the line with the hit marked as `<<hit>>`.
 
 Output: one line per check that passes or is skipped, one line per failure of
-a check that fails. Exit code 1 when a check fails, else 0.
+a check that fails. A failure names the file by its path in the tree that is
+read, also with `--tree DIR`. Exit code 1 when a check fails, else 0.
 """
 
 import json
@@ -564,10 +571,8 @@ class Doc:
 
     @property
     def shown(self):
-        try:
-            return str(self.path.relative_to(ROOT))
-        except ValueError:
-            return str(self.path)
+        """The path of the file in the tree that is read, also with `--tree DIR`."""
+        return self.rel
 
     @property
     def norm(self):
@@ -1352,6 +1357,20 @@ PHASES = (
     ("Pull request and archive", ("Archive", "Pull request", "Merge")),
 )
 
+# The phase documents, one per phase of PHASES, in the same order.
+PHASE_DOCUMENTS = ("explore.md", "propose.md", "build.md", "verify.md",
+                   "pull-request-and-archive.md")
+
+# The form of a phase document. Each stage section opens with a frame, a table with
+# these rows in this order. The `Runs` row of a stage of ONLY_WHEN starts with
+# `Only when` and names the condition; the `Runs` row of every other stage starts
+# with `Always`. The stage `Test design` of Explore and of Propose holds one note
+# that starts with `**Open:**` and holds the words `test strategy`.
+FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
+ONLY_WHEN = {("Explore", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
+TEST_STRATEGY = {("Explore", "Test design"), ("Propose", "Test design")}
+STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
+
 # The old WORKFLOW.md held 19,166 words. The reference documents hold fewer together.
 BASELINE_WORDS = 19166
 ALERTS = ("> [!NOTE]", "> [!IMPORTANT]")
@@ -1422,9 +1441,117 @@ def check_overview(run):
         run.fail(doc, number, "the item %r names no phase of the stage table" % text)
 
 
+def stage_sections(doc):
+    """The stage sections of a phase document: (line, number, name, [(line, text)]).
+
+    A section runs from its heading `## Stage <n>: <name>` to the next `#` or `##`
+    heading. Fenced lines are empty and code spans are blanked in its lines.
+    """
+    found, inside = [], False
+    for number, line in masked_lines(doc):
+        heading = doc.lines[number - 1] if line else line
+        match = STAGE_HEADING.match(heading)
+        if match:
+            found.append((number, int(match.group(1)), match.group(2), []))
+            inside = True
+        elif re.match(r"#{1,2}\s", line):
+            inside = False
+            if re.match(r"##\s+Stage\b", line):
+                found.append((number, None, line[2:].strip(), []))
+        elif inside:
+            found[-1][3].append((number, line))
+    return found
+
+
+def frame_of(lines):
+    """The rows of the first table of a stage section: [(line, first cell, second cell)].
+
+    The header row (an empty first cell) and the rule row are left out.
+    """
+    rows, started = [], False
+    for number, line in lines:
+        if line.lstrip().startswith("|"):
+            started = True
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if cells[0] and not set(cells[0]) <= set("-: "):
+                rows.append((number, cells[0], cells[1] if len(cells) > 1 else ""))
+        elif started:
+            break
+    return rows
+
+
+def open_notes(lines):
+    """The notes of a stage section that start with `**Open:**`: [(line, text of the note)].
+
+    A note runs to the end of its paragraph (or of its blockquote paragraph).
+    """
+    notes, current = [], None
+    for number, line in lines:
+        text = re.sub(r"^\s*>\s?", "", line).strip()
+        if text.startswith("**Open:**"):
+            current = [number, text]
+            notes.append(current)
+        elif current is not None and text and not text.startswith("[!"):
+            current[1] += " " + text
+        else:
+            current = None
+    return [(number, text) for number, text in notes]
+
+
+def check_phase_document(run, doc, phase, stages):
+    """The form of one phase document (design.md, "The form of a phase document")."""
+    sections = stage_sections(doc)
+    for place, (line, number, name, _) in enumerate(sections):
+        if number is None:
+            run.fail(doc, line, "the heading `## %s` is not of the form `## Stage <n>: <name>`"
+                     % name)
+        elif place >= len(stages):
+            run.fail(doc, line, "the stage `%s` is stage %d, but phase `%s` has %d stages in "
+                     "the stage table" % (name, number, phase, len(stages)))
+        elif (number, name) != (place + 1, stages[place]):
+            run.fail(doc, line, "the heading `## Stage %d: %s` stands where the stage table has "
+                     "`## Stage %d: %s`" % (number, name, place + 1, stages[place]))
+    for place in range(len(sections), len(stages)):
+        line = sections[-1][0] if sections else 1
+        run.fail(doc, line, "the stage `%s` (`## Stage %d: %s`) is missing"
+                 % (stages[place], place + 1, stages[place]))
+    for line, number, name, lines in sections:
+        if number is None:
+            continue
+        rows = frame_of(lines)
+        names = [row for _, row, _ in rows]
+        for row in FRAME_ROWS:
+            if row not in names:
+                run.fail(doc, line, "stage `%s`: the frame has no row `%s`" % (name, row))
+        if set(FRAME_ROWS) <= set(names) and tuple(names) != FRAME_ROWS:
+            run.fail(doc, line, "stage `%s`: the frame rows stand in the order %s, not %s"
+                     % (name, ", ".join(names), ", ".join(FRAME_ROWS)))
+        runs = next(((row_line, value) for row_line, row, value in rows if row == "Runs"), None)
+        if runs is not None:
+            row_line, value = runs
+            if (phase, name) in ONLY_WHEN:
+                if not re.match(r"Only when\s+\S", value):
+                    run.fail(doc, row_line, "stage `%s`: the row `Runs` is `%s`; it must start "
+                             "with `Only when` and name the condition" % (name, value))
+            elif not re.match(r"Always\b", value):
+                run.fail(doc, row_line, "stage `%s`: the row `Runs` is `%s`; it must start with "
+                         "`Always`" % (name, value))
+        if not any(re.match(r" {0,3}\d+\.\s", text) for _, text in lines):
+            run.fail(doc, line, "stage `%s`: no numbered list of steps" % name)
+        if (phase, name) in TEST_STRATEGY:
+            notes = [note for note in open_notes(lines) if "test strategy" in note[1]]
+            if len(notes) != 1:
+                run.fail(doc, line, "stage `%s`: %d notes start with `**Open:**` and hold the "
+                         "words `test strategy`, not one" % (name, len(notes)))
+
+
 def check_f(run):
     """The reference documents."""
     check_overview(run)
+    for (phase, stages), name in zip(PHASES, PHASE_DOCUMENTS):
+        doc = run.tree.get(REFERENCE + name)
+        if doc is not None:
+            check_phase_document(run, doc, phase, stages)
     docs = run.under(REFERENCE, ".md")
     words = 0
     for doc in docs:

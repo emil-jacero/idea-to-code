@@ -267,8 +267,8 @@ The reference has nine documents, all in this folder:
 | Document | Holds |
 | --- | --- |
 | `README.md` | This overview: what the flow is, the three levels, the phases and their stages, who does what, how the agent asks, and the rules of every phase |
-| `explore.md` | Phase 1, Explore, in six stages |
-| `propose.md` | Phase 2, Propose, in five stages |
+| [`explore.md`](explore.md) | Phase 1, Explore, in six stages |
+| [`propose.md`](propose.md) | Phase 2, Propose, in five stages |
 | `build.md` | Phase 3, Build, in six stages |
 | `verify.md` | Phase 4, Verify, in six stages |
 | `pull-request-and-archive.md` | Phase 5, Pull request and archive, in three stages, then what happens after main |
