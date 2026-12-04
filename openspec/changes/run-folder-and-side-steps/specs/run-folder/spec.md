@@ -67,7 +67,7 @@ A step command that finds, at its start, that the last event of `run.yaml` is `s
 - **THEN** the step command appends a new event `started` and runs its steps
 
 ### Requirement: Captures of explore wait in the run folder
-A glossary term or a decision record that explore captures on the owner's yes SHALL be written into `.i2c/runs/<name>/captures/`, in the form of its file. Propose SHALL write each capture into the repo's own file and remove it from `captures/`. A decision record SHALL get its number at that write. Outside a run, the capture SHALL go into the repo's file at once.
+A glossary term or a decision record that explore captures on the owner's yes SHALL be written into `.i2c/runs/<name>/captures/`, in the form of its file. A capture of propose SHALL wait there too, until propose has written the captures. Propose SHALL write each capture into the repo's own file and remove it from `captures/`. A decision record SHALL get its number at that write.
 
 #### Scenario: A term is captured in explore
 - **WHEN** the owner answers yes to a capture question in explore
@@ -83,6 +83,18 @@ A glossary term or a decision record that explore captures on the owner's yes SH
 #### Scenario: Explore ends with no change
 - **WHEN** explore ends, and the owner starts no propose
 - **THEN** the captures stay in the run folder, and the record of explore lists them
+
+### Requirement: A capture waits only while propose can still write it
+In propose after it has written the captures, in build and in verify, and outside a run, a capture SHALL go into the repo's file at once.
+
+#### Scenario: A term is captured in build or verify
+- **WHEN** the owner answers yes to a capture question in build or in verify
+- **THEN** the glossary file of the repo holds the term
+- **AND** `captures/` holds no file for it
+
+#### Scenario: A term is captured outside a run
+- **WHEN** the owner answers yes to a capture question in a session that no step command of the flow started
+- **THEN** the glossary file of the repo holds the term
 
 ### Requirement: No step command removes a run folder
 A step command SHALL NOT remove a run folder, also not after the last step of the flow.

@@ -31,14 +31,18 @@ Before a side step starts, the session SHALL create the folder of the side step 
 - **THEN** the session writes the finding into the ledger, and the side step has written no ledger entry
 
 ### Requirement: A cited side step is kept as evidence
-A side step that a ledger entry or a claim cites SHALL write into an evidence folder, `evidence/<nn>-<name>/`: in the run folder while the change folder does not exist, and in the change folder after that. `<nn>` SHALL be the next free two-digit number of that `evidence/` folder, taken by the session.
+A side step that a ledger entry or a claim cites SHALL write into an evidence folder, `evidence/<nn>-<name>/`, in the folder that holds the ledger: in the run folder until propose has moved the ledger, and in the change folder after that. `<nn>` SHALL be the next free two-digit number of that `evidence/` folder, taken by the session.
 
 #### Scenario: A side step of explore
 - **WHEN** the grill pauses on an open assumption and starts a prototype
 - **THEN** the files of the prototype stand in `.i2c/runs/<name>/evidence/<nn>-<name>/`
 
-#### Scenario: A side step after the change folder exists
-- **WHEN** a side step starts for a run whose change folder exists
+#### Scenario: A side step before propose has moved the ledger
+- **WHEN** a side step starts for a run whose change folder exists and whose ledger is still in the run folder
+- **THEN** its files stand in `.i2c/runs/<name>/evidence/<nn>-<name>/`, and propose moves them with the ledger
+
+#### Scenario: A side step after propose has moved the ledger
+- **WHEN** a side step starts for a run whose ledger is in the change folder
 - **THEN** its files stand in `openspec/changes/<change>/evidence/<nn>-<name>/`
 
 ### Requirement: Every other side step is temporary
