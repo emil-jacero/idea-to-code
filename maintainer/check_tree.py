@@ -310,6 +310,45 @@ P = {
     "REVIEW-NONE": "`parts.review_tool` is `none`",
     "REVIEW-NONE-TOOL": "also in a session that has the tool",
     "REVIEW-MISSING": "the review tool of the project is missing in this session",
+    # The start of a step command, word for word from the spec of the project config and the
+    # design (The start of a step command): before its first other write, each of the four
+    # step commands looks for an old place, then stops with no `i2c.yaml`, then runs the
+    # check script and stops when it fails. START_FIRST below checks the order. Explore and
+    # propose convert an old place as `CONVERT.md` of the setup skill says; build and verify
+    # do not convert, and stop. Each stop names the setup command.
+    "START-OLD": "look for an old place",
+    "START-FILE": "no `i2c.yaml` at the root of the repo",
+    "CHECK-CALL": "python3 <folder of the setup skill>/check_config.py --root <root of the repo>",
+    "CHECK-FAIL": "show the messages of the script and stop",
+    "STOP-SETUP": "stop and name `/idea-to-code:setup`",
+    "CONVERT-POINTER": "the `CONVERT.md` of the `idea-to-code:setup` skill",
+    "NO-CONVERT": "do not convert",
+    # The old line of scenario Build finds old places: a `Tests:` line in the `context:` block
+    # is a command line.
+    "OLD-LINES": "a command line or a gate line",
+    # A method skill that reads a rule makes the first check only: outside the four step
+    # commands it stops at an old place, and with no file and no old place it goes on with
+    # its defaults (scenario A method skill runs alone).
+    "OUTSIDE-STEP": "outside the four step commands",
+    "METHOD-NO-FILE": "no `i2c.yaml` and no old place",
+    "METHOD-DEFAULTS": "go on with the defaults of this skill",
+    # Strings of `skills/setup/CONVERT.md`, word for word from the spec of the project config
+    # and the design (The conversion): each old value moves into its key in the words of the
+    # project, each old line goes, and a rules file that is then empty; the required blocks
+    # get their defaults; the check script runs; a key in both places with two values is one
+    # question, and neither value changes before the answer; the notice names each file that
+    # changed; a project that copies one rules file into several repos converts that file
+    # too; no commit.
+    "the `Rules file:` line": "the `Rules file:` line",
+    "MOVE-WORDS": "in the words of the project",
+    "REMOVE-OLD": "remove each old line",
+    "REMOVE-EMPTY": "a rules file that is then empty",
+    "REQUIRED-BLOCKS": "the required blocks with their defaults",
+    "KEY-BOTH": "change neither value before the answer",
+    "the skill `idea-to-code:grilling`": "`idea-to-code:grilling`",
+    "NOTICE": "each file that changed",
+    "COPIED": "copies one rules file into several repos",
+    "NO-COMMIT": "make no commit",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -327,8 +366,11 @@ P = {
 # `## Project rules` (the first `## ` heading after the frontmatter, up to the next `## `
 # heading) holds these phrases. The part reads its sections from the `rules` block of
 # `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
-# repo guide.
-RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT"]
+# repo guide. The part also makes the first check of the start of a step command: outside the
+# four step commands, a repo with an old place stops and names the setup command, and a repo
+# with no `i2c.yaml` and no old place goes on with the defaults.
+RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT", "OUTSIDE-STEP",
+                "NO-CONVERT", "STOP-SETUP", "METHOD-NO-FILE", "METHOD-DEFAULTS"]
 
 BLOCK_ROWS = {
     "commit": RULES_SHARED + ["TEXT-RULES", "the key `rules.commit`", "the key `rules.release`"],
@@ -367,6 +409,12 @@ CHECK1 = [
       "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
       "the skill `idea-to-code:domain-modeling`"]),
+    # The conversion of the old places, which explore, propose and setup load.
+    ("skills/setup/CONVERT.md",
+     ["OLD-LINES", "the `Rules file:` line", "MOVE-WORDS", "the key `rules.commit`",
+      "the list `added`", "the list `read`", "the key `rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
+      "REQUIRED-BLOCKS", "CHECK-CALL", "KEY-BOTH", "the skill `idea-to-code:grilling`", "NOTICE",
+      "COPIED", "NO-COMMIT"]),
     ("skills/code-review/SKILL.md", ["GLOSSARY", "SWITCH-REPOS"]),
     ("skills/domain-modeling/SKILL.md",
      ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN", "SWITCH-CAPTURES"]),
@@ -408,6 +456,14 @@ SWITCH_FIRST = [
     ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `rules.decision_records`"]),
     ("skills/owner-gate/SKILL.md", "the key `parts.review_tool`", ["Plannotator"]),
 ]
+
+# Check 1, the order of the start of a step command, by the same rule as SWITCH_FIRST: the
+# old places, then the file, then the check script, and all three before the run folder,
+# the first other write of the step. Check 10 reports a phrase that is absent.
+START_FIRST = [row for command in COMMANDS for row in (
+    ("skills/%s/SKILL.md" % command, "START-OLD", ["START-FILE", "CHECK-CALL", "RUN"]),
+    ("skills/%s/SKILL.md" % command, "START-FILE", ["CHECK-CALL", "RUN"]),
+    ("skills/%s/SKILL.md" % command, "CHECK-CALL", ["RUN"]))]
 
 NO_LOOKUP = [
     "the repo guide", "AGENTS.md", "CLAUDE.md", "Rules file:", "openspec/config.yaml",
@@ -479,7 +535,10 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            # old ways: the owner gate found the tool at run time, and explore read the words
            # in the repo guide.
            "With a review tool such as Plannotator",
-           "Ask a track question only when the repo guide names"]
+           "Ask a track question only when the repo guide names",
+           # Explore converts an old place before its run folder, so it makes one more write
+           # than the five of the run.
+           "Explore makes five writes"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
@@ -490,20 +549,27 @@ RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `opens
 # other entry is the string itself.
 # Each step command points at the run folder (`RUN`) and names its three events.
 RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
+# Each step command makes the three checks of its start (START_FIRST checks their order),
+# and its stops name the setup command.
+START = ["START-OLD", "START-FILE", "CHECK-CALL", "CHECK-FAIL", "STOP-SETUP"]
+# Explore and propose convert an old place; build and verify do not, and stop.
+CONVERTS = ["CONVERT-POINTER"]
+STOPS = ["NO-CONVERT", "OLD-LINES"]
 
 CHECK10 = {
     "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose",
                 "SWITCH-STORE", "SWITCH-TRACKER", "STORE-OFF", "TRACKER-OFF",
-                "the key `rules.tracking`"] + RUN_EVENTS,
+                "the key `rules.tracking`"] + RUN_EVENTS + START + CONVERTS,
     "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
                 "/idea-to-code:explore", "/idea-to-code:explore <name>",
                 "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE",
-                "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"] + RUN_EVENTS,
-    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
+                "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"] + RUN_EVENTS + START
+               + CONVERTS,
+    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS + START + STOPS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
                "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "SWITCH-CHECKS", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
-               "Verify rules: none, by hand"],
+               "Verify rules: none, by hand"] + START + STOPS,
 }
 
 PREFIX = "idea-to-code:"
@@ -847,7 +913,7 @@ def check_1(run):
             if not find_all(doc.norm, P[name]):
                 line, note = nearest(doc, P[name])
                 run.fail(doc, line, "%s is absent; %s" % (name, note))
-    for rel, first, later in SWITCH_FIRST:
+    for rel, first, later in SWITCH_FIRST + START_FIRST:
         doc = run.need(rel)
         if doc is None:
             continue
