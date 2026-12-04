@@ -2,9 +2,10 @@
 
 The tests read the nine reference documents of the real repo and run
 maintainer/check_tree.py and maintainer/check_page.py on it. The five phase documents
-hold their 26 stages in the form, the three conditional stages say when they run, the
-documents link to the owning skill files and stay under the word baseline, and the nine
-documents hold the seven figures and the six Open notes of the old WORKFLOW.md.
+hold their 26 stages in the form and list them before the first stage, the three
+conditional stages say when they run, the documents link to the owning skill files and
+stay under the word baseline, and the nine documents hold the seven figures and the six
+Open notes of the old WORKFLOW.md.
 """
 
 import re
@@ -104,6 +105,16 @@ class TestPhaseDocumentsOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
         for phase, _ in PHASES:
             with self.subTest(phase=phase):
                 self.assertPhaseInForm(phase)
+        res = run_check_tree()
+        for phase, _ in PHASES:
+            self.assertNoFailIn(res, phase)
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+    def test_each_phase_document_lists_its_stages_before_the_first_stage(self):
+        """Scenario: Each phase document lists its stages before the first stage."""
+        for phase, _ in PHASES:
+            with self.subTest(phase=phase):
+                self.assertStageListInForm(phase)
         res = run_check_tree()
         for phase, _ in PHASES:
             self.assertNoFailIn(res, phase)

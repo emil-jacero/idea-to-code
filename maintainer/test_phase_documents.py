@@ -6,6 +6,10 @@ fault. The form (design.md, "The form of a phase document"): stage headings
 `## Stage <n>: <name>` in the order of the stage table, a frame table with six rows in
 order, a numbered list in each stage, a `Runs` row that starts with `Always` or
 `Only when`, and an Open note on the test strategy in both `Test design` stages.
+Before its first stage section a phase document holds a stage list (spec, "Phase
+documents list their stages"): a numbered list with one link per stage section, in
+order, each with the text `Stage <n>: <name>` and the heading of that section as its
+target, and a link to the list of the overview.
 """
 
 import re
@@ -22,6 +26,7 @@ from maintainer.test_reference_docs import (
     fail_lines,
     run_check_tree,
 )
+from maintainer.test_reference_tree import github_slug
 
 CHECK_PAGE = REPO_ROOT / "maintainer" / "check_page.py"
 
@@ -42,6 +47,14 @@ DOCUMENTS = {
 }
 
 STAGE_HEADING = re.compile(r"^## Stage (\d+): (.+?)\s*$")
+
+# The link that each phase document holds before its first stage section (spec, "Phase
+# documents list their stages").
+OVERVIEW_LIST = "README.md#the-phases-and-their-stages"
+
+LIST_ITEM = re.compile(r"^ {0,3}\d+[.)]\s+(.*)$")
+LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+STAGE_TEXT = re.compile(r"^Stage \d+: \S")
 
 
 def stages_of(phase):
@@ -75,12 +88,46 @@ def stage_section(phase, number, stage, *, runs=None, rows=FRAME_ROWS, steps=Tru
     return lines
 
 
-def phase_document(phase, sections=None):
-    """A minimal phase document in the form. `sections` maps a stage to its section lines."""
+def stage_anchor(number, stage):
+    """The target of a link to the heading `## Stage <n>: <name>` of the same document."""
+    return "#" + github_slug("Stage %d: %s" % (number, stage))
+
+
+def stage_link(number, stage):
+    """The link of one item of the stage list."""
+    return "[Stage %d: %s](%s)" % (number, stage, stage_anchor(number, stage))
+
+
+def stage_links(phase):
+    """The links of the stage list of a phase, one per stage, in order."""
+    return [stage_link(number, stage) for number, stage in enumerate(stages_of(phase), 1)]
+
+
+def stage_list(links):
+    """The lines of a stage list: a numbered list with one link per item."""
+    return ["%d. %s" % (place, link) for place, link in enumerate(links, 1)] + [""]
+
+
+def overview_link():
+    """The lines of a paragraph that links to the list of the overview."""
+    return ["The stages are in [the list of the overview](%s)." % OVERVIEW_LIST, ""]
+
+
+def phase_head(phase, *, links=None, overview=True):
+    """The lines between the opening text and the first stage section: the link to the
+    list of the overview, and the stage list (`links`: its links, in order)."""
+    lines = overview_link() if overview else []
+    return lines + stage_list(stage_links(phase) if links is None else links)
+
+
+def phase_document(phase, sections=None, *, head=None):
+    """A minimal phase document in the form. `sections` maps a stage to its section lines;
+    `head` holds the lines before the first stage section, in place of `phase_head`."""
     sections = sections or {}
     stages = stages_of(phase)
     lines = ["# Phase %d: %s" % (phase_number(phase), phase), "",
              "What the phase is for.", ""]
+    lines += phase_head(phase) if head is None else head
     for number, stage in enumerate(stages, 1):
         lines += sections.get(stage) or stage_section(phase, number, stage)
     return "\n".join(lines) + "\n"
@@ -98,6 +145,49 @@ def sections_of(text):
         elif found:
             found[-1][2].append(line)
     return [section for section in found if section[0] is not None]
+
+
+def head_of(text):
+    """The lines of a phase document before its first stage section."""
+    lines = text.splitlines()
+    first = next((index for index, line in enumerate(lines) if STAGE_HEADING.match(line)),
+                 len(lines))
+    return lines[:first]
+
+
+def numbered_lists(lines):
+    """The numbered lists in the lines: each a list of the texts of its items.
+
+    An item runs over its indented lines. A blank line does not end a list; a line that
+    is not blank, not indented and no item does.
+    """
+    lists, current = [], None
+    for line in lines:
+        match = LIST_ITEM.match(line)
+        if match:
+            if current is None:
+                current = []
+                lists.append(current)
+            current.append(match.group(1).strip())
+        elif current is not None and line.strip() and line[0] in " \t":
+            current[-1] += " " + line.strip()
+        elif line.strip():
+            current = None
+    return lists
+
+
+def stage_lists(text):
+    """The stage lists before the first stage section of a phase document.
+
+    A stage list is a numbered list with a link whose text has the form
+    `Stage <n>: <name>`. Each is the list of the (text, target) of every link in it.
+    """
+    found = []
+    for items in numbered_lists(head_of(text)):
+        links = [link for item in items for link in LINK.findall(item)]
+        if any(STAGE_TEXT.match(link_text) for link_text, _ in links):
+            found.append(links)
+    return found
 
 
 def frame_rows(lines):
@@ -161,8 +251,8 @@ class TestPhaseDocumentFaultsFailCheckTree(unittest.TestCase):
         }
         copy.write_phase("Build", phase_document("Build", swapped))
         text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
-        self.assertLess(text.index("Stage %d: Code" % code),
-                        text.index("Stage %d: Tests first" % tests_first))
+        self.assertLess(text.index("## Stage %d: Code" % code),
+                        text.index("## Stage %d: Tests first" % tests_first))
         res = run_check_tree(copy.root)
         self.assertFailNames(res, "Build", ("Tests first",), ("Code",))
 
@@ -209,6 +299,110 @@ class TestPhaseDocumentFaultsFailCheckTree(unittest.TestCase):
         res = run_check_tree(copy.root)
         self.assertFailNames(res, "Propose", ("Test design",))
 
+    def test_phase_document_without_a_stage_list_fails(self):
+        """Scenario: A phase document without a stage list fails check_tree.py."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Build")
+        copy.write_phase("Build", phase_document("Build", head=overview_link()))
+        text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
+        self.assertEqual(stage_lists(text), [])
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Build", ("stage list",))
+
+    def test_stage_list_after_the_first_stage_section_fails(self):
+        """Scenario: A phase document without a stage list fails check_tree.py (the list
+        stands in the first stage section, not before it)."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Build")
+        intake = (stage_section("Build", 1, "Intake") + ["The stages of the phase:", ""]
+                  + stage_list(stage_links("Build")))
+        copy.write_phase("Build", phase_document("Build", {"Intake": intake},
+                                                 head=overview_link()))
+        text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
+        self.assertLess(text.index("## Stage 1: Intake"), text.index("1. [Stage 1: Intake]"))
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Build", ("stage list",))
+
+    def test_stage_list_that_leaves_out_a_stage_fails(self):
+        """Scenario: A stage list that leaves out a stage fails check_tree.py."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Verify")
+        links = [link for link in stage_links("Verify") if "Fix round" not in link]
+        self.assertEqual(len(links), 5)
+        copy.write_phase("Verify", phase_document(
+            "Verify", head=phase_head("Verify", links=links)))
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Verify", ("Fix round",))
+
+    def test_stage_list_out_of_order_fails(self):
+        """Scenario: A stage list out of order fails check_tree.py."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Explore")
+        links = stage_links("Explore")
+        facts = stages_of("Explore").index("Facts")
+        decisions = stages_of("Explore").index("Decisions")
+        links[facts], links[decisions] = links[decisions], links[facts]
+        copy.write_phase("Explore", phase_document(
+            "Explore", head=phase_head("Explore", links=links)))
+        text = copy.path(REFERENCE / "explore.md").read_text(encoding="utf-8")
+        self.assertLess(text.index("[Stage 3: Decisions]"), text.index("[Stage 2: Facts]"))
+        self.assertLess(text.index("## Stage 2: Facts"), text.index("## Stage 3: Decisions"))
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Explore", ("stage list",))
+
+    def test_stage_list_link_with_another_text_fails(self):
+        """Requirement: Phase documents list their stages (each link has the text
+        `Stage <n>: <name>`)."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Explore")
+        links = stage_links("Explore")
+        number = stages_of("Explore").index("Facts") + 1
+        links[number - 1] = "[Facts](%s)" % stage_anchor(number, "Facts")
+        copy.write_phase("Explore", phase_document(
+            "Explore", head=phase_head("Explore", links=links)))
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Explore", ("stage list",), ("Facts",))
+
+    def test_stage_list_link_to_another_heading_fails(self):
+        """Requirement: Phase documents list their stages (each link has the heading of
+        its stage section as its target)."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Verify")
+        links = stage_links("Verify")
+        review = stages_of("Verify").index("Review") + 1
+        checks = stages_of("Verify").index("Repo checks") + 1
+        links[review - 1] = "[Stage %d: Review](%s)" % (
+            review, stage_anchor(checks, "Repo checks"))
+        copy.write_phase("Verify", phase_document(
+            "Verify", head=phase_head("Verify", links=links)))
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Verify", ("stage list",), ("Review",))
+
+    def test_phase_document_without_the_link_to_the_overview_list_fails(self):
+        """Scenario: A phase document without the link to the overview list fails
+        check_tree.py."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Propose")
+        copy.write_phase("Propose", phase_document(
+            "Propose", head=phase_head("Propose", overview=False)))
+        text = copy.path(REFERENCE / "propose.md").read_text(encoding="utf-8")
+        self.assertNotIn(OVERVIEW_LIST, text)
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Propose", (OVERVIEW_LIST,))
+
+    def test_link_to_the_overview_list_after_the_first_stage_section_fails(self):
+        """Scenario: A phase document without the link to the overview list fails
+        check_tree.py (the link stands in the first stage section, not before it)."""
+        copy = PhaseDocCopy(self)
+        self.assertCleanFixture(copy, "Propose")
+        intake = stage_section("Propose", 1, "Intake") + overview_link()
+        copy.write_phase("Propose", phase_document(
+            "Propose", {"Intake": intake}, head=phase_head("Propose", overview=False)))
+        text = copy.path(REFERENCE / "propose.md").read_text(encoding="utf-8")
+        self.assertLess(text.index("## Stage 1: Intake"), text.index(OVERVIEW_LIST))
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Propose", (OVERVIEW_LIST,))
+
 
 class PhaseDocumentOnRealRepo:
     """Reads a real phase document and checks its form (design.md, "The form of a phase
@@ -235,6 +429,28 @@ class PhaseDocumentOnRealRepo:
                             % (phase, stage, runs, start))
             self.assertTrue(any(re.match(r"^\d+\.\s", line) for line in lines),
                             "%s, stage `%s`: no numbered list" % (phase, stage))
+
+    def assertStageListInForm(self, phase):
+        """Before its first stage section the document holds one stage list, with one
+        link per stage section in order, and a link to the list of the overview."""
+        text = self.read(phase)
+        document = DOCUMENTS[phase]
+        sections = sections_of(text)
+        self.assertTrue(sections, "%s holds no stage section" % document)
+        expected = [("Stage %d: %s" % (number, name), stage_anchor(number, name))
+                    for number, name, _ in sections]
+        found = stage_lists(text)
+        self.assertEqual(len(found), 1,
+                         "%s holds %d stage lists before `## Stage 1`, not one"
+                         % (document, len(found)))
+        # A link to a heading of the same document may name the document.
+        links = [(link_text, target[len(document):] if target.startswith(document + "#")
+                  else target) for link_text, target in found[0]]
+        self.assertEqual(links, expected, "%s: the links of the stage list" % document)
+        targets = [target for _, target in LINK.findall(" ".join(head_of(text)))]
+        self.assertIn(OVERVIEW_LIST, targets,
+                      "%s holds no link to `%s` before `## Stage 1`"
+                      % (document, OVERVIEW_LIST))
 
     def assertNoFailIn(self, res, phase):
         rel = (REFERENCE / DOCUMENTS[phase]).as_posix()

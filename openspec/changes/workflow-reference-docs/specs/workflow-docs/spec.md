@@ -85,6 +85,36 @@ Each of the five phase documents SHALL hold one section per stage of its phase, 
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `docs/reference/explore.md` and the stage, and exits non-zero
 
+### Requirement: Phase documents list their stages
+Each phase document SHALL hold a stage list before its first stage section: a numbered list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the heading of that section as its target. Before its first stage section it SHALL also link to `README.md#the-phases-and-their-stages`. `maintainer/check_tree.py` SHALL fail on a phase document that breaks this form.
+
+#### Scenario: Each phase document lists its stages before the first stage
+- **WHEN** the five phase documents are inspected and `maintainer/check_tree.py` runs on the repo tree
+- **THEN** each phase document holds, before its heading `## Stage 1`, a numbered list with one link per stage section, in the order of the stage sections
+- **AND** each link has the text `Stage <n>: <name>` and names the heading of that stage section
+- **AND** each phase document holds, before its heading `## Stage 1`, a link to `README.md#the-phases-and-their-stages`
+- **AND** the check passes
+
+#### Scenario: A phase document without a stage list fails check_tree.py
+- **GIVEN** a copy of the repo tree where `docs/reference/build.md` holds no stage list before its first stage section
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/build.md` and the stage list, and exits non-zero
+
+#### Scenario: A stage list that leaves out a stage fails check_tree.py
+- **GIVEN** a copy of the repo tree where the stage list of `docs/reference/verify.md` has no item for the stage `Fix round`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/verify.md` and the stage, and exits non-zero
+
+#### Scenario: A stage list out of order fails check_tree.py
+- **GIVEN** a copy of the repo tree where the stage list of `docs/reference/explore.md` holds the item of `Decisions` before the item of `Facts`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/explore.md` and the stage list, and exits non-zero
+
+#### Scenario: A phase document without the link to the overview list fails check_tree.py
+- **GIVEN** a copy of the repo tree where `docs/reference/propose.md` holds no link to `README.md#the-phases-and-their-stages` before its first stage section
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/propose.md` and the link, and exits non-zero
+
 ### Requirement: A stage says when it runs
 The `Runs` row of each stage frame SHALL start with `Always` or with `Only when`. The stages `Side work` of Explore, `Trouble` of Build and `Fix round` of Verify SHALL start with `Only when` and name the condition. Every other stage SHALL start with `Always`. `maintainer/check_tree.py` SHALL fail on a `Runs` row that breaks this rule.
 
