@@ -177,3 +177,58 @@ Check command: none
 - Answer: past | f90273dca6313b1bd4518c9dac0208032cfa857a | keep | attribution line | 2026-12-04T19:05Z
 - Answer: past | 27f1ec86649141b0aac25b311351282918405558 | keep | attribution line | 2026-12-04T19:05Z
 - Answer: past | a0116c7fdf77505856794bc435de13b28e3ac295 | keep | attribution line | 2026-12-04T19:05Z
+
+## Fix round
+
+Base: main
+
+The second verify pass of this change passed with no finding. The owner then asked for one change at the result gate, and that answer started this round.
+
+### Findings, routes and outcomes
+
+| Finding | Cites | Route | Outcome |
+| --- | --- | --- | --- |
+| The owner's comment at the result gate: "At the top of all phase reference documents i want a table of contents showing all stages." No requirement asked for it, so the session put two questions to the owner (below). | The owner's comment and answers | Owner, then Test first | The delta spec holds the new requirement "Phase documents list their stages" with five scenarios. Tests in `11ace07`, fix in `1a74c96`. |
+
+The red check held: the 13 new tests failed on an assertion on the missing behaviour, and the 102 earlier tests passed. The test lock held against `11ace07`: no test file changed after it. After the fix, `python3 -m unittest` runs 115 tests, OK, `check_tree.py` gives 17 checks with 0 failed, and `check_page.py` gives ALL PASS. The nine reference documents hold 18,660 words (the limit is fewer than 19,166).
+
+### Commits of the round
+
+- `11ace07` test(workflow-docs): cover the stage list of a phase document (`Tests-For: verify`; it carries the spec edit)
+- `1a74c96` docs(reference): list the stages at the top of each phase document
+
+Both commits carry no attribution line, by the `Attribution:` default of the commit rules.
+
+### What changed
+
+- Each of the five phase documents holds, directly above `## Stage 1`, one sentence with a link to the overview's list and a numbered list with one link per stage of the document.
+- Check f of `check_tree.py` requires that stage list and that link before the first stage section. It fails on a missing list, a stage left out, a list out of order, a link with another text or target, a link that names no stage section, two links for one stage, more than one stage list, and a missing link to the overview's list.
+- `docs/reference/README.md` and `maintainer/README.md` name the stage list where they describe the form of a phase document.
+- `design.md` of the change names the stage list in the form of a phase document and in the rules of the tree checker. The session made this edit, so that the design and the spec agree.
+
+### Assumptions of the writers
+
+- A link target of the stage list may be `#<anchor>` or `<own file>.md#<anchor>`. Both resolve to the heading of the stage section.
+- The expected order of the list is the order of the document's own stage sections. Another rule of check f holds the sections to the stage table.
+- A numbered list is a stage list when one of its links has a text of the form `Stage <n>: <name>`. A document may hold only one before its first stage.
+- Only inline links are read. An item may hold text after its link.
+- The number of a list item is not checked against `<n>`.
+- Two tests go past the five scenarios (a link with another text, a link with another target). They come from the requirement text.
+- The fixture `SAMPLE_BUILD_MD` of `test_check_page.py` gets no stage list: only `check_page.py` reads it, and the new rule is in `check_tree.py`.
+- `workflow.html` and `check_page.py` did not change: the page check passes as it is.
+
+### Questions put to the owner
+
+- Which stages does the list at the top of each phase document show? Options: the document's own stages (recommended), all 26 stages in every phase document, or the own stages and one line of links to the other phases. Answer: the document's own stages, with one link to the full list of the overview.
+- Does the tree check require the list? Options: documents only (recommended), or the tree check requires the list. Answer: the tree check requires the list.
+
+No entry of the question ledger settled a list of stages in a phase document, so the answers change no entry and the ledger has no new entry.
+
+### Leads
+
+- The leads of the first fix round still stand.
+- The type `docs` of `1a74c96` covers a change of a check script too, as four commits of the build do.
+
+Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`)
+
+Check command: none
