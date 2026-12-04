@@ -133,3 +133,45 @@ Check command: none
 
 - **Before S1 (Q1):** `openspec/config.yaml` did not set a `Tests:` command. Owner answered **A**: `python3 -m unittest`.
 - Note on Fresh base check: `NO FETCH: the remote was not read` (local `main` matched `origin/main` at `28794b6`).
+
+## Fix round
+
+Base: main
+Project rules: defaults
+Check command: none
+
+### Findings, routes and outcomes
+- **Hard finding (`workflow.html:2157`, `#tip-ledger` JSONL vs YAML, citing `README.md:346` and `WORKFLOW.md:292`):** Route: `Fix`. Outcome: fixed in `c6e57bf` by a fresh code writer (`One YAML file (questions.yaml) recording every question, option, prediction, answer and agent choice from explore and propose.`). Code writer also audited the full `main...HEAD` diff (`git grep -in jsonl`, all 8 popovers, all 4 stop-count `<summary>` labels, and all SVG `<text>` changes) and found no other contradiction with `WORKFLOW.md`. Test lock against `99c6080` passed; `python3 -m unittest` passed (52 tests in 2.614s).
+- **Past commit finding (`4f18d27`, `docs(workflow): restructure steps with tables, alerts and skill links`, citing `README.md:335-337`):** Route: `Past commit`. Outcome: owner answered **A** (`Keep it as it is`); closed by the `past` record below.
+- **Past commit finding (`eaf5b5c`, `feat(workflow-html): add native popovers and collapsible details`, citing `README.md:335-337`):** Route: `Past commit`. Outcome: owner answered **A** (`Keep it as it is`); closed by the `past` record below.
+
+### Commits
+- `c6e57bf` `fix(workflow-html): align ledger popover with questions.yaml`
+
+### Questions put to the owner
+- **Step 4 Q1 (test command):** `openspec/config.yaml` had no `Tests:` line. Owner answered **A** (`python3 -m unittest`).
+- **Fix round Q1 (`4f18d27`):** `WORKFLOW.md` committed without `workflow.html` (`README.md:335-337`). Owner answered **A** (`Keep it as it is`).
+- **Fix round Q2 (`eaf5b5c`):** `workflow.html` committed without `WORKFLOW.md` (`README.md:335-337`). Owner answered **A** (`Keep it as it is`).
+
+### Code writer assumptions
+- Included `(<code>questions.yaml</code>)` and `answer and agent choice from explore and propose` in `#tip-ledger` to match `WORKFLOW.md:292` and existing popover formatting while keeping word count under 4,900 (`4,860 of 4,900`).
+- Left `#tip-base-failure` (`workflow.html:2173`) unchanged as a non-blocking lead matching pre-existing `workflow.html:1495`.
+
+### Disputed tests, bugs fixed and bugs left
+- Disputed tests: none.
+- Bugs fixed: none.
+- Bugs left: none.
+
+### Leads
+- `workflow.html:2173` (`#tip-base-failure`, judgement call): mirrors pre-existing `workflow.html:1495`, omitting build baseline/runs, check commands, and the third option (`run an approved alternate form`) in `WORKFLOW.md:645-647`.
+- `maintainer/README.md:21` (suggestion): names only `test_check_page.py`, omitting `test_diagrams.py`, `test_readme.py`, `test_workflow_md.py`, and `test_workflow_html.py`.
+- Possible Duplicated Code (`maintainer/test_readme.py:29-103`, `maintainer/test_workflow_md.py:49-110`): repeated fence-tracking loops and link regex/helper definitions.
+- Possible Duplicated Code (`maintainer/check_page.py:31-34`, `maintainer/test_workflow_html.py:19-34`): duplicate 14-tag `VOID` / `VOID_TAGS` set.
+- Possible Duplicated Code (`maintainer/test_workflow_html.py:149-171`): `DomBuilder.handle_starttag` and `handle_startendtag` duplicate `Node(...)` construction and `by_id` registration.
+- Possible Duplicated Code (`maintainer/check_page.py:148-157`): `workflow_figures` repeats `line.startswith("\`\`\`")` fence toggling from `headings` (`:127-134`).
+- Possible Duplicated Code (`maintainer/test_*.py`): repeated `subprocess.run` invocations of `check_page.py` and `check_tree.py` across the five test modules.
+- Possible Duplicated Code (`workflow.html:544-583`): `details.if > summary.if-head` and `details.fold > summary` repeat triangle-marker CSS.
+
+### Answers
+- Answer: past | 4f18d2725d884c45d47c515226c508eea54d6325 | keep | WORKFLOW.md committed without workflow.html (README.md Edit this repo) | 2026-12-04T13:28Z
+- Answer: past | eaf5b5cccc4e8ae1ab7a5ea34d7d391e137aa7c8 | keep | workflow.html committed without WORKFLOW.md (README.md Edit this repo) | 2026-12-04T13:28Z
