@@ -8,8 +8,8 @@
 
 ## 2. Simplified workflow SVGs and horizontal README overview SVG
 
-- [ ] 2.1 Create `diagrams/the-path-overview.svg` as a compact horizontal five-step diagram (`width > height`, rendered height <= 300px) using the repo's light/dark CSS tokens and valid XML; verify via `python3 -m unittest` SVG geometry and XML tests.
-- [ ] 2.2 Simplify `diagrams/disputed-test.svg` (viewBox height < 560), `diagrams/fix-round.svg` (viewBox height < 640), `diagrams/the-path.svg`, and redundant legends where helpful while preserving valid SVG, light/dark tokens, and concise labels; sync the updated SVGs (minus `<style>`) into `workflow.html` and verify with `python3 -m unittest`, `python3 -I maintainer/check_page.py`, and `python3 -I -B maintainer/check_tree.py`.
+- [x] 2.1 Create `diagrams/the-path-overview.svg` as a compact horizontal five-step diagram (`width > height`, rendered height <= 300px) using the repo's light/dark CSS tokens and valid XML; verify via `python3 -m unittest` SVG geometry and XML tests.
+- [x] 2.2 Simplify `diagrams/disputed-test.svg` (viewBox height < 560), `diagrams/fix-round.svg` (viewBox height < 640), `diagrams/the-path.svg`, and redundant legends where helpful while preserving valid SVG, light/dark tokens, and concise labels; sync the updated SVGs (minus `<style>`) into `workflow.html` and verify with `python3 -m unittest`, `python3 -I maintainer/check_page.py`, and `python3 -I -B maintainer/check_tree.py`.
 
 ## 3. Extreme high-level README overview with setup below
 
