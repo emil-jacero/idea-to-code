@@ -23,9 +23,9 @@
 
 ## 5. Interactive workflow.html with tooltips and collapsible NOTE and branch blocks
 
-- [ ] 5.1 Refactor `workflow.html` to keep the happy path visible at rest on the Flow spine, add native HTML `popover` tooltips (`<button popovertarget>` + matching `popover` elements) for inline terms and micro-rules, and fold NOTE/Optional/Open callouts and exception-stop bars into styled `<details>`/`<summary>` blocks; verify via `python3 -m unittest` and `python3 -I maintainer/check_page.py`.
-- [ ] 5.2 Convert `#p-side-step`, `#p-records`, `#a-disputed-test`, and `#the-fix-round` in `workflow.html` into collapsible `<details>` cards holding the synced simplified SVGs beside interactive popovers and notes; verify Check 2, Check 3, Check 5, and Check 10 pass in `python3 -I maintainer/check_page.py`.
-- [ ] 5.3 Update the single inline `<script>` (under 120 lines, zero network/storage) and CSS in `workflow.html` to add an `Expand all / Collapse all` toggle, auto-open folded `<details>` ancestors on `#hash` navigation, and preserve readability with JS disabled and in print; verify with `python3 -m unittest`, `python3 -I maintainer/check_page.py`, and `python3 -I -B maintainer/check_tree.py`.
+- [x] 5.1 Refactor `workflow.html` to keep the happy path visible at rest on the Flow spine, add native HTML `popover` tooltips (`<button popovertarget>` + matching `popover` elements) for inline terms and micro-rules, and fold NOTE/Optional/Open callouts and exception-stop bars into styled `<details>`/`<summary>` blocks; verify via `python3 -m unittest` and `python3 -I maintainer/check_page.py`.
+- [x] 5.2 Convert `#p-side-step`, `#p-records`, `#a-disputed-test`, and `#the-fix-round` in `workflow.html` into collapsible `<details>` cards holding the synced simplified SVGs beside interactive popovers and notes; verify Check 2, Check 3, Check 5, and Check 10 pass in `python3 -I maintainer/check_page.py`.
+- [x] 5.3 Update the single inline `<script>` (under 120 lines, zero network/storage) and CSS in `workflow.html` to add an `Expand all / Collapse all` toggle, auto-open folded `<details>` ancestors on `#hash` navigation, and preserve readability with JS disabled and in print; verify with `python3 -m unittest`, `python3 -I maintainer/check_page.py`, and `python3 -I -B maintainer/check_tree.py`.
 
 ## Workflow follow-up
 
