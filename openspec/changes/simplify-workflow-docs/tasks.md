@@ -13,8 +13,8 @@
 
 ## 3. Extreme high-level README overview with setup below
 
-- [ ] 3.1 Rewrite the opening of `README.md` with an extreme high-level overview (short pitch, embedded `diagrams/the-path-overview.svg`, the core rules at a glance, and a reading map to `workflow.html` and `WORKFLOW.md`) placed before the setup instructions; verify via `python3 -m unittest`.
-- [ ] 3.2 Keep install, repo setup, and update for Claude Code and `agy` below the overview (folding secondary setup details into `<details>` blocks) and update the "Edit this repo" rules for the interactive page; verify with `python3 -m unittest` and `python3 -I -B maintainer/check_tree.py`.
+- [x] 3.1 Rewrite the opening of `README.md` with an extreme high-level overview (short pitch, embedded `diagrams/the-path-overview.svg`, the core rules at a glance, and a reading map to `workflow.html` and `WORKFLOW.md`) placed before the setup instructions; verify via `python3 -m unittest`.
+- [x] 3.2 Keep install, repo setup, and update for Claude Code and `agy` below the overview (folding secondary setup details into `<details>` blocks) and update the "Edit this repo" rules for the interactive page; verify with `python3 -m unittest` and `python3 -I -B maintainer/check_tree.py`.
 
 ## 4. Restructured pure-Markdown WORKFLOW.md
 
