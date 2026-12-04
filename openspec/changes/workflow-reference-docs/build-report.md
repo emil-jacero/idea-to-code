@@ -2,7 +2,7 @@
 
 Base: main
 
-Working branch: `build/workflow-reference-docs`, in a git worktree at `~/dev/idea-to-code.wt/workflow-reference-docs`, made from the branch `workflow-reference-docs` (`242acaf`, which holds the change folder). The owner asked for the worktree and the separate branch.
+Working branch: `build/workflow-reference-docs`, in a git worktree beside the main checkout, made from the branch `workflow-reference-docs` (`242acaf`, which holds the change folder). The owner asked for the worktree and the separate branch.
 
 ## Slices and commits
 
@@ -56,7 +56,7 @@ At the end: `python3 -m unittest` runs 106 tests, OK. `check_tree.py` gives 17 c
 ### S5
 
 - The wording rule is a new check g in `check_tree.py`. It matches on word boundaries, so the page id `2-the-path-five-steps-from-an-idea-to-main` stays.
-- These uses of "step" stay, because each is one action: `step command`, `side step`, "the accept step", "its last step", "the steps are defaults", "the files of steps 4 and 5", and the SVG comment "Step boxes".
+- These uses of "step" stay, because each is one action: `step command`, `side step`, "the accept step", "its last step", "the steps are defaults" and "the files of steps 4 and 5".
 - In the anchor map, old anchors with several new places list the main place first. The pointers of `1-start-here` on the page were placed section by section.
 
 ### S6
