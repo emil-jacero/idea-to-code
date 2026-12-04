@@ -175,3 +175,35 @@ Check command: none
 ### Answers
 - Answer: past | 4f18d2725d884c45d47c515226c508eea54d6325 | keep | WORKFLOW.md committed without workflow.html (README.md Edit this repo) | 2026-12-04T13:28Z
 - Answer: past | eaf5b5cccc4e8ae1ab7a5ea34d7d391e137aa7c8 | keep | workflow.html committed without WORKFLOW.md (README.md Edit this repo) | 2026-12-04T13:28Z
+
+## Fix round (result gate)
+
+Base: main
+Project rules: defaults
+Check command: none
+
+### Findings, routes and outcomes
+- **Result-gate owner comment (`diagrams/the-path-overview.svg`):** *"Wait, I thought I as the owner is part of propose as well because I am reviewing the change."* Route: `Owner` -> `Fix` (owner chose **B with "Solid vs dashed OWNER chip"**). Outcome: fixed in `4823d3c` by a fresh code writer across `diagrams/the-path-overview.svg` (`880x240`), `diagrams/the-path.svg` (`336x680` / `420x850`), `WORKFLOW.md` (`Who does what` + Step 2/3/4 `Who acts`), `workflow.html` (`.d-chip-owner-opt` + `.hchip.owner-opt`, synced inline `the-path.svg`, `#step-3-build`, `#p-who`; `4,878 of 4,900` words outside SVG), and `README.md` (caption, core-rules conditional gate wording, glossary), all committed together (`README.md:335-337`). Test lock against `8177bda` passed; `python3 -m unittest` passed (52 tests in 2.847s).
+
+### Commits
+- `4823d3c` `docs(workflow-docs): show solid and dashed owner chips`
+
+### Questions put to the owner
+- **Result gate Q1 (owner role on Propose and Verify):** Owner answered **B with "Solid vs dashed OWNER chip"** (solid filled plum `OWNER` for routine steps `Explore` and `Pull request and archive`; hollow dashed plum `OWNER` for conditional gate/start/stop steps `Propose`, `Build`, and `Verify`).
+
+### Code writer assumptions
+- Added inline chip keys inside both `diagrams/the-path-overview.svg` (`880x240`, `<= 300px`) and `diagrams/the-path.svg` (`336x680`, rendered `420x850`, `< 900px`), plus a 1-sentence italic note in `README.md`.
+- Added one matching sentence in `WORKFLOW.md` `Who does what` so `#p-who` in `workflow.html` states nothing absent from `WORKFLOW.md`.
+- Updated the `*owner gate*` glossary line in `README.md` (`when its criteria trigger`) and `#step-3-build` (`unless stopped`) in `workflow.html` for consistency.
+- Left `Side step` in `diagrams/the-path.svg` as `AGENT`-only.
+
+### Disputed tests, bugs fixed and bugs left
+- Disputed tests: none.
+- Bugs fixed: none.
+- Bugs left: none.
+
+### Leads
+- Unchanged from Pass 2 verify report (non-blocking).
+
+### Answers
+- None new in this round (earlier `past` records above remain in effect).
