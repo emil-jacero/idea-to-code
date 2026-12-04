@@ -44,9 +44,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 7. The workspace block
 
-- [ ] 7.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase of the `workspace` block in the owner gate and in `CONFIG.md`, for the scenarios The workspace wins and A lone clone
-- [ ] 7.2 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md` and `skills/setup/CONFIG.md`, read `workspace.review_tool` from the `i2c.yaml` one folder above the main checkout, let it win over the repo, and name the file that the value came from
-- [ ] 7.3 Name the block in the section on many repos of the flow document, with the rule that the file of the repo stays complete; verify `python3 -I -B maintainer/check_tree.py` and `python3 -I maintainer/check_page.py` pass
+- [x] 7.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase of the `workspace` block in the owner gate and in `CONFIG.md`, for the scenarios The workspace wins and A lone clone
+- [x] 7.2 With the `writing-for-agents` skill loaded, in `skills/owner-gate/SKILL.md` and `skills/setup/CONFIG.md`, read `workspace.review_tool` from the `i2c.yaml` one folder above the main checkout, let it win over the repo, and name the file that the value came from
+- [x] 7.3 Name the block in the section on many repos of the flow document, with the rule that the file of the repo stays complete; verify `python3 -I -B maintainer/check_tree.py` and `python3 -I maintainer/check_page.py` pass
 
 ## 8. Trial of setup and of the conversion
 
