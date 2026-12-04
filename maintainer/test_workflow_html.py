@@ -646,7 +646,6 @@ class TestWorkflowHtmlGuards(unittest.TestCase):
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
         for expected in (
             "PASS  words outside SVG",
-            "PASS  heading anchors as ids, once each",
             "PASS  no id used twice",
             'PASS  every href="#..." resolves',
             "PASS  every <details> has a <summary>",

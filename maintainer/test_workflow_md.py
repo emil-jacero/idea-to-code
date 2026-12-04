@@ -364,8 +364,9 @@ class TestWorkflowMdGuards(unittest.TestCase):
         self.assertIn("PASS  check c", res.stdout)
         self.assertIn("0 failed, 0 failures", res.stdout)
 
-    def test_guard_check_page_passes_preserving_anchors_and_captions(self):
-        """Guard for S4 Done when: maintainer/check_page.py passes (anchors and *Figure:* captions intact)."""
+    def test_guard_check_page_passes(self):
+        """Guard for S4 Done when: maintainer/check_page.py passes. Since S5 the script reads
+        docs/reference/, not WORKFLOW.md, so the guard no longer names its WORKFLOW.md checks."""
         res = subprocess.run(
             [sys.executable, "-I", str(CHECK_PAGE)],
             cwd=REPO_ROOT,
@@ -374,9 +375,6 @@ class TestWorkflowMdGuards(unittest.TestCase):
             check=False,
         )
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("PASS  heading anchors as ids, once each", res.stdout)
-        self.assertIn("PASS  every data-src names a heading", res.stdout)
-        self.assertIn("PASS  captions word for word", res.stdout)
         self.assertIn("ALL PASS", res.stdout)
 
 
