@@ -248,6 +248,33 @@ P = {
     # The one wording of "inside a run", in each skill that asks whether its session is in a
     # run. The phrase starts after the article, so that it also fits "no step command ...".
     "IN-A-RUN": "step command of the flow printed its `Run folder:` line in this session",
+    # The rules of a project in `i2c.yaml`, word for word from the spec of the project config:
+    # six rules sections stand in the `rules` block, the `## Text rules` section stays in the
+    # repo guide, an added rule is an item of the list `added`, a section under `rules.own` is
+    # read only on a pointer, and an absent key keeps its default.
+    "RULES-HOME": "the `rules` block of `i2c.yaml` at the root of the repo",
+    "TEXT-RULES": "the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`)",
+    "ADDED": "Each item of the list `added` of a section is an added rule",
+    "OWN": "under `rules.own` only when a rule of the project points at it",
+    "ABSENT-KEY": "An absent key keeps the default of this skill",
+    "ABSENT-KEY-CONFIG": "An absent key keeps the default of the skill that reads it",
+    "RULES-REPORT": "starts with `Project rules:` and names `i2c.yaml`",
+    "the key `rules.commit`": "`rules.commit`",
+    "the key `rules.release`": "`rules.release`",
+    "the key `rules.pull_request`": "`rules.pull_request`",
+    "the key `rules.merge`": "`rules.merge`",
+    "the key `rules.decision_records`": "`rules.decision_records`",
+    "the key `rules.written_standards`": "`rules.written_standards`",
+    "the key `rules.own`": "`rules.own`",
+    "the key `rules.text`": "`rules.text`",
+    "the key `word_cap`": "`word_cap`",
+    "the list `added`": "`added`",
+    "the list `read`": "`read`",
+    "the default of the word cap": "(default: 250)",
+    "the skill `idea-to-code:commit`": "`idea-to-code:commit`",
+    "the skill `idea-to-code:pr`": "`idea-to-code:pr`",
+    "the skill `idea-to-code:code-review`": "`idea-to-code:code-review`",
+    "the skill `idea-to-code:domain-modeling`": "`idea-to-code:domain-modeling`",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -266,33 +293,20 @@ P = {
 # The two gate lines. They are fixed lines, not phrases.
 GATE_LINES = ["Plan gate: off.", "Result gate: off."]
 
-BLOCK = (
-    "Before you <act>, read these sections of the repo's rules: <sections>. A section is a "
-    "heading of that exact name in the repo guide (`AGENTS.md`, else `CLAUDE.md`), or in the "
-    "file that the guide names on its `Rules file:` line. A heading that differs only in "
-    "letter case is the section: report it. Where a section is absent, the defaults of this "
-    "skill hold. A point in a section replaces only the default of the same label, and the "
-    "value `none` switches that default off. An absent label keeps its default. Every other "
-    "line of a section is an added rule. It wins over a default of this skill that has no "
-    "label. A default that has a label changes only through its point. The flow rules of this "
-    "skill hold in every repo: a section adds to them and never removes one. When the rules "
-    "file that the guide names is missing, one section is in both files, or a line of a "
-    "section names a path that is not in the repo, stop and put it to the owner as one "
-    "question in the form of the `idea-to-code:grilling` skill. For a path that is missing, "
-    "the question offers three options: correct the line (fix or remove the path), create the "
-    "file, or stop. The recommended option is to correct the line. It never offers to go on "
-    "without the file. In your report, write one line that starts with `Project rules:` and "
-    "names each section you read, or write `Project rules: defaults`."
-)
+# Check 2. The four skills that read a rule of the project. In each one, the part under
+# `## Project rules` (the first `## ` heading after the frontmatter, up to the next `## `
+# heading) holds these phrases. The part reads its sections from the `rules` block of
+# `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
+# repo guide.
+RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT"]
 
 BLOCK_ROWS = {
-    "commit": ("write a commit message",
-               "`## Commit rules`, `## Release rules` and `## Text rules`"),
-    "pr": ("write a pull request body",
-           "`## Pull request rules`, `## Text rules`, `## Release rules` and `## Merge rule`"),
-    "code-review": ("list the standards sources",
-                    "`## Written standards` and `## Decision records`"),
-    "domain-modeling": ("write a term or a decision record", "`## Decision records`"),
+    "commit": RULES_SHARED + ["TEXT-RULES", "the key `rules.commit`", "the key `rules.release`"],
+    "pr": RULES_SHARED + ["TEXT-RULES", "the key `rules.pull_request`", "the key `rules.release`",
+                          "the key `rules.merge`"],
+    "code-review": RULES_SHARED + ["the key `rules.written_standards`",
+                                   "the key `rules.decision_records`"],
+    "domain-modeling": RULES_SHARED + ["the key `rules.decision_records`"],
 }
 
 CHECK1 = [
@@ -313,7 +327,15 @@ CHECK1 = [
     ("skills/commit/SKILL.md",
      ["AMEND", "HOOK", "BAN-END", "TESTS-TRAILER", "NONE", "NONE-BAN", "CHECK-RUN",
       "CHECK-LINE"]),
-    ("skills/pr/SKILL.md", ["GLOSSARY", "PUSH", "HOOK", "BAN-END", "PR-TITLE", "HAND-OVER"]),
+    ("skills/pr/SKILL.md", ["GLOSSARY", "PUSH", "HOOK", "BAN-END", "PR-TITLE", "HAND-OVER",
+                            "the key `word_cap`", "the default of the word cap"]),
+    # The list of the keys of `i2c.yaml`. maintainer/test_config_doc.py checks that it names
+    # every key of examples/i2c.yaml.
+    ("skills/setup/CONFIG.md",
+     ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `rules.own`", "the key `rules.text`",
+      "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
+      "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
+      "the skill `idea-to-code:domain-modeling`"]),
     ("skills/code-review/SKILL.md", ["GLOSSARY"]),
     ("skills/domain-modeling/SKILL.md",
      ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN"]),
@@ -366,7 +388,15 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "written for this change in explore",
            "When explore ends with no change, report the uncommitted file",
            # The skills share one wording of "inside a run" (`IN-A-RUN`). This is the other one.
-           "a step command of the flow is at work"]
+           "a step command of the flow is at work",
+           # The six rules sections stand in the `rules` block of `i2c.yaml`. These are the old
+           # lookup in the repo guide and in the file of its `Rules file:` line, and the stops
+           # that belonged to it.
+           "A section is a heading of that exact name in the repo guide",
+           "the file that the guide names on its `Rules file:` line",
+           "When the rules file that the guide names is missing",
+           "one section is in both files",
+           "a rules file that is missing, a section that is in both files"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
@@ -747,12 +777,11 @@ def check_1(run):
 
 
 def check_2(run):
-    """The block."""
-    for skill, (act, sections) in BLOCK_ROWS.items():
+    """The project rules part."""
+    for skill, names in BLOCK_ROWS.items():
         doc = run.need("skills/%s/SKILL.md" % skill)
         if doc is None:
             continue
-        want = BLOCK.replace("<act>", act).replace("<sections>", sections)
         start = doc.frontmatter_end()
         heading = next((index for index in range(start, len(doc.lines))
                         if doc.lines[index].startswith("## ")), None)
@@ -763,25 +792,17 @@ def check_2(run):
             run.fail(doc, heading + 1, "the first `## ` line is %r, not `## Project rules`"
                      % doc.lines[heading])
             continue
-        index = heading + 1
-        while index < len(doc.lines) and doc.lines[index].strip() == "":
-            index += 1
-        numbered = []
-        while index < len(doc.lines) and doc.lines[index].strip() != "":
-            numbered.append((index + 1, doc.lines[index]))
-            index += 1
-        if not numbered:
-            run.fail(doc, heading + 1, "no paragraph stands under `## Project rules`")
+        end = next((index for index in range(heading + 1, len(doc.lines))
+                    if doc.lines[index].startswith("## ")), len(doc.lines))
+        numbered = [(index + 1, doc.lines[index]) for index in range(heading + 1, end)]
+        part = Para([(heading + 1, "")] + numbered)
+        if not part.text:
+            run.fail(doc, heading + 1, "no text stands under `## Project rules`")
             continue
-        para = Para(numbered)
-        if para.text != want:
-            same = 0
-            while same < min(len(para.text), len(want)) and para.text[same] == want[same]:
-                same += 1
-            run.fail(doc, para.line_at(same),
-                     'the block differs after "...%s": the file has "%s", the fixed text has "%s"'
-                     % (want[max(0, same - 30):same], para.text[same:same + 40],
-                        want[same:same + 40]))
+        for name in names:
+            if not find_all(part.text, P[name]):
+                run.fail(doc, heading + 1,
+                         "%s is absent from the part under `## Project rules`" % name)
 
 
 def check_3(run):
