@@ -4,7 +4,7 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and five more checks:
+rules, and six more checks:
 
   a  the leak grep, with an allow list of hits that were read
   b  the three JSON manifests parse, hold no placeholder and hold the expected
@@ -12,12 +12,18 @@ rules, and five more checks:
      (.antigravity-plugin/plugin.json) equals the Claude Code manifest in
      `name`, `description`, `version`, `author`, `homepage`, `repository` and
      `license`
-  c  every relative link of WORKFLOW.md, README.md and profiles/TEMPLATE.md resolves
+  c  every relative link of WORKFLOW.md, README.md, profiles/TEMPLATE.md and each
+     `.md` file of docs/reference/ resolves
   d  `agy plugin validate --strict` reports no error and no warning on the tree;
      without `agy` on the PATH the check prints SKIP and does not fail
   e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
      Agent tool, the Skill tool) names the matching agy tool (`ask_question`,
      `invoke_subagent`, `read_file`), and the other way round
+  f  the reference documents of docs/reference/: the list of the five phases and
+     their 26 stages in docs/reference/README.md matches the stage table
+     (PHASES), no document holds a `<details>` element, each blockquote is a
+     GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
+     fewer than 19,166 words together
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -680,6 +686,8 @@ def group_of(rel):
         return "examples"
     if rel in ("WORKFLOW.md", "workflow.html") or parts[0] == "diagrams":
         return "doc"
+    if parts[:2] == ["docs", "reference"]:
+        return "doc"
     if parts[0] == "profiles":
         return "template"
     return "root-files"
@@ -1112,7 +1120,7 @@ def check_10(run):
 
 
 # ---------------------------------------------------------------------------
-# The three more checks
+# The six more checks
 # ---------------------------------------------------------------------------
 
 
@@ -1301,8 +1309,9 @@ def check_c(run):
     folders = {posixpath.dirname(rel) for rel in run.tree}
     folders |= {folder[:end] for folder in folders for end in range(len(folder)) if folder[end] == "/"}
     cache = {}
-    for rel in ("WORKFLOW.md", "README.md", "profiles/TEMPLATE.md"):
-        doc = run.need(rel)
+    docs = [run.need(rel) for rel in ("WORKFLOW.md", "README.md", "profiles/TEMPLATE.md")]
+    docs += run.under(REFERENCE, ".md")
+    for doc in docs:
         if doc is None:
             continue
         for number, target in md_links(doc):
@@ -1325,12 +1334,121 @@ def check_c(run):
                              % (target, path))
 
 
+# Check f. The reference documents of the flow.
+REFERENCE = "docs/reference/"
+OVERVIEW = REFERENCE + "README.md"
+STAGES_HEADING = "## The phases and their stages"
+
+# THE STAGE TABLE. The five phases and their 26 stages, in order. This is the one
+# place that holds the names: the overview's list is checked against it.
+PHASES = (
+    ("Explore", ("Intake", "Facts", "Decisions", "Test design", "Side work",
+                 "Record and hand-off")),
+    ("Propose", ("Intake", "Test design", "Change design", "Open points and records",
+                 "Checks and gate")),
+    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
+    ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
+                "Result gate and hand-off")),
+    ("Pull request and archive", ("Archive", "Pull request", "Merge")),
+)
+
+# The old WORKFLOW.md held 19,166 words. The reference documents hold fewer together.
+BASELINE_WORDS = 19166
+ALERTS = ("> [!NOTE]", "> [!IMPORTANT]")
+
+
+def masked_lines(doc):
+    """The lines of a Markdown file with fenced lines empty and code spans blanked."""
+    fenced = doc.fenced()
+    return [(number, "" if number in fenced
+             else re.sub(r"`+[^`]*`+", lambda m: " " * len(m.group(0)), line))
+            for number, line in enumerate(doc.lines, 1)]
+
+
+def item_name(text, name):
+    """True when a list item's text starts with `name` as a whole name."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"[`*_]", "", text).strip()
+    return re.match(r"%s(?![\w-])" % re.escape(name), text) is not None
+
+
+def check_overview(run):
+    """The list of the phases and their stages in the overview matches PHASES."""
+    doc = run.need(OVERVIEW)
+    if doc is None:
+        return
+    heading = exact_line(doc, STAGES_HEADING)
+    if heading is None:
+        run.fail(doc, 1, "no line is exactly `%s`" % STAGES_HEADING)
+        return
+    end = next((index for index in range(heading, len(doc.lines))
+                if doc.lines[index].startswith("## ")), len(doc.lines))
+    fenced = doc.fenced()
+    # The list: a top-level item is a phase, an indented item is a stage of it.
+    found = []
+    for index in range(heading, end):
+        number = index + 1
+        match = re.match(r"( *)(?:\d+[.)]|[-*+])\s+(.*)", doc.lines[index])
+        if number in fenced or not match:
+            continue
+        if len(match.group(1)) < 2:
+            found.append((number, match.group(2), []))
+        elif found:
+            found[-1][2].append((number, match.group(2)))
+    for place, (phase, stages) in enumerate(PHASES):
+        if place >= len(found) or not item_name(found[place][1], phase):
+            line = found[place][0] if place < len(found) else heading
+            run.fail(doc, line, "the list of `%s` does not name the phase `%s` as phase %d"
+                     % (STAGES_HEADING, phase, place + 1))
+            continue
+        line, _, items = found[place]
+        named = []
+        for number, text in items:
+            stage = next((stage for stage in stages if item_name(text, stage)), None)
+            if stage is None:
+                run.fail(doc, number, "phase `%s`: the item %r names no stage of the stage "
+                         "table" % (phase, text))
+            else:
+                named.append(stage)
+        for stage in stages:
+            if stage not in named:
+                run.fail(doc, line, "phase `%s`: the list does not name the stage `%s`"
+                         % (phase, stage))
+        kept = [stage for stage in named if stage in stages]
+        if sorted(kept) == sorted(stages) and kept != list(stages):
+            run.fail(doc, line, "phase `%s`: the stages stand in the order %s, not %s"
+                     % (phase, ", ".join(kept), ", ".join(stages)))
+    for number, text, _ in found[len(PHASES):]:
+        run.fail(doc, number, "the item %r names no phase of the stage table" % text)
+
+
+def check_f(run):
+    """The reference documents."""
+    check_overview(run)
+    docs = run.under(REFERENCE, ".md")
+    words = 0
+    for doc in docs:
+        words += len(doc.text.split())
+        open_quote = False
+        for number, line in masked_lines(doc):
+            if re.search(r"<details\b", line, re.IGNORECASE):
+                run.fail(doc, number, "a `<details>` element stands here")
+            quote = re.match(r"\s*>", line) is not None
+            if quote and not open_quote and doc.lines[number - 1].strip() not in ALERTS:
+                run.fail(doc, number, "the blockquote is no GitHub alert: its first line is "
+                         "not `> [!NOTE]` or `> [!IMPORTANT]`")
+            open_quote = quote or (open_quote and line.strip() != "")
+    if words >= BASELINE_WORDS:
+        run.fail(REFERENCE, 0, "the reference documents hold %d words together, not fewer "
+                 "than 19,166" % words)
+
+
 CHECKS = [
     ("check 1", check_1), ("check 2", check_2), ("check 3", check_3), ("check 4", check_4),
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
-    ("check e", check_e),
+    ("check e", check_e), ("check f", check_f),
 ]
 
 

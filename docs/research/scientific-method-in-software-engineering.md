@@ -17,7 +17,7 @@ This report maps six scientific concepts to software practice:
 | Multiple working hypotheses / strong inference | Hold several competing explanations and eliminate them | Hypothesis-driven debugging, `git bisect` |
 | Replication | A result must be reproducible to be trusted | Flaky-test handling, hermetic builds, reproducible bugs |
 | Pre-registration | Fix success criteria before seeing data | Canary rollback criteria, A/B test plans, SLOs |
-| Duhem–Quine thesis | A failed test may point to a wrong auxiliary assumption | Test isolation, environment parity, testing the test |
+| Duhem-Quine thesis | A failed test may point to a wrong auxiliary assumption | Test isolation, environment parity, testing the test |
 
 The rule that ties them together is simple: **if you haven't seen it fail when it should, you don't know that it works.**
 
@@ -157,7 +157,7 @@ Decide what failure looks like **before** you look.
 
 ---
 
-## 7. The Duhem–Quine Thesis
+## 7. The Duhem-Quine Thesis
 
 ### The concept
 

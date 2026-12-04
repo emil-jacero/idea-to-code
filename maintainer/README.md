@@ -9,6 +9,13 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   `agy plugin validate --strict` on the tree, and prints SKIP when `agy` is not on the PATH.
   Check e finds a line of `skills/` that names a tool of one harness and not the matching
   tool of the other.
+  Check f reads the reference documents of `docs/reference/`: the list under
+  `## The phases and their stages` in `docs/reference/README.md` names the five phases and their
+  26 stages in the order of the stage table of the script, no document holds a `<details>`
+  element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the
+  documents hold fewer than 19,166 words together. Check c checks the relative links of every
+  `.md` file of `docs/reference/`, with those of `WORKFLOW.md`, `README.md` and
+  `profiles/TEMPLATE.md`.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
 - `check_page.py` checks `workflow.html` against `WORKFLOW.md` and `diagrams/`: word limit
   (4,900 outside SVG), anchors and links, `<details>` elements (every `<details>` must hold a
