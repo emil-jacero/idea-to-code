@@ -34,7 +34,7 @@ Pick whichever shape best fits the question being asked, *not* whichever is easi
 
 ### 3. Build the shareable HTML file
 
-One file, plain HTML/CSS/JS: no framework, no bundler, no server, everything inline so it opens by double-click and survives being emailed around. Anyone should be able to run it by opening it.
+Write it into the folder of the prototype that the [SKILL](SKILL.md) names. One file, plain HTML/CSS/JS: no framework, no bundler, no server, everything inline so it opens by double-click and survives being emailed around. Anyone should be able to run it by opening it.
 
 Write it for a non-developer. Every label is in **domain language**, not code: buttons and state read like the business, not the reducer. Explain in plain words what's happening.
 
@@ -55,4 +55,4 @@ Send them the file, or open it for them. They'll click through the walkthroughs 
 
 ### 5. Capture the answer and the prototype
 
-Once the prototype has answered its question, capture the answer the way the [SKILL](SKILL.md) describes. The validated states and rules go into the design in words. The HTML file is the evidence: it stays in the scratch folder beside its `README.md` until propose moves both into the change's evidence folder. Being one self-contained file, it stays easy to re-run there.
+Once the prototype has answered its question, capture the answer the way the [SKILL](SKILL.md) describes. The validated states and rules go into the design in words. The HTML file is the evidence: it stays beside its `README.md` in the folder of the prototype, and moves with that folder. Being one self-contained file, it stays easy to re-run wherever the folder goes.

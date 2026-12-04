@@ -191,6 +191,63 @@ P = {
             "the `idea-to-code:grilling` skill. Never work around the hook.",
     "BAN-END": "These bans hold against any default of the agent tool that asks for such a "
                "line. Only the owner, in this session, lifts one.",
+    "RUN": "Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder "
+           "with the command it gives",
+    # Strings of `skills/grilling/RUN.md`, word for word from the design of the run folder.
+    "RUN-FIND": "M=$(git worktree list --porcelain | sed -n '1s/^worktree //p')",
+    "RUN-IGNORE": "[ -f \"$M/.i2c/.gitignore\" ] || { mkdir -p \"$M/.i2c\" && printf '*\\n' > "
+                  "\"$M/.i2c/.gitignore\"; }",
+    "RUN-ECHO": "echo \"Run folder: $M/.i2c/runs/<name>\"",
+    "RUN-LAYOUT-IGNORE": ".gitignore the one line `*`",
+    "RUN-LAYOUT-RUNS": "runs/<name>/",
+    "RUN-LAYOUT-EVIDENCE": "evidence/<nn>-<name>/",
+    "RUN-LAYOUT-CAPTURES": "captures/",
+    "RUN-LAYOUT-SCRATCH": "scratch/<name>/",
+    "RUN-LAYOUT-RESEARCH": "research/<name>/",
+    "RUN-STEP": "step: explore # explore | propose | build | verify",
+    "RUN-EVENT": "event: started # started | ended | stopped",
+    "RUN-NOTE": "note: null # for stopped: what the run waits for",
+    "RUN-ASK": "go on, or stop",
+    # Strings of `skills/grilling/LEDGER.md`, word for word from the question-ledger spec and
+    # the design of the claims in the ledger.
+    "LEDGER-PATH": ".i2c/runs/<name>/questions.yaml",
+    "LEDGER-CLAIMS": "claims: - claim:",
+    "LEDGER-MARK": "mark: true # true | false | open",
+    "LEDGER-SOURCE": "# a file and a line, or the folder of a side step",
+    "LEDGER-READ-AT": "read_at:",
+    "LEDGER-COMMIT": "# the commit of the checkout at the read",
+    "LEDGER-EVIDENCE": "evidence/01-retry-backoff",
+    "LEDGER-DIFF": "git diff --quiet <read_at> -- <file>",
+    # A source file that git does not track: `git diff --quiet` exits 0 for it, whatever its
+    # content. So git cannot show that the file is unchanged, and the claim is looked up again
+    # at every check.
+    "LEDGER-UNTRACKED": "git does not track",
+    "LEDGER-EVERY-CHECK": "again at every check",
+    # Strings of the side steps, word for word from the side-steps spec and the design of the
+    # folders of side steps.
+    "SIDE-RESEARCH": ".i2c/research/",
+    "SIDE-SCRATCH": "scratch/",
+    "SIDE-UI-WORKTREE": "`mktemp -d`",
+    # A kept side step writes into the `evidence/` of the folder that holds the ledger, word
+    # for word from the side-steps spec: the run folder until propose has moved the ledger,
+    # also when the change folder exists already. Propose moves that folder with the ledger.
+    "SIDE-KEPT-RUN": "the run folder until propose has moved the ledger",
+    "SIDE-KEPT-CHANGE": "the change folder after that",
+    "SIDE-KEPT-MOVE": "each folder of the run folder's `evidence/`",
+    # The capture rule, word for word from the design of the captures: a term or a decision
+    # record of a run waits in `captures/` until propose writes it into its target.
+    "CAPTURE": "A capture in `captures/` is one Markdown file. Its first line is "
+               "`Target: <path of the repo file>`, or `Target: ADR folder` for a decision record",
+    # The build still asks about the files that propose wrote from the captures.
+    "CAPTURE-ASK": "asking whether the build's first commit carries it",
+    # A capture waits only while propose can still write it, word for word from the run-folder
+    # spec: a capture of propose waits until propose has written the captures, and after that
+    # step, in build and in verify, and outside a run, the text goes into the repo's file at once.
+    "CAPTURE-WAIT": "until propose has written the captures",
+    "CAPTURE-AT-ONCE": "in build and in verify, and outside a run",
+    # The one wording of "inside a run", in each skill that asks whether its session is in a
+    # run. The phrase starts after the article, so that it also fits "no step command ...".
+    "IN-A-RUN": "step command of the flow printed its `Run folder:` line in this session",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
@@ -201,6 +258,9 @@ P = {
     "the code span `config`": "`config`",
     "the code span `owner`": "`owner`",
     "the code span `criteria`": "`criteria`",
+    "the key `claims:`": "claims:",
+    "the key `read_at:`": "read_at:",
+    "the key `evidence:`": "evidence:",
 }
 
 # The two gate lines. They are fixed lines, not phrases.
@@ -240,7 +300,7 @@ CHECK1 = [
      ["TEST-CMD", "CHECK-CMD", "TEST-FILES", "NO-CMD", "TESTS-COMMIT", "TESTS-TRAILER",
       "SLICE-NAME", "TESTS-KNOWN", "TESTS-WRITE", "TESTS-CHECK", "TESTS-REDO", "FIRST-COMMIT",
       "RULES-LINE", "NEXT-VERIFY", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
-      "GUIDE-DEF"]),
+      "GUIDE-DEF", "CAPTURE-ASK"]),
     ("skills/slice-build/CHECKS.md",
      ["SLICE-SCRIPT", "TEST-SCRIPT", "TEST-CMD", "TEST-FILES", "LOCK-VERIFY"]),
     ("skills/slice-build/BRIEFS.md",
@@ -255,11 +315,24 @@ CHECK1 = [
       "CHECK-LINE"]),
     ("skills/pr/SKILL.md", ["GLOSSARY", "PUSH", "HOOK", "BAN-END", "PR-TITLE", "HAND-OVER"]),
     ("skills/code-review/SKILL.md", ["GLOSSARY"]),
-    ("skills/domain-modeling/SKILL.md", ["GLOSSARY"]),
+    ("skills/domain-modeling/SKILL.md",
+     ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN"]),
     ("skills/owner-gate/SKILL.md",
      ["GATES", "GATE-WORDS", "NO-REPORT", "the code span `guide`", "the code span `config`",
       "the code span `owner`", "the code span `criteria`"]),
-    ("skills/prototype/SKILL.md", ["GUIDE"]),
+    ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
+    ("skills/grilling/RUN.md",
+     ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
+      "RUN-LAYOUT-EVIDENCE", "RUN-LAYOUT-CAPTURES", "RUN-LAYOUT-SCRATCH", "RUN-LAYOUT-RESEARCH",
+      "RUN-STEP", "RUN-EVENT", "RUN-NOTE", "RUN-ASK", "SIDE-KEPT-RUN", "SIDE-KEPT-CHANGE"]),
+    ("skills/grilling/LEDGER.md",
+     ["LEDGER-PATH", "LEDGER-CLAIMS", "LEDGER-MARK", "LEDGER-SOURCE", "LEDGER-READ-AT",
+      "LEDGER-COMMIT", "LEDGER-EVIDENCE", "LEDGER-DIFF", "LEDGER-UNTRACKED",
+      "LEDGER-EVERY-CHECK"]),
+    ("examples/questions.yaml", ["the key `claims:`", "the key `read_at:`", "the key `evidence:`"]),
+    ("skills/research/SKILL.md",
+     ["SIDE-RESEARCH", "SIDE-SCRATCH", "RUN-LAYOUT-EVIDENCE", "IN-A-RUN"]),
+    ("skills/prototype/UI.md", ["SIDE-UI-WORKTREE"]),
 ]
 
 NO_LOOKUP = [
@@ -276,7 +349,24 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "has the right scope", "run no test-lock check by hand",
            "When this session holds no final report of the build",
            "the user asks to build a change's slices",
-           "Say that the result gate will ask about this report"]
+           "Say that the result gate will ask about this report",
+           # The ledger lives in the run folder, and propose reads it in any session.
+           "openspec/explore/", "after an explore in the same session",
+           "live only in this conversation", "this conversation holds no explore",
+           "this conversation holds no record of decisions from an explore",
+           # The session names the folder of a side step, and the folder is in the run folder.
+           "the next free two-digit number in the change's `evidence/`, `01` in a scratch folder",
+           "put that folder in a scratch folder outside any repo",
+           "Every branch works in a scratch folder outside any repo",
+           "a detached git worktree of the app inside the scratch folder",
+           "left a scratch folder in this conversation",
+           # The fourth check of the fast path runs a side step and does not stop.
+           "When one check fails, write nothing more",
+           # A capture of explore waits in the run folder, and propose writes it into the repo.
+           "written for this change in explore",
+           "When explore ends with no change, report the uncommitted file",
+           # The skills share one wording of "inside a run" (`IN-A-RUN`). This is the other one.
+           "a step command of the flow is at work"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
@@ -285,12 +375,16 @@ RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `opens
 
 # Check 10, the strings. An entry that is a key of P stands for that phrase. Every
 # other entry is the string itself.
+# Each step command points at the run folder (`RUN`) and names its three events.
+RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
+
 CHECK10 = {
-    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"],
+    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"] + RUN_EVENTS,
     "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
-                "/idea-to-code:explore", "/idea-to-code:build"],
-    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"],
-    "verify": ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
+                "/idea-to-code:explore", "/idea-to-code:explore <name>",
+                "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE"] + RUN_EVENTS,
+    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
+    "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
                "TEST-SCRIPT", "TEST-CMD", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
                "Verify rules: none, by hand"],

@@ -3,6 +3,15 @@
 # The form is in skills/grilling/LEDGER.md.
 idea: "An upload with an empty file name is refused, so the uploader sees the mistake at once"
 idea_history: []
+claims:
+  - claim: "The upload handler accepts an empty file name and stores the file"
+    mark: true
+    source: "upload/handler.py:57"
+    read_at: "9c41e2b"
+  - claim: "The other errors of the service name their field in the message"
+    mark: true
+    source: "upload/errors.py:12"
+    read_at: "9c41e2b"
 entries:
   - id: q1
     phase: explore
@@ -27,6 +36,7 @@ entries:
       rule: null
       at: 2026-11-23T08:03:00Z
     thoughts: "The owner reads the message as part of the public contract of the API."
+    evidence: null
     leads_to: none
     observed: null
 
@@ -53,6 +63,7 @@ entries:
       rule: null
       at: 2026-11-23T08:05:00Z
     thoughts: null
+    evidence: null
     leads_to: none
     observed: null
 
@@ -77,6 +88,7 @@ entries:
       rule: AGENTS.md
       at: 2026-11-23T08:06:00Z
     thoughts: null
+    evidence: null
     leads_to: none
     observed: null
 
@@ -103,5 +115,6 @@ entries:
       rule: null
       at: 2026-11-23T08:09:00Z
     thoughts: null
+    evidence: null
     leads_to: none
     observed: null
