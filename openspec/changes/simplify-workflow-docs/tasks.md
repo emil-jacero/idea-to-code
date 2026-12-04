@@ -18,8 +18,8 @@
 
 ## 4. Restructured pure-Markdown WORKFLOW.md
 
-- [ ] 4.1 Restructure chapter 2 steps in `WORKFLOW.md` to replace six-field prose headers with compact summary tables, present the happy path before edge-case stops and notes, and style callouts with GitHub alerts (`> [!NOTE]`, `> [!IMPORTANT]`) with zero `<details>` tags while preserving existing heading anchors and `*Figure:*` captions; verify via `python3 -m unittest`.
-- [ ] 4.2 Trim duplicated low-level skill mechanics (shell check lines, trailer command syntax, detailed JSON schema mechanics) in `WORKFLOW.md` into concise summaries with relative links to `skills/` (reducing total word count below 19,166); verify with `python3 -m unittest`, `python3 -I -B maintainer/check_tree.py`, and `python3 -I maintainer/check_page.py`.
+- [x] 4.1 Restructure chapter 2 steps in `WORKFLOW.md` to replace six-field prose headers with compact summary tables, present the happy path before edge-case stops and notes, and style callouts with GitHub alerts (`> [!NOTE]`, `> [!IMPORTANT]`) with zero `<details>` tags while preserving existing heading anchors and `*Figure:*` captions; verify via `python3 -m unittest`.
+- [x] 4.2 Trim duplicated low-level skill mechanics (shell check lines, trailer command syntax, detailed JSON schema mechanics) in `WORKFLOW.md` into concise summaries with relative links to `skills/` (reducing total word count below 19,166); verify with `python3 -m unittest`, `python3 -I -B maintainer/check_tree.py`, and `python3 -I maintainer/check_page.py`.
 
 ## 5. Interactive workflow.html with tooltips and collapsible NOTE and branch blocks
 
