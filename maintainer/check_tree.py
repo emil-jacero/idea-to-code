@@ -240,9 +240,16 @@ P = {
     # checkout. The shared git folder of a normal clone and of its linked worktrees is the
     # `.git` folder of the primary checkout, so the folder that holds it is `M`; any other
     # shared git folder stands apart from the checkout, and `M` is the top of the checkout.
+    # Fix slice S13: in a linked worktree of a submodule, the shared git folder stands apart
+    # too, but the top of the checkout is the linked worktree; `git submodule add` writes the
+    # path of the submodule's checkout, relative to the shared git folder, as `core.worktree`
+    # in its config, so `M` comes from that key when it is set.
     # maintainer/test_check_config.py runs the lines of the section in each kind of repo.
-    "RUN-FIND": "G=$(git rev-parse --path-format=absolute --git-common-dir); case \"$G\" in "
-                "*/.git) M=${G%/.git} ;; *) M=$(git rev-parse --show-toplevel) ;; esac",
+    "RUN-FIND": "G=$(git rev-parse --path-format=absolute --git-common-dir); "
+                "W=$(git config --file \"$G/config\" core.worktree); "
+                "if [ -n \"$W\" ]; then M=$(cd \"$G\" && cd \"$W\" && pwd); "
+                "else case \"$G\" in */.git) M=${G%/.git} ;; "
+                "*) M=$(git rev-parse --show-toplevel) ;; esac; fi",
     # The prose of Find the run folder and step 3 of the owner gate name the two repos in
     # which `M` is the top of the checkout (fix slice S12).
     "RUN-CHECKOUT": "also in a submodule and in a repo made with `--separate-git-dir`",

@@ -494,5 +494,98 @@ class TestCheckScriptFromSubmoduleAndSeparateGitDir(CheckConfigTestCase):
                     self.assertEqual(code, 0, output)
 
 
+# Fix slice S13: a linked worktree of a submodule.
+
+
+def make_submodule_linked_worktree(tmp, workspace_text, text):
+    """Build a submodule as make_submodule does, and a linked worktree of it in another folder.
+
+    Return the superproject, the checkout of the submodule and the linked worktree.
+
+    <tmp>/the-workspace/sub/         the checkout of the submodule (`git submodule add`)
+    <tmp>/elsewhere/sub-linked/      `git -C sub worktree add`: its folder above holds no i2c.yaml
+    """
+    workspace, sub = make_submodule(tmp, workspace_text, text)
+    linked = Path(tmp) / "elsewhere" / "sub-linked"
+    linked.parent.mkdir()
+    git(sub, "worktree", "add", "-q", str(linked))
+    return workspace, sub, linked.resolve()
+
+
+class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
+    """Fix slice S13, Done when: in a superproject, after `git submodule add <repo> sub` and
+    `git -C sub worktree add <lw>`, the lines of Find the run folder run in `<lw>` name `sub` as
+    `M`, not `<lw>`, and `check_config.py --root <lw>` checks the `workspace` block of the
+    i2c.yaml in the folder above `sub`."""
+
+    def test_the_lines_name_the_submodule_and_not_the_linked_worktree(self):
+        # Done when: the lines of Find the run folder run in `<lw>`, from its root and from a
+        # subfolder, name `sub` as `M`.
+        with tempfile.TemporaryDirectory() as tmp:
+            _, sub, linked = make_submodule_linked_worktree(tmp, None, repo_text("plannotator"))
+            deep = linked / "deep"
+            deep.mkdir()
+            for cwd in (linked, deep):
+                with self.subTest(cwd=cwd.name):
+                    self.assertEqual(run_folder_root(cwd), sub)
+
+    def test_the_linked_worktree_and_the_submodule_share_one_run_folder(self):
+        # Delivers: every worktree of the submodule finds the same run folder, and the lines
+        # write its .i2c/.gitignore in the checkout of the submodule, not in the linked worktree.
+        with tempfile.TemporaryDirectory() as tmp:
+            _, sub, linked = make_submodule_linked_worktree(tmp, None, repo_text("plannotator"))
+            self.assertEqual(run_folder_root(linked), run_folder_root(sub))
+            self.assertTrue((sub / ".i2c" / ".gitignore").is_file(),
+                            "the lines wrote no .i2c/.gitignore in the submodule")
+            self.assertFalse((linked / ".i2c").exists(),
+                             "the lines wrote .i2c/ in the linked worktree")
+
+    def test_another_key_in_the_block_fails_from_the_linked_worktree(self):
+        # Scenario Another key in the block: the i2c.yaml in the folder above `sub` holds a
+        # `workspace` block with a `gates` key; `check_config.py --root <lw>` fails and names
+        # the key in that file.
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, _, linked = make_submodule_linked_worktree(
+                tmp, WORKSPACE_WITH_GATES, repo_text("plannotator"))
+            gate_file = workspace / "i2c.yaml"
+            code, output = run_check(linked, env=git_env())
+            self.assertEqual(code, 1, "check_config.py --root %s:\n%s" % (linked, output))
+            self.assertTrue(
+                [line for line in output.splitlines()
+                 if "workspace.gates" in line and str(gate_file) in line],
+                "no line names workspace.gates in %s:\n%s" % (gate_file, output))
+
+    def test_the_workspace_wins_from_the_linked_worktree(self):
+        # Scenario The workspace wins: the repo's i2c.yaml holds `parts.review_tool: none`, the
+        # i2c.yaml one folder above `sub` holds `workspace.review_tool: plannotator`. The gate
+        # reads the file in the folder above `M`, so from `<lw>` that file must be the one of
+        # the workspace, and the check script, called with `<lw>` as its root, passes on it.
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, _, linked = make_submodule_linked_worktree(
+                tmp, WORKSPACE_PLANNOTATOR, repo_text("none"))
+            m = run_folder_root(linked)
+            self.assertEqual(m.parent / "i2c.yaml", workspace / "i2c.yaml",
+                             "the owner gate would read the folder above %s" % m)
+            self.assertIn("review_tool: none", (m / "i2c.yaml").read_text(encoding="utf-8"))
+            code, output = run_check(linked, env=git_env())
+            self.assertEqual(code, 0, output)
+
+    def test_guard_the_s12_layouts_give_the_same_m(self):
+        # Guard, Done when: a submodule, a repo made with `--separate-git-dir`, a normal clone
+        # and a linked worktree of a normal clone give the same `M` as after S12.
+        with tempfile.TemporaryDirectory() as tmp:
+            _, sub = make_submodule(Path(tmp) / "a", None, repo_text("plannotator"))
+            checkout, _ = make_separate_git_dir(Path(tmp) / "b", None, repo_text("plannotator"))
+            (Path(tmp) / "c").mkdir()
+            primary, linked = make_checkouts(Path(tmp) / "c", None)
+            cases = [("submodule", sub, sub),
+                     ("separate-git-dir", checkout, checkout),
+                     ("normal clone", primary, primary.resolve()),
+                     ("linked worktree of a normal clone", linked, primary.resolve())]
+            for name, cwd, expected in cases:
+                with self.subTest(repo=name):
+                    self.assertEqual(run_folder_root(cwd), expected)
+
+
 if __name__ == "__main__":
     unittest.main()
