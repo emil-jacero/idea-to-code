@@ -117,8 +117,8 @@ The search for version, manifest, install, update, marketplace, tag, release and
 
 ### Assumptions for the plan gate
 
-- The App token can push to `stable` past the ruleset, as the bypass actor of the ruleset. Settled at the first release (S4).
-- `claude plugin marketplace add ./` in an empty `HOME` works with no sign-in in GitHub Actions, as it did locally (`evidence/01-claude-plugin-release`). Settled by the first CI run (S2).
+- The App token can push to `stable` past the ruleset, as the bypass actor of the ruleset. Settled at the first release (Release acceptance).
+- `claude plugin marketplace add ./` in an empty `HOME` works with no sign-in in GitHub Actions, as it did locally (`evidence/01-claude-plugin-release`). Settled by the first CI run (Release acceptance).
 - `actionlint` runs from its own pinned release binary with a checked SHA-256, as `agy` does. A build choice, not an owner decision.
 - The action SHAs of the research note are still the release tags they name. The build checks them.
 
@@ -131,9 +131,20 @@ The search for version, manifest, install, update, marketplace, tag, release and
 
 ## Migration Plan
 
-1. Land S1 to S3 through one pull request. The owner makes the repo settings and the first `stable` (S4) before its merge.
+1. Land S1 to S4 through one pull request. The owner runs the walk-through of S4, which makes the repo settings and the first `stable`, before its merge.
 2. The first push to `main` after the merge opens the release pull request for 0.2.0.
-3. Merge it. The checklist of S4 proves the release.
+3. Merge it. The checklist of Release acceptance proves the release.
+
+### Release acceptance
+
+The build cannot push or merge, so these checks run after the result gate, on the pull request and after its merge (owner answer in the build). Write the findings to `evidence/04-first-release/README.md` of this change folder, or of its archive folder.
+
+- [ ] Push the branch and open the pull request; the CI run is green, and every check runs with no secret.
+- [ ] Push a scratch commit with a broken link in `skills/`; the CI run fails. Remove the scratch commit with a new commit.
+- [ ] After the owner ran the walk-through of S4: `gh api repos/emil-jacero/idea-to-code/rulesets` lists the three rulesets, and `git ls-remote origin stable` prints a commit.
+- [ ] After the merge: the release workflow opened a release pull request for 0.2.0, CI ran on it with no manual start, and it changes both manifests to `0.2.0` and adds `CHANGELOG.md`.
+- [ ] After the owner merges the release pull request: the tag `v0.2.0`, its GitHub release, and `stable` at the commit of `v0.2.0`; `git push origin HEAD:stable` by the owner and `git push origin :refs/tags/v0.2.0` are both refused.
+- [ ] In an empty home folder, install from `emil-jacero/idea-to-code#stable` in Claude Code and from the `/tree/stable` URL in `agy`; both list every skill at version 0.2.0.
 
 Rollback: delete the two workflow files. Tags and releases stay, by the ruleset.
 
@@ -147,18 +158,18 @@ Done when: `maintainer/test_release_checks.py` fails on the tree of `main` for `
 
 ### S2: The CI workflow
 Delivers: scenarios A pull request with a broken skill link, A pull request from a fork, The install smoke test, A changed agy download, An action by tag
-Seam: `actionlint` on the workflow files, then the run of the CI workflow on the pull request of this change (owner answer: lint, then the real run)
+Seam: `actionlint` and unit tests of `maintainer/` that read the workflow files; the run of the CI workflow on the pull request is in Release acceptance (owner answer in the build: the live checks run after the push)
 Depends on: S1
-Done when: `actionlint` passes; the CI workflow runs green on the pull request; a scratch commit with a broken link in `skills/` makes it fail, and is then removed
+Done when: `actionlint` passes on `.github/workflows/`; the unit tests of the workflow pass; `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
 
 ### S3: The release workflow and the install docs
 Delivers: scenarios A feature merged, A breaking change before 1.0.0, Install in Claude Code, Install in Antigravity (the docs)
-Seam: `actionlint` on the workflow files, then the first real release (owner answer: lint, then the real release)
+Seam: `actionlint` and unit tests of `maintainer/` that read the release workflow, the release-please files and the install docs; the first real release is in Release acceptance (owner answer in the build: the live checks run after the merge)
 Depends on: S2
 Done when: `actionlint` passes; `release-please-config.json` and `.release-please-manifest.json` parse; `README.md` and `docs/reference/setup.md` name `stable` for both harnesses and the way to move; `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
 
-### S4: The repo settings and the first release
-Delivers: scenarios The release pull request merges, A release moves stable, A push to stable by a person, CI on the release pull request, A tag delete, A merge between releases
-Seam: the first real release, 0.2.0, run by hand (owner answer: the first release is the acceptance test)
+### S4: The repo settings walk-through
+Delivers: the walk-through of the steps of The repo settings that only the owner can do; the scenarios The release pull request merges, A release moves stable, A push to stable by a person, CI on the release pull request, A tag delete and A merge between releases are proved in Release acceptance
+Seam: the walk-through script, read by unit tests of `maintainer/` and checked with `bash -n` (owner answer in the build: the first release runs after the merge)
 Depends on: S3
-Done when: the tag `v0.2.0` and its GitHub release exist; both manifests on `main` hold `0.2.0`; `stable` points at the commit of `v0.2.0`; a person's push to `stable` and a delete of `v0.2.0` are refused; the plugin installs from `stable` in Claude Code and in `agy` in an empty home folder; the findings stand in `evidence/04-first-release/README.md` of this change folder
+Done when: the walk-through holds the six steps of The repo settings, in their order; `bash -n` passes on it; `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass

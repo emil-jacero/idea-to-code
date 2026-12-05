@@ -455,7 +455,7 @@
   "evidence": null
   "phase": "explore"
   "kind": "question"
-  "status": "settled"
+  "status": "replaced"
   "replaces": null
   "asked": "2026-12-04T22:09:00Z"
   "answer":
@@ -565,6 +565,33 @@
     "rule": null
     "at": "2026-12-04T22:35:28Z"
   "thoughts": "Done in maintainer/private-words.txt, which git ignores."
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q11"
+  "phase": "build"
+  "scope": "flow"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": null
+  "replaces": "q8"
+  "asked": "2026-12-05T09:12:26Z"
+  "question": "How does this build handle the tasks that need a push, a merge or a release?"
+  "options":
+    "a": "Move the live checks out of the build: slice 2 is done when actionlint passes; the CI run, the broken-link run and the first release go to a Release acceptance checklist in the Migration Plan of design.md, run after the push and the merge; slice 4 keeps only the walk-through of the repo settings"
+    "b": "Allow the push for slice 2 in this build: push the branch, open a draft pull request, watch CI, push and revert a broken-link commit"
+    "c": "Build slice 1 only, and stop, with the plan as it is"
+  "recommended": "a"
+  "reason": "The build pushes nothing, and nothing is pushed before the result gate; no option runs the CI and release checks before the push. Source: the idea-to-code build command, step 5, and the push check of the owner-gate skill."
+  "predicted_answer": null
+  "predicted_outcome": null
+  "answer":
+    "choice": "a"
+    "text": "A"
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-05T09:12:26Z"
+  "thoughts": "q8 made the real CI run and the first release tasks of the change, but the build may not push or merge, so those tasks blocked slices 2 to 4. The real runs stay the acceptance test, after the result gate."
   "evidence": null
   "leads_to": "none"
   "observed": null
