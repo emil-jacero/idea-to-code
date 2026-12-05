@@ -69,6 +69,6 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## Workflow follow-up
 
-- [ ] Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed
-- [ ] On the release, raise `version` in both manifests, so that an installed copy of the plugin takes the new skills
-- [ ] Archive the change after its pull request is merged
+- Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed
+- On the release, raise `version` in both manifests, so that an installed copy of the plugin takes the new skills
+- Archive the change after its pull request is merged
