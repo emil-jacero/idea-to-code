@@ -103,3 +103,37 @@ The Release acceptance list in `design.md` comes after verify and the result gat
 Project rules: defaults
 
 Check command: none
+
+## Fix round
+
+Base: main
+
+Verify pass 1 ran with no verify rules file (by hand). The test command was `python3 -m unittest` (owner answer for this run): 195 tests passed. The config names no check command and no slice check script. The test lock held.
+
+### Findings and routes
+
+- Past commit: all eight commits of the branch end with an AI attribution line, and the commit rules of the repo (the defaults of the commit skill) allow none. One question per commit; the owner answered Keep it as it is for each.
+- Past commit: `0e9ffcc` has a title of 77 characters, over the limit of 72. Asked with the attribution line of the same commit; the owner answered Keep it as it is.
+- No Fix or Test first finding, so no writer ran and the round has no code commit and no spec edit.
+
+### Leads
+
+- The Status line of `README.md` names version 0.1.0; release-please bumps only the two manifests, so the line goes stale at the first release.
+- `README.md` names Claude Code 2.1.331 as the checked version, and CI pins 2.1.337.
+- `ci.yml` has an `actions/setup-node` step (Node 24) that the CI steps of the design do not list.
+- Check c also checks the anchors of links in `skills/`, and no test covers that; the build report calls it out of scope.
+- The version pattern stands three times (`SEMVER`, `EXACT_VERSION`, `SEMVER_CORE`), the manifest paths and the PATH helper twice; `SEMVER` names more than it checks.
+- Test modules import shared helpers from other test modules.
+- One line of the check b docstring in `check_tree.py` is over 100 characters.
+- A `## Text rules` section with an `Attribution:` point would let the repo allow the attribution line that `main` already carries.
+
+### Answers
+
+- Answer: past | 0e9ffccb3958cd803b3e094ca3cc9d66c95e62f7 | keep | title of 77 characters and attribution line | 2026-12-05T11:03Z
+- Answer: past | aba6aa74dc3f3874d66c6d41f8a0d1759783d125 | keep | attribution line | 2026-12-05T11:08Z
+- Answer: past | 502e4c8373a7f36328ab4167a90bfefc21a70272 | keep | attribution line | 2026-12-05T11:11Z
+- Answer: past | 2225decf7ce57978ec62c537c8bb3b4500e4e811 | keep | attribution line | 2026-12-05T13:27Z
+- Answer: past | f44cef042cd6adb97066c2ecde70ab9fa701e1d2 | keep | attribution line | 2026-12-05T13:59Z
+- Answer: past | 10d5639bc0e0e6a6332f2a9c35b800f23aca3c7d | keep | attribution line | 2026-12-05T14:11Z
+- Answer: past | 939d8b46cf55f5f364326d6cd0c512b5747bc307 | keep | attribution line | 2026-12-05T14:17Z
+- Answer: past | 3235db85fac88c0ed19963a7d23cbe621c51dbff | keep | attribution line | 2026-12-05T14:25Z
