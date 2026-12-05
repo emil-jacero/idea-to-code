@@ -7,5 +7,14 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-05T06:30:54Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed two fix rounds, the second on the owner's answer. The build report names a fixed bug, a bug left and four stops. Leads stand in the verify reports, the sentence on one fix round per verify among them.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-05T13:03:23Z"
   }
 }
