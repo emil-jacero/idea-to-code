@@ -109,7 +109,7 @@ Made by the owner, in this order, before the first release:
 5. Ruleset `release tags`: target `v*`; restrict update and delete with no bypass. Creation stays open to the App.
 6. Immutable releases on, in the settings of the repo.
 
-The build gives these steps as a walk-through with the `wizard` skill, because only the owner can do them.
+A walk-through made with the `wizard` skill gives these steps, because only the owner can do them. It is used once and never committed: it lives in the run folder of this change (owner answer in the build).
 
 ### Workflow hardening
 
@@ -135,7 +135,7 @@ The search for version, manifest, install, update, marketplace, tag, release and
 
 ## Migration Plan
 
-1. Land S1 to S4 through one pull request. The owner runs the walk-through of S4, which makes the repo settings and the first `stable`, before its merge.
+1. Land S1 to S3 through one pull request. Before its merge, the owner runs the walk-through of The repo settings, which makes the repo settings and the first `stable`.
 2. The first push to `main` after the merge opens the release pull request for 0.2.0.
 3. Merge it. The checklist of Release acceptance proves the release.
 
@@ -145,7 +145,8 @@ The build cannot push or merge, so these checks run after the result gate, on th
 
 - [ ] Push the branch and open the pull request; the CI run is green, and every check runs with no secret.
 - [ ] Push a scratch commit with a broken link in `skills/`; the CI run fails. Remove the scratch commit with a new commit.
-- [ ] After the owner ran the walk-through of S4: `gh api repos/emil-jacero/idea-to-code/rulesets` lists the three rulesets, and `git ls-remote origin stable` prints a commit.
+- [ ] Write the walk-through of The repo settings with the `wizard` skill, in the run folder of this change, and do not commit it. The owner runs it before the merge.
+- [ ] After the owner ran the walk-through: `gh api repos/emil-jacero/idea-to-code/rulesets` lists the three rulesets, and `git ls-remote origin stable` prints a commit.
 - [ ] After the merge: the release workflow opened a release pull request for 0.2.0, CI ran on it with no manual start, and it changes both manifests to `0.2.0` and adds `CHANGELOG.md`.
 - [ ] After the owner merges the release pull request: the tag `v0.2.0`, its GitHub release, and `stable` at the commit of `v0.2.0`; `git push origin HEAD:stable` by the owner and `git push origin :refs/tags/v0.2.0` are both refused.
 - [ ] In an empty home folder, install from `emil-jacero/idea-to-code#stable` in Claude Code and from the `/tree/stable` URL in `agy`; both list every skill at version 0.2.0.
@@ -171,9 +172,3 @@ Delivers: scenarios A feature merged, A breaking change before 1.0.0, Install in
 Seam: `actionlint` and unit tests of `maintainer/` that read the release workflow, the release-please files and the install docs; the first real release is in Release acceptance (owner answer in the build: the live checks run after the merge)
 Depends on: S2
 Done when: `actionlint` passes; `release-please-config.json` and `.release-please-manifest.json` parse; `README.md` and `docs/reference/setup.md` name `stable` for both harnesses and the way to move; `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
-
-### S4: The repo settings walk-through
-Delivers: the walk-through of the steps of The repo settings that only the owner can do; the scenarios The release pull request merges, A release moves stable, A push to stable by a person, CI on the release pull request, A tag delete and A merge between releases are proved in Release acceptance
-Seam: the walk-through script, read by unit tests of `maintainer/` and checked with `bash -n` (owner answer in the build: the first release runs after the merge)
-Depends on: S3
-Done when: the walk-through holds the six steps of The repo settings, in their order; `bash -n` passes on it; `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass

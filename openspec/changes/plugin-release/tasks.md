@@ -19,7 +19,3 @@
 - [x] 3.2 Write `.github/workflows/release.yml`: job `release` with the App token and release-please in manifest mode, job `stable` that pushes the tag commit to `refs/heads/stable` with no force when `release_created` is true, `contents: read` at the top and write permissions on the jobs only, every `uses:` by full SHA; verify `actionlint` passes
 - [x] 3.3 In `README.md`, change the install, repo setup and update sections: the marketplace `emil-jacero/idea-to-code#stable`, the `ref` of `stable` in the `.claude/settings.json` example, the `agy` URL `https://github.com/emil-jacero/idea-to-code/tree/stable`, `#main` for testers, the move for a person who added the marketplace before, `agy` 1.5.24 as the checked version, and a Status line that names `CHANGELOG.md` and the releases; verify `python3 -m unittest` passes
 - [x] 3.4 In `docs/reference/setup.md`, name the `stable` branch in the table of install, repo setup and update; verify `python3 -I -B maintainer/check_tree.py` and `python3 -I maintainer/check_page.py` pass
-
-## 4. The repo settings walk-through
-
-- [ ] 4.1 Write a walk-through with the `wizard` skill for the steps of `design.md`, The repo settings, that only the owner can do: the App, its variable and secret, the first `stable` at the head of `main`, the three rulesets and immutable releases; the owner runs it before the pull request merges; verify `bash -n` passes on it

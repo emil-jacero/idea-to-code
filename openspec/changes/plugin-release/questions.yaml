@@ -572,7 +572,7 @@
   "phase": "build"
   "scope": "flow"
   "kind": "question"
-  "status": "settled"
+  "status": "replaced"
   "opened_by": null
   "replaces": "q8"
   "asked": "2026-12-05T09:12:26Z"
@@ -619,6 +619,32 @@
     "rule": null
     "at": "2026-12-05T09:44:53Z"
   "thoughts": "c1 rested on the belief that the maintainer checks catch a broken skill link; check c reads only README.md, profiles/TEMPLATE.md and docs/reference/, and neither harness validator reads links."
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q13"
+  "phase": "build"
+  "scope": "flow"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": null
+  "replaces": "q11"
+  "asked": "2026-12-05T10:08:59Z"
+  "question": "Where does the repo-settings walk-through live?"
+  "options":
+    "a": "In the repo, as maintainer/release-setup.sh with unit tests of its six stages and bash -n, as the slice of the build that q11 kept"
+    "b": "Used once, outside the repo: the script lives in the run folder, is never committed, and becomes a step of Release acceptance; the fourth slice leaves the plan"
+  "recommended": "a"
+  "reason": "The script changes repo settings that are hard to undo, so a review by verify before the run is worth the file. My judgement, not researched."
+  "predicted_answer": null
+  "predicted_outcome": null
+  "answer":
+    "choice": "b"
+    "text": "B"
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-05T10:08:59Z"
+  "thoughts": "q11 kept the walk-through as a slice of the build, but the wizard skill keeps a wizard out of the repo unless the owner asks; the owner wants no single-use script in the repo. The build now has three slices; the live checks of q11 stay in Release acceptance."
   "evidence": null
   "leads_to": "none"
   "observed": null
