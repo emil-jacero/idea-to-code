@@ -136,20 +136,16 @@ These choices of the agent stand for the plan gate. No answer of the owner settl
 
 ## Slices
 
-### S1: The checker of the walkthrough
-Delivers: scenarios A page without a phase screen fails check_page.py, Phase screens out of order fail check_page.py, A closing screen without the install link fails check_page.py, A phase screen without a panel fails check_page.py, A step id out of form fails check_page.py, An empty step fails check_page.py, A phase screen without its loop diagram fails check_page.py, A phase screen without the owner note fails check_page.py, A page without pointers and figure copies passes check_page.py, A relative link to a missing file fails check_page.py, A page over 2,500 words fails check_page.py, Valid interactive page passes check_page.py, Details element without summary fails check_page.py, Broken popovertarget fails check_page.py
-Seam: the command line of `maintainer/check_page.py`, run on sample pages by `maintainer/test_check_page.py`
+### S1: The checker and the walkthrough page
+Delivers: scenarios A page without a phase screen fails check_page.py, Phase screens out of order fail check_page.py, A closing screen without the install link fails check_page.py, A phase screen without a panel fails check_page.py, A step id out of form fails check_page.py, An empty step fails check_page.py, A phase screen without its loop diagram fails check_page.py, A phase screen without the owner note fails check_page.py, A page without pointers and figure copies passes check_page.py, A relative link to a missing file fails check_page.py, A page over 2,500 words fails check_page.py, Valid interactive page passes check_page.py, Details element without summary fails check_page.py, Broken popovertarget fails check_page.py, The real page passes as a walkthrough, The panel steps on, by hand, The page reads without its script, by hand, The branch SVGs stay short (guard)
+Seam: the command line of `maintainer/check_page.py`, run on sample pages and on the real page by `maintainer/test_check_page.py`; the two scenarios by hand, with a screenshot each
 Depends on: none
-Done when: the tests of `test_check_page.py` on sample pages pass, the tests of pointers, figure parity, captions and old ids are gone from it, and `check_page.py` reads no file of `docs/reference/`
+Done when: the tests of `test_check_page.py` pass, the tests of pointers, figure parity, captions and old ids are gone from it, `check_page.py` reads no file of `docs/reference/`, `python3 -I maintainer/check_page.py` passes on `workflow.html`, `test_workflow_html.py` and `test_diagrams.py` hold no test of the old page, and `evidence/` of this change holds a note of the two checks by hand
 
-### S2: The walkthrough page
-Delivers: scenarios The real page passes as a walkthrough, The panel steps on, by hand, The page reads without its script, by hand, The branch SVGs stay short (guard)
-Seam: the command line of `maintainer/check_page.py`, run on the real page by `maintainer/test_check_page.py`; the two scenarios by hand, with a screenshot each
-Depends on: S1
-Done when: `python3 -I maintainer/check_page.py` passes on `workflow.html`, `test_workflow_html.py` and `test_diagrams.py` hold no test of the old page, and `evidence/` of this change holds a note of the two checks by hand
+The checker and the page are one slice: the new checker refuses the old page, so four tests that run it on the real page stay red until the page is rewritten.
 
-### S3: The docs follow the page
+### S2: The docs follow the page
 Delivers: the rule of The page may simplify the reference, in `README.md`, `maintainer/README.md` and `maintainer/designs/workflow-md-anchors.md`
 Seam: the real-repo tests of `maintainer/test_check_page.py` that read `maintainer/README.md`
-Depends on: S2
+Depends on: S1
 Done when: `maintainer/README.md` names the limit of 2,500 and no `data-src` pointer, `README.md` holds no hand-sync rule for the page, and `python3 -I -B maintainer/check_tree.py` shows no failure of its own

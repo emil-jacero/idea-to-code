@@ -575,6 +575,45 @@ def map_rows(text: str) -> list[list[str]]:
     return rows
 
 
+# The screens of the walkthrough, in the order of the spec (workflow.html walks through one
+# change): the first screen, the five phase screens, the closing screen.
+WALKTHROUGH_SCREENS = (
+    "start", "explore", "propose", "build", "verify", "pull-request-and-archive", "try-it",
+)
+
+
+class ScreenLister(HTMLParser):
+    """The ids of the `<section data-screen>` elements of a page, in document order."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.ids: list[str | None] = []
+
+    def handle_starttag(self, tag, attrs):
+        names = dict(attrs)
+        if tag == "section" and "data-screen" in names:
+            self.ids.append(names.get("id"))
+
+
+class TestRealPage(CheckPageCase):
+    """Requirement: workflow.html walks through one change."""
+
+    def test_real_page_passes_as_a_walkthrough(self):
+        """Scenario: The real page passes as a walkthrough."""
+        res = subprocess.run(
+            [sys.executable, "-I", str(CHECK_PAGE)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertPasses(res)
+        lister = ScreenLister()
+        lister.feed((REPO_ROOT / "workflow.html").read_text(encoding="utf-8"))
+        self.assertEqual(tuple(lister.ids), WALKTHROUGH_SCREENS,
+                         "the screens <section data-screen> of workflow.html, in order")
+
+
 class TestRealRepoAndMaintainerReadme(unittest.TestCase):
     """Real repo page check and maintainer/README.md documentation check."""
 
