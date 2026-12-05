@@ -163,3 +163,39 @@ Check command: none
 ### Answers
 
 - Answer: past | 8b459082e41bf8a43ff2f61d7afd5bc4dfd9a30f | keep | title of 74 characters, over the limit of 72 | 2026-12-05T11:02Z
+
+## Fix round
+
+The second pass of the same verify run, on `63f47a9`, found one more finding. The owner started this round by an answer in the verify session, so it is a second round of one verify run.
+
+### Findings
+
+- A literal em-dash in a test file: `maintainer/test_check_page.py`, in `test_em_dash_fails`, held the character itself in the text of its sample page. `README.md`, `## Edit this repo`, says "Never write an em-dash or an en-dash." Before this change the line wrote the escape. Source: the code review of the second pass. The first pass missed it. Route: Test first. Outcome: a fresh test writer changed the line back to the escape. The test feeds the same character to the checker.
+
+### Commits
+
+- `d97f506` test(check-page): write the em-dash of the sample page as an escape (`Tests-For: verify`)
+
+### Questions to the owner
+
+- What happens with the literal em-dash in the test file? Answer: fix it now, in one more round.
+
+### Checks
+
+- Guard test: `test_em_dash_fails` guards the no-dash rule of the requirement The page checker keeps its guardrails. Break check: with the em-dash entry removed from the dash check of `maintainer/check_page.py`, the test failed on its assertion that the checker exits non-zero. The file was restored, and the test passes.
+- No code writer ran: the finding needed no production code. The tree held only the test file before the tests commit.
+- `python3 -m unittest`: 113 tests, OK.
+
+### Assumptions of the test writer
+
+- Which one-line break removes the em-dash refusal? The removal of the em-dash entry from the tuple of the dash check. The en-dash entry and the entity loop stayed.
+- Does the same text at run time need proof beyond the passing test? Yes. Both string literals were parsed and compared: they are equal.
+
+### Leads
+
+- The leads of the first fix round stand.
+- The comment on the script rule in `maintainer/check_page.py` still says "for views, marks and disclosure", which describes the old script, and the check numbers in that file jump from 3 to 5.
+
+Project rules: defaults
+
+Check command: not run, tests commit
