@@ -640,11 +640,76 @@ class TestRealRepoAndMaintainerReadme(unittest.TestCase):
                 unresolved.append(f"{old} -> {targets}")
         self.assertEqual(unresolved, [], "rows whose new place is no heading of a reference document")
 
+    def test_anchor_map_does_not_say_the_page_keeps_the_old_ids(self):
+        """Requirement: The page may simplify the reference (design, The tests that follow):
+        the page drops the ids of the old WORKFLOW.md anchors, so the prose of
+        maintainer/designs/workflow-md-anchors.md no longer says that the page keeps them."""
+        prose = [line for line in ANCHOR_MAP.read_text(encoding="utf-8").splitlines()
+                 if not line.lstrip().startswith("|")]
+        sentences = re.split(r"(?<=\.)\s+", " ".join(prose))
+        kept = [s for s in sentences
+                if re.search(r"(?i)\b(?:the page|workflow\.html)\b", s)
+                and re.search(r"(?i)\bkeeps?\b", s)
+                and re.search(r"(?i)\b(?:ids?|anchors?)\b", s)]
+        self.assertEqual(kept, [], "sentences of the anchor map that say the page keeps the old ids")
+
     def test_maintainer_readme_documents_updated_checks_and_unittest(self):
+        """Guard: maintainer/README.md keeps the test command and the kept checks of
+        <details> and popovers (requirement: Page checker validates interactive disclosure)."""
         text = MAINTAINER_README.read_text(encoding="utf-8")
         self.assertIn("python3 -m unittest", text)
         self.assertIn("details", text.lower())
         self.assertIn("popover", text.lower())
+
+    def check_page_paragraph(self) -> str:
+        """The list item of maintainer/README.md that tells what check_page.py checks."""
+        text = MAINTAINER_README.read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^- `check_page\.py`.*?(?=^- |^\S|\Z)", text)
+        self.assertIsNotNone(match, "maintainer/README.md has no list item on `check_page.py`")
+        return match.group(0)
+
+    def test_maintainer_readme_names_the_word_limit_of_2500(self):
+        """Done when (S2): maintainer/README.md names the limit of 2,500; requirement The page
+        checker keeps its guardrails sets the limit at 2,500 words outside SVG."""
+        paragraph = self.check_page_paragraph()
+        self.assertRegex(paragraph, r"2,?500",
+                         "the paragraph on check_page.py does not name the word limit of 2,500")
+        self.assertNotRegex(paragraph, r"4,?900",
+                            "the paragraph on check_page.py still names the old limit of 4,900")
+
+    def test_maintainer_readme_names_no_data_src_pointer_rule(self):
+        """Done when (S2): maintainer/README.md names no `data-src` pointer. Requirement The
+        page may simplify the reference: check_page.py requires no pointer into the reference,
+        no inline copy of a file of diagrams/ and no caption of the reference."""
+        text = " ".join(MAINTAINER_README.read_text(encoding="utf-8").split())
+        pointer_rules = [s for s in re.split(r"(?<=\.)\s+", text)
+                         if "data-src" in s and re.search(r"(?i)\bpointers?\b", s)]
+        self.assertEqual(pointer_rules, [],
+                         "sentences of maintainer/README.md that name a `data-src` pointer")
+        paragraph = self.check_page_paragraph()
+        self.assertNotIn("<document>#<anchor>", paragraph,
+                         "the paragraph on check_page.py still names the pointer form")
+        self.assertNotIn("figcaption", paragraph,
+                         "the paragraph on check_page.py still names the caption check")
+        self.assertNotRegex(paragraph, r"(?i)equals its file",
+                            "the paragraph on check_page.py still names the inline figure copies")
+
+    def test_maintainer_readme_names_the_walkthrough_checks(self):
+        """design.md, The docs that follow: the paragraph on check_page.py names the new checks
+        (the screens, the panel and its steps, the owner note, the What if, the loop diagram and
+        the relative links)."""
+        paragraph = " ".join(self.check_page_paragraph().lower().split())
+        missing = [name for name, pattern in (
+            ("screens", r"\bscreens?\b"),
+            ("panel", r"\bpanels?\b"),
+            ("steps", r"\bsteps?\b"),
+            ("owner note", r"\bowner\b"),
+            ("What if", r"\bwhat if\b"),
+            ("loop diagram", r"\bloop\b"),
+            ("relative links", r"\brelative links?\b"),
+        ) if not re.search(pattern, paragraph)]
+        self.assertEqual(missing, [], "checks of the walkthrough that the paragraph on "
+                         "check_page.py does not name")
 
 
 if __name__ == "__main__":
