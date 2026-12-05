@@ -207,3 +207,35 @@ The merge commit changed locked files, because the merge forced it: the check 8 
 ### Answers
 
 - Answer: past | ce373070e0753f2dc5f02f2481a8f3991299f536 | keep | commit title of 73 characters, the rule is under 72 | 2026-12-05T10:34Z
+
+## Fix round
+
+Base: main
+
+A second round of the same verify run, on the owner's word (answer A). The second verify pass had one finding left, and the flow gives a verify run one round.
+
+### Findings
+
+- **Three steps of the setup texts had no end condition** (`maintainer/designs/writing-pass.md`, Completion criterion): step 5 of `skills/setup/CONVERT.md`, and step 7 and The end of `skills/setup/SKILL.md`. Route: Fix. Outcome: fixed. Each ends on a "Done when" sentence, and step 7 points at the condition of The end.
+
+### Commits
+
+- `d8dee32` fix(setup): end the last three steps of setup on a condition
+
+### Questions put to the owner
+
+- The three steps with no end condition after the first round: fix them now (answer A).
+
+### With the owner
+
+- The bug that the code writer of the first round left, in a repo that is a git submodule or was made with `--separate-git-dir`. It is not asked yet.
+
+### Leads
+
+- Step 6 of `skills/setup/SKILL.md` ends on "the last run exits 0". That does not cover a write into the `## Text rules` section of the repo guide.
+
+### Notes
+
+- Project rules: defaults.
+- Check command: none.
+- Final state: `python3 -m unittest` passes 155 tests.
