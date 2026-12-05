@@ -10,9 +10,11 @@ The input of this command is the text that the owner typed after the command, if
 
 Make the three checks of the start before any other write, in this order:
 
-- **Old places.** Look for an old place: a rules section of the six in the repo guide (`AGENTS.md`, else `CLAUDE.md`) or in its rules file, the `Rules file:` line, or a command line or a gate line outside `i2c.yaml`. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section only. When the repo holds one, do not convert: write nothing, stop and name `/idea-to-code:setup`, which converts the repo. Then the owner starts this command again.
+- **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look, and read that section only. When the repo holds one, do not convert: write nothing, stop and name `/idea-to-code:setup`, which converts the repo. Then the owner starts this command again.
 - **The file.** With no `i2c.yaml` at the root of the repo, write nothing, stop and name `/idea-to-code:setup`.
 - **The check script.** Run `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. The folder of the setup skill is the `setup` folder beside the folder of this skill. When the script does not exit 0, write nothing else: show the messages of the script and stop.
+
+Done when the repo holds no old place and the check script exits 0.
 
 Select the change first. When the input holds a name, use it. When there is no input, use the change that this conversation names. With none named, run `openspec list --json` and use the only active change. With several active changes, ask the owner which one, as one question in the form of the `idea-to-code:grilling` skill. With no active change, say so and stop: there is nothing to verify. Say which change you use. Run the steps below in order: a step starts only when the step before it is done.
 

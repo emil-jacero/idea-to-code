@@ -125,9 +125,9 @@ the flow, while each repo still works in a lone clone
 **Without it.** A one-repo project keeps only the repo's files and scripts plus the plugin, with no
 workspace block and no root command.
 
-The `i2c.yaml` in the folder above the repos may hold the `workspace` block. Its one key,
-`workspace.review_tool`, wins over the review tool of each repo at an owner gate. The `i2c.yaml`
-of each repo stays complete, so a lone clone runs the same flow.
+The `i2c.yaml` in the folder that holds the main checkout of each repo may hold the `workspace`
+block. Its one key, `workspace.review_tool`, wins over the review tool of each repo at an owner
+gate. The `i2c.yaml` of each repo stays complete, so a lone clone runs the same flow.
 
 Nothing that the flow needs may live only at the workspace root. A project with many repos may
 keep routing commands of its own: such a command picks the repo, and then starts the plugin's step

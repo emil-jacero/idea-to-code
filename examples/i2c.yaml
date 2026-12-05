@@ -87,7 +87,8 @@ rules:
   # The sections of the project's own. Any key is accepted here.
   own: {}
 
-# Only in the i2c.yaml of the folder above a repo, such as a workspace: its value of the review
-# tool wins over `parts.review_tool` of each repo below. The block holds only this key.
+# Only in the i2c.yaml of the folder that holds the main checkout of a repo, such as a workspace:
+# its value of the review tool wins over `parts.review_tool` of each repo below. The block holds
+# only this key.
 # workspace:
 #   review_tool: plannotator    # plannotator | none

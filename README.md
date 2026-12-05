@@ -280,24 +280,28 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 <details>
 <summary>What stays in the repo</summary>
 
-The plugin holds the skills and the four step commands of the [kit](docs/reference/setup.md#the-kit): what a
-repo carries, or names, so that the whole flow runs in a lone clone. A repo carries no command
-file. The other parts of the kit stay as files in the repo:
+The plugin holds the skills, the four step commands and the setup command of the
+[kit](docs/reference/setup.md#the-kit): what a repo carries, or names, so that the whole flow
+runs in a lone clone. A repo carries no command file. The other parts of the kit stay as files in
+the repo:
 
 - the build line in the repo guide;
 - the verify rules file, `openspec/verify.md`, with the verify line in the repo guide;
 - the config check script;
 - where the project uses them, the check scripts and the text hook.
 
-The plugin ships no check script. A repo that uses check scripts writes its own, and names each
-one in the `context:` block of its `openspec/config.yaml`: the slice check script after
-`Slice check:`, and the test check script after `Test check:`.
+The plugin ships one check script, the check script of `i2c.yaml`. A repo that uses check scripts
+(`parts.check_scripts` is `on` in its `i2c.yaml`) writes its own, and names each one in the
+`commands` block of its `i2c.yaml`: the slice check script as `commands.slice_check`, and the test
+check script as `commands.test_check`.
 
-The plugin ships no config check script either. A repo writes its own and runs it from its check
-command: it refuses the three things that [OpenSpec](docs/reference/setup.md#openspec) names.
+The config check script, which checks `openspec/config.yaml`, is the repo's own too. A repo
+writes it and runs it from its check command: it refuses the three things that
+[OpenSpec](docs/reference/setup.md#openspec) names.
 
-The repo's own rules stay in the repo too. `examples/project-rules.md` is the template of the
-rules sections.
+The repo's own rules stay in the repo too, in the `rules` block of its `i2c.yaml`:
+`examples/i2c.yaml` shows every key with its default. The text rules stay in the repo guide, and
+`examples/project-rules.md` is the template of the `## Text rules` section only.
 
 </details>
 
@@ -327,8 +331,8 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 | `docs/reference/` | The flow, in full, in nine documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
 | `workflow.html` | The page: the same flow as an interactive picture, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
-| `skills/` | The skills and the four step commands that run the flow, with their credits and licence. |
-| `examples/` | Example files for a new repo. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of a repo's rules sections. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in explore and propose: a repo copies nothing from it. |
+| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. |
+| `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in explore and propose: a repo copies nothing from it. |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
 | `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |
 | `.antigravity-plugin/` | The `agy` plugin manifest. Its shared fields equal those of the Claude Code manifest. |

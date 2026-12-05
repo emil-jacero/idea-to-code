@@ -127,7 +127,7 @@ Read by `idea-to-code:domain-modeling`. `idea-to-code:code-review`, `idea-to-cod
 
 ## `workspace`
 
-Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. The block holds only one key. Its value wins over `parts.review_tool` of the repo, and the owner gate names the file that the review tool came from.
+Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. The block holds only one key. Its value wins over `parts.review_tool` of the repo, and the owner gate names the file that the review tool came from. The check script checks the block of that file too, also when its root is a linked worktree in another folder, and names that file in a finding on it.
 
 | Key | Value | Read by |
 |---|---|---|

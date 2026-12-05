@@ -18,7 +18,7 @@ The folder of the setup skill is the folder of this file. Two files there hold t
 
    The repo is set up when `i2c.yaml` passes the check script, no old place stands in the repo, and step 3 has no missing step. Then go to A repo that is set up, below.
 
-2. **The old places.** When the repo holds an old place, run the conversion first, as `CONVERT.md` says, before any other write. Then show the converted values in one list: each key with its value. The list comes with the notice of step 6 of `CONVERT.md`, every sentence of it, the sentence on a rules file that a project copies included. Ask the owner one question in the form of the `idea-to-code:grilling` skill: keep them all, or go through them one by one. On one by one, step 5 asks each converted value, with that value as the recommended option. Step 5 also asks each choice that holds no value after the conversion. A key that the conversion wrote with its default, and not from an old line, holds no value. Each converted value stays in `i2c.yaml`, a section under `rules.own` included: setup moves no converted value out of `i2c.yaml` and writes it into no other file, also on an answer that leaves the choice to you.
+2. **The old places.** When the repo holds an old place, run the conversion first, as `CONVERT.md` says, before any other write. Then show the converted values in one list: each key with its value. The list comes with the notice of step 6 of `CONVERT.md`, every sentence of it, the sentence on a rules file that a project copies included. Ask the owner one question in the form of the `idea-to-code:grilling` skill: keep them all, or go through them one by one. On one by one, step 5 asks each converted value, with that value as the recommended option. Step 5 also asks each choice that holds no value after the conversion. A key that the conversion wrote with its default, and not from an old line, holds no value. Each converted value stays in `i2c.yaml`, a section under `rules.own` included: setup moves no converted value out of `i2c.yaml` and writes it into no other file, also on an answer that leaves the choice to you. Done when the repo holds no old place and, after a conversion, the owner has the list with the notice and has answered the question.
 
 3. **The missing steps.** Run the steps of the setup that are missing, in this order, for each harness that the repo uses. Skip a step whose result the repo or the machine holds already. Three of them change the machine: the install of OpenSpec, the two profile lines and the install of PyYAML. Step 4 says how to run those three.
 
@@ -56,7 +56,9 @@ The folder of the setup skill is the folder of this file. Two files there hold t
    - **`agy`.** `agy` loads `AGENTS.md` at session start, and not `CLAUDE.md`, so the repo guide is `AGENTS.md`. When the guide is `CLAUDE.md`, ask the owner before you move it to `AGENTS.md`. On a no, name in The end that `agy` loads no repo guide in this repo. `agy` has no settings file in the repo.
    - **The YAML parser.** `python3 -c "import yaml"` exits 0. When it does not, the check script cannot run: the line installs PyYAML, by the package manager that the machine uses for `python3`.
 
-4. **A step that changes the machine.** A step that changes the machine and not only the repo is a global install or a line that changes the global OpenSpec config. Before such a step, show its lines and ask the owner for a yes, in the form of the `idea-to-code:grilling` skill. On a no, name the lines for the owner to run, and stop. Done when each step of step 3 has run or holds already.
+   Done when the repo and the machine hold the result of each step of this list, for each harness that the repo uses.
+
+4. **A step that changes the machine.** A step that changes the machine and not only the repo is a global install or a line that changes the global OpenSpec config. Before such a step, show its lines and ask the owner for a yes, in the form of the `idea-to-code:grilling` skill. On a no, name the lines for the owner to run, and stop. Done when each such step that step 3 runs has the owner's yes first.
 
 5. **The choices.** Ask each choice of the list below, one question per message, in the form of the `idea-to-code:grilling` skill. Give the default of the skills as the recommended option: the value of `examples/i2c.yaml` for a key, and the value of `examples/project-rules.md` for a point of `## Text rules`. A command has no default: recommend the command that the repo shows (a task file, a make file, the scripts of a package file), and with none, ask for it in one plain sentence. Skip a choice whose part is off, and a key that the conversion moved and the owner kept.
 
@@ -86,7 +88,7 @@ The folder of the setup skill is the folder of this file. Two files there hold t
 
 ## A repo that is set up
 
-Show the values that the repo holds: each key of `i2c.yaml`, and the points of `## Text rules`. With no input, ask which choice to change, in the form of the `idea-to-code:grilling` skill. Ask the choice that the owner names as step 5 does, and write it as step 6 does. Change no key that the owner did not name. Then go to The end.
+Show the values that the repo holds: each key of `i2c.yaml`, and the points of `## Text rules`. With no input, ask which choice to change, in the form of the `idea-to-code:grilling` skill. Ask the choice that the owner names as step 5 does, and write it as step 6 does. Change no key that the owner did not name. Done when each choice that the owner named has its answer and its write, and the last run of the check script exits 0. Then go to The end.
 
 ## The end
 

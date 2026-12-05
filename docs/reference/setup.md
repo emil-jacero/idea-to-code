@@ -106,7 +106,7 @@ The repo also carries:
 - `i2c.yaml`, the *project config*: the switch of each optional part and the review tool
   (`parts`), the owner gates (`gates`), the commands (`commands`) and the rules of the project
   (`rules`: commit, release, pull request, merge, decision records, written standards). A fifth
-  block, `workspace`, is for the folder above several repos
+  block, `workspace`, is for the folder that holds the main checkouts of several repos
   ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A switch that is
   off wins over a value of its part. An absent key of `commands` or of `rules` uses the skill
   default. Example with every key: [`examples/i2c.yaml`](../../examples/i2c.yaml);

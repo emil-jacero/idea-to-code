@@ -3,7 +3,11 @@
 Call: python3 check_config.py --root <root of the repo>
 
 It reads <root>/i2c.yaml, and the `workspace` block of the i2c.yaml in the
-folder above the root, when that file exists.
+folder that holds the primary checkout of the repo, when that file exists.
+When the root is the top of a linked worktree, the primary checkout is the
+one that the worktree belongs to. Every other root counts as the primary
+checkout itself, so the folder is the one above the root. The script reads
+the `.git` file of the worktree for this, and does not call git.
 
 Exit 0: the file is well formed. One line for each key of a part that is off.
 Exit 1: one line per finding, with the file, the key and what it accepts.
@@ -380,6 +384,30 @@ def load(yaml, loader, path, checker):
         return None
 
 
+def primary_checkout(root):
+    """Return the root of the primary checkout that the root belongs to.
+
+    The top of a linked worktree holds a file `.git` with one line,
+    `gitdir: <folder>`, and that folder holds a file `commondir` with the path
+    of the git folder that all the worktrees share. As git does, take the
+    folder that holds a shared `.git` folder as the primary checkout, and a
+    shared folder of another name (a bare repo) as the primary checkout itself.
+    Every other root is returned as it is: a primary checkout, a submodule, a
+    folder with no `.git`, and a `.git` file that cannot be followed.
+    """
+    root = root.resolve()
+    try:
+        first = (root / ".git").read_text(encoding="utf-8").splitlines()[0]
+        if not first.startswith("gitdir:"):
+            return root
+        # A relative path counts from the folder that holds the file.
+        git_dir = root / first[len("gitdir:"):].strip()
+        common = (git_dir / (git_dir / "commondir").read_text(encoding="utf-8").strip()).resolve()
+    except (OSError, UnicodeDecodeError, IndexError):
+        return root
+    return common.parent if common.name == ".git" else common
+
+
 def run(argv=None):
     parser = argparse.ArgumentParser(description="Check the i2c.yaml of a repo.")
     parser.add_argument("--root", default=".",
@@ -404,8 +432,8 @@ def run(argv=None):
     if not checker.findings:
         checker.whole_file(path, data)
 
-    # The folder above the root: only its workspace block is read.
-    above = root.resolve().parent / FILE_NAME
+    # The folder that holds the primary checkout: only the workspace block of its file is read.
+    above = primary_checkout(root).parent / FILE_NAME
     if above.is_file() and above != path.resolve():
         above_data = load(yaml, loader, above, checker)
         if isinstance(above_data, dict):

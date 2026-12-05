@@ -98,7 +98,8 @@ The two keys of `gates` are the switch of the owner gates, so that part has no k
 `skills/setup/check_config.py` is one file for `python3`, with a YAML parser as its only need beyond the standard library. A skill runs it by its path in the folder of the plugin, which a session knows in both harnesses.
 
 - Call: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`.
-- It reads `<root>/i2c.yaml`, and the `workspace` block of `i2c.yaml` in the folder above the root, when that file exists.
+- It reads `<root>/i2c.yaml`, and the `workspace` block of the `i2c.yaml` in the folder that holds the main checkout of the repo, when that file exists. That is the file that the owner gate reads.
+- When the root is the top of a linked worktree, it finds the main checkout without a call of `git`: the `.git` file of the worktree names the git folder of the worktree, and the `commondir` file there names the git folder that all the worktrees share. Every other root counts as the main checkout itself, so the folder is the one above the root.
 - Exit 0: the file is well formed. It prints one line for each key of a part that is off.
 - Exit 1: one line per finding, with the file, the key and what it accepts.
 - Exit 2: the root holds no `i2c.yaml`.

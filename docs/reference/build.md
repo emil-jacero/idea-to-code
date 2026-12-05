@@ -166,8 +166,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > slice's red check and test-lock check). Verify and its fix round do not run the test check
 > script (verify uses its own whole-branch test-lock check, and the fix round checks by hand).
 > Without scripts, the session runs all checks by hand
-> ([`skills/slice-build/CHECKS.md`](../../skills/slice-build/CHECKS.md)). No check script ships
-> with the kit.
+> ([`skills/slice-build/CHECKS.md`](../../skills/slice-build/CHECKS.md)). Neither of the two
+> scripts ships with the kit.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**

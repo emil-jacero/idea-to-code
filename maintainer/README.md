@@ -3,9 +3,15 @@
 Two scripts check this repo. They read and never write. Run them from the repo root.
 
 - `check_tree.py` checks the plugin tree: the fixed phrases of the skills, the names and
-  branches in them, the links, and the leak grep. Check b reads the three JSON manifests: each
-  `plugin.json` holds a `version`, and `.antigravity-plugin/plugin.json` equals
-  `.claude-plugin/plugin.json` in every field the two share. Check d runs
+  branches in them, the links, and the leak grep.
+  Check 1 also keeps the list of the old places in one home: under `skills/`, only
+  `skills/setup/CONVERT.md` holds an item of that list (a rules section of the six, the
+  `Rules file:` line, a command line or a gate line), and each item stands there after the
+  heading `## What an old place is`. Each of the four step commands and of the four skills that
+  read a rule of the project looks for an old place and points at that section.
+  Check b reads the three JSON manifests: each `plugin.json` holds a `version`, and
+  `.antigravity-plugin/plugin.json` equals `.claude-plugin/plugin.json` in every field the two
+  share. Check d runs
   `agy plugin validate --strict` on the tree, and prints SKIP when `agy` is not on the PATH.
   Check e finds a line of `skills/` that names a tool of one harness and not the matching
   tool of the other.
@@ -30,6 +36,13 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   Check 8 requires the fixed phrase on routing commands in `docs/reference/optional-parts.md`
   and the other five in `docs/reference/setup.md`, and a link from the reference documents to
   `examples/project-rules.md`, `examples/verify.md` and `profiles/TEMPLATE.md`.
+  Check 8 also requires the name `i2c.yaml` in `docs/reference/setup.md`, in `README.md` and in
+  `profiles/TEMPLATE.md`. In the section `## Many repos in one workspace` of
+  `docs/reference/optional-parts.md`, it requires the two fixed phrases on the workspace block:
+  the section names the `workspace` block, and it says that the `i2c.yaml` of each repo stays
+  complete. In the config example, `examples/openspec-config.yaml`, it requires the names
+  `idea-to-code:slice-build` and `idea-to-code:owner-gate`, and no longer a command line or a
+  gate line: `test_openspec_config_example.py` fails when one stands there.
   Check c checks the relative links of every `.md` file of `docs/reference/`, `README.md` and
   `profiles/TEMPLATE.md`, and their links that start with the `repository` address of
   `.claude-plugin/plugin.json` and `/blob/main/` (links into this repo's main branch): the path

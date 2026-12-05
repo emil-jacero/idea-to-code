@@ -14,9 +14,11 @@ Explore is read-only. Write no code and no change folder, and do not run `opensp
 
 Make the three checks of the start before any other write, in this order:
 
-- **Old places.** Look for an old place: a rules section of the six in the repo guide (`AGENTS.md`, else `CLAUDE.md`) or in its rules file, the `Rules file:` line, or a command line or a gate line outside `i2c.yaml`. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one. When the repo holds one, convert it as that file says, and go on.
+- **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look. When the repo holds one, convert it as that file says, and go on.
 - **The file.** With no `i2c.yaml` at the root of the repo, write nothing, stop and name `/idea-to-code:setup`.
 - **The check script.** Run `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. The folder of the setup skill is the `setup` folder beside the folder of this skill. When the script does not exit 0, write nothing else: show the messages of the script and stop.
+
+Done when the repo holds no old place and the check script exits 0.
 
 Start the run before step 1. Take `<name>`, a short name of the idea in kebab-case: it names the run and its ledger. Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder with the command it gives. When that folder exists already, ask the owner one question first, in the form of the `idea-to-code:grilling` skill: resume that run, or take a new name. It comes before any write, as the question of A run in work does. On a new name, find the run folder of that name, and change no file of the other run. Check A run in work as `RUN.md` says, and append the event `started` to `run.yaml`, with `step: explore`. Explore ends with one more event: `ended` in step 9, or `stopped` with a note when it ends before step 9, for example when the owner stops the grill to go on later.
 
