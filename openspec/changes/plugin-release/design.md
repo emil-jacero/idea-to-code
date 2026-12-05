@@ -37,6 +37,10 @@ Check b gets one more rule: the `version` of each `plugin.json` matches `^(0|[1-
 
 When `agy` is not on the PATH, check d prints SKIP, except when the environment variable `CI` is set: GitHub Actions sets `CI=true`. Then it fails with "agy is not on the PATH". A local run without `agy` keeps working; a CI job that lost its `agy` step cannot pass in silence.
 
+### The link rule covers skills/
+
+Check c of `check_tree.py` reads the links of `README.md`, `profiles/TEMPLATE.md` and `docs/reference/` only, and neither harness validator reads links. A link in `skills/` to a file that does not exist passes every check today. Check c also reads every `.md` file under `skills/`, so the CI job fails on such a link, and a local run of the tree check catches it too (owner answer in the build).
+
 ### The CI workflow
 
 `.github/workflows/ci.yml` runs on `pull_request` to `main` and on `push` to `main`, with `permissions: contents: read` and no secret. One job, `check`, on `ubuntu-latest`:

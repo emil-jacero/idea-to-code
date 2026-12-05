@@ -225,7 +225,7 @@
   "phase": "explore"
   "scope": "architecture"
   "kind": "choice"
-  "status": "settled"
+  "status": "replaced"
   "opened_by": null
   "replaces": null
   "asked": "2026-12-04T22:08:39Z"
@@ -592,6 +592,33 @@
     "rule": null
     "at": "2026-12-05T09:12:26Z"
   "thoughts": "q8 made the real CI run and the first release tasks of the change, but the build may not push or merge, so those tasks blocked slices 2 to 4. The real runs stay the acceptance test, after the result gate."
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q12"
+  "phase": "build"
+  "scope": "architecture"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": null
+  "replaces": "c1"
+  "asked": "2026-12-05T09:44:53Z"
+  "question": "What makes CI fail when a pull request adds a link in skills/ to a file that does not exist?"
+  "options":
+    "a": "Extend the link rule of check c of the tree check to every .md file under skills/"
+    "b": "Narrow the scenario to a broken link in docs/reference/, which check c already reads"
+    "c": "A separate link step in the CI workflow, outside the tree check"
+  "recommended": "a"
+  "reason": "check_tree.py --tree on a copy with a planted link in skills/grilling/SKILL.md exits 0; all links in skills/ resolve today, so the wider rule passes on main."
+  "predicted_answer": null
+  "predicted_outcome": null
+  "answer":
+    "choice": "a"
+    "text": "A"
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-05T09:44:53Z"
+  "thoughts": "c1 rested on the belief that the maintainer checks catch a broken skill link; check c reads only README.md, profiles/TEMPLATE.md and docs/reference/, and neither harness validator reads links."
   "evidence": null
   "leads_to": "none"
   "observed": null
