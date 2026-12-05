@@ -588,3 +588,30 @@ entries:
   evidence: null
   leads_to: none
   observed: null
+- id: q11
+  phase: build
+  scope: flow
+  kind: question
+  status: settled
+  opened_by: q9
+  replaces: null
+  asked: "2026-12-05T10:20:21Z"
+  question: "Where do the screenshots of the by-hand page checks live?"
+  options:
+    a: "The note in the change folder, the screenshots in the git-ignored run folder"
+    b: "Make the leak check of check_tree.py skip image files, and commit the screenshots"
+    c: "Drop the screenshots; the note alone is the evidence"
+  recommended: a
+  reason: "It keeps the visual record of the seam and weakens no check; the prototype screenshots met the same limit (evidence/01-build-phase-ui/README.md)."
+  predicted_answer: null
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: "2026-12-05T10:20:21Z"
+  thoughts: "Task 1.5 put a screenshot of each check into evidence/ of the change. The leak check of check_tree.py reads binary files, and the three PNGs gave 36 chance hits of short local-path patterns in compressed bytes. tasks.md 1.5 now keeps the screenshots in the run folder."
+  evidence: "evidence/02-page-by-hand"
+  leads_to: none
+  observed: null
