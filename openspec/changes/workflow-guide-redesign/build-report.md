@@ -115,3 +115,51 @@ None. The baseline run on the worktree passed 115 of 115 tests. The 17 failures 
 Project rules: defaults
 
 Check command: none
+
+## Fix round
+
+The first verify of this change ran on `dd60453`, with `Base: main` and no verify rules file. The test command was `python3 -m unittest`, the owner's answer of the build: verify did not ask it again. It found two findings.
+
+### Findings
+
+- Past commit: the title of `8b45908`, "docs(workflow-docs)!: rewrite workflow.html as a walkthrough of one change", has 74 characters. The commit rules keep a first line under 72 (`skills/commit/SKILL.md`, the `Subject:` default). Source: the code review. Route: Past commit. Outcome: the owner chose to keep it as it is. The record stands under Answers.
+- Design decision not followed: `design.md` said that the Build panel ends with "the four commits", and the page shows five, because the build report is committed alone. Source: OpenSpec's comparison. Route: Fix. Outcome: a fresh code writer corrected `design.md` in two places: the list of the panels, and the example of the line that a panel carries over ("5 commits on refuse-empty-file-name"). The page did not change.
+
+### Commits
+
+- `c2dbe36` docs(openspec): name the five commits of the build panel in the design
+
+### Questions to the owner
+
+- Does the commit with the title of 74 characters stay as it is? Answer: keep it as it is.
+
+### Checks
+
+- Test lock against `dd60453`: no test file differs.
+- `python3 -m unittest`: 113 tests, OK.
+
+### Assumptions of the code writer
+
+- Should the corrected line only change the number, or also name the commits? It names them: the tests commit and the code commit of each of the two slices, and the commit of `build-report.md` alone.
+- Is the prototype part of this fix? No. Its Build screen says four commits, but it is the record of the explore prototype, and it is not in the diff of the change.
+- Is the sample page text "four commits stand" in `maintainer/test_check_page.py` the same stale text? No. It is the text of a made-up page that the test feeds to the checker.
+- The sentence of this report that says "where `design.md` says four" was true when it was written. It stays, because a report is not rewritten.
+
+### Leads
+
+- Three texts still say that the page keeps the id `2-the-path-five-steps-from-an-idea-to-main`: `maintainer/README.md`, the header of `maintainer/check_tree.py` and a comment in `maintainer/test_phase_wording.py`. The new page does not hold it.
+- The page says "One fix round runs per verify, not more." `docs/reference/verify.md` allows one more round, which the owner starts at the result gate.
+- The Propose loop diagram of the page puts every open point before the change folder is written. `docs/reference/propose.md` asks only the seam before the write.
+- The closing screen says that the kit is one plugin. `docs/reference/setup.md` makes the plugin one of three parts of the kit.
+- No test covers a phase screen without its What if, or a closing screen without its link to `docs/reference/README.md`. The checker checks both, and the spec has no scenario for either.
+- Smells in `maintainer/check_page.py`: the test that a details element holds a summary is computed twice, the shape "one element with this attribute, of this tag" stands three times, and the names `Node.all`, `got`, `want` and `parts` say little.
+- Smells in the tests: `loop(phase)` in `maintainer/test_check_page.py` never uses `phase`, `PHASES` is read by position, and the guard of the real page and the guard of the tree check each stand in two test files.
+- After the archive, the Purpose line of the main spec of `workflow-docs` still says "interactive progressive disclosure in `workflow.html`".
+
+Project rules: defaults
+
+Check command: none
+
+### Answers
+
+- Answer: past | 8b459082e41bf8a43ff2f61d7afd5bc4dfd9a30f | keep | title of 74 characters, over the limit of 72 | 2026-12-05T11:02Z
