@@ -239,3 +239,72 @@ A second round of the same verify run, on the owner's word (answer A). The secon
 - Project rules: defaults.
 - Check command: none.
 - Final state: `python3 -m unittest` passes 155 tests.
+
+## Build of the fix slices S12 and S13
+
+Base: main
+
+A new build run, after verify stopped on the owner's choice of a fix slice for the bug that the first fix round left (a submodule, or a repo made with `--separate-git-dir`). This run started at S12, the first slice with open boxes. It counts as a resume: the earlier slices and their commits are in the sections above, and this section does not repeat their assumptions, bugs or failed checks.
+
+### Slices and commits
+
+- **S12, Fix: the primary checkout of a submodule:**
+  - `8eede7a` test(maintainer): require the checkout root in a submodule
+  - `7622a8f` fix(skills): find the checkout root in a submodule
+- **S13, Fix: the linked worktree of a submodule:**
+  - `e667e38` test(maintainer): require the checkout of a submodule worktree
+  - `98620e8` fix(skills): find the submodule checkout from its worktrees
+
+Final state: `python3 -m unittest` passes 169 tests, and `python3 -I -B maintainer/check_tree.py` gives 17 checks with 0 failed.
+
+### Assumptions
+
+- **S12 test writer:**
+  - It wrote the corrected first line of Find the run folder itself, as task 12.1 asks for its fixed phrase, and kept it one line, so that the owner gate's "first line of Find the run folder" stays true.
+  - One fixed phrase, `RUN-CHECKOUT`, stands in both `RUN.md` and the owner gate.
+  - The tests stand in `maintainer/test_check_config.py`, beside the worktree builders.
+  - The gate is text, so the tests check that the folder above `M` is the workspace folder, and that `check_config.py --root M` checks that same file.
+  - The run-folder spec needs no change: in a submodule, its "main checkout" is the submodule's checkout.
+- **S12 code writer:**
+  - The owner gate keeps "primary checkout of the repo", because the fixed phrase `WS-FILE` requires it; the next sentence says what `M` is in the two layouts.
+  - No other copy of the old `git worktree list` line stands in `skills/`, `docs/`, `README.md` or `openspec/specs/`.
+- **S13 test writer:**
+  - The corrected line reads `core.worktree` of the shared git folder; it took the line that the session proposed, after a run in scratch repos.
+  - The line keeps plain `pwd`; the tests compare resolved paths.
+  - The linked worktree stands outside the superproject, so that the folder above it holds no `i2c.yaml`.
+- **S13 code writer:**
+  - `check_config.py` still calls no git: it reads `core.worktree` from the config file itself, in the forms that git writes (no `include`, escapes or continuation lines).
+  - The owner gate names the new layout in a few words; `RUN.md` holds the detail.
+
+### Bugs, fix slices and leads
+
+- The S12 code writer left two bugs in its new line. The owner chose a fix slice for the first one and a lead for the second (answer A).
+  - A linked worktree of a submodule got a run folder of its own, and the check script read the wrong workspace file there. Fixed by S13.
+  - Lead: a separate git folder named `.git` outside its checkout (`--separate-git-dir /x/foo/.git`) gives `/x/foo` as `M`. The line before S12 gave the same folder. A linked worktree of a repo made with `--separate-git-dir` gets its own `M` too. Git records no checkout for these layouts, so no line can find it.
+- Bugs fixed by a code writer inside its own slice: none beyond the slice's own bug.
+
+### Disputed tests
+
+None.
+
+### Guard tests
+
+- **S12:** a normal clone and a linked worktree give the same `M` as before; the check script passes the workspace block and fails on another key from a submodule and from a `--separate-git-dir` repo. They guard The workspace wins and Another key in the block for the check script, which needed no change.
+- **S13:** the S12 layouts give the same `M` as after S12.
+
+### Base failures
+
+None. The suite passed 155 tests before S12.
+
+### Failed checks
+
+None.
+
+### Stops
+
+- The question on the two bugs that the S12 code writer left: the owner answered A, a fix slice S13 for the linked worktree of a submodule and a lead for the rest.
+
+### Notes
+
+- Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
+- Check command: none.
