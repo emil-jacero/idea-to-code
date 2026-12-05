@@ -152,3 +152,58 @@ None.
 - The session copied the git-ignored `maintainer/private-words.txt` into the worktree, so that the private-word checks run.
 - The change files were uncommitted in the main checkout of the repo. The first commit of this build (`e1f0f84`) carries them. The main checkout still holds its uncommitted copies; the session left them untouched.
 - The trial repos and run outputs stay in the session scratchpad, `trial-s8/`, and are not in git.
+
+## Fix round
+
+Base: main
+
+The first verify pass ran with no verify rules file, by hand. Its test command was `python3 -m unittest` (the owner's answer, because no config named one). It reported four findings. Before its first check, the owner chose to write the three lines of Workflow follow-up in `tasks.md` as plain bullets (`5a5ec5a`), because three open boxes that only close after verify kept verify from starting.
+
+### Findings
+
+- **The check script read the wrong workspace file in a linked worktree** (requirement A workspace may override the review tool). Route: Test first. Outcome: fixed. From the top of a linked worktree, `skills/setup/check_config.py` now checks the `workspace` block of the `i2c.yaml` in the folder that holds the primary checkout, and it calls no `git`.
+- **The branch edited `WORKFLOW.md`, which the default branch had deleted** (`design.md`, Risks). Route: Owner, then Fix. Outcome: fixed. The branch took in `main`, and each edit of `WORKFLOW.md` now stands in a document under `docs/reference/`.
+- **The list of old places stood in eight skills** (`maintainer/designs/writing-pass.md`, One home). Route: Owner, then Test first. Outcome: fixed. Each of the eight skills holds the pointer, and `skills/setup/CONVERT.md` alone holds the list. The tree check now fails on a second home.
+- **Steps with no end condition** (`maintainer/designs/writing-pass.md`, Completion criterion). Route: Fix. Outcome: fixed in `skills/setup/SKILL.md`, in `skills/setup/CONVERT.md`, and in the three checks of the start of the four step commands.
+- **Stale text after the merge** (found by the writer of the merge). Route: Fix. Outcome: fixed in `README.md`, `maintainer/README.md` and `docs/reference/build.md`.
+
+### Commits
+
+- `5a5ec5a` docs(openspec): write the follow-up of the change as plain bullets
+- `f2d0105` chore(branch): merge main and move the doc edits to docs/reference
+- `97a00ef` test(maintainer): require the worktree check and one home of the list (`Tests-For: verify`)
+- `ce37307` fix(skills): check the workspace file of a worktree, one home of the list
+
+The merge commit changed locked files, because the merge forced it: the check 8 rows and the workspace-block check of `maintainer/check_tree.py` now read `docs/reference/`, and one constant of `maintainer/test_reference_tree.py` holds the sentence with the setup command. The test lock does not read a merge commit.
+
+### Questions put to the owner
+
+- The three open follow-up boxes: turn them into plain bullets (answer A).
+- The test command of verify: `python3 -m unittest` (answer A).
+- When the branch takes in the default branch: in this fix round (answer A).
+- The list of old places in the eight skills: cut it down to the pointer (answer B).
+- A checkout failure: the git-ignored `maintainer/private-words.txt` of the worktree was older than the copy of the primary checkout, and failed 17 tests after the merge. The owner replaced the file, and the test command passed.
+- The title of `ce37307` holds 73 characters: keep it as it is (answer A, the record is below). The session ran the count and the commit in one shell call.
+
+### With the owner
+
+- A bug that the code writer left: in a repo that is a git submodule, or that was made with `--separate-git-dir`, the owner gate and the check script find two different folders for the workspace file. The cause is in how the text of the owner gate finds the primary checkout.
+
+### Leads
+
+- The check script reports `rules.decision_records` as not read when `parts.glossary_and_decision_records` is off, and the code review still reads its ADR folder key.
+- `maintainer/check_tree.py`: a phrase key with a typing error becomes a literal that never matches, so an order check passes with no sign.
+- `profiles/TEMPLATE.md` holds the heading "Parts with a section in chapter 4", and the reference has no chapters.
+- A `.git` file that the check script cannot follow gives no message: the script then reads the folder above the root.
+- Nothing in the flow says how propose writes a follow-up section of `tasks.md`, so open boxes there can stop a later verify too.
+- The trial runs of `evidence/trial.md` ran before this round changed the start sentence of eight skills and the texts of setup. No new trial ran.
+
+### Notes
+
+- Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
+- Check command: none.
+- Final state: `python3 -m unittest` passes 155 tests.
+
+### Answers
+
+- Answer: past | ce373070e0753f2dc5f02f2481a8f3991299f536 | keep | commit title of 73 characters, the rule is under 72 | 2026-12-05T10:34Z
