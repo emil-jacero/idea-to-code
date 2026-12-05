@@ -2,10 +2,10 @@
 
 ## 1. The version rule and check d in CI
 
-- [ ] 1.1 Add `maintainer/test_release_checks.py`: tests that copy the tree to a scratch folder, change one manifest, and run `maintainer/check_tree.py --tree <copy>`; they read the exit code and the output, for a `version` of `0.3.0-rc.1`, `v0.2.0`, `1.0` and `0.2.0+build.5` in either `plugin.json`, for two manifests with different versions, and for a run with `CI=true` and no `agy` on the PATH; verify that they fail on the tree of `main`
-- [ ] 1.2 In check b of `maintainer/check_tree.py`, refuse a `version` of a `plugin.json` that does not match the SemVer core with no leading zero, and name the file, the line and the value; verify the tests of 1.1 for the version pass
-- [ ] 1.3 In check d, fail with "agy is not on the PATH" when the environment variable `CI` is set and `agy` is missing, and keep SKIP otherwise; verify all tests of 1.1 pass, and `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
-- [ ] 1.4 Describe the version rule of check b and the CI behaviour of check d in `maintainer/README.md`; verify `python3 -I -B maintainer/check_tree.py` passes
+- [x] 1.1 Add `maintainer/test_release_checks.py`: tests that copy the tree to a scratch folder, change one manifest, and run `maintainer/check_tree.py --tree <copy>`; they read the exit code and the output, for a `version` of `0.3.0-rc.1`, `v0.2.0`, `1.0` and `0.2.0+build.5` in either `plugin.json`, for two manifests with different versions, and for a run with `CI=true` and no `agy` on the PATH; verify that they fail on the tree of `main`
+- [x] 1.2 In check b of `maintainer/check_tree.py`, refuse a `version` of a `plugin.json` that does not match the SemVer core with no leading zero, and name the file, the line and the value; verify the tests of 1.1 for the version pass
+- [x] 1.3 In check d, fail with "agy is not on the PATH" when the environment variable `CI` is set and `agy` is missing, and keep SKIP otherwise; verify all tests of 1.1 pass, and `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
+- [x] 1.4 Describe the version rule of check b and the CI behaviour of check d in `maintainer/README.md`; verify `python3 -I -B maintainer/check_tree.py` passes
 
 ## 2. The CI workflow
 

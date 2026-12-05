@@ -8,8 +8,9 @@ rules, and seven more checks:
 
   a  the leak grep, with an allow list of hits that were read
   b  the three JSON manifests parse, hold no placeholder and hold the expected
-     values; each plugin.json holds a `version`, and the Antigravity manifest
-     (.antigravity-plugin/plugin.json) equals the Claude Code manifest in
+     values; each plugin.json holds a `version` of the form MAJOR.MINOR.PATCH
+     with no leading zero, no pre-release part, no build part and no `v`
+     prefix, and the Antigravity manifest (.antigravity-plugin/plugin.json) equals the Claude Code manifest in
      `name`, `description`, `version`, `author`, `homepage`, `repository` and
      `license`
   c  every relative link of README.md, profiles/TEMPLATE.md and each `.md` file
@@ -18,7 +19,8 @@ rules, and seven more checks:
      (a link into this repo's main branch): its path is a file or folder of the
      tree, and its anchor is a heading of the file
   d  `agy plugin validate --strict` reports no error and no warning on the tree;
-     without `agy` on the PATH the check prints SKIP and does not fail
+     without `agy` on the PATH the check prints SKIP and does not fail, except
+     when the environment variable `CI` is set: then it fails
   e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
      Agent tool, the Skill tool) names the matching agy tool (`ask_question`,
      `invoke_subagent`, `read_file`), and the other way round
@@ -63,6 +65,7 @@ read, also with `--tree DIR`. Exit code 1 when a check fails, else 0.
 """
 
 import json
+import os
 import posixpath
 import re
 import shutil
@@ -511,7 +514,9 @@ CLAUDE = ".claude-plugin/plugin.json"
 ANTIGRAVITY = ".antigravity-plugin/plugin.json"
 # The fields that the two plugin manifests share, value for value.
 SHARED = ("name", "description", "version", "author", "homepage", "repository", "license")
-SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
+# The version rule: the core of SemVer 2.0.0 (MAJOR.MINOR.PATCH) with no leading zero, no
+# pre-release part, no build part and no `v` prefix.
+SEMVER = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 PLACEHOLDER = re.compile(
     r"\b(todo|tbd|fixme|xxx+|changeme|placeholder|lorem|example\.(com|org|net)|"
@@ -1258,11 +1263,12 @@ def check_b(run):
         # A plugin.json holds a `version`: `agy plugin validate --strict` asks for one,
         # and Claude Code updates when it changes. A release changes it in both
         # manifests. The marketplace entry holds none, so plugin.json alone sets it.
+        # The value follows the version rule (SEMVER).
         if rel.endswith("plugin.json"):
             version = data.get("version") if isinstance(data, dict) else None
             if not isinstance(version, str) or not SEMVER.match(version):
-                run.fail(doc, line_of(doc, '"version"'), "the field `version` is %r, not a "
-                         "version such as `0.1.0`" % (version,))
+                run.fail(doc, line_of(doc, '"version"'), "the field `version` is %r, not "
+                         "MAJOR.MINOR.PATCH with no leading zero, such as `0.1.0`" % (version,))
         else:
             entries = [data] + (data.get("plugins") or [] if isinstance(data, dict) else [])
             if any(isinstance(entry, dict) and "version" in entry for entry in entries):
@@ -1292,7 +1298,12 @@ def check_d(run):
     """Antigravity validates the plugin in strict mode."""
     agy = shutil.which("agy")
     if agy is None:
-        run.skip = "agy is not on the PATH"
+        # In CI (the environment variable `CI` is set) a missing `agy` fails, so a job
+        # that lost its `agy` step cannot pass in silence. A local run skips.
+        if "CI" in os.environ:
+            run.fail(None, 0, "agy is not on the PATH")
+        else:
+            run.skip = "agy is not on the PATH"
         return
     base = run.skills_dir.parent
     try:

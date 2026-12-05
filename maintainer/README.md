@@ -5,8 +5,12 @@ Two scripts check this repo. They read and never write. Run them from the repo r
 - `check_tree.py` checks the plugin tree: the fixed phrases of the skills, the names and
   branches in them, the links, and the leak grep. Check b reads the three JSON manifests: each
   `plugin.json` holds a `version`, and `.antigravity-plugin/plugin.json` equals
-  `.claude-plugin/plugin.json` in every field the two share. Check d runs
-  `agy plugin validate --strict` on the tree, and prints SKIP when `agy` is not on the PATH.
+  `.claude-plugin/plugin.json` in every field the two share. The `version` is
+  `MAJOR.MINOR.PATCH` with no leading zero, no pre-release part, no build part and no `v`
+  prefix, such as `0.2.0`; check b names the file, the line and the value of a version that
+  is not. Check d runs `agy plugin validate --strict` on the tree, and prints SKIP when `agy`
+  is not on the PATH. When the environment variable `CI` is set, a missing `agy` fails
+  check d, so a CI job cannot pass without it.
   Check e finds a line of `skills/` that names a tool of one harness and not the matching
   tool of the other.
   Check f reads the reference documents of `docs/reference/`: the list under
