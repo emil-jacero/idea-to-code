@@ -74,7 +74,7 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 13. Fix: the linked worktree of a submodule
 
-- [ ] 13.1 In `maintainer/test_check_config.py`, add a test that runs the lines of Find the run folder in a linked worktree of a submodule and expects the submodule's checkout as `M`, and a test that runs `skills/setup/check_config.py --root` from that linked worktree and expects the workspace file above the submodule; in `maintainer/check_tree.py`, change `RUN-FIND` to the corrected first line; with the `writing-for-agents` skill loaded, correct that line and its prose in `skills/grilling/RUN.md`, so that `M` comes from `core.worktree` of the shared git folder when it is set, and bring `skills/setup/check_config.py` in line the same way; verify `python3 -m unittest` and `python3 -I -B maintainer/check_tree.py` pass
+- [x] 13.1 In `maintainer/test_check_config.py`, add a test that runs the lines of Find the run folder in a linked worktree of a submodule and expects the submodule's checkout as `M`, and a test that runs `skills/setup/check_config.py --root` from that linked worktree and expects the workspace file above the submodule; in `maintainer/check_tree.py`, change `RUN-FIND` to the corrected first line; with the `writing-for-agents` skill loaded, correct that line and its prose in `skills/grilling/RUN.md`, so that `M` comes from `core.worktree` of the shared git folder when it is set, and bring `skills/setup/check_config.py` in line the same way; verify `python3 -m unittest` and `python3 -I -B maintainer/check_tree.py` pass
 
 ## Workflow follow-up
 

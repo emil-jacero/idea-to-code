@@ -5,9 +5,11 @@ Call: python3 check_config.py --root <root of the repo>
 It reads <root>/i2c.yaml, and the `workspace` block of the i2c.yaml in the
 folder that holds the primary checkout of the repo, when that file exists.
 When the root is the top of a linked worktree, the primary checkout is the
-one that the worktree belongs to. Every other root counts as the primary
+one that the worktree belongs to; for a linked worktree of a submodule, that
+is the checkout of the submodule. Every other root counts as the primary
 checkout itself, so the folder is the one above the root. The script reads
-the `.git` file of the worktree for this, and does not call git.
+the `.git` file of the worktree and the config of the shared git folder for
+this, and does not call git.
 
 Exit 0: the file is well formed. One line for each key of a part that is off.
 Exit 1: one line per finding, with the file, the key and what it accepts.
@@ -390,8 +392,10 @@ def primary_checkout(root):
     The top of a linked worktree holds a file `.git` with one line,
     `gitdir: <folder>`, and that folder holds a file `commondir` with the path
     of the git folder that all the worktrees share. As git does, take the
-    folder that holds a shared `.git` folder as the primary checkout, and a
-    shared folder of another name (a bare repo) as the primary checkout itself.
+    folder that `core.worktree` in the config of the shared folder names as the
+    primary checkout (git sets it for a submodule), then the folder that holds
+    a shared `.git` folder, and else a shared folder of another name (a bare
+    repo) as the primary checkout itself.
     Every other root is returned as it is: a primary checkout, a submodule, a
     folder with no `.git`, and a `.git` file that cannot be followed.
     """
@@ -403,9 +407,44 @@ def primary_checkout(root):
         # A relative path counts from the folder that holds the file.
         git_dir = root / first[len("gitdir:"):].strip()
         common = (git_dir / (git_dir / "commondir").read_text(encoding="utf-8").strip()).resolve()
+        worktree = core_worktree(common / "config")
     except (OSError, UnicodeDecodeError, IndexError):
         return root
+    if worktree:
+        # A relative path counts from the shared git folder.
+        return (common / worktree).resolve()
     return common.parent if common.name == ".git" else common
+
+
+def core_worktree(config):
+    """Return the value of `core.worktree` in a git config file, or None.
+
+    Read the `[core]` section line by line: a key `worktree`, in any case, with
+    its value after `=`, quotes and a comment after it removed. A missing file
+    counts as a file without the key.
+    """
+    if not config.is_file():
+        return None
+    value = None
+    in_core = False
+    for line in config.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        section = re.match(r"^\[\s*([A-Za-z0-9.-]+)\s*(\"[^\"]*\")?\s*\]", line)
+        if section:
+            # A section with a subsection, such as [core "x"], is another section.
+            in_core = section.group(1).lower() == "core" and section.group(2) is None
+            line = line[section.end():].strip()
+        if not in_core:
+            continue
+        key = re.match(r"^worktree\s*=\s*(.*)$", line, re.IGNORECASE)
+        if key:
+            text = key.group(1)
+            if text.startswith('"'):
+                text = text[1:].split('"', 1)[0]
+            else:
+                text = re.split(r"\s[#;]", text, 1)[0].strip()
+            value = text
+    return value or None
 
 
 def run(argv=None):

@@ -11,12 +11,12 @@ A **run** is one piece of work on its way through the four step commands: explor
 From any folder of the checkout, run these three lines in one shell call, with the `<name>` of the run:
 
 ```sh
-G=$(git rev-parse --path-format=absolute --git-common-dir); case "$G" in */.git) M=${G%/.git} ;; *) M=$(git rev-parse --show-toplevel) ;; esac
+G=$(git rev-parse --path-format=absolute --git-common-dir); W=$(git config --file "$G/config" core.worktree); if [ -n "$W" ]; then M=$(cd "$G" && cd "$W" && pwd); else case "$G" in */.git) M=${G%/.git} ;; *) M=$(git rev-parse --show-toplevel) ;; esac; fi
 [ -f "$M/.i2c/.gitignore" ] || { mkdir -p "$M/.i2c" && printf '*\n' > "$M/.i2c/.gitignore"; }
 echo "Run folder: $M/.i2c/runs/<name>"
 ```
 
-`M` is the root of the checkout of the repo, also in a submodule and in a repo made with `--separate-git-dir`. When the git folder that all worktrees share is a `.git` folder, `M` is the folder that holds it: the root of the primary checkout, also in a linked worktree. So every session of the repo, in any worktree, finds the same run folder. When that git folder stands elsewhere, as in a submodule or a repo made with `--separate-git-dir`, `M` is the top of the checkout that git gives, so the run folder never lands inside a git folder. The second line writes `.i2c/.gitignore` with the one line `*` when it is missing: the folder then ignores itself, `git status` lists nothing under it, and the repo needs no line of its own.
+`M` is the root of the checkout of the repo, also in a submodule and in a repo made with `--separate-git-dir`. In a linked worktree, `M` is the root of the primary checkout, so every session of the repo, in any worktree, finds the same run folder. When the config of the git folder that all worktrees share sets `core.worktree`, as git does for a submodule, `M` is the folder that key names, a path relative to that git folder: the root of the submodule's checkout, also in a linked worktree of the submodule. Otherwise, when that git folder is a `.git` folder, `M` is the folder that holds it. When that git folder stands elsewhere, as in a repo made with `--separate-git-dir`, `M` is the top of the checkout that git gives. So the run folder never lands inside a git folder. The second line writes `.i2c/.gitignore` with the one line `*` when it is missing: the folder then ignores itself, `git status` lists nothing under it, and the repo needs no line of its own.
 
 Use the full path of the `Run folder:` line for every read and write of the run. When that folder holds no `run.yaml` (it does not exist, or holds only a ledger that the owner moved there by hand), create it with `mkdir -p`, and write `run.yaml` with `name`, `created` and the event `started` of this step command: a new run has no run in work to check. Done when the `Run folder:` line is printed and the folder holds `run.yaml`.
 
