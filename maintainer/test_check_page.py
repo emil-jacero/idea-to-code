@@ -511,7 +511,7 @@ class TestCheckPageGuardrails(CheckPageCase):
         self.assertFailNames(res, "no colour outside the token blocks")
 
     def test_em_dash_fails(self):
-        page = add_to(build_page(), "build", "<p>Avoid em—dashes.</p>\n")
+        page = add_to(build_page(), "build", "<p>Avoid em\u2014dashes.</p>\n")
         self.assertFailNames(run_page(page), "no em-dash or en-dash")
 
     def test_private_word_leak_fails(self):
