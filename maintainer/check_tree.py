@@ -379,6 +379,13 @@ P = {
     "NOTICE": "each file that changed",
     "COPIED": "copies one rules file into several repos",
     "NO-COMMIT": "make no commit",
+    # The value of a command line is the command alone: a trial conversion turned
+    # ``Tests: `make test`.`` into `commands.test: "make test"`, against the text "Change no
+    # word" (scenarios Explore finds a rules file and A repo set up the old way).
+    "CMD-VALUE": "without its code-span marks and its closing period",
+    # A rules file that holds only its title, notes and blank lines after the move is removed
+    # too: a trial conversion removed such a file, against the text of step 4.
+    "REMOVE-TITLE": "holds only its title, notes and blank lines",
     # Strings of `skills/setup/SKILL.md`, word for word from the spec of the setup command and
     # the design (The setup command). SETUP_ORDER below checks the order of its parts.
     # Its parts: find what the repo holds, run the conversion first when there is an old place
@@ -409,6 +416,10 @@ P = {
     "SETUP-GO-TO": "go to that choice",
     "SETUP-FILES": "each file that setup wrote or changed",
     "SETUP-NO-RUN": "creates no run folder and writes no run event",
+    # Scenario A repo set up the old way: the list of converted values comes with the notice
+    # of the conversion. A trial setup gave the list and lost the sentence on a rules file
+    # that a project copies.
+    "SETUP-NOTICE": "the notice of step 6 of `CONVERT.md`",
     # Scenario The attribution line: setup writes an `Attribution:` point in `## Text rules`.
     "the point `Attribution:`": "`Attribution:`",
     # The steps of the setup that an agent can run, for each harness.
@@ -486,7 +497,7 @@ CHECK1 = [
      ["OLD-LINES", "the `Rules file:` line", "MOVE-WORDS", "the key `rules.commit`",
       "the list `added`", "the list `read`", "the key `rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
       "REQUIRED-BLOCKS", "CHECK-CALL", "KEY-BOTH", "the skill `idea-to-code:grilling`", "NOTICE",
-      "COPIED", "NO-COMMIT"]),
+      "COPIED", "NO-COMMIT", "CMD-VALUE", "REMOVE-TITLE"]),
     ("skills/code-review/SKILL.md", ["GLOSSARY", "SWITCH-REPOS"]),
     ("skills/domain-modeling/SKILL.md",
      ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN", "SWITCH-CAPTURES"]),
@@ -520,7 +531,7 @@ CHECK1 = [
       "the skill `idea-to-code:grilling`", "SETUP-RECOMMENDED", "SETUP-WRITE-ASKED",
       "TEXT-RULES", "the point `Attribution:`", "SETUP-CHECK-EACH", "CHECK-CALL", "SETUP-SHOW",
       "SETUP-AGAIN", "SETUP-ONLY-NAMED", "SETUP-FILES", "NO-COMMIT", "SETUP-NO-RUN",
-      "the command `/idea-to-code:explore`"]),
+      "the command `/idea-to-code:explore`", "SETUP-NOTICE"]),
 ]
 
 # Check 1, strings that a file never holds, in any letter case. The setup command makes no
@@ -646,7 +657,10 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "Ask a track question only when the repo guide names",
            # Explore converts an old place before its run folder, so it makes one more write
            # than the five of the run.
-           "Explore makes five writes"]
+           "Explore makes five writes",
+           # A rules file that holds only its title, notes and blank lines is removed too
+           # (`REMOVE-TITLE`). This is the old, narrower rule.
+           "or that holds only blank lines"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",

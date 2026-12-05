@@ -59,6 +59,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 - [x] 9.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that the value `none` of `workspace.review_tool` is a value and wins too; with the `writing-for-agents` skill loaded, add that sentence to step 3 of `skills/owner-gate/SKILL.md`; then repeat trial run 9 twice in fresh clones under the folder `ws` of the trial, check that each plan gate names the review tool `none` and the file of the workspace as its source, and record both runs in `evidence/trial.md`
 
+## 10. Fix: the conversion of commands, of a rules file and the notice of setup
+
+- [ ] 10.1 In `maintainer/check_tree.py`, add to `P` the fixed phrases of the value of a command line and of the rules file with only its title, notes and blank lines in `CONVERT.md`, and of the notice in step 2 of the setup skill; with the `writing-for-agents` skill loaded, write those three points into `skills/setup/CONVERT.md` and `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo, check the command values, the removal of `RULES.md` and the sentence on a copied rules file, and record the run in `evidence/trial.md`
+
 ## Workflow follow-up
 
 - [ ] Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed

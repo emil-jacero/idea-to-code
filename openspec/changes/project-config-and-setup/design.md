@@ -219,3 +219,10 @@ Delivers: the corrected behaviour: the owner gate takes the value `none` of `wor
 Seam: the text of `skills/owner-gate/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`
 Depends on: S7
 Done when: the owner gate says that the value `none` of `workspace.review_tool` is a value and wins too, a scratch copy with that sentence removed fails the tree check, and the minimised repro of trial run 9 passes in two runs: in a clone under a folder whose `i2c.yaml` holds `workspace.review_tool: none`, and whose own `i2c.yaml` holds `parts.review_tool: plannotator`, a plan gate reached by "Show me the plan" names the review tool `none` and the file of the workspace as its source
+
+### S10: Fix: the conversion of commands, of a rules file and the notice of setup
+Delivers: the corrected behaviour of the conversion (scenarios Explore finds a rules file and A repo set up the old way): the value of a command line is the command without its code-span marks and its closing period; a rules file that holds only its title, notes and blank lines after the move is removed; setup gives the notice of the conversion, with the sentence on a copied rules file, beside its list of converted values
+Seam: the text of `skills/setup/CONVERT.md` and `skills/setup/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S5, S6
+Done when: `CONVERT.md` says what the value of a command line is and removes a rules file that holds only its title, notes and blank lines; setup step 2 gives the notice of step 6 of `CONVERT.md`; and the minimised repro of trial runs 5 and 6 passes: setup on a fresh clone of the old-way trial repo writes `commands.test: "make test"`, removes `RULES.md`, and its answer holds the sentence on a rules file that a project copies
+
