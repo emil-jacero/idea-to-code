@@ -2,8 +2,8 @@
 
 ## 1. The checker of the walkthrough
 
-- [ ] 1.1 In `maintainer/test_check_page.py`, add sample pages in the form of the walkthrough and one test per scenario of S1; remove the tests of pointers, figure parity, captions and the old ids, and the real-page test of the old page; verify the new tests fail on the current `check_page.py` for the right reason
-- [ ] 1.2 In `maintainer/check_page.py`, remove checks 2, 4, 10 and 10b and the reading of `docs/reference/`, set the word limit to 2,500, and add the checks of the screens, the closing links, the panel and its steps, the owner note, the What if, the loop diagram and the relative links, as `design.md` says; verify `python3 -m unittest maintainer.test_check_page` passes
+- [x] 1.1 In `maintainer/test_check_page.py`, add sample pages in the form of the walkthrough and one test per scenario of S1; remove the tests of pointers, figure parity, captions and the old ids, and the real-page test of the old page; verify the new tests fail on the current `check_page.py` for the right reason
+- [x] 1.2 In `maintainer/check_page.py`, remove checks 2, 4, 10 and 10b and the reading of `docs/reference/`, set the word limit to 2,500, and add the checks of the screens, the closing links, the panel and its steps, the owner note, the What if, the loop diagram and the relative links, as `design.md` says; verify `python3 -m unittest maintainer.test_check_page` passes
 
 ## 2. The walkthrough page
 

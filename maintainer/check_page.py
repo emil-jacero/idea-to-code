@@ -1,14 +1,27 @@
-"""Check workflow.html against docs/reference/ and diagrams/. Reads only; writes nothing.
+"""Check the form and the guardrails of workflow.html, the walkthrough of one change.
+Reads only; writes nothing.
 
 Usage: python3 -I maintainer/check_page.py [page]
 
-By default the script reads workflow.html, every `.md` file of docs/reference/ and
-diagrams/ at the repo root, the parent of `maintainer/`. An optional path names
-another page.
+By default the script reads workflow.html at the repo root, the parent of
+`maintainer/`. An optional path names another page. The script reads no file of
+docs/reference/ or diagrams/: it only checks that each relative link of the page
+names a file of the tree.
 
-A `data-src` of the page holds one or more pointers, each of the form
-`<document>#<anchor>`: the file name of a reference document without `.md`, and the
-anchor of a heading in it. At least one pointer names each reference document.
+The form of the walkthrough is found by data attributes, not by class names:
+
+- `<section data-screen id>`: the screens start, explore, propose, build, verify,
+  pull-request-and-archive and try-it, in this order and once each.
+- try-it holds a link to README.md and a link to docs/reference/README.md.
+- Each phase screen holds one `<ol data-panel>` with at least one step
+  `<li data-step id="<phase>-<n>">`, `n` from 1 without a gap, each with text; one
+  element with `data-owner`; one `<details data-what-if>` with a `<summary>`; and one
+  `<details data-loop>` with a `<summary>` and one `<svg>`.
+
+The guardrails: under 2,500 words outside SVG, no id twice, every in-page link
+resolves, every `<details>` has a `<summary>`, every popovertarget names a popover,
+colours only in the token blocks, no dash, no private word, no version number, and
+the page frame with one small inline script.
 
 An optional file, `maintainer/private-words.txt` (git-ignored), adds a
 maintainer's own search words to the leak check. One line per word:
@@ -20,16 +33,18 @@ Prints one line per check (PASS or FAIL with the details) and exits 1 if any
 check fails.
 """
 
+import posixpath
 import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 PAGE = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "workflow.html"
 PRIVATE = HERE / "private-words.txt"
-LIMIT = 4900
+LIMIT = 2500
 STYLE = re.compile(r"<style>.*?</style>", re.S)
 
 SKIP = {"svg", "style", "script", "title"}
@@ -111,9 +126,6 @@ PRIVATE_PATTERNS, PRIVATE_ALLOW, PRIVATE_INFO = load_private()
 print(PRIVATE_INFO)
 
 page = PAGE.read_text(encoding="utf-8")
-REFERENCE = REPO / "docs" / "reference"
-# Each reference document by its file name without `.md` (the form of a pointer).
-docs = {path.stem: path.read_text(encoding="utf-8") for path in sorted(REFERENCE.glob("*.md"))}
 results = []
 
 
@@ -125,53 +137,32 @@ def report(name, problems, info=""):
         print("      -", p)
 
 
-def anchor(title):
-    """GitHub's rule for the anchor of a heading."""
-    t = title.strip().lower().replace(" ", "-")
-    return re.sub(r"[^\w-]", "", t)
+class Node:
+    """An element of the page: its tag, its attributes and its children (nodes and text)."""
 
+    def __init__(self, tag, attrs):
+        self.tag, self.attrs, self.children = tag, attrs, []
 
-def headings(md):
-    """The heading anchors of a Markdown text, outside code fences: [(anchor, title)]."""
-    out, seen, fence = [], {}, False
-    for line in md.splitlines():
-        if line.startswith("```"):
-            fence = not fence
-            continue
-        if fence:
-            continue
-        m = re.match(r"^(#{1,6}) (.+?)\s*$", line)
-        if not m:
-            continue
-        a = anchor(m.group(2))
-        if a in seen:
-            seen[a] += 1
-            a = f"{a}-{seen[a]}"
-        else:
-            seen[a] = 0
-        out.append((a, m.group(2)))
-    return out
+    def all(self, test):
+        """The elements below this one, in document order, for which test(node) is true."""
+        out = []
+        for child in self.children:
+            if isinstance(child, Node):
+                if test(child):
+                    out.append(child)
+                out.extend(child.all(test))
+        return out
 
-
-FIGURE = r"!\[[^\]]*\]\(\.\./\.\./diagrams/([a-z0-9-]+)\.svg\)"
-
-
-def document_figures(text):
-    """Return sorted unique diagram stems that a reference document links outside code fences."""
-    out, fence = [], False
-    for line in text.splitlines():
-        if line.startswith("```"):
-            fence = not fence
-            continue
-        if not fence:
-            out.append(line)
-    return sorted(set(re.findall(FIGURE, "\n".join(out), re.S)))
+    def text(self):
+        return " ".join("".join(c if isinstance(c, str) else c.text() for c in self.children).split())
 
 
 class Walker(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.ids, self.hrefs, self.srcs, self.tags = [], [], [], []
+        self.ids, self.hrefs, self.links, self.tags = [], [], [], []
+        self.root = Node("", {})
+        self.nodes = [self.root]
         self.svg_depth = 0
         self.popover_ids = set()
         self.popovertargets = []
@@ -191,8 +182,9 @@ class Walker(HTMLParser):
                 self.popover_ids.add(a["id"])
         if a.get("href", "").startswith("#"):
             self.hrefs.append(a["href"][1:])
-        if "data-src" in a:
-            self.srcs.extend(a["data-src"].split())
+        for attr in ("href", "src"):
+            if a.get(attr) and not a[attr].startswith("#"):
+                self.links.append(a[attr])
         if "popovertarget" in a:
             self.popovertargets.append(a["popovertarget"] or "")
         if tag == "summary" and self.tag_stack and self.tag_stack[-1] == "details" and self.details_stack:
@@ -200,8 +192,11 @@ class Walker(HTMLParser):
         if tag == "details":
             self.details_count += 1
             self.details_stack.append({"id": a.get("id", ""), "line": self.getpos()[0], "has_summary": False})
+        node = Node(tag, a)
+        self.nodes[-1].children.append(node)
         if tag not in VOID:
             self.tag_stack.append(tag)
+            self.nodes.append(node)
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
@@ -212,6 +207,7 @@ class Walker(HTMLParser):
         if tag in self.tag_stack:
             while self.tag_stack:
                 popped = self.tag_stack.pop()
+                self.nodes.pop()
                 if popped == "svg" and self.svg_depth:
                     self.svg_depth -= 1
                 if popped == "details" and self.details_stack:
@@ -221,43 +217,27 @@ class Walker(HTMLParser):
                 if popped == tag:
                     break
 
+    def handle_data(self, data):
+        self.nodes[-1].children.append(data)
+
 
 w = Walker()
 w.feed(page)
 w.close()
-anchors = {name: {a for a, _ in headings(text)} for name, text in docs.items()}
 ids = [i for i, _ in w.ids]
 
 # 1. words outside SVG
 words = count_words(str(PAGE))
-report("words outside SVG", [] if words <= LIMIT else [f"{words} > {LIMIT}"], f"{words} of {LIMIT}")
+report("words outside SVG", [] if words < LIMIT else [f"{words} words, under {LIMIT} required"],
+       f"{words} of {LIMIT}")
 
-# 2. at least one pointer names each reference document
-named = {s.partition("#")[0] for s in w.srcs if "#" in s}
-probs = [f"{name}: no data-src names {name}#..." for name in sorted(docs) if name not in named]
-if not docs:
-    probs.append("docs/reference/ holds no .md file")
-report("every reference document is named by a pointer", probs, f"{len(docs)} documents")
-
-# 2b. no id twice anywhere (page and figures)
+# 2. no id twice anywhere (page and inline SVG)
 dup = sorted({i for i in ids if ids.count(i) > 1})
 report("no id used twice", [f"{i}: {ids.count(i)} times" for i in dup], f"{len(ids)} ids")
 
 # 3. every in-page link resolves
 idset = set(ids)
 report("every href=\"#...\" resolves", sorted({h for h in w.hrefs if h not in idset}), f"{len(w.hrefs)} links")
-
-# 4. every data-src pointer names a reference document and a heading in it
-probs = []
-for s in sorted(set(w.srcs)):
-    name, sep, a = s.partition("#")
-    if not sep or not name:
-        probs.append(f"{s}: names no document, the form is <document>#<anchor>")
-    elif name not in docs:
-        probs.append(f"{s}: no document docs/reference/{name}.md")
-    elif a not in anchors[name]:
-        probs.append(f"{s}: no heading with the anchor {a!r} in docs/reference/{name}.md")
-report("every data-src names a document and a heading in it", probs, f"{len(w.srcs)} pointers in data-src")
 
 # 5. every <details> has a <summary> child
 missing_summary = list(w.details_without_summary) + [e for e in w.details_stack if not e["has_summary"]]
@@ -391,52 +371,93 @@ for m in re.finditer(r"\b(?:href|src)=\"(https?:[^\"]+)\"", page):
         probs.append(f"external {u}")
 report("page frame: doctype, html lang, head with charset, viewport and title, body, one small script last", probs)
 
-# 10. every inline figure equals its file (style element removed), scoped to the figures
-# that the reference documents link as ../../diagrams/<name>.svg
-fig_names = sorted({n for text in docs.values() for n in document_figures(text)})
-inline = re.findall(r"(<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"dg\".*?</svg>\n)", page, re.S)
-probs, seen = [], []
-for s in inline:
-    m = re.search(r'aria-labelledby="([a-z0-9-]+)-title', s)
-    name = m.group(1) if m else "?"
-    seen.append(name)
-    svg_path = REPO / "diagrams" / f"{name}.svg"
-    if not svg_path.is_file():
-        probs.append(f"{name}: no file")
-        continue
-    want = STYLE.sub("", svg_path.read_text(encoding="utf-8"))
-    if s != want:
-        probs.append(f"{name}: differs from diagrams/{name}.svg")
-for n in fig_names:
-    if not (REPO / "diagrams" / f"{n}.svg").is_file():
-        probs.append(f"{n}: referenced in docs/reference/ but diagrams/{n}.svg is missing")
-    if seen.count(n) != 1:
-        probs.append(f"{n}: {seen.count(n)} copies")
-for n in sorted(set(seen)):
-    if n not in fig_names and (REPO / "diagrams" / f"{n}.svg").is_file():
-        probs.append(f"{n}: not referenced in docs/reference/")
-if "<!-- figure:" in page:
-    probs.append("a figure placeholder is left")
-report("inline figures equal their files (style element removed)", probs, f"{len(inline)} figures")
+# 10. the screens, once each and in order
+SCREENS = ("start", "explore", "propose", "build", "verify", "pull-request-and-archive", "try-it")
+PHASES = SCREENS[1:-1]
+screens = w.root.all(lambda n: "data-screen" in n.attrs)
+found = [n.attrs.get("id") or "" for n in screens]
+probs = [f"{s}: no screen <section data-screen id=\"{s}\">" for s in SCREENS if s not in found]
+probs += [f"{s or '(no id)'}: not a screen of the walkthrough" for s in found if s not in SCREENS]
+probs += [f"{s}: {found.count(s)} screens" for s in sorted({s for s in found if found.count(s) > 1})]
+probs += [f"data-screen on <{n.tag}>, <section> required" for n in screens if n.tag != "section"]
+got = [s for s in dict.fromkeys(found) if s in SCREENS]
+want = [s for s in SCREENS if s in got]
+for g, x in zip(got, want):
+    if g != x:
+        probs.append(f"{g}: stands where {x} belongs, the order is {', '.join(SCREENS)}")
+        break
+report("the screens in order: " + ", ".join(SCREENS), probs, f"{len(screens)} screens")
+by_id = {}
+for n in screens:
+    by_id.setdefault(n.attrs.get("id"), n)
 
-# 10b. each figcaption is the caption of its figure in the reference documents, word for word
-caps = {}
-for text in docs.values():
-    paras = re.split(r"\n\s*\n", text)
-    for i, para in enumerate(paras):
-        m = re.fullmatch(FIGURE, para.strip(), re.S)
-        if m and i + 1 < len(paras):
-            caps[m.group(1)] = " ".join(paras[i + 1].split())[len("*Figure:* "):]
+# 11. the closing screen links to the install steps of README.md and to docs/reference/README.md
 probs = []
-for fig in re.findall(r"<figure class=\"figure\".*?</figure>", page, re.S):
-    m = re.search(r'aria-labelledby="([a-z0-9-]+)-title', fig)
-    c = re.search(r"<figcaption>(.*?)</figcaption>", fig, re.S)
-    if not m or not c:
-        probs.append("a figure without an inline svg or a caption")
+if "try-it" in by_id:
+    paths = {posixpath.normpath(unquote(urlsplit(n.attrs.get("href", "")).path) or ".")
+             for n in by_id["try-it"].all(lambda n: n.tag == "a")}
+    for target, what in (("README.md", "the install steps"), ("docs/reference/README.md", "the reference")):
+        if target not in paths:
+            probs.append(f"try-it: no link to {target} ({what})")
+else:
+    probs.append("try-it: no closing screen")
+report("the closing screen links to README.md and docs/reference/README.md", probs)
+
+# 12. each phase screen: one panel of steps <phase>-1, <phase>-2, ..., each with text
+probs = []
+for phase in (p for p in PHASES if p in by_id):
+    panels = by_id[phase].all(lambda n: "data-panel" in n.attrs)
+    if len(panels) != 1:
+        probs.append(f"{phase}: {len(panels)} panels <ol data-panel>, one required")
         continue
-    if c.group(1) != caps.get(m.group(1)):
-        probs.append(f"{m.group(1)}: caption {c.group(1)!r}")
-report("captions word for word", probs, f"{len(caps)} in docs/reference/")
+    if panels[0].tag != "ol":
+        probs.append(f"{phase}: the panel is <{panels[0].tag}>, <ol data-panel> required")
+    steps = panels[0].all(lambda n: "data-step" in n.attrs)
+    if not steps:
+        probs.append(f"{phase}: the panel holds no step <li data-step>")
+    for number, node in enumerate(steps, 1):
+        sid, want_id = node.attrs.get("id") or "(no id)", f"{phase}-{number}"
+        if sid != want_id:
+            probs.append(f"{sid}: step {number} of the panel of {phase}, the id {want_id} required")
+        if node.tag != "li":
+            probs.append(f"{sid}: a step on <{node.tag}>, <li data-step> required")
+        if not node.text():
+            probs.append(f"{sid}: the step holds no text")
+report("each phase screen holds a panel of steps", probs, f"{len(PHASES)} phases")
+
+# 13. each phase screen: one owner note, one What if, one loop diagram with one svg
+probs = []
+for phase in (p for p in PHASES if p in by_id):
+    screen = by_id[phase]
+    owners = screen.all(lambda n: "data-owner" in n.attrs)
+    if len(owners) != 1:
+        probs.append(f"{phase}: {len(owners)} owner notes (data-owner), one required")
+    for attr, name in (("data-what-if", "What if"), ("data-loop", "loop diagram")):
+        parts = screen.all(lambda n: attr in n.attrs)
+        if len(parts) != 1:
+            probs.append(f"{phase}: {len(parts)} {name} <details {attr}>, one required")
+            continue
+        node = parts[0]
+        if node.tag != "details":
+            probs.append(f"{phase}: the {name} is <{node.tag}>, <details {attr}> required")
+        if not any(isinstance(c, Node) and c.tag == "summary" for c in node.children):
+            probs.append(f"{phase}: the {name} has no <summary>")
+        if attr == "data-loop":
+            svgs = node.all(lambda n: n.tag == "svg")
+            if len(svgs) != 1:
+                probs.append(f"{phase}: the loop diagram holds {len(svgs)} <svg>, one required")
+report("each phase screen holds an owner note, a What if and a loop diagram", probs)
+
+# 14. each relative link of the page names a file of the tree
+probs = []
+for link in sorted(set(w.links)):
+    parts = urlsplit(link)
+    if parts.scheme or parts.netloc or not parts.path:
+        continue
+    target = (PAGE.resolve().parent / unquote(parts.path)).resolve()
+    if not target.is_relative_to(REPO) or not target.is_file():
+        probs.append(f"{link}: names no file of the tree")
+report("every relative link names a file of the tree", probs, f"{len(set(w.links))} links")
 
 ok = all(results)
 print("ALL PASS" if ok else "SOME CHECKS FAIL")
