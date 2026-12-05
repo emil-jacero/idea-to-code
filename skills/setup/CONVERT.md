@@ -12,7 +12,7 @@ The `## Text rules` section is no old place: it stays in the repo guide. Every o
 
 ## How each old line moves
 
-Move each value word for word, as one YAML string in double quotes. Change no word, also when the value equals the default of a skill.
+Move each value word for word, as one YAML string in double quotes. Change no word, also when the value equals the default of a skill. A command line is the one exception: the value of a command line is the command, without its code-span marks and its closing period. ``Tests: `make test`.`` becomes `commands.test: "make test"`.
 
 | Old line | Key in `i2c.yaml` |
 |---|---|
@@ -42,7 +42,7 @@ Move each value word for word, as one YAML string in double quotes. Change no wo
 1. Find each old place. Read `i2c.yaml` when it exists.
 2. Compare each value that moves with the key in `i2c.yaml`. When the key stands in both places with two values, put it to the owner as one question in the form of the `idea-to-code:grilling` skill, one key per question. The options: keep the value of `i2c.yaml`, or take the old value. Ask every such question before the first write, and change neither value before the answer. When both values are the same, keep the key as it is.
 3. Write `i2c.yaml` at the root of the repo, with each value that moves. When the file has no `parts` block or no `gates` block, or a key of one of them is missing, write the required blocks with their defaults: the values of `examples/i2c.yaml` of the plugin. A gate line that moves sets its key to `off`.
-4. Remove each old line: each heading of the six with all its lines, the `Rules file:` line, each command line and each gate line. Remove a rules file that is then empty, or that holds only blank lines. When the file that a `Rules file:` line names is not in the repo, remove the line, and name the missing file in the notice.
+4. Remove each old line: each heading of the six with all its lines, the `Rules file:` line, each command line and each gate line. Remove a rules file that is then empty, or that holds only its title, notes and blank lines. When the file that a `Rules file:` line names is not in the repo, remove the line, and name the missing file in the notice.
 5. Run `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. When it does not exit 0, show the messages of the script and stop.
 6. Give the notice. It names each file that changed, also a file that the conversion removed, and says that the conversion made no commit, so that `git diff` shows the whole move. It shows each line of the check script on a key of a part that is off: that value has no effect until the owner turns the part on. When the repo guide held a `Rules file:` line, the notice also says: a project that copies one rules file into several repos converts the file that it copies from too, or its task that copies the file writes the old file back.
 

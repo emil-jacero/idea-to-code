@@ -61,7 +61,7 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 10. Fix: the conversion of commands, of a rules file and the notice of setup
 
-- [ ] 10.1 In `maintainer/check_tree.py`, add to `P` the fixed phrases of the value of a command line and of the rules file with only its title, notes and blank lines in `CONVERT.md`, and of the notice in step 2 of the setup skill; with the `writing-for-agents` skill loaded, write those three points into `skills/setup/CONVERT.md` and `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo, check the command values, the removal of `RULES.md` and the sentence on a copied rules file, and record the run in `evidence/trial.md`
+- [x] 10.1 In `maintainer/check_tree.py`, add to `P` the fixed phrases of the value of a command line and of the rules file with only its title, notes and blank lines in `CONVERT.md`, and of the notice in step 2 of the setup skill; with the `writing-for-agents` skill loaded, write those three points into `skills/setup/CONVERT.md` and `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo, check the command values, the removal of `RULES.md` and the sentence on a copied rules file, and record the run in `evidence/trial.md`
 
 ## Workflow follow-up
 

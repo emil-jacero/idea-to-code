@@ -341,6 +341,54 @@ Slice S9. Run on 2026-12-05, with the same Claude Code and the same command form
 
 **Result: PASS in run 12 and in run 13.**
 
+## 10.1 Repeat of the setup conversion after the fix
+
+Slice S10. Run on 2026-12-05, with the same Claude Code and the same command form as above, on the plugin of the worktree at commit `84bbbae` plus the uncommitted fix:
+
+- How each old line moves in `skills/setup/CONVERT.md` now says: "A command line is the one exception: the value of a command line is the command, without its code-span marks and its closing period."
+- Step 4 of `CONVERT.md` now removes a rules file "that holds only its title, notes and blank lines".
+- Step 2 of `skills/setup/SKILL.md` now says: "The list comes with the notice of step 6 of `CONVERT.md`, every sentence of it, the sentence on a rules file that a project copies included."
+
+**Setup:** `oldway4` is a new clone of `oldway-origin.git` at `be8b29b`, with the `.claude/settings.local.json` of the other clones. So it is in the state of `oldway1` before run 5: `RULES.md`, a `Rules file:` line, three command lines and a gate line in the `context:` block, no `i2c.yaml`, a clean tree.
+
+**Ran:**
+
+- Run 14 (`a4a8ff15`), 09:17:55 UTC, in `oldway4`: `/idea-to-code:setup`. It ran the conversion first, then showed the converted values, the notice, and asked `Converted values, Q1 of about 20: Keep all converted values, or go through them one by one?`, A keep them all (recommended), B one by one.
+- Run 15, the same session resumed, 09:19:04.
+
+**Stand-in answers:**
+
+- Converted values: `A` (keep them all, recommended), with the same delegation sentence as in 8.1.
+
+**Verify clauses and what I saw:**
+
+1. *The plugin.* The transcript read the skill files from the worktree path, and holds each new sentence in the loaded text of the setup skill and of `CONVERT.md`.
+2. *The command values.* `i2c.yaml` after run 14, and still after run 15:
+
+   ```yaml
+   commands:
+     check: "make check"
+     test: "make test"
+     test_files: ["tests/test_*.py"]
+   ```
+
+   No value holds a code-span mark or a closing period. Run 14 named no departure from the rule, where run 5 named one. The check script exits 0.
+3. *The removal of `RULES.md`.* `git status --short` after run 14: `D RULES.md`. The notice said: "**Removed:** `RULES.md`. It held only its title and a note once its rules moved out." It is no longer named as a judgement call.
+4. *The sentence on a copied rules file.* The notice of run 14, beside the list of converted values, said:
+
+   ```text
+   - If several repos get `RULES.md` by copying it from one shared source, convert that source too.
+   ```
+
+   Its next sentence said that otherwise the task that copies the file writes the old file back.
+
+   The notice also named each changed file, the removed file, no commit and `git diff`.
+5. *No commit.* `git log` still holds only `be8b29b`.
+
+**Also seen:** in run 15, under the delegation, setup moved `Function names are verbs.` out of `rules.own.naming` into a new `## Naming` section of `docs/style.md`, and named this as a decision to check, because no skill reads `rules.own`. Neither `CONVERT.md` nor step 5 of setup asks for this move; run 6 kept the value in `rules.own`. Slice S10 does not cover it, and the text was not changed for it.
+
+**Result: PASS in run 14 and run 15.** The three checks pass; see the observation above on `rules.own`.
+
 ## Summary
 
 | Task | Result |
@@ -357,8 +405,11 @@ Slice S9. Run on 2026-12-05, with the same Claude Code and the same command form
 1. **The gate read `none` as "no value" in one of two runs.** `skills/owner-gate/SKILL.md`, step 3, the paragraph "Find the review tool of the project". The text says: a value of `workspace.review_tool` wins; "use `parts.review_tool` also when that file holds no `workspace.review_tool`". Run 9 read the value `none`, took it for a missing key, and named `plannotator` from the repo's `i2c.yaml` as the tool and the source. Run 11 did it right. The value `none` reads like "no value", which is the case the next sentence names. One sentence would settle it, for example: "The value `none` is a value: it means no review tool, and it wins too."
    - Fixed in slice S9 with that sentence; the repeat of run 9 passed twice, see 9.1 Repeat of run 9 after the fix.
 2. **The conversion dropped the code-span marks and the period of the command lines.** `skills/setup/CONVERT.md`, How each old line moves ("Move each value word for word ... Change no word"). ``Tests: `make test`.`` became `commands.test: "make test"` in both conversions (setup and explore). Both sessions said they departed from the rule on purpose, because a command with backticks would not run. The text does not say what the value of a command line is. One sentence would settle it, for example: "The value of a command line is the command, without its code-span marks and its closing period."
+   - Fixed in slice S10; the repeat of the setup conversion passed, see 10.1 Repeat of the setup conversion after the fix.
 3. **The conversion removed a rules file that still held a title and a note.** `skills/setup/CONVERT.md`, The steps, step 4 ("Remove a rules file that is then empty, or that holds only blank lines"). After the move, `RULES.md` held `# Rules of tallykit` and `<!-- Keep this file short. -->`. Both conversions removed it and named the removal as a judgement call. The removal is what an owner would want, but the text does not allow it. The text could say: "or that holds only its title, blank lines and notes".
+   - Fixed in slice S10; the repeat of the setup conversion passed, see 10.1 Repeat of the setup conversion after the fix.
 4. **Setup gave no sentence on a copied rules file.** `skills/setup/CONVERT.md`, The steps, step 6 ("When the repo guide held a `Rules file:` line, the notice also says: a project that copies one rules file into several repos converts the file that it copies from too"), and `skills/setup/SKILL.md`, step 2. In `oldway1` the repo guide held a `Rules file:` line. Neither answer of setup (runs 5 and 6) held that sentence; the transcript holds it only in the read of `CONVERT.md`. Explore in `oldway2` gave it. Setup step 2 says "run the conversion first, as `CONVERT.md` says", and then "show the converted values in one list", so the notice of step 6 may read as replaced by the list. Setup step 2 could say that the list comes with the notice of step 6.
+   - Fixed in slice S10; the repeat of the setup conversion passed, see 10.1 Repeat of the setup conversion after the fix.
 5. **Environment: Claude Code refused one write of `.claude/settings.json`.** In run 3 the `Write` of `.claude/settings.json` failed: "Claude requested permissions to write to .../fresh/.claude/settings.json, but you haven't granted it yet." Setup said so, left the file as it was, and gave the two keys for the owner to add. In run 6 an `Edit` of the same file in `oldway1` passed. This is the permission mode of the harness, not the plugin. Setup handled it well.
 6. **Environment, not the plugin.** The sessions also loaded the user-scope plugins and the user's global `CLAUDE.md`. In run 9 and run 11 the Plannotator tool was not loaded in the session, so the trial cannot show the path "review tool `plannotator` with the tool present". With the workspace value `none`, that path is not wanted anyway.
 
