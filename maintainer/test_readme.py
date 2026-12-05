@@ -242,7 +242,7 @@ class TestReadmeOverviewBeforeSetup(unittest.TestCase):
             "README.md must open with a short pitch paragraph before diagrams/the-path-overview.svg",
         )
 
-    def test_overview_links_to_workflow_html_and_workflow_md_before_setup(self):
+    def test_overview_links_to_workflow_html_and_reference_overview_before_setup(self):
         links = markdown_links_in(self.overview_masked, self.defs)
         self.assertIn(
             "workflow.html",
@@ -250,9 +250,9 @@ class TestReadmeOverviewBeforeSetup(unittest.TestCase):
             "README.md must link to workflow.html before the setup instructions",
         )
         self.assertIn(
-            "WORKFLOW.md",
+            "docs/reference/README.md",
             links,
-            "README.md must link to WORKFLOW.md before the setup instructions",
+            "README.md must link to docs/reference/README.md before the setup instructions",
         )
 
     def test_overview_states_core_rules_at_a_glance_before_setup(self):
@@ -389,6 +389,58 @@ class TestReadmeGuards(unittest.TestCase):
                 setup_area,
                 f"README.md setup section (below overview) is missing {label}: {needle!r}",
             )
+
+    def test_agy_setup_links_lead_into_the_reference_documents(self):
+        """Scenario (harness-support): A person on agy follows the README. Each link of the
+        setup section resolves to a file of the tree and a heading in it, and a link into the
+        flow names a document under docs/reference/."""
+        raw = README_PATH.read_text(encoding="utf-8")
+        masked = mask_fenced_and_inline_code(raw)
+        setup_pos = find_setup_start(raw, masked)
+        edit_pos, _ = extract_edit_section(raw, masked)
+        setup_masked = masked[setup_pos:edit_pos]
+        defs = reference_definitions(masked)
+        targets = []
+        for match in INLINE_LINK_RE.finditer(setup_masked):
+            targets.append(match.group("target"))
+        for match in REF_LINK_RE.finditer(setup_masked):
+            key = " ".join((match.group("ref") or match.group("label")).split()).lower()
+            if key in defs:
+                targets.append(defs[key])
+        wrong = []
+        for target in targets:
+            if re.match(r"[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("#"):
+                continue
+            path, _, anchor = target.partition("#")
+            path = path[2:] if path.startswith("./") else path
+            if path.endswith(".md") and path != "README.md" and not (
+                    path.startswith("docs/reference/") or path.startswith("examples/")
+                    or path.startswith("profiles/") or path.startswith("skills/")):
+                wrong.append("%s: a flow document outside docs/reference/" % target)
+                continue
+            full = REPO_ROOT / path
+            if not full.exists():
+                wrong.append("%s: no such file" % target)
+                continue
+            if anchor and path.endswith(".md"):
+                slugs = set()
+                for line in full.read_text(encoding="utf-8").splitlines():
+                    heading = re.match(r" {0,3}#{1,6}\s+(.*?)\s*#*\s*$", line)
+                    if heading:
+                        text = heading.group(1).replace("`", "").replace("*", "").lower()
+                        slugs.add(re.sub(r"[^a-z0-9_\- ]", "", text).strip().replace(" ", "-"))
+                if anchor not in slugs:
+                    wrong.append("%s: no such heading" % target)
+        self.assertEqual(wrong, [], "README.md setup links that an agy reader cannot follow:\n"
+                         + "\n".join(wrong))
+
+    def test_guard_setup_md_covers_each_harness(self):
+        """Guard. Requirement (harness-support) Setup docs cover each harness: docs/reference/
+        setup.md names the install, the repo setup and the update for Claude Code and agy."""
+        text = (REPO_ROOT / "docs" / "reference" / "setup.md").read_text(encoding="utf-8")
+        for needle in ("Claude Code", "`agy`", "agy plugin install", "claude plugin update",
+                       "| Install |", "| Repo setup |", "| Update |"):
+            self.assertIn(needle, text, "docs/reference/setup.md lacks %r" % needle)
 
     def test_guard_check_tree_passes(self):
         """Guard for S3 scenario and Done when: maintainer/check_tree.py passes on the repo tree."""

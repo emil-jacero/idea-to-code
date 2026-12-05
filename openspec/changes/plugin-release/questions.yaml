@@ -1,0 +1,570 @@
+"idea": "Release the idea-to-code plugin properly: GitHub Actions that test and publish it for Claude Code and Antigravity, with SemVer 2.0.0 versions"
+"idea_history": []
+"claims":
+- "claim": "The repo has no .github folder, no tags, no releases and no rulesets"
+  "mark": true
+  "source": "gh release list; gh api repos/emil-jacero/idea-to-code/rulesets; ls -a at repo root"
+  "read_at": "1461f23"
+- "claim": "Both plugin.json manifests hold version 0.1.0, and check b of check_tree.py fails when they differ"
+  "mark": true
+  "source": "maintainer/README.md; openspec/specs/harness-support/spec.md"
+  "read_at": "2923a21"
+- "claim": "main is red today: check_tree.py check a fails on two en dashes in docs/research/scientific-method-in-software-engineering.md, and four unit tests fail for that cause"
+  "mark": false
+  "source": "python3 -I -B maintainer/check_tree.py and python3 -m unittest in a clean worktree of 2923a21: 17 checks, 0 failed; unittest OK"
+  "read_at": "2923a21"
+- "claim": "Claude Code offers an update only when the version string of plugin.json changes; with no version it uses the commit SHA"
+  "mark": true
+  "source": "evidence/01-claude-plugin-release"
+  "read_at": "1461f23"
+- "claim": "A ./ marketplace entry installs the repo default branch HEAD, so a new install between releases gets unreleased commits under the last version"
+  "mark": "open"
+  "source": "evidence/01-claude-plugin-release"
+  "read_at": "1461f23"
+- "claim": "claude plugin validate --strict and claude plugin tag --dry-run run with no API key; claude plugin eval needs one"
+  "mark": true
+  "source": "evidence/01-claude-plugin-release"
+  "read_at": "1461f23"
+- "claim": "Neither harness checks version against SemVer; the repo CI must"
+  "mark": true
+  "source": "evidence/01-claude-plugin-release; evidence/02-agy-plugin-release"
+  "read_at": "1461f23"
+- "claim": "agy 1.5.24 installs a GitHub URL as a shallow clone of the default branch, records no ref, and has no plugin update command"
+  "mark": true
+  "source": "evidence/02-agy-plugin-release"
+  "read_at": "1461f23"
+- "claim": "agy plugin validate --strict runs headless with no sign-in, from a pinned release binary with a SHA-256 digest"
+  "mark": true
+  "source": "evidence/02-agy-plugin-release"
+  "read_at": "1461f23"
+- "claim": "agy install of a https://github.com/<owner>/<repo>/tree/<branch> URL installs that branch"
+  "mark": true
+  "source": "evidence/03-agy-install-branch-url"
+  "read_at": "1461f23"
+- "claim": "release-please with bump-minor-pre-major turns feat! at 0.x into a minor bump, and its extra-files jsonpath updater bumps both plugin.json files"
+  "mark": true
+  "source": "evidence/01-claude-plugin-release"
+  "read_at": "1461f23"
+- "claim": "Workflows do not run on events made with GITHUB_TOKEN, so a release PR needs a GitHub App token for CI to run on it"
+  "mark": true
+  "source": "evidence/01-claude-plugin-release"
+  "read_at": "1461f23"
+- "claim": "The open change project-config-and-setup moves the repo's release rules into i2c.yaml"
+  "mark": true
+  "source": "openspec/changes/project-config-and-setup/proposal.md"
+  "read_at": "2923a21"
+- "claim": "Claude Code settings take a ref on a github marketplace source, and marketplace add takes owner/repo#ref"
+  "mark": true
+  "source": "code.claude.com/docs/en/settings-reference (Allowed source types) and plugins/marketplace-reference (Marketplace sources)"
+  "read_at": "2923a21"
+- "claim": "The install and update docs live in README.md and docs/reference/setup.md"
+  "mark": true
+  "source": "openspec/specs/harness-support/spec.md (Setup docs cover each harness)"
+  "read_at": "2923a21"
+"entries":
+- "id": "q1"
+  "phase": "explore"
+  "scope": "product"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": 2026-12-04 21:12:58+00:00
+  "question": "What does a person get when they install or update the plugin?"
+  "options":
+    "a": "A release branch: the marketplace and the agy URL point at a branch that only the release job moves, so every install is a released version"
+    "b": "main HEAD: installs track main, the version is only the update signal, and main must stay releasable"
+    "c": "A pinned tag: the marketplace entry pins a ref and sha that the release job writes, and agy users install a /tree/vX.Y.Z URL"
+  "recommended": "a"
+  "reason": "Both harnesses install the default branch with no ref, so only a branch that the release moves gives released content to both. Sources: evidence/01-claude-plugin-release, evidence/02-agy-plugin-release."
+  "predicted_answer": "a"
+  "predicted_outcome": "The release workflow moves one branch after each release, and the README install lines name that branch"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T21:24:20Z"
+  "thoughts": "The owner wants every install to be a released version in both harnesses; main is a work branch."
+  "evidence": "evidence/01-claude-plugin-release"
+  "leads_to": "none"
+  "observed": null
+- "id": "q2"
+  "phase": "explore"
+  "scope": "product"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": "q1"
+  "replaces": null
+  "asked": "2026-12-04T21:24:20Z"
+  "question": "Does the first release stay in 0.x, or go to 1.0.0?"
+  "options":
+    "a": "Stay in 0.x: the next release is 0.2.0, a breaking change bumps the minor (bump-minor-pre-major), 1.0.0 is a later decision"
+    "b": "Go to 1.0.0 now: from here a breaking change bumps the major"
+  "recommended": "a"
+  "reason": "README says no real change has gone through the flow, and project-config-and-setup is a breaking change already planned; SemVer 2.0.0 item 4 says 0.y.z is for initial development. Source: README.md Status, openspec/changes/project-config-and-setup/proposal.md, semver.org."
+  "predicted_answer": "a"
+  "predicted_outcome": "release-please config holds bump-minor-pre-major: true, and the next release tag is v0.2.0"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T21:42:48Z"
+  "thoughts": "The owner keeps 0.x while the flow is untried; 1.0.0 is a later decision."
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q3"
+  "scope": "product"
+  "opened_by": "q1"
+  "question": "Does the plugin publish SemVer pre-releases, such as 0.3.0-rc.1?"
+  "options":
+    "a": "No pre-release versions: stable gets only X.Y.Z; anyone who wants unreleased work installs from #main"
+    "b": "Pre-releases on a next branch: release-please makes 0.3.0-rc.N tags, and the release job moves a next branch that testers install"
+  "recommended": "a"
+  "reason": "Claude Code does not check versions against SemVer and offers any changed version string as an update; a pre-release only helps on a separate branch, which adds a second release line. Source: evidence/01-claude-plugin-release."
+  "predicted_answer": "a"
+  "predicted_outcome": "The release config sets no prerelease option, and the CI version check refuses a version with a - or + part"
+  "evidence": "evidence/01-claude-plugin-release"
+  "phase": "explore"
+  "kind": "question"
+  "status": "settled"
+  "replaces": null
+  "asked": "2026-12-04T21:42:48Z"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T21:53:13Z"
+  "thoughts": "The owner wants one release line; testers use #main."
+  "leads_to": "none"
+  "observed": null
+- "id": "q4"
+  "scope": "architecture"
+  "opened_by": "q1"
+  "question": "Which tool cuts a release: picks the version, writes the changelog, bumps both manifests and makes the tag?"
+  "options":
+    "a": "release-please in manifest mode: a release PR collects merged commits; merging it tags vX.Y.Z, makes the GitHub release, and bumps both plugin.json files through extra-files"
+    "b": "A hand-started workflow: the owner runs it with a version input; it bumps both manifests, commits, tags and releases"
+    "c": "semantic-release: releases on every merge to main from the commit types"
+  "recommended": "a"
+  "reason": "release-please handles 0.x with bump-minor-pre-major, bumps JSON files by jsonpath, and releases through a reviewed PR; semantic-release has no 0.x support and must push a commit straight to main. Source: evidence/01-claude-plugin-release."
+  "predicted_answer": "a"
+  "predicted_outcome": "The repo holds release-please-config.json and .release-please-manifest.json, and a merged release PR produces tag v0.2.0"
+  "evidence": "evidence/01-claude-plugin-release"
+  "phase": "explore"
+  "kind": "question"
+  "status": "settled"
+  "replaces": null
+  "asked": "2026-12-04T21:53:13Z"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T21:54:29Z"
+  "thoughts": "The owner keeps release-please, which the owner already uses in other repos."
+  "leads_to": "none"
+  "observed": null
+- "id": "q5"
+  "scope": "architecture"
+  "opened_by": "q4"
+  "question": "Which credential do release-please and the move of stable run as?"
+  "options":
+    "a": "A GitHub App of the owner account, installed on this repo only: its id and private key are repo secrets, and actions/create-github-app-token makes a short token per run"
+    "b": "A fine-grained personal access token of the owner, scoped to this repo, as a repo secret"
+    "c": "The default GITHUB_TOKEN: CI does not run on the release PR by itself, and the owner starts it by hand each time"
+  "recommended": "a"
+  "reason": "Workflows do not run on events made with GITHUB_TOKEN; an App token is short-lived and not tied to a person, and a ruleset can let only the App move stable. Source: evidence/01-claude-plugin-release."
+  "predicted_answer": "a"
+  "predicted_outcome": "The release workflow uses actions/create-github-app-token, and CI runs on the release PR with no manual start"
+  "evidence": "evidence/01-claude-plugin-release"
+  "phase": "explore"
+  "kind": "question"
+  "status": "settled"
+  "replaces": null
+  "asked": "2026-12-04T21:54:29Z"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T22:02:24Z"
+  "thoughts": "The owner accepts one manual App setup; the change needs a wizard or README steps for it."
+  "leads_to": "none"
+  "observed": null
+- "id": "q6"
+  "scope": "architecture"
+  "opened_by": "q5"
+  "question": "Which repo protections does the release rely on?"
+  "options":
+    "a": "Full: CI is a required check on main; a stable ruleset lets only the App push and only fast-forward; a tag ruleset forbids update and delete of v* tags; immutable releases are on"
+    "b": "Branches only: CI required on main, and the stable ruleset; tags and releases stay mutable"
+  "recommended": "a"
+  "reason": "A moved or deleted tag breaks the record of what a version held; immutable releases lock tag and assets; this matches the tags-immutable rule the owner keeps in other repos. Source: evidence/01-claude-plugin-release."
+  "predicted_answer": "a"
+  "predicted_outcome": "gh api repos/emil-jacero/idea-to-code/rulesets lists a main, a stable and a tag ruleset, and a v* tag delete is refused"
+  "evidence": "evidence/01-claude-plugin-release"
+  "phase": "explore"
+  "kind": "question"
+  "status": "settled"
+  "replaces": null
+  "asked": "2026-12-04T22:02:24Z"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": "The owner keeps the tag rule of the owner's other repos here too; a bad release is fixed by the next version."
+  "leads_to": "none"
+  "observed": null
+- "id": "c1"
+  "phase": "explore"
+  "scope": "architecture"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "Which checks does the CI job run on every PR and on main?"
+  "options":
+    "a": "The maintainer checks (check_tree.py, unittest), claude plugin validate --strict, a clean-HOME marketplace add and install smoke test, agy plugin validate --strict from a pinned binary with its SHA-256 checked, and the version check"
+    "b": "The same plus claude plugin eval"
+  "recommended": "a"
+  "reason": "claude plugin eval needs an API key and pays per run; the rest run with no secret. Source: evidence/01-claude-plugin-release, evidence/02-agy-plugin-release."
+  "predicted_outcome": "One CI workflow with no secrets, green on a PR from a fork"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": "evidence/01-claude-plugin-release"
+  "leads_to": "none"
+  "observed": null
+- "id": "c2"
+  "phase": "explore"
+  "scope": "flow"
+  "kind": "choice"
+  "status": "replaced"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "How does the change meet a red main?"
+  "options":
+    "a": "The first slice fixes the two en dashes in docs/research/scientific-method-in-software-engineering.md, so the required check starts green"
+  "recommended": "a"
+  "reason": "A required check that fails on main blocks every PR. Source: local run of check_tree.py at 1461f23."
+  "predicted_outcome": "check_tree.py and unittest pass on the branch before the CI workflow lands"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "c3"
+  "phase": "explore"
+  "scope": "architecture"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "Where does the version live?"
+  "options":
+    "a": "Only in the two plugin.json files; marketplace.json holds none"
+  "recommended": "a"
+  "reason": "The harness-support spec wants a version in both manifests; Claude Code docs warn against a version in both plugin.json and the marketplace entry. Source: evidence/01-claude-plugin-release."
+  "predicted_outcome": "release-please extra-files lists the two plugin.json files only"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "rule"
+    "rule": "openspec/specs/harness-support/spec.md"
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "c4"
+  "phase": "explore"
+  "scope": "architecture"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "Does the release also make claude plugin tag tags (idea-to-code--vX.Y.Z)?"
+  "options":
+    "a": "No: only vX.Y.Z from release-please"
+    "b": "Yes, a claude plugin tag --push step"
+  "recommended": "a"
+  "reason": "Those tags serve dependency ranges between plugins; no plugin depends on this one. Source: evidence/01-claude-plugin-release."
+  "predicted_outcome": "One tag per release"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "c5"
+  "phase": "explore"
+  "scope": "program-design"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "What does check d of check_tree.py do when agy is missing in CI?"
+  "options":
+    "a": "It fails when the environment variable CI is set, and prints SKIP elsewhere"
+  "recommended": "a"
+  "reason": "A SKIP in CI would hide a broken Antigravity manifest; local runs keep working without agy. My judgement."
+  "predicted_outcome": "check_tree.py exits 1 under CI=true with no agy on the PATH"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "c6"
+  "phase": "explore"
+  "scope": "architecture"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "How does stable move?"
+  "options":
+    "a": "A job of the release workflow runs after release-please reports a release, and pushes the release commit to refs/heads/stable as a fast-forward with the App token"
+  "recommended": "a"
+  "reason": "Follows from q1, q5 and q6. My judgement."
+  "predicted_outcome": "After the v0.2.0 release, stable points at the v0.2.0 commit"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "c7"
+  "phase": "explore"
+  "scope": "product"
+  "kind": "choice"
+  "status": "replaced"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "What do the install docs say?"
+  "options":
+    "a": "README names emil-jacero/idea-to-code#stable for Claude Code and https://github.com/emil-jacero/idea-to-code/tree/stable for agy, names #main for testers, and gives agy 1.5.24 as the checked version"
+  "recommended": "a"
+  "reason": "Follows from q1 and q3; the branch URL form is proven. Source: evidence/03-agy-install-branch-url."
+  "predicted_outcome": "test_readme passes with the new install lines"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": "evidence/03-agy-install-branch-url"
+  "leads_to": "none"
+  "observed": null
+- "id": "c8"
+  "phase": "explore"
+  "scope": "architecture"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "How are the workflows hardened?"
+  "options":
+    "a": "Each action pinned by full commit SHA with the version in a comment, top-level permissions contents: read, write scopes granted per job"
+  "recommended": "a"
+  "reason": "GitHub security hardening guide practice. Source: evidence/01-claude-plugin-release."
+  "predicted_outcome": "No workflow step uses an action by tag alone"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:08:39Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q7"
+  "phase": "explore"
+  "scope": "program-design"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": "q3"
+  "replaces": null
+  "asked": "2026-12-04T22:08:39Z"
+  "question": "Test seam of the version check: where do its tests go?"
+  "options":
+    "a": "check b of maintainer/check_tree.py, tested by fixture trees in maintainer unittest: a version with a - part, a v prefix, two manifests that differ"
+    "b": "A new script maintainer/check_version.py with its own unit tests, called by CI"
+  "recommended": "a"
+  "reason": "check b already reads both manifests and has the fixture pattern; one home for manifest rules. Source: maintainer/README.md."
+  "predicted_answer": "a"
+  "predicted_outcome": "New failing tests in maintainer/ for 0.3.0-rc.1, v0.2.0 and two different versions, before check b changes"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T22:09:00Z"
+  "thoughts": "One home for manifest rules: check b."
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q8"
+  "scope": "program-design"
+  "opened_by": "q4"
+  "question": "Test seam of the release pipeline: how is it proven before people rely on it?"
+  "options":
+    "a": "actionlint on the workflow files in CI, then the first real release, 0.2.0, as the acceptance test: tag v0.2.0, a GitHub release, both manifests at 0.2.0, stable at that commit, and installs from #stable in both harnesses"
+    "b": "A rehearsal in a throwaway private repo with the same workflows, App and rulesets, before the workflows land here"
+  "recommended": "a"
+  "reason": "Release workflows only run for real on a merge; a rehearsal repo doubles the setup of App and rulesets. Immutable tags make a failed first release cost a version number only. My judgement, not researched."
+  "predicted_answer": "a"
+  "predicted_outcome": "The last task of the change is the 0.2.0 release with a checklist of the five results"
+  "evidence": null
+  "phase": "explore"
+  "kind": "question"
+  "status": "settled"
+  "replaces": null
+  "asked": "2026-12-04T22:09:00Z"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T22:10:55Z"
+  "thoughts": "The owner accepts that a fault in the first release costs one version number."
+  "leads_to": "none"
+  "observed": null
+- "id": "c9"
+  "phase": "propose"
+  "scope": "flow"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": "c2"
+  "asked": "2026-12-04T22:35:28Z"
+  "question": "How does the change meet main?"
+  "options":
+    "a": "No fix slice: main is green at 2923a21"
+  "recommended": "a"
+  "reason": "The claim that main is red turned false after #10."
+  "predicted_outcome": "No slice touches docs/research"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:35:28Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "c10"
+  "phase": "propose"
+  "scope": "product"
+  "kind": "choice"
+  "status": "settled"
+  "opened_by": null
+  "replaces": "c7"
+  "asked": "2026-12-04T22:35:28Z"
+  "question": "What do the install docs say?"
+  "options":
+    "a": "README.md and docs/reference/setup.md name the stable branch: marketplace add emil-jacero/idea-to-code#stable, ref stable in .claude/settings.json, the agy URL https://github.com/emil-jacero/idea-to-code/tree/stable; testers use #main; a person who added the marketplace before re-adds it with #stable; agy 1.5.24 is the checked version"
+  "recommended": "a"
+  "reason": "Follows from q1 and q3; the harness-support spec now names docs/reference/setup.md beside README.md."
+  "predicted_outcome": "check_tree.py check c and the README tests pass with the new lines"
+  "answer":
+    "choice": "a"
+    "text": null
+    "by": "agent"
+    "rule": null
+    "at": "2026-12-04T22:35:28Z"
+  "thoughts": null
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q9"
+  "phase": "propose"
+  "scope": "flow"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:35:28Z"
+  "question": "The claim that main is red changed: resume explore, or write the change now?"
+  "options":
+    "a": "Resume explore"
+    "b": "Write the change now"
+  "recommended": "a"
+  "reason": "The flow sends a changed claim back to explore."
+  "predicted_answer": null
+  "predicted_outcome": "none"
+  "answer":
+    "choice": "b"
+    "text": "Please create the change now"
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T22:35:28Z"
+  "thoughts": "The owner judged the changed claim too small for a new explore: it only dropped a fix slice."
+  "evidence": null
+  "leads_to": "none"
+  "observed": null
+- "id": "q10"
+  "phase": "propose"
+  "scope": "flow"
+  "kind": "question"
+  "status": "settled"
+  "opened_by": null
+  "replaces": null
+  "asked": "2026-12-04T22:35:28Z"
+  "question": "release-please stands in the local private words list: what happens to it?"
+  "options":
+    "a": "Remove it from the list"
+    "b": "Add an allow line"
+    "c": "Use another release tool"
+  "recommended": "a"
+  "reason": "release-please is a public tool name, not a private word. My judgement."
+  "predicted_answer": null
+  "predicted_outcome": "check_tree.py with the local list passes on files that name release-please"
+  "answer":
+    "choice": "a"
+    "text": "ok, then remove it. It is obviously not private"
+    "by": "owner"
+    "rule": null
+    "at": "2026-12-04T22:35:28Z"
+  "thoughts": "Done in maintainer/private-words.txt, which git ignores."
+  "evidence": null
+  "leads_to": "none"
+  "observed": null

@@ -133,7 +133,8 @@ entries:
 - **`skills/propose`:** when a ledger exists, it is the record of decisions. Propose appends its own
   questions (test seams, owner decisions) and its own choices with `phase: propose`, and moves the
   file into the change folder. Each assumption that propose writes into the change has an entry.
-- **`WORKFLOW.md` and `workflow.html`:** the explore, grill and propose chapters, and the page.
+- **The reference documents of `docs/reference/` and `workflow.html`:** the explore, grill and
+  propose parts of the flow, and the page.
 - **`skills/CREDITS.md`:** credit the playbook as the source of the three scopes, as an idea and not
   as copied text.
 - **`maintainer/check_tree.py`:** add a fixed phrase only when a new phrase recurs in several files.
@@ -173,9 +174,10 @@ Done, not committed (2026-11-27). The tree check passes.
 - `skills/propose/SKILL.md`: reads the ledger, writes its questions and choices to it, and moves it
   into the change folder in step 6.
 
-- `WORKFLOW.md`: the question form in chapter 1, Step 1 (what happens, comes out, the explore
-  command, the grill, a new section The ledger, the example), Step 2 (goes in, what happens, the
-  change folder). Propose still runs in the session of explore: the ledger holds the decisions,
+- The flow reference, now the documents of `docs/reference/`: the question form and a new
+  section The ledger (`README.md`), the explore phase (what happens, comes out, the explore
+  command, the grill, the example; `explore.md`), the propose phase (goes in, what happens, the
+  change folder; `propose.md`). Propose still runs in the session of explore: the ledger holds the decisions,
   and the looked-up facts live in the conversation.
 - `workflow.html`: a ledger item after the grill, and the scope order in the grill item. The page
   check passes.

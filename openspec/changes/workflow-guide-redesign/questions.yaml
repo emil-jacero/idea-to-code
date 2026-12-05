@@ -1,0 +1,563 @@
+idea: Redesign workflow.html as a minimal interactive guide that walks the reader
+  through the flow and shows detail only when it is needed
+idea_history: []
+claims:
+- claim: The Flow view at rest is about 10,000 px tall at 1440 px wide, with 5 phases,
+    33 details and 40 popovers on one scroll
+  mark: true
+  source: 'scratch: headless Chrome render of workflow.html; counts from workflow.html'
+  read_at: 2923a21
+- claim: check_page.py caps the page at 4,900 words outside SVG; the page is at 4,785
+  mark: true
+  source: maintainer/check_page.py:32
+  read_at: 2923a21
+- claim: check_page.py allows one inline script under 120 lines with no storage; the
+    script is at 106
+  mark: true
+  source: maintainer/check_page.py:382
+  read_at: 2923a21
+- claim: Every reference document must be named by a data-src pointer, and every diagram
+    that docs/reference links must stand inline once
+  mark: true
+  source: maintainer/README.md:43
+  read_at: 2923a21
+- claim: The workflow-docs spec requires the happy path visible at rest, details/popover
+    disclosure readable without JavaScript, and fixed ids for the If cards
+  mark: true
+  source: openspec/specs/workflow-docs/spec.md
+  read_at: 2923a21
+entries:
+- id: q1
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:13:51Z'
+  question: What is the scope of workflow.html?
+  options:
+    a: A walkthrough of one change only; reference stays in docs/reference
+    b: Full parity with docs/reference
+  recommended: a
+  reason: My judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: Narrower page, fewer checks
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-04T22:13:51Z'
+  thoughts: The owner accepts a spec and checker change; the page stops mirroring
+    the reference.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q2
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:13:51Z'
+  question: Who is the main reader of workflow.html?
+  options:
+    a: An owner running a first change
+    b: Someone deciding whether to try the kit
+  recommended: a
+  reason: My judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: Narrower page, fewer checks
+  answer:
+    choice: b
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-04T22:13:51Z'
+  thoughts: 'Reader is an evaluator: the page must sell why and show what it feels
+    like, then point to install.'
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q3
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:13:51Z'
+  question: What is one screen of the walkthrough?
+  options:
+    a: One phase (5 screens)
+    b: One stage (26 screens)
+  recommended: a
+  reason: My judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: Narrower page, fewer checks
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-04T22:13:51Z'
+  thoughts: Phase per screen.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q4
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:13:51Z'
+  question: Is the running example the backbone of the story?
+  options:
+    a: 'Yes'
+    b: 'No'
+  recommended: a
+  reason: My judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: Narrower page, fewer checks
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-04T22:13:51Z'
+  thoughts: The empty-file-name change carries the narrative.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q5
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:13:51Z'
+  question: Build a throwaway prototype of the Build phase first?
+  options:
+    a: 'Yes'
+    b: 'No'
+  recommended: a
+  reason: My judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: Narrower page, fewer checks
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-04T22:13:51Z'
+  thoughts: Prototype the Build phase in several variants before the grill goes on.
+  evidence: evidence/01-build-phase-ui
+  leads_to: none
+  observed: null
+- id: q6
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:13:51Z'
+  question: Must workflow.html stay in sync with docs/reference by hand?
+  options:
+    a: 'No: the page diverges from now on'
+    b: 'Yes'
+  recommended: a
+  reason: My judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: Narrower page, fewer checks
+  answer:
+    choice: a
+    text: It will start diverging from now, and that is the intention
+    by: owner
+    rule: null
+    at: '2026-12-04T22:13:51Z'
+  thoughts: 'Owner statement: divergence is intended. Parity checks of check_page.py
+    go.'
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q7
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: q5
+  replaces: null
+  asked: '2026-12-04T22:25:00Z'
+  question: Which variant of the phase screen?
+  options:
+    a: Story column
+    b: Step-through with live repo
+    c: Diagram first
+  recommended: a
+  reason: A's structure with B's panel where it sells the guarantee. My judgement,
+    not researched.
+  predicted_answer: a
+  predicted_outcome: A layout, live repo panel, and a per-phase loop diagram behind
+    a details button
+  answer:
+    choice: other
+    text: A plus B's panel. We can hide C behind some detail button, to show each
+      phase and its steps and how they loop within.
+    by: owner
+    rule: null
+    at: '2026-12-04T22:25:00Z'
+  thoughts: 'Three layers per phase: story (A), live panel (B), loop diagram on demand
+    (C).'
+  evidence: evidence/01-build-phase-ui
+  leads_to: none
+  observed: null
+- id: c1
+  phase: explore
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: q1
+  replaces: null
+  asked: '2026-12-04T22:25:00Z'
+  question: Where does the step data of the live panel live?
+  options:
+    a: In the HTML, one element per step that the script reveals
+    b: In a JS array
+  recommended: a
+  reason: 'Keeps the script generic and under 120 lines, and the page readable without
+    JS: each step''s output is plain HTML.'
+  predicted_outcome: Smaller page and checker
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:25:00Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c2
+  phase: explore
+  scope: architecture
+  kind: choice
+  status: settled
+  opened_by: q1
+  replaces: null
+  asked: '2026-12-04T22:25:00Z'
+  question: Which checks of check_page.py stay?
+  options:
+    a: Drop the parity checks (pointer per document, data-src, figure parity, captions);
+      keep words, dashes, colour tokens, private words, page frame and script limits,
+      details/summary, popovers, ids and hrefs
+    b: Keep all
+  recommended: a
+  reason: 'Follows q1 and q6: the page no longer mirrors docs/reference.'
+  predicted_outcome: Smaller page and checker
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:25:00Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c3
+  phase: explore
+  scope: product
+  kind: choice
+  status: settled
+  opened_by: q1
+  replaces: null
+  asked: '2026-12-04T22:25:00Z'
+  question: What is the word budget of the page?
+  options:
+    a: 2,500 words outside SVG
+    b: Keep 4,900
+  recommended: a
+  reason: A minimal walkthrough of five phases needs far less than the reference;
+    a lower cap keeps it minimal. My judgement, not researched.
+  predicted_outcome: Smaller page and checker
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:25:00Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c4
+  phase: explore
+  scope: product
+  kind: choice
+  status: settled
+  opened_by: q1
+  replaces: null
+  asked: '2026-12-04T22:25:00Z'
+  question: What do the views Who and how, Roads, Parts and Set up become?
+  options:
+    a: 'A short closing screen: try it (install link to README) and an index into
+      docs/reference'
+    b: Keep as tabs
+  recommended: a
+  reason: 'Follows q1 and q2: an evaluator ends at how to try it.'
+  predicted_outcome: Smaller page and checker
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:25:00Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c5
+  phase: explore
+  scope: architecture
+  kind: choice
+  status: settled
+  opened_by: q1
+  replaces: null
+  asked: '2026-12-04T22:25:00Z'
+  question: What do the repo docs say about the page?
+  options:
+    a: README and maintainer README drop the hand-sync rule and the five page rules,
+      and say the page is a walkthrough that may simplify, but must not contradict
+      docs/reference
+    b: Leave them
+  recommended: a
+  reason: Follows q6. The spec requirements on the Flow spine, If cards and SVG parity
+    are modified or removed.
+  predicted_outcome: Smaller page and checker
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:25:00Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q8
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: q7
+  replaces: null
+  asked: '2026-12-04T22:25:00Z'
+  question: Does the live repo panel appear in every phase, or only in Build?
+  options:
+    a: Every phase, one repo state that grows across the walkthrough
+    b: Only in Build
+  recommended: a
+  reason: The evaluator sees one change grow from a question to a merged commit. My
+    judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: Five panels, one per phase, each showing the artifacts of that
+    phase
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-04T22:25:47Z'
+  thoughts: One repo state grows across all five screens.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c6
+  phase: explore
+  scope: product
+  kind: choice
+  status: settled
+  opened_by: q8
+  replaces: null
+  asked: '2026-12-04T22:25:47Z'
+  question: What is the first screen?
+  options:
+    a: One sentence, the five-phase rail and a Walk through button
+    b: Keep the current intro
+  recommended: a
+  reason: Approved in the design; an evaluator needs the promise first.
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:25:47Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c7
+  phase: explore
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: q8
+  replaces: null
+  asked: '2026-12-04T22:25:47Z'
+  question: How does a reader land on one phase?
+  options:
+    a: A hash per phase (#build) and per panel step; each phase's panel starts from
+      the end state of the phases before it
+    b: Only Back and Next
+  recommended: a
+  reason: Deep links work, and a jump to Verify still shows the commits of Build.
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:25:47Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q9
+  phase: explore
+  scope: program-design
+  kind: question
+  status: settled
+  opened_by: c2
+  replaces: null
+  asked: '2026-12-04T22:25:47Z'
+  question: 'Test seam of the page: where do the tests of the new page and checker
+    go?'
+  options:
+    a: check_page.py, run by test_check_page.py on fixture pages and on the real page
+    b: That, plus a headless browser test of the stepper
+  recommended: a
+  reason: The repo has no CI and no browser dependency; the script is small. My judgement,
+    not researched.
+  predicted_answer: a
+  predicted_outcome: Static checks on structure; stepper behaviour checked by hand
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-04T22:29:02Z'
+  thoughts: 'Seam: check_page.py via test_check_page.py; stepper checked by hand with
+    a screenshot.'
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c8
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:39:19Z'
+  question: How does the checker find the parts of the page?
+  options:
+    a: Data attributes (data-screen, data-panel, data-step, data-owner, data-what-if,
+      data-loop)
+    b: Class names
+  recommended: a
+  reason: A rename of a style must not break the check.
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:39:19Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c9
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:39:19Z'
+  question: Does the page keep the 58 ids of the old WORKFLOW.md anchors?
+  options:
+    a: No; old links land at the first screen
+    b: 'Yes'
+  recommended: a
+  reason: The page is not a reference; the anchor map still moves profile links into
+    docs/reference.
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:39:19Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c10
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:39:19Z'
+  question: Does the checker check the relative links of the page?
+  options:
+    a: Yes, each names a file of the tree
+    b: 'No'
+  recommended: a
+  reason: The closing screen links into README and docs/reference; a moved file must
+    fail.
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:39:19Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c11
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-04T22:39:19Z'
+  question: Are the prototype screenshots kept as evidence?
+  options:
+    a: No; the leak check of check_tree.py reads PNG bytes
+    b: 'Yes'
+  recommended: a
+  reason: Three PNGs failed checks 9 and a; prototype.html re-renders them.
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: agent
+    rule: null
+    at: '2026-12-04T22:39:19Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null

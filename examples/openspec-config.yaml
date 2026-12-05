@@ -6,7 +6,7 @@
 # form in angle brackets under `rules:`, such as `S<n>` and `<actor>`, stays: the flow fills it.
 # Last, delete this header comment, every line above `schema:`. The lines
 # marked "Flow" carry the flow: keep their meaning, and reword them only to fit the repo. Every
-# other line is an example of the repo's own rules. WORKFLOW.md, chapter 5 ("OpenSpec"), says why
+# other line is an example of the repo's own rules. docs/reference/setup.md ("OpenSpec") says why
 # each part exists. Checked against OpenSpec 2.1.1.
 #
 # Three rules for this file:

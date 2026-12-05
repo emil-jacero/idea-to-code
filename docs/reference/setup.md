@@ -1,0 +1,213 @@
+# Setting up a project
+
+A project sets up each repo once, before the repo's first change, and answers its profile.
+
+## What a repo needs before its first change
+
+The repo's own files must be enough to run the whole flow in a *lone clone* (a clone outside any
+workspace).
+
+### The setup command
+
+The setup command, `/idea-to-code:setup`, sets up a repo, the same in both harnesses. It runs each
+step of the setup that an agent can run, asks each choice of the project as one question per
+message, and writes the answers to `i2c.yaml` at the root of the repo
+([The repo's own files](#the-repos-own-files)). It asks before a step that changes the machine,
+and it makes no commit.
+
+A step command stops in a repo with no `i2c.yaml`, and names the setup command. The flow needs
+`python3` with the YAML parser PyYAML, because each step command runs the check script of
+`i2c.yaml` at its start.
+
+A repo set up before `i2c.yaml` holds rules, commands and gate lines in the *old places*: rules
+sections in the repo guide or in a rules file, and lines in the `context:` of
+`openspec/config.yaml`. Setup, explore and propose convert such a repo
+([`skills/setup/CONVERT.md`](../../skills/setup/CONVERT.md)): they move each value into `i2c.yaml`,
+remove the old lines, make no commit, and name each changed file. Build, verify and a method
+skill that runs outside a step command stop there, and name the setup command.
+
+### Install, repo setup and update
+
+Each harness gets the plugin and the repo files in its own way. The step-by-step commands are in
+the root [`README.md`](../../README.md#set-up).
+
+| | Claude Code | `agy` |
+| --- | --- | --- |
+| Install | Each person installs the plugin once, with `/plugin` in a session or `claude plugin` in a shell. | Each person installs the plugin once with `agy plugin install`. The install is global, for every repo. |
+| Repo setup | Each repo names the plugin in `.claude/settings.json`. Where the repo guide is `AGENTS.md`, a `CLAUDE.md` holds the one line `@AGENTS.md`. | A repo names nothing and has no per-repo file; `agy` reads `AGENTS.md` directly. |
+| Update | `claude plugin update`. | Uninstall the plugin and install it again. |
+
+### OpenSpec
+
+The repo pins one OpenSpec version and fails its check command if the installed version differs.
+Outside CI, `openspec update` prints an upgrade command (OpenSpec 2.1.0) that agents never run.
+The pinned binary reaches the shell through direnv (`.envrc` with `PATH_add`): starting Claude
+Code or `agy` from a direnv-loaded shell puts the pin on the PATH in both tools, with no
+session-start hook.
+
+`openspec/config.yaml` holds the schema, `references:` (with an enhancement store), `context:`,
+artifact `rules:` (`design` asks for `## Slices`, `tasks` asks for one task section per slice,
+`proposal` asks for `## User stories` where used), and `operations:` guidance (worded so that it
+does not clash with slice commits). Config text points only inside the repo; see
+[`examples/openspec-config.yaml`](../../examples/openspec-config.yaml).
+
+A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
+config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
+validate` does not replace it).
+
+Three OpenSpec tool facts govern the setup:
+
+- `operations` accepts only `apply` and `archive` (`operations.verify` is dropped; OpenSpec 1.17.0
+  and 2.1.0).
+- `openspec instructions apply --json` carries `context` and the apply guidance (generated verify
+  runs it too); `rules` reach only each artifact's own instructions (OpenSpec 1.17.0 and 2.1.0).
+- `openspec update` writes the generated skills under `.agents/skills/` and links them into the
+  agent's skill folder, wiping hand edits (OpenSpec 2.1.0). Never hand-edit a generated skill;
+  commit `.agents/skills/` and its links so that a lone clone works.
+
+### Steering verify
+
+The repo owns `openspec/verify.md` ([The verify rules file](verify.md#the-verify-rules-file);
+example in [`examples/verify.md`](../../examples/verify.md)). Because OpenSpec's generated verify
+skill does not name it (and `context:` can be truncated), the repo guide holds this fixed guard
+line:
+
+```text
+A verify run on an OpenSpec change also applies `openspec/verify.md`, because the generated verify skill does not name that file.
+```
+
+> [!NOTE]
+> **Open:** OpenSpec's workflow list is set per machine. On a machine whose list lacks verify,
+> `openspec update` deletes the verify skill (OpenSpec 2.1.0), and the verify command stops.
+> Until decided, the profile records how the project manages the workflow list.
+
+OpenSpec's default `core` profile writes only six skills (it leaves out `openspec-new-change`,
+`openspec-continue-change` and `openspec-verify-change`); the root
+[`README.md`](../../README.md#set-up) sets the custom profile with all twelve workflows before
+`openspec init` (checked on OpenSpec 2.1.1).
+
+### Steering the build
+
+`/idea-to-code:build <change>` (typed, or loaded on a request in words or a go-ahead) runs the
+choice of the change, the plan gate and the branch set-up before `slice-build`. No step command is
+locked. Because OpenSpec's `openspec-apply-change` runs a task loop without tests first, the repo
+guide holds this fixed guard line (mirrored in `operations.apply`):
+
+```text
+A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
+```
+
+### The repo's own files
+
+The repo also carries:
+
+- the repo guide (`AGENTS.md`, else `CLAUDE.md`; for Claude Code, add a `CLAUDE.md` with the one
+  line `@AGENTS.md` when the guide is `AGENTS.md`, while `agy` reads `AGENTS.md` directly);
+- `i2c.yaml`, the *project config*: the switch of each optional part and the review tool
+  (`parts`), the owner gates (`gates`), the commands (`commands`) and the rules of the project
+  (`rules`: commit, release, pull request, merge, decision records, written standards). A fifth
+  block, `workspace`, is for the folder above several repos
+  ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A switch that is
+  off wins over a value of its part. An absent key of `commands` or of `rules` uses the skill
+  default. Example with every key: [`examples/i2c.yaml`](../../examples/i2c.yaml);
+- the `## Text rules` section of the repo guide (`Attribution:`, `Mentions:`), which stays there
+  because a harness loads only the repo guide at session start. The value `none` is refused on
+  `Mentions:`, `rules.release.tags` and `rules.release.publishing` (their defaults are bans), and
+  the owner is asked to write a rule, remove the point, or stop. Template:
+  [`examples/project-rules.md`](../../examples/project-rules.md);
+- written standards ([The verify rules file](verify.md#the-verify-rules-file));
+- a *check command* (`commands.check`, run by `commit` before every commit that is not a tests
+  commit) and a test command (`commands.test`);
+- where used, a glossary and an ADR folder or a decision home
+  ([Glossary and decision records](explore.md#glossary-and-decision-records)).
+
+### The kit
+
+The *kit* is what a repo carries or names so that the whole flow runs in a lone clone:
+
+- the kit skills ([The skills](#the-skills)), the four step commands and the setup command,
+  installed through the `idea-to-code` plugin
+  ([Install, repo setup and update](#install-repo-setup-and-update));
+- `openspec/verify.md` with the verify guard line ([Steering verify](#steering-verify)), and the
+  build guard line ([Steering the build](#steering-the-build));
+- the config check script ([OpenSpec](#openspec)), plus optional check scripts
+  ([Stage 3: Tests first](build.md#stage-3-tests-first)) and an optional *text hook* that blocks
+  commit or pull request text that breaks a rule.
+
+Each step command adds what the flow needs at its phase. The four step commands and the setup
+command ship in the plugin: `/idea-to-code:explore`, `/idea-to-code:propose`,
+`/idea-to-code:build`, `/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command
+file. A step command is always written in full, because Claude Code has a command of its own named
+`verify`.
+
+## The skills
+
+The skills hold the exact rules that agents run (the method and the defaults; project rules stay in
+the repo). In the Origin column: *adapted* means adapted from Matt Pocock's AI Hero skills; *own*
+means written for this flow; *OpenSpec* means generated by OpenSpec; *upstream, not shipped* means
+installed from
+[upstream](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/improve-codebase-architecture).
+
+| Skill | Job | Phase | Origin |
+| --- | --- | --- | --- |
+| `grilling` | Runs the grill; holds the question form. | explore, every stop | adapted |
+| `research` | Settles a fact from primary sources, in a cited note. | explore, propose, side step | adapted |
+| `prototype` | Settles a design question with throwaway code. | explore, propose, side step | adapted |
+| `domain-modeling` | Writes a term or a decision record, on the owner's yes. | explore | adapted |
+| `codebase-design` | A reference: the words for deep modules and seams. | explore, build | adapted |
+| `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | build, verify | own |
+| `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |
+| `diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. | build, a bug | adapted |
+| `commit` | The rules for every commit. | every commit | own |
+| `code-review` | Reviews the diff against written standards and smells. | verify, outside a change | adapted |
+| `pr` | Writes the pull request body and the breaking footer. | pull request and archive | adapted |
+| `owner-gate` | Applies the two owner gates, and records the outcome. | propose to pull request, with owner gates | own |
+| `improve-codebase-architecture` | Finds modules to deepen. | before propose | upstream, not shipped |
+| The four step commands | Start explore, propose, build and verify. | explore to verify | own |
+| The setup command | Sets up a repo, and writes the choices of the project to `i2c.yaml`. | before explore | own |
+| OpenSpec's generated skills | Explore; write, check and archive the change files. | explore, propose, verify, archive | OpenSpec |
+
+OpenSpec's generated skills on the path are `openspec-explore`, `openspec-propose`,
+`openspec-new-change`, `openspec-continue-change`, `openspec-update-change`,
+`openspec-verify-change` and `openspec-archive-change` (checked on OpenSpec 2.1.1).
+
+The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `commit`,
+`diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
+`prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
+
+The plugin `idea-to-code` holds twelve method skills, four step commands and the setup command
+([The kit](#the-kit), [The kit in every repo](optional-parts.md#the-kit-in-every-repo)). In the
+plugin, a skill's full name starts with the plugin's name, for example `idea-to-code:commit`. These
+documents use the short names. With the plugin, a short skill name in prose means the plugin's
+skill. An instruction to load a skill then uses the full name, `idea-to-code:<skill>`. Claude Code
+ships a skill of its own named `code-review`, so the short name `code-review` loads that skill and
+not the plugin's. Claude Code also ships skills of its own named `verify`, `commit` and `pr`
+(checked on Claude Code 2.1.331), so those short names load Claude Code's skill in the same way.
+
+Local replacements for upstream skills: `implement` becomes `slice-build`; `grill-with-docs`
+becomes `grilling` and `domain-modeling`; `wayfinder` becomes an enhancement store entry where
+used; `triage` is removed; `retro` is not part of the path.
+
+### Credit and licence duties
+
+Most skills come from Matt Pocock's AI Hero skills,
+[github.com/mattpocock/skills](https://github.com/mattpocock/skills). OpenSpec is the npm package
+`@fission-ai/openspec`. The plugin (and any manual copy of the skill files) keeps three duties:
+
+- keep the full upstream MIT licence text in the licence file;
+- name the upstream source and commit in [`skills/CREDITS.md`](../../skills/CREDITS.md);
+- record every local change in the credits table, so that upstream updates can be merged by hand.
+
+Any skill that copies a third-party part carries its own credits file and licence (`pr` carries the
+HumanLayer MIT licence beside the upstream licence).
+
+## The project's profile
+
+A profile holds one project's answers while it adopts the flow: the chosen optional parts, names,
+commands, paths, the merge rule, the handling of Open points, the build state, and a decision log.
+A new project copies [the profile template](../../profiles/TEMPLATE.md) into its repo and answers
+it.
+
+A profile is a temporary plan, not a lasting file: every answer goes into the repo files that
+skills read (`i2c.yaml`, the repo guide, the OpenSpec config), no skill reads the profile, and
+the project deletes it once the adoption is complete.

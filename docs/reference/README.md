@@ -1,0 +1,293 @@
+# Idea to Code
+
+Idea to Code is a way to take an idea to merged code with a coding agent. The owner decides, and
+the agent does the work. The idea becomes an OpenSpec change, built in thin slices, one at a time.
+Where a repo has specs, the tests are written from the spec first, and the code may not change
+them. The flow follows Matt Pocock's method (grill, spec, vertical slices, tests first, review),
+with OpenSpec changes in place of a spec and tickets. It is built on OpenSpec and on skills adapted
+from Matt Pocock's AI Hero skills. The credit and the licence duties are in the section
+[Credit and licence duties](setup.md#credit-and-licence-duties) of the setup document.
+
+> [!NOTE]
+> **Status:** As of 2026-11-24, a toy trial ran the flow from explore to verify, end to end. No
+> real change has gone through the flow yet. A project's profile says which parts it has built.
+
+## What the flow is
+
+The flow takes one change from an idea to main in five phases:
+[The phases and their stages](#the-phases-and-their-stages) lists them.
+
+A *change* is one piece of work in one repo, kept as an OpenSpec change: a folder of files that
+says what must be true. A *slice* is a thin, working piece of a change, built and closed on its
+own. *Main* is the repo's main branch. A *road* is a way from an idea to main. The *path* is the
+main road: five phases for one change in one repo with specs. The five phase documents tell the
+path, the other roads are in [`other-roads.md`](other-roads.md), and the optional parts are in
+[`optional-parts.md`](optional-parts.md)
+([The reading map](#the-reading-map)).
+
+![The five phases of the path from an idea to main, who acts at each, the side step that
+explore may pause for, and the loops of build and verify.](../../diagrams/the-path.svg)
+
+*Figure:* The path from an idea to main: five phases, the side step that explore may pause for,
+and the two loops.
+
+In a repo with OpenSpec, feature work is always delivered as a change: never as a plan alone, and
+never as direct code. A bug fix or a chore may be work outside a change
+([Work outside a change](other-roads.md#work-outside-a-change)).
+
+**What the flow assumes.** A project that uses the flow has:
+
+- git;
+- a host with pull requests that squash-merges them;
+- OpenSpec 2.x in each repo;
+- a coding agent that loads skills and starts fresh sub-agents;
+- a test command in each repo.
+
+## Three levels: phase, stage and step
+
+The flow has three levels:
+
+- A *phase* is one of the five large parts of the flow: Explore, Propose, Build, Verify, and Pull
+  request and archive. Each phase has a document of its own.
+- A *stage* is a part of a phase with one focus, for example the stage Tests first of the build.
+  A phase document holds one section per stage, in order.
+- A *step* is one action of a stage. A stage lists its steps as a numbered list.
+
+Some skills call a phase a step, for example the field `step:` of `run.yaml`. A *step command*
+keeps its name: it starts a phase and ships with the kit ([The kit](setup.md#the-kit)).
+The *side step* keeps its name too.
+
+Placeholders such as "the test command" are filled in per repo ([The repo's own
+files](setup.md#the-repos-own-files)) and planned in a project's *profile* ([The project's
+profile](setup.md#the-projects-profile)).
+
+## The phases and their stages
+
+1. Explore: an idea goes in; decisions come out.
+   1. Intake
+   2. Facts
+   3. Decisions
+   4. Test design
+   5. Side work (only when an open assumption needs a side step, the grill settles a new term or
+      an architectural decision, or a reported bug needs a diagnosis loop)
+   6. Record and hand-off
+2. Propose: the decisions go in; a change folder comes out.
+   1. Intake
+   2. Test design
+   3. Change design
+   4. Open points and records
+   5. Checks and gate
+3. Build: the change folder goes in; every slice comes out closed, with its commits, and nothing
+   is pushed.
+   1. Intake
+   2. Set-up
+   3. Tests first
+   4. Code
+   5. Trouble (only when a part fails, a test is disputed or a bug is found)
+   6. Report and hand-off
+4. Verify: the built change goes in; a verified change comes out.
+   1. Intake
+   2. Repo checks
+   3. Review
+   4. Report and verdict
+   5. Fix round (only when verify reports an open finding, or the owner asks for a round at the
+      result gate)
+   6. Result gate and hand-off
+5. Pull request and archive: the verified change goes in; it comes out squash-merged to main.
+   1. Archive
+   2. Pull request
+   3. Merge
+
+Every other stage always runs. Explore and propose may run a side step, which settles an open
+assumption. The side step is not a sixth phase. The build loops while slices are left. Verify
+loops once, for the fix round.
+
+## Who does what
+
+The owner decides. The agent finds the facts and does the work.
+
+The *owner* is the person who decides: the owner answers every question, and approves what the
+flow leaves to the owner. The *agent* is the coding agent that does the work. In the path figure,
+a solid `OWNER` chip marks a routine owner phase (Explore, Pull request and archive); a dashed
+`OWNER` chip marks conditional involvement (gates when criteria hold, phase start, or exception
+stops).
+
+The agent looks up every fact in the repo, the tools or the docs, and checks it at its source or
+by running it. A code comment is not a source. The agent never asks the owner for a fact that it
+can look up.
+
+An *owner decision* is a choice of one of five kinds:
+
+- scope;
+- a public contract;
+- a breaking change;
+- a security trade-off;
+- a new dependency.
+
+The agent works as one session and many sub-agents. The *session* is the agent conversation that
+the owner talks to. It runs the checks, makes every commit and asks the owner each question. A
+*sub-agent* is a fresh agent with a clean context, which the session starts for one job. It gets
+its whole task in one brief.
+
+A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it stops
+and hands the question back, drafted in the question form
+([How the agent asks a question](#how-the-agent-asks-a-question)). The session asks the owner,
+and a fresh sub-agent of the same role goes on with the answer. Every other choice the sub-agent
+makes itself, and lists as an assumption with the question it answered. It never invents an owner
+answer.
+
+![An owner decision goes from the sub-agent back to the session, which asks the owner, and every
+other choice the sub-agent makes itself and lists as an assumption.](../../diagrams/owner-decision.svg)
+
+*Figure:* A sub-agent stops for an owner decision, and makes every other choice itself.
+
+A sub-agent commits nothing, ticks no task box and starts no other agent.
+
+Apart from the moments that stop for the owner, the agent works alone: it writes the change folder
+(Propose), builds (Build), verifies (Verify), pushes the working branch and opens the pull request
+(the stage Pull request of the last phase), and merges when the merge rule lets it (the stage
+Merge of the last phase).
+
+## How the agent asks a question
+
+Every question to the owner uses one form, the *question form*: one question per message, never a
+batch. It holds a numbered heading, plain-English background (naming decisions in words, never by
+id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
+and a `Next:` prompt. Offers to write files and picks among review findings use this form too; a
+missing input is asked in one plain sentence.
+[`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In explore
+and propose, the agent writes each question to the *question ledger* before asking
+([The ledger](#the-ledger)).
+
+> [!NOTE]
+> **Example:** The running example is a made-up change in a small web service that stores
+> uploaded files. Its first question, in the question form:
+>
+> ```text
+> ### Error text, Q1 of about 3: What does the refusal tell the uploader?
+>
+> **Background:** Today the service stores a file with an empty name and answers
+> 201. The change will refuse it. The uploader must see what was wrong.
+>
+> **Options:**
+>
+> **A. Name the field (recommended)**
+> - A 400 error whose message names the field: `filename must not be empty`.
+> - Pro: the uploader sees at once which field to fix.
+> - Con: one more message in the messages file.
+>
+> **B. A plain refusal**
+> - A 400 error with the generic text `bad request`.
+> - Pro: no new message.
+> - Con: the uploader must guess what was wrong.
+>
+> **Recommendation: A.** The service's other errors name their field (the error
+> form in the upload handler).
+>
+> Next: answer A or B.
+> ```
+
+The service of the running example has one repo, uses no part of
+[`optional-parts.md`](optional-parts.md), and uses one small optional part: check scripts.
+
+## The rules of every phase
+
+These rules hold in every phase:
+
+- **Commits.** Before every commit, the agent loads the `commit` skill
+  ([`skills/commit/SKILL.md`](../../skills/commit/SKILL.md)), which picks the type, scope and
+  message, guards any changes the owner staged himself, and runs the repo's check command before
+  every non-tests commit in a separate call before `git commit`. The agent commits a change only on
+  a working branch ([Stage 2: Set-up of build](build.md#stage-2-set-up)) and never amends a
+  commit: it makes a new commit, because the branch tip may have moved.
+- **Text.** Commit, pull request, issue, comment and release note text is permanent. It never
+  carries a session ID, a session link, a "Generated with" footer, a model name in an attribution
+  or signature line, or a bare `@name`. By default it carries no attribution line and no `@`
+  before a word (code included). A repo's `## Text rules` section sets an `Attribution:` line or a
+  looser `Mentions:` rule ([The repo's own files](setup.md#the-repos-own-files));
+  [`skills/commit/SKILL.md`](../../skills/commit/SKILL.md) holds the full text-ban rules.
+- **Hooks.** When a hook blocks a command, the agent asks the owner. It never works around the
+  hook.
+- **The repo guide.** The *repo guide* is `AGENTS.md`, else `CLAUDE.md`. Before the agent works in
+  a repo, it reads the repo guide, the files that it names and the repo's OpenSpec config, and it
+  applies the strictest combination of their rules. It checks the branch before it edits.
+- **Defaults.** A rule that these documents call a default holds until the owner sets another.
+- **The ledger and the run folder.** Every phase from explore to verify keeps its working files
+  in the run folder, and explore and propose write each question to the ledger
+  ([The ledger](#the-ledger), [The run folder](#the-run-folder)).
+
+### The ledger
+
+The *question ledger* (`questions.yaml`) is one YAML file per piece of work holding every question
+explore and propose put to the owner and every agent choice reflected in the change's files. The
+build and fix round append an entry only when an owner's answer replaces an earlier settlement.
+
+- **Location:** explore starts it in the run folder ([The run folder](#the-run-folder)) as
+  `questions.yaml`; propose moves it into the change folder (or starts it on the fast path,
+  [The fast path](other-roads.md#the-fast-path)), and archive preserves it.
+- **Claims:** explore records each fact the design rests on before the first question (claim, mark
+  `true`, `false` or `open`, source, and commit read at). Propose, and explore when resuming a
+  run, re-check a claim when its source file changed since that commit, or every time if untracked
+  by git; a changed mark stops propose and sends the owner back to explore.
+- **Evidence:** an entry that a side step settled names that side step's folder.
+- **Before and after asking:** the agent writes the entry first (options, recommendation,
+  predicted answer and observable predicted outcome) and asks from it so the two never drift;
+  after the answer, it records what was decided, what it learned, and any newly opened questions.
+- **Agent choices and append-only history:** agent choices record the options weighed and any
+  governing rule file; replacing an earlier decision appends a new entry without deleting the old.
+
+The `observed` field stays empty for later review so decisions can be judged against predicted
+outcomes. [`skills/grilling/LEDGER.md`](../../skills/grilling/LEDGER.md) holds the exact YAML
+schema and field rules.
+
+### The run folder
+
+A *run* is one piece of work on its way from explore to verify. Each run has a *run folder*,
+`.i2c/runs/<name>/`. It holds the working files of the run that no commit carries, and
+`run.yaml`, the state of the run. No other run writes into it, so several runs can go on in one
+repo side by side, and a run can stop after a phase and go on in a new session.
+
+- **Where:** under the root of the main checkout of the repo, also when a step command runs in a
+  linked worktree. `<name>` is the short name of the idea, and propose renames the folder to the
+  change name. `.i2c/` holds a `.gitignore` with the one line `*`, so git ignores the folder, and
+  a repo needs no line of its own.
+- **Its state:** `run.yaml` is a list of step events (a step there is a phase). Each step command
+  appends `started` when it starts, `ended` when its last step is done, and `stopped`, with what
+  the run waits for, when it ends early, for example at a gate that waits for the owner. No event
+  is changed or deleted. The last event is the state.
+- **A run in work:** when the last event is `started`, another session may be at work on the run,
+  or a session ended with no event. Before it writes anything, the step command asks the owner
+  one question: go on, or stop.
+- **Who removes it:** no step command, also not after verify. The owner removes a run folder by
+  hand.
+
+The `grilling` skill holds the command that finds the folder, the layout, the form of
+`run.yaml` and the folder of a side step, in [`RUN.md`](../../skills/grilling/RUN.md).
+
+## The reading map
+
+The reference has nine documents, all in this folder:
+
+| Document | Holds |
+| --- | --- |
+| `README.md` | This overview: what the flow is, the three levels, the phases and their stages, who does what, how the agent asks, and the rules of every phase |
+| [`explore.md`](explore.md) | Phase 1, Explore, in six stages |
+| [`propose.md`](propose.md) | Phase 2, Propose, in five stages |
+| [`build.md`](build.md) | Phase 3, Build, in six stages |
+| [`verify.md`](verify.md) | Phase 4, Verify, in six stages |
+| [`pull-request-and-archive.md`](pull-request-and-archive.md) | Phase 5, Pull request and archive, in three stages, then what happens after main |
+| [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change |
+| [`optional-parts.md`](optional-parts.md) | The six optional parts |
+| [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |
+
+Each phase document opens with what the phase is for, its command, what goes in and what comes
+out. Its stage list follows, before the first stage: a numbered list with one link to each stage
+of the document, and a link to [The phases and their stages](#the-phases-and-their-stages). Each
+stage opens with a frame, a table with the rows *Runs*, *Goes in*, *Who acts*, *Checks*,
+*Comes out* and *Stops for the owner*. The steps of the stage follow as a numbered list.
+A step that does not always run starts with `Optional:` or with `If`. Detail sections of a stage
+follow its steps. Callouts use GitHub alerts:
+
+- `> [!IMPORTANT]` marks a moment where the work stops for the owner.
+- `> [!NOTE]` marks *Example* (the running example), *Open* (an undecided point and its interim
+  rule), *Optional* (where an optional part joins the path), *Status*, and general notes.

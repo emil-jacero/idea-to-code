@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE: Build phase, three variants</title>
+<!-- PROTOTYPE, throwaway. Three structurally different variants of one phase screen (Build)
+     of the workflow.html walkthrough, for a reader deciding whether to try the kit.
+     Switch with ?variant=A|B|C, the bottom bar, or the arrow keys. -->
+<style>
+:root {
+  --bg: #f3f5f7; --surface: #fff; --panel: #e8edf1;
+  --ink: #15202b; --ink-soft: #364250; --muted: #5a6673;
+  --line: #d4dbe2; --line-strong: #98a4b0;
+  --agent: #17698a; --owner: #a23468; --owner-tint: #f8e4ed;
+  --pass: #2b7547; --fail: #9a5b00; --req: #34509f; --req-tint: #e1e7f7;
+  --sans: "IBM Plex Sans", "Noto Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "Noto Sans Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0f151b; --surface: #17202a; --panel: #1c2731;
+  --ink: #e4eaf0; --ink-soft: #c3cdd7; --muted: #97a4b1;
+  --line: #2a3643; --line-strong: #56656f;
+  --agent: #66b9d9; --owner: #e687b5; --owner-tint: #3b1c2c;
+  --pass: #6cc48d; --fail: #e4a33d; --req: #a3b5f2; --req-tint: #1e2849; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+[data-v] { display: none; } [data-v].on { display: block; }
+
+/* shared progress rail */
+.rail { display: flex; gap: 6px; align-items: center; justify-content: center; padding: 20px 16px 0; font-size: 13px; color: var(--muted); }
+.rail span { display: inline-flex; align-items: center; gap: 6px; }
+.rail i { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; font-style: normal; font-size: 11px; }
+.rail .done i { background: var(--line-strong); color: var(--surface); border-color: var(--line-strong); }
+.rail .now { color: var(--ink); font-weight: 600; } .rail .now i { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.rail b { width: 18px; height: 1.5px; background: var(--line); }
+.pager { display: flex; justify-content: space-between; max-width: 680px; margin: 48px auto 120px; padding: 0 20px; font-size: 14px; }
+.pager a { color: var(--muted); text-decoration: none; } .pager a:last-child { color: var(--ink); font-weight: 600; }
+.owner { color: var(--owner); }
+
+/* ---------- A: Story column ---------- */
+.a { max-width: 680px; margin: 0 auto; padding: 40px 20px 0; }
+.a .kicker { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.a h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 14px; letter-spacing: -.01em; }
+.a .lede { font-size: 19px; color: var(--ink-soft); margin: 0 0 32px; }
+.a .io { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; font-size: 14px; color: var(--muted); margin-bottom: 36px; }
+.a .io div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+.a .io strong { display: block; color: var(--ink); font-weight: 600; }
+.a .hero { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-bottom: 36px; }
+.a .hero h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 14px; text-transform: uppercase; letter-spacing: .06em; }
+.a .log { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 14px; }
+.a .log li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.a .log li:first-child { border-top: 0; }
+.a .log .lt::before { content: "●"; color: var(--req); } .a .log .lc::before { content: "●"; color: var(--pass); }
+.a .log small { grid-column: 2; color: var(--muted); font-family: var(--sans); font-size: 13px; }
+.a .how { border-top: 1px solid var(--line); }
+.a details { border-bottom: 1px solid var(--line); }
+.a summary { list-style: none; padding: 16px 0; display: flex; gap: 16px; font-weight: 600; }
+.a summary::-webkit-details-marker { display: none; }
+.a summary::after { content: "+"; color: var(--muted); font-weight: 400; } .a details[open] summary::after { content: "−"; }
+.a summary span { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 14px; }
+.a details p, .a details ul { margin: 0 0 16px; color: var(--ink-soft); font-size: 15px; }
+.a .you { margin: 36px 0 0; padding: 16px 20px; border-left: 3px solid var(--owner); background: var(--owner-tint); border-radius: 0 8px 8px 0; }
+.a .you strong { color: var(--owner); }
+.a .whatif { margin-top: 20px; background: none; border: 0; padding: 0; color: var(--agent); text-decoration: underline; text-underline-offset: 3px; font-size: 15px; }
+.a .whatif-body { margin-top: 12px; font-size: 15px; color: var(--ink-soft); }
+.a .whatif-body dt { font-weight: 600; color: var(--ink); margin-top: 12px; }
+.a .whatif-body dd { margin: 2px 0 0; }
+
+/* ---------- B: Split walk-through ---------- */
+.b { max-width: 1120px; margin: 0 auto; padding: 32px 20px 0; }
+.b header { max-width: 640px; margin-bottom: 28px; }
+.b h1 { font-size: 28px; margin: 4px 0 8px; } .b header p { margin: 0; color: var(--ink-soft); }
+.b .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: start; }
+.b ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.b .steps li { counter-increment: s; position: relative; padding: 12px 14px 12px 48px; border-radius: 8px; color: var(--muted); cursor: pointer; }
+.b .steps li::before { content: counter(s); position: absolute; left: 14px; top: 13px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong); display: grid; place-items: center; font-size: 11px; }
+.b .steps li.seen { color: var(--ink-soft); } .b .steps li.seen::before { background: var(--line-strong); color: var(--surface); }
+.b .steps li.cur { background: var(--surface); color: var(--ink); box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); }
+.b .steps li.cur::before { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.b .steps b { display: block; font-size: 15px; } .b .steps p { display: none; margin: 4px 0 0; font-size: 14px; }
+.b .steps li.cur p { display: block; }
+.b .who { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-left: 6px; color: var(--agent); }
+.b .who.o { color: var(--owner); }
+.b .stage { position: sticky; top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.b .stage .bar { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.b .panes { display: grid; grid-template-columns: 1fr 1fr; }
+.b .pane { padding: 14px 16px; font-family: var(--mono); font-size: 13px; min-height: 190px; }
+.b .pane + .pane { border-left: 1px solid var(--line); }
+.b .pane h3 { font-family: var(--sans); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+.b .pane div { padding: 2px 0; transition: opacity .25s; } .b .pane .off { opacity: .18; }
+.b .term { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 16px; font-family: var(--mono); font-size: 13px; min-height: 64px; white-space: pre-wrap; }
+.b .red { color: var(--fail); } .b .green { color: var(--pass); }
+.b .controls { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.b .controls button { border: 1px solid var(--line-strong); background: none; border-radius: 6px; padding: 6px 14px; }
+.b .controls button.go { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.b .wrong { margin-top: 18px; font-size: 14px; color: var(--muted); }
+.b .wrong label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.b .wrong-list { display: none; margin-top: 10px; } .b .wrong-list.on { display: block; }
+.b .wrong-list div { padding: 10px 14px; border-left: 3px solid var(--owner); background: var(--owner-tint); margin-top: 8px; border-radius: 0 6px 6px 0; color: var(--ink-soft); }
+
+/* ---------- C: Diagram first ---------- */
+.c { max-width: 900px; margin: 0 auto; padding: 36px 20px 0; text-align: center; }
+.c h1 { font-size: 30px; margin: 4px 0 6px; } .c .sub { color: var(--ink-soft); margin: 0 auto 28px; max-width: 560px; }
+.c svg { width: 100%; max-width: 820px; height: auto; display: block; margin: 0 auto; }
+.c svg text { font-family: var(--sans); fill: var(--ink); font-size: 13px; }
+.c svg .muted { fill: var(--muted); font-size: 11px; }
+.c .node { cursor: pointer; } .c .node rect, .c .node circle, .c .node path { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; transition: stroke .15s; }
+.c .node:hover rect, .c .node:hover path, .c .node:hover circle { stroke: var(--ink); }
+.c .node.sel rect, .c .node.sel path, .c .node.sel circle { stroke: var(--ink); stroke-width: 2.5; }
+.c .edge { stroke: var(--line-strong); stroke-width: 1.5; fill: none; }
+.c .t rect { fill: var(--req-tint); } .c .k path { fill: var(--panel); }
+.c .err { opacity: 0; transition: opacity .3s; pointer-events: none; } .c.showerr .err { opacity: 1; pointer-events: auto; }
+.c .err .edge { stroke: var(--owner); stroke-dasharray: 4 4; } .c .err rect { stroke: var(--owner) !important; fill: var(--owner-tint) !important; }
+.c .card { text-align: left; max-width: 560px; margin: 20px auto 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; min-height: 120px; }
+.c .card h2 { font-size: 18px; margin: 0 0 6px; } .c .card p { margin: 0 0 8px; color: var(--ink-soft); }
+.c .card .ex { font-family: var(--mono); font-size: 13px; background: var(--panel); padding: 8px 10px; border-radius: 6px; }
+.c .toggle { margin-top: 18px; background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 16px; font-size: 14px; }
+.c.showerr .toggle { border-color: var(--owner); color: var(--owner); }
+.c .legend { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.c .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 12px; vertical-align: -1px; border: 1px solid var(--line-strong); }
+
+/* switcher (not part of the design) */
+.sw { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; align-items: center; background: #111; color: #fff; border-radius: 999px; padding: 6px 8px; font: 13px/1 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 9; }
+.sw button { background: none; border: 0; color: #fff; padding: 6px 10px; font-size: 15px; }
+.sw span { padding: 0 10px; min-width: 210px; text-align: center; }
+@media (max-width: 760px) { .b .split, .b .panes { grid-template-columns: 1fr; } .b .pane + .pane { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+
+<nav class="rail" aria-label="Phases">
+  <span class="done"><i>1</i>Explore</span><b></b><span class="done"><i>2</i>Propose</span><b></b>
+  <span class="now"><i>3</i>Build</span><b></b><span><i>4</i>Verify</span><b></b><span><i>5</i>Merge</span>
+</nav>
+
+<!-- ======================= A ======================= -->
+<main data-v="A" class="a">
+  <div class="kicker">Phase 3 of 5</div>
+  <h1>Build: tests first, then code, one slice at a time</h1>
+  <p class="lede">The tests come from the spec before any code exists. The agent that writes the code is not allowed to change them.</p>
+
+  <div class="io">
+    <div>Goes in<strong>A change folder with two slices</strong></div><span>→</span>
+    <div>Comes out<strong>Four commits on a branch, nothing pushed</strong></div>
+  </div>
+
+  <section class="hero">
+    <h2>In the example: refuse an empty file name</h2>
+    <ol class="log">
+      <li class="lt"><span>test(upload): cover the empty file name refusal</span><small>Fails first, for the right reason: expected 400, got 201</small></li>
+      <li class="lc"><span>feat(upload): refuse an empty file name</span><small>Tests pass, tests untouched</small></li>
+      <li class="lt"><span>test(upload): cover a file name of only spaces</span></li>
+      <li class="lc"><span>feat(upload): refuse a file name of only spaces</span></li>
+    </ol>
+  </section>
+
+  <div class="how">
+    <details><summary>1. A test writer writes the tests <span>from the spec only</span></summary>
+      <p>A fresh agent reads the slice and the spec, and writes one test per scenario. It never sees code that does not exist yet.</p></details>
+    <details><summary>2. The tests must fail <span>the red check</span></summary>
+      <p>Every new test fails before any code is written, on the behaviour, not on a typo. A test that passes at once proves nothing, so the build sends it back.</p></details>
+    <details><summary>3. A second agent writes the code <span>tests are locked</span></summary>
+      <p>A different fresh agent writes code until the tests pass. If it edits, adds or deletes a test file, the test-lock check fails and its work is thrown away.</p></details>
+    <details><summary>4. Two commits close the slice <span>then the next slice</span></summary>
+      <p>Tests in one commit, code in the next, so the history shows the tests came first. After the last slice the build writes a short report and stops.</p></details>
+  </div>
+
+  <div class="you"><strong>What you do:</strong> start it with <code>/idea-to-code:build</code>. Then nothing, unless it stops to ask.</div>
+
+  <button class="whatif" aria-expanded="false" onclick="const b=this.nextElementSibling;b.hidden=!b.hidden;this.setAttribute('aria-expanded',!b.hidden)">What if something goes wrong?</button>
+  <dl class="whatif-body" hidden>
+    <dt>A step keeps failing</dt><dd>Fresh agents retry a fixed number of times. Then the build stops and asks you one question, with the evidence.</dd>
+    <dt>The code agent says a test is wrong</dt><dd>A third agent, which has never seen the code, rules by the spec. You decide only when the spec is silent.</dd>
+    <dt>The code agent finds a bug</dt><dd>New code is fixed in the slice. Older code becomes a note in the report, not a surprise in your diff.</dd>
+  </dl>
+</main>
+
+<!-- ======================= B ======================= -->
+<main data-v="B" class="b">
+  <header>
+    <div class="mono" style="color:var(--muted);font-size:13px">Phase 3 of 5</div>
+    <h1>Watch one slice get built</h1>
+    <p>Step through the first slice of the example change: refuse an upload with an empty file name.</p>
+  </header>
+  <div class="split">
+    <ol class="steps" id="bsteps">
+      <li><b>You start the build <span class="who o">you</span></b><p>One command. The agent checks the branch and runs the tests once, so old failures show up before anything changes.</p></li>
+      <li><b>A test writer writes tests <span class="who">agent</span></b><p>A fresh agent turns the spec scenario into a test. It sees the spec, not the code.</p></li>
+      <li><b>The tests must fail <span class="who">check</span></b><p>Red for the right reason: the server still answers 201. A test that passes now proves nothing.</p></li>
+      <li><b>Tests are committed <span class="who">agent</span></b><p>The tests land alone, before any code. Git history shows the order.</p></li>
+      <li><b>A code writer makes them pass <span class="who">agent</span></b><p>A second fresh agent edits the handler. It may not touch a test file.</p></li>
+      <li><b>The lock is checked <span class="who">check</span></b><p>Any change to a test file since the tests commit fails the slice, and the code is thrown away.</p></li>
+      <li><b>Code is committed <span class="who">agent</span></b><p>The slice closes. The next slice starts the same way.</p></li>
+    </ol>
+    <div class="stage" aria-live="polite">
+      <div class="bar"><span>branch <span class="mono">refuse-empty-file-name</span></span><span id="bcount">step 1 of 7</span></div>
+      <div class="panes">
+        <div class="pane"><h3>Files</h3>
+          <div data-from="1">tests/test_upload.py</div>
+          <div data-from="4">upload/handler.py</div>
+          <div data-from="0">openspec/changes/…/spec.md</div></div>
+        <div class="pane"><h3>Commits</h3>
+          <div data-from="3">test(upload): cover the empty file name refusal</div>
+          <div data-from="6">feat(upload): refuse an empty file name</div></div>
+      </div>
+      <div class="term" id="bterm"></div>
+      <div class="controls"><button id="bprev">Back</button><button class="go" id="bnext">Next step</button></div>
+    </div>
+  </div>
+  <div class="wrong">
+    <label><input type="checkbox" onchange="this.parentElement.nextElementSibling.classList.toggle('on',this.checked)"> Show what happens when something goes wrong</label>
+    <div class="wrong-list">
+      <div><strong class="owner">A step keeps failing.</strong> Fresh agents retry. After the last retry the build stops and asks you, with the evidence.</div>
+      <div><strong class="owner">The code agent disputes a test.</strong> A third agent rules by the spec. You decide only when the spec is silent.</div>
+      <div><strong class="owner">A bug in older code.</strong> It goes in the report. You are asked only if the slice cannot be done without the fix.</div>
+    </div>
+  </div>
+</main>
+
+<!-- ======================= C ======================= -->
+<main data-v="C" class="c" id="cmain">
+  <div class="mono" style="color:var(--muted);font-size:13px">Phase 3 of 5</div>
+  <h1>Build</h1>
+  <p class="sub">Each slice runs this loop. Click a part to see it in the example.</p>
+  <svg viewBox="0 0 820 300" role="img" aria-label="The loop of one slice">
+    <path class="edge" d="M60 120 H750"/>
+    <path class="edge" d="M750 120 V200 H60 V120" />
+    <text x="405" y="216" class="muted" text-anchor="middle">next slice</text>
+    <g class="node k" data-k="gate"><path d="M60 98 l22 22 l-22 22 l-22 -22z"/><text x="60" y="160" text-anchor="middle">Gate</text></g>
+    <g class="node t" data-k="tw"><rect x="120" y="100" width="110" height="40" rx="6"/><text x="175" y="125" text-anchor="middle">Test writer</text></g>
+    <g class="node k" data-k="red"><path d="M285 98 l22 22 l-22 22 l-22 -22z"/><text x="285" y="160" text-anchor="middle">Must fail</text></g>
+    <g class="node" data-k="tc"><circle cx="365" cy="120" r="14"/><text x="365" y="160" text-anchor="middle">Tests commit</text></g>
+    <g class="node" data-k="cw"><rect x="425" y="100" width="110" height="40" rx="6"/><text x="480" y="125" text-anchor="middle">Code writer</text></g>
+    <g class="node k" data-k="lock"><path d="M595 98 l22 22 l-22 22 l-22 -22z"/><text x="590" y="178" text-anchor="middle">Tests untouched</text></g>
+    <g class="node" data-k="cc"><circle cx="680" cy="120" r="14"/><text x="680" y="160" text-anchor="middle">Code commit</text></g>
+    <g class="err">
+      <path class="edge" d="M285 98 V40 H175 V100"/><g class="node" data-k="e-retry"><rect x="190" y="22" width="80" height="32" rx="6"/><text x="230" y="43" text-anchor="middle">Retry</text></g>
+      <path class="edge" d="M480 100 V40 H560"/><g class="node" data-k="e-dispute"><rect x="560" y="22" width="130" height="32" rx="6"/><text x="625" y="43" text-anchor="middle">Disputed test</text></g>
+      <path class="edge" d="M480 140 V260 H560"/><g class="node" data-k="e-bug"><rect x="560" y="244" width="130" height="32" rx="6"/><text x="625" y="265" text-anchor="middle">Bug found</text></g>
+    </g>
+  </svg>
+  <div class="legend"><i style="background:var(--req-tint)"></i>an agent writes <i style="background:var(--panel);transform:rotate(45deg)"></i>a check <i style="border-radius:50%"></i>a commit</div>
+  <button class="toggle" onclick="document.getElementById('cmain').classList.toggle('showerr')">Show what can go wrong</button>
+  <div class="card" id="ccard"></div>
+</main>
+
+<div class="pager"><a href="#">← Propose</a><a href="#">Verify →</a></div>
+
+<div class="sw" role="toolbar" aria-label="Prototype variant"><button id="swp" aria-label="Previous variant">←</button><span id="swl"></span><button id="swn" aria-label="Next variant">→</button></div>
+
+<script>
+const V = { A: "Story column", B: "Step-through with live repo", C: "Diagram first" }, K = Object.keys(V);
+let cur = new URLSearchParams(location.search).get("variant") || "A";
+const show = v => {
+  cur = v; document.querySelectorAll("[data-v]").forEach(m => m.classList.toggle("on", m.dataset.v === v));
+  document.getElementById("swl").textContent = `${v} (${V[v]})`;
+  const u = new URL(location); u.searchParams.set("variant", v); history.replaceState(null, "", u);
+};
+const step = d => show(K[(K.indexOf(cur) + d + K.length) % K.length]);
+document.getElementById("swp").onclick = () => step(-1); document.getElementById("swn").onclick = () => step(1);
+addEventListener("keydown", e => { if (e.target.closest("input,textarea,[contenteditable]")) return;
+  if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
+show(K.includes(cur) ? cur : "A");
+
+/* B: step-through */
+const bs = [...document.querySelectorAll("#bsteps li")], term = document.getElementById("bterm");
+const out = ["$ /idea-to-code:build\nbase main, fresh · branch refuse-empty-file-name · baseline: 12 passed",
+  "+ def test_empty_file_name_is_refused():\n+     r = client.post(\"/files\", name=\"\")\n+     assert r.status_code == 400",
+  "$ pytest tests/test_upload.py\n<span class=red>FAILED  expected 400, got 201</span>   ← the right reason",
+  "test(upload): cover the empty file name refusal\n\nTests-For: S1",
+  "~ upload/handler.py\n+     if not name.strip(): return error(400, \"filename\")",
+  "test files changed since the tests commit: <span class=green>none</span>",
+  "$ pytest\n<span class=green>13 passed</span> · feat(upload): refuse an empty file name · slice S1 closed"];
+let bi = 0;
+const bshow = i => { bi = Math.max(0, Math.min(6, i));
+  bs.forEach((li, k) => { li.classList.toggle("cur", k === bi); li.classList.toggle("seen", k < bi); });
+  document.querySelectorAll(".b [data-from]").forEach(d => d.classList.toggle("off", +d.dataset.from > bi));
+  term.innerHTML = out[bi]; document.getElementById("bcount").textContent = `step ${bi + 1} of 7`;
+  document.getElementById("bnext").textContent = bi === 6 ? "Done" : "Next step"; };
+bs.forEach((li, k) => li.onclick = () => bshow(k));
+document.getElementById("bnext").onclick = () => bshow(bi + 1); document.getElementById("bprev").onclick = () => bshow(bi - 1);
+bshow(0);
+
+/* C: diagram cards */
+const C = {
+  gate: ["Gate", "The slice starts only when the slices it depends on are closed.", "S1 depends on nothing: go"],
+  tw: ["Test writer", "A fresh agent writes tests from the spec. It never sees code.", "test_empty_file_name_is_refused"],
+  red: ["Must fail", "Every new test fails before code exists, for the right reason. A test that passes now proves nothing.", "FAILED expected 400, got 201"],
+  tc: ["Tests commit", "Tests land alone, before any code.", "test(upload): cover the empty file name refusal"],
+  cw: ["Code writer", "A second fresh agent writes code until the tests pass. It may not touch a test file.", "~ upload/handler.py"],
+  lock: ["Tests untouched", "Any change to a test file since the tests commit fails the slice.", "changed test files: none"],
+  cc: ["Code commit", "The slice closes. The next one starts at the gate.", "feat(upload): refuse an empty file name"],
+  "e-retry": ["Retry", "Fresh agents retry a fixed number of times. Then the build stops and asks you, with the evidence.", "you answer one question"],
+  "e-dispute": ["Disputed test", "A third agent, which never saw the code, rules by the spec. You decide only when the spec is silent.", "the spec rules, not the code writer"],
+  "e-bug": ["Bug found", "New code is fixed in the slice; older code becomes a note in the report.", "lead: listed, not fixed"] };
+const card = document.getElementById("ccard"), nodes = [...document.querySelectorAll(".c .node")];
+const cshow = k => { nodes.forEach(n => n.classList.toggle("sel", n.dataset.k === k)); const [h, p, ex] = C[k];
+  card.innerHTML = `<h2>${h}</h2><p>${p}</p><div class="ex">${ex}</div>`; };
+nodes.forEach(n => n.onclick = () => cshow(n.dataset.k)); cshow("tw");
+</script>
+</body>
+</html>
