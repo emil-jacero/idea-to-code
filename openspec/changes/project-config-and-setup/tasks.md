@@ -67,6 +67,11 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 - [x] 11.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that setup moves no converted value out of `i2c.yaml`; with the `writing-for-agents` skill loaded, write that rule into `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo with the answer A and the delegation sentence, check that `rules.own.naming` stays in `i2c.yaml` and that no file under `docs/` changed, and record the run in `evidence/trial.md`
 
+## 12. Fix: the primary checkout of a submodule
+
+- [ ] 12.1 In `maintainer/test_check_config.py`, add tests that run `skills/setup/check_config.py` from a submodule and from a repo made with `--separate-git-dir`, with a workspace file above the checkout; in `maintainer/check_tree.py`, add to `P` the fixed phrase of the corrected lines of Find the run folder and of the owner gate
+- [ ] 12.2 With the `writing-for-agents` skill loaded, correct the lines of Find the run folder in `skills/grilling/RUN.md` and step 3 of `skills/owner-gate/SKILL.md`, so that `M` is the root of the checkout in a submodule and in a repo made with `--separate-git-dir`, and stays the root of the primary checkout in a normal clone and in a linked worktree; bring `skills/setup/check_config.py` in line where the tests ask for it; read the `run-folder` spec first, and put it to the owner when a requirement there must change; verify `python3 -m unittest` passes
+
 ## Workflow follow-up
 
 - Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed
