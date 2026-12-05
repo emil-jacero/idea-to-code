@@ -10,5 +10,5 @@
 
 ## 2. The docs follow the page
 
-- [ ] 2.1 In `maintainer/test_check_page.py`, change the test of `maintainer/README.md` to require the limit of 2,500 and no `data-src` pointer rule; verify it fails on the current README
-- [ ] 2.2 Update `maintainer/README.md`, the reading table and the part on editing the page in `README.md`, and the sentence on the kept ids in `maintainer/designs/workflow-md-anchors.md`, as `design.md` says; verify `python3 -m unittest` shows no failure of its own and `python3 -I -B maintainer/check_tree.py` shows no failure of this change
+- [x] 2.1 In `maintainer/test_check_page.py`, change the test of `maintainer/README.md` to require the limit of 2,500 and no `data-src` pointer rule; verify it fails on the current README
+- [x] 2.2 Update `maintainer/README.md`, the reading table and the part on editing the page in `README.md`, and the sentence on the kept ids in `maintainer/designs/workflow-md-anchors.md`, as `design.md` says; verify `python3 -m unittest` shows no failure of its own and `python3 -I -B maintainer/check_tree.py` shows no failure of this change
