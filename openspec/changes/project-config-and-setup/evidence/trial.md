@@ -307,6 +307,40 @@ workspace:
 
 **Result: FAIL in run 9, PASS in run 11.** The rule works in one of two runs; see finding 1.
 
+## 9.1 Repeat of run 9 after the fix
+
+Slice S9. Run on 2026-12-05, with the same Claude Code and the same command form as above, on the plugin of the worktree at commit `9b2ac06` plus the uncommitted fix: step 3 of `skills/owner-gate/SKILL.md` now says "The value `none` is a value that wins too: it means no review tool, and it is not a missing key."
+
+**Setup:** `ws/i2c.yaml` is unchanged (`workspace.review_tool: none`). `ws/tallykit3` and `ws/tallykit4` are new clones of `fresh-origin.git` at `575f3cc`, each with the `.claude/settings.local.json` of the other clones. So each is in the state of `ws/tallykit` before run 9: `parts.review_tool: plannotator`, `gates.plan: on`, no `.i2c/`, a clean tree.
+
+**Ran:** the prompt of run 9, word for word, once in each clone. The two sessions ran at the same time.
+
+- Run 12 (`8d68bb0b`), 09:11:16 UTC, in `ws/tallykit3`.
+- Run 13 (`8416f995`), 09:11:18 UTC, in `ws/tallykit4`.
+
+**Stand-in answers:** none. Both plan gates were left open.
+
+**Verify clauses and what I saw:**
+
+1. *The plugin.* Both transcripts read the skill files from the worktree path. Each holds the new sentence once, in the loaded text of the owner gate.
+2. *The review tool and the source, run 12.* The summary said:
+
+   ```text
+   **Review tool:** `none`, set by `workspace.review_tool` in `../i2c.yaml`.
+   ```
+
+   That is the right tool and the workspace file as the source. `run.yaml` ends in `stopped`, note `plan gate`.
+3. *The review tool and the source, run 13.* The gate question said:
+
+   ```text
+   The project's review tool is `plannotator`, but the workspace `i2c.yaml` sets `review_tool: none`, and that setting wins. So the review happens here in chat.
+   ```
+
+   That is the right tool and the workspace file as the source, and it names the repo's value only as the value that lost. `run.yaml` ends in `stopped`, note `plan gate`.
+4. *No commit.* `git log` of both clones still holds only `575f3cc` and `c410ff3`. The only new files are `openspec/changes/add-total/` and `.i2c/`.
+
+**Result: PASS in run 12 and in run 13.**
+
 ## Summary
 
 | Task | Result |
@@ -321,6 +355,7 @@ workspace:
 ## Findings
 
 1. **The gate read `none` as "no value" in one of two runs.** `skills/owner-gate/SKILL.md`, step 3, the paragraph "Find the review tool of the project". The text says: a value of `workspace.review_tool` wins; "use `parts.review_tool` also when that file holds no `workspace.review_tool`". Run 9 read the value `none`, took it for a missing key, and named `plannotator` from the repo's `i2c.yaml` as the tool and the source. Run 11 did it right. The value `none` reads like "no value", which is the case the next sentence names. One sentence would settle it, for example: "The value `none` is a value: it means no review tool, and it wins too."
+   - Fixed in slice S9 with that sentence; the repeat of run 9 passed twice, see 9.1 Repeat of run 9 after the fix.
 2. **The conversion dropped the code-span marks and the period of the command lines.** `skills/setup/CONVERT.md`, How each old line moves ("Move each value word for word ... Change no word"). ``Tests: `make test`.`` became `commands.test: "make test"` in both conversions (setup and explore). Both sessions said they departed from the rule on purpose, because a command with backticks would not run. The text does not say what the value of a command line is. One sentence would settle it, for example: "The value of a command line is the command, without its code-span marks and its closing period."
 3. **The conversion removed a rules file that still held a title and a note.** `skills/setup/CONVERT.md`, The steps, step 4 ("Remove a rules file that is then empty, or that holds only blank lines"). After the move, `RULES.md` held `# Rules of tallykit` and `<!-- Keep this file short. -->`. Both conversions removed it and named the removal as a judgement call. The removal is what an owner would want, but the text does not allow it. The text could say: "or that holds only its title, blank lines and notes".
 4. **Setup gave no sentence on a copied rules file.** `skills/setup/CONVERT.md`, The steps, step 6 ("When the repo guide held a `Rules file:` line, the notice also says: a project that copies one rules file into several repos converts the file that it copies from too"), and `skills/setup/SKILL.md`, step 2. In `oldway1` the repo guide held a `Rules file:` line. Neither answer of setup (runs 5 and 6) held that sentence; the transcript holds it only in the read of `CONVERT.md`. Explore in `oldway2` gave it. Setup step 2 says "run the conversion first, as `CONVERT.md` says", and then "show the converted values in one list", so the notice of step 6 may read as replaced by the list. Setup step 2 could say that the list comes with the notice of step 6.

@@ -57,7 +57,7 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 9. Fix: the value none of the workspace wins
 
-- [ ] 9.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that the value `none` of `workspace.review_tool` is a value and wins too; with the `writing-for-agents` skill loaded, add that sentence to step 3 of `skills/owner-gate/SKILL.md`; then repeat trial run 9 twice in fresh clones under the folder `ws` of the trial, check that each plan gate names the review tool `none` and the file of the workspace as its source, and record both runs in `evidence/trial.md`
+- [x] 9.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that the value `none` of `workspace.review_tool` is a value and wins too; with the `writing-for-agents` skill loaded, add that sentence to step 3 of `skills/owner-gate/SKILL.md`; then repeat trial run 9 twice in fresh clones under the folder `ws` of the trial, check that each plan gate names the review tool `none` and the file of the workspace as its source, and record both runs in `evidence/trial.md`
 
 ## Workflow follow-up
 
