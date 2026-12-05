@@ -327,34 +327,58 @@ class TestReadmeSetupAndDetails(unittest.TestCase):
         )
 
 
-class TestReadmeEditThisRepo(unittest.TestCase):
-    """Done when: README.md updates the 'Edit this repo' rules for the new interactive page."""
+class TestReadmePageMaySimplifyTheReference(unittest.TestCase):
+    """Requirement (workflow-docs): The page may simplify the reference. workflow.html is not
+    kept in step with docs/reference/ by hand; it may leave out and simplify, and it must not
+    contradict the reference. design.md, The docs that follow, names the README.md parts."""
 
-    def test_edit_this_repo_documents_interactive_page_rules(self):
+    def edit_section(self) -> str:
+        raw = README_PATH.read_text(encoding="utf-8")
+        _, section = extract_edit_section(raw, mask_fenced_and_inline_code(raw))
+        return section
+
+    def test_reading_table_calls_the_page_a_walkthrough_of_one_change(self):
+        """design.md: the line of workflow.html in the reading table says "a walkthrough of
+        one change"."""
         raw = README_PATH.read_text(encoding="utf-8")
         masked = mask_fenced_and_inline_code(raw)
-        _, edit_section = extract_edit_section(raw, masked)
+        overview = raw[: find_setup_start(raw, masked)]
+        rows = [line for line in overview.splitlines()
+                if re.match(r"\|\s*\[workflow\.html\]\(workflow\.html\)\s*\|", line)]
+        self.assertEqual(len(rows), 1, "README.md needs one row of workflow.html in the reading "
+                         "table before setup")
+        self.assertIn("walkthrough of one change", " ".join(rows[0].lower().split()),
+                      "the reading-table row of workflow.html does not call it a walkthrough "
+                      "of one change")
 
-        self.assertRegex(
-            edit_section,
-            r"(?i)\b(?:details|collapsible|disclosure)\b",
-            "`## Edit this repo` must document <details>/collapsible disclosure for workflow.html",
-        )
-        self.assertRegex(
-            edit_section,
-            r"(?i)\b(?:popover|popovertarget|tooltip)s?\b",
-            "`## Edit this repo` must document popover/tooltip controls for workflow.html",
-        )
-        self.assertRegex(
-            edit_section,
-            r"4,?900",
-            "`## Edit this repo` must keep the 4,900-word page rule",
-        )
-        self.assertRegex(
-            edit_section,
-            r"(?i)without\s+(?:its\s+)?(?:script|javascript|js)\b",
-            "`## Edit this repo` must keep the works-without-script rule",
-        )
+    def test_edit_this_repo_holds_no_hand_sync_rule_for_the_page(self):
+        """The page is not kept in step with docs/reference/ by hand: `## Edit this repo` drops
+        the rule to make the same change in workflow.html, the five page rules (the 4,900-word
+        limit and the pointers among them) and the rule to copy each figure into the page."""
+        section = " ".join(self.edit_section().split())
+        stale = [name for name, pattern in (
+            ("make the same change in workflow.html", r"(?i)same change[^.]*workflow\.html"),
+            ("the page follows five rules", r"(?i)page follows (?:five|\d+) rules"),
+            ("the page says nothing the reference does not say",
+             r"(?i)says nothing that the documents"),
+            ("the 4,900-word limit", r"4,?900"),
+            ("a pointer for each document", r"(?i)<document>#<anchor>"),
+            ("copy a figure into the page", r"(?i)cop(?:y|ies)[^.]*into the page"),
+            ("inline figure parity", r"(?i)inline figure parity"),
+        ) if re.search(pattern, section)]
+        self.assertEqual(stale, [], "`## Edit this repo` still keeps workflow.html in step with "
+                         "docs/reference/ by hand")
+
+    def test_edit_this_repo_says_the_page_may_simplify_but_not_contradict(self):
+        """`## Edit this repo` says that workflow.html may simplify the reference and must not
+        contradict it."""
+        section = self.edit_section()
+        self.assertIn("workflow.html", section, "`## Edit this repo` does not name workflow.html")
+        self.assertRegex(section, r"(?i)\bsimplif",
+                         "`## Edit this repo` does not say the page may simplify the reference")
+        self.assertRegex(section, r"(?i)\bcontradict",
+                         "`## Edit this repo` does not say the page must not contradict the "
+                         "reference")
 
 
 class TestReadmeGuards(unittest.TestCase):

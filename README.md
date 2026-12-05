@@ -23,7 +23,7 @@ and for the Google Antigravity CLI (`agy`).
 
 | Document | What it is |
 | --- | --- |
-| [workflow.html](workflow.html) | Interactive visual guide to the flow. GitHub shows it as source: download the file or clone this repo, then open it in a browser. It loads fonts from Google Fonts and falls back to system fonts when offline. |
+| [workflow.html](workflow.html) | A walkthrough of one change, phase by phase, as an interactive page. GitHub shows it as source: download the file or clone this repo, then open it in a browser. It loads fonts from Google Fonts and falls back to system fonts when offline. |
 | [docs/reference/README.md](docs/reference/README.md) | Full normative reference in plain Markdown: the overview and its reading map, then one document per phase and one per other topic. Every rule lives there. |
 
 Start each phase with its command: `/idea-to-code:explore`, `/idea-to-code:propose`,
@@ -334,7 +334,7 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 | File | What it is |
 | --- | --- |
 | `docs/reference/` | The flow, in full, in nine documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
-| `workflow.html` | The page: the same flow as an interactive picture, written by hand. |
+| `workflow.html` | The page: a walkthrough of one change through the five phases, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
 | `skills/` | The skills and the four step commands that run the flow, with their credits and licence. |
 | `examples/` | Example files for a new repo. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of a repo's rules sections. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in explore and propose: a repo copies nothing from it. |
@@ -347,37 +347,21 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 
 ## Edit this repo
 
-**Edit the flow.** Change the document of `docs/reference/` that holds the rule first. Each rule has one home: other sections link to it.
-Never write an em-dash or an en-dash. Then make the same change by hand in `workflow.html`, and
-commit both together.
+**Edit the flow.** Change the document of `docs/reference/` that holds the rule. Each rule has one
+home: other sections link to it. Never write an em-dash or an en-dash.
 The scripts `maintainer/check_tree.py` and `maintainer/check_page.py`, plus `python3 -m unittest`,
 check the repo and the page.
 
-The page has five tabs: Flow, Who and how, Roads, Parts, Set up. It orders its
-sections by its tabs; the documents of `docs/reference/` keep the order of the phases.
-
-The page follows five rules:
-
-- It says nothing that the documents of `docs/reference/` do not say.
-- It stays under 4,900 words outside its figures.
-- Each section names the document and the heading that hold the full text, as a pointer
-  `<document>#<anchor>` (for example `build#stage-3-tests-first`), and at least one pointer names
-  each document of `docs/reference/`.
-- Secondary details use native HTML disclosure: `<details>` blocks with a `<summary>` child for
-  callouts, exception stops and `If` branch cards, and native `popover` tooltips
-  (`<button popovertarget="...">` pointing to an existing element `id` with a `popover`
-  attribute) for inline terms and micro-rules.
-- It works without its script. A single inline `<script>` under 120 lines (with no network or
-  storage calls) shows one tab at a time, marks where you read, adds `Expand all / Collapse all`,
-  and auto-opens folded `<details>` ancestors on `#hash` navigation. Without it the page is one
-  scroll, in the order of the tabs, with `<details>` disclosure still readable.
+**Edit the page.** `workflow.html` walks through one change: a first screen, one screen per
+phase, and a closing screen that links to the setup and to `docs/reference/`. It is not a copy
+of the reference, and a change of a rule does not need a change of the page. The page may leave
+out and simplify what the reference says, but it must not contradict it. When a change makes a
+screen of the page untrue, correct that screen in the same commit. `maintainer/check_page.py`
+checks the form of the page; review checks that it does not contradict the reference.
 
 **Edit a figure.** Change the SVG file in `diagrams/`. The documents of `docs/reference/` place each
-workflow figure once, as an image with a `*Figure:*` caption under it. Inline figure parity in
-`workflow.html` is scoped to the figures referenced in those documents: the page holds a copy of each such file's text
-without its `<style>` element. After a change, copy the file's text into the page again; never
-edit the copy. Standalone figures used only by `README.md` (such as
-`diagrams/the-path-overview.svg`) stay outside `workflow.html`.
+workflow figure once, as an image with a `*Figure:*` caption under it. The page draws its own
+small loop diagrams and holds no copy of a file of `diagrams/`.
 
 ## Credits
 

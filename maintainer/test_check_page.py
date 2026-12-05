@@ -1,4 +1,12 @@
-"""Tests for maintainer/check_page.py against synthetic fixtures and the real repo tree."""
+"""Tests for maintainer/check_page.py against sample pages and the real repo tree.
+
+The sample pages have the form of the walkthrough (the markup contract of the change
+workflow-guide-redesign): screens `<section data-screen id>` in the order start, the five
+phases, try-it; in each phase screen a panel `<ol data-panel>` of steps
+`<li data-step id="<phase>-<n>">`, one element with `data-owner`, a `<details data-what-if>`
+and a `<details data-loop>` with one `<svg>`. Each failing sample differs from the valid one
+in the one point its scenario names.
+"""
 
 import re
 import shutil
@@ -12,13 +20,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_PAGE = REPO_ROOT / "maintainer" / "check_page.py"
 MAINTAINER_README = REPO_ROOT / "maintainer" / "README.md"
-WORKFLOW_HTML = REPO_ROOT / "workflow.html"
 REFERENCE_DIR = REPO_ROOT / "docs" / "reference"
 ANCHOR_MAP = REPO_ROOT / "maintainer" / "designs" / "workflow-md-anchors.md"
-
-# The nine reference documents, by file name without `.md` (the form of a pointer).
-NINE_DOCUMENTS = ("README", "explore", "propose", "build", "verify",
-                  "pull-request-and-archive", "other-roads", "optional-parts", "setup")
 
 # The 58 heading anchors of the old WORKFLOW.md, which check_page.py reported before this
 # change (tasks.md 5.2); each was an id of workflow.html once.
@@ -40,101 +43,139 @@ OLD_ANCHORS = (
     "the-skills", "credit-and-licence-duties", "the-projects-profile",
 )
 
-# Two reference documents of the fixture repo. build.md holds the figure and its caption,
-# and a heading `The grill` whose anchor is `the-grill`.
-SAMPLE_BUILD_MD = """\
-# Phase 3: Build
 
-Intro text for the fixture build phase.
+# The phases of the walkthrough, in order: (screen id, heading, two step texts, owner note).
+PHASES = (
+    ("explore", "Explore: settle the idea",
+     ("The idea: refuse an empty file name.",
+      "Two questions and their answers go to questions.yaml."),
+     "What you do: answer the questions of the grill."),
+    ("propose", "Propose: write the plan",
+     ("proposal.md and spec.md with one scenario.",
+      "design.md with two slices, and tasks.md."),
+     "What you do: read the plan and say yes or no."),
+    ("build", "Build: tests first, then code",
+     ("The test writer adds a red test.",
+      "The code writer makes it pass, and four commits stand."),
+     "What you do: wait, or answer a stop."),
+    ("verify", "Verify: check the whole change",
+     ("The tests and the checks run.",
+      "The code review and the verdict."),
+     "What you do: read the verdict."),
+    ("pull-request-and-archive", "Pull request and archive: land it",
+     ("The archive commit and the pull request.",
+      "The squash merge on main."),
+     "What you do: merge the pull request."),
+)
 
-## Stage 1: Intake
+LOOP_SVG = (
+    '<svg viewBox="0 0 120 40" role="img" aria-label="The loop of the phase">'
+    '<circle cx="10" cy="20" r="4"/><rect x="40" y="10" width="30" height="20"/></svg>'
+)
 
-Text of the first stage.
+# The popover of the explore screen (scenario: Valid interactive page passes check_page.py).
+POPOVER = (
+    '<p>Each change is cut into <button type="button" popovertarget="tip-slice">slices</button>.</p>\n'
+    '<div id="tip-slice" popover>A thin working piece of a change.</div>\n'
+)
 
-## The grill
-
-Text of the grill.
-
-![Sample diagram.](../../diagrams/sample.svg)
-
-*Figure:* Sample caption.
-"""
-
-SAMPLE_SETUP_MD = """\
-# Setting up a project
-
-## What a repo needs
-
-Text of the setup.
-"""
-
-SAMPLE_REFERENCE = {"build.md": SAMPLE_BUILD_MD, "setup.md": SAMPLE_SETUP_MD}
-
-# One pointer per fixture document, in the form `<document>#<anchor>`.
-SAMPLE_POINTERS = ("build#stage-1-intake", "setup#what-a-repo-needs")
-
-SAMPLE_SVG_FILE = """\
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 100 40" width="100" height="40" role="img" aria-labelledby="sample-title sample-desc">
-<title id="sample-title">Sample diagram</title>
-<desc id="sample-desc">A sample diagram for fixture testing.</desc>
-<style>
-.dg { font-size: 13px; }
-</style>
-<rect x="0" y="0" width="100" height="40"/>
-</svg>
-"""
-
-SAMPLE_SVG_INLINE = """\
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 100 40" width="100" height="40" role="img" aria-labelledby="sample-title sample-desc">
-<title id="sample-title">Sample diagram</title>
-<desc id="sample-desc">A sample diagram for fixture testing.</desc>
-
-<rect x="0" y="0" width="100" height="40"/>
-</svg>
-"""
-
-OVERVIEW_SVG_FILE = """\
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 600 120" width="600" height="120" role="img" aria-labelledby="the-path-overview-title the-path-overview-desc">
-<title id="the-path-overview-title">The path overview</title>
-<desc id="the-path-overview-desc">Horizontal overview for README.</desc>
-<style>
-.dg { font-size: 13px; }
-</style>
-<rect x="0" y="0" width="600" height="120"/>
-</svg>
-"""
+# The base tree beside the page: the closing screen links to README.md#set-up and to
+# docs/reference/README.md, so both files exist.
+BASE_TREE = {
+    "README.md": "# Sample kit\n\n## Set up\n\nInstall the plugin.\n",
+    "docs/reference/README.md": "# Reference\n\nThe documents of the flow.\n",
+}
 
 
-def build_html(
+def step(phase: str, n: int, text: str) -> str:
+    return f'<li data-step id="{phase}-{n}">{text}</li>\n'
+
+
+def panel(phase: str) -> str:
+    texts = next(p[2] for p in PHASES if p[0] == phase)
+    steps = "".join(step(phase, n, t) for n, t in enumerate(texts, 1))
+    return f"<ol data-panel>\n{steps}</ol>\n"
+
+
+def owner_note(phase: str) -> str:
+    text = next(p[3] for p in PHASES if p[0] == phase)
+    return f"<p data-owner>{text}</p>\n"
+
+
+def what_if(phase: str) -> str:
+    return (
+        "<details data-what-if>\n"
+        "<summary>What if</summary>\n"
+        f"<p>A stop of {phase} goes back to the owner.</p>\n"
+        "</details>\n"
+    )
+
+
+def loop(phase: str) -> str:
+    return (
+        "<details data-loop>\n"
+        "<summary>How it loops</summary>\n"
+        f"{LOOP_SVG}\n"
+        "</details>\n"
+    )
+
+
+def phase_screen(phase: str) -> str:
+    number = [p[0] for p in PHASES].index(phase) + 1
+    title = next(p[1] for p in PHASES if p[0] == phase)
+    return (
+        f'<section data-screen id="{phase}">\n'
+        f"<p>Phase {number} of 5</p>\n"
+        f"<h2>{title}</h2>\n"
+        f"{panel(phase)}"
+        f"{POPOVER if phase == 'explore' else ''}"
+        f"{owner_note(phase)}"
+        f"{what_if(phase)}"
+        f"{loop(phase)}"
+        "</section>\n"
+    )
+
+
+START_SCREEN = (
+    '<section data-screen id="start">\n'
+    "<h1>One change, from an idea to main</h1>\n"
+    "<p>The kit takes an idea through five phases: Explore, Propose, Build, Verify, "
+    "Pull request and archive.</p>\n"
+    '<p><a href="#explore">Walk through a change</a></p>\n'
+    "</section>\n"
+)
+
+INSTALL_LINK = '<p><a href="README.md#set-up">Install the kit</a></p>\n'
+REFERENCE_LINK = '<p><a href="docs/reference/README.md">Read the reference</a></p>\n'
+
+CLOSING_SCREEN = (
+    '<section data-screen id="try-it">\n'
+    "<h2>Try it</h2>\n"
+    f"{INSTALL_LINK}"
+    f"{REFERENCE_LINK}"
+    "</section>\n"
+)
+
+
+def walkthrough_screens() -> list[str]:
+    return [START_SCREEN] + [phase_screen(p[0]) for p in PHASES] + [CLOSING_SCREEN]
+
+
+def build_page(
     *,
-    body_extra: str = "",
+    screens: list[str] | None = None,
     css_extra: str = "",
     script_lines: list[str] | None = None,
-    inline_svg: str = SAMPLE_SVG_INLINE,
-    caption: str = "Sample caption.",
-    figure: bool = True,
-    pointers: tuple[str, ...] = SAMPLE_POINTERS,
 ) -> str:
-    """Build a minimal valid workflow.html fixture document.
-
-    The first pointer goes on the section, each further pointer on a paragraph of its own.
-    """
+    """A valid walkthrough page, unless the arguments change it."""
     script_body = "\n".join(script_lines if script_lines is not None else ["const ready = true;"])
-    first = f' data-src="{pointers[0]}"' if pointers else ""
-    more = "".join(f'<p data-src="{p}">Pointer {i}.</p>\n' for i, p in enumerate(pointers[1:], 1))
-    fig = (
-        '<figure class="figure">\n'
-        f"{inline_svg}"
-        f"<figcaption>{caption}</figcaption>\n"
-        "</figure>\n"
-    ) if figure else ""
     return (
         "<!doctype html>\n"
         '<html lang="en">\n'
         "<head>\n"
         '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        "<title>Sample Workflow</title>\n"
+        "<title>Sample walkthrough</title>\n"
         "<style>\n"
         ":root {\n"
         "  --bg: #f3f5f7;\n"
@@ -156,14 +197,7 @@ def build_html(
         "</head>\n"
         "<body>\n"
         "<main>\n"
-        '<h1 id="sample-workflow">Sample Workflow</h1>\n'
-        '<p><a href="#step-one">Jump to step one</a></p>\n'
-        f'<section id="step-one"{first}>\n'
-        "<h2>Step One</h2>\n"
-        f"{fig}"
-        f"{more}"
-        f"{body_extra}\n"
-        "</section>\n"
+        f"{''.join(walkthrough_screens() if screens is None else screens)}"
         "</main>\n"
         "<script>\n"
         f"{script_body}\n"
@@ -173,58 +207,42 @@ def build_html(
     )
 
 
-def run_fixture(
-    *,
-    body_extra: str = "",
-    css_extra: str = "",
-    script_lines: list[str] | None = None,
-    inline_svg: str = SAMPLE_SVG_INLINE,
-    caption: str = "Sample caption.",
-    figure: bool = True,
-    pointers: tuple[str, ...] = SAMPLE_POINTERS,
-    reference: dict[str, str] | None = None,
-    extra_diagrams: dict[str, str] | None = None,
-    readme_text: str | None = None,
-    workflow_md: str | None = None,
-) -> subprocess.CompletedProcess[str]:
-    """Run maintainer/check_page.py inside a self-contained temporary repo.
+def vary(page: str, old: str, new: str) -> str:
+    """The page with its one copy of `old` replaced by `new`."""
+    assert page.count(old) == 1, f"the sample holds {page.count(old)} copies of {old!r}"
+    return page.replace(old, new)
 
-    The repo holds `docs/reference/` (SAMPLE_REFERENCE by default) and no `WORKFLOW.md`,
-    unless `workflow_md` plants one.
-    """
+
+def add_to(page: str, screen: str, html: str) -> str:
+    """The page with `html` added at the end of the screen `screen`."""
+    opening = f'<section data-screen id="{screen}">\n'
+    start = page.index(opening)
+    end = page.index("</section>\n", start)
+    return page[:end] + html + page[end:]
+
+
+def run_page(
+    page: str | None = None,
+    *,
+    tree: dict[str, str | bytes] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run maintainer/check_page.py on `page` (the valid walkthrough by default) inside a
+    temporary repo. The repo holds a copy of the script under maintainer/, the page as
+    workflow.html, the files of BASE_TREE and the files of `tree` (which may override them)."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        maint = root / "maintainer"
-        diagrams = root / "diagrams"
-        docs = root / "docs" / "reference"
-        maint.mkdir()
-        diagrams.mkdir()
-        docs.mkdir(parents=True)
-
-        script_copy = maint / "check_page.py"
+        (root / "maintainer").mkdir()
+        script_copy = root / "maintainer" / "check_page.py"
         shutil.copy2(CHECK_PAGE, script_copy)
-
-        for name, content in (SAMPLE_REFERENCE if reference is None else reference).items():
-            (docs / name).write_text(content, encoding="utf-8")
-        if workflow_md is not None:
-            (root / "WORKFLOW.md").write_text(workflow_md, encoding="utf-8")
-        (diagrams / "sample.svg").write_text(SAMPLE_SVG_FILE, encoding="utf-8")
-        for name, content in (extra_diagrams or {}).items():
-            (diagrams / name).write_text(content, encoding="utf-8")
-        if readme_text is not None:
-            (root / "README.md").write_text(readme_text, encoding="utf-8")
-
-        html = build_html(
-            body_extra=body_extra,
-            css_extra=css_extra,
-            script_lines=script_lines,
-            inline_svg=inline_svg,
-            caption=caption,
-            figure=figure,
-            pointers=pointers,
-        )
-        (root / "workflow.html").write_text(html, encoding="utf-8")
-
+        for name, content in {**BASE_TREE, **(tree or {})}.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(content, bytes):
+                path.write_bytes(content)
+            else:
+                path.write_text(content, encoding="utf-8")
+        (root / "workflow.html").write_text(build_page() if page is None else page,
+                                            encoding="utf-8")
         return subprocess.run(
             [sys.executable, "-I", str(script_copy)],
             cwd=root,
@@ -234,221 +252,279 @@ def run_fixture(
         )
 
 
-def problem_lines(output: str) -> list[str]:
-    """The FAIL lines of check_page.py and the detail lines under them."""
-    out, in_fail = [], False
+def fail_blocks(output: str) -> list[str]:
+    """Each FAIL line of check_page.py with the detail lines under it, as one text."""
+    blocks, current = [], None
     for line in output.splitlines():
         if line.startswith("FAIL"):
-            in_fail = True
-            out.append(line)
-        elif line.startswith("      -") and in_fail:
-            out.append(line)
+            current = [line]
+            blocks.append(current)
+        elif line.startswith("      -") and current is not None:
+            current.append(line)
         else:
-            in_fail = False
-    return out
+            current = None
+    return ["\n".join(b) for b in blocks]
 
 
-class TestCheckPageInteractiveDisclosure(unittest.TestCase):
-    """Scenarios for <details>/<summary> and popovertarget validation."""
+class WordCounter(HTMLParser):
+    """The words of the page text inside <main>, outside SVG, style, script and title."""
 
-    def test_valid_interactive_page_passes(self):
-        body = (
-            '<button type="button" popovertarget="tip-1">Slice</button>\n'
-            '<div id="tip-1" popover>A thin working piece of a change.</div>\n'
-            "<details>\n"
-            "  <summary>Optional note</summary>\n"
-            "  <p>Extra detail folded at rest.</p>\n"
-            "</details>\n"
-            "<details>\n"
-            "  <summary>Outer branch</summary>\n"
-            "  <details>\n"
-            "    <summary>Inner note</summary>\n"
-            "    <p>Nested note body.</p>\n"
-            "  </details>\n"
-            "</details>\n"
-        )
-        res = run_fixture(body_extra=body)
+    SKIP = {"svg", "style", "script", "title"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.skip = 0
+        self.in_main = 0
+        self.text: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.skip += 1
+        if tag == "main":
+            self.in_main += 1
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP and self.skip:
+            self.skip -= 1
+        if tag == "main" and self.in_main:
+            self.in_main -= 1
+
+    def handle_data(self, data):
+        if self.in_main and not self.skip:
+            self.text.append(data)
+
+
+def page_with_words(total: int) -> str:
+    """The valid page with a paragraph of filler on the closing screen, so that the page
+    holds `total` words outside SVG."""
+    counter = WordCounter()
+    counter.feed(build_page())
+    base = len(" ".join(counter.text).split())
+    assert base < total, f"the base sample holds {base} words already"
+    filler = "<p>" + " ".join(["word"] * (total - base)) + "</p>\n"
+    return add_to(build_page(), "try-it", filler)
+
+
+class CheckPageCase(unittest.TestCase):
+    def assertPasses(self, res: subprocess.CompletedProcess[str]) -> None:
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
         self.assertIn("ALL PASS", res.stdout)
 
-    def test_details_without_summary_fails(self):
-        body = (
-            "<details><summary>Valid block</summary><p>Has summary.</p></details>\n"
-            "<details><p>No summary child here.</p></details>\n"
-        )
-        res = run_fixture(body_extra=body)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertNotIn("FAIL  no details element", res.stdout)
-        self.assertIn("summary", res.stdout.lower())
-
-    def test_nested_details_outer_without_summary_fails(self):
-        body = (
-            "<details>\n"
-            "  <details><summary>Inner only</summary><p>Nested body.</p></details>\n"
-            "</details>\n"
-        )
-        res = run_fixture(body_extra=body)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertNotIn("FAIL  no details element", res.stdout)
-        self.assertIn("summary", res.stdout.lower())
-
-    def test_popovertarget_missing_id_fails(self):
-        body = '<button type="button" popovertarget="tip-missing">Missing target</button>\n'
-        res = run_fixture(body_extra=body)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("popover", res.stdout.lower())
-
-    def test_popovertarget_without_popover_attribute_fails(self):
-        body = (
-            '<button type="button" popovertarget="plain-box">Not a popover</button>\n'
-            '<div id="plain-box">Plain element without popover attribute.</div>\n'
-        )
-        res = run_fixture(body_extra=body)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("popover", res.stdout.lower())
-
-
-class CheckPageFixtureCase(unittest.TestCase):
-    def assertFailMentions(self, res: subprocess.CompletedProcess[str], text: str) -> None:
-        """check_page.py exits non-zero, and a FAIL line or a detail under it names `text`."""
+    def assertFailNames(self, res: subprocess.CompletedProcess[str], *texts: str) -> None:
+        """check_page.py exits non-zero, and one FAIL line with its details names every
+        text of `texts` (case ignored)."""
         self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        lines = problem_lines(res.stdout)
+        blocks = fail_blocks(res.stdout)
         self.assertTrue(
-            any(text in line for line in lines),
-            "no FAIL line or detail names %r; problem lines:\n%s\n--- output:\n%s"
-            % (text, "\n".join(lines), res.stdout + res.stderr),
+            any(all(t.lower() in b.lower() for t in texts) for b in blocks),
+            "no FAIL line with its details names %r; FAIL blocks:\n%s\n--- output:\n%s"
+            % (texts, "\n".join(blocks), res.stdout + res.stderr),
         )
 
 
-class TestCheckPageReadsReferenceDocuments(CheckPageFixtureCase):
-    """Scenarios of the requirement: Page pointers name reference documents."""
+class TestCheckPageScreens(CheckPageCase):
+    """Requirements: workflow.html walks through one change; The first and the closing screen."""
 
-    def test_valid_page_passes_on_a_repo_without_workflow_md(self):
-        """Done when: check_page.py reads docs/reference/ (the repo has no WORKFLOW.md)."""
-        res = run_fixture()
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("ALL PASS", res.stdout)
+    def test_page_without_a_phase_screen_fails(self):
+        """Scenario: A page without a phase screen fails check_page.py."""
+        page = vary(build_page(), phase_screen("build"), "")
+        self.assertFailNames(run_page(page), "build")
 
-    def test_a_workflow_md_beside_the_reference_documents_is_not_read(self):
-        """Done when: check_page.py no longer reads WORKFLOW.md."""
+    def test_phase_screens_out_of_order_fail(self):
+        """Scenario: Phase screens out of order fail check_page.py."""
+        page = vary(build_page(), phase_screen("build") + phase_screen("verify"),
+                    phase_screen("verify") + phase_screen("build"))
+        self.assertFailNames(run_page(page), "verify")
+
+    def test_closing_screen_without_the_install_link_fails(self):
+        """Scenario: A closing screen without the install link fails check_page.py.
+
+        The closing screen keeps its link to docs/reference/README.md: only the link to the
+        install steps of README.md is gone."""
+        page = vary(build_page(), INSTALL_LINK, "")
+        self.assertFailNames(run_page(page), "try-it")
+
+
+class TestCheckPagePanels(CheckPageCase):
+    """Requirement: Each phase screen holds a live repo panel."""
+
+    def test_phase_screen_without_a_panel_fails(self):
+        """Scenario: A phase screen without a panel fails check_page.py."""
+        page = vary(build_page(), panel("propose"), "")
+        self.assertFailNames(run_page(page), "propose", "panel")
+
+    def test_step_id_out_of_form_fails(self):
+        """Scenario: A step id out of form fails check_page.py (steps build-1, build-3)."""
+        page = vary(build_page(), 'id="build-2"', 'id="build-3"')
+        self.assertFailNames(run_page(page), "build-3")
+
+    def test_empty_step_fails(self):
+        """Scenario: An empty step fails check_page.py."""
+        text = PHASES[3][2][1]
+        page = vary(build_page(), step("verify", 2, text), step("verify", 2, ""))
+        self.assertFailNames(run_page(page), "verify-2")
+
+
+class TestCheckPageOwnerNoteAndLoop(CheckPageCase):
+    """Requirement: Each phase screen holds the owner note, a What if and its loop diagram."""
+
+    def test_phase_screen_without_its_loop_diagram_fails(self):
+        """Scenario: A phase screen without its loop diagram fails check_page.py."""
+        page = vary(build_page(), phase_screen("explore"),
+                    phase_screen("explore").replace(loop("explore"), ""))
+        self.assertFailNames(run_page(page), "explore", "loop")
+
+    def test_phase_screen_without_the_owner_note_fails(self):
+        """Scenario: A phase screen without the owner note fails check_page.py."""
+        page = vary(build_page(), owner_note("verify"), "")
+        self.assertFailNames(run_page(page), "verify", "owner")
+
+
+class TestCheckPageMaySimplifyTheReference(CheckPageCase):
+    """Requirement: The page may simplify the reference."""
+
+    # A reference document that the old checker held the page to: a heading (a pointer was
+    # due), and a figure with its caption (an inline copy and the caption were due).
+    DEMANDING_BUILD_MD = (
+        "# Phase 3: Build\n\n"
+        "## Stage 1: Intake\n\n"
+        "Text of the first stage.\n\n"
+        "![Sample diagram.](../../diagrams/sample.svg)\n\n"
+        "*Figure:* Sample caption.\n"
+    )
+    SAMPLE_SVG = (
+        '<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 100 40" width="100" '
+        'height="40" role="img" aria-labelledby="sample-title">\n'
+        '<title id="sample-title">Sample diagram</title>\n'
+        '<rect x="0" y="0" width="100" height="40"/>\n'
+        "</svg>\n"
+    )
+
+    def test_page_without_pointers_and_figure_copies_passes(self):
+        """Scenario: A page without pointers and figure copies passes check_page.py.
+
+        The tree's docs/reference/ holds a document with a heading and a figure, and
+        diagrams/ holds the figure; the page has no data-src and no copy of it."""
+        page = build_page()
+        self.assertNotIn("data-src", page)
+        res = run_page(page, tree={
+            "docs/reference/build.md": self.DEMANDING_BUILD_MD,
+            "diagrams/sample.svg": self.SAMPLE_SVG,
+        })
+        self.assertPasses(res)
+
+    def test_relative_link_to_a_missing_file_fails(self):
+        """Scenario: A relative link to a missing file fails check_page.py."""
+        page = add_to(build_page(), "try-it",
+                      '<p><a href="docs/reference/missing.md">A missing document</a></p>\n')
+        self.assertFailNames(run_page(page), "docs/reference/missing.md")
+
+    def test_check_page_reads_no_file_of_docs_reference(self):
+        """Done when: check_page.py reads no file of docs/reference/.
+
+        The files of docs/reference/ are not UTF-8, so a read of one of them fails; the
+        page's link to docs/reference/README.md needs only that the file exists."""
+        not_text = b"\xff\xfe\xfa not a text file\n"
+        res = run_page(tree={
+            "docs/reference/README.md": not_text,
+            "docs/reference/build.md": not_text,
+        })
+        self.assertPasses(res)
+
+    def test_a_workflow_md_beside_the_page_is_not_read(self):
+        """A WORKFLOW.md in the tree does not change the result."""
         stale = (
             "# Stale workflow\n\n## Step 1: Explore\n\n"
             "![Ghost.](diagrams/ghost.svg)\n\n*Figure:* Ghost caption.\n"
         )
-        res = run_fixture(workflow_md=stale)
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("ALL PASS", res.stdout)
-
-    def test_pointer_to_a_missing_heading_fails(self):
-        """Scenario: A pointer to a missing heading fails check_page.py."""
-        res = run_fixture(pointers=SAMPLE_POINTERS + ("build#no-such-heading",))
-        self.assertFailMentions(res, "build#no-such-heading")
-
-    def test_pointer_to_a_missing_document_fails(self):
-        """Scenario: A pointer to a missing document fails check_page.py."""
-        res = run_fixture(pointers=SAMPLE_POINTERS + ("no-such-document#intake",))
-        self.assertFailMentions(res, "no-such-document#intake")
-
-    def test_pointer_without_a_document_fails(self):
-        """Scenario: A pointer without a document fails check_page.py.
-
-        `the-grill` is the anchor of a heading of build.md, so only the missing document
-        makes the pointer wrong.
-        """
-        res = run_fixture(pointers=SAMPLE_POINTERS + ("the-grill",))
-        self.assertFailMentions(res, "the-grill")
-
-    def test_reference_document_that_no_pointer_names_fails(self):
-        """Scenario: A reference document that no pointer names fails check_page.py."""
-        res = run_fixture(pointers=("build#stage-1-intake",))
-        self.assertFailMentions(res, "setup")
+        self.assertPasses(run_page(tree={"WORKFLOW.md": stale}))
 
 
-class TestCheckPageDiagramParity(CheckPageFixtureCase):
-    """Scenarios of the requirement: Page checker scopes inline SVG parity to reference
-    document figures."""
+class TestCheckPageInteractiveDisclosure(CheckPageCase):
+    """Requirement: Page checker validates interactive disclosure."""
 
-    def test_standalone_readme_overview_svg_does_not_fail_check_10(self):
-        """Scenario: Standalone README overview SVG does not fail Check 10."""
-        res = run_fixture(
-            extra_diagrams={"the-path-overview.svg": OVERVIEW_SVG_FILE},
-            readme_text="# Project\n\n![Overview](diagrams/the-path-overview.svg)\n",
-        )
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("PASS  inline figures", res.stdout)
-        self.assertIn("ALL PASS", res.stdout)
+    def test_valid_interactive_page_passes(self):
+        """Scenario: Valid interactive page passes check_page.py.
 
-    def test_out_of_sync_inline_svg_fails_check_10(self):
-        """Scenario: Out-of-sync inline SVG fails Check 10."""
-        drifted_svg = SAMPLE_SVG_INLINE.replace('width="100"', 'width="99"')
-        res = run_fixture(inline_svg=drifted_svg)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("FAIL  inline figures", res.stdout)
-        self.assertIn("sample", res.stdout)
+        The walkthrough holds a What if and a loop diagram per phase screen, and the
+        popover of the explore screen."""
+        page = build_page()
+        self.assertIn('popovertarget="tip-slice"', page)
+        res = run_page(page)
+        self.assertPasses(res)
+        passes = [line for line in res.stdout.splitlines() if line.startswith("PASS")]
+        self.assertTrue(any("summary" in line for line in passes), res.stdout)
+        self.assertTrue(any("popover" in line for line in passes), res.stdout)
 
-    def test_figure_of_a_reference_document_that_the_page_lacks_fails_check_10(self):
-        """Scenario: A figure of a reference document that the page lacks fails Check 10."""
-        res = run_fixture(figure=False)
+    def test_details_without_summary_fails(self):
+        """Scenario: Details element without summary fails check_page.py."""
+        page = add_to(build_page(), "build",
+                      "<details><p>No summary child here.</p></details>\n")
+        self.assertFailNames(run_page(page), "summary")
+
+    def test_nested_details_outer_without_summary_fails(self):
+        page = add_to(build_page(), "build",
+                      "<details>\n"
+                      "<details><summary>Inner only</summary><p>Nested body.</p></details>\n"
+                      "</details>\n")
+        self.assertFailNames(run_page(page), "summary")
+
+    def test_popovertarget_missing_id_fails(self):
+        """Scenario: Broken popovertarget fails check_page.py (no element with the id)."""
+        page = add_to(build_page(), "build",
+                      '<button type="button" popovertarget="tip-missing">Missing</button>\n')
+        self.assertFailNames(run_page(page), "tip-missing")
+
+    def test_popovertarget_without_popover_attribute_fails(self):
+        """Scenario: Broken popovertarget fails check_page.py (the target is no popover)."""
+        page = add_to(build_page(), "build",
+                      '<button type="button" popovertarget="plain-box">Not a popover</button>\n'
+                      '<div id="plain-box">A plain element.</div>\n')
+        self.assertFailNames(run_page(page), "plain-box")
+
+
+class TestCheckPageGuardrails(CheckPageCase):
+    """Requirement: The page checker keeps its guardrails."""
+
+    def test_page_of_2500_words_fails(self):
+        """Scenario: A page over 2,500 words fails check_page.py (2,500 words outside SVG)."""
+        self.assertFailNames(run_page(page_with_words(2500)), "words")
+
+    def test_page_over_the_limit_names_its_word_count(self):
+        """Scenario: A page over 2,500 words fails check_page.py, and names the word count."""
+        res = run_page(page_with_words(2600))
         self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("FAIL  inline figures", res.stdout)
-        self.assertFailMentions(res, "sample")
-
-    def test_caption_that_differs_by_one_word_fails(self):
-        """Scenario: A caption that differs from the reference document fails check_page.py."""
-        res = run_fixture(caption="Simple caption.")
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = [line for line in res.stdout.splitlines() if line.startswith("FAIL")]
-        self.assertTrue(
-            any("caption" in line.lower() for line in fails),
-            "no FAIL line of the caption check; output:\n%s" % (res.stdout + res.stderr),
-        )
-
-
-class TestCheckPageScriptCapAndGuardrails(unittest.TestCase):
-    """Script line cap (< 120) and preserved page-checker guardrails."""
+        blocks = [b for b in fail_blocks(res.stdout) if "words" in b.lower()]
+        self.assertTrue(any(re.search(r"\b2,?600\b", b) for b in blocks),
+                        "no FAIL line of the words names 2600:\n" + res.stdout)
 
     def test_script_under_120_lines_passes(self):
         lines = [f"const line_{i} = {i};" for i in range(119)]
-        res = run_fixture(script_lines=lines)
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("ALL PASS", res.stdout)
+        self.assertPasses(run_page(build_page(script_lines=lines)))
 
     def test_script_at_120_lines_fails(self):
         lines = [f"const line_{i} = {i};" for i in range(120)]
-        res = run_fixture(script_lines=lines)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("script", res.stdout.lower())
-
-    def test_word_limit_over_4900_fails(self):
-        extra = "<p>" + " ".join(["word"] * 4950) + "</p>"
-        res = run_fixture(body_extra=extra)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("FAIL  words outside SVG", res.stdout)
+        self.assertFailNames(run_page(build_page(script_lines=lines)), "script", "120")
 
     def test_colour_outside_token_blocks_fails(self):
-        res = run_fixture(css_extra=".bad { color: #ff0000; }\n")
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("FAIL  no colour outside the token blocks", res.stdout)
+        res = run_page(build_page(css_extra=".bad { color: #ff0000; }\n"))
+        self.assertFailNames(res, "no colour outside the token blocks")
 
     def test_em_dash_fails(self):
-        res = run_fixture(body_extra="<p>Avoid em\u2014dashes.</p>")
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("FAIL  no em-dash or en-dash", res.stdout)
+        page = add_to(build_page(), "build", "<p>Avoid em\u2014dashes.</p>\n")
+        self.assertFailNames(run_page(page), "no em-dash or en-dash")
 
     def test_private_word_leak_fails(self):
-        res = run_fixture(body_extra="<p>Path /home/alice/repo leaked.</p>")
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("FAIL  no private word", res.stdout)
+        page = add_to(build_page(), "build", "<p>Path /home/alice/repo leaked.</p>\n")
+        self.assertFailNames(run_page(page), "no private word")
 
     def test_script_network_call_fails(self):
-        res = run_fixture(script_lines=['fetch("https://example.invalid");'])
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("fetch(", res.stdout)
+        res = run_page(build_page(script_lines=['fetch("https://example.invalid");']))
+        self.assertFailNames(res, "fetch(")
 
     def test_script_storage_call_fails(self):
-        res = run_fixture(script_lines=['localStorage.getItem("theme");'])
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout)
-        self.assertIn("localStorage", res.stdout)
+        res = run_page(build_page(script_lines=['localStorage.getItem("theme");']))
+        self.assertFailNames(res, "localStorage")
 
 
 def github_anchor(title: str) -> str:
@@ -477,32 +553,6 @@ def heading_anchors(text: str) -> set[str]:
     return out
 
 
-class PageScan(HTMLParser):
-    """The ids and the data-src pointers of a page."""
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.ids: list[str] = []
-        self.pointers: list[str] = []
-
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if a.get("id"):
-            self.ids.append(a["id"])
-        if "data-src" in a:
-            self.pointers.extend((a["data-src"] or "").split())
-
-    def handle_startendtag(self, tag, attrs):
-        self.handle_starttag(tag, attrs)
-
-
-def scan_real_page() -> PageScan:
-    scan = PageScan()
-    scan.feed(WORKFLOW_HTML.read_text(encoding="utf-8"))
-    scan.close()
-    return scan
-
-
 def reference_anchors() -> dict[str, set[str]]:
     """Each reference document by its file name without `.md`, with its heading anchors."""
     return {
@@ -525,45 +575,47 @@ def map_rows(text: str) -> list[list[str]]:
     return rows
 
 
-def run_real_check_page() -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-I", str(CHECK_PAGE)],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+# The screens of the walkthrough, in the order of the spec (workflow.html walks through one
+# change): the first screen, the five phase screens, the closing screen.
+WALKTHROUGH_SCREENS = (
+    "start", "explore", "propose", "build", "verify", "pull-request-and-archive", "try-it",
+)
+
+
+class ScreenLister(HTMLParser):
+    """The ids of the `<section data-screen>` elements of a page, in document order."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.ids: list[str | None] = []
+
+    def handle_starttag(self, tag, attrs):
+        names = dict(attrs)
+        if tag == "section" and "data-screen" in names:
+            self.ids.append(names.get("id"))
+
+
+class TestRealPage(CheckPageCase):
+    """Requirement: workflow.html walks through one change."""
+
+    def test_real_page_passes_as_a_walkthrough(self):
+        """Scenario: The real page passes as a walkthrough."""
+        res = subprocess.run(
+            [sys.executable, "-I", str(CHECK_PAGE)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertPasses(res)
+        lister = ScreenLister()
+        lister.feed((REPO_ROOT / "workflow.html").read_text(encoding="utf-8"))
+        self.assertEqual(tuple(lister.ids), WALKTHROUGH_SCREENS,
+                         "the screens <section data-screen> of workflow.html, in order")
 
 
 class TestRealRepoAndMaintainerReadme(unittest.TestCase):
     """Real repo page check and maintainer/README.md documentation check."""
-
-    def test_real_page_passes_with_pointers_into_the_reference_documents(self):
-        """Scenario: The real page passes with pointers into the reference documents."""
-        res = run_real_check_page()
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("ALL PASS", res.stdout)
-
-        docs = reference_anchors()
-        self.assertEqual(sorted(docs), sorted(NINE_DOCUMENTS))
-        pointers = scan_real_page().pointers
-        self.assertTrue(pointers, "workflow.html has no data-src")
-        wrong = []
-        for pointer in sorted(set(pointers)):
-            document, sep, anchor = pointer.partition("#")
-            if not sep or document not in docs or anchor not in docs[document]:
-                wrong.append(pointer)
-        self.assertEqual(wrong, [], "pointers that name no reference document and heading in it")
-        named = {p.partition("#")[0] for p in pointers}
-        self.assertEqual(sorted(set(NINE_DOCUMENTS) - named), [],
-                         "reference documents that no pointer names")
-
-    def test_page_keeps_the_ids_of_the_old_anchors(self):
-        """Guard for Done when "the page keeps its ids": the 58 ids that the page held for the
-        old WORKFLOW.md anchors stay, each once."""
-        ids = scan_real_page().ids
-        problems = [f"{a}: {ids.count(a)} times" for a in OLD_ANCHORS if ids.count(a) != 1]
-        self.assertEqual(problems, [])
 
     def test_anchor_map_moves_each_old_anchor_to_a_reference_heading(self):
         """Done when: maintainer/designs/workflow-md-anchors.md holds the map of the old
@@ -588,11 +640,76 @@ class TestRealRepoAndMaintainerReadme(unittest.TestCase):
                 unresolved.append(f"{old} -> {targets}")
         self.assertEqual(unresolved, [], "rows whose new place is no heading of a reference document")
 
+    def test_anchor_map_does_not_say_the_page_keeps_the_old_ids(self):
+        """Requirement: The page may simplify the reference (design, The tests that follow):
+        the page drops the ids of the old WORKFLOW.md anchors, so the prose of
+        maintainer/designs/workflow-md-anchors.md no longer says that the page keeps them."""
+        prose = [line for line in ANCHOR_MAP.read_text(encoding="utf-8").splitlines()
+                 if not line.lstrip().startswith("|")]
+        sentences = re.split(r"(?<=\.)\s+", " ".join(prose))
+        kept = [s for s in sentences
+                if re.search(r"(?i)\b(?:the page|workflow\.html)\b", s)
+                and re.search(r"(?i)\bkeeps?\b", s)
+                and re.search(r"(?i)\b(?:ids?|anchors?)\b", s)]
+        self.assertEqual(kept, [], "sentences of the anchor map that say the page keeps the old ids")
+
     def test_maintainer_readme_documents_updated_checks_and_unittest(self):
+        """Guard: maintainer/README.md keeps the test command and the kept checks of
+        <details> and popovers (requirement: Page checker validates interactive disclosure)."""
         text = MAINTAINER_README.read_text(encoding="utf-8")
         self.assertIn("python3 -m unittest", text)
         self.assertIn("details", text.lower())
         self.assertIn("popover", text.lower())
+
+    def check_page_paragraph(self) -> str:
+        """The list item of maintainer/README.md that tells what check_page.py checks."""
+        text = MAINTAINER_README.read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^- `check_page\.py`.*?(?=^- |^\S|\Z)", text)
+        self.assertIsNotNone(match, "maintainer/README.md has no list item on `check_page.py`")
+        return match.group(0)
+
+    def test_maintainer_readme_names_the_word_limit_of_2500(self):
+        """Done when (S2): maintainer/README.md names the limit of 2,500; requirement The page
+        checker keeps its guardrails sets the limit at 2,500 words outside SVG."""
+        paragraph = self.check_page_paragraph()
+        self.assertRegex(paragraph, r"2,?500",
+                         "the paragraph on check_page.py does not name the word limit of 2,500")
+        self.assertNotRegex(paragraph, r"4,?900",
+                            "the paragraph on check_page.py still names the old limit of 4,900")
+
+    def test_maintainer_readme_names_no_data_src_pointer_rule(self):
+        """Done when (S2): maintainer/README.md names no `data-src` pointer. Requirement The
+        page may simplify the reference: check_page.py requires no pointer into the reference,
+        no inline copy of a file of diagrams/ and no caption of the reference."""
+        text = " ".join(MAINTAINER_README.read_text(encoding="utf-8").split())
+        pointer_rules = [s for s in re.split(r"(?<=\.)\s+", text)
+                         if "data-src" in s and re.search(r"(?i)\bpointers?\b", s)]
+        self.assertEqual(pointer_rules, [],
+                         "sentences of maintainer/README.md that name a `data-src` pointer")
+        paragraph = self.check_page_paragraph()
+        self.assertNotIn("<document>#<anchor>", paragraph,
+                         "the paragraph on check_page.py still names the pointer form")
+        self.assertNotIn("figcaption", paragraph,
+                         "the paragraph on check_page.py still names the caption check")
+        self.assertNotRegex(paragraph, r"(?i)equals its file",
+                            "the paragraph on check_page.py still names the inline figure copies")
+
+    def test_maintainer_readme_names_the_walkthrough_checks(self):
+        """design.md, The docs that follow: the paragraph on check_page.py names the new checks
+        (the screens, the panel and its steps, the owner note, the What if, the loop diagram and
+        the relative links)."""
+        paragraph = " ".join(self.check_page_paragraph().lower().split())
+        missing = [name for name, pattern in (
+            ("screens", r"\bscreens?\b"),
+            ("panel", r"\bpanels?\b"),
+            ("steps", r"\bsteps?\b"),
+            ("owner note", r"\bowner\b"),
+            ("What if", r"\bwhat if\b"),
+            ("loop diagram", r"\bloop\b"),
+            ("relative links", r"\brelative links?\b"),
+        ) if not re.search(pattern, paragraph)]
+        self.assertEqual(missing, [], "checks of the walkthrough that the paragraph on "
+                         "check_page.py does not name")
 
 
 if __name__ == "__main__":

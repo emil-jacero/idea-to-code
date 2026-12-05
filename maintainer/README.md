@@ -40,22 +40,24 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   words, so `step command`, `side step` and the page id
   `2-the-path-five-steps-from-an-idea-to-main` pass.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
-- `check_page.py` checks `workflow.html` against every `.md` file of `docs/reference/` and
-  `diagrams/`: word limit (4,900 outside SVG), pointers, ids and links, `<details>` elements
-  (every `<details>` must hold a `<summary>` child) and `popovertarget` references (each must
-  resolve to an existing element `id` with a `popover` attribute), token-only colours, dashes,
-  private words, the page frame (including one inline `<script>` under 120 lines with no network
-  or storage calls), inline figures and captions.
-  Each pointer of a `data-src` has the form `<document>#<anchor>`: the file name of a reference
-  document without `.md`, and the anchor of a heading in it (`build#stage-3-tests-first`). A
-  pointer without a document, a pointer to a missing document and a pointer to a missing heading
-  fail, and so does a reference document that no pointer names. No id may stand twice, and every
-  `href="#..."` must resolve. The inline figures are the diagrams that the reference documents
-  link as `../../diagrams/<name>.svg`: each stands once in the page and equals its file (with
-  `<style>` removed), and a standalone SVG such as `diagrams/the-path-overview.svg` is allowed.
-  Each `figcaption` equals the `*Figure:*` caption of its figure in the reference documents,
-  word for word. `maintainer/designs/workflow-md-anchors.md` maps each anchor of the old
-  one-file flow to the document and anchor that hold its text now.
+- `check_page.py` checks the form of `workflow.html`, the walkthrough of one change. The
+  screens `start`, `explore`, `propose`, `build`, `verify`, `pull-request-and-archive` and
+  `try-it` stand once each, in this order, as `<section data-screen id="...">`. The closing
+  screen `try-it` links to `README.md` and to `docs/reference/README.md`. Each phase screen
+  holds one panel (`<ol data-panel>`) with steps `<li data-step id="<phase>-<n>">`, `n` from 1
+  without a gap, each with text; one owner note (`data-owner`); one What if
+  (`<details data-what-if>` with a `<summary>`); and one loop diagram (`<details data-loop>`
+  with a `<summary>` and one `<svg>`). The script finds these parts by data attributes, not by
+  class names.
+  It also keeps the guardrails: a word limit (under 2,500 outside SVG), no id twice, every
+  `href="#..."` resolves, every `<details>` holds a `<summary>` child, every `popovertarget`
+  names an existing element `id` with a `popover` attribute, token-only colours, no dashes, no
+  private words, no version numbers, and the page frame (including one inline `<script>` under
+  120 lines with no network or storage calls). Each relative link of the page must name a file
+  of the tree. The script reads no file of `docs/reference/` or `diagrams/`: the page may
+  simplify the reference, and review checks that it does not contradict it.
+  `maintainer/designs/workflow-md-anchors.md` maps each anchor of the old one-file flow to the
+  document and anchor that hold its text now.
   Run `python3 -I maintainer/check_page.py`. An optional path argument names another page.
 - `test_check_page.py` tests `check_page.py` against synthetic fixture pages and the real repo.
   Run `python3 -m unittest` from the repo root.

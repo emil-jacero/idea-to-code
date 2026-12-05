@@ -561,3 +561,57 @@ entries:
   evidence: null
   leads_to: none
   observed: null
+- id: q10
+  phase: build
+  scope: flow
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: "2026-12-05T09:50:05Z"
+  question: "How does slice 1 close while 4 tests of the old page fail?"
+  options:
+    a: "Close slice 1 with the 4 known failures; slice 2 turns them green"
+    b: "Build slices 1 and 2 as one slice"
+    c: "A fresh code writer, then stop"
+  recommended: a
+  reason: "The failures are an ordering artefact; the Done when of slice 2 covers them, and a squash merge keeps main green. My judgement, not researched."
+  predicted_answer: null
+  predicted_outcome: null
+  answer:
+    choice: b
+    text: "B, and B again after a commit outside the build (2d3a7b0) had closed slice 1 with the checker code: keep that commit and use the merged plan"
+    by: owner
+    rule: null
+    at: "2026-12-05T09:50:05Z"
+  thoughts: "The plan split the checker and the page into two slices. The new checker refuses the old page, so test_workflow_html.py, test_diagrams.py, test_phase_documents.py and test_reference_set.py fail until the page is rewritten. design.md and tasks.md now hold one slice S1 for both, and the docs slice is S2."
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q11
+  phase: build
+  scope: flow
+  kind: question
+  status: settled
+  opened_by: q9
+  replaces: null
+  asked: "2026-12-05T10:20:21Z"
+  question: "Where do the screenshots of the by-hand page checks live?"
+  options:
+    a: "The note in the change folder, the screenshots in the git-ignored run folder"
+    b: "Make the leak check of check_tree.py skip image files, and commit the screenshots"
+    c: "Drop the screenshots; the note alone is the evidence"
+  recommended: a
+  reason: "It keeps the visual record of the seam and weakens no check; the prototype screenshots met the same limit (evidence/01-build-phase-ui/README.md)."
+  predicted_answer: null
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: "2026-12-05T10:20:21Z"
+  thoughts: "Task 1.5 put a screenshot of each check into evidence/ of the change. The leak check of check_tree.py reads binary files, and the three PNGs gave 36 chance hits of short local-path patterns in compressed bytes. tasks.md 1.5 now keeps the screenshots in the run folder."
+  evidence: "evidence/02-page-by-hand"
+  leads_to: none
+  observed: null

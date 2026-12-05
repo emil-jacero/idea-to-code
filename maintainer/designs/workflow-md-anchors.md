@@ -5,14 +5,13 @@ nine documents of `docs/reference/`. This map has one row per heading of the old
 anchor, the old heading, and the document and anchor that hold its text now. Where the text of
 one old heading went to several places, the row names each place, the main one first.
 
-Use the map to move a link or a pointer that names an old anchor:
+Use the map to move a link that names an old anchor. A link from a project's profile takes the
+path of the document: `WORKFLOW.md#per-slice` becomes
+`docs/reference/build.md#stage-3-tests-first`.
 
-- A page pointer (`data-src` of `workflow.html`) takes the form `<document>#<anchor>`, the
-  document without `.md`: `per-slice` becomes `build#stage-3-tests-first`.
-- A link from a project's profile takes the path of the document:
-  `WORKFLOW.md#per-slice` becomes `docs/reference/build.md#stage-3-tests-first`.
-
-The page keeps each old anchor as an id, so an old link into `workflow.html` still works.
+`workflow.html` does not hold the old anchors as ids. An old link into the page, such as
+`workflow.html#per-slice`, opens its first screen. Move such a link into `docs/reference/` with
+the map.
 
 | Old anchor | Old heading | Now in |
 | --- | --- | --- |
