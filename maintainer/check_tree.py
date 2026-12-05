@@ -13,9 +13,10 @@ rules, and seven more checks:
      prefix, and the Antigravity manifest (.antigravity-plugin/plugin.json) equals the Claude Code manifest in
      `name`, `description`, `version`, `author`, `homepage`, `repository` and
      `license`
-  c  every relative link of README.md, profiles/TEMPLATE.md and each `.md` file
-     of docs/reference/ resolves, and so does each link of these files that starts
-     with the `repository` address of .claude-plugin/plugin.json and `/blob/main/`
+  c  every relative link of README.md, profiles/TEMPLATE.md, each `.md` file
+     of docs/reference/ and each `.md` file under skills/ resolves, and so does
+     each link of these files that starts with the `repository` address of
+     .claude-plugin/plugin.json and `/blob/main/`
      (a link into this repo's main branch): its path is a file or folder of the
      tree, and its anchor is a heading of the file
   d  `agy plugin validate --strict` reports no error and no warning on the tree;
@@ -1389,6 +1390,7 @@ def check_c(run):
     base = main_branch(run)
     docs = [run.need(rel) for rel in ("README.md", "profiles/TEMPLATE.md")]
     docs += run.under(REFERENCE, ".md")
+    docs += run.under("skills/", ".md")
     for doc in docs:
         if doc is None:
             continue

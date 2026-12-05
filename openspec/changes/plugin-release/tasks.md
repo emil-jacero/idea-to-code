@@ -9,9 +9,9 @@
 
 ## 2. The CI workflow
 
-- [ ] 2.1 Check each action SHA of `evidence/01-claude-plugin-release` against the tag it names (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`), and look up the SHA-256 of `agy_cli_linux_x64.tar.gz` of `agy` 1.5.24 and of the `actionlint` release asset from the GitHub release API; write the pins into the design note of this change folder if one differs
-- [ ] 2.2 Write `.github/workflows/ci.yml` as `design.md`, The CI workflow, says: one job `check`, `permissions: contents: read`, every `uses:` by full SHA, `agy` and `actionlint` from pinned assets with a checked SHA-256, Claude Code at a pinned npm version, the maintainer checks, `claude plugin validate --strict .`, the install in an empty `HOME`, `actionlint`; verify `actionlint` passes locally on it
-- [ ] 2.3 Extend the link rule of check c in `maintainer/check_tree.py` to every `.md` file under `skills/`, so that a link to a file that does not exist fails and names the file, the line and the link; describe it in `maintainer/README.md`; verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
+- [x] 2.1 Check each action SHA of `evidence/01-claude-plugin-release` against the tag it names (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`), and look up the SHA-256 of `agy_cli_linux_x64.tar.gz` of `agy` 1.5.24 and of the `actionlint` release asset from the GitHub release API; write the pins into the design note of this change folder if one differs
+- [x] 2.2 Write `.github/workflows/ci.yml` as `design.md`, The CI workflow, says: one job `check`, `permissions: contents: read`, every `uses:` by full SHA, `agy` and `actionlint` from pinned assets with a checked SHA-256, Claude Code at a pinned npm version, the maintainer checks, `claude plugin validate --strict .`, the install in an empty `HOME`, `actionlint`; verify `actionlint` passes locally on it
+- [x] 2.3 Extend the link rule of check c in `maintainer/check_tree.py` to every `.md` file under `skills/`, so that a link to a file that does not exist fails and names the file, the line and the link; describe it in `maintainer/README.md`; verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
 
 ## 3. The release workflow and the install docs
 

@@ -34,10 +34,11 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   Check 8 requires the fixed phrase on routing commands in `docs/reference/optional-parts.md`
   and the other five in `docs/reference/setup.md`, and a link from the reference documents to
   `examples/project-rules.md`, `examples/verify.md` and `profiles/TEMPLATE.md`.
-  Check c checks the relative links of every `.md` file of `docs/reference/`, `README.md` and
-  `profiles/TEMPLATE.md`, and their links that start with the `repository` address of
-  `.claude-plugin/plugin.json` and `/blob/main/` (links into this repo's main branch): the path
-  must be a file or folder of the tree, and an anchor a heading of the file.
+  Check c checks the relative links of every `.md` file of `docs/reference/`, every `.md` file
+  under `skills/`, `README.md` and `profiles/TEMPLATE.md`, and their links that start with the
+  `repository` address of `.claude-plugin/plugin.json` and `/blob/main/` (links into this repo's
+  main branch): the path must be a file or folder of the tree, and an anchor a heading of the
+  file. A failure names the file, the line and the link.
   Check g fails on a line of `README.md`, `profiles/TEMPLATE.md`, `workflow.html`, a document of
   `docs/reference/` or a file of `diagrams/` that calls a phase a step: `five steps`,
   `five-step`, `five workflow steps`, or `Step <n>:` with a number from 1 to 5. It matches whole
