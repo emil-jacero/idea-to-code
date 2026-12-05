@@ -308,3 +308,40 @@ None.
 
 - Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
 - Check command: none.
+
+## Fix round
+
+Base: main
+
+The round of a new verify run, after the build of the fix slices S12 and S13. The run had no verify rules file and checked by hand. Its test command was `python3 -m unittest`, the owner's earlier answer. It reported three findings.
+
+### Findings
+
+- **The Local changes table of `skills/CREDITS.md` had no row for the changes of four upstream skills** (`skills/CREDITS.md`, State: "Record every later change to an upstream skill in that table"). Route: Fix. Outcome: fixed. The rows of code-review, domain-modeling, grilling (with `RUN.md`) and pr now record the change. The code writer also recorded two more changes of the same rows: the code-review brief now names `rules.commit` and `commands.check`, and domain-modeling now writes the decision home as `rules.decision_records.decision_home`.
+- **A stale sentence in `skills/CREDITS.md` said that a skill reads its rules from the repo guide or the OpenSpec config** (same rule). Route: Fix. Outcome: fixed in the bullet "Two changes hold in every skill", and in the Local skills entry of `idea-to-code:commit`.
+- **The spec said that every method skill that runs alone stops at an old place, but the design and the code stop only the four skills that read a rule** (requirement Build, verify and a method skill alone stop at an old place). Route: Owner. The owner chose to narrow the spec to the four skills (answer A). Outcome: closed. The spec and the proposal name the four skills. The ledger entry q36 replaces q9.
+
+### Commits
+
+- `085ba69` docs(skills): credit the config changes of the upstream skills
+
+### Questions put to the owner
+
+- Which skills must stop at an old place: only the four method skills that read a rule (answer A).
+
+### Leads
+
+- The old-place paragraph and the paragraph "A key replaces only the default..." stand word for word in three or four skills.
+- `RUN.md` and `skills/setup/check_config.py` each find the checkout through `core.worktree`, one in shell and one with a config parser of its own. The two can drift apart.
+- The title of `a56e656` holds the uppercase "S12 and S13". It passes when the rule reads "starts lowercase".
+- Six skill texts still name the ADR folder by its old heading form, "the `ADR folder:` of its `## Decision records`".
+- Spec line 98 says "before its first other write", but explore and propose convert first.
+- In a linked worktree of a repo made with `--separate-git-dir`, the check script and `RUN.md` find two different folders. The design puts this case out of scope.
+- Setup step 5 does not say which keys the answer "keep its defaults" writes.
+- The scenario The global OpenSpec config has no test and no trial run.
+
+### Notes
+
+- Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
+- Check command: none.
+- Final state: `python3 -m unittest` passes 169 tests, `python3 -I -B maintainer/check_tree.py` gives 17 checks with 0 failed, and `python3 -I maintainer/check_page.py` gives ALL PASS.
