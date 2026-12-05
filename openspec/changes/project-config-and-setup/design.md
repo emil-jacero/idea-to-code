@@ -213,3 +213,9 @@ Delivers: the scenarios A fresh repo, A repo set up the old way, Explore finds a
 Seam: a trial repo, run by hand
 Depends on: S6, S7
 Done when: setup ran on a fresh trial repo and on a trial repo with rules in the old places, explore converted a third copy, and a workspace block changed the review tool of a gate; the findings stand in `evidence/trial.md` of this change folder
+
+### S9: Fix: the value none of the workspace wins
+Delivers: the corrected behaviour: the owner gate takes the value `none` of `workspace.review_tool` as a value that wins over `parts.review_tool`, not as a missing key (scenario The workspace wins, with the value `none` in the workspace)
+Seam: the text of `skills/owner-gate/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S7
+Done when: the owner gate says that the value `none` of `workspace.review_tool` is a value and wins too, a scratch copy with that sentence removed fails the tree check, and the minimised repro of trial run 9 passes in two runs: in a clone under a folder whose `i2c.yaml` holds `workspace.review_tool: none`, and whose own `i2c.yaml` holds `parts.review_tool: plannotator`, a plan gate reached by "Show me the plan" names the review tool `none` and the file of the workspace as its source

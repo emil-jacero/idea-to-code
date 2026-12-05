@@ -55,6 +55,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 - [x] 8.3 In a second copy of that repo, start explore; verify the conversion, its notice and an empty `git log`, then start build in a third copy and verify the stop, and record both in `evidence/trial.md`
 - [x] 8.4 Put the trial repo under a folder whose `i2c.yaml` holds a `workspace` block, and reach a plan gate; verify the review tool and the source that the gate names, and record it in `evidence/trial.md`
 
+## 9. Fix: the value none of the workspace wins
+
+- [ ] 9.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that the value `none` of `workspace.review_tool` is a value and wins too; with the `writing-for-agents` skill loaded, add that sentence to step 3 of `skills/owner-gate/SKILL.md`; then repeat trial run 9 twice in fresh clones under the folder `ws` of the trial, check that each plan gate names the review tool `none` and the file of the workspace as its source, and record both runs in `evidence/trial.md`
+
 ## Workflow follow-up
 
 - [ ] Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed

@@ -334,6 +334,10 @@ P = {
     "WS-WINS": "wins over `parts.review_tool` of the repo",
     "WS-SOURCE": "the file that the review tool came from",
     "WS-LONE": "with no such file, use `parts.review_tool` of the repo",
+    # The value `none` of `workspace.review_tool` is a value, not a missing key: it wins over
+    # `parts.review_tool` of the repo too (scenario The workspace wins, with `none` in the
+    # workspace; a trial session read it as a missing key and used the repo's value).
+    "WS-NONE": "`none` is a value that wins too",
     "WS-BLOCK": "the `workspace` block",
     "WS-COMPLETE": "the `i2c.yaml` of each repo stays complete",
     # The start of a step command, word for word from the spec of the project config and the
@@ -492,7 +496,7 @@ CHECK1 = [
       "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
       "REVIEW-PLANNOTATOR", "REVIEW-NONE", "REVIEW-NONE-TOOL", "REVIEW-MISSING",
       "the key `workspace.review_tool`", "WS-FILE", "WS-ONE-KEY", "WS-WINS", "WS-SOURCE",
-      "WS-LONE"]),
+      "WS-LONE", "WS-NONE"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
      ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
