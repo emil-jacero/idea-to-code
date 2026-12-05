@@ -69,8 +69,8 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 12. Fix: the primary checkout of a submodule
 
-- [ ] 12.1 In `maintainer/test_check_config.py`, add tests that run `skills/setup/check_config.py` from a submodule and from a repo made with `--separate-git-dir`, with a workspace file above the checkout; in `maintainer/check_tree.py`, add to `P` the fixed phrase of the corrected lines of Find the run folder and of the owner gate
-- [ ] 12.2 With the `writing-for-agents` skill loaded, correct the lines of Find the run folder in `skills/grilling/RUN.md` and step 3 of `skills/owner-gate/SKILL.md`, so that `M` is the root of the checkout in a submodule and in a repo made with `--separate-git-dir`, and stays the root of the primary checkout in a normal clone and in a linked worktree; bring `skills/setup/check_config.py` in line where the tests ask for it; read the `run-folder` spec first, and put it to the owner when a requirement there must change; verify `python3 -m unittest` passes
+- [x] 12.1 In `maintainer/test_check_config.py`, add tests that run `skills/setup/check_config.py` from a submodule and from a repo made with `--separate-git-dir`, with a workspace file above the checkout; in `maintainer/check_tree.py`, add to `P` the fixed phrase of the corrected lines of Find the run folder and of the owner gate
+- [x] 12.2 With the `writing-for-agents` skill loaded, correct the lines of Find the run folder in `skills/grilling/RUN.md` and step 3 of `skills/owner-gate/SKILL.md`, so that `M` is the root of the checkout in a submodule and in a repo made with `--separate-git-dir`, and stays the root of the primary checkout in a normal clone and in a linked worktree; bring `skills/setup/check_config.py` in line where the tests ask for it; read the `run-folder` spec first, and put it to the owner when a requirement there must change; verify `python3 -m unittest` passes
 
 ## Workflow follow-up
 
