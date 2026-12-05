@@ -382,9 +382,22 @@ P = {
     "STOP-SETUP": "stop and name `/idea-to-code:setup`",
     "CONVERT-POINTER": "the `CONVERT.md` of the `idea-to-code:setup` skill",
     "NO-CONVERT": "do not convert",
-    # The old line of scenario Build finds old places: a `Tests:` line in the `context:` block
-    # is a command line.
+    # What an old place is has one home: the section What an old place is of
+    # `skills/setup/CONVERT.md` (`maintainer/designs/writing-pass.md`, One home: one meaning
+    # stands in one place). Each of the four step commands and of the four skills that read a
+    # rule looks for an old place and points at that section, and holds no item of the list.
+    # ONE_HOME below fails a file under `skills/` other than the home that holds one.
+    "OLD-POINTER": "what an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill",
+    "OLD-HOME": "## What an old place is",
+    # The three items of the list, word for word from the spec of the project config (Explore,
+    # propose and setup convert the old places): a rules section of the six, the `Rules file:`
+    # line (below, with the strings of `CONVERT.md`), and a command line or a gate line.
+    "OLD-SECTIONS": "a rules section of the six",
     "OLD-LINES": "a command line or a gate line",
+    # The old line of scenario Build finds old places: a `Tests:` line in the `context:` block
+    # is a command line. Build points at the list, so the list names that line.
+    "OLD-CONTEXT": "in the `context:` block of `openspec/config.yaml` or in the repo guide",
+    "the label `Tests:`": "`Tests:`",
     # A method skill that reads a rule makes the first check only: outside the four step
     # commands it stops at an old place, and with no file and no old place it goes on with
     # its defaults (scenario A method skill runs alone).
@@ -483,9 +496,11 @@ P = {
 # `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
 # repo guide. The part also makes the first check of the start of a step command: outside the
 # four step commands, a repo with an old place stops and names the setup command, and a repo
-# with no `i2c.yaml` and no old place goes on with the defaults.
+# with no `i2c.yaml` and no old place goes on with the defaults. The part looks for an old
+# place and points at the list of them in `CONVERT.md` of the setup skill.
 RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT", "OUTSIDE-STEP",
-                "NO-CONVERT", "STOP-SETUP", "METHOD-NO-FILE", "METHOD-DEFAULTS"]
+                "START-OLD", "OLD-POINTER", "NO-CONVERT", "STOP-SETUP", "METHOD-NO-FILE",
+                "METHOD-DEFAULTS"]
 
 BLOCK_ROWS = {
     "commit": RULES_SHARED + ["TEXT-RULES", "the key `rules.commit`", "the key `rules.release`"],
@@ -525,9 +540,11 @@ CHECK1 = [
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
       "the skill `idea-to-code:domain-modeling`", "the key `workspace.review_tool`", "WS-FILE",
       "WS-WINS", "WS-SOURCE"]),
-    # The conversion of the old places, which explore, propose and setup load.
+    # The conversion of the old places, which explore, propose and setup load. It is the one
+    # home of the list of the old places: the heading and the three items of the list.
     ("skills/setup/CONVERT.md",
-     ["OLD-LINES", "the `Rules file:` line", "MOVE-WORDS", "the key `rules.commit`",
+     ["OLD-HOME", "OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES", "OLD-CONTEXT",
+      "the label `Tests:`", "MOVE-WORDS", "the key `rules.commit`",
       "the list `added`", "the list `read`", "the key `rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
       "REQUIRED-BLOCKS", "CHECK-CALL", "KEY-BOTH", "the skill `idea-to-code:grilling`", "NOTICE",
       "COPIED", "NO-COMMIT", "CMD-VALUE", "REMOVE-TITLE"]),
@@ -575,6 +592,14 @@ ABSENT = [
     ("skills/setup/SKILL.md", ["git commit", "$ARGUMENTS", "RUN"]),
 ]
 
+# Check 1, one home. Each row: a file, and the strings that only that file holds among the
+# files under `skills/`, in any letter case. An entry that is a key of P stands for that
+# phrase. The list of the old places stands in `CONVERT.md` of the setup skill alone: a
+# skill that restates one of its three items beside its pointer fails.
+ONE_HOME = [
+    ("skills/setup/CONVERT.md", ["OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES"]),
+]
+
 # Check 1, the order. A skill names the switch of a part (or the review tool) before the
 # other keys or the behaviour of that part: in each file, the first hit of the phrase stands
 # before the first hit of each later string. An entry that is a key of P stands for that
@@ -616,6 +641,11 @@ SETUP_PARTS = ["INPUT", "SETUP-FIND", "SETUP-CONVERT", "SETUP-STEPS", "SETUP-MAC
                "SETUP-FILES"]
 SETUP_ORDER = [("skills/%s/SKILL.md" % SETUP, first, [later])
                for first, later in zip(SETUP_PARTS, SETUP_PARTS[1:])]
+
+# Check 1, the order of the home of the old places, by the same rule as SWITCH_FIRST: the
+# heading What an old place is stands before each item of its list, so the pointer of a
+# skill at that section finds the list there.
+HOME_ORDER = [(home, "OLD-HOME", names) for home, names in ONE_HOME]
 
 NO_LOOKUP = [
     "the repo guide", "AGENTS.md", "CLAUDE.md", "Rules file:", "openspec/config.yaml",
@@ -660,7 +690,7 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            # The commands and the gates stand in the `commands` and `gates` blocks of
            # `i2c.yaml`. These are the old lookups in the `context:` of `openspec/config.yaml`
            # and in the repo guide. A bare label such as `Tests:` stays allowed, so that the
-           # conversion and the stops for an old place can name the old line.
+           # conversion can name the old line.
            "test command (the command after `Tests:` in the `context:` of "
            "`openspec/config.yaml`)",
            "check command (the command after `Checks before a commit:` in the `context:` of "
@@ -709,11 +739,12 @@ RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `opens
 # Each step command points at the run folder (`RUN`) and names its three events.
 RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
 # Each step command makes the three checks of its start (START_FIRST checks their order),
-# and its stops name the setup command.
-START = ["START-OLD", "START-FILE", "CHECK-CALL", "CHECK-FAIL", "STOP-SETUP"]
+# and its stops name the setup command. For the first check it points at the list of the
+# old places in `CONVERT.md` of the setup skill (ONE_HOME: it holds no item of that list).
+START = ["START-OLD", "OLD-POINTER", "START-FILE", "CHECK-CALL", "CHECK-FAIL", "STOP-SETUP"]
 # Explore and propose convert an old place; build and verify do not, and stop.
 CONVERTS = ["CONVERT-POINTER"]
-STOPS = ["NO-CONVERT", "OLD-LINES"]
+STOPS = ["NO-CONVERT"]
 
 CHECK10 = {
     "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose",
@@ -1072,7 +1103,7 @@ def check_1(run):
             if not find_all(doc.norm, P[name]):
                 line, note = nearest(doc, P[name])
                 run.fail(doc, line, "%s is absent; %s" % (name, note))
-    for rel, first, later in SWITCH_FIRST + START_FIRST + SETUP_ORDER:
+    for rel, first, later in SWITCH_FIRST + START_FIRST + SETUP_ORDER + HOME_ORDER:
         # A CHECK1 row or check 10 reports a file that is absent.
         doc = run.tree.get(rel)
         if doc is None:
@@ -1094,6 +1125,14 @@ def check_1(run):
             for pos in find_all_any_case(doc.norm, P.get(name, name)):
                 run.fail(doc, doc.line_at(pos), "%s stands here, and this file never holds it"
                          % name)
+    for home, names in ONE_HOME:
+        for doc in run.under("skills/"):
+            if doc.rel == home:
+                continue
+            for name in names:
+                for pos in find_all_any_case(doc.norm, P.get(name, name)):
+                    run.fail(doc, doc.line_at(pos), "%s stands here, and only %s holds it"
+                             % (name, home))
     # The frontmatter of the setup command names its folder. The CHECK1 row above reports
     # a file that is absent.
     doc = run.tree.get("skills/%s/SKILL.md" % SETUP)
