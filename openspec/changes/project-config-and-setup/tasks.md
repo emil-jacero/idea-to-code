@@ -63,6 +63,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 - [x] 10.1 In `maintainer/check_tree.py`, add to `P` the fixed phrases of the value of a command line and of the rules file with only its title, notes and blank lines in `CONVERT.md`, and of the notice in step 2 of the setup skill; with the `writing-for-agents` skill loaded, write those three points into `skills/setup/CONVERT.md` and `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo, check the command values, the removal of `RULES.md` and the sentence on a copied rules file, and record the run in `evidence/trial.md`
 
+## 11. Fix: setup keeps each converted value in i2c.yaml
+
+- [ ] 11.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that setup moves no converted value out of `i2c.yaml`; with the `writing-for-agents` skill loaded, write that rule into `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo with the answer A and the delegation sentence, check that `rules.own.naming` stays in `i2c.yaml` and that no file under `docs/` changed, and record the run in `evidence/trial.md`
+
 ## Workflow follow-up
 
 - [ ] Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed

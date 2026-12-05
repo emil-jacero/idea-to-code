@@ -226,3 +226,9 @@ Seam: the text of `skills/setup/CONVERT.md` and `skills/setup/SKILL.md`, checked
 Depends on: S5, S6
 Done when: `CONVERT.md` says what the value of a command line is and removes a rules file that holds only its title, notes and blank lines; setup step 2 gives the notice of step 6 of `CONVERT.md`; and the minimised repro of trial runs 5 and 6 passes: setup on a fresh clone of the old-way trial repo writes `commands.test: "make test"`, removes `RULES.md`, and its answer holds the sentence on a rules file that a project copies
 
+### S11: Fix: setup keeps each converted value in i2c.yaml
+Delivers: the corrected behaviour of setup (scenario A repo set up the old way): setup moves no value that the conversion wrote out of `i2c.yaml` and writes it into no other file, also on a delegated answer; a section under `rules.own` stays there
+Seam: the text of `skills/setup/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S6
+Done when: the setup skill says that setup moves no converted value out of `i2c.yaml`, and the minimised repro of trial run 15 passes: setup on a fresh clone of the old-way trial repo, answered with A and the delegation sentence, leaves `rules.own.naming` in `i2c.yaml` and changes no file under `docs/`
+

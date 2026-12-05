@@ -420,6 +420,10 @@ P = {
     # of the conversion. A trial setup gave the list and lost the sentence on a rules file
     # that a project copies.
     "SETUP-NOTICE": "the notice of step 6 of `CONVERT.md`",
+    # Scenario A repo set up the old way: a section of the project's own stays under
+    # `rules.own`. A trial setup, on an answer that left the choice to the agent, moved
+    # `rules.own.naming` out of `i2c.yaml` into a docs file.
+    "SETUP-KEEP-CONVERTED": "moves no converted value out of `i2c.yaml`",
     # Scenario The attribution line: setup writes an `Attribution:` point in `## Text rules`.
     "the point `Attribution:`": "`Attribution:`",
     # The steps of the setup that an agent can run, for each harness.
@@ -531,7 +535,7 @@ CHECK1 = [
       "the skill `idea-to-code:grilling`", "SETUP-RECOMMENDED", "SETUP-WRITE-ASKED",
       "TEXT-RULES", "the point `Attribution:`", "SETUP-CHECK-EACH", "CHECK-CALL", "SETUP-SHOW",
       "SETUP-AGAIN", "SETUP-ONLY-NAMED", "SETUP-FILES", "NO-COMMIT", "SETUP-NO-RUN",
-      "the command `/idea-to-code:explore`", "SETUP-NOTICE"]),
+      "the command `/idea-to-code:explore`", "SETUP-NOTICE", "SETUP-KEEP-CONVERTED"]),
 ]
 
 # Check 1, strings that a file never holds, in any letter case. The setup command makes no
