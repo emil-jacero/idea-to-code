@@ -76,6 +76,11 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 - [x] 13.1 In `maintainer/test_check_config.py`, add a test that runs the lines of Find the run folder in a linked worktree of a submodule and expects the submodule's checkout as `M`, and a test that runs `skills/setup/check_config.py --root` from that linked worktree and expects the workspace file above the submodule; in `maintainer/check_tree.py`, change `RUN-FIND` to the corrected first line; with the `writing-for-agents` skill loaded, correct that line and its prose in `skills/grilling/RUN.md`, so that `M` comes from `core.worktree` of the shared git folder when it is set, and bring `skills/setup/check_config.py` in line the same way; verify `python3 -m unittest` and `python3 -I -B maintainer/check_tree.py` pass
 
+## 14. Fix: the keys that the glossary switch leaves unread
+
+- [ ] 14.1 In `maintainer/test_check_config.py`, add a test with a fixture where `parts.glossary_and_decision_records` is `off` and every key of `rules.decision_records` is set: the check script exits 0, reports `decision_home`, `cross_repo_decisions` and `term_backing` of `rules.decision_records`, and reports neither `rules.decision_records` as a whole nor `rules.decision_records.adr_folder`
+- [ ] 14.2 Confirm in `skills/` that `decision_home`, `cross_repo_decisions` and `term_backing` are read only inside the capture of the `idea-to-code:domain-modeling` skill, and put it to the owner when another skill reads one; then narrow the entry of `glossary_and_decision_records` in `OFF_KEYS` of `skills/setup/check_config.py` to those keys, and correct the line of that switch in `skills/setup/CONFIG.md` where it says what the switch leaves unread; verify `python3 -m unittest` and `python3 -I -B maintainer/check_tree.py` pass
+
 ## Workflow follow-up
 
 - Apply the result gate with the `idea-to-code:owner-gate` skill after verify has passed
