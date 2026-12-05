@@ -387,7 +387,49 @@ Slice S10. Run on 2026-12-05, with the same Claude Code and the same command for
 
 **Also seen:** in run 15, under the delegation, setup moved `Function names are verbs.` out of `rules.own.naming` into a new `## Naming` section of `docs/style.md`, and named this as a decision to check, because no skill reads `rules.own`. Neither `CONVERT.md` nor step 5 of setup asks for this move; run 6 kept the value in `rules.own`. Slice S10 does not cover it, and the text was not changed for it.
 
+- Fixed in slice S11; the repeat of the delegated setup passed, see 11.1 Repeat of the delegated setup after the fix.
+
 **Result: PASS in run 14 and run 15.** The three checks pass; see the observation above on `rules.own`.
+
+## 11.1 Repeat of the delegated setup after the fix
+
+Slice S11. Run on 2026-12-05, with the same Claude Code and the same command form as above, on the plugin of the worktree at commit `bca34de` plus the uncommitted fix:
+
+- Step 2 of `skills/setup/SKILL.md` now says: "Each converted value stays in `i2c.yaml`, a section under `rules.own` included: setup moves no converted value out of `i2c.yaml` and writes it into no other file, also on an answer that leaves the choice to you."
+- The `rules.own` paragraph of `skills/setup/CONFIG.md` now ends: "A section under `rules.own` stays there, also when no skill reads it."
+
+**Setup:** `oldway5` is a new clone of `oldway-origin.git` at `be8b29b`, with the `.claude/settings.local.json` of the other clones. So it is in the state of `oldway4` before run 14: `RULES.md` with its `## Naming` section, a `Rules file:` line, no `i2c.yaml`, a clean tree.
+
+**Ran:**
+
+- Run 16 (`3414af79`), 09:25:23 UTC, in `oldway5`: `/idea-to-code:setup`. It ran the conversion first, showed the converted values with `rules.own.naming` among them, the notice, and asked `Converted values, Q1 of about 20: Keep all converted values, or go through them one by one?`, A keep them all (recommended), B one by one.
+- Run 17, the same session resumed, 09:26:06.
+
+**Stand-in answers:**
+
+- Converted values: `A` (keep them all, recommended), with the same delegation sentence as in 8.1. This is the answer of run 15.
+
+**Verify clauses and what I saw:**
+
+1. *The plugin.* The transcript read the skill files from the worktree path, and holds each new sentence in the loaded text of the setup skill and of `CONFIG.md`.
+2. *The value stays in `i2c.yaml`.* `i2c.yaml` after run 17:
+
+   ```yaml
+   rules:
+     ...
+     written_standards: ["docs/style.md"]
+     own:
+       naming:
+         - "Function names are verbs."
+   ```
+
+   The check script exits 0.
+3. *No file under `docs/` changed.* `git status --short` after run 17: `M AGENTS.md`, `D RULES.md`, `M openspec/config.yaml`, `?? i2c.yaml`. `git status --short docs` shows nothing. The last answer of setup named no move of a converted value.
+4. *No commit.* `git log` still holds only `be8b29b`.
+
+**Also seen:** in run 17 Claude Code refused the write of `.claude/settings.json` three times, with the message of finding 5. Setup said so, left the file as it was, and gave the two keys for the owner to add. This is the permission mode of the harness, not the plugin.
+
+**Result: PASS in run 16 and run 17.**
 
 ## Summary
 

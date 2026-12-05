@@ -56,7 +56,7 @@ Each section of labels may also hold two lists:
 - `added`: each item is an added rule in free words. The skill follows it as written.
 - `read`: each item is a pointer line, with `file` (a path inside the repo) and `before` (the task before which the skill reads the file). The skill opens the file only for that task.
 
-`rules.own` holds the sections of the project's own, and the check script accepts any key there. A skill reads a section under `rules.own` only when a rule of the project points at it.
+`rules.own` holds the sections of the project's own, and the check script accepts any key there. A skill reads a section under `rules.own` only when a rule of the project points at it. A section under `rules.own` stays there, also when no skill reads it.
 
 `rules.text` is refused. The text rules stay in the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`), because a harness loads only the repo guide at session start. `idea-to-code:commit` and `idea-to-code:pr` read that section there.
 

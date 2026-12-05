@@ -65,7 +65,7 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 11. Fix: setup keeps each converted value in i2c.yaml
 
-- [ ] 11.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that setup moves no converted value out of `i2c.yaml`; with the `writing-for-agents` skill loaded, write that rule into `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo with the answer A and the delegation sentence, check that `rules.own.naming` stays in `i2c.yaml` and that no file under `docs/` changed, and record the run in `evidence/trial.md`
+- [x] 11.1 In `maintainer/check_tree.py`, add to `P` the fixed phrase that setup moves no converted value out of `i2c.yaml`; with the `writing-for-agents` skill loaded, write that rule into `skills/setup/SKILL.md`; then run setup once on a fresh clone of the old-way trial repo with the answer A and the delegation sentence, check that `rules.own.naming` stays in `i2c.yaml` and that no file under `docs/` changed, and record the run in `evidence/trial.md`
 
 ## Workflow follow-up
 
