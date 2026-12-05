@@ -5,8 +5,12 @@ Two scripts check this repo. They read and never write. Run them from the repo r
 - `check_tree.py` checks the plugin tree: the fixed phrases of the skills, the names and
   branches in them, the links, and the leak grep. Check b reads the three JSON manifests: each
   `plugin.json` holds a `version`, and `.antigravity-plugin/plugin.json` equals
-  `.claude-plugin/plugin.json` in every field the two share. Check d runs
-  `agy plugin validate --strict` on the tree, and prints SKIP when `agy` is not on the PATH.
+  `.claude-plugin/plugin.json` in every field the two share. The `version` is
+  `MAJOR.MINOR.PATCH` with no leading zero, no pre-release part, no build part and no `v`
+  prefix, such as `0.2.0`; check b names the file, the line and the value of a version that
+  is not. Check d runs `agy plugin validate --strict` on the tree, and prints SKIP when `agy`
+  is not on the PATH. When the environment variable `CI` is set, a missing `agy` fails
+  check d, so a CI job cannot pass without it.
   Check e finds a line of `skills/` that names a tool of one harness and not the matching
   tool of the other.
   Check f reads the reference documents of `docs/reference/`: the list under
@@ -30,10 +34,11 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   Check 8 requires the fixed phrase on routing commands in `docs/reference/optional-parts.md`
   and the other five in `docs/reference/setup.md`, and a link from the reference documents to
   `examples/project-rules.md`, `examples/verify.md` and `profiles/TEMPLATE.md`.
-  Check c checks the relative links of every `.md` file of `docs/reference/`, `README.md` and
-  `profiles/TEMPLATE.md`, and their links that start with the `repository` address of
-  `.claude-plugin/plugin.json` and `/blob/main/` (links into this repo's main branch): the path
-  must be a file or folder of the tree, and an anchor a heading of the file.
+  Check c checks the relative links of every `.md` file of `docs/reference/`, every `.md` file
+  under `skills/`, `README.md` and `profiles/TEMPLATE.md`, and their links that start with the
+  `repository` address of `.claude-plugin/plugin.json` and `/blob/main/` (links into this repo's
+  main branch): the path must be a file or folder of the tree, and an anchor a heading of the
+  file. A failure names the file, the line and the link.
   Check g fails on a line of `README.md`, `profiles/TEMPLATE.md`, `workflow.html`, a document of
   `docs/reference/` or a file of `diagrams/` that calls a phase a step: `five steps`,
   `five-step`, `five workflow steps`, or `Step <n>:` with a number from 1 to 5. It matches whole

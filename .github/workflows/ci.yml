@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A new agy is a commit that changes the version and the digest together.
+      - name: Install agy
+        env:
+          AGY_VERSION: "1.5.24"
+          AGY_SHA256: "65bbc9ed7e880eece4a7ff8a81c16fd7f469010384080708a531cf3f1fe1520e"
+        run: |
+          asset="$RUNNER_TEMP/agy_cli_linux_x64.tar.gz"
+          curl -fsSL --retry 3 -o "$asset" \
+            "https://github.com/google-antigravity/antigravity-cli/releases/download/${AGY_VERSION}/agy_cli_linux_x64.tar.gz"
+          echo "${AGY_SHA256}  $asset" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/agy/bin"
+          tar -xzf "$asset" -C "$RUNNER_TEMP/agy" antigravity
+          install -m 0755 "$RUNNER_TEMP/agy/antigravity" "$RUNNER_TEMP/agy/bin/agy"
+          echo "$RUNNER_TEMP/agy/bin" >> "$GITHUB_PATH"
+
+      - name: Install actionlint
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          asset="$RUNNER_TEMP/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$asset" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $asset" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/actionlint/bin"
+          tar -xzf "$asset" -C "$RUNNER_TEMP/actionlint/bin" actionlint
+          echo "$RUNNER_TEMP/actionlint/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.337
+
+      - name: Check the tree
+        run: python3 -I -B maintainer/check_tree.py
+
+      - name: Run the unit tests
+        run: python3 -m unittest
+
+      - name: Validate the plugin with Claude Code
+        run: claude plugin validate --strict .
+
+      # The install smoke test: the listed skills must equal the skill folders of skills/.
+      - name: Install the plugin in an empty HOME
+        run: |
+          HOME="$(mktemp -d)"
+          export HOME
+          claude plugin marketplace add ./
+          claude plugin install idea-to-code@idea-to-code
+          claude plugin details idea-to-code@idea-to-code > "$RUNNER_TEMP/details.txt"
+          sed -n 's/^ *Skills ([0-9]*) *//p' "$RUNNER_TEMP/details.txt" \
+            | tr ',' '\n' | tr -d ' ' | sed '/^$/d' | sort > "$RUNNER_TEMP/listed.txt"
+          find skills -mindepth 2 -maxdepth 2 -name SKILL.md \
+            | cut -d/ -f2 | sort > "$RUNNER_TEMP/expected.txt"
+          if ! diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/listed.txt"; then
+            echo "The installed plugin does not list every skill of skills/." >&2
+            cat "$RUNNER_TEMP/details.txt" >&2
+            exit 1
+          fi
+
+      - name: Run actionlint
+        run: actionlint
