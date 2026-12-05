@@ -84,7 +84,7 @@ The folder of the setup skill is the folder of this file. Two files there hold t
 
    Run `python3 <folder of the setup skill>/check_config.py --root <root of the repo>` after each write of `i2c.yaml`. When it does not exit 0, show the messages of the script, mend the key that the script names, and run it again. Done when the last run exits 0.
 
-7. **The end.** Go to The end, below.
+7. **The end.** Go to The end, below. Done when the condition of The end holds.
 
 ## A repo that is set up
 
@@ -92,4 +92,4 @@ Show the values that the repo holds: each key of `i2c.yaml`, and the points of `
 
 ## The end
 
-List each file that setup wrote or changed, also a file that the conversion removed. Setup and each skill that it loads make no commit: the owner reads `git diff` and commits the files. For a lone clone, the commit carries `i2c.yaml`, the repo guide, `CLAUDE.md`, `.claude/settings.json`, `openspec/config.yaml`, `openspec/verify.md` and all of `.agents/skills/` (with the links under `.claude/skills/`), where the repo holds them. The last line of your answer names the next step: `/idea-to-code:explore`.
+List each file that setup wrote or changed, also a file that the conversion removed. Setup and each skill that it loads make no commit: the owner reads `git diff` and commits the files. For a lone clone, the commit carries `i2c.yaml`, the repo guide, `CLAUDE.md`, `.claude/settings.json`, `openspec/config.yaml`, `openspec/verify.md` and all of `.agents/skills/` (with the links under `.claude/skills/`), where the repo holds them. The last line of your answer names the next step: `/idea-to-code:explore`. Done when your answer lists each file that setup wrote, changed or removed, holds the sentence on `agy` when step 3 asks for one, and ends on the line of the next step, and the repo holds no commit that setup made.
