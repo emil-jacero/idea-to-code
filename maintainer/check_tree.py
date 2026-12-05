@@ -234,7 +234,18 @@ P = {
     "RUN": "Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder "
            "with the command it gives",
     # Strings of `skills/grilling/RUN.md`, word for word from the design of the run folder.
-    "RUN-FIND": "M=$(git worktree list --porcelain | sed -n '1s/^worktree //p')",
+    # The first line finds `M`, the root of the primary checkout. Fix slice S12 of the change
+    # project-config-and-setup: in a submodule and in a repo made with `--separate-git-dir`,
+    # the first line of `git worktree list --porcelain` names the git folder, not the
+    # checkout. The shared git folder of a normal clone and of its linked worktrees is the
+    # `.git` folder of the primary checkout, so the folder that holds it is `M`; any other
+    # shared git folder stands apart from the checkout, and `M` is the top of the checkout.
+    # maintainer/test_check_config.py runs the lines of the section in each kind of repo.
+    "RUN-FIND": "G=$(git rev-parse --path-format=absolute --git-common-dir); case \"$G\" in "
+                "*/.git) M=${G%/.git} ;; *) M=$(git rev-parse --show-toplevel) ;; esac",
+    # The prose of Find the run folder and step 3 of the owner gate name the two repos in
+    # which `M` is the top of the checkout (fix slice S12).
+    "RUN-CHECKOUT": "also in a submodule and in a repo made with `--separate-git-dir`",
     "RUN-IGNORE": "[ -f \"$M/.i2c/.gitignore\" ] || { mkdir -p \"$M/.i2c\" && printf '*\\n' > "
                   "\"$M/.i2c/.gitignore\"; }",
     "RUN-ECHO": "echo \"Run folder: $M/.i2c/runs/<name>\"",
@@ -557,10 +568,10 @@ CHECK1 = [
       "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
       "REVIEW-PLANNOTATOR", "REVIEW-NONE", "REVIEW-NONE-TOOL", "REVIEW-MISSING",
       "the key `workspace.review_tool`", "WS-FILE", "WS-ONE-KEY", "WS-WINS", "WS-SOURCE",
-      "WS-LONE", "WS-NONE"]),
+      "WS-LONE", "WS-NONE", "RUN-CHECKOUT"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
-     ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
+     ["RUN-FIND", "RUN-CHECKOUT", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
       "RUN-LAYOUT-EVIDENCE", "RUN-LAYOUT-CAPTURES", "RUN-LAYOUT-SCRATCH", "RUN-LAYOUT-RESEARCH",
       "RUN-STEP", "RUN-EVENT", "RUN-NOTE", "RUN-ASK", "SIDE-KEPT-RUN", "SIDE-KEPT-CHANGE"]),
     ("skills/grilling/LEDGER.md",

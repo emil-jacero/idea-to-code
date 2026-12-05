@@ -7,6 +7,11 @@ project-config-and-setup: its spec of the project config and its design.
 The tests of a linked worktree build their repos with git in a temporary folder: a
 primary checkout, a linked worktree of it in another folder (`git worktree add`), and
 the i2c.yaml of the workspace in the folder that holds the primary checkout.
+
+The tests of fix slice S12 build a git submodule (`git submodule add`) and a repo made with
+`git init --separate-git-dir` the same way. They run the lines of Find the run folder in
+skills/grilling/RUN.md in those repos for `M`, the root of the checkout, whose folder above is
+the folder that the owner gate reads, and run the check script with `--root` at that root.
 """
 
 import os
@@ -261,6 +266,230 @@ class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for name, root in zip(("primary", "linked"), make_checkouts(tmp, None)):
                 with self.subTest(root=name):
+                    code, output = run_check(root, env=git_env())
+                    self.assertEqual(code, 0, output)
+
+
+# Fix slice S12: a submodule and a repo made with `--separate-git-dir`.
+
+RUN_MD = REPO_ROOT / "skills" / "grilling" / "RUN.md"
+RUN_NAME = "the-run"
+
+# Scenario The workspace wins: the repo says `none`, the file of the workspace `plannotator`.
+WORKSPACE_PLANNOTATOR = "workspace:\n  review_tool: plannotator\n"
+
+
+def repo_text(review_tool):
+    """The i2c.yaml of fixture `valid`, with its `parts.review_tool` set to the given value."""
+    text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
+    old = "  review_tool: plannotator\n"
+    assert old in text, "fixture valid no longer sets parts.review_tool: plannotator"
+    return text.replace(old, "  review_tool: %s\n" % review_tool)
+
+
+def find_the_run_folder_lines():
+    """The lines of the `sh` block of the section Find the run folder in RUN.md."""
+    text = RUN_MD.read_text(encoding="utf-8")
+    section = text.split("## Find the run folder", 1)[1].split("\n## ", 1)[0]
+    match = re.search(r"```sh\n(.*?)```", section, re.S)
+    assert match, "RUN.md: Find the run folder holds no sh block"
+    return match.group(1).replace("<name>", RUN_NAME)
+
+
+def run_folder_root(cwd):
+    """Run the lines of Find the run folder in cwd; return `M` from the `Run folder:` line."""
+    result = subprocess.run(["sh", "-c", find_the_run_folder_lines()], cwd=cwd, env=git_env(),
+                            capture_output=True, text=True)
+    lines = [line[len("Run folder: "):] for line in result.stdout.splitlines()
+             if line.startswith("Run folder: ")]
+    assert result.returncode == 0 and len(lines) == 1, (
+        "the lines of Find the run folder did not print one Run folder line:\n%s%s"
+        % (result.stdout, result.stderr))
+    run_folder = Path(lines[0])
+    suffix = Path(".i2c") / "runs" / RUN_NAME
+    assert str(run_folder).endswith(str(suffix)), run_folder
+    return Path(str(run_folder)[:-len(str(suffix))].rstrip("/")).resolve()
+
+
+def make_submodule(tmp, workspace_text, text):
+    """Build a superproject with a submodule; return the superproject and the submodule.
+
+    <tmp>/upstream/                  the repo that the submodule clones, with i2c.yaml `text`
+    <tmp>/the-workspace/             the superproject, that holds the checkout of the submodule
+    <tmp>/the-workspace/i2c.yaml     the file of the workspace, when `workspace_text` is given
+    <tmp>/the-workspace/sub/         the checkout of the submodule; its git folder is
+                                     <tmp>/the-workspace/.git/modules/sub
+    """
+    upstream = Path(tmp) / "upstream"
+    upstream.mkdir(parents=True)
+    (upstream / "i2c.yaml").write_text(text, encoding="utf-8")
+    git(upstream, "init", "-q")
+    git(upstream, "add", "i2c.yaml")
+    git(upstream, "commit", "-q", "-m", "add the config file")
+    workspace = Path(tmp) / WORKSPACE_FOLDER
+    workspace.mkdir()
+    git(workspace, "init", "-q")
+    git(workspace, "commit", "-q", "--allow-empty", "-m", "start")
+    git(workspace, "-c", "protocol.file.allow=always", "submodule", "add", "-q",
+        str(upstream), "sub")
+    if workspace_text is not None:
+        (workspace / "i2c.yaml").write_text(workspace_text, encoding="utf-8")
+    return workspace.resolve(), (workspace / "sub").resolve()
+
+
+def make_separate_git_dir(tmp, workspace_text, text):
+    """Build a repo made with `--separate-git-dir`; return its checkout and its git folder.
+
+    <tmp>/the-workspace/i2c.yaml     the file of the workspace, when `workspace_text` is given
+    <tmp>/the-workspace/repo/        the checkout, with i2c.yaml `text`
+    <tmp>/git-folders/repo.git/      the git folder of the checkout
+    """
+    workspace = Path(tmp) / WORKSPACE_FOLDER
+    checkout = workspace / "repo"
+    checkout.mkdir(parents=True)
+    git_folder = Path(tmp) / "git-folders" / "repo.git"
+    git_folder.parent.mkdir(parents=True)
+    if workspace_text is not None:
+        (workspace / "i2c.yaml").write_text(workspace_text, encoding="utf-8")
+    (checkout / "i2c.yaml").write_text(text, encoding="utf-8")
+    git(checkout, "init", "-q", "--separate-git-dir", str(git_folder))
+    git(checkout, "add", "i2c.yaml")
+    git(checkout, "commit", "-q", "-m", "add the config file")
+    return checkout.resolve(), git_folder.resolve()
+
+
+class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
+    """Fix slice S12, Done when: the lines of Find the run folder give the root of the
+    checkout as `M` in a submodule and in a repo made with `--separate-git-dir`, and the run
+    folder stands in the checkout and not inside a git folder; a normal clone and a linked
+    worktree give the same `M` as today."""
+
+    def test_the_minimised_repro_names_the_submodule(self):
+        # Done when, the minimised repro: after `git submodule add <repo> sub`, the first line
+        # of `git -C sub worktree list --porcelain` names a folder under `.git/modules/`, and
+        # the corrected lines name `sub`.
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, sub = make_submodule(tmp, None, repo_text("plannotator"))
+            listing = subprocess.run(["git", "-C", str(sub), "worktree", "list", "--porcelain"],
+                                     env=git_env(), capture_output=True, text=True, check=True)
+            first = listing.stdout.splitlines()[0]
+            self.assertIn("/.git/modules/", first)
+            self.assertEqual(run_folder_root(sub), sub)
+
+    def test_a_subfolder_of_the_submodule_gives_the_submodule(self):
+        # Done when: RUN.md runs the lines from any folder of the checkout.
+        with tempfile.TemporaryDirectory() as tmp:
+            _, sub = make_submodule(tmp, None, repo_text("plannotator"))
+            deep = sub / "deep" / "er"
+            deep.mkdir(parents=True)
+            self.assertEqual(run_folder_root(deep), sub)
+
+    def test_the_run_folder_of_a_submodule_is_not_inside_a_git_folder(self):
+        # Delivers: the run folder stands in the checkout and not inside a `.git` folder.
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, sub = make_submodule(tmp, None, repo_text("plannotator"))
+            run_folder_root(sub)
+            self.assertFalse((workspace / ".git" / "modules" / "sub" / ".i2c").exists(),
+                             "the lines wrote .i2c/ inside the git folder of the submodule")
+            self.assertTrue((sub / ".i2c" / ".gitignore").is_file(),
+                            "the lines wrote no .i2c/.gitignore in the submodule")
+
+    def test_a_separate_git_dir_gives_the_checkout(self):
+        # Done when: a repo made with `--separate-git-dir`, from its root and a subfolder.
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout, git_folder = make_separate_git_dir(tmp, None, repo_text("plannotator"))
+            deep = checkout / "deep"
+            deep.mkdir()
+            for cwd in (checkout, deep):
+                with self.subTest(cwd=cwd.name):
+                    self.assertEqual(run_folder_root(cwd), checkout)
+            self.assertFalse((git_folder / ".i2c").exists(),
+                             "the lines wrote .i2c/ inside the separate git folder")
+
+    def test_guard_a_normal_clone_and_a_linked_worktree_give_the_primary_checkout(self):
+        # Guard, Done when: a normal clone and a linked worktree give the same `M` as today,
+        # the root of the primary checkout (requirement One run folder per run, scenario
+        # Session in a linked worktree).
+        with tempfile.TemporaryDirectory() as tmp:
+            primary, linked = make_checkouts(tmp, None)
+            for name, cwd in (("primary", primary), ("linked", linked)):
+                with self.subTest(root=name):
+                    self.assertEqual(run_folder_root(cwd), primary.resolve())
+
+
+class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
+    """Fix slice S12, Done when: the owner gate takes the folder above `M`, and
+    `check_config.py --root <M>` checks the `workspace` block of the i2c.yaml in that same
+    folder, in a submodule and in a repo made with `--separate-git-dir`."""
+
+    def builds(self):
+        """Each kind of repo: its name and a builder that returns the root of its checkout."""
+        return [
+            ("submodule", lambda tmp, ws, text: make_submodule(tmp, ws, text)[1]),
+            ("separate-git-dir", lambda tmp, ws, text: make_separate_git_dir(tmp, ws, text)[0]),
+        ]
+
+    def test_another_key_in_the_block_fails_on_the_file_above_m(self):
+        # Scenario Another key in the block: a `workspace` block holds a `gates` key, in the
+        # file of the folder that the owner gate reads; the check script, called with `M` as
+        # its root, fails and names the key in that file.
+        for name, build in self.builds():
+            with self.subTest(repo=name), tempfile.TemporaryDirectory() as tmp:
+                root = build(tmp, WORKSPACE_WITH_GATES, repo_text("plannotator"))
+                m = run_folder_root(root)
+                gate_file = m.parent / "i2c.yaml"
+                code, output = run_check(m, env=git_env())
+                self.assertEqual(code, 1, "check_config.py --root %s:\n%s" % (m, output))
+                self.assertTrue(
+                    [line for line in output.splitlines()
+                     if "workspace.gates" in line and str(gate_file) in line],
+                    "no line names workspace.gates in %s:\n%s" % (gate_file, output))
+
+    def test_the_workspace_wins_from_the_file_above_m(self):
+        # Scenario The workspace wins: the repo's i2c.yaml holds `parts.review_tool: none`,
+        # the i2c.yaml one folder above holds `workspace.review_tool: plannotator`. The gate
+        # reads the file in the folder above `M`, so that file must be the one of the
+        # workspace, and the check script, called with `M` as its root, passes on it.
+        for name, build in self.builds():
+            with self.subTest(repo=name), tempfile.TemporaryDirectory() as tmp:
+                root = build(tmp, WORKSPACE_PLANNOTATOR, repo_text("none"))
+                workspace_file = (Path(tmp) / WORKSPACE_FOLDER / "i2c.yaml").resolve()
+                m = run_folder_root(root)
+                self.assertEqual(m.parent / "i2c.yaml", workspace_file,
+                                 "the owner gate would read the folder above %s" % m)
+                self.assertIn("review_tool: none", (m / "i2c.yaml").read_text(encoding="utf-8"))
+                code, output = run_check(m, env=git_env())
+                self.assertEqual(code, 0, output)
+
+
+class TestCheckScriptFromSubmoduleAndSeparateGitDir(CheckConfigTestCase):
+    """Fix slice S12, task 12.1: the check script, run with the root of a submodule or of a
+    repo made with `--separate-git-dir`, checks the `workspace` block of the i2c.yaml in the
+    folder above that root."""
+
+    assert_fails_on_the_workspace_file = (
+        TestWorkspaceBlockAndLinkedWorktree.assert_fails_on_the_workspace_file)
+
+    def roots(self, tmp, workspace_text):
+        _, sub = make_submodule(Path(tmp) / "a", workspace_text, repo_text("plannotator"))
+        checkout, _ = make_separate_git_dir(Path(tmp) / "b", workspace_text,
+                                            repo_text("plannotator"))
+        return [("submodule", sub), ("separate-git-dir", checkout)]
+
+    def test_guard_another_key_in_the_block_fails_from_both_roots(self):
+        # Guard, scenario Another key in the block, in a submodule and in a repo made with
+        # `--separate-git-dir`: the script already reads the folder above the root there.
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, root in self.roots(tmp, WORKSPACE_WITH_GATES):
+                with self.subTest(repo=name):
+                    self.assert_fails_on_the_workspace_file(root, "workspace.gates")
+
+    def test_guard_the_workspace_wins_block_passes_from_both_roots(self):
+        # Guard, scenario The workspace wins, in a submodule and in a repo made with
+        # `--separate-git-dir`: a block that holds only `review_tool` passes.
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, root in self.roots(tmp, WORKSPACE_PLANNOTATOR):
+                with self.subTest(repo=name):
                     code, output = run_check(root, env=git_env())
                     self.assertEqual(code, 0, output)
 
