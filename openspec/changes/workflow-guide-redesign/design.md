@@ -63,7 +63,7 @@ Alternative: class names. Rejected, because a rename of a style would break the 
 
 ### The live repo panel
 
-Each step holds its text in the HTML: a caption of one line, then the state lines (a file, a commit, a line of output). The repo grows across the phases: the first step of a phase repeats the end state of the phase before it in one line ("4 commits on refuse-empty-file-name"). So a reader who opens `#verify` directly still sees what Build left.
+Each step holds its text in the HTML: a caption of one line, then the state lines (a file, a commit, a line of output). The repo grows across the phases: the first step of a phase repeats the end state of the phase before it in one line ("5 commits on refuse-empty-file-name"). So a reader who opens `#verify` directly still sees what Build left.
 
 Alternative: the step data in a JavaScript array. Rejected: the script would pass 120 lines, and the page would not read without it.
 
@@ -71,7 +71,7 @@ The content of the panels, by phase:
 
 - Explore: the idea, the claims checked, the questions and answers in `questions.yaml`.
 - Propose: `proposal.md`, `spec.md` with its scenario, `design.md` with two slices, `tasks.md`.
-- Build: the seven parts of a slice, as in the prototype, then the four commits.
+- Build: the seven parts of a slice, as in the prototype, then the five commits: the tests commit and the code commit of each of the two slices, and the commit of `build-report.md` alone.
 - Verify: the test and check commands, the code review, the comparison, the verdict.
 - Pull request and archive: the archive commit, the pull request, the squash merge on main.
 
