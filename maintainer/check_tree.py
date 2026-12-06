@@ -81,7 +81,7 @@ PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
     "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
-    "grilling", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd",
+    "grilling", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd",
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name.

@@ -4,9 +4,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 1. The store, the check and the hash
 
-- [ ] 1.1 Add `maintainer/test_ledger.py` with its fixture ledgers (a strict one, one in the old form, a duplicate id, a replaced entry with no successor, an archive path): tests that run `skills/ledger/ledger.py` by its path on a temp run folder and read the exit code, the output and the file, for the scenarios The tool runs by its path, A wrong call, No run folder, A value with a colon and a quote, A write that fails, A new ledger, A ledger exists, A new entry, Another type, The ledger is as the tool left it, The ledger was edited by hand, The hash file is missing, A duplicate id, A replaced entry with no successor, An old entry with no prediction, An open ledger in the old form and An archived ledger
-- [ ] 1.2 Write `skills/ledger/ledger.py`: the clock (with a test override), the strict dump with double quotes, the atomic write with a lock, the hash file, the rewrite of an old open ledger, the refusal of an archive path, `init`, `claim add`, and `check` with its failures and its warnings
-- [ ] 1.3 Verify `python3 -m unittest` passes
+- [x] 1.1 Add `maintainer/test_ledger.py` with its fixture ledgers (a strict one, one in the old form, a duplicate id, a replaced entry with no successor, an archive path): tests that run `skills/ledger/ledger.py` by its path on a temp run folder and read the exit code, the output and the file, for the scenarios The tool runs by its path, A wrong call, No run folder, A value with a colon and a quote, A write that fails, A new ledger, A ledger exists, A new entry, Another type, The ledger is as the tool left it, The ledger was edited by hand, The hash file is missing, A duplicate id, A replaced entry with no successor, An old entry with no prediction, An open ledger in the old form and An archived ledger
+- [x] 1.2 Write `skills/ledger/ledger.py`: the clock (with a test override), the strict dump with double quotes, the atomic write with a lock, the hash file, the rewrite of an old open ledger, the refusal of an archive path, `init`, `claim add`, and `check` with its failures and its warnings
+- [x] 1.3 Verify `python3 -m unittest` passes
 
 ## 2. Ask, choice and answer
 
