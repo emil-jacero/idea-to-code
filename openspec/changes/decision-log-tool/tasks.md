@@ -48,12 +48,12 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 ## 8. The skill text
 
 
-- [ ] 8.1 In `maintainer/test_ledger.py` (or `maintainer/test_ledger_skill.py`), add a test that runs each example command line of `skills/ledger/SKILL.md` in order on a temp run folder and a temp git repo, and a test that no skill holds the retired lines that wrote the ledger and `run.yaml` by hand
-- [ ] 8.2 With the `writing-for-agents` skill loaded, write `skills/ledger/SKILL.md`: when to call each command, the path of the script, the exit codes, the rule that no one edits the ledger by hand, the why rule, and the Inbox send and pull as optional
-- [ ] 8.3 With the `writing-for-agents` skill loaded, change `skills/grilling/LEDGER.md` and `skills/grilling/RUN.md`: the form stays as a reference, and the writing prose and the parse line become the commands of the tool
-- [ ] 8.4 With the `writing-for-agents` skill loaded, change `skills/grilling/SKILL.md`, `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/build/SKILL.md` and `skills/verify/SKILL.md`: each calls the tool where it wrote the ledger or `run.yaml`, and propose moves `questions.yaml.sha256` with the ledger
-- [ ] 8.5 In `skills/CREDITS.md`, `README.md`, `docs/reference/setup.md` and `maintainer/check_tree.py`, change the count phrase to count the ledger skill, and add one link to `skills/ledger/SKILL.md` in the reference document that names the ledger; verify the reference documents stay under the cap of 19,166 words
-- [ ] 8.6 Verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
+- [x] 8.1 In `maintainer/test_ledger.py` (or `maintainer/test_ledger_skill.py`), add a test that runs each example command line of `skills/ledger/SKILL.md` in order on a temp run folder and a temp git repo, and a test that no skill holds the retired lines that wrote the ledger and `run.yaml` by hand
+- [x] 8.2 With the `writing-for-agents` skill loaded, write `skills/ledger/SKILL.md`: when to call each command, the path of the script, the exit codes, the rule that no one edits the ledger by hand, the why rule, and the Inbox send and pull as optional
+- [x] 8.3 With the `writing-for-agents` skill loaded, change `skills/grilling/LEDGER.md` and `skills/grilling/RUN.md`: the form stays as a reference, and the writing prose and the parse line become the commands of the tool
+- [x] 8.4 With the `writing-for-agents` skill loaded, change `skills/grilling/SKILL.md`, `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/build/SKILL.md` and `skills/verify/SKILL.md`: each calls the tool where it wrote the ledger or `run.yaml`, and propose moves `questions.yaml.sha256` with the ledger
+- [x] 8.5 In `skills/CREDITS.md`, `README.md`, `docs/reference/setup.md` and `maintainer/check_tree.py`, change the count phrase to count the ledger skill, and add one link to `skills/ledger/SKILL.md` in the reference document that names the ledger; verify the reference documents stay under the cap of 19,166 words
+- [x] 8.6 Verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
 
 ## 9. Change files in plain English
 

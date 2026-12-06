@@ -238,7 +238,7 @@ build and fix round append an entry only when an owner's answer replaces an earl
 
 The `observed` field stays empty for later review so decisions can be judged against predicted
 outcomes. [`skills/grilling/LEDGER.md`](../../skills/grilling/LEDGER.md) holds the exact YAML
-schema and field rules.
+schema and field rules, and the [ledger skill](../../skills/ledger/SKILL.md) writes the file.
 
 ### The run folder
 
