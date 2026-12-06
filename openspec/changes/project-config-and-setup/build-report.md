@@ -345,3 +345,60 @@ The round of a new verify run, after the build of the fix slices S12 and S13. Th
 - Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
 - Check command: none.
 - Final state: `python3 -m unittest` passes 169 tests, `python3 -I -B maintainer/check_tree.py` gives 17 checks with 0 failed, and `python3 -I maintainer/check_page.py` gives ALL PASS.
+
+## Build of the fix slice S14
+
+Base: main
+
+A new build run, after verify stopped on the owner's choice of a fix slice for its second-pass finding: the check script reported all of `rules.decision_records` as not read when `parts.glossary_and_decision_records` is off, but other skills still read `adr_folder`. This run started at S14, the first slice with open boxes. It counts as a resume: the earlier slices and their commits are in the sections above, and this section does not repeat their assumptions, bugs or failed checks. The branch was 1 commit behind `origin/main` at the start; the build went on, as the rule for a branch that is not the default branch says.
+
+### Slices and commits
+
+- **S14, Fix: the keys that the glossary switch leaves unread:**
+  - `99f013c` test(maintainer): require the keys that the glossary switch leaves unread
+  - `469b969` fix(setup): leave only the capture keys unread when glossary is off
+
+Final state: `python3 -m unittest` passes 173 tests, and `python3 -I -B maintainer/check_tree.py` gives 17 checks with 0 failed.
+
+### Assumptions
+
+- **S14 test writer:**
+  - The report line keeps the form of the script's reporter, `<file>: <dotted>: not read, because parts.<switch> is off`, because `CONFIG.md` gives no wording.
+  - The tests match `: <dotted>: not read, ` on each line, so that the whole block and each key are told apart.
+  - Each of the three keys must be reported exactly once.
+  - The fixture values are placeholders; the paths they name need not exist.
+  - The Done when clause "each key that it reports is read only inside the capture" is a fact about skill text, not about the script, so no test covers it. Task 14.2 settles it by a search.
+- **S14 code writer:**
+  - The search of `skills/` for the three keys and their labels ("Decision home:", "Cross-repo decisions:", "Term backing:") found them read only in `skills/domain-modeling/SKILL.md`. Code review, verify, diagnosing-bugs, tdd, `ADR-FORMAT.md` and setup step 5 read only `adr_folder`. So no owner question was needed.
+  - "The line of that switch" in `CONFIG.md` is the intro paragraph of `## parts`, the only text that says what an off switch leaves unread. The table row stays as it was.
+  - A write that the owner asks for while the switch is off (`domain-modeling/SKILL.md`) counts as part of the capture. The old whole-block report had the same edge.
+
+### Bugs, fix slices and leads
+
+- No bug fixed or left beyond the slice's own behaviour.
+- Lead: the title of the tests commit `99f013c` has 73 characters, one over the subject limit. It was counted after the commit; the commit stays, because the flow never amends.
+
+### Disputed tests
+
+None.
+
+### Guard tests
+
+- **S14:** `test_guard_the_check_passes` guards that the check script exits 0 with the switch off (scenario A switch disagrees with a value, "the check script reports the key and passes"). `test_guard_the_adr_folder_is_not_reported` guards that `rules.decision_records.adr_folder` is not reported (Done when of S14).
+
+### Base failures
+
+None. The suite passed 169 tests before S14.
+
+### Failed checks
+
+None. The code writer's own first run failed check 7 of `maintainer/check_tree.py` on a comment that named the skill without `idea-to-code:`; it reworded the comment before it reported.
+
+### Stops
+
+None.
+
+### Notes
+
+- Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
+- Check command: none.
