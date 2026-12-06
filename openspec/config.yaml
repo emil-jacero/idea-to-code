@@ -1,32 +1,71 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# `context` reaches every artifact and the apply step. Keep it short: it is read on every run.
+context: |
+  Owner gates: apply them with the `idea-to-code:owner-gate` skill.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  This repo is the Idea to Code plugin: the flow, its method skills, its step commands and the
+  setup command, for Claude Code and for `agy`, with the reference docs and the page.
+  The hard rules of the repo are in `AGENTS.md`.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - "Say why the change exists, what it changes, and what is out of scope."
+    # Flow, optional (user stories). Delete it when the project writes no user stories.
+    - "Add a `## User stories` list of at most about seven lines, one story per line:
+      `As a <actor>, I want <feature>, so that <benefit>`. A change with no user-visible
+      behaviour has no list."
+
+  specs:
+    - "Describe behaviour that a user or a caller can observe, not how the code does it."
+    - "Use ADDED, MODIFIED and REMOVED sections. State each requirement with SHALL or MUST,
+      and give it at least one scenario in WHEN and THEN form."
+    - "A MODIFIED requirement keeps the name of every scenario it had. To retire a scenario,
+      remove the requirement and add it again."
+
+  design:
+    # Flow: the Slices section. The build reads it, slice by slice.
+    - "End the design with a `## Slices` section. It holds one block per slice, headed
+      `### S<n>: <name>`, with exactly four fields, one per line: `Delivers:` (the scenarios the
+      slice makes true), `Seam:` (the public interface where its tests go), `Depends on:` (the
+      slices it needs first, or `none`) and `Done when:` (one checkable sentence, which gets a
+      test too)."
+    - "Every slice is a real slice that leaves the tests green. None is a try-out or a spike:
+      an open assumption is settled before the change is proposed."
+    - "A small change (one repo, at most two task sections) needs no Slices section, and may
+      have no design at all."
+
+  tasks:
+    # Flow: one task section per slice.
+    - "Write one `## N.` section per slice: section N holds every task of slice S<n> and
+      nothing else. Number the tasks N.1, N.2 and so on."
+    - "Put an extra line of a section directly under its `## N.` heading, never as a plain line
+      after a checkbox."
+    # Flow: the agreed seam of a change with no Slices section.
+    - "In a change with no Slices section, put each slice's agreed seam on a `Seam:` line
+      directly under its `## N.` heading."
+    - "Write no task for a commit, a push, a pull request, a tag or a release. The build makes
+      the commits, and a slice closes with its code commit."
+    # Flow: the red check of the build decides why a new test fails.
+    - "A task that adds tests names the scenarios they cover, and never says how or why a test
+      fails: the build's red check decides that."
+
+operations:
+  apply:
+    guidance:
+      # Flow: the build. A request in words loads the build command.
+      - "The `/idea-to-code:build` command builds the change with the
+        `idea-to-code:slice-build` skill: slice by slice, tests first, each slice by fresh
+        sub-agents. A slice closes with its code commit."
+      - "A request in words to build, apply or implement an OpenSpec change, or to work through
+        its tasks, loads `idea-to-code:build` and never `openspec-apply-change`."
+      - "When this guidance is read inside OpenSpec's apply skill, build nothing: load
+        `idea-to-code:build` (or name `/idea-to-code:build <change>`) and stop that skill's task
+        loop."
+      - "Commit only on the working branch, never on the default branch. Apply pushes nothing
+        and opens no pull request."
+  archive:
+    guidance:
+      # Flow: the archive.
+      - "The archive commit goes into the change's own pull request."
+

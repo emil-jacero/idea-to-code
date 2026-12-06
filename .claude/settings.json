@@ -1,5 +1,17 @@
 {
   "env": {
     "OPENSPEC_VERSION": "2.1.1"
+  },
+  "extraKnownMarketplaces": {
+    "idea-to-code": {
+      "source": {
+        "source": "github",
+        "repo": "emil-jacero/idea-to-code",
+        "ref": "stable"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "idea-to-code@idea-to-code": true
   }
 }
