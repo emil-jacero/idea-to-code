@@ -285,7 +285,13 @@ class TestOldForm(LedgerCase):
     def test_rewrite_keeps_every_value_and_adds_type(self):
         # Scenario: An open ledger in the old form; also the type of Scenario: A new entry
         # (ask and choice come in slice S2; the rewrite adds type: decision to each entry)
-        original = norm(yaml.safe_load((FIXTURES / "old_form.yaml").read_text()))
+        text = (FIXTURES / "old_form.yaml").read_text()
+        original = norm(yaml.safe_load(text))
+        # An option is a text value (skills/grilling/LEDGER.md, The form): the hand
+        # writer meant `b: No` as the text "No", not as the YAML 1.1 boolean.
+        raw = yaml.load(text, Loader=yaml.BaseLoader)
+        for entry, raw_entry in zip(original["entries"], raw["entries"]):
+            entry["options"] = raw_entry["options"]
         self.write_old()
         code, out = self.add_claim()
         self.assertEqual(code, 0, out)
