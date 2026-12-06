@@ -1,6 +1,28 @@
-"""Tests of the Inbox send of skills/ledger/ledger.py (slice S6): `ask --via inbox`.
+"""Tests of the Inbox send and pull of skills/ledger/ledger.py (slices S6 and S7).
 
-The option names are in the docstring of maintainer/test_ledger.py (slice S6). The tests run
+The option names of the send are in the docstring of maintainer/test_ledger.py (slice S6). The
+option names of the pull (slice S7) are these:
+
+- `pull --run <folder>`. It reads, for each open entry whose `asked_in` holds `via: inbox`, the
+  thread with `plannotator inbox call read_thread '{"message_id": <stored id>, "format": "full"}'`
+  and matches the question by the stored message id and key (by the prompt, the question text of
+  the entry, when the stored key is null). A thread holds more messages than the one of the
+  entry, and a message holds more questions, so the match must use both.
+- Mapping: a selected label maps to the letter of the option with that text. A note is the why.
+  The recommended pick with no note takes the why `recommendation: ` and the reason of the entry.
+  An `other` or `text` answer gives the choice `other`, the words in `text`, and the note as the
+  why. Any other owner answer with no note stays open (the rule of `answer`). A question with no
+  answer, or an answer with no label, no words and no note (a skip), stays open. A settled entry
+  has `answer.by` owner, and `answer.at` is the `picked_at` of the question, not the clock.
+- Output: one line per settled entry that names its id and the word `settled`, and one line per
+  entry that stays open for a why that names its id and the word `why`. Exit code 0 when no entry
+  needs a why; 1 when one or more entries need a why, and 1 when plannotator is missing or
+  refuses the call, or the reply lacks a field that `pull` reads (the output names the field,
+  and no entry changes).
+- The tests run the tool as a command. The real tests of S7 record the answer through the
+  undocumented endpoint of the scratch server (see `RealPullCase.record_pick`).
+
+The tests run
 the tool as a command. The fake tests put maintainer/fixtures/plannotator_fake/plannotator first
 on the PATH. The real tests run the real `plannotator` (written for 0.29.17) against a scratch
 Inbox only: a temp data folder, a temp HOME, no variable of a session of the Inbox. They skip
@@ -12,7 +34,10 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -50,12 +75,15 @@ class InboxCase(base.DecisionCase):
         env.update(self.extra)
         return env
 
-    def use_fake(self, mode="ok"):
+    def use_fake(self, mode="ok", read="unanswered"):
         self.extra = {
             "PATH": str(FAKE_DIR) + os.pathsep + os.environ.get("PATH", ""),
             "FAKE_PLANNOTATOR_LOG": str(self.log),
             "FAKE_PLANNOTATOR_LEDGER": str(self.ledger),
             "FAKE_PLANNOTATOR_MODE": mode,
+            "FAKE_PLANNOTATOR_READ": read,
+            "FAKE_PLANNOTATOR_PROMPT": self.QUESTION,
+            "FAKE_PLANNOTATOR_LABELS": json.dumps([self.OPT_A, self.OPT_B]),
         }
 
     def use_no_plannotator(self):
@@ -71,6 +99,9 @@ class InboxCase(base.DecisionCase):
 
     def sends(self):
         return [c for c in self.calls() if "send_message" in c["argv"]]
+
+    def reads(self):
+        return [c for c in self.calls() if "read_thread" in c["argv"]]
 
     def ask_inbox(self, **over):
         return self.ask(via="inbox", **over)
@@ -249,7 +280,7 @@ class TestSendFails(InboxCase):
         self.assert_open_in_chat()
 
 
-class TestRealScratchInbox(InboxCase):
+class RealScratchCase(InboxCase):
     """The real `plannotator` against a scratch Inbox. Written for plannotator 0.29.17."""
 
     def setUp(self):
@@ -312,6 +343,7 @@ class TestRealScratchInbox(InboxCase):
                 continue
         return hits
 
+class TestRealScratchInbox(RealScratchCase):
     def test_the_scratch_inbox_holds_the_message_and_the_real_inbox_holds_none(self):
         # Scenarios: A question goes to the Inbox, The send is recorded; Done when: the real tool
         marker = "scratch-" + uuid.uuid4().hex
@@ -347,6 +379,436 @@ class TestRealScratchInbox(InboxCase):
             self.assertIn(asked_in["key"], text)
         self.assertEqual(self.real_inbox_files_holding(marker), [])
         self.assertEqual(self.real_inbox_files_holding(asked_in["message"]), [])
+
+
+class PullCase(InboxCase):
+    """Helpers of the pull with the fake."""
+
+    ANSWERED_AT = "2026-12-06T12:30:00"  # the picked_at of the fake, to the second
+    NOTE = "No new key before the service has users"
+    WORDS = 'Neither: use the "env" var # for now'
+
+    def pull(self):
+        return self.tool("pull", "--run", str(self.run_dir))
+
+    def asked(self, mode="ok", read="unanswered"):
+        self.use_fake(mode, read)
+        code, out = self.ask_inbox()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["asked_in"]["via"], "inbox")
+        self.now = self.T_ANSWER
+        return self.entries()[-1]["id"]
+
+    def assert_open_and_untouched(self, code, out, before):
+        self.assertEqual(self.files(), before, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "open")
+        self.assertIsNone(entry.get("answer"))
+
+    def assert_settled_by_pull(self, entry_id, choice, why):
+        entry = self.entries()[-1]
+        self.assertEqual(entry["id"], entry_id)
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], choice)
+        self.assertEqual(entry["answer"]["why"], why)
+        self.assertEqual(entry["answer"]["by"], "owner")
+        self.assertTrue(str(entry["answer"]["at"]).startswith(self.ANSWERED_AT), entry["answer"]["at"])
+        self.assertNotEqual(entry["answer"]["at"], self.T_ANSWER, "the time is the one of Plannotator, not the clock")
+        self.assertEqual(entry["asked"], self.T_ASK)
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestPullWithFake(PullCase):
+    def test_the_pull_reads_the_thread_of_the_stored_message_in_the_full_format(self):
+        # Requirement: pull SHALL read the thread of each open entry with via: inbox
+        entry_id = self.asked(read="pick-b-note")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        reads = self.reads()
+        self.assertEqual(len(reads), 1, reads)
+        self.assertEqual(reads[0]["argv"][:3], ["inbox", "call", "read_thread"])
+        self.assertEqual(reads[0]["payload"]["message_id"], self.entries()[-1]["asked_in"]["message"])
+        self.assertEqual(reads[0]["payload"]["format"], "full")
+
+    def test_a_selected_option_with_a_note_settles_the_entry_with_the_note_as_the_why(self):
+        # Scenario: A selected option with a note (the owner picked a non-recommended option)
+        entry_id = self.asked(read="pick-b-note")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertIn(entry_id, out)
+        self.assertIn("settled", out.lower())
+        self.assert_settled_by_pull(entry_id, "b", self.NOTE)
+
+    def test_the_recommended_pick_with_a_note_keeps_the_note_as_the_why(self):
+        # Requirement: a note on it SHALL be the why (the recommended option too)
+        entry_id = self.asked(read="pick-a-note")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assert_settled_by_pull(entry_id, "a", "Cheap to change later")
+
+    def test_the_recommendation_with_no_note_is_settled_with_the_marked_reason(self):
+        # Scenario: The recommendation with no note (the pull); Done when: the marked why
+        entry_id = self.asked(read="pick-a")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertIn(entry_id, out)
+        self.assert_settled_by_pull(entry_id, "a", "recommendation: " + self.REASON)
+
+    def test_another_option_with_no_note_stays_open_and_the_output_lists_it_as_needing_a_why(self):
+        # Scenario: Another option with no note; Done when: a pick with no why stays open
+        entry_id = self.asked(read="pick-b")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertIn(entry_id, out)
+        self.assertIn("why", out.lower())
+        self.assert_open_and_untouched(code, out, before)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_an_other_answer_gives_the_choice_other_the_words_and_the_note_as_the_why(self):
+        # Scenario: An Other answer
+        entry_id = self.asked(read="other-note")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assert_settled_by_pull(entry_id, "other", "The service has one operator")
+        self.assertEqual(self.entries()[-1]["answer"]["text"], self.WORDS)
+
+    def test_a_text_answer_gives_the_choice_other_and_the_words(self):
+        # Requirement: An "Other" or text answer SHALL give the choice other with the words
+        entry_id = self.asked(read="text-note")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assert_settled_by_pull(entry_id, "other", "The service has one operator")
+        self.assertEqual(self.entries()[-1]["answer"]["text"], self.WORDS)
+
+    def test_an_other_answer_with_no_note_stays_open_and_is_listed_as_needing_a_why(self):
+        # Requirement: A pull keeps the rule of the why (an owner answer needs a why)
+        entry_id = self.asked(read="other-bare")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertIn(entry_id, out)
+        self.assertIn("why", out.lower())
+        self.assert_open_and_untouched(code, out, before)
+
+    def test_a_skipped_question_stays_open(self):
+        # Scenario: A question that is skipped
+        self.asked(read="skipped")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertEqual(len(self.reads()), 1, "the pull must read the thread")
+        self.assert_open_and_untouched(code, out, before)
+
+    def test_an_unanswered_question_stays_open(self):
+        # Requirement: A skipped or unanswered question SHALL stay open
+        self.asked(read="unanswered")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.reads()), 1, "the pull must read the thread")
+        self.assert_open_and_untouched(code, out, before)
+
+    def test_a_reply_with_no_key_at_the_send_matches_the_question_by_its_prompt(self):
+        # design.md, Risks: no key from the send; Tasks 7.2: the match is by prompt on the first pull
+        entry_id = self.asked(mode="no-keys", read="pick-b-note")
+        self.assertIsNone(self.entries()[-1]["asked_in"]["key"])
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assert_settled_by_pull(entry_id, "b", self.NOTE)
+
+    def test_the_decoy_and_the_sibling_question_are_not_taken_for_the_entry(self):
+        # Requirement: match each question by the stored message id and key; the fake thread holds
+        # another message with the same key (decoy note) and a sibling question (sibling note)
+        entry_id = self.asked(read="pick-b-note")
+        self.assertEqual(self.pull()[0], 0)
+        answer = self.entries()[-1]["answer"]
+        self.assertNotIn("decoy", answer["why"])
+        self.assertNotIn("sibling", answer["why"])
+        self.assertEqual(answer["choice"], "b")
+
+    def test_a_pull_leaves_an_open_entry_with_a_sibling_answer_open_when_it_has_none_of_its_own(self):
+        # The sibling and the decoy are answered; the entry is not: it must stay open
+        self.asked(read="unanswered")
+        before = self.files()
+        self.assertEqual(self.pull()[0], 0)
+        self.assertEqual(self.files(), before)
+
+    def test_a_second_pull_reads_nothing_and_changes_nothing(self):
+        entry_id = self.asked(read="pick-b-note")
+        self.assertEqual(self.pull()[0], 0)
+        before = self.files()
+        reads = len(self.reads())
+        self.assertEqual(reads, 1, "the first pull must read the thread")
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.reads()), reads, "a settled entry is not read again")
+        self.assertEqual(self.files(), before)
+
+    def test_an_entry_asked_in_the_chat_is_not_read(self):
+        # Requirement: pull reads only the open entries that hold via: inbox
+        self.use_fake()
+        self.assertEqual(self.ask()[0], 0)
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.files(), before)
+
+    def test_a_pull_on_a_ledger_with_no_open_entry_exits_0_and_calls_nothing(self):
+        self.use_fake()
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertEqual(self.calls(), [])
+
+    def test_the_hash_file_follows_a_pull(self):
+        self.asked(read="pick-a")
+        self.assertEqual(self.pull()[0], 0)
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual(self.entries()[-1]["status"], "settled")
+
+
+class TestPullFails(PullCase):
+    def test_a_reply_with_none_of_the_fields_that_pull_reads_exits_1_names_the_field_and_changes_nothing(self):
+        # Scenario: The schema of the Inbox changed; Done when: names the missing field
+        self.asked(read="schema-changed")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertEqual(len(self.reads()), 1, "the pull must read the thread")
+        self.assertTrue(any(name in out for name in ("thread", "messages", "questions")), out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["status"], "open")
+
+    def test_a_question_with_no_answer_field_exits_1_and_names_it(self):
+        # Scenario: The schema of the Inbox changed (the question lost the fields it reads)
+        self.asked(read="no-answer-field")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(len(self.reads()), 1, "the pull must read the thread")
+        self.assertIn("answer", out)
+        self.assertEqual(self.files(), before)
+
+    def test_a_refused_read_exits_1_names_plannotator_and_changes_nothing(self):
+        self.asked(read="refuse")
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(len(self.reads()), 1, "the pull must try the read")
+        self.assertIn("plannotator", out.lower())
+        self.assertEqual(self.files(), before)
+
+    def test_a_missing_plannotator_exits_1_names_it_and_changes_nothing(self):
+        self.asked(read="pick-b-note")
+        self.use_no_plannotator()
+        before = self.files()
+        code, out = self.pull()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertIn("plannotator", out.lower())
+        self.assertEqual(self.files(), before)
+
+    def test_an_unknown_run_folder_exits_2_names_the_file(self):
+        # Guard of the shape of the other commands: a missing ledger exits 2 and names the file
+        code, out = self.tool("pull", "--run", str(self.tmp / "nowhere"))
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertIn("questions.yaml", out)
+
+
+class TestInboxTestsInCI(unittest.TestCase):
+    def test_the_ci_workflow_installs_no_plannotator_and_uses_no_secret(self):
+        # Scenario: CI has no plannotator (guard: the workflow is that way today)
+        workflows = base.REPO_ROOT / ".github" / "workflows" / "ci.yml"
+        text = workflows.read_text()
+        self.assertIn("python3 -m unittest", text)
+        self.assertNotIn("plannotator", text.lower())
+        self.assertNotIn("secrets.", text)
+
+    def test_the_real_tests_are_skipped_not_failed_with_no_plannotator(self):
+        # Scenario: CI has no plannotator; Done when: skipped, not failed (guard of the skip in setUp)
+        empty = Path(tempfile.mkdtemp(prefix="ledger-nopath-"))
+        self.addCleanup(shutil.rmtree, empty, ignore_errors=True)
+        env = scrubbed(os.environ)
+        env.update(PATH=str(empty), HOME=str(empty))
+        result = subprocess.run(
+            [sys.executable, "-m", "unittest", "-v",
+             "maintainer.test_ledger_inbox.TestRealScratchInbox", "maintainer.test_ledger_inbox.TestRealPull"],
+            cwd=base.REPO_ROOT, env=env, capture_output=True, text=True, timeout=120,
+        )
+        out = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, out)
+        self.assertIn("skipped", out)
+        self.assertNotIn("FAIL", out)
+        self.assertIn("TestRealPull", out, "the real pull tests must exist, and be skipped")
+
+
+class RealPullCase(RealScratchCase):
+    """Pull against the real `plannotator` and a scratch Inbox."""
+
+    def ledger_ask(self, question, option_a, option_b, project):
+        result = subprocess.run(
+            [sys.executable, str(base.LEDGER)] + self.args(
+                "ask", dict(
+                    phase="explore", scope="program-design", question=question,
+                    option={"a": option_a, "b": option_b}, recommended="a", reason=self.REASON,
+                    predicted_answer="a", predicted_outcome=self.OUTCOME, via="inbox",
+                    thread="scratch-s7", project=str(project),
+                )),
+            env=self.env(), cwd=self.tmp, capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return self.entries()[-1]
+
+    def sent(self):
+        """Send one entry to the scratch Inbox; return (entry, marker)."""
+        marker = "scratch-" + uuid.uuid4().hex
+        project = self.tmp / "proj"
+        project.mkdir(exist_ok=True)
+        entry = self.ledger_ask(
+            "Where does the %s retry count live?" % marker, "Alpha %s" % marker, "Beta %s" % marker, project)
+        self.marker = marker
+        self.assertEqual(entry["asked_in"]["via"], "inbox")
+        return entry
+
+    def question_of(self, entry):
+        thread = self.scratch_call("read_thread", {"message_id": entry["asked_in"]["message"], "format": "full"})
+        for message in thread["thread"]["messages"]:
+            if message["id"] == entry["asked_in"]["message"]:
+                return message["questions"][0]
+        self.fail("the scratch thread holds no message %s" % entry["asked_in"]["message"])
+
+    def scratch_port(self):
+        result = subprocess.run(
+            [REAL_PLANNOTATOR, "inbox", "status", "--json"], env=self.scratch_env, cwd=self.tmp,
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        status = json.loads(result.stdout)
+        # Safety: never post to a server whose data folder is not the scratch one of this test.
+        self.assertEqual(os.path.realpath(status["data_dir"]), os.path.realpath(str(self.data)))
+        return int(status["port"])
+
+    def record_pick(self, entry, selected_index=None, note=None, other=None):
+        """Record the answer of a person on the scratch server.
+
+        The endpoint is NOT documented: `POST /api/inbox/messages/<id>/picks` is the internal
+        HTTP API of the Inbox window (plannotator 0.29.17), found by trial in the scratch
+        Inbox (evidence/05-scratch-inbox-check). The body is {"questions": [{"key", "revision",
+        "answer": <QuestionAnswer v1>}]}, with the current `revision` of the question. A change
+        of plannotator can break this helper; then the test is skipped with the status and body
+        that the endpoint gave, and the fake tests keep covering the pull.
+        """
+        question = self.question_of(entry)
+        selected = [] if selected_index is None else [question["choices"][selected_index]["label"]]
+        answer = {
+            "v": 1, "key": question["key"], "kind": question["kind"], "prompt": question["prompt"],
+            "selected": selected, "sourceLine": 2 + (selected_index or 0),
+        }
+        if note is not None:
+            answer["note"] = note
+        if other is not None:
+            answer["other"] = other
+        body = {"questions": [{"key": question["key"], "revision": question["revision"], "answer": answer}]}
+        url = "http://127.0.0.1:%d/api/inbox/messages/%s/picks" % (self.scratch_port(), entry["asked_in"]["message"])
+        request = urllib.request.Request(
+            url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                status = response.status
+                reply = response.read().decode()
+        except urllib.error.HTTPError as error:
+            status, reply = error.code, error.read().decode()
+        except (urllib.error.URLError, OSError) as error:
+            self.skipTest("the endpoint of the scratch server is not reachable: %s" % error)
+        if status != 200:
+            self.skipTest("the undocumented answer endpoint refused the pick: %s %s" % (status, reply[:300]))
+        recorded = self.question_of(entry)
+        if recorded["answer"] is None:
+            self.skipTest("the undocumented answer endpoint took the pick but the thread holds no answer")
+        return recorded
+
+    def assert_real_inbox_untouched(self, entry):
+        self.assertEqual(self.real_inbox_files_holding(self.marker), [])
+        self.assertEqual(self.real_inbox_files_holding(entry["asked_in"]["message"]), [])
+
+
+class TestRealPull(RealPullCase):
+    def run_pull(self):
+        try:
+            result = subprocess.run(
+                [sys.executable, str(base.LEDGER), "pull", "--run", str(self.run_dir)],
+                env=self.env(), cwd=self.tmp, capture_output=True, text=True, timeout=120,
+            )
+        except subprocess.TimeoutExpired:
+            self.fail("the pull did not finish in 120 seconds")
+        return result.returncode, result.stdout + result.stderr
+
+    def test_a_pick_with_a_note_settles_the_entry_at_the_time_of_plannotator(self):
+        # Scenarios: A selected option with a note, A local run with plannotator; Done when: the real tool
+        entry = self.sent()
+        recorded = self.record_pick(entry, selected_index=1, note="No new key before the service has users")
+        code, out = self.run_pull()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("unrecognized arguments", out)
+        settled = self.entries()[-1]
+        self.assertEqual(settled["status"], "settled")
+        self.assertEqual(settled["answer"]["choice"], "b")
+        self.assertEqual(settled["answer"]["why"], "No new key before the service has users")
+        self.assertEqual(settled["answer"]["by"], "owner")
+        self.assertTrue(str(settled["answer"]["at"]).startswith(recorded["picked_at"][:19]), settled["answer"]["at"])
+        self.assertEqual(self.check()[0], 0)
+        self.assert_real_inbox_untouched(entry)
+
+    def test_the_recommended_pick_with_no_note_settles_with_the_marked_why(self):
+        entry = self.sent()
+        self.record_pick(entry, selected_index=0)
+        code, out = self.run_pull()
+        self.assertEqual(code, 0, out)
+        settled = self.entries()[-1]
+        self.assertEqual(settled["status"], "settled")
+        self.assertEqual(settled["answer"]["choice"], "a")
+        self.assertEqual(settled["answer"]["why"], "recommendation: " + self.REASON)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_another_option_with_no_note_stays_open_and_is_listed(self):
+        entry = self.sent()
+        self.record_pick(entry, selected_index=1)
+        before = self.files()
+        code, out = self.run_pull()
+        self.assertEqual(code, 1, out)
+        self.assertIn(entry["id"], out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["status"], "open")
+
+    def test_an_other_answer_gives_the_choice_other_and_the_words(self):
+        entry = self.sent()
+        self.record_pick(entry, other="Neither: use the env var for now", note="The service has one operator")
+        code, out = self.run_pull()
+        self.assertEqual(code, 0, out)
+        settled = self.entries()[-1]
+        self.assertEqual(settled["status"], "settled")
+        self.assertEqual(settled["answer"]["choice"], "other")
+        self.assertEqual(settled["answer"]["text"], "Neither: use the env var for now")
+        self.assertEqual(settled["answer"]["why"], "The service has one operator")
+
+    def test_a_question_nobody_answered_stays_open(self):
+        # Scenario: A question that is skipped (the real tool: an unanswered question, answer null)
+        entry = self.sent()
+        before = self.files()
+        code, out = self.run_pull()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["status"], "open")
+        self.assert_real_inbox_untouched(entry)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""A fake `plannotator` for the tests of the Inbox send (slice S6). It writes no Inbox.
+"""A fake `plannotator` for the tests of the Inbox send and pull (slices S6 and S7). It writes no Inbox.
 
 It records each call as one JSON line in the file named by FAKE_PLANNOTATOR_LOG: the argv,
-the stdin, the payload of `inbox call send_message` (when the JSON is parsable), and the text
+the stdin, the payload of `inbox call send_message` or `inbox call read_thread` (when the JSON is
+parsable), and the text
 of the file named by FAKE_PLANNOTATOR_LEDGER at the time of the call.
 
 FAKE_PLANNOTATOR_MODE picks the reply to `inbox call send_message`:
@@ -10,6 +11,27 @@ FAKE_PLANNOTATOR_MODE picks the reply to `inbox call send_message`:
   no-keys       the same reply with an empty `questions` list
   refuse        no stdout, `1: refused` on stderr, exit 1
 Any other call prints nothing and exits 0.
+
+Slice S7: FAKE_PLANNOTATOR_READ picks the reply to `inbox call read_thread`. The reply is
+hand-written, shaped like the one of plannotator 0.29.17 (`thread.messages[].questions[]`). The
+thread holds a decoy message (another message id, the same question key, answered with a note
+`decoy note`) and the message of the send, which holds a sibling question (another key and
+prompt, answered with a note `sibling note`) and the question of the entry. The question has
+the prompt FAKE_PLANNOTATOR_PROMPT and the choices of the JSON list FAKE_PLANNOTATOR_LABELS (the
+labels, in the order of the options a, b). The mode names the state of the question of the entry:
+  unanswered (default)  state open, answer null
+  pick-a                the first label, no note
+  pick-b                the second label, no note
+  pick-b-note           the second label, note `No new key before the service has users`
+  pick-a-note           the first label, note `Cheap to change later`
+  other-note            no label, `other` words, note `The service has one operator`
+  other-bare            no label, `other` words, no note
+  text-note             no label, `text` words, note `The service has one operator`
+  skipped               an answer record with an empty `selected` and no words and no note
+  schema-changed        no `thread` field: the top field is `conversation`
+  no-answer-field       the question holds none of `answer`, `state`, `picked_at`
+  refuse                no stdout, `1: refused` on stderr, exit 1
+`picked_at` of an answered question is 2026-12-06T12:30:00.000Z.
 """
 
 import json
@@ -31,13 +53,84 @@ REPLY = {
 }
 
 
+MESSAGE_ID = REPLY["message_id"]
+PICKED_AT = "2026-12-06T12:30:00.000Z"
+OTHER_WORDS = 'Neither: use the "env" var # for now'
+ENTRY_KEY = "q-0f3a9c21"
+
+
+def question(key, prompt, labels, answer, picked_at):
+    return {
+        "key": key, "position": 0, "kind": "single", "prompt": prompt, "context": None,
+        "choices": [{"label": label, "description": None, "recommended": i == 0, "settled": False}
+                    for i, label in enumerate(labels)],
+        "recommendation": labels[0], "suggested_text": None, "stopped": None, "holds_up": [],
+        "asked_by_agent_id": None, "orphaned": False,
+        "state": "picked" if answer else "open", "answer": answer, "revision": 1 if answer else 0,
+        "sent_revision": 0, "picked_by": {"id": "person", "name": None} if answer else None,
+        "picked_at": picked_at if answer else None, "sent_reply_id": None, "message_id": None,
+        "superseded_by": None, "set_aside_at": None,
+    }
+
+
+def answer_record(prompt, selected, source_line, **more):
+    record = {"v": 1, "key": ENTRY_KEY, "kind": "single", "prompt": prompt, "selected": selected,
+              "sourceLine": source_line}
+    record.update(more)
+    return record
+
+
+def read_thread():
+    mode = os.environ.get("FAKE_PLANNOTATOR_READ", "unanswered")
+    if mode == "refuse":
+        sys.stderr.write("1: refused\n")
+        return 1
+    if mode == "schema-changed":
+        print(json.dumps({"conversation": {"id": MESSAGE_ID, "entries": []}}))
+        return 0
+    prompt = os.environ.get("FAKE_PLANNOTATOR_PROMPT", "fake prompt")
+    labels = json.loads(os.environ.get("FAKE_PLANNOTATOR_LABELS", '["first", "second"]'))
+    first, second = labels[0], labels[1]
+    answers = {
+        "unanswered": None,
+        "pick-a": answer_record(prompt, [first], 2),
+        "pick-b": answer_record(prompt, [second], 3),
+        "pick-b-note": answer_record(prompt, [second], 3, note="No new key before the service has users"),
+        "pick-a-note": answer_record(prompt, [first], 2, note="Cheap to change later"),
+        "other-note": answer_record(prompt, [], 3, other=OTHER_WORDS, note="The service has one operator"),
+        "other-bare": answer_record(prompt, [], 3, other=OTHER_WORDS),
+        "text-note": answer_record(prompt, [], 3, text=OTHER_WORDS, note="The service has one operator"),
+        "skipped": answer_record(prompt, [], 3),
+        "no-answer-field": None,
+    }
+    entry_q = question(ENTRY_KEY, prompt, labels, answers[mode], PICKED_AT)
+    if mode == "no-answer-field":
+        for field in ("answer", "state", "picked_at"):
+            del entry_q[field]
+    sibling_answer = {"v": 1, "key": "q-5b1117e5", "kind": "single", "prompt": "Another prompt?",
+                      "selected": [first], "sourceLine": 2, "note": "sibling note"}
+    sibling = question("q-5b1117e5", "Another prompt?", labels, sibling_answer, PICKED_AT)
+    decoy_answer = answer_record("Other prompt?", [second], 3, note="decoy note")
+    decoy = question(ENTRY_KEY, "Other prompt?", labels, decoy_answer, PICKED_AT)
+    thread = {
+        "thread_id": MESSAGE_ID, "subject": prompt, "thread_name": "fake-thread", "resolved_at": None,
+        "messages": [
+            {"id": "msg_01ZZZZZZZZZZZZZZZZZZZZZZZZ", "thread_id": MESSAGE_ID, "questions": [decoy]},
+            {"id": MESSAGE_ID, "thread_id": MESSAGE_ID, "questions": [sibling, entry_q]},
+        ],
+    }
+    print(json.dumps({"thread": thread, "url": "http://127.0.0.1:0/#thread=fake"}))
+    return 0
+
+
 def main():
     argv = sys.argv[1:]
     stdin = "" if sys.stdin.isatty() else sys.stdin.read()
     payload = None
     is_send = "send_message" in argv
-    if is_send:
-        index = argv.index("send_message") + 1
+    is_read = "read_thread" in argv
+    if is_send or is_read:
+        index = argv.index("send_message" if is_send else "read_thread") + 1
         raw = stdin if index >= len(argv) or argv[index] == "-" else argv[index]
         try:
             payload = json.loads(raw)
@@ -52,6 +145,8 @@ def main():
     if log:
         with open(log, "a", encoding="utf-8") as handle:
             handle.write(json.dumps({"argv": argv, "stdin": stdin, "payload": payload, "ledger": ledger}) + "\n")
+    if is_read:
+        return read_thread()
     if not is_send:
         return 0
     mode = os.environ.get("FAKE_PLANNOTATOR_MODE", "ok")
