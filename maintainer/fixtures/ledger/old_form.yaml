@@ -1,0 +1,54 @@
+idea: Upload retries are configurable
+idea_history: []
+claims:
+  - claim: The retry count is a constant in the upload job
+    mark: true
+    source: 'upload/job.py:42'
+    read_at: 3f2a9c1
+entries:
+  - id: q1
+    phase: explore
+    scope: program-design
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-11-27T09:58:00Z
+    question: Where does the retry count of the upload job live?
+    options:
+      a: A key in the service config
+      b: A constant in the code
+    recommended: a
+    reason: The count is expected to change.
+    predicted_answer: a
+    predicted_outcome: One slice, and no change to the public config schema
+    answer:
+      choice: b
+      text: null
+      by: owner
+      rule: null
+      at: 2026-11-27T10:00:00Z
+    thoughts: The owner wants no new config key yet.
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q2
+    phase: explore
+    scope: flow
+    kind: question
+    status: open
+    opened_by: q1
+    replaces: null
+    asked: 2026-11-27T10:05:00Z
+    question: 'Why: "retry" # twice?'
+    options:
+      a: 'Yes, it is "fine"'
+      b: No
+    recommended: a
+    reason: 'My judgement: not researched.'
+    predicted_answer: null
+    predicted_outcome: null
+    answer: null
+    thoughts: null
+    leads_to: none
+    observed: null

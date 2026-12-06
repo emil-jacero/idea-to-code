@@ -1,0 +1,944 @@
+idea: A tool that writes and checks the question ledger of the flow (questions, choices, claims, answers), in place of hand-written YAML, with optional Plannotator Inbox send and pull
+idea_history: []
+claims:
+- claim: 18 run ledgers exist on this machine and all parse today; 794 of 5,197 text values break the double-quote rule; 30 sessions in the last 20 days hit a YAML error on a ledger
+  mark: true
+  source: evidence/01-ledger-usage
+  read_at: e77d0be
+- claim: Agents write most ledgers through Bash heredocs or python, not the Edit tool (51 sessions against 7)
+  mark: true
+  source: evidence/01-ledger-usage
+  read_at: e77d0be
+- claim: Plannotator read_thread with format full returns each question with key, prompt, choices, state, answer (selected labels, note, other, text) and picked_at
+  mark: true
+  source: evidence/02-plannotator-answers
+  read_at: e77d0be
+- claim: A Plannotator question key is a hash of the kind and the prompt text, so rewording a prompt changes its key
+  mark: open
+  source: evidence/02-plannotator-answers
+  read_at: e77d0be
+- claim: plannotator inbox call <tool> '<json>' prints JSON with exit codes 0, 1 and 2, so a script can send and read Inbox messages
+  mark: true
+  source: evidence/02-plannotator-answers
+  read_at: e77d0be
+- claim: Plannotator is an optional tool, not part of the plugin
+  mark: true
+  source: skills/owner-gate/SKILL.md:29
+  read_at: 2b6ab1a
+- claim: The flow must not require a session-start hook in any harness
+  mark: true
+  source: openspec/specs/harness-support/spec.md:53
+  read_at: 2b6ab1a
+- claim: The open change project-config-and-setup sets the precedent of a python3 script with PyYAML as its only extra need, run by its path in the plugin
+  mark: true
+  source: evidence/03-existing-designs
+  read_at: e77d0be
+- claim: The capture-system design plans one append-only log for decisions, wants, likes, corrections and facts, and leaves open where that log lives
+  mark: true
+  source: docs/design/capture-system.md:1
+  read_at: 2b6ab1a
+- claim: The real plannotator runs against a scratch data folder (PLANNOTATOR_DATA_DIR) with its own server and no write to the owner Inbox; a test can record an answer only through an undocumented HTTP
+    endpoint of the scratch server
+  mark: true
+  source: evidence/05-scratch-inbox-check
+  read_at: e77d0be
+entries:
+- id: q0
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: Is design A (a ledger CLI, the only writer of questions.yaml, with optional Inbox send and pull) the right base for the grill?
+  options:
+    a: Approve A, start the grill
+    b: Prefer B, the event log
+    c: Change the design first
+  recommended: a
+  reason: All four pains are at the write and the copy, not in storage; B would decide the capture log storage early.
+  predicted_answer: a
+  predicted_outcome: The change ships one script and one question-ledger spec delta
+  answer:
+    choice: a
+    text: null
+    by: owner
+    rule: null
+    at: '2026-12-06T13:17:37Z'
+  thoughts: Approved as recommended.
+  evidence: evidence/04-design-options
+  leads_to: none
+  observed: null
+- id: q1
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: q0
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: What does the first change of the tool cover?
+  options:
+    a: The question ledger only
+    b: The ledger and the run.yaml events
+  recommended: b
+  reason: run.yaml has the same hand-written YAML rule and the same risk (skills/grilling/RUN.md); one more command is small.
+  predicted_answer: b
+  predicted_outcome: The step commands write run.yaml through the tool; no hand-written event remains
+  answer:
+    choice: b
+    text: The ledger should be primed to be generic but we focus on questions for the moment
+    why: The ledger should be primed to be generic but we focus on questions for the moment
+    by: owner
+    rule: null
+    at: '2026-12-06T13:47:01Z'
+  thoughts: 'Generic in form, questions in scope: the form must leave room for other record types.'
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q2
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: q0
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: Who sends a ledger question to the Plannotator Inbox?
+  options:
+    a: The agent, with its own Inbox tool, then records the message id with ledger link
+    b: The tool itself, when asked (ledger ask --via inbox), and it records the message id
+    c: Both; the agent path is the default
+  recommended: b
+  reason: One command removes the copy step and the drift; plannotator inbox call send_message takes an idempotency key (evidence/02-plannotator-answers).
+  predicted_answer: b
+  predicted_outcome: An ask with --via inbox leaves the message id in the entry, and pull fills the answer with no manual copy
+  answer:
+    choice: b
+    text: null
+    why: null
+    by: owner
+    rule: null
+    at: '2026-12-06T13:47:01Z'
+  thoughts: Settled as recommended; no why given (picked the recommendation).
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q3
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: q0
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: What does the tool need to run?
+  options:
+    a: python3 with PyYAML
+    b: python3 standard library only, writing a YAML subset by hand
+    c: python3 standard library, and the ledger becomes JSON
+  recommended: a
+  reason: The planned config check already needs python3 and PyYAML (evidence/03-existing-designs); the ledger stays YAML as the spec says.
+  predicted_answer: a
+  predicted_outcome: No new dependency beyond the config check
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: owner
+    rule: null
+    at: '2026-12-06T13:47:01Z'
+  thoughts: Settled as recommended; no why given (picked the recommendation).
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q4
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: q0
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: What happens to the ledgers that exist today?
+  options:
+    a: Leave all of them; check gives warnings for the old form
+    b: Leave the archived ones; an open ledger is rewritten in the strict form on its first tool write
+    c: Migrate every ledger now
+  recommended: b
+  reason: Archived ledgers are history; open ones keep working with one rewrite (evidence/01-ledger-usage).
+  predicted_answer: b
+  predicted_outcome: Archived ledgers are byte-identical after the change
+  answer:
+    choice: b
+    text: null
+    why: null
+    by: owner
+    rule: null
+    at: '2026-12-06T13:47:01Z'
+  thoughts: Settled as recommended; no why given (picked the recommendation).
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q5
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: q0
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: Can a question go out without its predictions?
+  options:
+    a: Never; ask refuses without both predictions (the outcome may be none)
+    b: Yes, with a reason that the entry records
+  recommended: a
+  reason: 34 questions lack a prediction today (evidence/01-ledger-usage); the owner asked for a rigorous log.
+  predicted_answer: a
+  predicted_outcome: ask exits non-zero without both predictions
+  answer:
+    choice: a
+    text: The most important part is the prediction. And on the answer side it is the WHY behind the answer that is the most important. We should include WHY
+    why: The most important part is the prediction. And on the answer side it is the WHY behind the answer that is the most important. We should include WHY
+    by: owner
+    rule: null
+    at: '2026-12-06T13:47:01Z'
+  thoughts: The owner ranks the prediction first on the asking side and the why first on the answering side.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q6
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: q0
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: How is a hand edit of the ledger caught?
+  options:
+    a: By the skill text only
+    b: The tool stores a hash of the file after each write, and check fails when the file changed outside the tool
+  recommended: b
+  reason: A hash gives tamper evidence at small cost; design A is append-only by the API only (evidence/04-design-options).
+  predicted_answer: b
+  predicted_outcome: check fails on a ledger edited by hand after the last tool write
+  answer:
+    choice: b
+    text: null
+    why: null
+    by: owner
+    rule: null
+    at: '2026-12-06T13:47:01Z'
+  thoughts: Settled as recommended; no why given (picked the recommendation).
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q7
+  phase: explore
+  scope: program-design
+  kind: question
+  status: settled
+  opened_by: q0
+  replaces: null
+  asked: '2026-12-06T13:17:37Z'
+  question: Where does the script live in the plugin?
+  options:
+    a: skills/grilling/ledger.py, beside LEDGER.md
+    b: A new skill folder skills/ledger/, with its own SKILL.md
+  recommended: b
+  reason: Explore, propose, build, verify and later the runbook learn step all write to it; a skill of its own can be loaded by each. My judgement, not researched.
+  predicted_answer: b
+  predicted_outcome: Step commands load the ledger skill; grilling links to it
+  answer:
+    choice: b
+    text: null
+    why: null
+    by: owner
+    rule: null
+    at: '2026-12-06T13:47:01Z'
+  thoughts: Settled as recommended; no why given (picked the recommendation).
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q8
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:41:45Z'
+  question: Must each answer of the owner carry its why?
+  options:
+    a: 'Yes: every owner answer records why the owner chose it'
+  recommended: a
+  reason: Stated outright by the owner in chat.
+  predicted_answer: null
+  predicted_outcome: The ledger form gets an answer.why field, and the tool refuses or flags an owner answer without it
+  answer:
+    choice: a
+    text: On top of creating the ledger system I also want to add a requirement to include WHY in my answers. The why helps with improvement and understanding why a decision was made
+    by: owner
+    rule: null
+    at: '2026-12-06T13:41:45Z'
+  thoughts: 'Today the owner reason lands only in the agent-written thoughts field, or nowhere. The why is the owner-side twin of the prediction: it lets a later review tell a wrong reason from a wrong
+    prediction.'
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q9
+  phase: explore
+  scope: product
+  kind: question
+  status: settled
+  opened_by: q8
+  replaces: null
+  asked: '2026-12-06T13:47:01Z'
+  question: What happens when an owner answer comes without a why?
+  options:
+    a: The tool refuses the answer; the agent asks for the why before it records anything
+    b: The answer is recorded with why missing, and the agent asks for the why in the next round
+    c: When the owner picks the recommended option with no note, the why is the reason of the recommendation, marked as such; any other answer without a why is asked again
+  recommended: c
+  reason: A plain pick of the recommendation already agrees with a written reason; asking again for it would slow every round. My judgement, not researched.
+  predicted_answer: c
+  predicted_outcome: An entry never holds an owner answer with an empty why; a why taken from the recommendation is marked
+  answer:
+    choice: c
+    text: null
+    why: 'why: reason of the recommendation (picked with no note)'
+    by: owner
+    rule: null
+    at: '2026-12-06T13:53:04Z'
+  thoughts: 'Settled as recommended. Applied at once: the two non-recommended picks of this round are asked for their why.'
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q10
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:47:01Z'
+  question: How does the tool close the loop on predictions?
+  options:
+    a: A command ledger observe <id> --held yes|no|partly --note, run at verify and at the runbook learn step
+    b: Leave observed to the improve step, which is designed but not built
+  recommended: a
+  reason: observed is null in all 834 entries on this machine; the paper behind the ledger finds that only a written prediction checked against its outcome shows a missed target (maintainer/designs/question-ledger.md).
+  predicted_answer: a
+  predicted_outcome: verify fills observed on the entries of its change
+  answer:
+    choice: b
+    text: null
+    why: We should keep the changes small. So the improve system comes later
+    by: owner
+    rule: null
+    at: '2026-12-06T13:53:04Z'
+  thoughts: Small changes first; observed waits for the improve step, its own later change.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q11
+  phase: explore
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: q1
+  replaces: null
+  asked: '2026-12-06T13:47:01Z'
+  question: How is the ledger form primed for other record types?
+  options:
+    a: 'Each entry carries type: decision now, in the capture vocabulary; only decisions are built'
+    b: The file carries a form version; types come with a later change
+    c: Nothing now
+  recommended: a
+  reason: The capture-system design names five input types (docs/design/capture-system.md); a type field now avoids a form break later.
+  predicted_answer: a
+  predicted_outcome: 'Every new entry holds type: decision; check accepts only decision for now'
+  answer:
+    choice: a
+    text: null
+    why: 'why: reason of the recommendation (picked with no note)'
+    by: owner
+    rule: null
+    at: '2026-12-06T13:53:04Z'
+  thoughts: Settled as recommended.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q12
+  phase: explore
+  scope: program-design
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:47:01Z'
+  question: 'Test seam of the ledger commands: where do the tests of ask, answer, replace, observe, event and check go?'
+  options:
+    a: 'The command line: run ledger.py on a temp run folder and a temp git repo, read the exit code, the output and the file'
+    b: The Python functions of the store and the validator, imported in the test
+  recommended: a
+  reason: The skills call the command line, so it is the contract; a temp git repo covers claims check. My judgement, not researched.
+  predicted_answer: a
+  predicted_outcome: One test file runs the script by path, as the config check plans
+  answer:
+    choice: a
+    text: null
+    why: 'why: reason of the recommendation (picked with no note)'
+    by: owner
+    rule: null
+    at: '2026-12-06T13:53:04Z'
+  thoughts: Settled as recommended.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: q13
+  phase: explore
+  scope: program-design
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:47:01Z'
+  question: 'Test seam of the Inbox send and pull: where do their tests go?'
+  options:
+    a: A fake plannotator first on PATH that records each call and returns hand-written JSON
+    b: The real plannotator, against a scratch Inbox project
+    c: A function that maps read_thread JSON to answers, fed with fixtures
+  recommended: a
+  reason: The tool talks to Plannotator only through plannotator inbox call (evidence/02-plannotator-answers); a fake keeps your Inbox out of the tests.
+  predicted_answer: a
+  predicted_outcome: The tests run with no Plannotator installed
+  answer:
+    choice: b
+    text: null
+    why: It makes sure we test against the real plannotator and discover schema changes immediately
+    by: owner
+    rule: null
+    at: '2026-12-06T13:53:04Z'
+  thoughts: The owner values early detection of Plannotator schema drift over speed; a fake alone would hide it.
+  evidence: evidence/05-scratch-inbox-check
+  leads_to: none
+  observed: null
+- id: q14
+  phase: explore
+  scope: program-design
+  kind: question
+  status: replaced
+  opened_by: q13
+  replaces: null
+  asked: '2026-12-06T13:56:21Z'
+  question: 'Test seam of the Inbox send and pull, after the check: the real plannotator only, or the real one plus a fake?'
+  options:
+    a: Real plannotator only, against a scratch Inbox; the test is skipped where plannotator is not installed
+    b: 'Both: a fake plannotator for the fast tests that always run, and the real one as an opt-in test against a scratch Inbox'
+  recommended: b
+  reason: The check shows the real path works, but the answer step uses an undocumented endpoint, needs a server per run, and CI has no plannotator (evidence/05-scratch-inbox-check).
+  predicted_answer: b
+  predicted_outcome: CI runs the Inbox tests with the fake; a local run with plannotator also runs the real test
+  answer:
+    choice: b
+    text: null
+    why: 'why: reason of the recommendation (picked with no note)'
+    by: owner
+    rule: null
+    at: '2026-12-06T13:57:18Z'
+  thoughts: Answered b in the same minute that q15 replaced it. q15 only changes opt-in to running on every local run, after the owner why on q13; q15 decides.
+  evidence: evidence/05-scratch-inbox-check
+  leads_to: none
+  observed: null
+- id: q15
+  phase: explore
+  scope: program-design
+  kind: question
+  status: settled
+  opened_by: q13
+  replaces: q14
+  asked: '2026-12-06T13:57:05Z'
+  question: 'Test seam of the Inbox send and pull: the real plannotator only, or the real one plus a fake for CI?'
+  options:
+    a: Real plannotator only, against a scratch Inbox; skipped where plannotator is not installed
+    b: 'Both: the real test runs on every local test run where plannotator is installed, and a fake covers CI'
+  recommended: b
+  reason: The owner wants schema changes found at once (why on q13); the real test running on every local run does that, and the fake keeps CI from passing with no Inbox test (evidence/05-scratch-inbox-check).
+  predicted_answer: b
+  predicted_outcome: A local test run with plannotator installed runs the real Inbox test; CI runs the fake
+  answer:
+    choice: b
+    text: null
+    why: 'why: reason of the recommendation (picked with no note)'
+    by: owner
+    rule: null
+    at: '2026-12-06T13:57:39Z'
+  thoughts: 'Settled: the real test is not opt-in; it runs on every local run where plannotator is installed.'
+  evidence: evidence/05-scratch-inbox-check
+  leads_to: none
+  observed: null
+- id: c1
+  phase: explore
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:57:39Z'
+  question: Where does the tool keep the hash of the last write?
+  options:
+    a: In a file beside the ledger, questions.yaml.sha256, moved with it at propose
+    b: Inside the ledger itself
+  recommended: a
+  reason: A hash inside the file it covers cannot cover itself; a sidecar moves with the ledger. My judgement, not researched.
+  predicted_answer: null
+  predicted_outcome: ledger check reads questions.yaml.sha256 and fails on a mismatch
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T13:57:39Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c2
+  phase: explore
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:57:39Z'
+  question: How does an entry record where it was asked?
+  options:
+    a: A field asked_in with via (chat or inbox), message and key
+  recommended: a
+  reason: Plannotator keys are a hash of the prompt text, so the message id must be stored to pull the answer (evidence/02-plannotator-answers).
+  predicted_answer: null
+  predicted_outcome: ledger pull finds each answer by the stored message id and key
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T13:57:39Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: c3
+  phase: explore
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T13:57:39Z'
+  question: What form does the why of an answer take?
+  options:
+    a: 'answer.why: the owner words, or a marked copy of the recommendation reason when the owner picked the recommendation with no note'
+  recommended: a
+  reason: Follows the owner answers on q8 and q9.
+  predicted_answer: null
+  predicted_outcome: ledger answer --by owner refuses an empty why unless the choice is the recommendation
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T13:57:39Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p1
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: The exit codes are 0 done, 1 refusal or failed check, 2 wrong call or missing file, as in the config check.
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p2
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: '`claim update` is a command of its own, because the claims check needs a way to record a new lookup. The owner named `claim add` and `claims check` only.'
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p3
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: A missing prediction, a missing why and a missing `evidence` key on an entry that came from the old form are warnings of `check`, not failures. The tool refuses to write the same gaps in a new entry.
+      A failure for them would fail every rewritten ledger.
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p4
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: 'The rewrite of an open ledger adds `type: decision` to each entry and `why: null` to each settled answer that has none.'
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p5
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: 'The marked why of a recommendation is the reason of the entry with a fixed prefix, `recommendation: `. The exact prefix is a detail for S2.'
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p6
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: An owner answer needs a why. A `delegated`, `agent` or `rule` answer does not.
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p7
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: '`ask` takes the flag for "the owner gave no note" from the agent, because only the agent knows that the owner picked the recommendation with no note.'
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p8
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: A pull maps a note on a selected label to the why. Plannotator has no field that is only for a why.
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p9
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: 'A failed Inbox send leaves the entry open with `via: chat`, so the question can still be asked in the chat.'
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p10
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: 'The skill text slice has no seam of its own. It uses the command line seam: the test runs the example lines of the skill and reads the old lines in the skill text. This is the nearest of the two
+      seams that the owner settled.'
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p11
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: The new skill folder raises the count of method skills to thirteen; the count phrase changes in every place that states it.
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: p12
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: choice
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:07:50Z'
+  question: Assumption of the change folder
+  options:
+    a: The lock is a lock file with `fcntl`, as design A says; it works on Linux and macOS.
+  recommended: a
+  reason: Assumption written by propose; no owner answer or checked fact settles it. Listed for the plan gate.
+  predicted_answer: null
+  predicted_outcome: none
+  answer:
+    choice: a
+    text: null
+    why: null
+    by: agent
+    rule: null
+    at: '2026-12-06T14:07:50Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
+- id: g1
+  type: decision
+  phase: propose
+  scope: flow
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T14:26:45Z'
+  question: Where does the fix of the skills go, so that change files name no ledger ids and explain each decision under a title?
+  options:
+    a: Its own small change in the plugin, on its own branch, built after this one
+    b: A ninth slice of this change
+  recommended: a
+  reason: The fix touches the propose and explore skill text, not the ledger tool; one change per purpose keeps each pull request and its review small (the owner why on keeping changes small).
+  predicted_answer: a
+  predicted_outcome: This change keeps 8 slices; a second change folder holds the skill fix
+  answer:
+    choice: b
+    text: null
+    why: It is rather simple and easy so we can include it now
+    by: owner
+    rule: null
+    at: '2026-12-06T14:27:16Z'
+  thoughts: Not the recommendation and no why given; the why is asked again. Opens the seam of the new slice.
+  evidence: null
+  leads_to: none
+  observed: null
+- id: g2
+  type: decision
+  phase: propose
+  scope: program-design
+  kind: question
+  status: settled
+  opened_by: g1
+  replaces: null
+  asked: '2026-12-06T14:27:16Z'
+  question: 'Test seam of the plain-English slice: where do its tests go?'
+  options:
+    a: A new command, ledger lint, that fails when a change file names an id of its ledger; propose runs it in its checks; tested on the command line
+    b: A rule in the tree check of this repo that scans its own change folders for id patterns
+    c: Skill text only, with a test that the rule wording is in the propose skill
+  recommended: a
+  reason: Only the ledger knows which ids exist, so a lint by the tool finds them in any repo that uses the flow, not only in this one; it reuses the command-line seam the owner settled.
+  predicted_answer: a
+  predicted_outcome: propose fails its checks when design.md names a ledger id
+  answer:
+    choice: a
+    text: null
+    why: 'recommendation: Only the ledger knows which ids exist, so a lint by the tool finds them in any repo that uses the flow, not only in this one; it reuses the command-line seam the owner settled.'
+    by: owner
+    rule: null
+    at: '2026-12-06T14:29:37Z'
+  thoughts: Settled as recommended.
+  evidence: null
+  leads_to: none
+  observed: null

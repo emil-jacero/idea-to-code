@@ -1,0 +1,32 @@
+idea: Upload retries are configurable
+idea_history: []
+claims: []
+entries:
+- id: orphan
+  type: decision
+  phase: explore
+  scope: flow
+  kind: question
+  status: replaced
+  opened_by: null
+  replaces: null
+  asked: '2026-11-27T09:58:00Z'
+  question: Is it fine?
+  options:
+    a: 'Yes'
+    b: 'No'
+  recommended: a
+  reason: It is simple.
+  predicted_answer: a
+  predicted_outcome: none
+  answer:
+    choice: b
+    text: null
+    why: The owner wants no change.
+    by: owner
+    rule: null
+    at: '2026-11-27T10:00:00Z'
+  thoughts: null
+  evidence: null
+  leads_to: none
+  observed: null
