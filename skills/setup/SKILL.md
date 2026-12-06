@@ -44,7 +44,7 @@ The folder of the setup skill is the folder of this file. Two files there hold t
      {
        "extraKnownMarketplaces": {
          "idea-to-code": {
-           "source": { "source": "github", "repo": "emil-jacero/idea-to-code" }
+           "source": { "source": "github", "repo": "emil-jacero/idea-to-code", "ref": "stable" }
          }
        },
        "enabledPlugins": {
