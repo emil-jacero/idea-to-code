@@ -486,3 +486,35 @@ A second round of the same verify run, on the owner's word (answer A). The secon
 - Project rules: defaults.
 - Check command: none.
 - Final state: `python3 -m unittest` passes 258 tests.
+
+## Fix round
+
+Base: main
+
+A third round of the same verify run, in a short form on the owner's word (answer C). The third verify pass had one finding left. The owner chose a fix with no test first and a narrow last pass: the test command, the test lock, the tree check and a read of the changed file by the session. No fresh code review and no new OpenSpec comparison ran after this fix.
+
+### Findings
+
+- **The key reference left out skills that read a key** (`design.md`, Where the keys are documented: the file lists "the skill that reads it"; task 2.2). Route: Fix. Outcome: fixed. In `skills/setup/CONFIG.md`, the cell Read by of five rows now names each skill that reads the key: `parts.specs`, `parts.side_steps`, `parts.check_scripts`, `commands.check` and `commands.slice_check`. The code writer checked every other row and left it as it was.
+
+### Commits
+
+- `7e2c954` fix(setup): name each skill that reads a key in the key reference
+
+### Questions put to the owner
+
+- The incomplete column after the second round: a short fix, with no test and a narrow pass (answer C).
+
+### Leads
+
+- No test guards the column Read by against the skills, so it can fall behind again.
+- `examples/i2c.yaml` tells a person to delete a key that equals its default, and setup writes each key that it asked about. Both give a valid file.
+- `skills/CREDITS.md` says in the entry of the build skill that the plugin ships no check script, and the plugin now ships the check script of `i2c.yaml`.
+- The check script says to install PyYAML with `pip`, and the setup skill says by the package manager of the machine.
+
+### Notes
+
+- Project rules: defaults.
+- Check command: none.
+- Final state: `python3 -m unittest` passes 258 tests, and `maintainer/check_tree.py` passes 17 checks.
+- The last pass was narrowed on the owner's word. The pass before it ran every check, and its one finding is the one this round fixed.
