@@ -7,6 +7,7 @@ Needs python3 and PyYAML.
 """
 
 import argparse
+import copy
 import fcntl
 import hashlib
 import json
@@ -17,13 +18,14 @@ import sys
 import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import yaml
 
 LEDGER_NAME = "questions.yaml"
 HASH_NAME = "questions.yaml.sha256"
 LOCK_NAME = ".ledger.lock"
-SEND_TIMEOUT = 60  # seconds to wait for `plannotator inbox call`
+CALL_TIMEOUT = 60  # seconds to wait for `plannotator inbox call`
 
 PHASES = ("explore", "propose", "build", "verify")
 SCOPES = ("product", "architecture", "program-design", "flow")
@@ -443,26 +445,34 @@ def idempotency_key(run, entry_id):
     return "ledger-%s-%s" % (hashlib.sha256(ledger.encode("utf-8")).hexdigest()[:16], entry_id)
 
 
-def call_send_message(payload):
-    """Run `plannotator inbox call send_message`; return the reply, or raise Refusal with the cause."""
+def call_plannotator(action, payload):
+    """Run `plannotator inbox call <action>`; return the JSON reply (a dict), or raise Refusal with the cause."""
     try:
         result = subprocess.run(
-            ["plannotator", "inbox", "call", "send_message", json.dumps(payload)],
-            capture_output=True, text=True, timeout=SEND_TIMEOUT,
+            ["plannotator", "inbox", "call", action, json.dumps(payload)],
+            capture_output=True, text=True, timeout=CALL_TIMEOUT, stdin=subprocess.DEVNULL,
         )
     except FileNotFoundError:
         raise Refusal("plannotator is not on the PATH")
     except subprocess.TimeoutExpired:
-        raise Refusal("plannotator did not answer in %d seconds" % SEND_TIMEOUT)
+        raise Refusal("plannotator did not answer in %d seconds" % CALL_TIMEOUT)
     except OSError as err:
         raise Refusal("plannotator could not run: %s" % err)
     if result.returncode != 0:
-        raise Refusal("plannotator refused the send (exit %d): %s" % (result.returncode, result.stderr.strip()))
+        raise Refusal("plannotator refused %s (exit %d): %s" % (action, result.returncode, result.stderr.strip()))
     try:
         reply = json.loads(result.stdout)
     except ValueError:
         reply = None
-    if not isinstance(reply, dict) or not isinstance(reply.get("message_id"), str):
+    if not isinstance(reply, dict):
+        raise Refusal("plannotator gave no JSON object in its reply to %s" % action)
+    return reply
+
+
+def call_send_message(payload):
+    """Send a message; the reply must hold the message id."""
+    reply = call_plannotator("send_message", payload)
+    if not isinstance(reply.get("message_id"), str):
         raise Refusal("plannotator gave no message id in its reply")
     return reply
 
@@ -493,6 +503,93 @@ def send_to_inbox(args, entry):
         write_ledger(args.run, data)
     print("%s: sent to the Inbox as %s" % (entry["id"], reply["message_id"]))
     return 0
+
+
+def find_question(reply, entry):
+    """The question of the entry in a `read_thread` reply (format full); raises Refusal naming a missing field."""
+    asked_in = entry["asked_in"]
+    thread = reply.get("thread")
+    if not isinstance(thread, dict):
+        raise Refusal("the reply for %s has no field `thread`" % entry["id"])
+    messages = thread.get("messages")
+    if not isinstance(messages, list):
+        raise Refusal("the reply for %s has no field `thread.messages`" % entry["id"])
+    message = next((m for m in messages if isinstance(m, dict) and m.get("id") == asked_in["message"]), None)
+    if message is None:
+        raise Refusal("the thread of %s has no message %s in `thread.messages`" % (entry["id"], asked_in["message"]))
+    questions = message.get("questions")
+    if not isinstance(questions, list):
+        raise Refusal("the message of %s has no field `questions`" % entry["id"])
+    key = asked_in.get("key")
+    field, wanted = ("key", key) if key else ("prompt", entry.get("question"))
+    found = [q for q in questions if isinstance(q, dict) and q.get(field) == wanted]
+    if not found:
+        raise Refusal("the message of %s has no question with %s %r in `questions`" % (entry["id"], field, wanted))
+    question = found[0]
+    if "answer" not in question:
+        raise Refusal("the question of %s has no field `answer`" % entry["id"])
+    return question
+
+
+def picked_time(question, entry_id):
+    picked = question.get("picked_at")
+    if not isinstance(picked, str) or len(picked) < 19:
+        raise Refusal("the answered question of %s has no field `picked_at`" % entry_id)
+    return picked[:19] + "Z"
+
+
+def answer_args(entry, question):
+    """The `answer` arguments of an answered question, or None for a skip or no answer."""
+    answer = question["answer"]
+    if answer is None:
+        return None
+    if not isinstance(answer, dict):
+        raise Refusal("the answer of %s is not a record in `answer`" % entry["id"])
+    selected = answer.get("selected") or []
+    words = (answer.get("other") or answer.get("text") or "").strip()
+    note = (answer.get("note") or "").strip()
+    if not selected and not words:
+        return None  # a skip, or a note with no pick: nothing to settle
+    choice, text = "other", words
+    if not words:
+        label = selected[0]
+        letters = [k for k, v in (entry.get("options") or {}).items() if v == label]
+        if not letters:
+            raise Refusal("the label %r in `answer.selected` for %s matches no option" % (label, entry["id"]))
+        choice, text = letters[0], None
+    return SimpleNamespace(choice=choice, text=text, why=note or None, by="owner", rule=None, no_note=True)
+
+
+def cmd_pull(args):
+    refuse_archive(args.run)
+    plan, needs_why = [], []
+    # Read every thread first; write once.
+    for entry in load(args.run).get("entries") or []:
+        asked_in = entry.get("asked_in") if isinstance(entry, dict) else None
+        if entry.get("status") != "open" or not isinstance(asked_in, dict) or asked_in.get("via") != "inbox":
+            continue
+        reply = call_plannotator("read_thread", {"message_id": asked_in.get("message"), "format": "full"})
+        question = find_question(reply, entry)
+        answer = answer_args(entry, question)
+        if answer is None:
+            continue
+        try:
+            settle(copy.deepcopy(entry), answer)
+        except Refusal:
+            needs_why.append(entry["id"])
+            continue
+        plan.append((entry["id"], answer, picked_time(question, entry["id"])))
+    if plan:
+        with Locked(args.run):
+            data = load(args.run)
+            for entry_id, answer, at in plan:
+                settle(find_entry(data, entry_id), answer, at)
+            write_ledger(args.run, data)
+    for entry_id, answer, _ in plan:
+        print("%s: settled %s" % (entry_id, answer.choice))
+    for entry_id in needs_why:
+        print("%s: needs a why; ask the owner why, then run answer --id %s --by owner --why ..." % (entry_id, entry_id))
+    return 1 if needs_why else 0
 
 
 def cmd_choice(args):
@@ -527,7 +624,7 @@ def check_answer_args(args):
         raise Refusal("%s --by rule needs --rule, the file that holds the rule" % args.command)
 
 
-def settle(entry, args):
+def settle(entry, args, at=None):
     """Record the answer of `answer` or `replace` on an open entry; raises before it changes it."""
     if entry.get("status") != "open":
         raise Refusal("entry %s is %s: only an open entry is answered" % (entry.get("id"), entry.get("status")))
@@ -545,7 +642,7 @@ def settle(entry, args):
     entry["status"] = "settled"
     entry["answer"] = {
         "choice": args.choice, "text": args.text if args.choice == "other" else None,
-        "why": why, "by": args.by, "rule": args.rule if args.by == "rule" else None, "at": now(),
+        "why": why, "by": args.by, "rule": args.rule if args.by == "rule" else None, "at": at or now(),
     }
 
 
@@ -848,6 +945,10 @@ def build_parser():
     sub.add_argument("--no-note", action="store_true",
                      help="the owner took the recommended option with no note: the why is the reason")
     sub.set_defaults(func=cmd_answer)
+
+    sub = commands.add_parser("pull", help="settle the open Inbox entries that the owner answered")
+    run_option(sub)
+    sub.set_defaults(func=cmd_pull)
 
     sub = commands.add_parser("replace", help="replace the answer of a settled entry with a new entry")
     run_option(sub)

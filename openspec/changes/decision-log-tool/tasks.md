@@ -41,9 +41,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 7. Pull the answers from the Inbox
 
-- [ ] 7.1 In `maintainer/test_ledger.py`, add tests for the scenarios A selected option with a note, The recommendation with no note, Another option with no note, An Other answer, A question that is skipped, The schema of the Inbox changed, CI has no plannotator and A local run with plannotator, with the fake and with the real tool; the real test records the answer through the endpoint of the scratch server, and its helper says in a comment that the endpoint is not documented
-- [ ] 7.2 In `skills/ledger/ledger.py`, add `pull`: `read_thread` with the format `full`, the match by message id and key (by prompt on the first pull when the send returned no key), the mapping of the answer, and the failure that names a missing field
-- [ ] 7.3 Verify `python3 -m unittest` passes with and without `plannotator` on the PATH
+- [x] 7.1 In `maintainer/test_ledger.py`, add tests for the scenarios A selected option with a note, The recommendation with no note, Another option with no note, An Other answer, A question that is skipped, The schema of the Inbox changed, CI has no plannotator and A local run with plannotator, with the fake and with the real tool; the real test records the answer through the endpoint of the scratch server, and its helper says in a comment that the endpoint is not documented
+- [x] 7.2 In `skills/ledger/ledger.py`, add `pull`: `read_thread` with the format `full`, the match by message id and key (by prompt on the first pull when the send returned no key), the mapping of the answer, and the failure that names a missing field
+- [x] 7.3 Verify `python3 -m unittest` passes with and without `plannotator` on the PATH
 
 ## 8. The skill text
 
