@@ -233,16 +233,18 @@ nothing else. The slice's code commit ticks its boxes
 | Runs | Always |
 | Goes in | The written change folder. |
 | Who acts | The agent; the owner at the plan gate when its criteria hold. |
-| Checks | OpenSpec's validate before the plan gate; the *slice check* script where it is configured. |
+| Checks | OpenSpec's validate before the plan gate; the *slice check* script where it is configured; the ledger lint, which finds ledger ids in the change files. |
 | Comes out | A change folder that passes its checks, ready for the build. |
 | Stops for the owner | Optional: at the plan gate, when its criteria hold. |
 
 1. The agent runs OpenSpec's validate.
 2. Optional: The agent runs the configured slice check script (the check scripts callout of
    [Stage 3: Tests first of build](build.md#stage-3-tests-first)).
-3. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), propose ends
+3. The agent runs the ledger lint on the change folder. It lists each ledger id that stands in a
+   change file, and the agent corrects each hit.
+4. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), propose ends
    with the plan gate, which may stop for the owner.
-4. The agent reports the change folder and leaves it uncommitted: the build's first commit
+5. The agent reports the change folder and leaves it uncommitted: the build's first commit
    carries it. It appends `ended` to `run.yaml` and names the next phase, build.
 
 > [!NOTE]
