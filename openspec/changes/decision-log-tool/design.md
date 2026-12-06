@@ -102,9 +102,9 @@ It holds the words of the owner, or a marked copy of the reason of the recommend
 
 `python3 skills/ledger/ledger.py <command> --run <run folder> ...`. Exit 0 is done, 1 is a refusal or a failed check, 2 is a wrong call or a missing file.
 
-- `init --idea`, `claim add`, `claim update`, `claims check`.
-- `ask` (with `--format chat|inbox`, `--via chat|inbox`), `choice`, `answer`, `replace`, `drop`.
-- `pull`, `check`, `lint`, `event`.
+- `init --idea`, `idea --text`, `claim add`, `claim update`, `claims check`.
+- `ask` (with `--format chat|inbox`, `--via chat|inbox`), `choice`, `answer`, `replace`, `drop`. `answer`, `choice` and `replace` take `--thoughts`, `--evidence` and `--leads-to`.
+- `pull`, `check`, `lint`, `event`, `rename --name`.
 
 The tool takes each time from the clock. A test sets the clock with an environment variable.
 

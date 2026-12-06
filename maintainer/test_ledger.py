@@ -434,6 +434,50 @@ class TestOldForm(LedgerCase):
         self.assertNotIn(": '", text)
         self.assertEqual(self.load()["entries"][1]["question"], TRICKY)
 
+    def write_old_with_choice_ids(self):
+        self.write_old()
+        text = self.ledger.read_text()
+        for old, new in (("id: q1", "id: c1"), ("id: q2", "id: c2")):
+            self.assertIn(old, text)
+            text = text.replace(old, new, 1)
+        self.ledger.write_text(text)
+
+    def all_ids(self):
+        data = yaml.safe_load(self.ledger.read_text())
+        return [e["id"] for e in data["entries"]], [c.get("id") for c in data["claims"]]
+
+    def test_claim_id_is_held_by_no_entry_of_an_old_ledger(self):
+        # Requirement: The check finds a broken ledger (an id that stands twice)
+        # Finding: a claim id clashes with a hand-written entry id c1
+        self.write_old_with_choice_ids()
+        code, out = self.add_claim()
+        self.assertEqual(code, 0, out)
+        entry_ids, claim_ids = self.all_ids()
+        self.assertEqual(entry_ids[:2], ["c1", "c2"])
+        new_id = claim_ids[-1]
+        self.assertTrue(new_id)
+        self.assertNotIn(new_id, entry_ids)
+        self.assertNotIn(new_id, claim_ids[:-1])
+
+    def test_two_claim_adds_on_an_old_ledger_give_ids_that_stand_once(self):
+        # Requirement: A lint finds ledger ids in change files (each id stands for one thing)
+        # Finding: claim ids differ from each other and from every entry id
+        self.write_old_with_choice_ids()
+        self.assertEqual(self.add_claim()[0], 0)
+        repo = self.tmp / "repo"  # made by the first add_claim
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "Second fact",
+            "--mark", "open", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        entry_ids, claim_ids = self.all_ids()
+        new_ids = claim_ids[-2:]
+        self.assertEqual(len(set(new_ids)), 2, new_ids)
+        for claim_id in new_ids:
+            self.assertNotIn(claim_id, entry_ids)
+        all_ids = entry_ids + claim_ids
+        self.assertEqual(len(all_ids), len(set(all_ids)), all_ids)
+
     def test_rewritten_ledger_passes_check_with_a_warning_for_the_old_entry(self):
         # Scenario: An old entry with no prediction
         self.write_old()
@@ -1085,6 +1129,20 @@ class TestClaimsCheck(ClaimsCase):
         self.git(self.repo, "commit", "-q", "-m", "side")
         self.add(self.repo, "Side fact", "side", mark="false")
         (self.repo / "side" / "note.txt").write_text("changed\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Side fact", out)
+        self.assertIs(self.load()["claims"][0]["mark"], False)
+
+    def test_side_step_folder_relative_to_the_run_folder_keeps_its_mark(self):
+        # Requirement: Claims are checked with git (a side step keeps its mark)
+        # Finding: the folder is written relative to the run folder (skills/grilling/RUN.md),
+        # the run folder is outside the repo, and the folder exists only inside the run folder.
+        folder = self.run_dir / "evidence" / "01-retry-backoff"
+        folder.mkdir(parents=True)
+        (folder / "note.txt").write_text("n\n")
+        self.assertFalse((self.repo / "evidence").exists())
+        self.add(self.repo, "Side fact", "evidence/01-retry-backoff", mark="false")
         code, out = self.claims_check(self.repo)
         self.assertEqual(code, 0, out)
         self.assertNotIn("Side fact", out)

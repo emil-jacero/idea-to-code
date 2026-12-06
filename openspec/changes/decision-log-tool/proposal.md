@@ -9,7 +9,7 @@ The owner wants a tool that writes and checks the ledger, so that the form holds
 ## What Changes
 
 - A new script, `skills/ledger/ledger.py`, in a new skill folder `skills/ledger/`. It needs `python3` and PyYAML only, as the config check does. It is the only writer of `questions.yaml` and of `run.yaml`.
-- Commands: `init`, `claim add`, `claims check`, `ask`, `choice`, `answer`, `replace`, `drop`, `check`, `lint` and `event`. `ask --via inbox` sends the question to the Plannotator Inbox. `pull` reads the answers back.
+- Commands: `init`, `idea`, `claim add`, `claim update`, `claims check`, `ask`, `choice`, `answer`, `replace`, `drop`, `check`, `lint`, `event` and `rename`. `ask --via inbox` sends the question to the Plannotator Inbox. `pull` reads the answers back. `answer`, `choice` and `replace` also write `thoughts`, `evidence` and `leads_to`.
 - **BREAKING** `ask` refuses a question without both predictions, and `answer` refuses an owner answer without a why. The one exception for the why is a plain pick of the recommended option: the why is then the reason of the recommendation, marked as such.
 - The tool writes strict YAML (double-quoted text, atomic write) and records a hash of the file after each write in `questions.yaml.sha256`. `check` fails on a ledger that was changed outside the tool.
 - Each entry holds `type: decision`, so that other record types fit later. Only decisions are built.

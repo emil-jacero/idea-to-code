@@ -108,6 +108,42 @@ Each entry written by the tool SHALL hold `type: decision`. `check` SHALL accept
 - **WHEN** a session runs `choice --by rule` with no rule file
 - **THEN** the exit code is 1 and the ledger holds no new entry
 
+### Requirement: An answer writes its thoughts, evidence and outcome document
+`answer`, `choice` and `replace` SHALL take the options `--thoughts`, `--evidence` and `--leads-to`, and SHALL write their values to the fields `thoughts`, `evidence` and `leads_to` of the entry that holds the answer. With none of these options, the entry SHALL hold `thoughts: null`, `evidence: null` and `leads_to: none`.
+
+#### Scenario: An answer with thoughts, evidence and a document
+- **WHEN** a session runs `answer --by owner` with a choice, a why, `--thoughts`, `--evidence evidence/01-retry-backoff` and `--leads-to adr`
+- **THEN** the entry holds the three values, and `check` exits 0
+
+#### Scenario: An answer with none of the three options
+- **WHEN** a session runs `answer`, `choice` or `replace` with none of the three options
+- **THEN** the entry holds `thoughts: null`, `evidence: null` and `leads_to: none`
+
+### Requirement: An evidence path is relative to the ledger
+`--evidence` SHALL be a path relative to the folder that holds the ledger. The tool SHALL refuse an absolute path and change no file. `--leads-to` SHALL take only a value that `check` accepts for `leads_to`.
+
+#### Scenario: An absolute evidence path
+- **WHEN** a session runs `answer` or `choice` with `--evidence` set to an absolute path
+- **THEN** the exit code is 1, and the ledger and its hash file are byte for byte the same
+
+### Requirement: The idea changes with its history
+`idea` SHALL set the idea of the ledger to the new wording, and SHALL append the old wording as the last item of `idea_history`. It SHALL change no entry and no claim, and SHALL refuse an empty wording.
+
+#### Scenario: The idea changes
+- **WHEN** a session runs `idea` with a new wording
+- **THEN** the ledger holds the new wording as its idea, and the old wording is the last item of `idea_history`
+
+#### Scenario: An empty idea
+- **WHEN** a session runs `idea` with an empty wording
+- **THEN** the exit code is 1 and the ledger is not changed
+
+### Requirement: A run takes a new name
+`rename` SHALL set `name` in `run.yaml` to the new name, word for word. It SHALL keep `created` and every event as they were, and SHALL append no event. `event` SHALL append after a rename as before.
+
+#### Scenario: The run is renamed
+- **WHEN** a session runs `rename` with a new name on a run folder that holds `run.yaml`
+- **THEN** `name` holds the new name, and `created` and every event are the same as before
+
 ### Requirement: Nothing is deleted
 `replace` SHALL write a new entry with `replaces`, and SHALL set the status of the old entry to `replaced`. `drop` SHALL set the status of an open entry to `dropped`. No command SHALL delete an entry, and no command SHALL change the answer of a settled entry.
 

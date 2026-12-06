@@ -942,3 +942,31 @@ entries:
   evidence: null
   leads_to: none
   observed: null
+- id: v1
+  type: decision
+  phase: verify
+  scope: architecture
+  kind: question
+  status: settled
+  opened_by: null
+  replaces: null
+  asked: '2026-12-06T18:52:19Z'
+  question: Do the two commands (change the idea, set the run name) and three answer options (thoughts, evidence folder, leads to) that the build added stay?
+  options:
+    a: Keep them and add them to the spec
+    b: Remove them and go back to the approved plan
+  recommended: a
+  reason: Only the tool may write the ledger and run.yaml; without these commands an agent must edit the file by hand.
+  predicted_answer: null
+  predicted_outcome: null
+  answer:
+    choice: a
+    text: null
+    why: 'recommendation: Only the tool may write the ledger and run.yaml; without these commands an agent must edit the file by hand.'
+    by: owner
+    rule: null
+    at: '2026-12-06T18:52:19Z'
+  thoughts: The build found a gap the plan missed; the spec gets a requirement for the added commands in the fix round.
+  evidence: null
+  leads_to: none
+  observed: null
