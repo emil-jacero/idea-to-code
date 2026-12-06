@@ -453,3 +453,36 @@ The merge commit changed one test file, because the merge forced it: `maintainer
 ### Answers
 
 - Answer: past | 99f013ccbe46e2b9687610556827be8ce8e601f1 | keep | commit title of 73 characters, the rule is under 72 | 2026-12-06T11:23Z
+
+## Fix round
+
+Base: main
+
+A second round of the same verify run, on the owner's word (answer A). The second verify pass had one finding left, and the flow gives a verify run one round.
+
+### Findings
+
+- **The setup skill wrote the plugin source without the branch `stable`** (`docs/reference/setup.md`, row Repo setup: "with the `ref` `stable`"; `openspec/specs/plugin-release/spec.md`, requirement The stable branch). The merge of the first round brought the release change, and it made the JSON block of `skills/setup/SKILL.md` stale: a repo that setup wrote would follow `main`. Route: Test first. Outcome: fixed. The block now holds `"ref": "stable"`, and a test fails when the source of the skill differs from the source of the README section Name the plugin in a repo. The code writer read the other texts of the change for a statement on the install, the marketplace, a branch or a version, and found no other stale one.
+
+### Commits
+
+- `adac91e` test(setup): require the stable ref in the settings that setup writes (`Tests-For: verify`)
+- `a948204` fix(setup): name the stable ref in the settings that setup writes
+
+### Questions put to the owner
+
+- The setup text with no `ref` after the first round: fix it now, in a second round (answer A).
+
+### Leads
+
+- `maintainer/test_commit_release_switch.py` compares paragraphs with `is not`, which never matches, and one assertion of its last test always holds. The tests still fail on a wrong text.
+- `skills/commit/SKILL.md`, Release impact: the words "the two bullets under it" are hard to place, because the bullets stand under the next paragraph.
+- `README.md` says twice that setup makes no commit, and it restates the rule of the old places. The code review calls both a judgement call under One home.
+- The follow-up line of `tasks.md` on raising `version` is stale: release-please now sets the version.
+- The default branch gained one commit during the first round (`e77d0be`, two new documents). It merges with no conflict, and the branch has not taken it in.
+
+### Notes
+
+- Project rules: defaults.
+- Check command: none.
+- Final state: `python3 -m unittest` passes 258 tests.
