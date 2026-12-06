@@ -65,6 +65,16 @@ Slice S4 (claims check, claim update) assumptions:
   `claims check` never lists such a claim.
 - A changed file is a tracked file whose working tree differs from the file at `read_at`
   (`git diff --quiet <read_at>`); a later commit of the change counts as changed too.
+
+Slice S5 (event) assumptions:
+
+- `event --run <folder> --step explore|propose|build|verify --event started|ended|stopped
+  [--note <text>] [--name <name>]`. The name of a new `run.yaml` is `--name` when given, else the
+  base name of the run folder. `created` and the `at` of each event equal LEDGER_NOW. An unknown
+  step or event value is a wrong call: exit 2, and the output names the value. `stopped` with no
+  note, or an empty note, is a refusal: exit 1, the output names `note`, and `run.yaml` (or its
+  absence) stays as it was. `--note` is optional for `started` and `ended` (written as `null`).
+  `run.yaml` has no hash file. `--name` on an existing `run.yaml` changes nothing.
 """
 
 
@@ -1083,6 +1093,165 @@ class TestClaimUpdate(ClaimsCase):
         self.assertEqual(code, 1, out)
         self.assertIn("7", out)
         self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+NOW = "2026-12-06T12:00:00Z"
+LATER = "2026-12-06T13:30:00Z"
+
+
+class TestEvent(LedgerCase):
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = self.now
+        return env
+
+    def setUp(self):
+        super().setUp()
+        self.now = NOW
+
+    def event(self, step, kind, note=None, name=None):
+        args = ["event", "--run", str(self.run_dir), "--step", step, "--event", kind]
+        if note is not None:
+            args += ["--note", note]
+        if name is not None:
+            args += ["--name", name]
+        return self.tool(*args)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def test_first_event_creates_run_yaml_with_name_time_and_one_event(self):
+        # Scenario: A step starts
+        code, out = self.event("explore", "started", name="upload-retries")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            self.data(),
+            {
+                "name": "upload-retries",
+                "created": NOW,
+                "events": [{"at": NOW, "step": "explore", "event": "started", "note": None}],
+            },
+        )
+
+    def test_name_defaults_to_the_run_folder_name(self):
+        # Scenario: A step starts (the name)
+        code, out = self.event("explore", "started")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["name"], "run")
+
+    def test_run_yaml_has_the_run_form_and_no_hash_file(self):
+        # Done when: run.yaml has the form of RUN.md
+        self.assertEqual(self.event("explore", "started", name="upload-retries")[0], 0)
+        text = self.run_yaml.read_text()
+        self.assertIn('name: "upload-retries"\n', text)
+        self.assertIn("note: null", text)
+        keys = [line.split(":")[0] for line in text.splitlines() if re.match(r"[a-z]", line)]
+        self.assertEqual(keys, ["name", "created", "events"])
+        self.assertEqual([p.name for p in self.run_dir.iterdir()], ["run.yaml"])
+
+    def test_stopped_with_no_note_exits_1_and_creates_no_file(self):
+        # Scenario: A step stops without a note (no run.yaml yet)
+        code, out = self.event("build", "stopped")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertFalse(self.run_yaml.exists())
+
+    def test_stopped_with_no_note_leaves_run_yaml_byte_for_byte(self):
+        # Scenario: A step stops without a note
+        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        before = self.run_yaml.read_bytes()
+        self.now = LATER
+        code, out = self.event("explore", "stopped")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_stopped_with_an_empty_note_is_refused(self):
+        # Scenario: A step stops without a note (empty note)
+        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        before = self.run_yaml.read_bytes()
+        code, out = self.event("explore", "stopped", note="")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_stopped_with_a_note_is_appended(self):
+        # Scenario: A step stops (with its note)
+        self.assertEqual(self.event("propose", "started", name="x")[0], 0)
+        code, out = self.event("propose", "stopped", note="the plan gate waits for the owner")
+        self.assertEqual(code, 0, out)
+        last = self.data()["events"][-1]
+        self.assertEqual(last["event"], "stopped")
+        self.assertEqual(last["note"], "the plan gate waits for the owner")
+
+    def test_second_event_keeps_the_first_and_comes_last(self):
+        # Scenario: The events stay
+        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        first_bytes = self.run_yaml.read_bytes()
+        first = self.data()["events"][0]
+        self.now = LATER
+        code, out = self.event("explore", "ended")
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["events"][0], first)
+        self.assertEqual(
+            data["events"][1], {"at": LATER, "step": "explore", "event": "ended", "note": None}
+        )
+        self.assertEqual(len(data["events"]), 2)
+        self.assertEqual(data["created"], NOW)
+        self.assertEqual(data["name"], "x")
+        # earlier text stays as it was: the old file is a prefix of the new one
+        self.assertTrue(self.run_yaml.read_bytes().startswith(first_bytes))
+
+    def test_events_append_in_order_and_run_yaml_parses_after_each_call(self):
+        # Done when: appends in order, parses after each call
+        calls = [
+            ("explore", "started", None),
+            ("explore", "stopped", "waits for question q1"),
+            ("explore", "started", None),
+            ("explore", "ended", None),
+            ("propose", "started", None),
+        ]
+        for n, (step, kind, note) in enumerate(calls, 1):
+            code, out = self.event(step, kind, note=note, name="x")
+            self.assertEqual(code, 0, out)
+            events = self.data()["events"]
+            self.assertEqual(len(events), n)
+        self.assertEqual(
+            [(e["step"], e["event"], e["note"]) for e in events], calls
+        )
+
+    def test_name_option_does_not_rename_an_existing_run(self):
+        # Scenario: The events stay (name is fixed)
+        self.assertEqual(self.event("explore", "started", name="first")[0], 0)
+        self.assertEqual(self.event("explore", "ended", name="other")[0], 0)
+        self.assertEqual(self.data()["name"], "first")
+
+    def test_note_with_colon_hash_and_quote_is_kept_word_for_word(self):
+        # Scenario: A step stops with a note (quoting)
+        self.assertEqual(self.event("verify", "started", name="x")[0], 0)
+        code, out = self.event("verify", "stopped", note=TRICKY)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["events"][-1]["note"], TRICKY)
+        self.assertIn('note: "', self.run_yaml.read_text())
+
+    def test_unknown_step_exits_2_and_names_it(self):
+        # Scenario: A wrong call
+        code, out = self.event("bogusstep", "started")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusstep", out)
+        self.assertFalse(self.run_yaml.exists())
+
+    def test_unknown_event_exits_2_and_names_it(self):
+        # Scenario: A wrong call
+        code, out = self.event("explore", "bogusevent")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusevent", out)
+        self.assertFalse(self.run_yaml.exists())
 
 
 if __name__ == "__main__":
