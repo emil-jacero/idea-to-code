@@ -5,7 +5,8 @@ Run:  python3 maintainer/build_site.py --out DIR [--tree DIR]
 
 The script reads the tree (default: the repo root, the parent of `maintainer/`) and
 writes only into DIR. It needs the packages of `maintainer/requirements-site.txt`
-(`markdown-it-py` and `mdurl`); without them it exits 1 and names that file.
+(`markdown-it-py` and `mdurl`). Without them it prints one SKIP line, writes no site and
+exits 0; when the environment variable `CI` is set it exits 1 and names that file.
 
 The site keeps the paths of the repo. The 13 reader documents (PAGES) are rendered with
 the preset `gfm-like2` and written at their own path with `.html`. `workflow.html` is
@@ -23,6 +24,7 @@ file must exist, and so must the anchor. A broken link fails the build (exit 1).
 import argparse
 import html
 import json
+import os
 import posixpath
 import re
 import shutil
@@ -38,8 +40,11 @@ sys.path.insert(0, str(HERE))
 try:
     from markdown_it import MarkdownIt
 except ImportError:
-    sys.exit("build_site.py: the package markdown-it-py is not installed; run "
-             "`python3 -m pip install --require-hashes -r maintainer/requirements-site.txt`")
+    if os.environ.get("CI"):
+        sys.exit("FAIL  build_site.py: markdown-it-py is not installed; install the packages of "
+                 "maintainer/requirements-site.txt (maintainer/README.md)")
+    print("SKIP  build_site.py: markdown-it-py is not installed (maintainer/requirements-site.txt)")
+    sys.exit(0)
 
 import check_tree  # noqa: E402
 

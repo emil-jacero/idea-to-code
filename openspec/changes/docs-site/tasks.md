@@ -22,7 +22,7 @@
 
 ## 4. The build skips without its packages
 
-- [ ] 4.1 Make `maintainer/build_site.py` print one SKIP line and exit 0 when `markdown_it` cannot be imported and `CI` is unset, and fail with a message that names `maintainer/requirements-site.txt` when `CI` is set; verify the tests of S4 and `python3 -m unittest` pass
+- [x] 4.1 Make `maintainer/build_site.py` print one SKIP line and exit 0 when `markdown_it` cannot be imported and `CI` is unset, and fail with a message that names `maintainer/requirements-site.txt` when `CI` is set; verify the tests of S4 and `python3 -m unittest` pass
 
 ## Workflow follow-up
 
