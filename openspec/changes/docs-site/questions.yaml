@@ -1,0 +1,530 @@
+idea: "Publish the walkthrough workflow.html as a GitHub Pages site, and generate site pages from the repo's Markdown documentation"
+idea_history: []
+claims:
+  - claim: "GitHub shows workflow.html as source, so a reader must download or clone it to see the page"
+    mark: true
+    source: "README.md:26"
+    read_at: "e77d0be"
+  - claim: "No workflow of the repo builds or deploys a Pages site: only ci.yml and release.yml exist"
+    mark: true
+    source: ".github/workflows/ci.yml:1"
+    read_at: "e77d0be"
+  - claim: "workflow.html links relatively to docs/reference/*.md and README.md, and the spec requires the closing screen to link to both"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:261"
+    read_at: "e77d0be"
+  - claim: "check_page.py requires each relative link of the page to name a file of the tree, so the source page must keep .md links and a site build must rewrite them"
+    mark: true
+    source: "maintainer/check_page.py:451"
+    read_at: "e77d0be"
+  - claim: "The reference documents hold 60 GitHub alerts and 56 relative links into skills/, which a site renderer must handle (an earlier count of 62 took two inline-code lines for alerts)"
+    mark: true
+    source: "evidence/02-markdown-it-render"
+    read_at: "e77d0be"
+  - claim: "CI installs no Python package: the checks and tests run on the standard library only"
+    mark: true
+    source: ".github/workflows/ci.yml:63"
+    read_at: "e77d0be"
+  - claim: "workflow.html loads fonts from Google Fonts and falls back to system fonts"
+    mark: true
+    source: "workflow.html:7"
+    read_at: "e77d0be"
+  - claim: "Users install the plugin from the stable branch, which release.yml moves to each released tag"
+    mark: true
+    source: ".github/workflows/release.yml:38"
+    read_at: "e77d0be"
+  - claim: "GitHub Pages' own Jekyll build rewrites relative .md links, with their anchors, to .html"
+    mark: true
+    source: "evidence/01-pages-markdown-rendering"
+    read_at: "e77d0be"
+  - claim: "GitHub Pages' own Jekyll build renders GitHub alerts as callouts (source search says no; not run)"
+    mark: open
+    source: "evidence/01-pages-markdown-rendering"
+    read_at: "e77d0be"
+  - claim: "GITHUB_TOKEN cannot turn Pages on; the owner switches Source to GitHub Actions once in Settings"
+    mark: true
+    source: "evidence/01-pages-markdown-rendering"
+    read_at: "e77d0be"
+  - claim: "release-please opens no release for docs-only commits: releasable units are feat, fix and deps, and the repo uses release-type simple"
+    mark: true
+    source: "https://github.com/googleapis/release-please/blob/main/README.md (read 2026-12-06); release-please-config.json:4"
+    read_at: "e77d0be"
+  - claim: "markdown-it-py 4.3.0 with the gfm-like2 preset and linkify off renders the 13 pages: 60 of 60 alerts, 8 details blocks, 34 tables, 0 anchor misses with the check_tree slug; it needs only mdurl"
+    mark: true
+    source: "evidence/02-markdown-it-render"
+    read_at: "e77d0be"
+  - claim: "Pages is off for the repo: the Pages API answers 404, and no gh-pages branch exists"
+    mark: false
+    source: "gh api repos/emil-jacero/idea-to-code/pages (build_type workflow, html_url https://emil-jacero.github.io/idea-to-code/, read 2026-12-06 after the owner turned it on)"
+    read_at: "e77d0be"
+  - claim: "The repo has no AGENTS.md or CLAUDE.md; its written rules are the specs, maintainer/README.md and the skills"
+    mark: true
+    source: "maintainer/README.md:3"
+    read_at: "e77d0be"
+entries:
+  - id: q1
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: null
+    asked: 2026-12-06T12:31:17Z
+    question: "Which Markdown files become pages of the site?"
+    options:
+      a: "The reader set: README.md, the nine docs/reference documents, examples/project-rules.md, examples/verify.md and profiles/TEMPLATE.md; links into skills/ go to GitHub"
+      b: "The reader set plus every Markdown file under skills/"
+      c: "Every tracked Markdown file outside openspec/changes/archive"
+      d: "Only the nine docs/reference documents; README stays on GitHub"
+    recommended: a
+    reason: "workflow.html links only to README.md and docs/reference; the reference links to examples/ and profiles/TEMPLATE.md as reader material, while skills/ files are agent text. Source: workflow.html:237-502, docs/reference link count."
+    predicted_answer: a
+    predicted_outcome: "The site holds 14 pages: workflow.html plus 13 rendered Markdown files; no page under skills/"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:35:48Z
+    thoughts: "The site is for human readers only; agent text stays on GitHub."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q2
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-06T12:35:48Z
+    question: "Which branch does the site show: main at each merge, or stable at each release?"
+    options:
+      a: "main: the site rebuilds on every push to main"
+      b: "stable: the site rebuilds when release.yml moves stable to a new tag"
+      c: "Both: stable at the site root, main under /next/"
+    recommended: a
+    reason: "GitHub already shows main as the repo's front page, and release-please cuts no release for a docs-only commit, so with stable a docs fix waits for the next feat or fix. Source: release-please README (releasable units are feat, fix, deps), release-please-config.json release-type simple, release.yml:38."
+    predicted_answer: a
+    predicted_outcome: "One new workflow triggered by push to main; release.yml is not changed"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:50:26Z
+    thoughts: "Owner picked main; docs fixes go live at merge."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q3
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-06T12:41:12Z
+    question: "What does the site root show?"
+    options:
+      a: "The walkthrough: the root URL opens workflow.html"
+      b: "The README as a page, with the walkthrough one link away"
+      c: "A short new landing page that links to the walkthrough and the reference"
+    recommended: a
+    reason: "The spec writes the walkthrough for a reader who decides whether to try the kit, and its closing screen already links to setup and the reference. Source: openspec/specs/workflow-docs/spec.md:243, :261."
+    predicted_answer: a
+    predicted_outcome: "The site root serves the walkthrough; no new hand-written page"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:50:26Z
+    thoughts: "The walkthrough is the front door of the site."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q4
+    phase: explore
+    scope: architecture
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-06T12:41:12Z
+    question: "What turns the Markdown into HTML pages?"
+    options:
+      a: "A Python build script with markdown-it-py, pinned by hash, installed in CI only"
+      b: "A stdlib Python build script that calls GitHub's Markdown API"
+      c: "pandoc in the workflow plus a stdlib Python script that rewrites links"
+      d: "GitHub Pages' own Jekyll build, alerts shown as plain quotes"
+    recommended: a
+    reason: "markdown-it-py renders GitHub alerts since 4.1.0 and runs offline with one small dependency (mdurl). The build sets heading ids with the slug of check_tree.py, so each anchor that check_tree validates resolves on the site. Jekyll likely leaves the 62 alerts as plain quotes; the API needs network and returns no heading ids. Sources: evidence/01-pages-markdown-rendering, maintainer/check_tree.py:1355."
+    predicted_answer: a
+    predicted_outcome: "One build script under maintainer/, a hashed requirements file, and one pip install step in CI"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:50:26Z
+    thoughts: "Owner accepts the first third-party Python package for the site build."
+    evidence: "evidence/02-markdown-it-render"
+    leads_to: none
+    observed: null
+  - id: q5
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q1
+    replaces: null
+    asked: 2026-12-06T12:41:12Z
+    question: "How do the generated pages look?"
+    options:
+      a: "One shared stylesheet from the walkthrough's colour tokens, with a top bar: Walkthrough, Reference, Set up"
+      b: "Plain pages with a minimal stylesheet and no top bar"
+      c: "A ready-made stylesheet such as GitHub's Markdown CSS"
+    recommended: a
+    reason: "The walkthrough already defines light and dark colour tokens; reusing them makes the pages feel like one site. My judgement, not researched."
+    predicted_answer: a
+    predicted_outcome: "One CSS file in the site output; every generated page carries the same top bar"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:50:26Z
+    thoughts: "The site should read as one product with the walkthrough."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q6
+    phase: explore
+    scope: product
+    kind: question
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-06T12:41:12Z
+    question: "Where do the site's fonts come from?"
+    options:
+      a: "Google Fonts, as the walkthrough loads them today"
+      b: "IBM Plex served from the site: the font files and their OFL licence committed to the repo"
+      c: "System fonts only: the site copy of the walkthrough drops the Google Fonts link"
+    recommended: c
+    reason: "A public site that loads Google Fonts sends each visitor's IP address to Google, which a German court found unlawful under the GDPR in 2022 (my knowledge, not researched in this session). The page already falls back to system fonts, so option c costs no files."
+    predicted_answer: c
+    predicted_outcome: "The deployed site makes no request to a third-party host; the source workflow.html is unchanged"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:50:26Z
+    thoughts: "Owner keeps Google Fonts as today, against my recommendation of system fonts; the deployed site loads fonts.googleapis.com like the source page."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q7
+    phase: explore
+    scope: program-design
+    kind: question
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-06T12:51:16Z
+    question: "Test seam of the site build: where do its tests go?"
+    options:
+      a: "The build command: run the build on a small fixture tree and on the real tree, then assert on the written files"
+      b: "The inner functions: the link rewrite, the slug and the render, each called alone"
+      c: "The deployed site: fetch the live pages after each deploy"
+    recommended: a
+    reason: "Only the written files show what a reader gets: pages, links between them, alerts and ids. The real-tree run catches quirks of the 13 documents. Existing tests build synthetic trees the same way (maintainer/test_check_page.py:229). My judgement."
+    predicted_answer: a
+    predicted_outcome: "One test module that builds a fixture tree and the real tree into a temp folder; it fails on any internal link of the output that does not resolve"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:55:32Z
+    thoughts: "The tests assert on the written site; a real-tree build is part of the seam."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q8
+    phase: explore
+    scope: program-design
+    kind: question
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-06T12:51:16Z
+    question: "Test seam of the Pages workflow: where do its tests go?"
+    options:
+      a: "A unittest that reads the workflow file, as the release workflow tests do, plus a CI step that runs the build on every pull request"
+      b: "actionlint only, which CI already runs on every workflow"
+      c: "Watch the first deploy by hand after the merge"
+    recommended: a
+    reason: "The repo already tests release.yml by reading the file (maintainer/test_release_workflow.py:1) and pins every action by SHA (maintainer/test_ci_workflow.py). A build on each pull request catches a broken site before it reaches main."
+    predicted_answer: a
+    predicted_outcome: "A test module for pages.yml and one build step in ci.yml; a broken build fails the pull request"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:55:32Z
+    thoughts: "CI gains a build step on every pull request."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: q9
+    phase: explore
+    scope: flow
+    kind: question
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-06T12:51:16Z
+    question: "Who turns GitHub Pages on, and when?"
+    options:
+      a: "The owner, once, in Settings > Pages > Source: GitHub Actions, before the pull request merges"
+      b: "The agent, with gh api, when the pull request is ready"
+      c: "The workflow, with configure-pages enablement and a new admin token secret"
+    recommended: a
+    reason: "GITHUB_TOKEN cannot turn Pages on (configure-pages action.yml); a repo setting is the owner's to change, and a new admin secret widens what CI can do. Source: evidence/01-pages-markdown-rendering."
+    predicted_answer: a
+    predicted_outcome: "No token or secret is added; the first push to main after the merge deploys the site"
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-06T12:55:32Z
+    thoughts: "Owner turned Pages on with Source GitHub Actions during explore, on 2026-12-06."
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c1
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-06T12:51:39Z
+    question: "Where does the site build live?"
+    options:
+      a: "maintainer/build_site.py, a CLI with --out DIR and --tree DIR, beside the two checkers"
+      b: "A new top-level site/ folder"
+    recommended: a
+    reason: "maintainer/ holds the repo's scripts and their tests, and the checkers already take --tree DIR (maintainer/README.md:46). The README sentence that the scripts never write changes to name the build."
+    predicted_outcome: "maintainer/build_site.py and maintainer/test_build_site.py exist; no new top-level folder"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T12:51:39Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c2
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-06T12:51:39Z
+    question: "How is markdown-it-py pinned and installed?"
+    options:
+      a: "maintainer/requirements-site.txt with exact versions and sha256 hashes, installed with pip install --require-hashes in ci.yml and pages.yml"
+    recommended: a
+    reason: "The repo pins every download by version and checksum (ci.yml installs agy and actionlint with sha256). Hashes come from the prototype."
+    predicted_outcome: "pip install --require-hashes -r maintainer/requirements-site.txt runs before the unit tests in CI"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T12:51:39Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c3
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-06T12:51:39Z
+    question: "What does the Pages workflow look like?"
+    options:
+      a: ".github/workflows/pages.yml: on push to main and workflow_dispatch; a build job (checkout, pip install, build, upload-pages-artifact) and a deploy job (deploy-pages, pages: write, id-token: write, environment github-pages); concurrency group pages; every action pinned by SHA"
+    recommended: a
+    reason: "Every uses: names a full commit SHA, a rule that test_ci_workflow.py checks for every workflow file."
+    predicted_outcome: "actionlint and test_ci_workflow.py pass on pages.yml"
+    answer:
+      choice: a
+      text: null
+      by: rule
+      rule: "maintainer/test_ci_workflow.py"
+      at: 2026-12-06T12:51:39Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c4
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-12-06T12:51:39Z
+    question: "How do the site's URLs map to files?"
+    options:
+      a: "index.html is the site copy of workflow.html; each page keeps its repo path with .html (docs/reference/build.html); diagrams/*.svg are copied; links to workflow.html point to the site root"
+    recommended: a
+    reason: "Keeping repo paths means every relative link resolves under the /idea-to-code/ prefix with no base URL, and the page's own links need only the .md to .html rewrite."
+    predicted_outcome: "The site serves /idea-to-code/, /idea-to-code/README.html and /idea-to-code/docs/reference/*.html"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T12:51:39Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c5
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q2
+    replaces: null
+    asked: 2026-12-06T12:51:39Z
+    question: "What tells readers that the site exists?"
+    options:
+      a: "README.md row of workflow.html names the site URL in place of the download note; the homepage field of both plugin manifests is not changed"
+    recommended: a
+    reason: "README.md:26 tells readers that GitHub shows the page as source; with a site that line is wrong. The manifests stay out of scope."
+    predicted_outcome: "test_readme.py still passes with the new row text"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T12:51:39Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c6
+    phase: explore
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-06T12:52:31Z
+    question: "How does the build treat links into this repo's main branch on GitHub?"
+    options:
+      a: "A blob/main link to a file of the site set becomes the relative site page; every other blob/main link stays on GitHub"
+      b: "Leave every absolute GitHub link as it is"
+    recommended: a
+    reason: "profiles/TEMPLATE.md holds 67 blob/main links, most into docs/reference; without the rewrite a reader of the site page jumps to GitHub. The source file keeps its absolute links, because owners copy the template into their own repos."
+    predicted_outcome: "The site copy of profiles/TEMPLATE.html links to ../docs/reference/*.html; the source TEMPLATE.md is unchanged"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T12:52:31Z
+    thoughts: null
+    evidence: "evidence/02-markdown-it-render"
+    leads_to: none
+    observed: null
+  - id: c7
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-12-06T13:07:12Z
+    question: "What do the build and its tests do when markdown-it-py is not installed?"
+    options:
+      a: "Print one SKIP line and pass, and fail when the environment variable CI is set"
+      b: "Always fail"
+      c: "Always skip"
+    recommended: a
+    reason: "The repo uses this pattern for agy in check d (maintainer/README.md); a contributor without a venv keeps a green python3 -m unittest, and CI cannot pass without the package."
+    predicted_outcome: "python3 -m unittest passes on a machine without markdown-it-py; with CI=true and no package it fails"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T13:07:12Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c8
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q5
+    replaces: null
+    asked: 2026-12-06T13:07:12Z
+    question: "Where do the colour tokens of site.css come from?"
+    options:
+      a: "The build reads the :root block and its dark-mode block from workflow.html and writes them before the rules of maintainer/site.css"
+      b: "A hand copy of the tokens in maintainer/site.css with a test that compares them"
+    recommended: a
+    reason: "One home for the tokens: a change of the walkthrough's colours reaches the site with no second edit (workflow.html:14-27)."
+    predicted_outcome: "The scenario The stylesheet follows the walkthrough passes with no edit of maintainer/site.css"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T13:07:12Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+  - id: c9
+    phase: propose
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q8
+    replaces: null
+    asked: 2026-12-06T13:07:12Z
+    question: "Where do the tests of the README row and of maintainer/README.md go?"
+    options:
+      a: "In the existing unit tests that read these files: maintainer/test_readme.py and the maintainer README tests of test_check_page.py"
+    recommended: a
+    reason: "The owner chose unit tests that read files for the workflow; the repo already tests both files this way (maintainer/test_readme.py:340, maintainer/test_check_page.py:664). Listed as an assumption in design.md for the plan gate."
+    predicted_outcome: "No new test module for the docs; test_readme.py keeps passing with the new row"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-12-06T13:07:12Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
