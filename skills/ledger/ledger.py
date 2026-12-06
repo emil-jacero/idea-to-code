@@ -251,8 +251,12 @@ def cmd_claim_add(args):
         read_at = git_head()
         data.setdefault("claims", [])
         claims = list(data["claims"] or [])
+        held = {str(x.get("id")) for x in claims + list(data.get("entries") or []) if isinstance(x, dict)}
+        number = len(claims) + 1
+        while "c%d" % number in held:
+            number += 1
         data["claims"] = claims + [
-            {"id": "c%d" % (len(claims) + 1), "claim": args.claim, "mark": mark,
+            {"id": "c%d" % number, "claim": args.claim, "mark": mark,
              "source": args.source, "read_at": read_at}
         ]
         write_ledger(args.run, data)

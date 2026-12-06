@@ -43,7 +43,7 @@ python3 ledger.py rename --run "<run folder>" --name "upload-retries"
 ```
 
 - `init`: start the ledger of a run, with the idea in its current wording. It refuses when the ledger exists.
-- `claim add`: record a fact that the design rests on, with the mark of the lookup (`true`, `false` or `open`) and its source. The tool takes `read_at` from the checkout.
+- `claim add`: record a fact that the design rests on, with the mark of the lookup (`true`, `false` or `open`) and its source. The tool takes `read_at` from the checkout, and gives the claim the id `c<N>`: the first number from the count of claims plus one up that no entry and no claim of the ledger holds.
 - `claim update`: record a new lookup of claim number `--index`. The output names the old and the new mark when they differ.
 - `claims check`: list each claim whose source file changed since `read_at`, is untracked, or names a commit the repo does not hold. Exit 1 lists claims that need a new lookup: look each one up again with `claim update`. A claim whose source is a side step folder keeps its mark.
 - `lint <change folder>`: list each entry id and claim id that stands in `proposal.md`, `design.md`, `tasks.md` or a spec of the change folder, with file and line. Call it in the check step of propose. Exit 1 lists hits: correct each one. Exit 2: the folder holds no `questions.yaml`. It writes nothing.
