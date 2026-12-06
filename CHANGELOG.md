@@ -1,0 +1,44 @@
+# Changelog
+
+## [0.2.0](https://github.com/emil-jacero/idea-to-code/compare/v0.1.0...v0.2.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **release:** release with release-please and install from stable ([#12](https://github.com/emil-jacero/idea-to-code/issues/12))
+* **workflow-docs:** workflow.html is a walkthrough of one change and no longer mirrors docs/reference/. The ids of its old sections and tabs are gone, so an old link into the page lands at its top. maintainer/check_page.py no longer checks pointers into the reference, inline copies of the figures or their captions, and its word limit is 2,500 instead of 4,900. For a rule of the flow, link to a document of docs/reference/.
+* **workflow-docs:** replace WORKFLOW.md with the reference documents ([#10](https://github.com/emil-jacero/idea-to-code/issues/10))
+* **skills:** the ledger of a run starts at .i2c/runs/<name>/questions.yaml, not at openspec/explore/<name>/questions.yaml. A side step of a run writes into the run folder or the change folder, not under /tmp. Move the ledger of an open run with the mv line in README.md, at the root of the main checkout. No skill reads the old path.
+
+### Features
+
+* add the idea-to-code plugin ([361b04a](https://github.com/emil-jacero/idea-to-code/commit/361b04abc640d8fcd135f735f1ee825e60e36a55))
+* **domain-modeling:** offer an ADR only for an architectural decision ([#4](https://github.com/emil-jacero/idea-to-code/issues/4)) ([2ccf043](https://github.com/emil-jacero/idea-to-code/commit/2ccf04379f463e3ab9a611a203d379a5d0232a53))
+* **plugin:** support the Google Antigravity CLI ([#5](https://github.com/emil-jacero/idea-to-code/issues/5)) ([b755f80](https://github.com/emil-jacero/idea-to-code/commit/b755f80488f3f057704d074ca8f2885ccd48cb6b))
+* **release:** release with release-please and install from stable ([#12](https://github.com/emil-jacero/idea-to-code/issues/12)) ([0d08518](https://github.com/emil-jacero/idea-to-code/commit/0d0851866758873fcc85d8813e46faf2820bc430))
+* **skills:** allow a build in words and settle four flow rules ([eada4bf](https://github.com/emil-jacero/idea-to-code/commit/eada4bfd286c3203dc72bf63b21f3357ffa0bbd6))
+* **skills:** give each run a run folder for its ledger and side steps ([#7](https://github.com/emil-jacero/idea-to-code/issues/7)) ([4b3ac61](https://github.com/emil-jacero/idea-to-code/commit/4b3ac6194d981f4a0af105a94b949819b8ec51c5))
+* **skills:** record questions and choices in a ledger ([acc5ec2](https://github.com/emil-jacero/idea-to-code/commit/acc5ec2b98a1f3164d4e2c567c4a5619d2405bd1))
+
+
+### Bug Fixes
+
+* **explore:** check the claims of an issue before the first question ([9040d36](https://github.com/emil-jacero/idea-to-code/commit/9040d36e83cd7d93d107d3eeba82ede84a0188ee))
+* **grilling:** look up each fact that a question rests on ([0360e70](https://github.com/emil-jacero/idea-to-code/commit/0360e707c7b66c97730c8b5bf9b6b2ee69e37264))
+* **grilling:** quote each text value of the ledger ([737df64](https://github.com/emil-jacero/idea-to-code/commit/737df64bbe501760648a635a6b053bbf9bb0c062))
+* **plugin:** drop the version so each commit on main is an update ([27b563d](https://github.com/emil-jacero/idea-to-code/commit/27b563d8a7efeec15c38800caf4d9f21db97dced))
+* **skills:** ask in the chat, and load the grill in a build ([e2f2b61](https://github.com/emil-jacero/idea-to-code/commit/e2f2b61242df580a4e5a886e3d4987ca1d86a2ef))
+* **skills:** check a fresh base, search every spec and name the test seam ([1c9e855](https://github.com/emil-jacero/idea-to-code/commit/1c9e8554b4b70c2623a5feb54c8c22cb69ec15a4))
+* **skills:** check tests-only slices by breaking the covered code ([efc8c20](https://github.com/emil-jacero/idea-to-code/commit/efc8c200149977359322f5ec2b703dfaa70944a1))
+* **skills:** close five gaps that the ledger trial showed ([118e805](https://github.com/emil-jacero/idea-to-code/commit/118e805b80ce71c3c7316e3052cdecb1562b03b5))
+* **skills:** record a build answer that replaces a ledger entry ([4a12b96](https://github.com/emil-jacero/idea-to-code/commit/4a12b9686b7f9a3b4031a89ced8a36f017038f7a))
+* **skills:** record base failures, fix whole classes, allow guards ([d6e0530](https://github.com/emil-jacero/idea-to-code/commit/d6e05304a2ac49d301bafb00ee64b76fb993eec9))
+* **skills:** review commit messages and offer only keep or stop on a past commit ([bcb83a5](https://github.com/emil-jacero/idea-to-code/commit/bcb83a5e3ff0d5dde223eb85d82de0dc8e1b2cfb))
+* **slice-build:** run the commands first, name a checkout failure ([20b5576](https://github.com/emil-jacero/idea-to-code/commit/20b5576449a72cf238298e9b80cbdcf15f984930))
+* **workflow-docs:** allow CHANGELOG.md to name the old flow file ([#15](https://github.com/emil-jacero/idea-to-code/issues/15)) ([3dbc7ae](https://github.com/emil-jacero/idea-to-code/commit/3dbc7ae6796942e61a7640c31dcad58110c56452))
+
+
+### Documentation
+
+* **workflow-docs:** make workflow.html a walkthrough of one change ([#11](https://github.com/emil-jacero/idea-to-code/issues/11)) ([427f16d](https://github.com/emil-jacero/idea-to-code/commit/427f16d604a3ce25acce4b7a95c0e74ae7746361))
+* **workflow-docs:** replace WORKFLOW.md with the reference documents ([#10](https://github.com/emil-jacero/idea-to-code/issues/10)) ([2923a21](https://github.com/emil-jacero/idea-to-code/commit/2923a2100ebc53313cb06350e8483736d9a9779f))
