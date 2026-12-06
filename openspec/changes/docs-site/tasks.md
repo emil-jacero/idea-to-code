@@ -20,6 +20,10 @@
 - [x] 3.3 Add the two steps to the job `check` of `.github/workflows/ci.yml`; verify the tests of 3.1 for `ci.yml`, the tests of `maintainer/test_ci_workflow.py` and `actionlint` pass
 - [x] 3.4 In `README.md`, change the row of `workflow.html` in the reading table: it names the site `https://emil-jacero.github.io/idea-to-code/` in place of the note that GitHub shows the page as source, and still calls the page a walkthrough of one change; in `maintainer/README.md`, describe `build_site.py`, its packages and how to install them in a venv, and change the sentence that the scripts never write; verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
 
+## 4. The build skips without its packages
+
+- [ ] 4.1 Make `maintainer/build_site.py` print one SKIP line and exit 0 when `markdown_it` cannot be imported and `CI` is unset, and fail with a message that names `maintainer/requirements-site.txt` when `CI` is set; verify the tests of S4 and `python3 -m unittest` pass
+
 ## Workflow follow-up
 
 - After the merge: Release acceptance in `design.md`, with the live site.

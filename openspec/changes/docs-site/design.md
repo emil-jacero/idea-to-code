@@ -110,3 +110,9 @@ Delivers: scenarios A merge to main publishes the site (the workflow file), A pu
 Seam: unit tests of `maintainer/` that read `.github/workflows/pages.yml`, `.github/workflows/ci.yml` and `maintainer/requirements-site.txt`, and `actionlint`; the build step of CI runs on the pull request (owner answer: a unittest that reads the workflow file, plus a CI build on every pull request). The live deploy is in Release acceptance.
 Depends on: S1
 Done when: `maintainer/test_pages_workflow.py` fails before the workflow exists and passes after; `actionlint` passes; `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass; the CI run of the pull request builds the site
+
+### S4: The build skips without its packages
+Delivers: the corrected behaviour of Packages are pinned by hash: on a machine without `markdown-it-py`, `maintainer/build_site.py` prints one SKIP line and exits 0, and when the environment variable `CI` is set it fails
+Seam: `maintainer/build_site.py` run as a subprocess with the import of `markdown_it` blocked, with and without `CI`
+Depends on: S1
+Done when: with `markdown_it` blocked and `CI` unset, `python3 maintainer/build_site.py --out <tmp>` prints one line that starts with `SKIP`, exits 0 and writes no site; with `CI=1` the same run exits non-zero and names `maintainer/requirements-site.txt`
