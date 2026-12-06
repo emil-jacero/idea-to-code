@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""A fake `plannotator` for the tests of the Inbox send (slice S6). It writes no Inbox.
+
+It records each call as one JSON line in the file named by FAKE_PLANNOTATOR_LOG: the argv,
+the stdin, the payload of `inbox call send_message` (when the JSON is parsable), and the text
+of the file named by FAKE_PLANNOTATOR_LEDGER at the time of the call.
+
+FAKE_PLANNOTATOR_MODE picks the reply to `inbox call send_message`:
+  ok (default)  the hand-written reply below, shaped like the one of plannotator 0.29.17
+  no-keys       the same reply with an empty `questions` list
+  refuse        no stdout, `1: refused` on stderr, exit 1
+Any other call prints nothing and exits 0.
+"""
+
+import json
+import os
+import sys
+
+REPLY = {
+    "message_id": "msg_01J8K2M3N4P5Q6R7S8T9V0W1X2",
+    "thread_id": "msg_01J8K2M3N4P5Q6R7S8T9V0W1X2",
+    "new_thread": True,
+    "thread_name": "fake-thread",
+    "project": {"id": "p_fake", "name": "fake", "root": "/fake/project"},
+    "questions": [{"key": "q-0f3a9c21", "kind": "single", "prompt": "fake prompt"}],
+    "attachments": [],
+    "superseded": [],
+    "replayed": False,
+    "cursor": 1,
+    "url": "http://127.0.0.1:0/#/thread/fake",
+}
+
+
+def main():
+    argv = sys.argv[1:]
+    stdin = "" if sys.stdin.isatty() else sys.stdin.read()
+    payload = None
+    is_send = "send_message" in argv
+    if is_send:
+        index = argv.index("send_message") + 1
+        raw = stdin if index >= len(argv) or argv[index] == "-" else argv[index]
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            payload = None
+    ledger = ""
+    ledger_path = os.environ.get("FAKE_PLANNOTATOR_LEDGER")
+    if ledger_path and os.path.exists(ledger_path):
+        with open(ledger_path, encoding="utf-8") as handle:
+            ledger = handle.read()
+    log = os.environ.get("FAKE_PLANNOTATOR_LOG")
+    if log:
+        with open(log, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"argv": argv, "stdin": stdin, "payload": payload, "ledger": ledger}) + "\n")
+    if not is_send:
+        return 0
+    mode = os.environ.get("FAKE_PLANNOTATOR_MODE", "ok")
+    if mode == "refuse":
+        sys.stderr.write("1: refused\n")
+        return 1
+    reply = dict(REPLY)
+    if mode == "no-keys":
+        reply["questions"] = []
+    print(json.dumps(reply))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

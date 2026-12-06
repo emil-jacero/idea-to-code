@@ -75,7 +75,23 @@ Slice S5 (event) assumptions:
   note, or an empty note, is a refusal: exit 1, the output names `note`, and `run.yaml` (or its
   absence) stays as it was. `--note` is optional for `started` and `ended` (written as `null`).
   `run.yaml` has no hash file. `--name` on an existing `run.yaml` changes nothing.
+Slice S6 (the Inbox send) assumptions; its tests are in maintainer/test_ledger_inbox.py:
+
+- `ask ... --via chat|inbox [--thread <name>] [--project <path>]`. `--via chat` is the default and
+  calls no `plannotator`. `--via inbox` writes the entry, then runs `plannotator` (found on the
+  PATH) as `plannotator inbox call send_message <json>` (or with `-` and the JSON on stdin), with
+  the JSON fields `body` (the `:::question` block), `thread`, `project_path` and
+  `idempotency_key`. `--thread` defaults to the base name of the run folder, `--project` to the
+  current directory of the process. The key holds the entry id and differs between run folders.
+  The tool stores `asked_in: {via: inbox, message: <message_id of the reply>, key: <questions[0].key
+  of the reply, or null when the reply holds none>}`.
+- A missing `plannotator` and a refused send (exit code of `plannotator` not 0) both exit 1, leave
+  the entry open with `via: chat` (message and key null), and the output says to ask the question
+  in the chat (it holds the word `chat`).
+- Fake `plannotator`: maintainer/fixtures/plannotator_fake/plannotator, put first on the PATH. The
+  real tests run the real `plannotator` (written for 0.29.17) in a scratch environment only.
 """
+
 
 
 import hashlib
