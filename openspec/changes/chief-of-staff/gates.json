@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The change adds a required key to i2c.yaml and moves every run folder out of the repo, both breaking. Eight choices of the plan rest on the agent's judgement, among them the research folder in the home folder and the copy of an old run folder.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-06T21:41:41Z"
+  }
+}

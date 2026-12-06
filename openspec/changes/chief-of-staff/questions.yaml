@@ -1,0 +1,1020 @@
+idea: "A chief of staff for the Idea to Code flow, in Claude Code, behind a required switch in i2c.yaml: one session that the owner talks to, which starts one named worker session per piece of work from its own shell. Each worker talks to the owner in its own thread of the Plannotator Inbox, keeps its Board card, runs the flow up to each owner gate, and tells its starter when it stops or ends. Every run folder moves to the home folder, so that a worker can write it"
+idea_history:
+  - "A chief of staff for the Idea to Code flow: an optional skill and agent set, behind a switch in i2c.yaml, that dispatches work to sub-agents in parallel and reports through the Plannotator Inbox, Board and reviews"
+  - "A chief of staff skill and a set of agents for Claude Code and others that acts as a router of many parallel sub-agents, tightly integrated with the Plannotator Inbox, review and Board"
+claims:
+  - claim: "The repo deepseek-ai/dsh-superagent-prototype comes from the AI lab DeepSeek. It sits in the lab's GitHub organisation, and its README calls it a research prototype and not an official product"
+    mark: true
+    source: "docs/research/chief-of-staff/dsh-superagent-prototype.md:13"
+    read_at: "859cefb"
+  - claim: "One of the three named sources shows how to fan one piece of work out to parallel sub-agents"
+    mark: false
+    source: "docs/research/chief-of-staff-router.md:11"
+    read_at: "859cefb"
+  - claim: "First-party guidance recommends many parallel sub-agents as the default shape. It says one agent is the default, and fan-out pays for broad, independent, mostly read-only work"
+    mark: false
+    source: "docs/research/chief-of-staff/orchestration-field.md:71"
+    read_at: "859cefb"
+  - claim: "The sources agree that reads fan out and writes stay with one writer"
+    mark: true
+    source: "docs/research/chief-of-staff/orchestration-field.md:98"
+    read_at: "859cefb"
+  - claim: "Sub-agents do better when their context is in files that the brief points at, because the brief is their only context"
+    mark: true
+    source: "docs/research/chief-of-staff/orchestration-field.md:151"
+    read_at: "859cefb"
+  - claim: "The Plannotator Inbox, Board and reviews can carry the reporting of a router: threads, question cards, Board cards, a checklist and three review surfaces"
+    mark: true
+    source: "docs/research/chief-of-staff/plannotator-surface.md:7"
+    read_at: "859cefb"
+  - claim: "A sub-agent inside a Claude Code session carries the session identity of its parent when it calls the Inbox tool"
+    mark: true
+    source: "evidence/01-subagent-inbox-identity"
+    read_at: "859cefb"
+  - claim: "Every key of the parts block of i2c.yaml is required, and the check script fails on a missing switch"
+    mark: true
+    source: "openspec/specs/project-config/spec.md:60"
+    read_at: "859cefb"
+  - claim: "The plugin supports two harnesses, Claude Code and agy"
+    mark: true
+    source: "openspec/specs/harness-support/spec.md:10"
+    read_at: "859cefb"
+  - claim: "The flow requires no session-start hook in any harness"
+    mark: true
+    source: "openspec/specs/harness-support/spec.md:53"
+    read_at: "859cefb"
+  - claim: "The harnesses share one format for agent definition files"
+    mark: false
+    source: "docs/research/chief-of-staff/harness-primitives.md:293"
+    read_at: "859cefb"
+  - claim: "The run-folder spec puts each run folder under the root of the main checkout"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:10"
+    read_at: "859cefb"
+  - claim: "A background session of Claude Code can write a run folder in the main checkout. Seen in this session on 2026-12-06: the Write tool refused the main checkout before and after the session entered a worktree. No file holds this fact"
+    mark: false
+    source: "evidence/10-background-session-writes"
+    read_at: "e635987"
+  - claim: "In the current Claude Code, a session can start a sub-agent in the foreground and wait for its report, as the slice-build and code-review skills say"
+    mark: "open"
+    source: "skills/slice-build/SKILL.md:12"
+    read_at: "859cefb"
+  - claim: "A session can start a named background session from its own shell with `claude --bg --name`, and a name with a slash is kept as written"
+    mark: true
+    source: "evidence/04-start-a-named-worker-session"
+    read_at: "859cefb"
+  - claim: "A background session can have Remote Control on from its start, by a flag or a setting, with no act of the person"
+    mark: true
+    source: "evidence/05-remote-control-in-a-worker-session"
+    read_at: "859cefb"
+  - claim: "In a build, the writers are sub-agents that run one at a time, and slices never run in parallel"
+    mark: true
+    source: "skills/slice-build/SKILL.md:12"
+    read_at: "859cefb"
+  - claim: "Several research runs of one step can read at the same time, each in its own folder"
+    mark: true
+    source: "skills/research/SKILL.md:6"
+    read_at: "859cefb"
+  - claim: "Every session of a repo finds the run folder under the root of the primary checkout, also from a linked worktree"
+    mark: true
+    source: "skills/grilling/RUN.md:19"
+    read_at: "e635987"
+  - claim: "A background session inside a worktree can write a file outside the repo with the Write tool. Seen on 2026-12-06: a file in the temporary folder of the job was written"
+    mark: true
+    source: "evidence/10-background-session-writes"
+    read_at: "e635987"
+  - claim: "A worker session joins a thread that another session opened, by the name of the thread, and writes on a Board card that another session made"
+    mark: true
+    source: "evidence/06-worker-thread-and-card"
+    read_at: "859cefb"
+  - claim: "The owner's reply to a worker's message in a thread that another session opened wakes the worker, and not the session that opened the thread"
+    mark: true
+    source: "evidence/06-worker-thread-and-card"
+    read_at: "859cefb"
+  - claim: "From version 0.29.20, Plannotator ships an experimental Coordinator, off by default: one chat whose session can start agent sessions through the Inbox, write notes to them, and is woken by the Inbox when one of its threads waits, fails, stops or finishes. The version installed here, 0.29.17, does not have it, and nothing of it was run"
+    mark: true
+    source: "evidence/09-plannotator-coordinator"
+    read_at: "859cefb"
+  - claim: "The Agents list of the Inbox shows a worker session under the name it was started with"
+    mark: false
+    source: "evidence/06-worker-thread-and-card"
+    read_at: "859cefb"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T18:54:00Z"
+    question: "Where does this run keep its ledger and its run file?"
+    options:
+      a: "In the home folder, `$HOME/.i2c/runs/idea-to-code/chief-of-staff/`"
+      b: "In the worktree of the session, `.i2c/runs/chief-of-staff/`"
+      c: "In the main checkout, after the owner turns the background isolation guard off for this repo"
+    recommended: "a"
+    reason: "It outlives the worktree and needs no change to a safety setting. My judgement, from the refusals seen in this session."
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "b"
+      text: "We use the established pattern for this work BUT we may move it to $HOME/.i2c/runs/ for the future work in this change"
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T18:55:30Z"
+    thoughts: "Asked before the ledger had a place, so no prediction was written before the answer. The owner keeps the `.i2c/runs/` layout and treats a move to the home folder as possible work of this change."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q2"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T18:40:00Z"
+    question: "Is the chief of staff a fixed part of the flow or an optional one?"
+    options:
+      a: "An optional part, behind a switch in i2c.yaml"
+      b: "A fixed part of the flow"
+    recommended: null
+    reason: "Not asked: the owner stated it outright in a reply to the research report."
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: "Adding chief of staff should be placed behind a feature flag in the i2c.yaml config because a user should have the choice. Why? Because i think it should be optional to use it."
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T18:40:00Z"
+    thoughts: "It settles that the chief of staff lives inside this plugin. It opens the form of the switch, because the project-config spec makes every key of parts required."
+    evidence: null
+    leads_to: "idea"
+    observed: null
+  - id: "q3"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T18:58:00Z"
+    question: "What does the chief of staff hand out in parallel?"
+    options:
+      a: "Lanes only: each lane is one piece of work with one writer, and nothing runs in parallel inside a lane"
+      b: "Parts of one task only: it splits a single task among parallel sub-agents, writers included, and joins their results"
+      c: "Lanes, with read-only helpers in parallel inside a lane: research, search and review fan out, and one writer per lane writes"
+    recommended: "c"
+    reason: "The sources agree that reads fan out and writes stay with one writer (docs/research/chief-of-staff/orchestration-field.md:98), and the one running system among the named sources is a lane dispatcher (docs/research/chief-of-staff-router.md:64)."
+    predicted_answer: "c"
+    predicted_outcome: "The spec of the change holds a requirement that a lane has one writer, and no requirement lets two sub-agents write the same files at the same time"
+    answer: null
+    thoughts: "The owner skipped it on 2026-12-06 and said why in the chat: how an orchestrator works with Plannotator comes first. The entry stays open and off the frontier until the side steps 02 and 03 report; a reworded entry then replaces it. Dropped on 2026-12-06: the wiring answer and the scope answer made it pointless. Whole pieces of work run side by side, each in its own worker session, and the inside of a worker stays as the flow has it."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "What form does the switch of the chief of staff take in i2c.yaml?"
+    options:
+      a: "A required key like every other part, `parts.chief_of_staff: on` or `off`: a repo whose file lacks it stops at the start of each step command until the setup command has asked the one key"
+      b: "A key that may be absent, where absent means off: no repo stops, and the rule that every key of parts is required gets its first exception"
+    recommended: "a"
+    reason: "The spec makes every key of parts required (openspec/specs/project-config/spec.md:60), each step command stops when the check script fails (openspec/specs/project-config/spec.md:98), and the setup command asks each key that the script names (skills/setup/SKILL.md step 1). So a costs each repo one run of setup and keeps one rule. The plugin is at 0.3.0, and its last release was breaking in the same way."
+    predicted_answer: "a"
+    predicted_outcome: "The delta of the project-config spec adds one part to the list of required switches, the check script fails on a file with no such key, and the commit of the change carries the breaking mark"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: "The owner accepts a breaking release for one rule with no exception."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T18:57:35Z"
+    question: "How far do explore and propose go to settle an assumption or an unclear topic?"
+    options:
+      a: "They research every assumption and every unclear topic, and run an experiment where one is possible and the answer is not clear"
+      b: "They settle only the claims that the design rests on, as today"
+    recommended: null
+    reason: "Not asked: the owner stated it outright in the chat."
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: "I want to make it clear that i want the explore and propose phase to perform research on any assumption or unclear topic and run experiments when possible and the answer is not clear. More context is probably better."
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T18:57:35Z"
+    thoughts: "The owner ties it to shared context: the evidence of explore and propose is the context that later sub-agents read. It applies to this run at once, so the two open claims get a runnable check where one can run here."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q5"
+    replaces: null
+    asked: null
+    question: "Is the wider research and experiment rule of explore and propose part of this change, or a change of its own?"
+    options: {}
+    recommended: null
+    reason: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer: null
+    thoughts: "Never asked in this wording. The wider question of what the first change holds took its place, because the same split decides two more parts of the idea. Marked dropped, not replaced, on 2026-12-06 at propose: the ledger tool that arrived on main that day takes a replaced entry only when it held an answer."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T19:25:00Z"
+    question: "How is the chief of staff wired to the Inbox?"
+    options:
+      a: "One session does it all: the owner addresses the live orchestrator, the workers are sub-agents inside it, and every reply wakes the orchestrator"
+      b: "A front desk with one session per run: the owner starts each thread with the orchestrator, which starts a worker session for it; the worker speaks in that thread and the owner's replies reach the worker directly; the orchestrator keeps the Board and steers through session messages"
+      c: "No orchestrator session: each run is its own session, started from the New thread dialog; one shared skill gives every session the same reporting rules, and the Board is the overview"
+    recommended: "b"
+    reason: "One explore filled this session past 300k tokens, so one session cannot hold several grills. A reply in the Inbox goes to the author of the message it answers, and a thread name joins a thread from any session (evidence/02-session-start-and-thread-routing), so a worker can own the talk of its thread with no relay. A session that starts a background session from its shell is not documented (evidence/03-claude-code-session-to-session): b is an assumption until a runnable check settles that."
+    predicted_answer: "b"
+    predicted_outcome: "The change holds a rule that the orchestrator relays no answer of the owner to a worker, and a check shows a worker session that posts into a thread the orchestrator named and gets the owner's reply itself"
+    answer:
+      choice: "b"
+      text: "I also want to add that i need each worker session to enable claude RC remote. It also needs to set the name of the session before doing so. Naming scheme: <project>/<run/session>. Example: idea-to-code/feat-chief-of-staff. A thread could also not be an i2c workfow, like when it is just a question or unrelated research. Then the naming is adapter, like idea-to-code/research-example. And so on"
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T19:40:00Z"
+    thoughts: "The owner took the recommendation and added three requirements: a session name of the form project/run set before anything else, Remote Control on in every worker session, and threads that are no flow work (a question, a loose research). The last one means the front desk routes any work, not only the four steps."
+    evidence: "evidence/02-session-start-and-thread-routing"
+    leads_to: "none"
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T19:40:00Z"
+    question: "How is a worker session named, and what does it turn on at its start?"
+    options:
+      a: "The name is `<project>/<run or session>`, set first, for example `idea-to-code/feat-chief-of-staff`, or `idea-to-code/research-example` for work outside the flow; then the session turns Remote Control on"
+    recommended: null
+    reason: "Not asked: the owner stated it outright in the answer to the wiring question."
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T19:40:00Z"
+    thoughts: "It rests on two facts that are not settled: that a session can be started with a name by another session, and that a session can turn Remote Control on by itself. The side step 04 looks both up and runs the start."
+    evidence: "evidence/04-start-a-named-worker-session"
+    leads_to: "none"
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T19:40:00Z"
+    question: "Does the front desk route only the steps of the flow, or any work?"
+    options:
+      a: "Any work: a thread can be a run of the flow, a plain question or a loose research"
+      b: "Only runs of the flow"
+    recommended: null
+    reason: "Not asked: the owner stated it outright in the answer to the wiring question."
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: "A thread could also not be an i2c workfow, like when it is just a question or unrelated research."
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T19:40:00Z"
+    thoughts: "It opens how the front desk tells the kinds of work apart, and what a thread outside the flow gets: no run folder and no ledger by today's rules."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-06T19:50:00Z"
+    question: "May a check turn Remote Control on for one throwaway worker session?"
+    options:
+      a: "Yes, run it: one throwaway session in a temporary folder, removed after"
+      b: "No, the owner turns on the setting for all sessions instead, and the check reads only whether a worker connected"
+      c: "No, leave it open for now"
+    recommended: "a"
+    reason: "It settles the last unknown of the wiring, with one short session that holds nothing (evidence/04-start-a-named-worker-session)."
+    predicted_answer: "a"
+    predicted_outcome: "A new evidence folder shows a background session with a bridge session id in its shell, or the message that refused it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T19:58:00Z"
+    thoughts: "Written a minute after the question was sent, not before it: the order of the ledger rule was broken here, and the predictions were written before any answer."
+    evidence: "evidence/05-remote-control-in-a-worker-session"
+    leads_to: "none"
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T19:51:18Z"
+    question: "How much goes into the first change?"
+    options:
+      a: "The front desk and what it forces: the switch, the front desk, the start of a worker session, how a worker reports, and a place for the run folder that a worker session can write. Inside a worker the flow runs as it is written today"
+      b: "A, plus the wider research and experiment rule of explore and propose"
+      c: "B, plus new rules for the inside of a worker, for example slices of a build that run in parallel"
+    recommended: "a"
+    reason: "The three parts change different skills and specs and can be verified apart: the research rule changes explore, propose and the grill, and parallel slices undo a written rule of the build (skills/slice-build/SKILL.md:12). The run folder is in every option, because a worker is a background session and a background session cannot write the run folder under the main checkout (seen in this session). My judgement on the split, not researched."
+    predicted_answer: "b"
+    predicted_outcome: "The change folder of this run holds no delta for the build skill and none for the research rule, and a second run folder for the research rule exists before this change is built"
+    answer:
+      choice: "a"
+      text: "How do you suggest we start the \"wider research rule\" in parallel to this work?"
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T19:56:30Z"
+    thoughts: "The prediction of the answer was wrong: b was predicted. The owner asked first what the research rule means, then took the split, and wants the second run to start now, side by side. That makes the start of that run the first real use of the wiring."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-06T19:57:23Z"
+    question: "How does the run of the wider research rule start?"
+    options:
+      a: "This session starts a worker session for it now, by hand, as the front desk would: named `idea-to-code/wider-research-rule`, Remote Control on, its own thread and its own Board card, with the explore step and a brief that holds the owner's words"
+      b: "The owner starts it from the New thread dialog of the Inbox, with a new session as the receiver"
+      c: "A Board card in the backlog now, and the run starts when the explore of the front desk has ended"
+    recommended: "a"
+    reason: "It is the first real use of the wiring the owner picked, and what goes wrong becomes evidence for this run. Each part of the start line ran alone in a check (evidence/04-start-a-named-worker-session, evidence/05-remote-control-in-a-worker-session, evidence/06-worker-thread-and-card). The cost is two grills that ask the owner at the same time."
+    predicted_answer: "a"
+    predicted_outcome: "A second session with the name `idea-to-code/wider-research-rule` shows in the list of sessions, a thread of its own holds its first question, and a new evidence folder of this run records what the start showed"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T19:58:30Z"
+    thoughts: "The owner accepts two grills at the same time. The start is recorded as a side step, so that what the first real worker shows feeds the design."
+    evidence: "evidence/07-first-worker-start"
+    leads_to: "none"
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "What name does the thread of a worker carry, so that the owner finds the worker in the Inbox?"
+    options:
+      a: "The name of the session, `idea-to-code/wider-research-rule`: one name for the session, the thread, Remote Control and the list of agents"
+      b: "Plain words, \"Wider research rule\", with the project shown by the Inbox around it"
+      c: "The owner's hand style, \"I2C: Wider research rule\", with a short label of the project that the project has to state somewhere"
+    recommended: "a"
+    reason: "The Inbox lists a session under the name of its thread, not under its session name (evidence/06-worker-thread-and-card). When the owner starts the thread, the owner names it. This question is for a thread that the chief of staff or a worker has to open."
+    predicted_answer: "a"
+    predicted_outcome: "The text of a worker tells it to open its thread as its first act, under the name of its session"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: "Opened by a fault of the first real start: the Inbox listed the worker as \"idea-to-code\" until it had a thread, and the owner could not tell which thread it was on. Not asked yet. The running worker was told to name its thread like its session, as a stopgap."
+    evidence: "evidence/07-first-worker-start"
+    leads_to: "none"
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T19:59:41Z"
+    question: "In which harness does the front desk work in the first change?"
+    options:
+      a: "Claude Code only: the front desk says so and stops in agy, and the rest of the plugin stays in both harnesses"
+      b: "Both harnesses from the start: a research step first settles how agy starts a named session, what stands in for Remote Control there, and how a reply wakes it"
+    recommended: "a"
+    reason: "Every fact of the wiring was checked in Claude Code only (evidence/04-start-a-named-worker-session, evidence/05-remote-control-in-a-worker-session, evidence/06-worker-thread-and-card). Remote Control is a Claude Code feature. The Inbox starts sessions of Claude Code, Pi, Codex and OpenCode, and not of agy (evidence/02-session-start-and-thread-routing/README.md:34), and it gives Antigravity one wake (docs/research/chief-of-staff/plannotator-surface.md:36). Whether agy can do the same by other means is not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The change holds a delta of the harness-support spec that lets one optional part name its harness, and the text of the front desk holds a stop for a session in agy"
+    answer:
+      choice: "a"
+      text: "Ask all the questions at once, it is more efficient."
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:03:30Z"
+    thoughts: "The owner also changed the form of the grill for this run: every question of the frontier in one message, in place of one question per message. The entries that follow were written together and asked together."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Where does a run folder live?"
+    options:
+      a: "In the home folder for every run, `$HOME/.i2c/runs/<project>/<run>/`, with or without the chief of staff"
+      b: "In the home folder only for a run that a worker session works on, and under the main checkout for every other run"
+      c: "In the worktree of the worker session, `.i2c/runs/<run>/`, as the two runs of today do"
+    recommended: "a"
+    reason: "A worker is a background session and cannot write under the main checkout (seen in this session). A write outside the repo works from such a session (one write into `$HOME/.cache`, removed after). The worktree of a worker is deleted with the session by `claude rm` (the help text of `claude --help`), so c can lose a run. One place for every run keeps one rule in the run-folder spec (openspec/specs/run-folder/spec.md:10)."
+    predicted_answer: "a"
+    predicted_outcome: "The delta of the run-folder spec names one place outside the repo, and the command of RUN.md that finds the run folder prints a path under the home folder"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: "It opens two points that the session settles as choices: what names the project in the path, since two checkouts of the owner carry the same folder name, and what happens to a run folder that stands in the old place."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Who decides whether a request is a run of the flow or plain work?"
+    options:
+      a: "The owner says it in the request, and with nothing said the chief of staff asks once"
+      b: "The chief of staff judges from the text, says what it chose in the first line of its answer, and the owner can correct it"
+    recommended: "b"
+    reason: "The one running router among the sources admits each request by a judgement of its own (docs/research/chief-of-staff-router.md:64). A wrong guess costs one correction, and a question on every request costs one round each time. My judgement on the trade."
+    predicted_answer: "b"
+    predicted_outcome: "The text of the chief of staff holds a rule that names the two kinds of work, and its first message for a request names the kind it chose"
+    answer:
+      choice: "b"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "What does the chief of staff do itself?"
+    options:
+      a: "Nothing but routing: every request gets a worker session, a one-line question too"
+      b: "It answers a short question and a question on the state of the workers itself, and starts a worker for everything else"
+    recommended: "b"
+    reason: "First-party guidance says to delegate only when the work would flood the context, is truly independent or needs other tools (docs/research/chief-of-staff-router.md:177). A worker session held about 48k tokens before its first act (evidence/06-worker-thread-and-card). The DeepSeek router never does the work, which fits a team bot (docs/research/chief-of-staff-router.md:168)."
+    predicted_answer: "b"
+    predicted_outcome: "The text of the chief of staff holds a test for when it starts a worker, and it never edits a file of the repo"
+    answer:
+      choice: "b"
+      text: "We can always let it compact itself"
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: "The owner does not see the growth of its context as a cost: a compaction is the answer. That fits the choice to keep no file of its own, because it can read the state again after a compaction."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Who moves a run to its next step?"
+    options:
+      a: "The owner, with a word in the thread before each step, as today"
+      b: "The worker goes on by itself to the next owner gate: explore into propose up to the plan gate, build into verify up to the result gate"
+    recommended: "b"
+    reason: "The two owner gates already stand where the owner decides (the gates block of i2c.yaml, openspec/specs/project-config/spec.md:48). Between gates, each step ends by naming the next command to the owner (skills/explore/SKILL.md step 9), which makes a worker wait for one word. My judgement on the trade."
+    predicted_answer: "b"
+    predicted_outcome: "With both gates on, a run in a worker session stops for the owner at two points only besides its questions, and run.yaml shows the events of two steps with no message of the owner between them"
+    answer:
+      choice: "b"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Where does the chief of staff keep what it knows of its workers?"
+    options:
+      a: "In no file of its own: it reads the Board cards, the list of sessions and the run file of each run, and builds its picture from them each time"
+      b: "In a register file of its own, with one row per worker: name, thread, run and state"
+    recommended: "a"
+    reason: "The three sources exist already and each has one writer: the worker keeps its card, Claude Code keeps the list of sessions (`claude agents --json`), and the step commands keep run.yaml (skills/grilling/RUN.md:39). A register would be a fourth copy that the chief of staff has to keep true. The research names the record, not the session, as the owner of the state (docs/research/chief-of-staff-router.md:182)."
+    predicted_answer: "a"
+    predicted_outcome: "The change adds no stored format for the chief of staff, and a chief of staff session that starts fresh can list every live worker with its thread"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Does the change ship agent definition files?"
+    options:
+      a: "No agent files: one skill for the chief of staff and one for a worker, and the start line of a worker tells it to load the worker skill"
+      b: "Agent definition files for the two roles, and a worker is started with the flag `--agent`"
+    recommended: "a"
+    reason: "The plugin ships skills only today, and its tree check knows them. The two harnesses share no format for agent files, and agy scans the same root folder and can hang on a tool name it does not know (docs/research/chief-of-staff/harness-primitives.md:293). The flag `--agent` exists (`claude --help`), and whether an agent of a plugin works with it in a background session is not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The change adds two skill folders and no folder named agents, and `agy plugin validate --strict` passes as before"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:14:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T21:08:00Z"
+    question: "On what does the chief of staff stand?"
+    options:
+      a: "On the Coordinator of Plannotator: the chief of staff is a coordinator chat of the Inbox, and the change ships only the rules it follows and the rules of a worker. Starting, watching, state and the owner's view come from Plannotator"
+      b: "On its own feet: a session that starts workers from its own shell and uses the threads, the Board and the reviews of the Inbox, with no need for the experimental switch. A worker tells the chief of staff when it stops or ends, by a session message"
+      c: "Both in one skill: it uses the commands of the Coordinator when its chat is one, and its own shell otherwise"
+    recommended: "b"
+    reason: "The Coordinator is four days old, experimental and off by default, and its commands answer only to a chat that the person marked (evidence/09-plannotator-coordinator, with the saved help text). Each part of b ran in a check of this run (evidence/04 to evidence/07), and b keeps the start line that gives the owner's naming and Remote Control. The rules of a worker serve both: a worker that a coordinator starts can load the same worker skill from the text of its first message. So the worker skill carries most of the value, and b can move to a later when the Coordinator has settled."
+    predicted_answer: "b"
+    predicted_outcome: "The text of the chief of staff names no command of `plannotator inbox coordinator`, and the worker skill holds a rule to send its starter one session message when it stops or ends"
+    answer:
+      choice: "b"
+      text: "Maybe we should refocus the chief of staff work, to enable a coordinator style agent that is working outside plannotator but still uses its other features."
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T21:10:00Z"
+    thoughts: "The owner proposed the refocus in the chat before the question was put, and then took b. The Coordinator stays a possible base for later; the worker skill is written so that it serves both."
+    evidence: "evidence/09-plannotator-coordinator"
+    leads_to: "none"
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-06T21:12:00Z"
+    question: "Test seam of the switch: where do the tests of the new switch go?"
+    options:
+      a: "The check script run as a command on a repo folder: its exit status and its messages"
+      b: "The function inside the check script that reads the parts block"
+    recommended: "a"
+    reason: "The tests of every other switch stand at the command today (maintainer/test_check_config.py:31 and :167)."
+    predicted_answer: "a"
+    predicted_outcome: "maintainer/test_check_config.py holds a test that a file with no `parts.chief_of_staff` fails and names the key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T21:19:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-06T21:12:00Z"
+    question: "Test seam of the run folder place: where do the tests of the new place go?"
+    options:
+      a: "The lines of RUN.md that find the run folder, run in a temporary repo with a temporary home folder"
+      b: "A new script of the plugin that prints the run folder, run as a command"
+    recommended: "a"
+    reason: "The tests of today take the lines out of RUN.md and run them in temporary repos, a linked worktree and a submodule included (maintainer/test_check_config.py:331 and :402). The new place needs one more line, the path of the checkout with each slash turned into a dash."
+    predicted_answer: "a"
+    predicted_outcome: "The tests of the run folder print a path under the temporary home folder, the same from a checkout and from its linked worktree, and two checkouts with one folder name get two paths"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T21:19:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-06T21:12:00Z"
+    question: "Test seam of the worker start: where do the tests of the start of a worker session go?"
+    options:
+      a: "A start script of the plugin, run as a command with a flag that prints the start line and starts nothing"
+      b: "The text of the chief of staff skill, which holds the start line as a template: tests read the text only"
+    recommended: "a"
+    reason: "The start line has a trap that cost a check today: the flag for Remote Control takes an optional value and can swallow the prompt (evidence/04-start-a-named-worker-session). A script puts the line in one place that a test can run. The plugin ships one script inside a skill folder already, the check script of setup."
+    predicted_answer: "a"
+    predicted_outcome: "A test runs the start script with the print flag and reads a line that holds the name twice, the model and the path of a brief, and no session starts"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T21:19:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-06T21:12:00Z"
+    question: "Test seam of the rules: where do the tests of the rules of the chief of staff and of a worker go?"
+    options:
+      a: "The skill files, read by the tree check and by text tests: each rule is a sentence that a test finds"
+      b: "A, plus one written live check that verify runs by hand: start one worker and see its thread, its card and its message at the end"
+    recommended: "b"
+    reason: "The repo tests its skill texts this way today (the test files under maintainer/). A text test shows that a rule is written, never that a session follows it: the first real start of today broke on a rule that the brief held in the wrong order (evidence/07-first-worker-start)."
+    predicted_answer: "b"
+    predicted_outcome: "The tasks of the change hold one live check with its expected thread name, card and end message, and the text tests fail when a rule sentence is removed"
+    answer:
+      choice: "b"
+      text: null
+      why: null
+      by: "owner"
+      rule: null
+      at: "2026-12-06T21:19:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-06T21:12:00Z"
+    question: "How does a session become the chief of staff?"
+    options:
+      a: "The owner starts a session, from the plus of the project in the Inbox or in a terminal, and asks it in words to be the chief of staff: the session loads the skill. No start command of its own"
+      b: "A start script that the owner runs in a terminal"
+    recommended: "a"
+    reason: "A session that the Inbox starts loads the skills of the plugin from words, as the session of this run did (evidence/08-inbox-projects-and-agents). Put to the owner in the chat and not answered: an assumption."
+    predicted_answer: null
+    predicted_outcome: "The text of the chief of staff skill holds no step that starts its own session"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T21:12:00Z"
+    thoughts: null
+    evidence: "evidence/08-inbox-projects-and-agents"
+    leads_to: "none"
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-06T21:12:00Z"
+    question: "What names the project in the path of a run folder, and what happens to a run folder in the old place?"
+    options:
+      a: "The full path of the main checkout with each slash turned into a dash, as Claude Code names its project folders. A step command that finds the run folder only in the old place moves it to the new one and says so"
+      b: "The folder name of the checkout, and old run folders stay where they are"
+    recommended: "a"
+    reason: "Two checkouts of the owner carry the folder name idea-to-code, so the folder name alone would join their runs. A move at the first step command keeps a run in work alive across the update."
+    predicted_answer: null
+    predicted_outcome: "Two checkouts with one folder name get two run folders, and a run that was started before the update is found after it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T21:12:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "What are the part and its sessions called?"
+    options:
+      a: "\"Chief of staff\" for the part and for the session that plays it, and \"worker session\" for a session that it starts"
+      b: "\"Front desk\" for the session, the working word of this explore"
+    recommended: "a"
+    reason: "They are the owner's own words, in the first message and in the answer to the wiring question."
+    predicted_answer: null
+    predicted_outcome: "The key of the switch and the name of the skill hold the words chief of staff"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T20:04:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Does the change add a checker, a commit rule or a build rule of its own?"
+    options:
+      a: "No: inside a worker the flow runs as written, so verify and the result gate are the check, and the commit rules stay"
+      b: "Yes: a checker with a clean context before a card moves to review, as the research report proposed"
+    recommended: "a"
+    reason: "It follows from the owner's scope answer: nothing changes inside a worker. For plain work outside the flow, the worker reports and the owner judges."
+    predicted_answer: null
+    predicted_outcome: "The change holds no delta for the build, the verify, the commit and the pull request skills"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T20:04:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Is there a cap on worker sessions that run at the same time?"
+    options:
+      a: "No cap in the first change: the chief of staff names the count of live workers each time it starts one"
+      b: "A cap as a number in i2c.yaml"
+    recommended: "a"
+    reason: "A cap is a choice of one person and one machine, and i2c.yaml holds only choices of the project (openspec/specs/project-config/spec.md:10). No cap of background sessions is documented (evidence/03-claude-code-session-to-session). An assumption: the owner's attention limits the count before the machine does."
+    predicted_answer: null
+    predicted_outcome: "The start message of the chief of staff holds the count of live workers"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T20:04:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T20:04:47Z"
+    question: "Which rules of the DeepSeek prototype does the chief of staff take over?"
+    options:
+      a: "Four: the router passes the person's words on and rewrites nothing, a follow-up goes to the worker that owns the work, the router never waits and never polls, and the record owns the state"
+      b: "The whole design, with its daemon, its store and its ticket stages"
+    recommended: "a"
+    reason: "The owner asked to lean on this source. Its four rules fit the wiring that the owner picked (docs/research/chief-of-staff-router.md:68). Its daemon and its store have no place in a plugin of skills."
+    predicted_answer: null
+    predicted_outcome: "The text of the chief of staff holds each of the four rules"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T20:04:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T21:39:33Z"
+    question: "Does the research folder of work with no run move to the home folder too, and how is an old run folder brought over by a session that cannot write the main checkout?"
+    options:
+      a: "The research folder moves with the run folders. An old run folder is moved when the session can write the main checkout, and copied when it cannot"
+      b: "The research folder stays in the repo, and an old run folder is always moved"
+    recommended: "a"
+    reason: "A worker for plain research is a background session too, so it cannot write the research folder in the repo. A background session that moves a folder out of the main checkout with its shell would go around the write guard of Claude Code (evidence/10-background-session-writes)."
+    predicted_answer: null
+    predicted_outcome: "The delta of the run-folder spec names one research folder under the home folder, and a requirement that copies an old run folder when the main checkout cannot be written"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T21:39:33Z"
+    thoughts: null
+    evidence: "evidence/10-background-session-writes"
+    leads_to: "none"
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T21:39:38Z"
+    question: "Do the two skills that work in Claude Code only still follow the rule that a tool is named for each supported harness?"
+    options:
+      a: "Yes: they name each mechanism by its role and each tool for both harnesses, and the tree check keeps its rule with no exception"
+      b: "No: the tree check gets an exception for a skill that is bound to one harness"
+    recommended: "a"
+    reason: "An exception in the tree check is code with tests of its own, and no seam for it was agreed with the owner. The rule on tool names stands in openspec/specs/harness-support/spec.md:45."
+    predicted_answer: null
+    predicted_outcome: "The change holds no edit of the tool-name check in maintainer/check_tree.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T21:39:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null

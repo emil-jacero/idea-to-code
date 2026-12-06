@@ -180,6 +180,92 @@ class TestSwitches(CheckConfigTestCase):
         self.assertNotIn("commands.slice_check", output)
 
 
+SETUP_SKILL = REPO_ROOT / "skills" / "setup" / "SKILL.md"
+EXAMPLE_PARTS = (REPO_ROOT / "examples" / "i2c.yaml").read_text(encoding="utf-8")
+
+
+def example_with_switch(value):
+    """The text of examples/i2c.yaml with the switch of the chief of staff set, or dropped.
+
+    The example file is read as text and the lines of the key are cut out, so the other
+    keys of the `parts` block stay as the example shows them.
+    """
+    lines = [line for line in EXAMPLE_PARTS.splitlines()
+             if not line.strip().startswith("chief_of_staff:")]
+    if value is not None:
+        index = next(i for i, line in enumerate(lines) if line.startswith("parts:"))
+        lines.insert(index + 1, "  chief_of_staff: %s" % value)
+    return "\n".join(lines) + "\n"
+
+
+class TestChiefOfStaffSwitch(CheckConfigTestCase):
+    """Slice S1: the switch parts.chief_of_staff, run as the check script on a repo folder."""
+
+    def check_text(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            (root / "i2c.yaml").write_text(text, encoding="utf-8")
+            return run_check(root)
+
+    def test_the_switch_missing_fails_and_is_named(self):
+        # Scenario: The switch of the chief of staff is missing.
+        code, output = self.check_text(example_with_switch(None))
+        self.assertEqual(code, 1, output)
+        self.assertIn("parts.chief_of_staff", output)
+        self.assertIn("i2c.yaml", output)
+
+    def test_the_switch_on_passes(self):
+        # Scenario: The switch of the chief of staff has a value (on).
+        code, output = self.check_text(example_with_switch("on"))
+        self.assertEqual(code, 0, output)
+
+    def test_the_switch_off_passes(self):
+        # Scenario: The switch of the chief of staff has a value (off).
+        code, output = self.check_text(example_with_switch("off"))
+        self.assertEqual(code, 0, output)
+
+    def test_a_value_that_is_no_switch_fails_and_names_the_values(self):
+        # Scenario: The switch of the chief of staff has a value: only on or off is accepted.
+        # The key is named by the unknown-key message today, so the test asks for the
+        # message of a switch: the key and the values that it accepts.
+        code, output = self.check_text(example_with_switch("maybe"))
+        self.assertEqual(code, 1, output)
+        line = next((l for l in output.splitlines() if "parts.chief_of_staff" in l), "")
+        self.assertIn("on or off", line, output)
+        self.assertNotIn("not a known key", line, output)
+
+
+class TestSetupMendsTheSwitch(unittest.TestCase):
+    """Scenario: Setup mends a file from before the switch (a text test of the setup skill)."""
+
+    def setUp(self):
+        self.text = SETUP_SKILL.read_text(encoding="utf-8")
+
+    def test_setup_asks_for_the_chief_of_staff_part(self):
+        step = self.text.split("5. **The choices.**")[1].split("6. **The writes.**")[0]
+        self.assertIn("chief of staff", step.lower())
+        self.assertIn("parts.chief_of_staff", step)
+
+    def test_setup_names_that_the_part_needs_claude_code(self):
+        step = self.text.split("5. **The choices.**")[1].split("6. **The writes.**")[0]
+        line = next((l for l in step.splitlines() if "chief of staff" in l.lower()), "")
+        self.assertIn("Claude Code", line)
+
+    def test_setup_asks_that_one_switch_in_a_file_from_before(self):
+        # Scenario: Setup mends a file from before the switch. One passage names the key,
+        # says the file holds none, says that setup asks that one switch only, writes it,
+        # and runs the check script after.
+        passages = [p for p in re.split(r"\n\s*\n", self.text) if "parts.chief_of_staff" in p]
+        mend = [p for p in passages
+                if re.search(r"(?i)\b(missing|holds no|has no|without)\b|no `parts\.chief_of_staff`", p)]
+        self.assertTrue(mend, "no passage on a file that holds no parts.chief_of_staff")
+        text = " ".join(mend)
+        self.assertRegex(text, r"(?i)\b(only|that one|one switch)\b", "does not limit the ask to that switch")
+        self.assertRegex(text, r"(?i)\bwrit(e|es|ten)\b", "does not say that the switch is written")
+        self.assertRegex(text, r"check_config\.py|check script", "does not run the check after the write")
+
+
 class TestGlossarySwitchOff(CheckConfigTestCase):
     """Scenario A switch disagrees with a value, for the part glossary and decision records.
 
