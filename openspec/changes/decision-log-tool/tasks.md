@@ -64,4 +64,4 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 10. The fields that no command wrote
 
-- [ ] 10.1 Fix slice: in `skills/ledger/ledger.py`, write `thoughts`, `evidence` and `leads_to` from `answer`, `choice` and `replace`, add a command that changes the idea and keeps the old wording in `idea_history`, and a command that sets the name of `run.yaml`; with the `writing-for-agents` skill loaded, name them in `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md` and `skills/ledger/SKILL.md`; verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
+- [x] 10.1 Fix slice: in `skills/ledger/ledger.py`, write `thoughts`, `evidence` and `leads_to` from `answer`, `choice` and `replace`, add a command that changes the idea and keeps the old wording in `idea_history`, and a command that sets the name of `run.yaml`; with the `writing-for-agents` skill loaded, name them in `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md` and `skills/ledger/SKILL.md`; verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass

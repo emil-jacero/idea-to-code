@@ -73,18 +73,18 @@ A **side step** is a research run or a prototype that a step command starts to s
 2. Create the folder with `mkdir`, with no `-p` on its last part, so that a name that exists fails. `<name>` is a short name of the side step in kebab-case.
    - Kept: `evidence/<nn>-<name>/` in the folder that holds the ledger: the run folder until propose has moved the ledger, the change folder after that. `<nn>` is the next free two-digit number of that `evidence/` folder, `01` in an empty one. When `mkdir` fails, take the next number.
    - Temporary: `scratch/<name>/` in the run folder.
-3. For a kept folder, write its path, relative to the folder that holds the ledger (`evidence/03-retry-backoff`), into the `--reason` of the entry, or into the `--source` of the claim.
+3. For a kept folder, write its path, relative to the folder that holds the ledger (`evidence/03-retry-backoff`), into the `--evidence` of the entry that the side step settles, or into the `--source` of the claim.
 4. Give the side step the full path of the folder in its brief.
 
 Done when the folder exists and the brief names its full path.
 
 The side step writes its files only into that folder. It writes no ledger entry and commits nothing. When it reports, the session writes the finding into the ledger. Several side steps of one run can be at work at once, each in its own folder.
 
-When a later entry or claim cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into the claim with `claim update`, and name it in the reason of the entry that cites it. A folder under `scratch/` that nothing cites stays in the run folder: propose moves only `evidence/`.
+When a later entry or claim cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into the claim with `claim update`, or into the `--evidence` of the entry that cites it. A folder under `scratch/` that nothing cites stays in the run folder: propose moves only `evidence/`.
 
 ## The rename at propose
 
-Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "$M/.i2c/runs/<name>" "$M/.i2c/runs/<change>"`, and set `name` in `run.yaml` to the change name. The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is `.i2c/runs/<change>/`, and no folder of the old name is left.
+Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "$M/.i2c/runs/<name>" "$M/.i2c/runs/<change>"`, and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is `.i2c/runs/<change>/`, and no folder of the old name is left.
 
 ## The run folder stays
 

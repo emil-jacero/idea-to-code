@@ -34,10 +34,12 @@ python3 ledger.py answer --run "<run folder>" --id q1 --choice b --by owner --wh
 python3 ledger.py answer --run "<run folder>" --id q1 --choice a --by owner --why "Changed my mind."
 python3 ledger.py choice --run "<run folder>" --phase explore --scope flow --question "Which name does the run take?" --option "a=upload-retries" --option "b=retries" --reason "The name says what the run is for." --pick a --predicted-outcome none
 python3 ledger.py check --run "<run folder>"
+python3 ledger.py idea --run "<run folder>" --text "Uploads retry with a backoff"
 python3 ledger.py event --run "<run folder>" --step explore --event started
 python3 ledger.py event --run "<run folder>" --step explore --event ended
 python3 ledger.py event --run "<run folder>" --step propose --event started
 python3 ledger.py event --run "<run folder>" --step propose --event stopped --note "The plan gate waits for the owner"
+python3 ledger.py rename --run "<run folder>" --name "upload-retries"
 ```
 
 - `init`: start the ledger of a run, with the idea in its current wording. It refuses when the ledger exists.
@@ -45,9 +47,11 @@ python3 ledger.py event --run "<run folder>" --step propose --event stopped --no
 - `claim update`: record a new lookup of claim number `--index`. The output names the old and the new mark when they differ.
 - `claims check`: list each claim whose source file changed since `read_at`, is untracked, or names a commit the repo does not hold. Exit 1 lists claims that need a new lookup: look each one up again with `claim update`. A claim whose source is a side step folder keeps its mark.
 - `ask`: write an open entry, then print the question in the form of the `idea-to-code:grilling` skill. Show that printed question to the owner, word for word. The call needs `--predicted-answer` and `--predicted-outcome` (`none` when nothing can see the outcome); without both it exits 1 and writes nothing. A question in `build` or `verify` that replaces an entry needs neither prediction: pass `--replaces <id>`.
-- `answer`: settle an open entry. A second answer exits 1. Use `--choice other --text "<the owner's words>"` when the owner picks no letter, and `--by delegated` for "you decide".
+- `answer`: settle an open entry. A second answer exits 1. Use `--choice other --text "<the owner's words>"` when the owner picks no letter, and `--by delegated` for "you decide". `answer`, `choice` and `replace` take `--thoughts "<text>"`, `--evidence <folder>` (relative to the ledger folder) and `--leads-to adr|glossary|guide|idea|none`; `replace` takes them only with `--choice`.
 - `choice`: write a settled entry for a choice of your own, with `--pick`. Use `--by rule --rule <file>` when a written rule settles it.
 - `replace`: when a later answer overturns a settled entry, write a new entry that replaces it. It takes the options of `ask`, and may take the answer of the new entry in the same call. The old entry and its answer stay.
+- `idea`: change the idea with `--text`; the old wording goes last into `idea_history`.
+- `rename`: set `name` in `run.yaml` with `--name`; `created` and every event stay.
 - `drop`: set an open entry to dropped when an answer makes it pointless. A settled entry exits 1.
 - `check`: confirm that the ledger parses, holds no broken link and matches its hash. Run it before a step ends, and before propose moves the ledger.
 - `event`: append `started`, `ended` or `stopped` of a step to `run.yaml`. `stopped` needs `--note` that says what the run waits for. The first event creates `run.yaml`; `--name` sets its name.

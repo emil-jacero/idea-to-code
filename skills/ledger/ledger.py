@@ -592,8 +592,22 @@ def cmd_pull(args):
     return 1 if needs_why else 0
 
 
+def apply_fields(entry, args):
+    """Write --thoughts, --evidence and --leads-to onto the entry that holds the answer (check_evidence ran first)."""
+    entry["thoughts"] = (args.thoughts or "").strip() or None
+    entry["evidence"] = (args.evidence or "").strip() or None
+    entry["leads_to"] = args.leads_to or "none"
+
+
+def check_evidence(args):
+    """Refuse a bad --evidence before the ledger is read or locked."""
+    if args.evidence and os.path.isabs(args.evidence.strip()):
+        raise Refusal("--evidence is a path relative to the folder that holds the ledger, not %s" % args.evidence)
+
+
 def cmd_choice(args):
     refuse_archive(args.run)
+    check_evidence(args)
     if not (args.predicted_outcome or "").strip():
         raise Refusal("choice needs the predicted outcome")
     if args.by == "rule" and not (args.rule or "").strip():
@@ -609,6 +623,7 @@ def cmd_choice(args):
             "choice": args.pick, "text": None, "why": None, "by": args.by,
             "rule": args.rule if args.by == "rule" else None, "at": entry["asked"],
         }
+        apply_fields(entry, args)
         data["entries"] = list(data.get("entries") or []) + [entry]
         write_ledger(args.run, data)
     print("recorded choice %s: %s" % (entry["id"], args.pick))
@@ -649,9 +664,12 @@ def settle(entry, args, at=None):
 def cmd_answer(args):
     refuse_archive(args.run)
     check_answer_args(args)
+    check_evidence(args)
     with Locked(args.run):
         data = load(args.run)
-        settle(find_entry(data, args.id), args)
+        entry = find_entry(data, args.id)
+        settle(entry, args)
+        apply_fields(entry, args)
         write_ledger(args.run, data)
     print("answered %s: %s" % (args.id, args.choice))
     return 0
@@ -663,6 +681,9 @@ def cmd_replace(args):
     need_predictions(args, late)
     if args.choice is not None:
         check_answer_args(args)
+    elif args.thoughts or args.evidence or args.leads_to:
+        raise Refusal("--thoughts, --evidence and --leads-to need --choice: they belong to the answer of the new entry")
+    check_evidence(args)
     with Locked(args.run):
         data = load(args.run)
         old = find_entry(data, args.id)
@@ -671,6 +692,7 @@ def cmd_replace(args):
         entry = make_question(data, args, args.id)
         if args.choice is not None:
             settle(entry, args)
+            apply_fields(entry, args)
         old["status"] = "replaced"
         data["entries"] = list(data.get("entries") or []) + [entry]
         write_ledger(args.run, data)
@@ -856,6 +878,45 @@ def cmd_event(args):
     return 0
 
 
+def cmd_rename(args):
+    if not (args.name or "").strip():
+        raise Refusal("rename needs a name: give --name")
+    run = Path(args.run)
+    path = run / RUN_NAME
+    if not path.is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    fd = os.open(str(run), os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        old = path.read_bytes().decode("utf-8")
+        old_data = read_run(path)
+        text, count = re.subn(r"^name:.*$", lambda _: "name: %s" % text_value(args.name), old, count=1, flags=re.M)
+        new_data = yaml.safe_load(text) if count else None
+        if (not isinstance(new_data, dict) or new_data.get("name") != args.name
+                or {k: v for k, v in new_data.items() if k != "name"}
+                != {k: v for k, v in old_data.items() if k != "name"}):
+            raise Refusal("%s cannot take a new name in its form; nothing written" % path)
+        write_atomic(path, text)
+        read_run(path)
+    finally:
+        os.close(fd)
+    print("named %s: %s" % (path, args.name))
+    return 0
+
+
+def cmd_idea(args):
+    refuse_archive(args.run)
+    if not (args.text or "").strip():
+        raise Refusal("idea needs the new wording: give --text")
+    with Locked(args.run):
+        data = load(args.run)
+        data["idea_history"] = list(data.get("idea_history") or []) + [data["idea"]]
+        data["idea"] = args.text
+        write_ledger(args.run, data)
+    print(args.text)
+    return 0
+
+
 def to_text_event(event):
     return {k: to_text(v) for k, v in event.items()} if isinstance(event, dict) else event
 
@@ -902,6 +963,11 @@ def build_parser():
     run_option(sub)
     sub.set_defaults(func=cmd_claims_check)
 
+    def field_options(sub):
+        sub.add_argument("--thoughts", help="what the answer taught you that the options did not say")
+        sub.add_argument("--evidence", help="the folder of the side step that settled it, relative to the ledger folder")
+        sub.add_argument("--leads-to", choices=LEADS_TO, help="the document that the answer led to; default none")
+
     def entry_options(sub):
         sub.add_argument("--phase", required=True, choices=PHASES)
         sub.add_argument("--scope", required=True, choices=SCOPES)
@@ -930,6 +996,7 @@ def build_parser():
     entry_options(sub)
     sub.add_argument("--pick", required=True, help="the letter of the picked option")
     sub.add_argument("--predicted-outcome", help="what the pick causes, or none")
+    field_options(sub)
     sub.add_argument("--by", choices=("agent", "rule"), default="agent")
     sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
     sub.set_defaults(func=cmd_choice)
@@ -942,6 +1009,7 @@ def build_parser():
     sub.add_argument("--why", help="why the answer was given")
     sub.add_argument("--by", required=True, choices=BYS)
     sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
+    field_options(sub)
     sub.add_argument("--no-note", action="store_true",
                      help="the owner took the recommended option with no note: the why is the reason")
     sub.set_defaults(func=cmd_answer)
@@ -964,6 +1032,7 @@ def build_parser():
     sub.add_argument("--why", help="why the answer was given")
     sub.add_argument("--by", choices=BYS, help="who answered; needed with --choice")
     sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
+    field_options(sub)
     sub.add_argument("--no-note", action="store_true",
                      help="the owner took the recommended option with no note: the why is the reason")
     sub.set_defaults(func=cmd_replace)
@@ -984,6 +1053,16 @@ def build_parser():
     sub.add_argument("--note", help="what the run waits for; needed for stopped")
     sub.add_argument("--name", help="the name of a new run.yaml; default: the base name of the run folder")
     sub.set_defaults(func=cmd_event)
+
+    sub = commands.add_parser("idea", help="change the idea; the old wording goes last into idea_history")
+    run_option(sub)
+    sub.add_argument("--text", required=True, help="the new wording of the idea")
+    sub.set_defaults(func=cmd_idea)
+
+    sub = commands.add_parser("rename", help="set the name in run.yaml; nothing else changes")
+    run_option(sub)
+    sub.add_argument("--name", required=True, help="the new name of the run")
+    sub.set_defaults(func=cmd_rename)
     return parser
 
 

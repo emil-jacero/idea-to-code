@@ -47,13 +47,13 @@ entries:
     observed: null              # leave null: a later review of the change fills it
 ```
 
-The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. It leaves `thoughts`, `evidence`, `leads_to` and `observed` at `null` or `none`: it has no option for them yet, so put what the answer taught you in the `why`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. Propose moves the two files together.
+The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. Propose moves the two files together.
 
 ## Claims
 
 A claim is a fact that the design rests on, with the mark that a lookup gave it. Explore writes each claim of its `Checked claims:` list with `claim add` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read: the tool writes it.
 
-The folder of the side step that settled an entry is named relative to the folder that holds the ledger. Write it in the `reason` of the entry, or in the `--source` of the claim. The path stays true after propose moves the ledger and the evidence into the change folder together.
+The folder of the side step that settled an entry is named relative to the folder that holds the ledger. Write it in the `--evidence` of the entry that it settles, or in the `--source` of the claim. The path stays true after propose moves the ledger and the evidence into the change folder together.
 
 ### Check the claims again
 
@@ -77,8 +77,8 @@ To look a claim up again, read the file as it is now, then run `claim update` wi
 
 - `predicted_answer` is the letter you expect the owner to pick. It may differ from `recommended`.
 - `predicted_outcome` is what the choice you recommend causes, as something that a test, a check, the verify step or a later change can see: "one slice", "no spec delta", "the upload test passes with no network". When no such thing exists, write `none`. Never write a hope, such as "easier to maintain".
-- `thoughts` is what the answer taught you that the options did not say, in one or two sentences, not a transcript. The `why` of the answer carries it.
-- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`. An answer that changes the idea gives `idea`, and the old wording moves to `idea_history`.
+- `thoughts` is what the answer taught you that the options did not say, in one or two sentences, not a transcript. Pass it as `--thoughts`.
+- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`; pass it as `--leads-to`. An answer that changes the idea gives `--leads-to idea`, and you run the `idea` command (`ledger.py idea --run <run folder> --text "<new wording>"`): it moves the old wording to `idea_history` and writes the new one.
 
 ## Your own choice
 
@@ -96,4 +96,4 @@ No entry is deleted, and no answer is overwritten. When an answer replaces an ea
 
 The build and the fix round write to the ledger in one case: an answer of the owner there changes what an entry settled. The owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
 
-Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in the `why`. The commit that carries the edit of the change's files carries the ledger too. Every other answer of the build and of the fix round stays in `build-report.md`.
+Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. The commit that carries the edit of the change's files carries the ledger too. Every other answer of the build and of the fix round stays in `build-report.md`.
