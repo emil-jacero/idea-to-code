@@ -9,7 +9,8 @@ writes only into DIR. It needs the packages of `maintainer/requirements-site.txt
 
 The site keeps the paths of the repo. The 13 reader documents (PAGES) are rendered with
 the preset `gfm-like2` and written at their own path with `.html`. `workflow.html` is
-written as `index.html`. `diagrams/*.svg` are copied. No other file of the tree gets a
+written as `index.html`. `diagrams/*.svg` are copied. Each page gets the top bar (Walkthrough, Reference, Set up) and the title of its first heading;
+`site.css` is the token blocks of `workflow.html` followed by `maintainer/site.css`. No other file of the tree gets a
 page: a link to one goes to the file on the `main` branch of the repository.
 
 Heading ids are the anchors of `maintainer/check_tree.py` (its `heading_anchors`), so the
@@ -20,6 +21,7 @@ file must exist, and so must the anchor. A broken link fails the build (exit 1).
 """
 
 import argparse
+import html
 import json
 import posixpath
 import re
@@ -47,6 +49,7 @@ PAGES = (["README.md"]
             "optional-parts setup".split()]
          + ["examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md"])
 WALKTHROUGH = "workflow.html"
+SITE_NAME = "idea-to-code"
 MANIFEST = ".claude-plugin/plugin.json"
 SCHEME = re.compile(r"^([a-z][a-z0-9+.-]*:|//|/)", re.I)
 ATTRIBUTE = re.compile(r'\b(href|src)="([^"]*)"')
@@ -56,17 +59,46 @@ FRAME = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>idea-to-code</title>
+<title>%(title)s</title>
+<link rel="stylesheet" href="%(font)s">
 <link rel="stylesheet" href="%(css)s">
 </head>
 <body>
+<nav class="top">
+<a href="%(home)s">Walkthrough</a>
+<a href="%(reference)s">Reference</a>
+<a href="%(setup)s">Set up</a>
+</nav>
 <main>
 %(body)s</main>
 </body>
 </html>
 """
 
-STYLESHEET = "body { font-family: sans-serif; }\n"
+SITE_CSS = HERE / "site.css"
+FONT_LINK = re.compile(r'<link\b[^>]*\bhref="(https://[^"]*)"')
+LIGHT_BLOCK = re.compile(r"^:root\s*\{.*?^\}", re.S | re.M)
+DARK_BLOCK = re.compile(
+    r"^@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme=\"light\"\]\) \{.*?\n  \}\n\}",
+    re.S | re.M)
+
+
+def walkthrough_parts(text):
+    """The font link and the token blocks (light, dark) of the walkthrough: their one home."""
+    font, light, dark = FONT_LINK.search(text), LIGHT_BLOCK.search(text), DARK_BLOCK.search(text)
+    if not (font and light and dark):
+        sys.exit("build_site.py: %s has no font link or no light and dark token blocks" % WALKTHROUGH)
+    return font.group(1), light.group(0) + "\n" + dark.group(0) + "\n"
+
+
+def page_title(tokens):
+    """The text of the first `# ` heading, inline markup removed (the site name when none)."""
+    for i, token in enumerate(tokens):
+        if token.type == "heading_open" and token.tag == "h1":
+            parts = [c.content for c in tokens[i + 1].children or []
+                     if c.type in ("text", "code_inline")]
+            return "".join(parts).strip() or SITE_NAME
+    return SITE_NAME
 
 
 def repository(tree):
@@ -116,7 +148,7 @@ def rewrite_html(text, page, blob):
 
 
 def render_page(md, tree, page, blob):
-    """The HTML body of one Markdown page, with heading ids and rewritten links."""
+    """The HTML body and the title of one Markdown page, with heading ids and rewritten links."""
     doc = check_tree.Doc(page, tree / page)
     anchors = check_tree.heading_anchors(doc)
     tokens = md.parse(doc.text)
@@ -132,7 +164,7 @@ def render_page(md, tree, page, blob):
                 child.attrSet("src", rewrite(child.attrGet("src"), page, blob))
             elif child.type == "html_inline":
                 child.content = rewrite_html(child.content, page, blob)
-    return md.renderer.render(tokens, md.options, {})
+    return md.renderer.render(tokens, md.options, {}), page_title(tokens)
 
 
 def write(out, rel, text):
@@ -145,16 +177,20 @@ def build(tree, out):
     """Write the site of `tree` into `out`."""
     blob = repository(tree)
     md = MarkdownIt("gfm-like2", {"linkify": False})
-    for page in PAGES:
-        body = render_page(md, tree, page, blob)
-        css = relative("site.css", page)
-        write(out, page[:-3] + ".html", FRAME % {"css": css, "body": body})
     walkthrough = (tree / WALKTHROUGH).read_text(encoding="utf-8")
+    font, tokens = walkthrough_parts(walkthrough)
+    for page in PAGES:
+        body, title = render_page(md, tree, page, blob)
+        write(out, page[:-3] + ".html", FRAME % {
+            "title": html.escape(title, quote=False), "font": font,
+            "css": relative("site.css", page), "home": relative("index.html", page),
+            "reference": relative("docs/reference/README.html", page),
+            "setup": relative("README.html", page) + "#set-up", "body": body})
     write(out, "index.html", rewrite_html(walkthrough, WALKTHROUGH, blob))
     for svg in sorted((tree / "diagrams").glob("*.svg")):
         (out / "diagrams").mkdir(parents=True, exist_ok=True)
         shutil.copyfile(svg, out / "diagrams" / svg.name)
-    write(out, "site.css", STYLESHEET)
+    write(out, "site.css", tokens + SITE_CSS.read_text(encoding="utf-8"))
 
 
 def check_links(out):

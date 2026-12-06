@@ -9,9 +9,9 @@
 
 ## 2. The top bar and the stylesheet
 
-- [ ] 2.1 Add tests to `maintainer/test_build_site.py` for the scenarios A page carries the top bar and The stylesheet follows the walkthrough: the three links in order on each page, the `<title>` from the first heading, the font link of `workflow.html`, and each token of the fixture's `workflow.html`, light and dark, in `site.css` with its value; verify they fail
-- [ ] 2.2 Add the page template with the top bar to `maintainer/build_site.py`, and `maintainer/site.css` with rules that use only `var(--...)` tokens (layout, top bar, tables, code, the five `markdown-alert-*` callouts); the build writes `site.css` as the token blocks of `workflow.html` followed by `maintainer/site.css`; verify the tests of 2.1 pass
-- [ ] 2.3 Build the site locally, serve it with `python3 -m http.server` from the output folder, and take a screenshot of `docs/reference/build.html` in light and in dark mode as the evidence of the slice; verify the top bar and a callout show in both
+- [x] 2.1 Add tests to `maintainer/test_build_site.py` for the scenarios A page carries the top bar and The stylesheet follows the walkthrough: the three links in order on each page, the `<title>` from the first heading, the font link of `workflow.html`, and each token of the fixture's `workflow.html`, light and dark, in `site.css` with its value; verify they fail
+- [x] 2.2 Add the page template with the top bar to `maintainer/build_site.py`, and `maintainer/site.css` with rules that use only `var(--...)` tokens (layout, top bar, tables, code, the five `markdown-alert-*` callouts); the build writes `site.css` as the token blocks of `workflow.html` followed by `maintainer/site.css`; verify the tests of 2.1 pass
+- [x] 2.3 Build the site locally, serve it with `python3 -m http.server` from the output folder, and take a screenshot of `docs/reference/build.html` in light and in dark mode as the evidence of the slice; verify the top bar and a callout show in both
 
 ## 3. Publication and CI
 
