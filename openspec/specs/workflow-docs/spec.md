@@ -7,10 +7,10 @@ Defines the three-tier workflow documentation structure (`README.md`, the docume
 ## Requirements
 
 ### Requirement: Page checker validates interactive disclosure
-`maintainer/check_page.py` SHALL allow `<details>` elements in `workflow.html`, SHALL require every `<details>` element to hold a `<summary>` child, and SHALL require every `popovertarget` attribute to reference an existing element `id` that carries the `popover` attribute. It SHALL keep the 4,900-word limit outside SVG, the token-only colour rule, the no-dash rule, the no-private-word rule, and the no-network/no-storage script bans, allowing a single inline `<script>` under 120 lines.
+`maintainer/check_page.py` SHALL allow `<details>` elements in `workflow.html`, SHALL require every `<details>` element to hold a `<summary>` child, and SHALL require every `popovertarget` attribute to reference an existing element `id` that carries the `popover` attribute.
 
 #### Scenario: Valid interactive page passes check_page.py
-- **GIVEN** an HTML page with `<details><summary>...</summary>...</details>` blocks and `<button popovertarget="tip-1">` matching `<div id="tip-1" popover>...</div>`
+- **GIVEN** an HTML page in the form of the walkthrough with `<details><summary>...</summary>...</details>` blocks and `<button popovertarget="tip-1">` matching `<div id="tip-1" popover>...</div>`
 - **WHEN** `maintainer/check_page.py` runs on that page
 - **THEN** the details and popover checks pass
 
@@ -31,13 +31,6 @@ The repository SHALL include a compact horizontal overview SVG at `diagrams/the-
 - **WHEN** `diagrams/the-path-overview.svg` is parsed as XML
 - **THEN** its `viewBox` width is greater than its height, its rendered height is at most 300px, and it labels all five phases
 
-### Requirement: Simplified vertical workflow diagrams
-The vertical SVGs referenced by the documents under `docs/reference/` and by `workflow.html` SHALL use short scannable labels instead of multi-line prose blocks inside boxes, reducing the height of `diagrams/disputed-test.svg` and `diagrams/fix-round.svg` while keeping every diagram valid XML with matching inline copies in `workflow.html`.
-
-#### Scenario: Simplified branch SVGs are shorter and synced with workflow.html
-- **WHEN** `diagrams/disputed-test.svg` and `diagrams/fix-round.svg` are inspected and `maintainer/check_page.py` runs
-- **THEN** `disputed-test.svg` has viewBox height under 560, `fix-round.svg` has viewBox height under 640, and Check 10 passes with inline copies synced in `workflow.html`
-
 ### Requirement: Extreme high-level README overview
 `README.md` SHALL open with an extreme high-level overview before the setup instructions: a concise pitch, `diagrams/the-path-overview.svg`, the core rules at a glance, and a reading map to `workflow.html` and `docs/reference/README.md`. Install, repo setup, and update for each supported harness SHALL remain below the overview (with secondary notes folded in `<details>`).
 
@@ -45,22 +38,8 @@ The vertical SVGs referenced by the documents under `docs/reference/` and by `wo
 - **WHEN** `README.md` is inspected
 - **THEN** `diagrams/the-path-overview.svg` and links to `workflow.html` and `docs/reference/README.md` appear before the setup instructions, and `maintainer/check_tree.py` passes
 
-### Requirement: Interactive tooltips and collapsible disclosure in workflow.html
-`workflow.html` SHALL show the happy path at rest on the Flow spine and fold secondary details behind native controls readable without JavaScript: `popover` tooltips (`<button popovertarget>` + `popover`) for inline terms, and `<details>`/`<summary>` for NOTE/Optional/Open callouts and exception stops. Its inline `<script>` SHALL add `Expand all / Collapse all` and auto-open `<details>` ancestors on `#anchor` navigation.
-
-#### Scenario: workflow.html uses native popovers and collapsible details and passes checks
-- **WHEN** `workflow.html` is inspected and `maintainer/check_page.py` runs
-- **THEN** `workflow.html` contains native `popover` tooltips and `<details>` NOTE/stop blocks, includes an expand/collapse control in its inline script, stays under 4,900 words outside SVG, and passes every check of `maintainer/check_page.py`
-
-### Requirement: Expandable If branch cards with SVG parity
-In `workflow.html`, the `If` side routes (`side step`, `term/ADR`, `disputed test`, and `fix round`) SHALL be rendered as collapsible `<details>` cards on the Flow spine that expand on click to show their simplified inline SVG (matching `diagrams/*.svg` 1:1) beside interactive popovers and NOTE blocks.
-
-#### Scenario: If branch cards are collapsible details holding synced SVGs
-- **WHEN** `workflow.html` is inspected
-- **THEN** `#p-side-step`, `#p-records`, `#a-disputed-test`, and `#the-fix-round` are `<details>` elements with `<summary>` headings, `#a-disputed-test` and `#the-fix-round` hold their synced inline SVGs, and `maintainer/check_page.py` Check 2, Check 3, and Check 10 pass
-
 ### Requirement: Reference documents under docs/reference
-The repository SHALL hold the workflow reference as nine Markdown documents under `docs/reference/`: `README.md`, `explore.md`, `propose.md`, `build.md`, `verify.md`, `pull-request-and-archive.md`, `other-roads.md`, `optional-parts.md` and `setup.md`. `WORKFLOW.md` SHALL NOT exist, and no file of the public tree outside `openspec/` SHALL name it. `maintainer/check_tree.py` SHALL fail when one of these rules is broken.
+The repository SHALL hold the workflow reference as nine Markdown documents under `docs/reference/`: `README.md`, `explore.md`, `propose.md`, `build.md`, `verify.md`, `pull-request-and-archive.md`, `other-roads.md`, `optional-parts.md` and `setup.md`. `WORKFLOW.md` SHALL NOT exist, and no file of the public tree outside `openspec/` and `CHANGELOG.md` SHALL name it. `CHANGELOG.md` holds the titles of past commits. `maintainer/check_tree.py` SHALL fail when one of these rules is broken.
 
 #### Scenario: The repo holds the nine documents and no WORKFLOW.md
 - **WHEN** `maintainer/check_tree.py` runs on the repo tree
@@ -83,6 +62,11 @@ The repository SHALL hold the workflow reference as nine Markdown documents unde
 
 #### Scenario: A change folder may name WORKFLOW.md
 - **GIVEN** a copy of the repo tree where a file under `openspec/` holds the text `WORKFLOW.md`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check reports no failure for that file
+
+#### Scenario: The changelog may name WORKFLOW.md
+- **GIVEN** a copy of the repo tree where `CHANGELOG.md` holds the text `WORKFLOW.md`
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check reports no failure for that file
 
@@ -256,52 +240,97 @@ The documents under `docs/reference/` SHALL keep the rules of the flow and its o
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `profiles/TEMPLATE.md`, the line and the link, and exits non-zero
 
-### Requirement: Page pointers name reference documents
-`maintainer/check_page.py` SHALL read the documents under `docs/reference/`. Each `data-src` of `workflow.html` SHALL have the form `<document>#<anchor>`: the file name of a reference document without `.md`, and the anchor of a heading in it. At least one pointer SHALL name each reference document. The page SHALL keep its ids, and the script SHALL keep its rules that no id is used twice and that every in-page link resolves.
+### Requirement: workflow.html walks through one change
+`workflow.html` SHALL be a walkthrough of one change for a reader who decides whether to try the kit. It SHALL hold, in this order, a first screen with the id `start`, one screen per phase with the ids `explore`, `propose`, `build`, `verify` and `pull-request-and-archive`, and a closing screen with the id `try-it`. `maintainer/check_page.py` SHALL fail on a page that breaks this order.
 
-#### Scenario: The real page passes with pointers into the reference documents
+#### Scenario: The real page passes as a walkthrough
 - **WHEN** `maintainer/check_page.py` runs on `workflow.html` of the repo
-- **THEN** every check passes, every `data-src` names a reference document and a heading in it, and each of the nine documents is named at least once
+- **THEN** every check passes, and the page holds the first screen, the five phase screens in order and the closing screen
 
-#### Scenario: A pointer to a missing heading fails check_page.py
-- **GIVEN** a page with `data-src="build#no-such-heading"`
+#### Scenario: A page without a phase screen fails check_page.py
+- **GIVEN** a page that holds the screens `start`, `explore`, `propose`, `verify`, `pull-request-and-archive` and `try-it`, and no screen `build`
 - **WHEN** `maintainer/check_page.py` runs on that page
-- **THEN** the check fails, names the pointer and exits non-zero
+- **THEN** the check fails, names `build` and exits non-zero
 
-#### Scenario: A pointer to a missing document fails check_page.py
-- **GIVEN** a page with `data-src="no-such-document#intake"`
+#### Scenario: Phase screens out of order fail check_page.py
+- **GIVEN** a page whose screen `verify` stands before its screen `build`
 - **WHEN** `maintainer/check_page.py` runs on that page
-- **THEN** the check fails, names the pointer and exits non-zero
+- **THEN** the check fails, names `verify` and exits non-zero
 
-#### Scenario: A pointer without a document fails check_page.py
-- **GIVEN** a page with `data-src="the-grill"`
+### Requirement: The first and the closing screen
+The first screen SHALL state the promise of the flow in one sentence, show the five phases and link to the first phase. The closing screen SHALL link to the install steps of `README.md` and to `docs/reference/README.md`. `maintainer/check_page.py` SHALL fail on a closing screen without these two links.
+
+#### Scenario: A closing screen without the install link fails check_page.py
+- **GIVEN** a page whose closing screen holds no link to `README.md`
 - **WHEN** `maintainer/check_page.py` runs on that page
-- **THEN** the check fails, names the pointer and exits non-zero
+- **THEN** the check fails, names `try-it` and exits non-zero
 
-#### Scenario: A reference document that no pointer names fails check_page.py
-- **GIVEN** a repo with a document `docs/reference/setup.md` and a page with no `data-src` that starts with `setup#`
+### Requirement: Each phase screen holds a live repo panel
+Each phase screen SHALL hold a live repo panel with the steps of the phase in the running example, in order, at least one. Each step SHALL have an id of the form `<phase>-<n>` from 1, and SHALL hold its text in the page, so that it reads without the script. The panel of a phase SHALL start from the state of the repo at the end of the phase before it. `maintainer/check_page.py` SHALL fail on a panel that breaks this form.
+
+#### Scenario: A phase screen without a panel fails check_page.py
+- **GIVEN** a page whose screen `propose` holds no live repo panel
 - **WHEN** `maintainer/check_page.py` runs on that page
-- **THEN** the check fails, names `setup` and exits non-zero
+- **THEN** the check fails, names `propose` and the panel, and exits non-zero
 
-### Requirement: Page checker scopes inline SVG parity to reference document figures
-`maintainer/check_page.py` Check 10 SHALL verify 1:1 inline SVG parity only for the diagrams that the documents under `docs/reference/` reference (with `<style>` removed), so a standalone overview SVG used only by `README.md` does not cause Check 10 to fail. Each `figcaption` of the page SHALL equal the caption of its figure in the reference documents, word for word.
-
-#### Scenario: Standalone README overview SVG does not fail Check 10
-- **GIVEN** `diagrams/the-path-overview.svg` exists in `diagrams/` and is linked from `README.md` but from no document under `docs/reference/`
-- **WHEN** `maintainer/check_page.py` runs on `workflow.html`
-- **THEN** Check 10 verifies all figures referenced in the reference documents and passes without requiring `the-path-overview.svg` inline in `workflow.html`
-
-#### Scenario: Out-of-sync inline SVG fails Check 10
-- **GIVEN** an inline SVG in `workflow.html` that differs from its matching `diagrams/<name>.svg` file (after removing `<style>`)
+#### Scenario: A step id out of form fails check_page.py
+- **GIVEN** a page whose panel of `build` holds the steps `build-1`, `build-3`
 - **WHEN** `maintainer/check_page.py` runs on that page
-- **THEN** Check 10 fails and exits non-zero
+- **THEN** the check fails, names `build-3` and exits non-zero
 
-#### Scenario: A figure of a reference document that the page lacks fails Check 10
-- **GIVEN** a document under `docs/reference/` that references `../../diagrams/sample.svg`, and a page without that figure inline
+#### Scenario: An empty step fails check_page.py
+- **GIVEN** a page whose step `verify-2` holds no text
 - **WHEN** `maintainer/check_page.py` runs on that page
-- **THEN** Check 10 fails, names `sample` and exits non-zero
+- **THEN** the check fails, names `verify-2` and exits non-zero
 
-#### Scenario: A caption that differs from the reference document fails check_page.py
-- **GIVEN** a page whose `figcaption` differs by one word from the caption of that figure in the reference documents
+### Requirement: Each phase screen holds the owner note, a What if and its loop diagram
+Each phase screen SHALL hold one note of what the owner does, one "What if" disclosure and the loop diagram of the phase. The "What if" disclosure and the loop diagram SHALL each be a `<details>` element, and the loop diagram SHALL hold one inline SVG. `maintainer/check_page.py` SHALL fail on a phase screen that lacks one of them.
+
+#### Scenario: A phase screen without its loop diagram fails check_page.py
+- **GIVEN** a page whose screen `explore` holds no `<details>` element with an inline SVG as its loop diagram
 - **WHEN** `maintainer/check_page.py` runs on that page
-- **THEN** the caption check fails and exits non-zero
+- **THEN** the check fails, names `explore` and the loop diagram, and exits non-zero
+
+#### Scenario: A phase screen without the owner note fails check_page.py
+- **GIVEN** a page whose screen `verify` holds no note of what the owner does
+- **WHEN** `maintainer/check_page.py` runs on that page
+- **THEN** the check fails, names `verify` and the owner note, and exits non-zero
+
+### Requirement: The script steps through the panel
+With its script, the page SHALL show one screen at a time, move between screens with Back and Next, the arrow keys and the hash of a screen (`#build`), and show the steps of a panel one at a time with the hash of a step (`#build-3`). Without its script, the page SHALL be one scroll of every screen with every step shown. The script SHALL stay one inline `<script>` under 120 lines with no network or storage call.
+
+#### Scenario: The panel steps on, by hand
+- **WHEN** the maintainer opens `workflow.html#build` in a browser and clicks Next in the panel of `build`
+- **THEN** the panel shows the next step, the commits of the phases before it stay shown, and a screenshot of the panel is taken as the evidence of the slice
+
+#### Scenario: The page reads without its script, by hand
+- **WHEN** the maintainer opens `workflow.html` in a browser with JavaScript off
+- **THEN** the page is one scroll that shows every screen and every step
+
+### Requirement: The page may simplify the reference
+`workflow.html` SHALL NOT be kept in step with `docs/reference/` by hand. It MAY leave out and simplify what the reference says, and it SHALL NOT state a rule that the reference contradicts. `maintainer/check_page.py` SHALL NOT require a pointer into the reference, an inline copy of a file of `diagrams/` or a caption of the reference. It SHALL require that each relative link of the page names a file of the tree.
+
+#### Scenario: A page without pointers and figure copies passes check_page.py
+- **GIVEN** a page in the form of the walkthrough with no `data-src` attribute and no inline copy of a file of `diagrams/`
+- **WHEN** `maintainer/check_page.py` runs on that page
+- **THEN** the check passes
+
+#### Scenario: A relative link to a missing file fails check_page.py
+- **GIVEN** a page in the form of the walkthrough with a link `docs/reference/missing.md`
+- **WHEN** `maintainer/check_page.py` runs on that page
+- **THEN** the check fails, names `docs/reference/missing.md` and exits non-zero
+
+### Requirement: Short labels in the vertical diagrams
+The vertical SVGs referenced by the documents under `docs/reference/` SHALL use short scannable labels instead of multi-line prose blocks inside boxes, and every diagram SHALL be valid XML. `diagrams/disputed-test.svg` SHALL stay under a viewBox height of 560, and `diagrams/fix-round.svg` under 640.
+
+#### Scenario: The branch SVGs stay short
+- **WHEN** `diagrams/disputed-test.svg` and `diagrams/fix-round.svg` are parsed as XML
+- **THEN** `disputed-test.svg` has viewBox height under 560 and `fix-round.svg` has viewBox height under 640
+
+### Requirement: The page checker keeps its guardrails
+`maintainer/check_page.py` SHALL fail on a page with 2,500 words or more outside SVG. It SHALL keep the token-only colour rule, the no-dash rule, the no-private-word rule, the rules that no id is used twice and that every in-page link resolves, and the page frame with a single inline `<script>` under 120 lines and no network or storage call.
+
+#### Scenario: A page over 2,500 words fails check_page.py
+- **GIVEN** an HTML page in the form of the walkthrough with 2,500 words outside SVG
+- **WHEN** `maintainer/check_page.py` runs on that page
+- **THEN** the check fails, names the word count and exits non-zero

@@ -32,7 +32,7 @@ NINE_DOCUMENTS = (
 
 # The files that may still name the old file, by task 6.5: the anchor map, and the tests
 # that plant a fault. Files under `openspec/` and `.git/` are not read.
-MAY_NAME_OLD = {"maintainer/designs/workflow-md-anchors.md"}
+MAY_NAME_OLD = {"maintainer/designs/workflow-md-anchors.md", "CHANGELOG.md"}
 MAY_NAME_OLD_PATTERN = re.compile(r"maintainer/test_[^/]+\.py$")
 
 # The sentence that names the four step commands and the setup command, word for word (one
@@ -161,6 +161,15 @@ class TestTheFullSet(FaultCase):
         res = run_check_tree(copy.root)
         self.assertNoFailAt(res, rel)
         self.assertNoFailAt(res, "openspec/")
+
+    def test_changelog_may_name_workflow_md(self):
+        """Guard. Scenario: The changelog may name WORKFLOW.md."""
+        copy = TreeCopy(self)
+        copy.path("CHANGELOG.md").write_text(
+            "# Changelog\n\n* replace WORKFLOW.md with the reference documents\n",
+            encoding="utf-8")
+        res = run_check_tree(copy.root)
+        self.assertNoFailAt(res, "CHANGELOG.md")
 
 
 class TestFixedPhrasesAndLinkTargets(FaultCase):

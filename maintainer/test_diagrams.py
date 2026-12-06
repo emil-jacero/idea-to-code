@@ -1,4 +1,4 @@
-"""Tests for S2 workflow SVG diagrams and workflow.html parity."""
+"""Tests for the workflow SVG diagrams under diagrams/."""
 
 import re
 import subprocess
@@ -9,7 +9,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DIAGRAMS_DIR = REPO_ROOT / "diagrams"
-CHECK_PAGE = REPO_ROOT / "maintainer" / "check_page.py"
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -237,10 +236,11 @@ class TestOverviewSvg(unittest.TestCase):
 
 
 class TestSimplifiedVerticalSvgs(unittest.TestCase):
-    """Guards for the MODIFIED scenario: Simplified branch SVGs are shorter and synced with
-    workflow.html (the vertical SVGs that the documents under docs/reference/ reference)."""
+    """Requirement: Short labels in the vertical diagrams (the vertical SVGs that the documents
+    under docs/reference/ reference)."""
 
     def test_disputed_test_svg_viewbox_height_under_560(self):
+        """Guard for the scenario The branch SVGs stay short."""
         path = DIAGRAMS_DIR / "disputed-test.svg"
         root = parse_svg(path)
         _, _, _, vb_h = parse_viewbox(root, path)
@@ -248,6 +248,7 @@ class TestSimplifiedVerticalSvgs(unittest.TestCase):
         self.assertLess(vb_h, 560, f"disputed-test.svg viewBox height {vb_h} is not under 560")
 
     def test_fix_round_svg_viewbox_height_under_640(self):
+        """Guard for the scenario The branch SVGs stay short."""
         path = DIAGRAMS_DIR / "fix-round.svg"
         root = parse_svg(path)
         _, _, _, vb_h = parse_viewbox(root, path)
@@ -288,20 +289,6 @@ class TestDiagramGuards(unittest.TestCase):
                 all_problems.append(f"{path.name}: non-positive viewBox {vb_w}x{vb_h}")
             all_problems.extend(check_svg_colour_tokens(root, path))
         self.assertEqual(all_problems, [], "\n".join(all_problems))
-
-    def test_guard_check_page_passes_with_synced_inline_figures(self):
-        """Guard for Simplified branch SVGs are shorter and synced with workflow.html: Check 10
-        passes on the figures of the reference documents."""
-        res = subprocess.run(
-            [sys.executable, "-I", str(CHECK_PAGE)],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("PASS  inline figures equal their files (style element removed)", res.stdout)
-        self.assertIn("ALL PASS", res.stdout)
 
     def test_guard_check_tree_passes(self):
         """Guard for S2 Done when: maintainer/check_tree.py passes on the repo tree."""

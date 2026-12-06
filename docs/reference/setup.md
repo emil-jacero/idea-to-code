@@ -28,14 +28,15 @@ skill that runs outside a step command stop there, and name the setup command.
 
 ### Install, repo setup and update
 
-Each harness gets the plugin and the repo files in its own way. The step-by-step commands are in
-the root [`README.md`](../../README.md#set-up).
+Each harness gets the plugin and the repo files in its own way. People install from the branch
+`stable`, which holds only released versions; a tester installs from `main`. The step-by-step
+commands are in the root [`README.md`](../../README.md#set-up).
 
 | | Claude Code | `agy` |
 | --- | --- | --- |
-| Install | Each person installs the plugin once, with `/plugin` in a session or `claude plugin` in a shell. | Each person installs the plugin once with `agy plugin install`. The install is global, for every repo. |
-| Repo setup | Each repo names the plugin in `.claude/settings.json`. Where the repo guide is `AGENTS.md`, a `CLAUDE.md` holds the one line `@AGENTS.md`. | A repo names nothing and has no per-repo file; `agy` reads `AGENTS.md` directly. |
-| Update | `claude plugin update`. | Uninstall the plugin and install it again. |
+| Install | Each person installs the plugin once, with `/plugin` in a session or `claude plugin` in a shell, from the marketplace `emil-jacero/idea-to-code#stable`. | Each person installs the plugin once with `agy plugin install` of the `/tree/stable` URL. The install is global, for every repo. |
+| Repo setup | Each repo names the plugin in `.claude/settings.json`, with the `ref` `stable`. Where the repo guide is `AGENTS.md`, a `CLAUDE.md` holds the one line `@AGENTS.md`. | A repo names nothing and has no per-repo file; `agy` reads `AGENTS.md` directly. |
+| Update | `claude plugin update` gets the newest release on `stable`. To move from an install made before `stable`, remove the marketplace and add it again with `#stable`. | Uninstall the plugin and install it again from `stable`. To move from an earlier install, uninstall it and install from the `/tree/stable` URL. |
 
 ### OpenSpec
 
