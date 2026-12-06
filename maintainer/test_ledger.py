@@ -109,8 +109,25 @@ Slice S10 (the fields that no command wrote) assumptions:
   key order, `created` and every event stay, and no event is added. With no `run.yaml` it exits
   2, names `run.yaml` and creates no file. An empty name is a refusal (exit 1, output names
   `name`, file unchanged).
-"""
+Slice S9 (lint) assumptions; the tests are in the classes TestClaimId, TestLint and TestLintSkillText:
 
+- `lint <change folder>` takes the change folder as a positional argument (no `--run`). It
+  reads `questions.yaml` in that folder only to take ids, never writes, never checks the hash.
+  A hit is printed as `<path relative to the change folder>:<line>` (for example `design.md:3`),
+  then the id; the line is 1-based. The files read are `proposal.md`, `design.md`, `tasks.md`
+  and `specs/**/spec.md`; nothing else (not `questions.yaml`, `evidence/`, other `.md` files).
+  A whole word: `q1` in "see q1." is a hit; `q10`, `faq1` and `q1x` are not hits for `q1`.
+  Exit 0 with no hit, 1 with a hit, 2 when the folder holds no `questions.yaml` (the output names it).
+- A claim gets an id: `claim add` writes `id: c<N>` as the first key of a new claim, N being the
+  1-based position the claim takes (`c1`, `c2`). `claim update` and `claims check` still address a
+  claim by `--index` / position and keep the id. A claim from an old ledger with no `id` key gives
+  no id to lint (it is neither an error nor a hit). No earlier test asserted the exact keys of a
+  claim; none was changed.
+- Text: step 8 of skills/propose/SKILL.md (the line that starts `8. `) holds `ledger.py lint`
+  after `openspec validate`, and the words `no ledger id`, `option letter`, `step number` and
+  `plain explanation`. Step 8 of skills/explore/SKILL.md (the record) holds `no ledger id`.
+  No lint line is required in skills/ledger/SKILL.md.
+"""
 
 
 import hashlib
@@ -1613,6 +1630,164 @@ class TestRenameCommand(LedgerCase):
         self.assertEqual(code, 1, out)
         self.assertIn("name", out.lower())
         self.assertEqual(self.run_yaml.read_bytes(), before)
+
+
+class LintCase(DecisionCase):
+    """The run folder is used as a change folder: it holds the ledger, and the change files."""
+
+    def write(self, relative, text):
+        path = self.run_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def lint(self):
+        return self.tool("lint", str(self.run_dir))
+
+    def with_entry_and_claim(self):
+        self.assertEqual(self.ask()[0], 0)  # entry q1
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "A fact",
+            "--mark", "true", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+
+
+class TestClaimId(LintCase):
+    def test_claim_add_writes_an_id_as_the_first_key(self):
+        # Contract: a claim has an id c<N>, first key
+        repo, _ = self.git_repo()
+        for text in ("one", "two"):
+            code, out = self.tool(
+                "claim", "add", "--run", str(self.run_dir), "--claim", text,
+                "--mark", "true", "--source", "a.txt:1", cwd=repo,
+            )
+            self.assertEqual(code, 0, out)
+        claims = yaml.safe_load(self.ledger.read_text())["claims"]
+        self.assertEqual([c.get("id") for c in claims], ["c1", "c2"])
+        self.assertEqual(list(claims[0])[0], "id")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_claim_update_keeps_the_id_and_the_index_address(self):
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "one",
+            "--mark", "open", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        code, out = self.tool(
+            "claim", "update", "--run", str(self.run_dir), "--index", "1",
+            "--mark", "true", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        claim = self.load()["claims"][0]
+        self.assertEqual(claim.get("id"), "c1")
+        self.assertIs(claim["mark"], True)
+        self.assertEqual(self.tool("claims", "check", "--run", str(self.run_dir), cwd=repo)[0], 0)
+
+
+class TestLint(LintCase):
+    def test_clean_change_folder_exits_0(self):
+        # Scenario: A clean change folder
+        self.with_entry_and_claim()
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("design.md", "# Design\n### Retry count\nIt lives in the config.\n")
+        self.write("tasks.md", "## 1. Slice\n- [ ] 1.1 Do it\n")
+        self.write("specs/x/spec.md", "### Requirement: R\nThe tool SHALL work.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_id_in_design_exits_1_and_names_file_and_line(self):
+        # Scenario: An id in a change file
+        self.with_entry_and_claim()
+        self.write("design.md", "# Design\n\nAs decided in q1, the count is a key.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"design\.md:3\b")
+        self.assertIn("q1", out)
+
+    def test_claim_id_in_a_spec_exits_1_and_names_file_and_line(self):
+        # Scenario: A claim id in a change file
+        self.with_entry_and_claim()
+        self.write("specs/ledger-tool/spec.md", "### Requirement: R\nThe fact c1 holds.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"specs/ledger-tool/spec\.md:2\b")
+        self.assertIn("c1", out)
+
+    def test_no_ledger_exits_2_and_names_the_file(self):
+        # Scenario: A change folder with no ledger
+        empty = self.tmp / "empty"
+        empty.mkdir()
+        self.write("design.md", "# Design\n")
+        code, out = self.tool("lint", str(empty))
+        self.assertEqual(code, 2, out)
+        self.assertIn("questions.yaml", out)
+
+    def test_each_hit_in_each_read_file_is_listed(self):
+        self.with_entry_and_claim()
+        self.write("proposal.md", "ok\nq1 here\n")
+        self.write("tasks.md", "ok\nok\n(c1)\n")
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"proposal\.md:2\b")
+        self.assertRegex(out, r"tasks\.md:3\b")
+
+    def test_only_a_whole_word_is_a_hit(self):
+        self.with_entry_and_claim()
+        self.write("design.md", "q10 faq1 q1x c10 xc1 are words.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_ids_in_the_ledger_evidence_and_other_files_are_no_hit(self):
+        self.with_entry_and_claim()
+        self.assertIn("q1", self.ledger.read_text())
+        self.write("evidence/run1/note.md", "q1 and c1 live here\n")
+        self.write("specs/x/notes.md", "q1 in a file that is not a spec\n")
+        self.write("README.md", "q1\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_claim_with_no_id_gives_no_id(self):
+        # An old ledger: claims have no id key; the text "c1" is no hit
+        self.ledger.write_text(
+            "idea: x\nidea_history: []\nclaims:\n- claim: A fact\n  mark: true\n"
+            "  source: a.txt:1\n  read_at: abc1234\nentries: []\n"
+        )
+        self.write("design.md", "c1 and q1 are plain words here.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_lint_writes_nothing(self):
+        self.with_entry_and_claim()
+        self.write("design.md", "q1\n")
+        before = self.snapshot(self.run_dir)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+def step_line(path, number):
+    for line in Path(path).read_text().splitlines():
+        if line.startswith("%d. " % number):
+            return line
+    return ""
+
+
+class TestLintSkillText(unittest.TestCase):
+    def test_propose_check_step_runs_lint_after_validate_and_states_the_rule(self):
+        # Done when: the propose skill names the command in its checks
+        line = step_line(REPO_ROOT / "skills" / "propose" / "SKILL.md", 8)
+        self.assertIn("openspec validate", line)
+        self.assertIn("ledger.py lint", line)
+        self.assertGreater(line.index("ledger.py lint"), line.index("openspec validate"))
+        for phrase in ("no ledger id", "option letter", "step number", "plain explanation"):
+            self.assertIn(phrase, line.lower())
+
+    def test_explore_record_step_says_the_record_names_no_ledger_id(self):
+        line = step_line(REPO_ROOT / "skills" / "explore" / "SKILL.md", 8)
+        self.assertIn("Write the record", line)
+        self.assertIn("no ledger id", line.lower())
 
 
 if __name__ == "__main__":
