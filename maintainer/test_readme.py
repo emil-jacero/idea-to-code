@@ -351,6 +351,20 @@ class TestReadmePageMaySimplifyTheReference(unittest.TestCase):
                       "the reading-table row of workflow.html does not call it a walkthrough "
                       "of one change")
 
+    def test_reading_table_names_the_site_in_place_of_the_source_note(self):
+        """change docs-site, S3: the row of workflow.html names the site and no longer says that
+        GitHub shows the page as source."""
+        raw = README_PATH.read_text(encoding="utf-8")
+        masked = mask_fenced_and_inline_code(raw)
+        overview = raw[: find_setup_start(raw, masked)]
+        rows = [line for line in overview.splitlines()
+                if re.match(r"\|\s*\[workflow\.html\]\(workflow\.html\)\s*\|", line)]
+        self.assertEqual(len(rows), 1, "README.md needs one row of workflow.html")
+        self.assertIn("https://emil-jacero.github.io/idea-to-code/", rows[0],
+                      "the row of workflow.html does not name the site")
+        self.assertNotRegex(" ".join(rows[0].lower().split()), r"shows it as source",
+                            "the row of workflow.html still says GitHub shows the page as source")
+
     def test_edit_this_repo_holds_no_hand_sync_rule_for_the_page(self):
         """The page is not kept in step with docs/reference/ by hand: `## Edit this repo` drops
         the rule to make the same change in workflow.html, the five page rules (the 4,900-word
