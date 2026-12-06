@@ -180,6 +180,47 @@ class TestSwitches(CheckConfigTestCase):
         self.assertNotIn("commands.slice_check", output)
 
 
+class TestGlossarySwitchOff(CheckConfigTestCase):
+    """Scenario A switch disagrees with a value, for the part glossary and decision records.
+
+    Fixture `glossary_off_decision_keys`: `parts.glossary_and_decision_records` is `off`
+    and every key of `rules.decision_records` is set. Only the capture of the
+    domain-modeling skill reads `decision_home`, `cross_repo_decisions` and
+    `term_backing`; other skills still read `adr_folder`, so the switch leaves it read.
+    """
+
+    FIXTURE = "glossary_off_decision_keys"
+    SWITCH = "because parts.glossary_and_decision_records is off"
+
+    def report_lines(self, output, dotted):
+        """The lines that report the key `dotted` itself as not read."""
+        pattern = re.compile(r": %s: not read, " % re.escape(dotted))
+        return [line for line in output.splitlines() if pattern.search(line)]
+
+    def test_guard_the_check_passes(self):
+        # Guard: exit 0 holds today; a key of a part that is off never fails the check.
+        self.assert_passes(self.FIXTURE)
+
+    def test_the_keys_of_the_capture_are_reported_as_not_read(self):
+        output = self.assert_passes(self.FIXTURE)
+        for key in ("decision_home", "cross_repo_decisions", "term_backing"):
+            dotted = "rules.decision_records." + key
+            lines = self.report_lines(output, dotted)
+            self.assertEqual(len(lines), 1, "%s is not reported once:\n%s" % (dotted, output))
+            self.assertIn(self.SWITCH, lines[0])
+            self.assertIn("i2c.yaml", lines[0])
+
+    def test_the_block_as_a_whole_is_not_reported(self):
+        output = self.assert_passes(self.FIXTURE)
+        self.assertEqual(self.report_lines(output, "rules.decision_records"), [], output)
+
+    def test_guard_the_adr_folder_is_not_reported(self):
+        # Guard: holds today, as only the block as a whole is reported; it keeps the
+        # narrowed entry from taking in `adr_folder`, which other skills still read.
+        output = self.assert_passes(self.FIXTURE)
+        self.assertNotIn("rules.decision_records.adr_folder", output)
+
+
 class TestGates(CheckConfigTestCase):
     def test_a_wrong_kind_of_value_names_the_key_and_the_values(self):
         # Scenario: A wrong kind of value.
