@@ -10,9 +10,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 2. Ask, choice and answer
 
-- [ ] 2.1 In `maintainer/test_ledger.py`, add tests for the scenarios A question with both predictions, A question with no prediction, The outcome is none, A replacing entry in build, A choice of the agent, A choice by a rule with no rule file, An owner answer with a why, The recommendation with no note, Another option with no why, A second answer and The owner answers in words
-- [ ] 2.2 In `skills/ledger/ledger.py`, add `ask` (with `--format chat|inbox`), `choice` and `answer`, with the refusals of the spec and the grilling form of the printed question
-- [ ] 2.3 Verify `python3 -m unittest` passes
+- [x] 2.1 In `maintainer/test_ledger.py`, add tests for the scenarios A question with both predictions, A question with no prediction, The outcome is none, A replacing entry in build, A choice of the agent, A choice by a rule with no rule file, An owner answer with a why, The recommendation with no note, Another option with no why, A second answer and The owner answers in words
+- [x] 2.2 In `skills/ledger/ledger.py`, add `ask` (with `--format chat|inbox`), `choice` and `answer`, with the refusals of the spec and the grilling form of the printed question
+- [x] 2.3 Verify `python3 -m unittest` passes
 
 ## 3. Replace and drop
 
