@@ -28,9 +28,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 5. The events of run.yaml
 
-- [ ] 5.1 In `maintainer/test_ledger.py`, add tests for the scenarios A step starts, A step stops without a note and The events stay
-- [ ] 5.2 In `skills/ledger/ledger.py`, add `event`
-- [ ] 5.3 Verify `python3 -m unittest` passes
+- [x] 5.1 In `maintainer/test_ledger.py`, add tests for the scenarios A step starts, A step stops without a note and The events stay
+- [x] 5.2 In `skills/ledger/ledger.py`, add `event`
+- [x] 5.3 Verify `python3 -m unittest` passes
 
 ## 6. Send a question to the Inbox
 

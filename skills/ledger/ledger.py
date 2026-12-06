@@ -1,4 +1,5 @@
-"""The ledger tool: the one writer of the question ledger (questions.yaml) of a run.
+"""The ledger tool: the one writer of the question ledger (questions.yaml) and of the events
+(run.yaml) of a run.
 
 Run it by its path: python3 skills/ledger/ledger.py <command> --run <run folder> ...
 Exit codes: 0 done, 1 a refusal or a failed check, 2 a wrong call or a missing file.
@@ -8,6 +9,7 @@ Needs python3 and PyYAML.
 import argparse
 import fcntl
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -613,6 +615,94 @@ def cmd_check(args):
 
 
 # ---------------------------------------------------------------------------
+# The events of a run (run.yaml)
+
+RUN_NAME = "run.yaml"
+EVENT_KINDS = ("started", "ended", "stopped")
+
+
+def text_value(value):
+    """A text in double quotes; a JSON string is a valid YAML double-quoted scalar."""
+    return json.dumps(value, ensure_ascii=False)
+
+
+def event_block(at, step, kind, note, indent):
+    lines = [
+        "%s- at: %s" % (indent, at),
+        "%s  step: %s" % (indent, step),
+        "%s  event: %s" % (indent, kind),
+        "%s  note: %s" % (indent, "null" if note is None else text_value(note)),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def read_run(path):
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as err:
+        raise Refusal("%s does not parse: %s" % (path, err))
+    if not isinstance(data, dict) or not isinstance(data.get("events"), list):
+        raise Refusal("%s is not a run file: it has no list of events" % path)
+    return data
+
+
+def write_atomic(path, text):
+    fd, temp = tempfile.mkstemp(prefix=".run-", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+        os.replace(temp, path)
+    except BaseException:
+        if os.path.exists(temp):
+            os.unlink(temp)
+        raise
+
+
+def cmd_event(args):
+    if args.event == "stopped" and not (args.note or "").strip():
+        raise Refusal("a stopped event needs a note: say what the run waits for (--note)")
+    run = Path(args.run)
+    if not run.is_dir():
+        raise Missing("no run folder: %s" % run)
+    path = run / RUN_NAME
+    at = now()
+    # The lock is on the run folder itself, so that no file is added to it.
+    fd = os.open(str(run), os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        if path.exists():
+            old = path.read_bytes().decode("utf-8")
+            old_data = read_run(path)
+            match = re.search(r"^([ \t]*)- ", old[old.find("events:"):], re.M)
+            indent = match.group(1) if match else "  "
+            base = old if old.endswith("\n") else old + "\n"
+            text = base + event_block(at, args.step, args.event, args.note, indent)
+            new_data = yaml.safe_load(text)
+            expected = {"at": at, "step": args.step, "event": args.event, "note": args.note}
+            if (not isinstance(new_data, dict)
+                    or {k: v for k, v in new_data.items() if k != "events"}
+                    != {k: v for k, v in old_data.items() if k != "events"}
+                    or new_data["events"][:-1] != old_data["events"]
+                    or to_text_event(new_data["events"][-1]) != expected):
+                raise Refusal("%s cannot take an appended event in its form; nothing written" % path)
+        else:
+            name = args.name or run.resolve().name
+            text = "name: %s\ncreated: %s\nevents:\n" % (text_value(name), at)
+            text += event_block(at, args.step, args.event, args.note, "  ")
+            yaml.safe_load(text)
+        write_atomic(path, text)
+        read_run(path)
+    finally:
+        os.close(fd)
+    print("%s %s: %s" % (args.step, args.event, path))
+    return 0
+
+
+def to_text_event(event):
+    return {k: to_text(v) for k, v in event.items()} if isinstance(event, dict) else event
+
+
+# ---------------------------------------------------------------------------
 # The command line
 
 class Parser(argparse.ArgumentParser):
@@ -720,6 +810,14 @@ def build_parser():
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)
     sub.set_defaults(func=cmd_check)
+
+    sub = commands.add_parser("event", help="append an event to run.yaml of the run folder")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--step", required=True, choices=PHASES, help="the step command")
+    sub.add_argument("--event", required=True, choices=EVENT_KINDS)
+    sub.add_argument("--note", help="what the run waits for; needed for stopped")
+    sub.add_argument("--name", help="the name of a new run.yaml; default: the base name of the run folder")
+    sub.set_defaults(func=cmd_event)
     return parser
 
 
