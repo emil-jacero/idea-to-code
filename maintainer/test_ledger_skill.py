@@ -1,0 +1,437 @@
+"""Tests for slice S8 of decision-log-tool: the skill text that names the ledger tool.
+
+The seam is the command line and the text of the skills. One test class runs each example
+command line of skills/ledger/SKILL.md in order on a temp run folder and a temp git repo; the
+other classes read the text of the other skills and the docs. No test runs `plannotator`.
+
+The contract of the example lines (the writer of skills/ledger/SKILL.md follows it):
+
+- An example line stands in a fenced block whose info string is `sh`. The test takes each line
+  of such a block that starts with `python3 ledger.py ` (a line may continue with a trailing
+  backslash). `ledger.py` names the script beside the SKILL.md that holds the line; the test
+  maps that token to skills/ledger/ledger.py. No hook, server or harness placeholder
+  (CLAUDE_PLUGIN_ROOT or `${...}`) stands anywhere in SKILL.md.
+- Two placeholders of the run are allowed in an example line, and the test fills them:
+  `<run folder>` (a temp folder that exists and holds no ledger) and `<source file>` (a file
+  that the temp git repo tracks and has committed). Any other `<...>` in an example line fails.
+- The test runs the lines in file order, in the temp git repo as the current directory, with
+  a temp HOME and a PATH that holds only python3 and git. No `plannotator` is on that PATH, so
+  no line reaches an Inbox. The Inbox lines (`--via inbox`, and the command `pull`) are
+  skipped, never run.
+- Every run line exits 0, except a line right after a line that is exactly `# expect exit 1`
+  (inside the same block): it must exit 1.
+- The lines cover init, claim add, claim update, claims check, ask, answer, choice, check and
+  event. The ids of the tool are q1, q2 ... in the order of writing, and the lines may name
+  them. The first line is `init`. The example `claim add` uses `--mark open` and the example
+  `claim update` uses `--index 1 --mark true`, so the output of the update names `open` and
+  `true`. An example `answer` with `--by owner` carries `--why`.
+- The example events include `explore` `ended` and `propose` `stopped` with a note that holds
+  the words `plan gate`.
+
+The retired lines (the exact text that no file under skills/ may hold, case ignored):
+
+- the sentence part `write a `"` inside a value as`
+- `with a yaml parser that the machine has`
+- `yaml.safe_load(open(sys.argv[1]))`
+- `write each text value in double quotes`
+- a hand append of an event: `append the event `started` to `run.yaml``, and the same with
+  `ended`, `stopped`, or `last` in place of the event name (regex in RETIRED_EVENT)
+- in the grilling folder only: `date -u +%y-%m-%dt%h:%m:%sz`
+
+The five files that wrote the ledger (grilling SKILL.md, explore, propose, build, verify) and
+the two reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`.
+Propose names `questions.yaml.sha256`. Explore names the `ask` command. The count phrase is
+`thirteen method skills, four step commands and the setup command`; docs/reference/ holds one
+link to skills/ledger/SKILL.md, in docs/reference/README.md, in the form
+`](../../skills/ledger/SKILL.md`.
+
+Assumptions: see the report of the test writer; the one that matters here is that the text may
+write the run command with `ledger.py` relative to the skill folder, as `python3 ledger.py`.
+"""
+
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SKILLS = REPO_ROOT / "skills"
+LEDGER_SKILL = SKILLS / "ledger" / "SKILL.md"
+LEDGER_PY = SKILLS / "ledger" / "ledger.py"
+DOCS_REFERENCE = REPO_ROOT / "docs" / "reference"
+
+ALLOWED_PLACEHOLDERS = ("<run folder>", "<source file>")
+EXPECT_ONE = "# expect exit 1"
+
+RETIRED = [
+    'write a `"` inside a value as',
+    "with a yaml parser that the machine has",
+    "yaml.safe_load(open(sys.argv[1]))",
+    "write each text value in double quotes",
+]
+RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
+RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
+
+NEW_COUNT = "thirteen method skills, four step commands and the setup command"
+OLD_COUNT = "twelve method skills"
+LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
+
+
+def read(path):
+    return Path(path).read_text(encoding="utf-8")
+
+
+def skill_text():
+    assert LEDGER_SKILL.is_file(), "skills/ledger/SKILL.md does not exist"
+    return read(LEDGER_SKILL)
+
+
+def example_lines(text):
+    """Return (line, expected exit code) for each example line of the `sh` blocks."""
+    found = []
+    in_sh = False
+    prev = None
+    pending = None
+    for raw in text.splitlines():
+        stripped = raw.strip()
+        if not in_sh:
+            if re.match(r"^```sh\s*$", stripped):
+                in_sh = True
+                prev = None
+            continue
+        if stripped.startswith("```"):
+            in_sh = False
+            continue
+        if pending is not None:
+            pending[0] += " " + stripped.rstrip("\\").strip()
+            if not stripped.endswith("\\"):
+                found.append((pending[0], pending[1]))
+                pending = None
+            continue
+        if stripped.startswith("python3 ledger.py "):
+            expect = 1 if prev == EXPECT_ONE else 0
+            if stripped.endswith("\\"):
+                pending = [stripped.rstrip("\\").strip(), expect]
+            else:
+                found.append((stripped, expect))
+        prev = stripped
+    return found
+
+
+def is_inbox(line):
+    argv = shlex.split(line.replace("<", "").replace(">", ""))
+    return "--via" in argv and argv[argv.index("--via") + 1] == "inbox" or (
+        len(argv) > 2 and argv[2] == "pull"
+    )
+
+
+def command_of(line):
+    """The words of the command: `claim add`, `ask`, ..."""
+    argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+    if argv[2] in ("claim", "claims"):
+        return argv[2] + " " + argv[3]
+    return argv[2]
+
+
+class SkillRunCase(unittest.TestCase):
+    """A temp run folder, a temp git repo and a PATH with no plannotator."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="ledger-skill-test-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.home = self.tmp / "home"
+        self.home.mkdir()
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        for tool in ("python3", "git"):
+            (self.bin / tool).symlink_to(shutil.which(tool))
+        self.run_dir = self.tmp / "runs" / "demo"
+        self.run_dir.mkdir(parents=True)
+        self.repo = self.tmp / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q")
+        (self.repo / "notes.txt").write_text("one\ntwo\n", encoding="utf-8")
+        self.git("add", "notes.txt")
+        self.git("-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-qm", "first")
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("PLANNOTATOR", "LEDGER"))}
+        env["HOME"] = str(self.home)
+        env["PATH"] = str(self.bin)
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
+        return env
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.repo, check=True, capture_output=True, env=self.env())
+
+    def argv_of(self, line):
+        line = line.replace("<run folder>", str(self.run_dir)).replace("<source file>", "notes.txt")
+        argv = shlex.split(line)
+        self.assertEqual(argv[:2], ["python3", "ledger.py"], line)
+        return [sys.executable, str(LEDGER_PY), *argv[2:]]
+
+    def run_argv(self, argv):
+        return subprocess.run(
+            argv, cwd=self.repo, env=self.env(), capture_output=True, text=True, timeout=60
+        )
+
+    def run_line(self, line):
+        return self.run_argv(self.argv_of(line))
+
+    def lines(self):
+        lines = [(l, e) for l, e in example_lines(skill_text()) if not is_inbox(l)]
+        self.assertTrue(lines, "skills/ledger/SKILL.md holds no example line")
+        return lines
+
+    def run_all(self, stop_before=None):
+        """Run the example lines in order; return a list of (line, result)."""
+        results = []
+        for line, expect in self.lines():
+            if stop_before and stop_before(line):
+                break
+            res = self.run_line(line)
+            self.assertEqual(
+                res.returncode, expect, f"{line}\n{res.stdout}\n{res.stderr}"
+            )
+            results.append((line, res))
+        return results
+
+    def ledger(self):
+        return yaml.safe_load(read(self.run_dir / "questions.yaml"))
+
+
+class TestExampleLines(SkillRunCase):
+    def test_example_lines_exit_as_marked_in_order(self):
+        """Done when: the example lines all exit 0 (or 1 where marked), in order."""
+        self.run_all()
+
+    def test_example_lines_cover_the_core_commands(self):
+        commands = [command_of(l) for l, _ in self.lines()]
+        for needed in ("init", "claim add", "claim update", "claims check", "ask", "answer",
+                       "choice", "check", "event"):
+            self.assertIn(needed, commands)
+        self.assertEqual(commands[0], "init")
+
+    def test_example_lines_use_only_the_allowed_placeholders(self):
+        for line, _ in example_lines(skill_text()):
+            rest = line
+            for ok in ALLOWED_PLACEHOLDERS:
+                rest = rest.replace(ok, "")
+            self.assertNotRegex(rest, r"<[^>]*>", line)
+
+    def test_skill_needs_no_hook_server_or_harness_placeholder(self):
+        text = skill_text()
+        self.assertNotIn("PLUGIN_ROOT", text)
+        self.assertNotIn("${", text)
+        self.assertIn("ledger.py", text)
+
+    def test_skill_states_exit_codes_and_the_rule_of_no_hand_edit(self):
+        text = skill_text().lower()
+        for code in ("0", "1", "2"):
+            self.assertRegex(text, rf"exit(s| code)?[^\n]*\b{code}\b")
+        self.assertRegex(text, r"(never|not|no one)[^.\n]*(by hand|with an editor|edit)")
+        self.assertIn("why", text)
+
+
+class TestLedgerScenarios(SkillRunCase):
+    def test_explore_asks_a_question_through_ask(self):
+        """Scenario: Explore asks a question. The text tells explore to run ask; the line writes first."""
+        self.assertRegex(read(SKILLS / "explore" / "SKILL.md"), r"ledger\.py ask|`ask`")
+        self.run_all()
+        entries = self.ledger()["entries"]
+        self.assertTrue(entries)
+        self.assertEqual(entries[0]["kind"], "question")
+        self.assertEqual(entries[0]["id"], "q1")
+
+    def test_hand_edit_fails_check(self):
+        """Scenario: A hand edit."""
+        results = self.run_all()
+        check = [l for l, _ in results if command_of(l) == "check"]
+        self.assertTrue(check)
+        path = self.run_dir / "questions.yaml"
+        path.write_text(read(path) + "# edited by hand\n", encoding="utf-8")
+        res = self.run_line(check[0])
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+
+    def test_question_with_no_prediction_is_refused(self):
+        """Scenarios: A question with no prediction (both specs)."""
+        text = skill_text()
+        self.assertIn("--predicted-answer", text)
+        self.assertIn("--predicted-outcome", text)
+        asks = [l for l, _ in self.lines() if command_of(l) == "ask"]
+        self.assertTrue(asks)
+        self.run_all(stop_before=lambda l: command_of(l) == "ask")
+        before = len(self.ledger()["entries"])
+        argv = self.argv_of(asks[0])
+        i = argv.index("--predicted-answer")
+        del argv[i:i + 2]
+        res = self.run_argv(argv)
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+        self.assertEqual(len(self.ledger()["entries"]), before)
+
+    def test_owner_explains_the_pick_and_the_why_is_recorded(self):
+        """Scenario: The owner explains the pick."""
+        owner = [l for l, _ in self.lines()
+                 if command_of(l) == "answer" and "--by owner" in l and "--why" in l]
+        self.assertTrue(owner, "no example answer with --by owner and --why")
+        why = shlex.split(owner[0])[shlex.split(owner[0]).index("--why") + 1]
+        self.run_all()
+        whys = [e["answer"].get("why") for e in self.ledger()["entries"] if e.get("answer")]
+        self.assertIn(why, whys)
+
+    def test_skill_tells_the_agent_to_ask_for_the_why_of_another_option(self):
+        """Scenario: The owner picks another option and gives no reason."""
+        text = re.sub(r"\s+", " ", skill_text().lower())
+        self.assertRegex(text, r"ask(s)? (the owner )?for (the|a) why")
+        self.assertIn("--no-note", text)
+
+    def test_each_entry_holds_type_decision(self):
+        """Scenario: A new entry."""
+        self.run_all()
+        entries = self.ledger()["entries"]
+        self.assertTrue(entries)
+        self.assertEqual({e["type"] for e in entries}, {"decision"})
+
+    def test_claim_update_reports_the_old_and_the_new_mark(self):
+        """Scenario: The mark changes."""
+        results = self.run_all()
+        update = [(l, r) for l, r in results if command_of(l) == "claim update"]
+        add = [l for l, _ in results if command_of(l) == "claim add"]
+        self.assertTrue(update and add)
+        self.assertIn("--mark open", add[0])
+        self.assertIn("--index 1", update[0][0])
+        self.assertIn("--mark true", update[0][0])
+        out = update[0][1].stdout + update[0][1].stderr
+        self.assertIn("open", out)
+        self.assertIn("true", out)
+
+
+class TestRunYamlScenarios(SkillRunCase):
+    def run_yaml(self):
+        return yaml.safe_load(read(self.run_dir / "run.yaml"))
+
+    def test_run_yaml_parses_after_the_example_events(self):
+        """Scenario: The file parses after each write."""
+        self.run_all()
+        data = self.run_yaml()
+        self.assertTrue(data["events"])
+
+    def test_explore_ended_and_propose_stopped_at_the_plan_gate(self):
+        """Scenarios: Explore ends; Propose waits at the plan gate."""
+        events = [l for l, _ in self.lines() if command_of(l) == "event"]
+        self.assertTrue(any("--step explore" in l and "--event ended" in l for l in events))
+        stop = [l for l in events if "--step propose" in l and "--event stopped" in l]
+        self.assertTrue(stop)
+        self.assertIn("plan gate", stop[0].lower())
+        self.run_all()
+        steps = [(e["step"], e["event"]) for e in self.run_yaml()["events"]]
+        self.assertIn(("explore", "ended"), steps)
+        self.assertIn(("propose", "stopped"), steps)
+
+    def test_explore_and_propose_text_call_the_event_command(self):
+        for name in ("explore", "propose"):
+            text = read(SKILLS / name / "SKILL.md")
+            self.assertRegex(text, r"ledger\.py event|idea-to-code:ledger", name)
+        self.assertIn("plan gate", read(SKILLS / "propose" / "SKILL.md").lower())
+
+
+class TestSkillText(unittest.TestCase):
+    FIVE = ("grilling/SKILL.md", "explore/SKILL.md", "propose/SKILL.md", "build/SKILL.md",
+            "verify/SKILL.md")
+    REFERENCES = ("grilling/LEDGER.md", "grilling/RUN.md")
+
+    def test_no_skill_holds_a_retired_line(self):
+        for path in sorted(SKILLS.rglob("*.md")):
+            text = read(path)
+            low = text.lower()
+            rel = path.relative_to(REPO_ROOT)
+            for line in RETIRED:
+                self.assertNotIn(line, low, f"{rel} holds the retired line: {line}")
+            self.assertIsNone(RETIRED_EVENT.search(text), f"{rel} appends an event by hand")
+            if "grilling" in path.parts:
+                self.assertNotIn(RETIRED_DATE, low, f"{rel} takes a time by hand")
+
+    def test_step_commands_and_grilling_name_the_tool(self):
+        for rel in self.FIVE + self.REFERENCES:
+            text = read(SKILLS / rel)
+            self.assertTrue(
+                "ledger.py" in text or "idea-to-code:ledger" in text,
+                f"skills/{rel} does not name the ledger tool",
+            )
+
+    def test_propose_moves_the_hash_file_with_the_ledger(self):
+        self.assertIn("questions.yaml.sha256", read(SKILLS / "propose" / "SKILL.md"))
+
+
+# Slice S10: the text names the options that write thoughts, evidence, leads_to, the idea and the
+# name of run.yaml. The strings of the S8 workaround, lower case; no file under skills/ holds them.
+WORKAROUND = [
+    "it has no option for them yet",
+    "put what the answer taught you in the `why`",
+    "the `why` of the answer carries it",
+    "into the `--reason` of the entry, or into the `--source`",
+    "write it in the `reason` of the entry, or in the `--source` of the claim",
+    "and set `name` in `run.yaml` to the change name",
+    "and name it in the reason of the entry that cites it",
+]
+S10_OPTIONS = ("--thoughts", "--evidence", "--leads-to")
+
+
+class TestFieldOptionsInTheText(unittest.TestCase):
+    def flat(self, *parts):
+        return re.sub(r"\s+", " ", read(SKILLS.joinpath(*parts)))
+
+    def test_no_file_under_skills_holds_the_workaround_text(self):
+        for path in sorted(SKILLS.rglob("*.md")):
+            low = re.sub(r"\s+", " ", read(path).lower())
+            for text in WORKAROUND:
+                self.assertNotIn(text, low, f"{path.relative_to(REPO_ROOT)} holds: {text}")
+
+    def test_the_ledger_form_names_the_three_options_and_the_idea_command(self):
+        text = self.flat("grilling", "LEDGER.md")
+        for option in S10_OPTIONS:
+            self.assertIn(option, text)
+        self.assertRegex(text, r"ledger\.py idea|run `idea`|`idea` command")
+
+    def test_the_run_file_names_the_evidence_option_and_the_rename_command(self):
+        text = self.flat("grilling", "RUN.md")
+        self.assertIn("--evidence", text)
+        self.assertRegex(text, r"ledger\.py rename|run `rename`|`rename` command")
+        self.assertIn("--name", text)
+
+    def test_the_ledger_skill_names_the_options_and_has_example_lines_of_idea_and_rename(self):
+        text = skill_text()
+        for option in S10_OPTIONS:
+            self.assertIn(option, text)
+        commands = [command_of(line) for line, _ in example_lines(text)]
+        self.assertIn("idea", commands)
+        self.assertIn("rename", commands)
+
+
+class TestCountAndDocs(unittest.TestCase):
+    def test_count_phrase_counts_the_ledger_skill(self):
+        for rel in ("README.md", "skills/CREDITS.md", "docs/reference/setup.md"):
+            text = read(REPO_ROOT / rel)
+            self.assertIn(NEW_COUNT, text, rel)
+            self.assertNotIn(OLD_COUNT, text, rel)
+        self.assertNotIn(OLD_COUNT, read(REPO_ROOT / "maintainer" / "check_tree.py"))
+        self.assertIn(NEW_COUNT, read(REPO_ROOT / "maintainer" / "check_tree.py"))
+
+    def test_reference_docs_hold_one_link_to_the_ledger_skill(self):
+        hits = {}
+        for path in sorted(DOCS_REFERENCE.rglob("*.md")):
+            n = len(LINK_RE.findall(read(path)))
+            if n:
+                hits[path.name] = n
+        self.assertEqual(hits, {"README.md": 1})
+
+
+if __name__ == "__main__":
+    unittest.main()

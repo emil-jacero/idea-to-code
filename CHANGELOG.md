@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/emil-jacero/idea-to-code/compare/v0.2.0...v0.3.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** put project settings in i2c.yaml and add a setup command ([#19](https://github.com/emil-jacero/idea-to-code/issues/19))
+
+### Features
+
+* **config:** put project settings in i2c.yaml and add a setup command ([#19](https://github.com/emil-jacero/idea-to-code/issues/19)) ([0af8d4d](https://github.com/emil-jacero/idea-to-code/commit/0af8d4df9b30a9911d395806d1d711865458ef76))
+
 ## [0.2.0](https://github.com/emil-jacero/idea-to-code/compare/v0.1.0...v0.2.0) (2026-12-06)
 
 

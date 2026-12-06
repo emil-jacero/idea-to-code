@@ -1,11 +1,11 @@
 {
   "name": "idea-to-code",
-  "description": "Twelve method skills, four step commands and the setup command that run the Idea to Code flow on OpenSpec changes: set up a repo, explore an idea, propose a change, build it slice by slice with tests first, verify it, pass the owner gates, and write the commit and pull request text. Each skill holds the method and reads the choices of the project from its config file, i2c.yaml.",
+  "description": "Thirteen method skills, four step commands and the setup command that run the Idea to Code flow on OpenSpec changes: set up a repo, explore an idea, propose a change, build it slice by slice with tests first, verify it, pass the owner gates, and write the commit and pull request text. Each skill holds the method and reads the choices of the project from its config file, i2c.yaml.",
   "author": {
     "name": "emil-jacero"
   },
   "homepage": "https://github.com/emil-jacero/idea-to-code",
   "repository": "https://github.com/emil-jacero/idea-to-code",
   "license": "MIT",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }
