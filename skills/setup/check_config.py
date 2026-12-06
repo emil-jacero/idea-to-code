@@ -104,7 +104,11 @@ OFF_KEYS = [
     (["check_scripts"], ["commands.slice_check", "commands.test_check"]),
     (["commit_type_releases"],
      ["rules.release.releases", "rules.release.title_check", "rules.release.typing"]),
-    (["glossary_and_decision_records"], ["rules.decision_records"]),
+    # Only the capture of idea-to-code:domain-modeling reads these three keys.
+    # Other skills still read rules.decision_records.adr_folder.
+    (["glossary_and_decision_records"],
+     ["rules.decision_records.decision_home", "rules.decision_records.cross_repo_decisions",
+      "rules.decision_records.term_backing"]),
     (["enhancement_store", "tracker_issues"], ["rules.tracking"]),
 ]
 

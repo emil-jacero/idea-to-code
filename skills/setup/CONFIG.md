@@ -12,7 +12,7 @@
 
 ## `parts`
 
-One switch for each optional part of the flow, and the review tool of the owner gates. A switch that is off wins over each other key of its part.
+One switch for each optional part of the flow, and the review tool of the owner gates. A switch that is off wins over each other key of its part. `parts.glossary_and_decision_records` off leaves only `rules.decision_records.decision_home`, `rules.decision_records.cross_repo_decisions` and `rules.decision_records.term_backing` unread, because only the capture of `idea-to-code:domain-modeling` reads them. Other skills still read `rules.decision_records.adr_folder`.
 
 | Key | Value | Read by |
 |---|---|---|
