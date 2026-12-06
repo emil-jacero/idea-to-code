@@ -124,3 +124,25 @@ None. The machine slept for about an hour during S3; the work in the tree was ch
 ### Answers
 
 None.
+
+## Fix round
+
+Base: main
+
+Verify found one finding. It went to the route Fix.
+
+- `maintainer/README.md` told maintainers to make the site venv as `.venv` in the repo root. `check_tree.py` reads every file under the root, so with that venv the check command failed (check 7 and check 9 on files of the venv). A fresh code writer moved the venv to the folder `i2c-site-venv` in the cache folder of the home folder, outside the repo, and said why. No other text of the diff named `.venv` in the root.
+  - `f087e28` docs(docs-site): keep the site venv outside the repo tree
+
+The code writer started from `d819e68`. Its assumption: which path outside the repo? That cache folder, a fixed path for each user that needs no variable. It reported no disputed test, no bug fixed and no bug left.
+
+Test lock against `d819e68`: no test file changed. Test command: 321 tests, OK. Check command: passed before the commit.
+
+Leads of verify (no fix): the stage frame tables of the phase documents render an empty header row, as GitHub does; a page with no first heading gets the site name as its title; `PAGES` is in `build_site.py` and in `test_build_site.py`; the venv install step is in `ci.yml` and in `pages.yml`; `tokens` in `build()` holds CSS blocks; the README names the site in a code span, not as a link; `design.md` still names a plain `python3 -m pip install` for both workflows.
+
+- Project rules: defaults
+- Check command: `python3 -I -B maintainer/check_tree.py && python3 -I maintainer/check_page.py`, passed.
+
+### Answers
+
+None.
