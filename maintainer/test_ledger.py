@@ -19,6 +19,24 @@ Assumptions of this file (the design leaves them open; the code writer follows t
   the digest and a newline.
 - Output of a failure goes to stdout or stderr; the tests read both.
 - Each test runs with a temp HOME, so no run touches the real home or the real Inbox.
+
+Slice S2 (ask, choice, answer) assumptions:
+
+- `ask --run <folder> --phase <phase> --scope <scope> --question <text> --option <letter>=<text>
+  (repeated) --recommended <letter> --reason <text> --predicted-answer <letter>
+  --predicted-outcome <text> [--replaces <id>] [--opened-by <id>] [--format chat|inbox]`.
+  The tool makes the id of the entry (`q<N>`), writes the entry, then prints the question,
+  and the printed text names the id. `--format chat` is the default.
+- `answer --run <folder> --id <id> --choice <letter|other> [--text <words>] [--why <text>]
+  --by owner|delegated|agent|rule [--no-note]`. `--no-note` is the flag of the agent that says
+  the owner gave no note.
+- `choice --run <folder> --phase <phase> --scope <scope> --question <text> --option <letter>=<text>
+  (repeated) --pick <letter> --reason <text> --predicted-outcome <text> [--by agent|rule]
+  [--rule <file>]`. `--by` defaults to `agent`. The tool makes the id.
+- The marked why of a recommended pick is `recommendation: ` followed by the reason of the entry.
+- A refusal of the tool names the missing thing in its output: `predicted answer`,
+  `predicted outcome`, `why`, `rule`; a second answer says the entry is `settled`.
+- LEDGER_NOW sets the time; the tests assert `asked` and `answer.at` equal it.
 """
 
 import hashlib
@@ -352,6 +370,352 @@ class TestOldForm(LedgerCase):
         code, out = self.tool("init", "--run", str(folder), "--idea", "x")
         self.assertEqual(code, 1, out)
         self.assertEqual(list(folder.iterdir()), [])
+
+
+class DecisionCase(LedgerCase):
+    """Helpers for the commands ask, choice and answer (slice S2)."""
+
+    T_ASK = "2026-12-06T12:00:00Z"
+    T_ANSWER = "2026-12-06T12:05:00Z"
+    QUESTION = "Where does the retry count of the upload job live?"
+    OPT_A = "A key in the service config, `upload.retries`"
+    OPT_B = "A constant in the code"
+    REASON = "The count is expected to change. My judgement, not researched."
+    OUTCOME = "One slice, and no change to the public config schema"
+
+    def setUp(self):
+        super().setUp()
+        self.now = self.T_ASK
+        self.assertEqual(self.init()[0], 0)
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = self.now
+        return env
+
+    def args(self, command, defaults, **over):
+        """Build a command line from option defaults; a value of None drops the option."""
+        values = {**defaults, **over}
+        out = [command, "--run", str(self.run_dir)]
+        for key, value in values.items():
+            if value is None or value is False:
+                continue
+            flag = "--" + key.replace("_", "-")
+            if key == "option":
+                for letter, text in value.items():
+                    out += [flag, "%s=%s" % (letter, text)]
+            elif value is True:
+                out.append(flag)
+            else:
+                out += [flag, str(value)]
+        return out
+
+    def ask(self, **over):
+        defaults = dict(
+            phase="explore", scope="program-design", question=self.QUESTION,
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            predicted_answer="a", predicted_outcome=self.OUTCOME,
+        )
+        return self.tool(*self.args("ask", defaults, **over))
+
+    def choice(self, **over):
+        defaults = dict(
+            phase="explore", scope="program-design", question="Which file holds the parser?",
+            option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
+            predicted_outcome="One new test file",
+        )
+        return self.tool(*self.args("choice", defaults, **over))
+
+    def answer(self, entry_id, **over):
+        defaults = dict(id=entry_id, choice="b", by="owner", why="No new key before the service has users")
+        return self.tool(*self.args("answer", defaults, **over))
+
+    def entries(self):
+        return self.load()["entries"]
+
+    def asked_id(self, **over):
+        code, out = self.ask(**over)
+        self.assertEqual(code, 0, out)
+        entry_id = self.entries()[-1]["id"]
+        self.assertIn(entry_id, out)
+        return entry_id
+
+    def files(self):
+        return (self.ledger.read_bytes(), self.hash_file.read_bytes())
+
+    def assert_refused(self, code, out, *words):
+        self.assertEqual(code, 1, out)
+        for word in words:
+            self.assertIn(word, out.lower())
+
+
+class TestAsk(DecisionCase):
+    def test_ask_writes_an_open_entry_with_both_predictions_and_the_clock_time(self):
+        # Scenario: A question with both predictions
+        code, out = self.ask()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "open")
+        self.assertEqual(entry["kind"], "question")
+        self.assertEqual(entry["phase"], "explore")
+        self.assertEqual(entry["scope"], "program-design")
+        self.assertEqual(entry["question"], self.QUESTION)
+        self.assertEqual(entry["options"], {"a": self.OPT_A, "b": self.OPT_B})
+        self.assertEqual(list(entry["options"]), ["a", "b"])
+        self.assertEqual(entry["recommended"], "a")
+        self.assertEqual(entry["reason"], self.REASON)
+        self.assertEqual(entry["predicted_answer"], "a")
+        self.assertEqual(entry["predicted_outcome"], self.OUTCOME)
+        self.assertEqual(entry["asked"], self.T_ASK)
+        self.assertIsNone(entry.get("answer"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_ask_prints_the_question_in_the_grilling_form_from_the_entry(self):
+        # Scenario: A question with both predictions (the output); Requirement: written before shown
+        code, out = self.ask()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]  # the entry is in the ledger when the output holds the question
+        self.assertEqual(entry["question"], self.QUESTION)
+        self.assertIn(self.QUESTION, out)
+        self.assertIn("**Options:**", out)
+        positions = [out.index(text) for text in (self.OPT_A, self.OPT_B)]
+        self.assertEqual(positions, sorted(positions))
+        self.assertRegex(out, r"\*\*A\. .*\(recommended\)\*\*")
+        self.assertNotRegex(out, r"\*\*B\. .*\(recommended\)\*\*")
+        self.assertIn("**Recommendation: A.**", out)
+        self.assertIn(self.REASON, out)
+
+    def test_ask_inbox_format_prints_a_question_block_with_the_recommendation_last(self):
+        # design.md, The Inbox: options in natural order, then `Recommended: <label>` on its own line
+        code, out = self.ask(format="inbox")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.entries()), 1)
+        lines = [line.rstrip() for line in out.splitlines() if line.strip()]
+        self.assertTrue(lines[0].startswith(":::question"), lines[0])
+        self.assertEqual(lines[-1], ":::")
+        self.assertIn("Recommended: " + self.OPT_A, lines)
+        self.assertIn("- [ ] " + self.OPT_A, lines)
+        self.assertIn("- [ ] " + self.OPT_B, lines)
+        self.assertLess(lines.index("- [ ] " + self.OPT_A), lines.index("- [ ] " + self.OPT_B))
+        self.assertLess(lines.index("- [ ] " + self.OPT_B), lines.index("Recommended: " + self.OPT_A))
+        self.assertIn(self.QUESTION, out)
+
+    def test_ask_with_no_predicted_answer_is_refused_and_writes_nothing(self):
+        # Scenario: A question with no prediction
+        before = self.files()
+        code, out = self.ask(predicted_answer=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted[ _-]answer")
+        self.assertNotIn(self.QUESTION, out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries(), [])
+
+    def test_ask_with_no_predicted_outcome_is_refused_and_writes_nothing(self):
+        # Requirement: refuse a question that lacks the predicted answer or the predicted outcome
+        before = self.files()
+        code, out = self.ask(predicted_outcome=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted[ _-]outcome")
+        self.assertNotIn(self.QUESTION, out)
+        self.assertEqual(self.files(), before)
+
+    def test_the_outcome_none_is_accepted(self):
+        # Scenario: The outcome is none
+        code, out = self.ask(predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["predicted_outcome"], "none")
+        self.assertEqual(entry["predicted_answer"], "a")
+
+    def test_a_replacing_entry_in_build_may_hold_no_prediction(self):
+        # Scenario: A replacing entry in build
+        old = self.asked_id()
+        self.assertEqual(self.answer(old)[0], 0)
+        code, out = self.ask(
+            phase="build", replaces=old, predicted_answer=None, predicted_outcome=None,
+            question="Where does the retry count live, now that the tests changed?",
+        )
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["phase"], "build")
+        self.assertEqual(entry["replaces"], old)
+        self.assertIsNone(entry["predicted_answer"])
+        self.assertIsNone(entry["predicted_outcome"])
+        self.assertIn("predicted_answer", entry)
+        self.assertIn("predicted_outcome", entry)
+
+    def test_a_replacing_entry_in_explore_still_needs_its_predictions(self):
+        # Requirement: only the phases build and verify MAY hold no prediction
+        old = self.asked_id()
+        before = self.files()
+        code, out = self.ask(replaces=old, predicted_answer=None, predicted_outcome=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted")
+        self.assertEqual(self.files(), before)
+
+    def test_a_question_with_a_colon_hash_and_quote_is_kept_word_for_word(self):
+        # Scenario: A value with a colon and a quote (through ask)
+        code, out = self.ask(
+            question=TRICKY, reason=TRICKY, predicted_outcome=TRICKY, option={"a": TRICKY, "b": "x: y # z"},
+        )
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["question"], TRICKY)
+        self.assertEqual(entry["reason"], TRICKY)
+        self.assertEqual(entry["predicted_outcome"], TRICKY)
+        self.assertEqual(entry["options"], {"a": TRICKY, "b": "x: y # z"})
+        self.assertEqual(self.check()[0], 0)
+
+    def test_ask_and_choice_write_the_type_decision(self):
+        # Scenario: A new entry (the type)
+        self.assertEqual(self.ask()[0], 0)
+        self.assertEqual(self.choice()[0], 0)
+        entries = self.entries()
+        self.assertEqual(len(entries), 2)
+        self.assertEqual([e["type"] for e in entries], ["decision", "decision"])
+
+    def test_ids_of_two_entries_differ(self):
+        # Assumption: the tool makes the id; two entries never share one (check fails on a duplicate)
+        self.assertEqual(self.ask()[0], 0)
+        self.assertEqual(self.ask(question="Another question?")[0], 0)
+        ids = [e["id"] for e in self.entries()]
+        self.assertEqual(len(set(ids)), 2)
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestAnswer(DecisionCase):
+    def test_an_owner_answer_with_a_why_settles_the_entry(self):
+        # Scenario: An owner answer with a why
+        entry_id = self.asked_id()
+        self.now = self.T_ANSWER
+        code, out = self.answer(entry_id, choice="b", why="No new key before the service has users")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        answer = entry["answer"]
+        self.assertEqual(answer["choice"], "b")
+        self.assertEqual(answer["why"], "No new key before the service has users")
+        self.assertEqual(answer["by"], "owner")
+        self.assertEqual(answer["at"], self.T_ANSWER)
+        self.assertEqual(entry["asked"], self.T_ASK)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_the_recommendation_with_no_note_takes_the_marked_reason_as_the_why(self):
+        # Scenario: The recommendation with no note
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, choice="a", why=None, no_note=True)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], "a")
+        self.assertEqual(entry["answer"]["why"], "recommendation: " + self.REASON)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_the_recommendation_with_no_why_and_no_statement_of_no_note_is_refused(self):
+        # Requirement: the agent says that the owner gave no note; with no such statement the why is missing
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="a", why=None)
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+
+    def test_another_option_with_no_why_is_refused_and_the_entry_stays_open(self):
+        # Scenario: Another option with no why
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="b", why=None)
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["status"], "open")
+        self.assertIsNone(self.entries()[-1].get("answer"))
+
+    def test_another_option_with_the_no_note_flag_is_still_refused(self):
+        # Requirement: answer --by owner refuses any other owner answer with no why
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="b", why=None, no_note=True)
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+
+    def test_a_second_answer_is_refused_and_changes_nothing(self):
+        # Scenario: A second answer
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id, choice="b", why="first")[0], 0)
+        before = self.files()
+        self.now = self.T_ANSWER
+        code, out = self.answer(entry_id, choice="a", why="second")
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["answer"]["why"], "first")
+
+    def test_the_owner_answers_in_words_with_the_choice_other(self):
+        # Scenario: The owner answers in words
+        entry_id = self.asked_id()
+        words = 'Neither: use the "env" var # for now'
+        code, out = self.answer(entry_id, choice="other", text=words, why="The service has one operator")
+        self.assertEqual(code, 0, out)
+        answer = self.entries()[-1]["answer"]
+        self.assertEqual(answer["choice"], "other")
+        self.assertEqual(answer["text"], words)
+        self.assertEqual(answer["why"], "The service has one operator")
+        self.assertEqual(self.entries()[-1]["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_delegated_answer_may_hold_no_why(self):
+        # Requirement: An answer with --by delegated MAY hold no why
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, choice="a", by="delegated", why=None)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["by"], "delegated")
+        self.assertIsNone(entry["answer"]["why"])
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestChoice(DecisionCase):
+    def test_a_choice_of_the_agent_is_a_settled_entry_with_no_predicted_answer(self):
+        # Scenario: A choice of the agent
+        code, out = self.choice()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "choice")
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["options"], {"a": "parse.py", "b": "util.py"})
+        self.assertEqual(entry["recommended"], "a")
+        self.assertEqual(entry["answer"]["choice"], "a")
+        self.assertEqual(entry["answer"]["by"], "agent")
+        self.assertEqual(entry["answer"]["at"], self.T_ASK)
+        self.assertIsNone(entry["predicted_answer"])
+        self.assertIn("predicted_answer", entry)
+        self.assertEqual(entry["predicted_outcome"], "One new test file")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_choice_with_no_predicted_outcome_is_refused_and_writes_nothing(self):
+        # Requirement: choice SHALL require the predicted outcome
+        before = self.files()
+        code, out = self.choice(predicted_outcome=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted[ _-]outcome")
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_by_rule_with_no_rule_file_is_refused_and_writes_nothing(self):
+        # Scenario: A choice by a rule with no rule file
+        before = self.files()
+        code, out = self.choice(by="rule")
+        self.assert_refused(code, out, "rule")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries(), [])
+
+    def test_a_choice_by_rule_with_a_rule_file_holds_the_file(self):
+        # Requirement: with --by rule the tool requires the file that holds the rule
+        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"})
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["answer"]["by"], "rule")
+        self.assertEqual(entry["answer"]["rule"], "AGENTS.md")
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
 
 
 if __name__ == "__main__":
