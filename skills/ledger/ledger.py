@@ -38,7 +38,7 @@ BYS = ("owner", "delegated", "agent", "rule")
 # The key order of the form (skills/grilling/LEDGER.md), with `type` after `id` and `why`
 # in the answer. A key that the form does not know goes last, in its own order.
 TOP_ORDER = ("idea", "idea_history", "claims", "entries")
-CLAIM_ORDER = ("claim", "mark", "source", "read_at")
+CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
 ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
     "question", "options", "recommended", "reason", "predicted_answer", "predicted_outcome",
@@ -250,8 +250,10 @@ def cmd_claim_add(args):
         data = load(args.run)
         read_at = git_head()
         data.setdefault("claims", [])
-        data["claims"] = list(data["claims"] or []) + [
-            {"claim": args.claim, "mark": mark, "source": args.source, "read_at": read_at}
+        claims = list(data["claims"] or [])
+        data["claims"] = claims + [
+            {"id": "c%d" % (len(claims) + 1), "claim": args.claim, "mark": mark,
+             "source": args.source, "read_at": read_at}
         ]
         write_ledger(args.run, data)
     print("added claim: %s" % args.claim)
@@ -795,6 +797,36 @@ def cmd_check(args):
 
 
 # ---------------------------------------------------------------------------
+# The lint of a change folder
+
+CHANGE_FILES = ("proposal.md", "design.md", "tasks.md")
+
+
+def change_files(folder):
+    """The files a lint reads: the three change files and each spec, in a stable order."""
+    files = [folder / name for name in CHANGE_FILES]
+    files += sorted((folder / "specs").glob("**/spec.md"))
+    return [f for f in files if f.is_file()]
+
+
+def cmd_lint(args):
+    folder = Path(args.folder)
+    data = load(folder)  # a folder with no questions.yaml exits 2 and names it
+    ids = [str(e["id"]) for e in (data.get("entries") or []) if isinstance(e, dict) and e.get("id")]
+    ids += [str(c["id"]) for c in (data.get("claims") or []) if isinstance(c, dict) and c.get("id")]
+    patterns = [(i, re.compile(r"(?<!\w)%s(?!\w)" % re.escape(i))) for i in dict.fromkeys(ids)]
+    hits = 0
+    for path in change_files(folder):
+        text = path.read_text(encoding="utf-8")
+        for number, line in enumerate(text.splitlines(), 1):
+            for found, pattern in patterns:
+                if pattern.search(line):
+                    print("%s:%d %s" % (path.relative_to(folder).as_posix(), number, found))
+                    hits += 1
+    return 1 if hits else 0
+
+
+# ---------------------------------------------------------------------------
 # The events of a run (run.yaml)
 
 RUN_NAME = "run.yaml"
@@ -962,6 +994,12 @@ def build_parser():
         "check", help="list each claim that needs a new lookup; exit 1 when it lists one; writes nothing")
     run_option(sub)
     sub.set_defaults(func=cmd_claims_check)
+
+    sub = commands.add_parser(
+        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder; "
+        "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
+    sub.add_argument("folder", help="the change folder: it holds questions.yaml and the change files")
+    sub.set_defaults(func=cmd_lint)
 
     def field_options(sub):
         sub.add_argument("--thoughts", help="what the answer taught you that the options did not say")
