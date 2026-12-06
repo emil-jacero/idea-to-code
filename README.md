@@ -23,7 +23,7 @@ twelve method skills, four step commands and the setup command ship as one plugi
 
 | Document | What it is |
 | --- | --- |
-| [workflow.html](workflow.html) | A walkthrough of one change, phase by phase, as an interactive page. GitHub shows it as source: download the file or clone this repo, then open it in a browser. It loads fonts from Google Fonts and falls back to system fonts when offline. |
+| [workflow.html](workflow.html) | A walkthrough of one change, phase by phase, as an interactive page. Read it on the site, `https://emil-jacero.github.io/idea-to-code/`, or open the file in a browser. It loads fonts from Google Fonts and falls back to system fonts when offline. |
 | [docs/reference/README.md](docs/reference/README.md) | Full normative reference in plain Markdown: the overview and its reading map, then one document per phase and one per other topic. Every rule lives there. |
 
 Set up a repo once with `/idea-to-code:setup`. Then start each phase with its command:

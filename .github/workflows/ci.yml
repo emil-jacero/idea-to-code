@@ -56,11 +56,23 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.337
 
+      # The venv keeps pip out of the system site (PEP 668), and its python runs the later steps.
+      # It still sees the system packages, such as PyYAML, that the unit tests need.
+      # The unit tests and the build need these packages: under CI, a missing one fails them.
+      - name: Install the pinned site packages
+        run: |
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/site-venv"
+          "$RUNNER_TEMP/site-venv/bin/python" -m pip install --require-hashes -r maintainer/requirements-site.txt
+          echo "$RUNNER_TEMP/site-venv/bin" >> "$GITHUB_PATH"
+
       - name: Check the tree
         run: python3 -I -B maintainer/check_tree.py
 
       - name: Run the unit tests
         run: python3 -m unittest
+
+      - name: Build the site
+        run: python3 maintainer/build_site.py --out "$RUNNER_TEMP/site"
 
       - name: Validate the plugin with Claude Code
         run: claude plugin validate --strict .

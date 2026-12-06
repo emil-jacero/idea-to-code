@@ -1,6 +1,7 @@
 # Maintainer scripts
 
-Two scripts check this repo. They read and never write. Run them from the repo root.
+Two scripts check this repo and write nothing. A third, `build_site.py`, builds the public site
+and writes only into the folder you give it. Run them from the repo root.
 
 - `check_tree.py` checks the plugin tree: the fixed phrases of the skills, the names and
   branches in them, the links, and the leak grep.
@@ -77,6 +78,15 @@ Two scripts check this repo. They read and never write. Run them from the repo r
   `maintainer/designs/workflow-md-anchors.md` maps each anchor of the old one-file flow to the
   document and anchor that hold its text now.
   Run `python3 -I maintainer/check_page.py`. An optional path argument names another page.
+- `build_site.py` builds the public site: each reader document as a page, with the walkthrough
+  as `index.html`. Run `python3 maintainer/build_site.py --out DIR`. It needs the two packages
+  of `maintainer/requirements-site.txt`, `markdown-it-py` and `mdurl`, each pinned by version and
+  SHA-256. Install them in a venv, so pip stays out of the system site:
+  `python3 -m venv --system-site-packages .venv` (the unit tests also need PyYAML, which the venv then takes from the system site), then `.venv/bin/python -m pip install --require-hashes -r maintainer/requirements-site.txt`,
+  then run the build and the unit tests with `.venv/bin/python`. Without the packages, the build
+  and its tests print one SKIP line and pass. When the environment variable `CI` is set, a
+  missing package fails them. CI installs the packages the same way and builds into a temp
+  folder; `.github/workflows/pages.yml` builds into `_site` and deploys it on a push to `main`.
 - `test_check_page.py` tests `check_page.py` against synthetic fixture pages and the real repo.
   Run `python3 -m unittest` from the repo root.
 
