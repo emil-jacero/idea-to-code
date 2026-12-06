@@ -37,7 +37,22 @@ Slice S2 (ask, choice, answer) assumptions:
 - A refusal of the tool names the missing thing in its output: `predicted answer`,
   `predicted outcome`, `why`, `rule`; a second answer says the entry is `settled`.
 - LEDGER_NOW sets the time; the tests assert `asked` and `answer.at` equal it.
+Slice S3 (replace, drop) assumptions:
+
+- `replace --run <folder> --id <old id> --phase <phase> --scope <scope> --question <text>
+  --option <letter>=<text> (repeated) --recommended <letter> --reason <text>
+  [--predicted-answer <letter>] [--predicted-outcome <text>] [--opened-by <id>] [--format chat|inbox]
+  [--choice <letter|other> [--text <words>] [--why <text>] --by owner|delegated|agent|rule [--no-note]]`.
+  It takes the new question's fields like `ask` (the prediction rules of `ask` hold: only the
+  phases build and verify may omit them). It writes a new entry with `replaces` set to `--id`
+  and sets the old entry to `replaced`. With `--choice` it also records the answer on the new
+  entry (the answer rules of `answer` hold), so the new entry is settled; with no `--choice` the
+  new entry is open. It prints the new id. The old entry must be settled.
+- `drop --run <folder> --id <id>` sets the status of an open entry to `dropped` and prints the
+  entry id and the status. A refused `replace` or `drop` exits 1 and leaves the ledger and its
+  hash file byte for byte the same.
 """
+
 
 import hashlib
 import os
@@ -716,6 +731,183 @@ class TestChoice(DecisionCase):
         self.assertEqual(entry["answer"]["rule"], "AGENTS.md")
         self.assertEqual(entry["status"], "settled")
         self.assertEqual(self.check()[0], 0)
+
+
+def answer_block(text, entry_id):
+    """The serialised lines of the `answer:` key of one entry, cut from the ledger text."""
+    lines = text.splitlines()
+    pattern = r'\s*(- )?id: "?%s"?\s*$' % re.escape(entry_id)
+    start = next(i for i, l in enumerate(lines) if re.match(pattern, l))
+    for i in range(start, len(lines)):
+        m = re.match(r"(\s*)answer:", lines[i])
+        if m:
+            block = [lines[i]]
+            for l in lines[i + 1:]:
+                if l.strip() and len(l) - len(l.lstrip()) <= len(m.group(1)):
+                    break
+                block.append(l)
+            return "\n".join(block)
+    raise AssertionError("no answer block for %s" % entry_id)
+
+
+class TestReplaceAndDrop(DecisionCase):
+    NEW_Q = "Where does the retry count live, now that the tests changed?"
+
+    def settled(self):
+        old = self.asked_id()
+        self.assertEqual(self.answer(old)[0], 0)
+        return old
+
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="build", scope="program-design", question=self.NEW_Q,
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            choice="a", by="owner", why="The owner moved the count into the config",
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def drop(self, entry_id):
+        return self.tool("drop", "--run", str(self.run_dir), "--id", entry_id)
+
+    def entry(self, entry_id):
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
+    # Scenario: An answer is replaced
+    def test_replace_marks_the_old_entry_replaced_and_links_the_new_one(self):
+        old = self.settled()
+        old_entry = self.entry(old)
+        self.now = self.T_ANSWER
+        code, out = self.replace(old)
+        self.assertEqual(code, 0, out)
+        entries = self.entries()
+        self.assertEqual(len(entries), 2)
+        new = entries[-1]
+        self.assertNotEqual(new["id"], old)
+        self.assertIn(new["id"], out)
+        self.assertEqual(new["replaces"], old)
+        self.assertEqual(self.entry(old)["status"], "replaced")
+        self.assertEqual(new["question"], self.NEW_Q)
+        self.assertEqual(new["phase"], "build")
+        self.assertEqual(new["status"], "settled")
+        self.assertEqual(new["answer"]["choice"], "a")
+        self.assertEqual(new["answer"]["why"], "The owner moved the count into the config")
+        self.assertEqual(new["answer"]["by"], "owner")
+        self.assertIsNone(new["predicted_answer"])
+        self.assertIsNone(new["predicted_outcome"])
+        # every other field of the old entry stays as it was
+        self.assertEqual({**self.entry(old), "status": "settled"}, old_entry)
+
+    # Done when: the old answer is left byte for byte
+    def test_replace_leaves_the_old_answer_byte_for_byte(self):
+        old = self.settled()
+        before_text = self.ledger.read_text()
+        before_answer = self.entry(old)["answer"]
+        before_block = answer_block(before_text, old)
+        self.now = self.T_ANSWER
+        self.assertEqual(self.replace(old)[0], 0)
+        self.assertEqual(self.entry(old)["answer"], before_answer)
+        self.assertEqual(answer_block(self.ledger.read_text(), old), before_block)
+
+    # Done when: check passes on the result
+    def test_check_passes_after_a_replace(self):
+        old = self.settled()
+        self.now = self.T_ANSWER
+        self.assertEqual(self.replace(old)[0], 0)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_replace_with_no_answer_leaves_the_new_entry_open_and_the_old_one_replaced(self):
+        old = self.settled()
+        self.now = self.T_ANSWER
+        code, out = self.replace(
+            old, phase="explore", choice=None, by=None, why=None,
+            predicted_answer="b", predicted_outcome=self.OUTCOME,
+        )
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["status"], "open")
+        self.assertEqual(new["replaces"], old)
+        self.assertEqual(self.entry(old)["status"], "replaced")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_replace_in_explore_with_no_predictions_is_refused_and_changes_nothing(self):
+        old = self.settled()
+        before = self.files()
+        code, out = self.replace(old, phase="explore", predicted_answer=None, predicted_outcome=None)
+        self.assert_refused(code, out, "predicted")
+        self.assertEqual(self.files(), before)
+
+    def test_replace_of_an_unknown_id_is_refused_and_changes_nothing(self):
+        self.settled()
+        before = self.files()
+        code, out = self.replace("q999")
+        self.assert_refused(code, out, "q999")
+        self.assertEqual(self.files(), before)
+
+    def test_replace_of_an_open_entry_is_refused_and_changes_nothing(self):
+        # an answer is replaced: an open entry holds no answer to replace
+        old = self.asked_id()
+        before = self.files()
+        code, out = self.replace(old)
+        self.assert_refused(code, out, "open")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entry(old)["status"], "open")
+
+    # Scenario: A question is dropped
+    def test_drop_of_an_open_entry_sets_the_status_dropped(self):
+        entry_id = self.asked_id()
+        code, out = self.drop(entry_id)
+        self.assertEqual(code, 0, out)
+        self.assertIn("dropped", out.lower())
+        entry = self.entry(entry_id)
+        self.assertEqual(entry["status"], "dropped")
+        self.assertIsNone(entry["answer"])
+        self.assertEqual(len(self.entries()), 1)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_drop_changes_no_other_entry(self):
+        keep = self.asked_id()
+        other = self.asked_id(question="Which file holds the parser?")
+        before_keep = self.entry(keep)
+        self.assertEqual(self.drop(other)[0], 0)
+        self.assertEqual(self.entry(keep), before_keep)
+        self.assertEqual(len(self.entries()), 2)
+
+    # Scenario: A drop of a settled entry
+    def test_drop_of_a_settled_entry_exits_1_names_its_status_and_changes_nothing(self):
+        entry_id = self.settled()
+        before = self.files()
+        before_answer = self.entry(entry_id)["answer"]
+        code, out = self.drop(entry_id)
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entry(entry_id)["status"], "settled")
+        self.assertEqual(self.entry(entry_id)["answer"], before_answer)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_drop_of_a_replaced_entry_exits_1_and_changes_nothing(self):
+        old = self.settled()
+        self.now = self.T_ANSWER
+        self.assertEqual(self.replace(old)[0], 0)
+        before = self.files()
+        code, out = self.drop(old)
+        self.assert_refused(code, out, "replaced")
+        self.assertEqual(self.files(), before)
+
+    def test_drop_of_a_dropped_entry_exits_1_and_changes_nothing(self):
+        entry_id = self.asked_id()
+        self.assertEqual(self.drop(entry_id)[0], 0)
+        before = self.files()
+        code, out = self.drop(entry_id)
+        self.assert_refused(code, out, "dropped")
+        self.assertEqual(self.files(), before)
+
+    def test_drop_of_an_unknown_id_exits_1_names_it_and_changes_nothing(self):
+        self.asked_id()
+        before = self.files()
+        code, out = self.drop("q999")
+        self.assert_refused(code, out, "q999")
+        self.assertEqual(self.files(), before)
 
 
 if __name__ == "__main__":
