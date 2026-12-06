@@ -61,3 +61,7 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 - [ ] 9.2 In `skills/ledger/ledger.py`, add `lint`: read the ids of the entries and the claims of the ledger of the change folder, search `proposal.md`, `design.md`, `tasks.md` and each spec for each id as a whole word, and list each hit with its file and line
 - [ ] 9.3 With the `writing-for-agents` skill loaded, change `skills/propose/SKILL.md`: the check step runs `ledger lint` after `openspec validate`, and states the rule for change files (no ids, option letters or step numbers, and each decision under a title with a plain explanation); change `skills/explore/SKILL.md`: the record step states that the record for the owner names no ids; link the reference documents to nothing new, or by one link only, and keep them under the cap of 19,166 words
 - [ ] 9.4 Verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass
+
+## 10. The fields that no command wrote
+
+- [ ] 10.1 Fix slice: in `skills/ledger/ledger.py`, write `thoughts`, `evidence` and `leads_to` from `answer`, `choice` and `replace`, add a command that changes the idea and keeps the old wording in `idea_history`, and a command that sets the name of `run.yaml`; with the `writing-for-agents` skill loaded, name them in `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md` and `skills/ledger/SKILL.md`; verify `python3 -I -B maintainer/check_tree.py` and `python3 -m unittest` pass

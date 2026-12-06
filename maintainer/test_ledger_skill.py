@@ -370,6 +370,51 @@ class TestSkillText(unittest.TestCase):
         self.assertIn("questions.yaml.sha256", read(SKILLS / "propose" / "SKILL.md"))
 
 
+# Slice S10: the text names the options that write thoughts, evidence, leads_to, the idea and the
+# name of run.yaml. The strings of the S8 workaround, lower case; no file under skills/ holds them.
+WORKAROUND = [
+    "it has no option for them yet",
+    "put what the answer taught you in the `why`",
+    "the `why` of the answer carries it",
+    "into the `--reason` of the entry, or into the `--source`",
+    "write it in the `reason` of the entry, or in the `--source` of the claim",
+    "and set `name` in `run.yaml` to the change name",
+    "and name it in the reason of the entry that cites it",
+]
+S10_OPTIONS = ("--thoughts", "--evidence", "--leads-to")
+
+
+class TestFieldOptionsInTheText(unittest.TestCase):
+    def flat(self, *parts):
+        return re.sub(r"\s+", " ", read(SKILLS.joinpath(*parts)))
+
+    def test_no_file_under_skills_holds_the_workaround_text(self):
+        for path in sorted(SKILLS.rglob("*.md")):
+            low = re.sub(r"\s+", " ", read(path).lower())
+            for text in WORKAROUND:
+                self.assertNotIn(text, low, f"{path.relative_to(REPO_ROOT)} holds: {text}")
+
+    def test_the_ledger_form_names_the_three_options_and_the_idea_command(self):
+        text = self.flat("grilling", "LEDGER.md")
+        for option in S10_OPTIONS:
+            self.assertIn(option, text)
+        self.assertRegex(text, r"ledger\.py idea|run `idea`|`idea` command")
+
+    def test_the_run_file_names_the_evidence_option_and_the_rename_command(self):
+        text = self.flat("grilling", "RUN.md")
+        self.assertIn("--evidence", text)
+        self.assertRegex(text, r"ledger\.py rename|run `rename`|`rename` command")
+        self.assertIn("--name", text)
+
+    def test_the_ledger_skill_names_the_options_and_has_example_lines_of_idea_and_rename(self):
+        text = skill_text()
+        for option in S10_OPTIONS:
+            self.assertIn(option, text)
+        commands = [command_of(line) for line, _ in example_lines(text)]
+        self.assertIn("idea", commands)
+        self.assertIn("rename", commands)
+
+
 class TestCountAndDocs(unittest.TestCase):
     def test_count_phrase_counts_the_ledger_skill(self):
         for rel in ("README.md", "skills/CREDITS.md", "docs/reference/setup.md"):

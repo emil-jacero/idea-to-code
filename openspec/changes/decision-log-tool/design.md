@@ -176,6 +176,12 @@ Seam: The command line: `maintainer/test_ledger.py` runs `skills/ledger/ledger.p
 Depends on: S1, S8
 Done when: `lint` exits 0 on a clean change folder, exits 1 and names the file and the line for a ledger id in `design.md`, and the propose skill names the command in its checks
 
+### S10: The fields that no command wrote
+Delivers: the corrected behaviour: the tool writes every field of the form that an agent filled by hand before. `answer`, `choice` and `replace` take the thoughts of the answer, the folder of the side step that settled the entry and the document that the answer led to, and write them to `thoughts`, `evidence` and `leads_to`. A command changes the idea and moves the old wording to `idea_history`. A command sets the name of `run.yaml` for the rename at propose. `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md` and `skills/ledger/SKILL.md` name these options in place of the text that says the tool leaves the fields empty.
+Seam: The command line: `maintainer/test_ledger.py` runs `skills/ledger/ledger.py` on a temp run folder
+Depends on: S2, S5, S8
+Done when: an owner answer with a why, thoughts, an evidence folder and `leads_to: adr` holds all three after `check` passes; the idea command leaves the old wording last in `idea_history`; the rename command sets `name` in `run.yaml` and keeps every event; and no skill text says that the tool leaves `thoughts`, `evidence`, `leads_to` or the idea empty
+
 ## Risks / Trade-offs
 
 - **The real-Inbox test records an answer through an undocumented endpoint.** [The check of a scratch Inbox](evidence/05-scratch-inbox-check/) shows that `plannotator` has no documented way to record a person's answer. The test calls `POST /api/inbox/messages/<id>/picks` and then `/reply` on the scratch server. These are internals and can change between Plannotator versions. The owner chose this test on purpose, so that a schema change shows at once. A change of the endpoint then fails the local test run, and the fix is in the test helper, not in the tool. Other costs: a server process per test run, a port read from `inbox status --json`, a pinned `plannotator` version in the test, and a skip where `plannotator` is not installed.

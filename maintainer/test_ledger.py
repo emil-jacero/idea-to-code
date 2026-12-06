@@ -90,6 +90,25 @@ Slice S6 (the Inbox send) assumptions; its tests are in maintainer/test_ledger_i
   in the chat (it holds the word `chat`).
 - Fake `plannotator`: maintainer/fixtures/plannotator_fake/plannotator, put first on the PATH. The
   real tests run the real `plannotator` (written for 0.29.17) in a scratch environment only.
+Slice S10 (the fields that no command wrote) assumptions:
+
+- `answer`, `choice` and `replace` take `[--thoughts <text>] [--evidence <folder>]
+  [--leads-to adr|glossary|guide|idea|none]` and write them to `thoughts`, `evidence` and
+  `leads_to` of the entry that holds the answer (on `replace`, the new entry). With none of
+  them the entry holds `thoughts: null`, `evidence: null`, `leads_to: none`. `--evidence` is a
+  path relative to the folder that holds the ledger; an absolute path is a refusal (exit 1,
+  the output names `evidence`). A value of `--leads-to` outside the five is a wrong call
+  (argparse): exit 2, the output names the value, the files stay as they were. `replace` with
+  one of the three options and no `--choice` is a refusal: exit 1, the output names `choice`.
+  A refused command leaves questions.yaml and its hash file byte for byte the same.
+- `idea --run <folder> --text <new wording>` appends the current `idea` to the end of
+  `idea_history`, writes the new wording to `idea`, rewrites the hash file, prints the new
+  wording, and leaves `claims` and `entries` as they were. An empty text is a refusal (exit 1,
+  output names `text`, files unchanged).
+- `rename --run <folder> --name <name>` sets `name` in `run.yaml` and changes nothing else: the
+  key order, `created` and every event stay, and no event is added. With no `run.yaml` it exits
+  2, names `run.yaml` and creates no file. An empty name is a refusal (exit 1, output names
+  `name`, file unchanged).
 """
 
 
@@ -1268,6 +1287,332 @@ class TestEvent(LedgerCase):
         self.assertEqual(code, 2, out)
         self.assertIn("bogusevent", out)
         self.assertFalse(self.run_yaml.exists())
+
+
+class FieldCase(DecisionCase):
+    """Helpers for the fields thoughts, evidence and leads_to (slice S10)."""
+
+    THOUGHTS = 'The owner wants no new key before users exist: "retry" # twice?'
+    EVIDENCE = "evidence/01-retry-backoff"
+
+    def fields(self, **over):
+        return {"thoughts": self.THOUGHTS, "evidence": self.EVIDENCE, "leads_to": "adr", **over}
+
+    def assert_fields(self, entry, thoughts, evidence, leads_to):
+        self.assertEqual(entry["thoughts"], thoughts)
+        self.assertEqual(entry["evidence"], evidence)
+        self.assertEqual(entry["leads_to"], leads_to)
+
+    def assert_lists_the_five(self, out):
+        # the refusal of a value outside the set says which values are allowed
+        for value in ("adr", "glossary", "guide", "idea", "none"):
+            self.assertIn(value, out)
+
+    def assert_no_such_fields(self, entry):
+        self.assert_fields(entry, None, None, "none")
+
+
+class TestAnswerFields(FieldCase):
+    def test_an_owner_answer_holds_why_thoughts_evidence_and_leads_to_after_check(self):
+        # Done when: an owner answer with a why, thoughts, an evidence folder and leads_to adr
+        entry_id = self.asked_id()
+        self.now = self.T_ANSWER
+        code, out = self.answer(entry_id, **self.fields())
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["why"], "No new key before the service has users")
+        self.assertEqual(entry["answer"]["by"], "owner")
+        self.assert_fields(entry, self.THOUGHTS, self.EVIDENCE, "adr")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_an_answer_with_no_such_options_leaves_the_defaults(self):
+        # guard: the defaults exist before S10 and stay
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id)[0], 0)
+        self.assert_no_such_fields(self.entries()[-1])
+
+    def test_each_of_the_five_values_of_leads_to_is_written(self):
+        for value in ("adr", "glossary", "guide", "idea", "none"):
+            with self.subTest(leads_to=value):
+                entry_id = self.asked_id()
+                code, out = self.answer(entry_id, leads_to=value)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(self.entries()[-1]["leads_to"], value)
+                self.assertEqual(self.check()[0], 0)
+
+    def test_a_value_of_leads_to_outside_the_five_exits_2_names_it_and_changes_nothing(self):
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusdoc", out)
+        self.assert_lists_the_five(out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["status"], "open")
+
+    def test_an_absolute_evidence_path_is_refused(self):
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, evidence="/etc/evidence/01-x")
+        self.assert_refused(code, out, "evidence")
+        self.assertEqual(self.files(), before)
+
+    def test_a_refused_answer_leaves_the_files_the_same_when_it_carries_the_fields(self):
+        # Requirement: another option with no why is refused, with or without the new options
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="b", why=None, **self.fields())
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+
+    def test_a_second_answer_with_the_fields_is_refused_and_keeps_the_first_fields(self):
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id, **self.fields())[0], 0)
+        before = self.files()
+        code, out = self.answer(entry_id, thoughts="other", evidence="evidence/02-y", leads_to="guide")
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+        self.assert_fields(self.entries()[-1], self.THOUGHTS, self.EVIDENCE, "adr")
+
+    def test_a_delegated_answer_takes_the_fields_too(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, by="delegated", why=None, **self.fields(leads_to="glossary"))
+        self.assertEqual(code, 0, out)
+        self.assert_fields(self.entries()[-1], self.THOUGHTS, self.EVIDENCE, "glossary")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_the_fields_of_another_entry_stay(self):
+        first = self.asked_id()
+        self.assertEqual(self.answer(first, **self.fields())[0], 0)
+        second = self.asked_id(question="Where does the timeout live?")
+        self.assertEqual(self.answer(second, thoughts="Second.", leads_to="guide")[0], 0)
+        entries = self.entries()
+        self.assert_fields(entries[0], self.THOUGHTS, self.EVIDENCE, "adr")
+        self.assert_fields(entries[1], "Second.", None, "guide")
+
+
+class TestChoiceFields(FieldCase):
+    def test_a_choice_holds_thoughts_evidence_and_leads_to(self):
+        code, out = self.choice(**self.fields(leads_to="guide"))
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "choice")
+        self.assert_fields(entry, self.THOUGHTS, self.EVIDENCE, "guide")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_choice_with_no_such_options_leaves_the_defaults(self):
+        # guard: the defaults exist before S10 and stay
+        self.assertEqual(self.choice()[0], 0)
+        self.assert_no_such_fields(self.entries()[-1])
+
+    def test_a_choice_with_a_wrong_leads_to_exits_2_and_writes_nothing(self):
+        before = self.files()
+        code, out = self.choice(leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusdoc", out)
+        self.assert_lists_the_five(out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries(), [])
+
+    def test_a_choice_with_an_absolute_evidence_is_refused(self):
+        before = self.files()
+        code, out = self.choice(evidence="/tmp/evidence/01-x")
+        self.assert_refused(code, out, "evidence")
+        self.assertEqual(self.files(), before)
+
+
+class TestReplaceWithFields(FieldCase):
+    NEW_Q = "Where does the retry count live, now that the tests changed?"
+
+    def setUp(self):
+        super().setUp()
+        self.old = self.asked_id()
+        self.assertEqual(self.answer(self.old)[0], 0)
+        self.now = self.T_ANSWER
+
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="build", scope="program-design", question=self.NEW_Q,
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            choice="a", by="owner", why="The owner moved the count into the config",
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def entry(self, entry_id):
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
+    def test_the_new_entry_holds_the_fields_and_the_old_entry_stays(self):
+        old_before = self.entry(self.old)
+        code, out = self.replace(
+            self.old, thoughts=self.THOUGHTS, evidence=self.EVIDENCE, leads_to="adr"
+        )
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["thoughts"], self.THOUGHTS)
+        self.assertEqual(new["evidence"], self.EVIDENCE)
+        self.assertEqual(new["leads_to"], "adr")
+        old_after = self.entry(self.old)
+        self.assertEqual(old_after["status"], "replaced")
+        for key in ("thoughts", "evidence", "leads_to", "answer"):
+            self.assertEqual(old_after[key], old_before[key])
+        self.assertEqual(self.check()[0], 0)
+
+    def test_replace_with_no_such_options_leaves_the_defaults(self):
+        # guard: the defaults exist before S10 and stay
+        self.assertEqual(self.replace(self.old)[0], 0)
+        new = self.entries()[-1]
+        self.assertEqual((new["thoughts"], new["evidence"], new["leads_to"]), (None, None, "none"))
+
+    def test_replace_with_a_wrong_leads_to_exits_2_and_changes_nothing(self):
+        before = self.files()
+        code, out = self.replace(self.old, leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusdoc", out)
+        self.assert_lists_the_five(out)
+        self.assertEqual(self.files(), before)
+
+    def test_the_fields_with_no_choice_are_a_refusal_that_names_choice(self):
+        before = self.files()
+        code, out = self.replace(self.old, choice=None, by=None, why=None, thoughts=self.THOUGHTS)
+        self.assert_refused(code, out, "choice")
+        self.assertEqual(self.files(), before)
+
+    def test_a_refused_replace_with_the_fields_changes_nothing(self):
+        # the old entry is open here, so replace is refused
+        open_id = self.asked_id(question="Another open question?")
+        before = self.files()
+        code, out = self.replace(open_id, thoughts=self.THOUGHTS, leads_to="adr")
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+
+
+class TestIdeaCommand(LedgerCase):
+    def idea(self, text):
+        return self.tool("idea", "--run", str(self.run_dir), "--text", text)
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.init(idea="Upload retries are configurable")[0], 0)
+
+    def test_the_old_wording_moves_last_to_idea_history_and_the_new_one_is_the_idea(self):
+        # Done when: the idea command leaves the old wording last in idea_history
+        code, out = self.idea("Uploads retry with a backoff")
+        self.assertEqual(code, 0, out)
+        data = self.load()
+        self.assertEqual(data["idea"], "Uploads retry with a backoff")
+        self.assertEqual(data["idea_history"], ["Upload retries are configurable"])
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_second_change_keeps_the_history_oldest_first(self):
+        self.assertEqual(self.idea("Second wording")[0], 0)
+        self.assertEqual(self.idea("Third wording")[0], 0)
+        data = self.load()
+        self.assertEqual(data["idea"], "Third wording")
+        self.assertEqual(data["idea_history"], ["Upload retries are configurable", "Second wording"])
+
+    def test_a_text_with_quotes_and_a_hash_is_kept_word_for_word(self):
+        self.assertEqual(self.idea(TRICKY)[0], 0)
+        self.assertEqual(self.idea("Next")[0], 0)
+        data = self.load()
+        self.assertEqual(data["idea_history"][-1], TRICKY)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_claims_and_entries_stay_as_they_were(self):
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "A fact", "--mark", "open",
+            "--source", "a.txt", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        before = self.load()
+        self.assertEqual(self.idea("New wording")[0], 0)
+        after = self.load()
+        self.assertEqual(after["claims"], before["claims"])
+        self.assertEqual(after["entries"], before["entries"])
+
+    def test_an_empty_text_is_refused_and_changes_nothing(self):
+        before = (self.ledger.read_bytes(), self.hash_file.read_bytes())
+        code, out = self.idea("")
+        self.assertEqual(code, 1, out)
+        self.assertIn("text", out.lower())
+        self.assertEqual((self.ledger.read_bytes(), self.hash_file.read_bytes()), before)
+
+
+class TestRenameCommand(LedgerCase):
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = NOW
+        return env
+
+    def event(self, step, kind, note=None):
+        args = ["event", "--run", str(self.run_dir), "--step", step, "--event", kind, "--name", "retries"]
+        if note is not None:
+            args += ["--note", note]
+        return self.tool(*args)
+
+    def rename(self, name):
+        return self.tool("rename", "--run", str(self.run_dir), "--name", name)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def started(self):
+        self.assertEqual(self.event("explore", "started")[0], 0)
+        self.assertEqual(self.event("explore", "stopped", note="waits for q1")[0], 0)
+        self.assertEqual(self.event("propose", "started")[0], 0)
+
+    def test_rename_sets_name_and_keeps_created_and_every_event(self):
+        # Done when: the rename command sets name in run.yaml and keeps every event
+        self.started()
+        before = self.data()
+        code, out = self.rename("upload-retries")
+        self.assertEqual(code, 0, out)
+        after = self.data()
+        self.assertEqual(after["name"], "upload-retries")
+        self.assertEqual(after["created"], before["created"])
+        self.assertEqual(after["events"], before["events"])
+        self.assertEqual(len(after["events"]), 3)
+
+    def test_rename_keeps_the_form_of_run_yaml(self):
+        self.started()
+        self.assertEqual(self.rename("upload-retries")[0], 0)
+        text = self.run_yaml.read_text()
+        self.assertIn('name: "upload-retries"\n', text)
+        keys = [line.split(":")[0] for line in text.splitlines() if re.match(r"[a-z]", line)]
+        self.assertEqual(keys, ["name", "created", "events"])
+        self.assertEqual([p.name for p in self.run_dir.iterdir()], ["run.yaml"])
+
+    def test_a_later_event_still_appends_after_a_rename(self):
+        self.started()
+        self.assertEqual(self.rename("upload-retries")[0], 0)
+        self.assertEqual(self.event("propose", "ended")[0], 0)
+        data = self.data()
+        self.assertEqual(data["name"], "upload-retries")
+        self.assertEqual(len(data["events"]), 4)
+
+    def test_a_name_with_a_colon_a_hash_and_quotes_is_kept_word_for_word(self):
+        self.started()
+        self.assertEqual(self.rename(TRICKY)[0], 0)
+        self.assertEqual(self.data()["name"], TRICKY)
+
+    def test_rename_with_no_run_yaml_exits_2_names_it_and_creates_no_file(self):
+        code, out = self.rename("upload-retries")
+        self.assertEqual(code, 2, out)
+        self.assertIn("run.yaml", out)
+        self.assertFalse(self.run_yaml.exists())
+
+    def test_an_empty_name_is_refused_and_changes_nothing(self):
+        self.started()
+        before = self.run_yaml.read_bytes()
+        code, out = self.rename("")
+        self.assertEqual(code, 1, out)
+        self.assertIn("name", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
 
 
 if __name__ == "__main__":
