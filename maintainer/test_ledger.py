@@ -1,0 +1,1852 @@
+"""Tests for skills/ledger/ledger.py (slice S1), run as a command on temp run folders.
+
+Each test runs `python3 skills/ledger/ledger.py <command> --run <folder> ...` and reads the
+exit code, the output and the files. The expected values come from the specs of the change
+decision-log-tool (ledger-tool) and its design. Fixture ledgers are in
+maintainer/fixtures/ledger/. The old form fixture is written by hand.
+
+Assumptions of this file (the design leaves them open; the code writer follows them):
+
+- The clock override is the environment variable LEDGER_NOW (an ISO time such as
+  2026-12-06T12:00:00Z). These tests do not need it.
+- `init` takes `--run <folder> --idea <text>`.
+- `claim add` takes `--run <folder> --claim <text> --mark true|false|open --source <text>`.
+  It takes the commit for `read_at` from the git checkout of the current directory of the
+  process, as `git rev-parse --short HEAD`. The mark `true` and `false` are written as YAML
+  booleans, `open` as a string.
+- The hash file holds the lowercase hex SHA-256 of the bytes of questions.yaml, optionally
+  followed by white space and a name, and a newline. The tests that build a hash file write
+  the digest and a newline.
+- Output of a failure goes to stdout or stderr; the tests read both.
+- Each test runs with a temp HOME, so no run touches the real home or the real Inbox.
+
+Slice S2 (ask, choice, answer) assumptions:
+
+- `ask --run <folder> --phase <phase> --scope <scope> --question <text> --option <letter>=<text>
+  (repeated) --recommended <letter> --reason <text> --predicted-answer <letter>
+  --predicted-outcome <text> [--replaces <id>] [--opened-by <id>] [--format chat|inbox]`.
+  The tool makes the id of the entry (`q<N>`), writes the entry, then prints the question,
+  and the printed text names the id. `--format chat` is the default.
+- `answer --run <folder> --id <id> --choice <letter|other> [--text <words>] [--why <text>]
+  --by owner|delegated|agent|rule [--no-note]`. `--no-note` is the flag of the agent that says
+  the owner gave no note.
+- `choice --run <folder> --phase <phase> --scope <scope> --question <text> --option <letter>=<text>
+  (repeated) --pick <letter> --reason <text> --predicted-outcome <text> [--by agent|rule]
+  [--rule <file>]`. `--by` defaults to `agent`. The tool makes the id.
+- The marked why of a recommended pick is `recommendation: ` followed by the reason of the entry.
+- A refusal of the tool names the missing thing in its output: `predicted answer`,
+  `predicted outcome`, `why`, `rule`; a second answer says the entry is `settled`.
+- LEDGER_NOW sets the time; the tests assert `asked` and `answer.at` equal it.
+Slice S3 (replace, drop) assumptions:
+
+- `replace --run <folder> --id <old id> --phase <phase> --scope <scope> --question <text>
+  --option <letter>=<text> (repeated) --recommended <letter> --reason <text>
+  [--predicted-answer <letter>] [--predicted-outcome <text>] [--opened-by <id>] [--format chat|inbox]
+  [--choice <letter|other> [--text <words>] [--why <text>] --by owner|delegated|agent|rule [--no-note]]`.
+  It takes the new question's fields like `ask` (the prediction rules of `ask` hold: only the
+  phases build and verify may omit them). It writes a new entry with `replaces` set to `--id`
+  and sets the old entry to `replaced`. With `--choice` it also records the answer on the new
+  entry (the answer rules of `answer` hold), so the new entry is settled; with no `--choice` the
+  new entry is open. It prints the new id. The old entry must be settled.
+- `drop --run <folder> --id <id>` sets the status of an open entry to `dropped` and prints the
+  entry id and the status. A refused `replace` or `drop` exits 1 and leaves the ledger and its
+  hash file byte for byte the same.
+Slice S4 (claims check, claim update) assumptions:
+
+- A claim is addressed by its 1-based position in `claims`, not by an id: `claim add` is
+  unchanged and writes no id. `claim update --run <folder> --index <N> --mark true|false|open
+  --source <text>` records a new lookup: it sets the mark and the source, and sets `read_at`
+  to `git rev-parse --short HEAD` of the current directory. It prints a line that names the
+  claim (its text) with its old and its new mark when the mark differs, and exits 0.
+- `claims check --run <folder>` runs in the repo of the current directory. It prints, for each
+  claim that needs a new lookup, a line with its index and its text, and prints nothing that
+  holds the text of any other claim. It exits 1 when it lists a claim, else 0.
+- A source of a side step is a folder that exists in the checkout, written with no `:line`.
+  `claims check` never lists such a claim.
+- A changed file is a tracked file whose working tree differs from the file at `read_at`
+  (`git diff --quiet <read_at>`); a later commit of the change counts as changed too.
+
+Slice S5 (event) assumptions:
+
+- `event --run <folder> --step explore|propose|build|verify --event started|ended|stopped
+  [--note <text>] [--name <name>]`. The name of a new `run.yaml` is `--name` when given, else the
+  base name of the run folder. `created` and the `at` of each event equal LEDGER_NOW. An unknown
+  step or event value is a wrong call: exit 2, and the output names the value. `stopped` with no
+  note, or an empty note, is a refusal: exit 1, the output names `note`, and `run.yaml` (or its
+  absence) stays as it was. `--note` is optional for `started` and `ended` (written as `null`).
+  `run.yaml` has no hash file. `--name` on an existing `run.yaml` changes nothing.
+Slice S6 (the Inbox send) assumptions; its tests are in maintainer/test_ledger_inbox.py:
+
+- `ask ... --via chat|inbox [--thread <name>] [--project <path>]`. `--via chat` is the default and
+  calls no `plannotator`. `--via inbox` writes the entry, then runs `plannotator` (found on the
+  PATH) as `plannotator inbox call send_message <json>` (or with `-` and the JSON on stdin), with
+  the JSON fields `body` (the `:::question` block), `thread`, `project_path` and
+  `idempotency_key`. `--thread` defaults to the base name of the run folder, `--project` to the
+  current directory of the process. The key holds the entry id and differs between run folders.
+  The tool stores `asked_in: {via: inbox, message: <message_id of the reply>, key: <questions[0].key
+  of the reply, or null when the reply holds none>}`.
+- A missing `plannotator` and a refused send (exit code of `plannotator` not 0) both exit 1, leave
+  the entry open with `via: chat` (message and key null), and the output says to ask the question
+  in the chat (it holds the word `chat`).
+- Fake `plannotator`: maintainer/fixtures/plannotator_fake/plannotator, put first on the PATH. The
+  real tests run the real `plannotator` (written for 0.29.17) in a scratch environment only.
+Slice S10 (the fields that no command wrote) assumptions:
+
+- `answer`, `choice` and `replace` take `[--thoughts <text>] [--evidence <folder>]
+  [--leads-to adr|glossary|guide|idea|none]` and write them to `thoughts`, `evidence` and
+  `leads_to` of the entry that holds the answer (on `replace`, the new entry). With none of
+  them the entry holds `thoughts: null`, `evidence: null`, `leads_to: none`. `--evidence` is a
+  path relative to the folder that holds the ledger; an absolute path is a refusal (exit 1,
+  the output names `evidence`). A value of `--leads-to` outside the five is a wrong call
+  (argparse): exit 2, the output names the value, the files stay as they were. `replace` with
+  one of the three options and no `--choice` is a refusal: exit 1, the output names `choice`.
+  A refused command leaves questions.yaml and its hash file byte for byte the same.
+- `idea --run <folder> --text <new wording>` appends the current `idea` to the end of
+  `idea_history`, writes the new wording to `idea`, rewrites the hash file, prints the new
+  wording, and leaves `claims` and `entries` as they were. An empty text is a refusal (exit 1,
+  output names `text`, files unchanged).
+- `rename --run <folder> --name <name>` sets `name` in `run.yaml` and changes nothing else: the
+  key order, `created` and every event stay, and no event is added. With no `run.yaml` it exits
+  2, names `run.yaml` and creates no file. An empty name is a refusal (exit 1, output names
+  `name`, file unchanged).
+Slice S9 (lint) assumptions; the tests are in the classes TestClaimId, TestLint and TestLintSkillText:
+
+- `lint <change folder>` takes the change folder as a positional argument (no `--run`). It
+  reads `questions.yaml` in that folder only to take ids, never writes, never checks the hash.
+  A hit is printed as `<path relative to the change folder>:<line>` (for example `design.md:3`),
+  then the id; the line is 1-based. The files read are `proposal.md`, `design.md`, `tasks.md`
+  and `specs/**/spec.md`; nothing else (not `questions.yaml`, `evidence/`, other `.md` files).
+  A whole word: `q1` in "see q1." is a hit; `q10`, `faq1` and `q1x` are not hits for `q1`.
+  Exit 0 with no hit, 1 with a hit, 2 when the folder holds no `questions.yaml` (the output names it).
+- A claim gets an id: `claim add` writes `id: c<N>` as the first key of a new claim, N being the
+  1-based position the claim takes (`c1`, `c2`). `claim update` and `claims check` still address a
+  claim by `--index` / position and keep the id. A claim from an old ledger with no `id` key gives
+  no id to lint (it is neither an error nor a hit). No earlier test asserted the exact keys of a
+  claim; none was changed.
+- Text: step 8 of skills/propose/SKILL.md (the line that starts `8. `) holds `ledger.py lint`
+  after `openspec validate`, and the words `no ledger id`, `option letter`, `step number` and
+  `plain explanation`. Step 8 of skills/explore/SKILL.md (the record) holds `no ledger id`.
+  No lint line is required in skills/ledger/SKILL.md.
+"""
+
+
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+LEDGER = REPO_ROOT / "skills" / "ledger" / "ledger.py"
+FIXTURES = REPO_ROOT / "maintainer" / "fixtures" / "ledger"
+
+TRICKY = 'Why: "retry" # twice?'
+
+
+def norm(value):
+    """Make a parsed YAML value comparable: a time becomes its ISO text."""
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if isinstance(value, dict):
+        return {k: norm(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [norm(v) for v in value]
+    return value
+
+
+class LedgerCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="ledger-test-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.home = self.tmp / "home"
+        self.home.mkdir()
+        self.run_dir = self.tmp / "run"
+        self.run_dir.mkdir()
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("PLANNOTATOR", "LEDGER"))}
+        env["HOME"] = str(self.home)
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
+        env["GIT_CONFIG_SYSTEM"] = os.devnull
+        return env
+
+    def tool(self, *args, cwd=None):
+        """Run the tool; return (exit code, stdout + stderr)."""
+        result = subprocess.run(
+            [sys.executable, str(LEDGER), *args],
+            capture_output=True,
+            text=True,
+            cwd=cwd or self.tmp,
+            env=self.env(),
+        )
+        return result.returncode, result.stdout + result.stderr
+
+    @property
+    def ledger(self):
+        return self.run_dir / "questions.yaml"
+
+    @property
+    def hash_file(self):
+        return self.run_dir / "questions.yaml.sha256"
+
+    def init(self, idea="Upload retries are configurable"):
+        return self.tool("init", "--run", str(self.run_dir), "--idea", idea)
+
+    def check(self):
+        return self.tool("check", "--run", str(self.run_dir))
+
+    def load(self):
+        return norm(yaml.safe_load(self.ledger.read_text()))
+
+    def place(self, fixture, with_hash=True):
+        """Copy a fixture ledger into the run folder, with a hash file made by the test."""
+        shutil.copy(FIXTURES / fixture, self.ledger)
+        if with_hash:
+            digest = hashlib.sha256(self.ledger.read_bytes()).hexdigest()
+            self.hash_file.write_text(digest + "\n")
+
+    def snapshot(self, folder):
+        return {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+
+    def git_repo(self):
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(git + ["init", "-q"], cwd=repo, env=self.env(), check=True)
+        (repo / "a.txt").write_text("one\n")
+        subprocess.run(git + ["add", "a.txt"], cwd=repo, env=self.env(), check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "first"], cwd=repo, env=self.env(), check=True)
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=repo, env=self.env(), capture_output=True, text=True, check=True
+        ).stdout.strip()
+        return repo, head
+
+
+class TestCommandLine(LedgerCase):
+    def test_check_passes_on_a_ledger_made_by_the_tool(self):
+        # Scenario: The tool runs by its path
+        code, out = self.init()
+        self.assertEqual(code, 0, out)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("sound", out.lower())
+
+    def test_unknown_option_exits_2_names_it_and_changes_no_file(self):
+        # Scenario: A wrong call
+        code, out = self.tool("init", "--run", str(self.run_dir), "--idea", "x", "--bogus-option")
+        self.assertEqual(code, 2, out)
+        self.assertIn("--bogus-option", out)
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+    def test_check_without_a_ledger_exits_2_and_names_the_file(self):
+        # Scenario: No run folder
+        code, out = self.check()
+        self.assertEqual(code, 2, out)
+        self.assertIn("questions.yaml", out)
+
+
+class TestNewLedger(LedgerCase):
+    def test_init_writes_ledger_and_hash_and_check_passes(self):
+        # Scenario: A new ledger
+        code, out = self.init("Retries")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.ledger.is_file())
+        self.assertTrue(self.hash_file.is_file())
+        data = self.load()
+        self.assertEqual(data["idea"], "Retries")
+        self.assertEqual(data["idea_history"], [])
+        self.assertEqual(data["claims"], [])
+        self.assertEqual(data["entries"], [])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_init_on_an_existing_ledger_exits_1_and_changes_nothing(self):
+        # Scenario: A ledger exists; also Scenario: A write that fails
+        self.assertEqual(self.init("first")[0], 0)
+        before = self.snapshot(self.run_dir)
+        code, out = self.init("second")
+        self.assertEqual(code, 1, out)
+        self.assertIn("questions.yaml", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_value_with_colon_hash_and_quote_is_kept_word_for_word(self):
+        # Scenario: A value with a colon and a quote (through init and claim add; ask is slice S2)
+        code, out = self.init(TRICKY)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.load()["idea"], TRICKY)
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", TRICKY,
+            "--mark", "true", "--source", 'a.txt:1 # "x": y', cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        claim = self.load()["claims"][0]
+        self.assertEqual(claim["claim"], TRICKY)
+        self.assertEqual(claim["source"], 'a.txt:1 # "x": y')
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestClaimAdd(LedgerCase):
+    def test_claim_add_writes_text_mark_source_and_commit(self):
+        # Requirement: claim add (the claim write)
+        self.assertEqual(self.init()[0], 0)
+        repo, head = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "The count is a constant",
+            "--mark", "true", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        claim = self.load()["claims"][0]
+        self.assertEqual(claim["claim"], "The count is a constant")
+        self.assertIs(claim["mark"], True)
+        self.assertEqual(claim["source"], "a.txt:1")
+        self.assertGreaterEqual(len(claim["read_at"]), 7)
+        self.assertTrue(head.startswith(str(claim["read_at"])), (claim["read_at"], head))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_claim_add_keeps_the_open_mark_as_text(self):
+        self.assertEqual(self.init()[0], 0)
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "c",
+            "--mark", "open", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.load()["claims"][0]["mark"], "open")
+
+
+class TestHashAndCheck(LedgerCase):
+    def test_check_passes_on_a_strict_ledger_with_its_hash(self):
+        # Scenario: The ledger is as the tool left it
+        self.place("strict.yaml")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_check_after_a_write_passes(self):
+        # Scenario: The ledger is as the tool left it (after claim add)
+        self.assertEqual(self.init()[0], 0)
+        repo, _ = self.git_repo()
+        self.assertEqual(
+            self.tool("claim", "add", "--run", str(self.run_dir), "--claim", "c",
+                      "--mark", "false", "--source", "a.txt:1", cwd=repo)[0], 0)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_hand_edit_is_found(self):
+        # Scenario: The ledger was edited by hand
+        self.assertEqual(self.init("Retries are fine")[0], 0)
+        text = self.ledger.read_text()
+        self.assertIn("fine", text)
+        self.ledger.write_text(text.replace("fine", "bad"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("changed outside the tool", out.lower())
+
+    def test_missing_hash_file_is_named(self):
+        # Scenario: The hash file is missing
+        self.place("strict.yaml", with_hash=False)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("questions.yaml.sha256", out)
+
+    def test_duplicate_id_is_named(self):
+        # Scenario: A duplicate id
+        self.place("duplicate_id.yaml")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("dup", out)
+
+    def test_replaced_entry_with_no_successor_is_named(self):
+        # Scenario: A replaced entry with no successor
+        self.place("replaced_no_successor.yaml")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("orphan", out)
+
+    def test_another_type_names_the_entry_and_the_accepted_type(self):
+        # Scenario: Another type
+        self.place("other_type.yaml")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("w1", out)
+        self.assertIn("decision", out)
+
+
+class TestOldForm(LedgerCase):
+    def write_old(self, folder=None):
+        folder = folder or self.run_dir
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy(FIXTURES / "old_form.yaml", folder / "questions.yaml")
+
+    def add_claim(self, folder=None):
+        repo, _ = self.git_repo()
+        return self.tool(
+            "claim", "add", "--run", str(folder or self.run_dir), "--claim", "New fact",
+            "--mark", "open", "--source", "a.txt:1", cwd=repo,
+        )
+
+    def test_rewrite_keeps_every_value_and_adds_type(self):
+        # Scenario: An open ledger in the old form; also the type of Scenario: A new entry
+        # (ask and choice come in slice S2; the rewrite adds type: decision to each entry)
+        text = (FIXTURES / "old_form.yaml").read_text()
+        original = norm(yaml.safe_load(text))
+        # An option is a text value (skills/grilling/LEDGER.md, The form): the hand
+        # writer meant `b: No` as the text "No", not as the YAML 1.1 boolean.
+        raw = yaml.load(text, Loader=yaml.BaseLoader)
+        for entry, raw_entry in zip(original["entries"], raw["entries"]):
+            entry["options"] = raw_entry["options"]
+        self.write_old()
+        code, out = self.add_claim()
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.hash_file.is_file())
+        after = self.load()
+        self.assertEqual(after["idea"], original["idea"])
+        self.assertEqual(after["idea_history"], original["idea_history"])
+        self.assertEqual(after["claims"][: len(original["claims"])], original["claims"])
+        self.assertEqual(after["claims"][-1]["claim"], "New fact")
+        self.assertEqual(len(after["entries"]), len(original["entries"]))
+        for new, old in zip(after["entries"], original["entries"]):
+            self.assertEqual(new.pop("type"), "decision")
+            if isinstance(new.get("answer"), dict):
+                self.assertIn("why", new["answer"])
+                new["answer"].pop("why")
+            self.assertEqual(new, old)
+
+    def test_rewrite_puts_every_text_value_in_double_quotes(self):
+        # Scenario: An open ledger in the old form
+        self.write_old()
+        self.assertEqual(self.add_claim()[0], 0)
+        text = self.ledger.read_text()
+        keys = "idea|claim|source|read_at|question|reason|predicted_outcome|thoughts|text|evidence"
+        pattern = re.compile(r"^\s*(?:-\s+)?(?:%s):\s+(.*?)\s*$" % keys, re.M)
+        values = pattern.findall(text)
+        self.assertTrue(values)
+        for value in values:
+            self.assertTrue(value == "null" or value.startswith('"'), value)
+        for option in re.findall(r"^\s+[a-e]:\s+(.*?)\s*$", text, re.M):
+            self.assertTrue(option.startswith('"'), option)
+        self.assertNotIn(": '", text)
+        self.assertEqual(self.load()["entries"][1]["question"], TRICKY)
+
+    def write_old_with_choice_ids(self):
+        self.write_old()
+        text = self.ledger.read_text()
+        for old, new in (("id: q1", "id: c1"), ("id: q2", "id: c2")):
+            self.assertIn(old, text)
+            text = text.replace(old, new, 1)
+        self.ledger.write_text(text)
+
+    def all_ids(self):
+        data = yaml.safe_load(self.ledger.read_text())
+        return [e["id"] for e in data["entries"]], [c.get("id") for c in data["claims"]]
+
+    def test_claim_id_is_held_by_no_entry_of_an_old_ledger(self):
+        # Requirement: The check finds a broken ledger (an id that stands twice)
+        # Finding: a claim id clashes with a hand-written entry id c1
+        self.write_old_with_choice_ids()
+        code, out = self.add_claim()
+        self.assertEqual(code, 0, out)
+        entry_ids, claim_ids = self.all_ids()
+        self.assertEqual(entry_ids[:2], ["c1", "c2"])
+        new_id = claim_ids[-1]
+        self.assertTrue(new_id)
+        self.assertNotIn(new_id, entry_ids)
+        self.assertNotIn(new_id, claim_ids[:-1])
+
+    def test_two_claim_adds_on_an_old_ledger_give_ids_that_stand_once(self):
+        # Requirement: A lint finds ledger ids in change files (each id stands for one thing)
+        # Finding: claim ids differ from each other and from every entry id
+        self.write_old_with_choice_ids()
+        self.assertEqual(self.add_claim()[0], 0)
+        repo = self.tmp / "repo"  # made by the first add_claim
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "Second fact",
+            "--mark", "open", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        entry_ids, claim_ids = self.all_ids()
+        new_ids = claim_ids[-2:]
+        self.assertEqual(len(set(new_ids)), 2, new_ids)
+        for claim_id in new_ids:
+            self.assertNotIn(claim_id, entry_ids)
+        all_ids = entry_ids + claim_ids
+        self.assertEqual(len(all_ids), len(set(all_ids)), all_ids)
+
+    def test_rewritten_ledger_passes_check_with_a_warning_for_the_old_entry(self):
+        # Scenario: An old entry with no prediction
+        self.write_old()
+        self.assertEqual(self.add_claim()[0], 0)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("warning", out.lower())
+        self.assertIn("q2", out)
+
+    def test_archived_ledger_is_refused_and_unchanged(self):
+        # Scenario: An archived ledger; also Scenario: A write that fails
+        folder = self.tmp / "openspec" / "changes" / "archive" / "2026-01-01-old-change"
+        self.write_old(folder)
+        before = self.snapshot(folder)
+        code, out = self.add_claim(folder)
+        self.assertEqual(code, 1, out)
+        self.assertIn("archive", out.lower())
+        self.assertEqual(self.snapshot(folder), before)
+        self.assertFalse((folder / "questions.yaml.sha256").exists())
+
+    def test_init_in_an_archived_folder_is_refused(self):
+        # Scenario: An archived ledger (the write command is init)
+        folder = self.tmp / "openspec" / "changes" / "archive" / "2026-01-01-other"
+        folder.mkdir(parents=True)
+        code, out = self.tool("init", "--run", str(folder), "--idea", "x")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(list(folder.iterdir()), [])
+
+
+class DecisionCase(LedgerCase):
+    """Helpers for the commands ask, choice and answer (slice S2)."""
+
+    T_ASK = "2026-12-06T12:00:00Z"
+    T_ANSWER = "2026-12-06T12:05:00Z"
+    QUESTION = "Where does the retry count of the upload job live?"
+    OPT_A = "A key in the service config, `upload.retries`"
+    OPT_B = "A constant in the code"
+    REASON = "The count is expected to change. My judgement, not researched."
+    OUTCOME = "One slice, and no change to the public config schema"
+
+    def setUp(self):
+        super().setUp()
+        self.now = self.T_ASK
+        self.assertEqual(self.init()[0], 0)
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = self.now
+        return env
+
+    def args(self, command, defaults, **over):
+        """Build a command line from option defaults; a value of None drops the option."""
+        values = {**defaults, **over}
+        out = [command, "--run", str(self.run_dir)]
+        for key, value in values.items():
+            if value is None or value is False:
+                continue
+            flag = "--" + key.replace("_", "-")
+            if key == "option":
+                for letter, text in value.items():
+                    out += [flag, "%s=%s" % (letter, text)]
+            elif value is True:
+                out.append(flag)
+            else:
+                out += [flag, str(value)]
+        return out
+
+    def ask(self, **over):
+        defaults = dict(
+            phase="explore", scope="program-design", question=self.QUESTION,
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            predicted_answer="a", predicted_outcome=self.OUTCOME,
+        )
+        return self.tool(*self.args("ask", defaults, **over))
+
+    def choice(self, **over):
+        defaults = dict(
+            phase="explore", scope="program-design", question="Which file holds the parser?",
+            option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
+            predicted_outcome="One new test file",
+        )
+        return self.tool(*self.args("choice", defaults, **over))
+
+    def answer(self, entry_id, **over):
+        defaults = dict(id=entry_id, choice="b", by="owner", why="No new key before the service has users")
+        return self.tool(*self.args("answer", defaults, **over))
+
+    def entries(self):
+        return self.load()["entries"]
+
+    def asked_id(self, **over):
+        code, out = self.ask(**over)
+        self.assertEqual(code, 0, out)
+        entry_id = self.entries()[-1]["id"]
+        self.assertIn(entry_id, out)
+        return entry_id
+
+    def files(self):
+        return (self.ledger.read_bytes(), self.hash_file.read_bytes())
+
+    def assert_refused(self, code, out, *words):
+        self.assertEqual(code, 1, out)
+        for word in words:
+            self.assertIn(word, out.lower())
+
+
+class TestAsk(DecisionCase):
+    def test_ask_writes_an_open_entry_with_both_predictions_and_the_clock_time(self):
+        # Scenario: A question with both predictions
+        code, out = self.ask()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "open")
+        self.assertEqual(entry["kind"], "question")
+        self.assertEqual(entry["phase"], "explore")
+        self.assertEqual(entry["scope"], "program-design")
+        self.assertEqual(entry["question"], self.QUESTION)
+        self.assertEqual(entry["options"], {"a": self.OPT_A, "b": self.OPT_B})
+        self.assertEqual(list(entry["options"]), ["a", "b"])
+        self.assertEqual(entry["recommended"], "a")
+        self.assertEqual(entry["reason"], self.REASON)
+        self.assertEqual(entry["predicted_answer"], "a")
+        self.assertEqual(entry["predicted_outcome"], self.OUTCOME)
+        self.assertEqual(entry["asked"], self.T_ASK)
+        self.assertIsNone(entry.get("answer"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_ask_prints_the_question_in_the_grilling_form_from_the_entry(self):
+        # Scenario: A question with both predictions (the output); Requirement: written before shown
+        code, out = self.ask()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]  # the entry is in the ledger when the output holds the question
+        self.assertEqual(entry["question"], self.QUESTION)
+        self.assertIn(self.QUESTION, out)
+        self.assertIn("**Options:**", out)
+        positions = [out.index(text) for text in (self.OPT_A, self.OPT_B)]
+        self.assertEqual(positions, sorted(positions))
+        self.assertRegex(out, r"\*\*A\. .*\(recommended\)\*\*")
+        self.assertNotRegex(out, r"\*\*B\. .*\(recommended\)\*\*")
+        self.assertIn("**Recommendation: A.**", out)
+        self.assertIn(self.REASON, out)
+
+    def test_ask_inbox_format_prints_a_question_block_with_the_recommendation_last(self):
+        # design.md, The Inbox: options in natural order, then `Recommended: <label>` on its own line
+        code, out = self.ask(format="inbox")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.entries()), 1)
+        lines = [line.rstrip() for line in out.splitlines() if line.strip()]
+        self.assertTrue(lines[0].startswith(":::question"), lines[0])
+        self.assertEqual(lines[-1], ":::")
+        self.assertIn("Recommended: " + self.OPT_A, lines)
+        self.assertIn("- [ ] " + self.OPT_A, lines)
+        self.assertIn("- [ ] " + self.OPT_B, lines)
+        self.assertLess(lines.index("- [ ] " + self.OPT_A), lines.index("- [ ] " + self.OPT_B))
+        self.assertLess(lines.index("- [ ] " + self.OPT_B), lines.index("Recommended: " + self.OPT_A))
+        self.assertIn(self.QUESTION, out)
+
+    def test_ask_with_no_predicted_answer_is_refused_and_writes_nothing(self):
+        # Scenario: A question with no prediction
+        before = self.files()
+        code, out = self.ask(predicted_answer=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted[ _-]answer")
+        self.assertNotIn(self.QUESTION, out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries(), [])
+
+    def test_ask_with_no_predicted_outcome_is_refused_and_writes_nothing(self):
+        # Requirement: refuse a question that lacks the predicted answer or the predicted outcome
+        before = self.files()
+        code, out = self.ask(predicted_outcome=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted[ _-]outcome")
+        self.assertNotIn(self.QUESTION, out)
+        self.assertEqual(self.files(), before)
+
+    def test_the_outcome_none_is_accepted(self):
+        # Scenario: The outcome is none
+        code, out = self.ask(predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["predicted_outcome"], "none")
+        self.assertEqual(entry["predicted_answer"], "a")
+
+    def test_a_replacing_entry_in_build_may_hold_no_prediction(self):
+        # Scenario: A replacing entry in build
+        old = self.asked_id()
+        self.assertEqual(self.answer(old)[0], 0)
+        code, out = self.ask(
+            phase="build", replaces=old, predicted_answer=None, predicted_outcome=None,
+            question="Where does the retry count live, now that the tests changed?",
+        )
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["phase"], "build")
+        self.assertEqual(entry["replaces"], old)
+        self.assertIsNone(entry["predicted_answer"])
+        self.assertIsNone(entry["predicted_outcome"])
+        self.assertIn("predicted_answer", entry)
+        self.assertIn("predicted_outcome", entry)
+
+    def test_a_replacing_entry_in_explore_still_needs_its_predictions(self):
+        # Requirement: only the phases build and verify MAY hold no prediction
+        old = self.asked_id()
+        before = self.files()
+        code, out = self.ask(replaces=old, predicted_answer=None, predicted_outcome=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted")
+        self.assertEqual(self.files(), before)
+
+    def test_a_question_with_a_colon_hash_and_quote_is_kept_word_for_word(self):
+        # Scenario: A value with a colon and a quote (through ask)
+        code, out = self.ask(
+            question=TRICKY, reason=TRICKY, predicted_outcome=TRICKY, option={"a": TRICKY, "b": "x: y # z"},
+        )
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["question"], TRICKY)
+        self.assertEqual(entry["reason"], TRICKY)
+        self.assertEqual(entry["predicted_outcome"], TRICKY)
+        self.assertEqual(entry["options"], {"a": TRICKY, "b": "x: y # z"})
+        self.assertEqual(self.check()[0], 0)
+
+    def test_ask_and_choice_write_the_type_decision(self):
+        # Scenario: A new entry (the type)
+        self.assertEqual(self.ask()[0], 0)
+        self.assertEqual(self.choice()[0], 0)
+        entries = self.entries()
+        self.assertEqual(len(entries), 2)
+        self.assertEqual([e["type"] for e in entries], ["decision", "decision"])
+
+    def test_ids_of_two_entries_differ(self):
+        # Assumption: the tool makes the id; two entries never share one (check fails on a duplicate)
+        self.assertEqual(self.ask()[0], 0)
+        self.assertEqual(self.ask(question="Another question?")[0], 0)
+        ids = [e["id"] for e in self.entries()]
+        self.assertEqual(len(set(ids)), 2)
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestAnswer(DecisionCase):
+    def test_an_owner_answer_with_a_why_settles_the_entry(self):
+        # Scenario: An owner answer with a why
+        entry_id = self.asked_id()
+        self.now = self.T_ANSWER
+        code, out = self.answer(entry_id, choice="b", why="No new key before the service has users")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        answer = entry["answer"]
+        self.assertEqual(answer["choice"], "b")
+        self.assertEqual(answer["why"], "No new key before the service has users")
+        self.assertEqual(answer["by"], "owner")
+        self.assertEqual(answer["at"], self.T_ANSWER)
+        self.assertEqual(entry["asked"], self.T_ASK)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_the_recommendation_with_no_note_takes_the_marked_reason_as_the_why(self):
+        # Scenario: The recommendation with no note
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, choice="a", why=None, no_note=True)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], "a")
+        self.assertEqual(entry["answer"]["why"], "recommendation: " + self.REASON)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_the_recommendation_with_no_why_and_no_statement_of_no_note_is_refused(self):
+        # Requirement: the agent says that the owner gave no note; with no such statement the why is missing
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="a", why=None)
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+
+    def test_another_option_with_no_why_is_refused_and_the_entry_stays_open(self):
+        # Scenario: Another option with no why
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="b", why=None)
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["status"], "open")
+        self.assertIsNone(self.entries()[-1].get("answer"))
+
+    def test_another_option_with_the_no_note_flag_is_still_refused(self):
+        # Requirement: answer --by owner refuses any other owner answer with no why
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="b", why=None, no_note=True)
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+
+    def test_a_second_answer_is_refused_and_changes_nothing(self):
+        # Scenario: A second answer
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id, choice="b", why="first")[0], 0)
+        before = self.files()
+        self.now = self.T_ANSWER
+        code, out = self.answer(entry_id, choice="a", why="second")
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["answer"]["why"], "first")
+
+    def test_the_owner_answers_in_words_with_the_choice_other(self):
+        # Scenario: The owner answers in words
+        entry_id = self.asked_id()
+        words = 'Neither: use the "env" var # for now'
+        code, out = self.answer(entry_id, choice="other", text=words, why="The service has one operator")
+        self.assertEqual(code, 0, out)
+        answer = self.entries()[-1]["answer"]
+        self.assertEqual(answer["choice"], "other")
+        self.assertEqual(answer["text"], words)
+        self.assertEqual(answer["why"], "The service has one operator")
+        self.assertEqual(self.entries()[-1]["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_delegated_answer_may_hold_no_why(self):
+        # Requirement: An answer with --by delegated MAY hold no why
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, choice="a", by="delegated", why=None)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["by"], "delegated")
+        self.assertIsNone(entry["answer"]["why"])
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestChoice(DecisionCase):
+    def test_a_choice_of_the_agent_is_a_settled_entry_with_no_predicted_answer(self):
+        # Scenario: A choice of the agent
+        code, out = self.choice()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "choice")
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["options"], {"a": "parse.py", "b": "util.py"})
+        self.assertEqual(entry["recommended"], "a")
+        self.assertEqual(entry["answer"]["choice"], "a")
+        self.assertEqual(entry["answer"]["by"], "agent")
+        self.assertEqual(entry["answer"]["at"], self.T_ASK)
+        self.assertIsNone(entry["predicted_answer"])
+        self.assertIn("predicted_answer", entry)
+        self.assertEqual(entry["predicted_outcome"], "One new test file")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_choice_with_no_predicted_outcome_is_refused_and_writes_nothing(self):
+        # Requirement: choice SHALL require the predicted outcome
+        before = self.files()
+        code, out = self.choice(predicted_outcome=None)
+        self.assert_refused(code, out)
+        self.assertRegex(out.lower(), r"predicted[ _-]outcome")
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_by_rule_with_no_rule_file_is_refused_and_writes_nothing(self):
+        # Scenario: A choice by a rule with no rule file
+        before = self.files()
+        code, out = self.choice(by="rule")
+        self.assert_refused(code, out, "rule")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries(), [])
+
+    def test_a_choice_by_rule_with_a_rule_file_holds_the_file(self):
+        # Requirement: with --by rule the tool requires the file that holds the rule
+        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"})
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["answer"]["by"], "rule")
+        self.assertEqual(entry["answer"]["rule"], "AGENTS.md")
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+
+def answer_block(text, entry_id):
+    """The serialised lines of the `answer:` key of one entry, cut from the ledger text."""
+    lines = text.splitlines()
+    pattern = r'\s*(- )?id: "?%s"?\s*$' % re.escape(entry_id)
+    start = next(i for i, l in enumerate(lines) if re.match(pattern, l))
+    for i in range(start, len(lines)):
+        m = re.match(r"(\s*)answer:", lines[i])
+        if m:
+            block = [lines[i]]
+            for l in lines[i + 1:]:
+                if l.strip() and len(l) - len(l.lstrip()) <= len(m.group(1)):
+                    break
+                block.append(l)
+            return "\n".join(block)
+    raise AssertionError("no answer block for %s" % entry_id)
+
+
+class TestReplaceAndDrop(DecisionCase):
+    NEW_Q = "Where does the retry count live, now that the tests changed?"
+
+    def settled(self):
+        old = self.asked_id()
+        self.assertEqual(self.answer(old)[0], 0)
+        return old
+
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="build", scope="program-design", question=self.NEW_Q,
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            choice="a", by="owner", why="The owner moved the count into the config",
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def drop(self, entry_id):
+        return self.tool("drop", "--run", str(self.run_dir), "--id", entry_id)
+
+    def entry(self, entry_id):
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
+    # Scenario: An answer is replaced
+    def test_replace_marks_the_old_entry_replaced_and_links_the_new_one(self):
+        old = self.settled()
+        old_entry = self.entry(old)
+        self.now = self.T_ANSWER
+        code, out = self.replace(old)
+        self.assertEqual(code, 0, out)
+        entries = self.entries()
+        self.assertEqual(len(entries), 2)
+        new = entries[-1]
+        self.assertNotEqual(new["id"], old)
+        self.assertIn(new["id"], out)
+        self.assertEqual(new["replaces"], old)
+        self.assertEqual(self.entry(old)["status"], "replaced")
+        self.assertEqual(new["question"], self.NEW_Q)
+        self.assertEqual(new["phase"], "build")
+        self.assertEqual(new["status"], "settled")
+        self.assertEqual(new["answer"]["choice"], "a")
+        self.assertEqual(new["answer"]["why"], "The owner moved the count into the config")
+        self.assertEqual(new["answer"]["by"], "owner")
+        self.assertIsNone(new["predicted_answer"])
+        self.assertIsNone(new["predicted_outcome"])
+        # every other field of the old entry stays as it was
+        self.assertEqual({**self.entry(old), "status": "settled"}, old_entry)
+
+    # Done when: the old answer is left byte for byte
+    def test_replace_leaves_the_old_answer_byte_for_byte(self):
+        old = self.settled()
+        before_text = self.ledger.read_text()
+        before_answer = self.entry(old)["answer"]
+        before_block = answer_block(before_text, old)
+        self.now = self.T_ANSWER
+        self.assertEqual(self.replace(old)[0], 0)
+        self.assertEqual(self.entry(old)["answer"], before_answer)
+        self.assertEqual(answer_block(self.ledger.read_text(), old), before_block)
+
+    # Done when: check passes on the result
+    def test_check_passes_after_a_replace(self):
+        old = self.settled()
+        self.now = self.T_ANSWER
+        self.assertEqual(self.replace(old)[0], 0)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_replace_with_no_answer_leaves_the_new_entry_open_and_the_old_one_replaced(self):
+        old = self.settled()
+        self.now = self.T_ANSWER
+        code, out = self.replace(
+            old, phase="explore", choice=None, by=None, why=None,
+            predicted_answer="b", predicted_outcome=self.OUTCOME,
+        )
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["status"], "open")
+        self.assertEqual(new["replaces"], old)
+        self.assertEqual(self.entry(old)["status"], "replaced")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_replace_in_explore_with_no_predictions_is_refused_and_changes_nothing(self):
+        old = self.settled()
+        before = self.files()
+        code, out = self.replace(old, phase="explore", predicted_answer=None, predicted_outcome=None)
+        self.assert_refused(code, out, "predicted")
+        self.assertEqual(self.files(), before)
+
+    def test_replace_of_an_unknown_id_is_refused_and_changes_nothing(self):
+        self.settled()
+        before = self.files()
+        code, out = self.replace("q999")
+        self.assert_refused(code, out, "q999")
+        self.assertEqual(self.files(), before)
+
+    def test_replace_of_an_open_entry_is_refused_and_changes_nothing(self):
+        # an answer is replaced: an open entry holds no answer to replace
+        old = self.asked_id()
+        before = self.files()
+        code, out = self.replace(old)
+        self.assert_refused(code, out, "open")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entry(old)["status"], "open")
+
+    # Scenario: A question is dropped
+    def test_drop_of_an_open_entry_sets_the_status_dropped(self):
+        entry_id = self.asked_id()
+        code, out = self.drop(entry_id)
+        self.assertEqual(code, 0, out)
+        self.assertIn("dropped", out.lower())
+        entry = self.entry(entry_id)
+        self.assertEqual(entry["status"], "dropped")
+        self.assertIsNone(entry["answer"])
+        self.assertEqual(len(self.entries()), 1)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_drop_changes_no_other_entry(self):
+        keep = self.asked_id()
+        other = self.asked_id(question="Which file holds the parser?")
+        before_keep = self.entry(keep)
+        self.assertEqual(self.drop(other)[0], 0)
+        self.assertEqual(self.entry(keep), before_keep)
+        self.assertEqual(len(self.entries()), 2)
+
+    # Scenario: A drop of a settled entry
+    def test_drop_of_a_settled_entry_exits_1_names_its_status_and_changes_nothing(self):
+        entry_id = self.settled()
+        before = self.files()
+        before_answer = self.entry(entry_id)["answer"]
+        code, out = self.drop(entry_id)
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entry(entry_id)["status"], "settled")
+        self.assertEqual(self.entry(entry_id)["answer"], before_answer)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_drop_of_a_replaced_entry_exits_1_and_changes_nothing(self):
+        old = self.settled()
+        self.now = self.T_ANSWER
+        self.assertEqual(self.replace(old)[0], 0)
+        before = self.files()
+        code, out = self.drop(old)
+        self.assert_refused(code, out, "replaced")
+        self.assertEqual(self.files(), before)
+
+    def test_drop_of_a_dropped_entry_exits_1_and_changes_nothing(self):
+        entry_id = self.asked_id()
+        self.assertEqual(self.drop(entry_id)[0], 0)
+        before = self.files()
+        code, out = self.drop(entry_id)
+        self.assert_refused(code, out, "dropped")
+        self.assertEqual(self.files(), before)
+
+    def test_drop_of_an_unknown_id_exits_1_names_it_and_changes_nothing(self):
+        self.asked_id()
+        before = self.files()
+        code, out = self.drop("q999")
+        self.assert_refused(code, out, "q999")
+        self.assertEqual(self.files(), before)
+
+
+class ClaimsCase(LedgerCase):
+    """A temp run folder and a temp git repo; claims are written by `claim add`."""
+
+    def git(self, repo, *args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            cwd=repo, env=self.env(), check=True, capture_output=True,
+        )
+
+    def add(self, repo, text, source, mark="true"):
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", text,
+            "--mark", mark, "--source", source, cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+
+    def claims_check(self, repo):
+        return self.tool("claims", "check", "--run", str(self.run_dir), cwd=repo)
+
+    def update(self, repo, index, mark, source):
+        return self.tool(
+            "claim", "update", "--run", str(self.run_dir), "--index", str(index),
+            "--mark", mark, "--source", source, cwd=repo,
+        )
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.init()[0], 0)
+        self.repo, self.head = self.git_repo()
+
+
+class TestClaimsCheck(ClaimsCase):
+    def test_unchanged_tracked_file_lists_no_claim(self):
+        # Scenario: A tracked file is unchanged
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Alpha fact", out)
+
+    def test_changed_tracked_file_exits_1_and_lists_the_claim(self):
+        # Scenario: A tracked file changed
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+
+    def test_file_changed_by_a_later_commit_lists_the_claim(self):
+        # Scenario: A tracked file changed (the change is committed after read_at)
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        self.git(self.repo, "commit", "-q", "-am", "second")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+
+    def test_only_the_changed_claim_is_listed(self):
+        # Scenario: A tracked file changed (a second, unchanged claim stays out)
+        (self.repo / "b.txt").write_text("b\n")
+        self.git(self.repo, "add", "b.txt")
+        self.git(self.repo, "commit", "-q", "-m", "b")
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        self.add(self.repo, "Beta fact", "b.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+        self.assertNotIn("Beta fact", out)
+
+    def test_untracked_source_is_listed_at_every_run(self):
+        # Scenario: An untracked source
+        (self.repo / "u.txt").write_text("u\n")
+        self.add(self.repo, "Untracked fact", "u.txt:1")
+        for _ in range(2):
+            code, out = self.claims_check(self.repo)
+            self.assertEqual(code, 1, out)
+            self.assertIn("Untracked fact", out)
+
+    def test_unknown_read_at_lists_the_claim(self):
+        # Scenario: A commit that the repo does not hold
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        text = self.ledger.read_text()
+        read_at = self.load()["claims"][0]["read_at"]
+        self.assertIn(str(read_at), text)
+        self.ledger.write_text(text.replace(str(read_at), "deadbee", 1))
+        if self.hash_file.exists():
+            self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+
+    def test_side_step_folder_claim_keeps_its_mark_and_is_not_listed(self):
+        # Requirement: Claims are checked with git (a side step keeps its mark)
+        (self.repo / "side").mkdir()
+        (self.repo / "side" / "note.txt").write_text("n\n")
+        self.git(self.repo, "add", "side")
+        self.git(self.repo, "commit", "-q", "-m", "side")
+        self.add(self.repo, "Side fact", "side", mark="false")
+        (self.repo / "side" / "note.txt").write_text("changed\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Side fact", out)
+        self.assertIs(self.load()["claims"][0]["mark"], False)
+
+    def test_side_step_folder_relative_to_the_run_folder_keeps_its_mark(self):
+        # Requirement: Claims are checked with git (a side step keeps its mark)
+        # Finding: the folder is written relative to the run folder (skills/grilling/RUN.md),
+        # the run folder is outside the repo, and the folder exists only inside the run folder.
+        folder = self.run_dir / "evidence" / "01-retry-backoff"
+        folder.mkdir(parents=True)
+        (folder / "note.txt").write_text("n\n")
+        self.assertFalse((self.repo / "evidence").exists())
+        self.add(self.repo, "Side fact", "evidence/01-retry-backoff", mark="false")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Side fact", out)
+        self.assertIs(self.load()["claims"][0]["mark"], False)
+
+    def test_claims_check_leaves_the_ledger_unchanged(self):
+        # Requirement: Claims are checked with git (a check only lists)
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        before = self.snapshot(self.run_dir)
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestClaimUpdate(ClaimsCase):
+    def test_changed_mark_is_reported_with_old_and_new_mark(self):
+        # Scenario: The mark changes
+        self.add(self.repo, "Alpha fact", "a.txt:1", mark="true")
+        code, out = self.update(self.repo, 1, "false", "a.txt:2")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Alpha fact", out)
+        self.assertIn("true", out)
+        self.assertIn("false", out)
+
+    def test_update_records_the_new_lookup(self):
+        # Requirement: Claims are written with git facts (claim update)
+        self.add(self.repo, "Alpha fact", "a.txt:1", mark="true")
+        (self.repo / "a.txt").write_text("two\n")
+        self.git(self.repo, "commit", "-q", "-am", "second")
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=self.repo, env=self.env(), capture_output=True, text=True, check=True
+        ).stdout.strip()
+        code, out = self.update(self.repo, 1, "false", "a.txt:5")
+        self.assertEqual(code, 0, out)
+        claim = self.load()["claims"][0]
+        self.assertIs(claim["mark"], False)
+        self.assertEqual(claim["source"], "a.txt:5")
+        self.assertEqual(claim["claim"], "Alpha fact")
+        self.assertTrue(head.startswith(str(claim["read_at"])), (claim["read_at"], head))
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual(self.claims_check(self.repo)[0], 0)
+
+    def test_update_touches_only_the_named_claim(self):
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        self.add(self.repo, "Beta fact", "a.txt:1")
+        before = self.load()["claims"][1]
+        self.assertEqual(self.update(self.repo, 1, "open", "a.txt:3")[0], 0)
+        claims = self.load()["claims"]
+        self.assertEqual(claims[1], before)
+        self.assertEqual(claims[0]["mark"], "open")
+
+    def test_update_with_an_unknown_index_exits_1_and_changes_nothing(self):
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        before = self.snapshot(self.run_dir)
+        code, out = self.update(self.repo, 7, "false", "a.txt:2")
+        self.assertEqual(code, 1, out)
+        self.assertIn("7", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+NOW = "2026-12-06T12:00:00Z"
+LATER = "2026-12-06T13:30:00Z"
+
+
+class TestEvent(LedgerCase):
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = self.now
+        return env
+
+    def setUp(self):
+        super().setUp()
+        self.now = NOW
+
+    def event(self, step, kind, note=None, name=None):
+        args = ["event", "--run", str(self.run_dir), "--step", step, "--event", kind]
+        if note is not None:
+            args += ["--note", note]
+        if name is not None:
+            args += ["--name", name]
+        return self.tool(*args)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def test_first_event_creates_run_yaml_with_name_time_and_one_event(self):
+        # Scenario: A step starts
+        code, out = self.event("explore", "started", name="upload-retries")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            self.data(),
+            {
+                "name": "upload-retries",
+                "created": NOW,
+                "events": [{"at": NOW, "step": "explore", "event": "started", "note": None}],
+            },
+        )
+
+    def test_name_defaults_to_the_run_folder_name(self):
+        # Scenario: A step starts (the name)
+        code, out = self.event("explore", "started")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["name"], "run")
+
+    def test_run_yaml_has_the_run_form_and_no_hash_file(self):
+        # Done when: run.yaml has the form of RUN.md
+        self.assertEqual(self.event("explore", "started", name="upload-retries")[0], 0)
+        text = self.run_yaml.read_text()
+        self.assertIn('name: "upload-retries"\n', text)
+        self.assertIn("note: null", text)
+        keys = [line.split(":")[0] for line in text.splitlines() if re.match(r"[a-z]", line)]
+        self.assertEqual(keys, ["name", "created", "events"])
+        self.assertEqual([p.name for p in self.run_dir.iterdir()], ["run.yaml"])
+
+    def test_stopped_with_no_note_exits_1_and_creates_no_file(self):
+        # Scenario: A step stops without a note (no run.yaml yet)
+        code, out = self.event("build", "stopped")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertFalse(self.run_yaml.exists())
+
+    def test_stopped_with_no_note_leaves_run_yaml_byte_for_byte(self):
+        # Scenario: A step stops without a note
+        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        before = self.run_yaml.read_bytes()
+        self.now = LATER
+        code, out = self.event("explore", "stopped")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_stopped_with_an_empty_note_is_refused(self):
+        # Scenario: A step stops without a note (empty note)
+        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        before = self.run_yaml.read_bytes()
+        code, out = self.event("explore", "stopped", note="")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_stopped_with_a_note_is_appended(self):
+        # Scenario: A step stops (with its note)
+        self.assertEqual(self.event("propose", "started", name="x")[0], 0)
+        code, out = self.event("propose", "stopped", note="the plan gate waits for the owner")
+        self.assertEqual(code, 0, out)
+        last = self.data()["events"][-1]
+        self.assertEqual(last["event"], "stopped")
+        self.assertEqual(last["note"], "the plan gate waits for the owner")
+
+    def test_second_event_keeps_the_first_and_comes_last(self):
+        # Scenario: The events stay
+        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        first_bytes = self.run_yaml.read_bytes()
+        first = self.data()["events"][0]
+        self.now = LATER
+        code, out = self.event("explore", "ended")
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["events"][0], first)
+        self.assertEqual(
+            data["events"][1], {"at": LATER, "step": "explore", "event": "ended", "note": None}
+        )
+        self.assertEqual(len(data["events"]), 2)
+        self.assertEqual(data["created"], NOW)
+        self.assertEqual(data["name"], "x")
+        # earlier text stays as it was: the old file is a prefix of the new one
+        self.assertTrue(self.run_yaml.read_bytes().startswith(first_bytes))
+
+    def test_events_append_in_order_and_run_yaml_parses_after_each_call(self):
+        # Done when: appends in order, parses after each call
+        calls = [
+            ("explore", "started", None),
+            ("explore", "stopped", "waits for question q1"),
+            ("explore", "started", None),
+            ("explore", "ended", None),
+            ("propose", "started", None),
+        ]
+        for n, (step, kind, note) in enumerate(calls, 1):
+            code, out = self.event(step, kind, note=note, name="x")
+            self.assertEqual(code, 0, out)
+            events = self.data()["events"]
+            self.assertEqual(len(events), n)
+        self.assertEqual(
+            [(e["step"], e["event"], e["note"]) for e in events], calls
+        )
+
+    def test_name_option_does_not_rename_an_existing_run(self):
+        # Scenario: The events stay (name is fixed)
+        self.assertEqual(self.event("explore", "started", name="first")[0], 0)
+        self.assertEqual(self.event("explore", "ended", name="other")[0], 0)
+        self.assertEqual(self.data()["name"], "first")
+
+    def test_note_with_colon_hash_and_quote_is_kept_word_for_word(self):
+        # Scenario: A step stops with a note (quoting)
+        self.assertEqual(self.event("verify", "started", name="x")[0], 0)
+        code, out = self.event("verify", "stopped", note=TRICKY)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["events"][-1]["note"], TRICKY)
+        self.assertIn('note: "', self.run_yaml.read_text())
+
+    def test_unknown_step_exits_2_and_names_it(self):
+        # Scenario: A wrong call
+        code, out = self.event("bogusstep", "started")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusstep", out)
+        self.assertFalse(self.run_yaml.exists())
+
+    def test_unknown_event_exits_2_and_names_it(self):
+        # Scenario: A wrong call
+        code, out = self.event("explore", "bogusevent")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusevent", out)
+        self.assertFalse(self.run_yaml.exists())
+
+
+class FieldCase(DecisionCase):
+    """Helpers for the fields thoughts, evidence and leads_to (slice S10)."""
+
+    THOUGHTS = 'The owner wants no new key before users exist: "retry" # twice?'
+    EVIDENCE = "evidence/01-retry-backoff"
+
+    def fields(self, **over):
+        return {"thoughts": self.THOUGHTS, "evidence": self.EVIDENCE, "leads_to": "adr", **over}
+
+    def assert_fields(self, entry, thoughts, evidence, leads_to):
+        self.assertEqual(entry["thoughts"], thoughts)
+        self.assertEqual(entry["evidence"], evidence)
+        self.assertEqual(entry["leads_to"], leads_to)
+
+    def assert_lists_the_five(self, out):
+        # the refusal of a value outside the set says which values are allowed
+        for value in ("adr", "glossary", "guide", "idea", "none"):
+            self.assertIn(value, out)
+
+    def assert_no_such_fields(self, entry):
+        self.assert_fields(entry, None, None, "none")
+
+
+class TestAnswerFields(FieldCase):
+    def test_an_owner_answer_holds_why_thoughts_evidence_and_leads_to_after_check(self):
+        # Done when: an owner answer with a why, thoughts, an evidence folder and leads_to adr
+        entry_id = self.asked_id()
+        self.now = self.T_ANSWER
+        code, out = self.answer(entry_id, **self.fields())
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["why"], "No new key before the service has users")
+        self.assertEqual(entry["answer"]["by"], "owner")
+        self.assert_fields(entry, self.THOUGHTS, self.EVIDENCE, "adr")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_an_answer_with_no_such_options_leaves_the_defaults(self):
+        # guard: the defaults exist before S10 and stay
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id)[0], 0)
+        self.assert_no_such_fields(self.entries()[-1])
+
+    def test_each_of_the_five_values_of_leads_to_is_written(self):
+        for value in ("adr", "glossary", "guide", "idea", "none"):
+            with self.subTest(leads_to=value):
+                entry_id = self.asked_id()
+                code, out = self.answer(entry_id, leads_to=value)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(self.entries()[-1]["leads_to"], value)
+                self.assertEqual(self.check()[0], 0)
+
+    def test_a_value_of_leads_to_outside_the_five_exits_2_names_it_and_changes_nothing(self):
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusdoc", out)
+        self.assert_lists_the_five(out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries()[-1]["status"], "open")
+
+    def test_an_absolute_evidence_path_is_refused(self):
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, evidence="/etc/evidence/01-x")
+        self.assert_refused(code, out, "evidence")
+        self.assertEqual(self.files(), before)
+
+    def test_a_refused_answer_leaves_the_files_the_same_when_it_carries_the_fields(self):
+        # Requirement: another option with no why is refused, with or without the new options
+        entry_id = self.asked_id()
+        before = self.files()
+        code, out = self.answer(entry_id, choice="b", why=None, **self.fields())
+        self.assert_refused(code, out, "why")
+        self.assertEqual(self.files(), before)
+
+    def test_a_second_answer_with_the_fields_is_refused_and_keeps_the_first_fields(self):
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id, **self.fields())[0], 0)
+        before = self.files()
+        code, out = self.answer(entry_id, thoughts="other", evidence="evidence/02-y", leads_to="guide")
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+        self.assert_fields(self.entries()[-1], self.THOUGHTS, self.EVIDENCE, "adr")
+
+    def test_a_delegated_answer_takes_the_fields_too(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, by="delegated", why=None, **self.fields(leads_to="glossary"))
+        self.assertEqual(code, 0, out)
+        self.assert_fields(self.entries()[-1], self.THOUGHTS, self.EVIDENCE, "glossary")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_the_fields_of_another_entry_stay(self):
+        first = self.asked_id()
+        self.assertEqual(self.answer(first, **self.fields())[0], 0)
+        second = self.asked_id(question="Where does the timeout live?")
+        self.assertEqual(self.answer(second, thoughts="Second.", leads_to="guide")[0], 0)
+        entries = self.entries()
+        self.assert_fields(entries[0], self.THOUGHTS, self.EVIDENCE, "adr")
+        self.assert_fields(entries[1], "Second.", None, "guide")
+
+
+class TestChoiceFields(FieldCase):
+    def test_a_choice_holds_thoughts_evidence_and_leads_to(self):
+        code, out = self.choice(**self.fields(leads_to="guide"))
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "choice")
+        self.assert_fields(entry, self.THOUGHTS, self.EVIDENCE, "guide")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_choice_with_no_such_options_leaves_the_defaults(self):
+        # guard: the defaults exist before S10 and stay
+        self.assertEqual(self.choice()[0], 0)
+        self.assert_no_such_fields(self.entries()[-1])
+
+    def test_a_choice_with_a_wrong_leads_to_exits_2_and_writes_nothing(self):
+        before = self.files()
+        code, out = self.choice(leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusdoc", out)
+        self.assert_lists_the_five(out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.entries(), [])
+
+    def test_a_choice_with_an_absolute_evidence_is_refused(self):
+        before = self.files()
+        code, out = self.choice(evidence="/tmp/evidence/01-x")
+        self.assert_refused(code, out, "evidence")
+        self.assertEqual(self.files(), before)
+
+
+class TestReplaceWithFields(FieldCase):
+    NEW_Q = "Where does the retry count live, now that the tests changed?"
+
+    def setUp(self):
+        super().setUp()
+        self.old = self.asked_id()
+        self.assertEqual(self.answer(self.old)[0], 0)
+        self.now = self.T_ANSWER
+
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="build", scope="program-design", question=self.NEW_Q,
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            choice="a", by="owner", why="The owner moved the count into the config",
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def entry(self, entry_id):
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
+    def test_the_new_entry_holds_the_fields_and_the_old_entry_stays(self):
+        old_before = self.entry(self.old)
+        code, out = self.replace(
+            self.old, thoughts=self.THOUGHTS, evidence=self.EVIDENCE, leads_to="adr"
+        )
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["thoughts"], self.THOUGHTS)
+        self.assertEqual(new["evidence"], self.EVIDENCE)
+        self.assertEqual(new["leads_to"], "adr")
+        old_after = self.entry(self.old)
+        self.assertEqual(old_after["status"], "replaced")
+        for key in ("thoughts", "evidence", "leads_to", "answer"):
+            self.assertEqual(old_after[key], old_before[key])
+        self.assertEqual(self.check()[0], 0)
+
+    def test_replace_with_no_such_options_leaves_the_defaults(self):
+        # guard: the defaults exist before S10 and stay
+        self.assertEqual(self.replace(self.old)[0], 0)
+        new = self.entries()[-1]
+        self.assertEqual((new["thoughts"], new["evidence"], new["leads_to"]), (None, None, "none"))
+
+    def test_replace_with_a_wrong_leads_to_exits_2_and_changes_nothing(self):
+        before = self.files()
+        code, out = self.replace(self.old, leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        self.assertIn("bogusdoc", out)
+        self.assert_lists_the_five(out)
+        self.assertEqual(self.files(), before)
+
+    def test_the_fields_with_no_choice_are_a_refusal_that_names_choice(self):
+        before = self.files()
+        code, out = self.replace(self.old, choice=None, by=None, why=None, thoughts=self.THOUGHTS)
+        self.assert_refused(code, out, "choice")
+        self.assertEqual(self.files(), before)
+
+    def test_a_refused_replace_with_the_fields_changes_nothing(self):
+        # the old entry is open here, so replace is refused
+        open_id = self.asked_id(question="Another open question?")
+        before = self.files()
+        code, out = self.replace(open_id, thoughts=self.THOUGHTS, leads_to="adr")
+        self.assert_refused(code, out, "settled")
+        self.assertEqual(self.files(), before)
+
+
+class TestIdeaCommand(LedgerCase):
+    def idea(self, text):
+        return self.tool("idea", "--run", str(self.run_dir), "--text", text)
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.init(idea="Upload retries are configurable")[0], 0)
+
+    def test_the_old_wording_moves_last_to_idea_history_and_the_new_one_is_the_idea(self):
+        # Done when: the idea command leaves the old wording last in idea_history
+        code, out = self.idea("Uploads retry with a backoff")
+        self.assertEqual(code, 0, out)
+        data = self.load()
+        self.assertEqual(data["idea"], "Uploads retry with a backoff")
+        self.assertEqual(data["idea_history"], ["Upload retries are configurable"])
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_second_change_keeps_the_history_oldest_first(self):
+        self.assertEqual(self.idea("Second wording")[0], 0)
+        self.assertEqual(self.idea("Third wording")[0], 0)
+        data = self.load()
+        self.assertEqual(data["idea"], "Third wording")
+        self.assertEqual(data["idea_history"], ["Upload retries are configurable", "Second wording"])
+
+    def test_a_text_with_quotes_and_a_hash_is_kept_word_for_word(self):
+        self.assertEqual(self.idea(TRICKY)[0], 0)
+        self.assertEqual(self.idea("Next")[0], 0)
+        data = self.load()
+        self.assertEqual(data["idea_history"][-1], TRICKY)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_claims_and_entries_stay_as_they_were(self):
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "A fact", "--mark", "open",
+            "--source", "a.txt", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        before = self.load()
+        self.assertEqual(self.idea("New wording")[0], 0)
+        after = self.load()
+        self.assertEqual(after["claims"], before["claims"])
+        self.assertEqual(after["entries"], before["entries"])
+
+    def test_an_empty_text_is_refused_and_changes_nothing(self):
+        before = (self.ledger.read_bytes(), self.hash_file.read_bytes())
+        code, out = self.idea("")
+        self.assertEqual(code, 1, out)
+        self.assertIn("text", out.lower())
+        self.assertEqual((self.ledger.read_bytes(), self.hash_file.read_bytes()), before)
+
+
+class TestRenameCommand(LedgerCase):
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = NOW
+        return env
+
+    def event(self, step, kind, note=None):
+        args = ["event", "--run", str(self.run_dir), "--step", step, "--event", kind, "--name", "retries"]
+        if note is not None:
+            args += ["--note", note]
+        return self.tool(*args)
+
+    def rename(self, name):
+        return self.tool("rename", "--run", str(self.run_dir), "--name", name)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def started(self):
+        self.assertEqual(self.event("explore", "started")[0], 0)
+        self.assertEqual(self.event("explore", "stopped", note="waits for q1")[0], 0)
+        self.assertEqual(self.event("propose", "started")[0], 0)
+
+    def test_rename_sets_name_and_keeps_created_and_every_event(self):
+        # Done when: the rename command sets name in run.yaml and keeps every event
+        self.started()
+        before = self.data()
+        code, out = self.rename("upload-retries")
+        self.assertEqual(code, 0, out)
+        after = self.data()
+        self.assertEqual(after["name"], "upload-retries")
+        self.assertEqual(after["created"], before["created"])
+        self.assertEqual(after["events"], before["events"])
+        self.assertEqual(len(after["events"]), 3)
+
+    def test_rename_keeps_the_form_of_run_yaml(self):
+        self.started()
+        self.assertEqual(self.rename("upload-retries")[0], 0)
+        text = self.run_yaml.read_text()
+        self.assertIn('name: "upload-retries"\n', text)
+        keys = [line.split(":")[0] for line in text.splitlines() if re.match(r"[a-z]", line)]
+        self.assertEqual(keys, ["name", "created", "events"])
+        self.assertEqual([p.name for p in self.run_dir.iterdir()], ["run.yaml"])
+
+    def test_a_later_event_still_appends_after_a_rename(self):
+        self.started()
+        self.assertEqual(self.rename("upload-retries")[0], 0)
+        self.assertEqual(self.event("propose", "ended")[0], 0)
+        data = self.data()
+        self.assertEqual(data["name"], "upload-retries")
+        self.assertEqual(len(data["events"]), 4)
+
+    def test_a_name_with_a_colon_a_hash_and_quotes_is_kept_word_for_word(self):
+        self.started()
+        self.assertEqual(self.rename(TRICKY)[0], 0)
+        self.assertEqual(self.data()["name"], TRICKY)
+
+    def test_rename_with_no_run_yaml_exits_2_names_it_and_creates_no_file(self):
+        code, out = self.rename("upload-retries")
+        self.assertEqual(code, 2, out)
+        self.assertIn("run.yaml", out)
+        self.assertFalse(self.run_yaml.exists())
+
+    def test_an_empty_name_is_refused_and_changes_nothing(self):
+        self.started()
+        before = self.run_yaml.read_bytes()
+        code, out = self.rename("")
+        self.assertEqual(code, 1, out)
+        self.assertIn("name", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+
+class LintCase(DecisionCase):
+    """The run folder is used as a change folder: it holds the ledger, and the change files."""
+
+    def write(self, relative, text):
+        path = self.run_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def lint(self):
+        return self.tool("lint", str(self.run_dir))
+
+    def with_entry_and_claim(self):
+        self.assertEqual(self.ask()[0], 0)  # entry q1
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "A fact",
+            "--mark", "true", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+
+
+class TestClaimId(LintCase):
+    def test_claim_add_writes_an_id_as_the_first_key(self):
+        # Contract: a claim has an id c<N>, first key
+        repo, _ = self.git_repo()
+        for text in ("one", "two"):
+            code, out = self.tool(
+                "claim", "add", "--run", str(self.run_dir), "--claim", text,
+                "--mark", "true", "--source", "a.txt:1", cwd=repo,
+            )
+            self.assertEqual(code, 0, out)
+        claims = yaml.safe_load(self.ledger.read_text())["claims"]
+        self.assertEqual([c.get("id") for c in claims], ["c1", "c2"])
+        self.assertEqual(list(claims[0])[0], "id")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_claim_update_keeps_the_id_and_the_index_address(self):
+        repo, _ = self.git_repo()
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", "one",
+            "--mark", "open", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        code, out = self.tool(
+            "claim", "update", "--run", str(self.run_dir), "--index", "1",
+            "--mark", "true", "--source", "a.txt:1", cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+        claim = self.load()["claims"][0]
+        self.assertEqual(claim.get("id"), "c1")
+        self.assertIs(claim["mark"], True)
+        self.assertEqual(self.tool("claims", "check", "--run", str(self.run_dir), cwd=repo)[0], 0)
+
+
+class TestLint(LintCase):
+    def test_clean_change_folder_exits_0(self):
+        # Scenario: A clean change folder
+        self.with_entry_and_claim()
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("design.md", "# Design\n### Retry count\nIt lives in the config.\n")
+        self.write("tasks.md", "## 1. Slice\n- [ ] 1.1 Do it\n")
+        self.write("specs/x/spec.md", "### Requirement: R\nThe tool SHALL work.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_id_in_design_exits_1_and_names_file_and_line(self):
+        # Scenario: An id in a change file
+        self.with_entry_and_claim()
+        self.write("design.md", "# Design\n\nAs decided in q1, the count is a key.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"design\.md:3\b")
+        self.assertIn("q1", out)
+
+    def test_claim_id_in_a_spec_exits_1_and_names_file_and_line(self):
+        # Scenario: A claim id in a change file
+        self.with_entry_and_claim()
+        self.write("specs/ledger-tool/spec.md", "### Requirement: R\nThe fact c1 holds.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"specs/ledger-tool/spec\.md:2\b")
+        self.assertIn("c1", out)
+
+    def test_no_ledger_exits_2_and_names_the_file(self):
+        # Scenario: A change folder with no ledger
+        empty = self.tmp / "empty"
+        empty.mkdir()
+        self.write("design.md", "# Design\n")
+        code, out = self.tool("lint", str(empty))
+        self.assertEqual(code, 2, out)
+        self.assertIn("questions.yaml", out)
+
+    def test_each_hit_in_each_read_file_is_listed(self):
+        self.with_entry_and_claim()
+        self.write("proposal.md", "ok\nq1 here\n")
+        self.write("tasks.md", "ok\nok\n(c1)\n")
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"proposal\.md:2\b")
+        self.assertRegex(out, r"tasks\.md:3\b")
+
+    def test_only_a_whole_word_is_a_hit(self):
+        self.with_entry_and_claim()
+        self.write("design.md", "q10 faq1 q1x c10 xc1 are words.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_ids_in_the_ledger_evidence_and_other_files_are_no_hit(self):
+        self.with_entry_and_claim()
+        self.assertIn("q1", self.ledger.read_text())
+        self.write("evidence/run1/note.md", "q1 and c1 live here\n")
+        self.write("specs/x/notes.md", "q1 in a file that is not a spec\n")
+        self.write("README.md", "q1\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_claim_with_no_id_gives_no_id(self):
+        # An old ledger: claims have no id key; the text "c1" is no hit
+        self.ledger.write_text(
+            "idea: x\nidea_history: []\nclaims:\n- claim: A fact\n  mark: true\n"
+            "  source: a.txt:1\n  read_at: abc1234\nentries: []\n"
+        )
+        self.write("design.md", "c1 and q1 are plain words here.\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_lint_writes_nothing(self):
+        self.with_entry_and_claim()
+        self.write("design.md", "q1\n")
+        before = self.snapshot(self.run_dir)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+def step_line(path, number):
+    for line in Path(path).read_text().splitlines():
+        if line.startswith("%d. " % number):
+            return line
+    return ""
+
+
+class TestLintSkillText(unittest.TestCase):
+    def test_propose_check_step_runs_lint_after_validate_and_states_the_rule(self):
+        # Done when: the propose skill names the command in its checks
+        line = step_line(REPO_ROOT / "skills" / "propose" / "SKILL.md", 8)
+        self.assertIn("openspec validate", line)
+        self.assertIn("ledger.py lint", line)
+        self.assertGreater(line.index("ledger.py lint"), line.index("openspec validate"))
+        for phrase in ("no ledger id", "option letter", "step number", "plain explanation"):
+            self.assertIn(phrase, line.lower())
+
+    def test_explore_record_step_says_the_record_names_no_ledger_id(self):
+        line = step_line(REPO_ROOT / "skills" / "explore" / "SKILL.md", 8)
+        self.assertIn("Write the record", line)
+        self.assertIn("no ledger id", line.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

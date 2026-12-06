@@ -81,7 +81,7 @@ PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
     "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
-    "grilling", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd",
+    "grilling", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd",
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name.
@@ -174,7 +174,7 @@ P = {
                "picks the repo, and then starts the plugin's step command there. Where only a "
                "person can start a step command, the routing command names it, and the owner "
                "types it.",
-    "COUNT": "twelve method skills, four step commands and the setup command",
+    "COUNT": "thirteen method skills, four step commands and the setup command",
     "the setup command": "`/idea-to-code:setup`",
     "the file `i2c.yaml`": "`i2c.yaml`",
     "VERIFY-LINE": "A verify run on an OpenSpec change also applies `openspec/verify.md`, "
@@ -753,7 +753,7 @@ RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `opens
                 "one shared package",
                 # The plugin also ships the setup command: the count and the names of the
                 # commands name it (`COUNT`, `CMD-NAMES`).
-                "twelve method skills and four step commands",
+                "method skills and four step commands",
                 "The four step commands ship in the plugin"]
 
 # Check 10, the strings. An entry that is a key of P stands for that phrase. Every

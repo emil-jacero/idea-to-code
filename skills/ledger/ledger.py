@@ -1,0 +1,1124 @@
+"""The ledger tool: the one writer of the question ledger (questions.yaml) and of the events
+(run.yaml) of a run.
+
+Run it by its path: python3 skills/ledger/ledger.py <command> --run <run folder> ...
+Exit codes: 0 done, 1 a refusal or a failed check, 2 a wrong call or a missing file.
+Needs python3 and PyYAML.
+"""
+
+import argparse
+import copy
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from datetime import date, datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import yaml
+
+LEDGER_NAME = "questions.yaml"
+HASH_NAME = "questions.yaml.sha256"
+LOCK_NAME = ".ledger.lock"
+CALL_TIMEOUT = 60  # seconds to wait for `plannotator inbox call`
+
+PHASES = ("explore", "propose", "build", "verify")
+SCOPES = ("product", "architecture", "program-design", "flow")
+KINDS = ("question", "choice")
+STATUSES = ("open", "settled", "dropped", "replaced")
+TYPES = ("decision",)
+LEADS_TO = ("adr", "glossary", "guide", "idea", "none")
+BYS = ("owner", "delegated", "agent", "rule")
+
+# The key order of the form (skills/grilling/LEDGER.md), with `type` after `id` and `why`
+# in the answer. A key that the form does not know goes last, in its own order.
+TOP_ORDER = ("idea", "idea_history", "claims", "entries")
+CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
+ENTRY_ORDER = (
+    "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
+    "question", "options", "recommended", "reason", "predicted_answer", "predicted_outcome",
+    "answer", "thoughts", "evidence", "leads_to", "observed",
+)
+ASKED_IN_ORDER = ("via", "message", "key")
+ANSWER_ORDER = ("choice", "text", "why", "by", "rule", "at")
+
+
+class Refusal(Exception):
+    """The command is refused or the ledger failed: exit 1."""
+
+
+class Missing(Exception):
+    """A file the command needs is missing: exit 2."""
+
+
+# ---------------------------------------------------------------------------
+# The clock
+
+def now():
+    """The time as YYYY-MM-DDTHH:MM:SSZ. The variable LEDGER_NOW overrides the clock."""
+    override = os.environ.get("LEDGER_NOW")
+    if override:
+        return override
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ---------------------------------------------------------------------------
+# The strict dump
+
+class Quoted(str):
+    """A text value: dumped in double quotes."""
+
+
+class StrictDumper(yaml.SafeDumper):
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
+
+
+StrictDumper.add_representer(
+    Quoted, lambda dumper, data: dumper.represent_scalar("tag:yaml.org,2002:str", str(data), style='"')
+)
+
+
+def to_text(value):
+    """A time that the parser made into a date or a datetime goes back to its text."""
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
+
+
+def ordered(mapping, order):
+    first = {k: mapping[k] for k in order if k in mapping}
+    rest = {k: v for k, v in mapping.items() if k not in first}
+    return {**first, **rest}
+
+
+def normalize(data):
+    """The ledger in the strict form: same entries and values, `type` and `why` added."""
+    data = {k: v for k, v in data.items()}
+    data.setdefault("idea_history", [])
+    data["idea_history"] = [to_text(v) for v in (data["idea_history"] or [])]
+    data["claims"] = [ordered(c, CLAIM_ORDER) for c in (data.get("claims") or [])]
+    entries = []
+    for entry in data.get("entries") or []:
+        entry = dict(entry)
+        entry.setdefault("type", "decision")
+        if isinstance(entry.get("options"), dict):
+            # The old form let `b: No` parse as a boolean: an option is always text.
+            entry["options"] = {
+                str(k): ("Yes" if v is True else "No" if v is False else v)
+                for k, v in entry["options"].items()
+            }
+        if isinstance(entry.get("answer"), dict):
+            entry["answer"] = ordered({**entry["answer"]}, ANSWER_ORDER)
+            entry["answer"].setdefault("why", None)
+            entry["answer"] = ordered(entry["answer"], ANSWER_ORDER)
+        if isinstance(entry.get("asked_in"), dict):
+            entry["asked_in"] = ordered(entry["asked_in"], ASKED_IN_ORDER)
+        entries.append(ordered(entry, ENTRY_ORDER))
+    data["entries"] = entries
+    return ordered(data, TOP_ORDER)
+
+
+def quote_values(value):
+    value = to_text(value)
+    if isinstance(value, dict):
+        return {k: quote_values(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [quote_values(v) for v in value]
+    if isinstance(value, str):
+        return Quoted(value)
+    return value
+
+
+def dump(data):
+    return yaml.dump(
+        quote_values(normalize(data)),
+        Dumper=StrictDumper,
+        sort_keys=False,
+        default_flow_style=False,
+        allow_unicode=True,
+        width=10**9,
+    )
+
+
+# ---------------------------------------------------------------------------
+# The store
+
+def is_archive(path):
+    parts = Path(os.path.abspath(path)).resolve().parts
+    return any(parts[i:i + 3] == ("openspec", "changes", "archive") for i in range(len(parts) - 2))
+
+
+def paths(run):
+    run = Path(run)
+    return run / LEDGER_NAME, run / HASH_NAME
+
+
+def load(run):
+    ledger, _ = paths(run)
+    if not ledger.is_file():
+        raise Missing("no ledger: %s" % ledger)
+    try:
+        data = yaml.safe_load(ledger.read_text(encoding="utf-8"))
+    except yaml.YAMLError as err:
+        raise Refusal("%s does not parse: %s" % (ledger, err))
+    if not isinstance(data, dict):
+        raise Refusal("%s is not a ledger: its top level is not a mapping" % ledger)
+    return data
+
+
+class Locked:
+    """The lock of a run folder: a lock file and fcntl keep two writers apart."""
+
+    def __init__(self, run):
+        self.run = Path(run)
+
+    def __enter__(self):
+        if not self.run.is_dir():
+            raise Missing("no run folder: %s" % self.run)
+        self.handle = open(self.run / LOCK_NAME, "a")
+        fcntl.flock(self.handle, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        fcntl.flock(self.handle, fcntl.LOCK_UN)
+        self.handle.close()
+
+
+def write_ledger(run, data):
+    """Dump, write a temp file, rename it over the ledger, parse it again, write the hash."""
+    ledger, hash_file = paths(run)
+    text = dump(data)
+    if yaml.safe_load(text) is None:
+        raise Refusal("the dump of the ledger does not parse; nothing written")
+    fd, temp = tempfile.mkstemp(prefix=".questions-", suffix=".tmp", dir=str(ledger.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        yaml.safe_load(Path(temp).read_text(encoding="utf-8"))
+        os.replace(temp, ledger)
+    except BaseException:
+        if os.path.exists(temp):
+            os.unlink(temp)
+        raise
+    yaml.safe_load(ledger.read_text(encoding="utf-8"))
+    digest = hashlib.sha256(ledger.read_bytes()).hexdigest()
+    hash_file.write_text(digest + "\n", encoding="utf-8")
+
+
+def refuse_archive(run):
+    if is_archive(run):
+        raise Refusal("%s is under openspec/changes/archive/: an archived ledger is never changed" % run)
+
+
+# ---------------------------------------------------------------------------
+# The commands
+
+def cmd_init(args):
+    refuse_archive(args.run)
+    ledger, _ = paths(args.run)
+    Path(args.run).mkdir(parents=True, exist_ok=True)
+    with Locked(args.run):
+        if ledger.exists():
+            raise Refusal("%s exists: init does not replace a ledger" % ledger)
+        write_ledger(args.run, {"idea": args.idea, "idea_history": [], "claims": [], "entries": []})
+    print("created %s" % ledger)
+    return 0
+
+
+def git_head():
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        raise Refusal("a claim needs a git checkout with a commit: git rev-parse --short HEAD failed")
+    return result.stdout.strip()
+
+
+def cmd_claim_add(args):
+    refuse_archive(args.run)
+    mark = {"true": True, "false": False, "open": "open"}[args.mark]
+    with Locked(args.run):
+        data = load(args.run)
+        read_at = git_head()
+        data.setdefault("claims", [])
+        claims = list(data["claims"] or [])
+        held = {str(x.get("id")) for x in claims + list(data.get("entries") or []) if isinstance(x, dict)}
+        number = len(claims) + 1
+        while "c%d" % number in held:
+            number += 1
+        data["claims"] = claims + [
+            {"id": "c%d" % number, "claim": args.claim, "mark": mark,
+             "source": args.source, "read_at": read_at}
+        ]
+        write_ledger(args.run, data)
+    print("added claim: %s" % args.claim)
+    return 0
+
+
+MARK_TEXT = {True: "true", False: "false", "open": "open"}
+
+
+def cmd_claim_update(args):
+    refuse_archive(args.run)
+    mark = {"true": True, "false": False, "open": "open"}[args.mark]
+    with Locked(args.run):
+        data = load(args.run)
+        claims = list(data.get("claims") or [])
+        if args.index < 1 or args.index > len(claims):
+            raise Refusal("no claim at index %d: the ledger holds %d" % (args.index, len(claims)))
+        claim = claims[args.index - 1]
+        old = claim.get("mark")
+        claim["mark"] = mark
+        claim["source"] = args.source
+        claim["read_at"] = git_head()
+        data["claims"] = claims
+        write_ledger(args.run, data)
+    if old != mark or type(old) is not type(mark):
+        print("claim %d changed its mark from %s to %s: %s"
+              % (args.index, MARK_TEXT.get(old, old), MARK_TEXT[mark], claim["claim"]))
+    else:
+        print("claim %d keeps its mark %s: %s" % (args.index, MARK_TEXT[mark], claim["claim"]))
+    return 0
+
+
+def git_ok(*git_args):
+    try:
+        return subprocess.run(["git", *git_args], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def needs_lookup(claim, run):
+    """True when git cannot show that the file source of the claim is unchanged since read_at."""
+    source = str(claim.get("source") or "")
+    if os.path.isdir(source) or os.path.isdir(os.path.join(run, source)):
+        return False  # the folder of a side step (relative to the run folder or the current directory) keeps its mark
+    found = re.match(r"(.+?):\d+", source)
+    path = found.group(1) if found else source
+    read_at = str(claim.get("read_at") or "")
+    if not git_ok("ls-files", "--error-unmatch", "--", path):
+        return True  # untracked or ignored: git diff cannot show it unchanged
+    return not read_at or not git_ok("diff", "--quiet", read_at, "--", path)
+
+
+def cmd_claims_check(args):
+    data = load(args.run)
+    listed = 0
+    for number, claim in enumerate(data.get("claims") or [], 1):
+        if needs_lookup(claim, args.run):
+            print("%d: %s" % (number, claim.get("claim")))
+            listed += 1
+    return 1 if listed else 0
+
+
+def parse_options(items):
+    """The options of `--option <letter>=<text>`, in the order given: {letter: text}."""
+    options = {}
+    for item in items or []:
+        letter, sep, text = item.partition("=")
+        if not sep or not re.fullmatch(r"[a-z]", letter) or not text.strip():
+            raise Refusal("option %r is not <letter>=<text> with a letter a to z and a text" % item)
+        if letter in options:
+            raise Refusal("option %s is given twice" % letter)
+        options[letter] = text
+    if not options:
+        raise Refusal("an entry needs at least one --option <letter>=<text>")
+    return options
+
+
+def need_letter(options, letter, what):
+    if letter not in options:
+        raise Refusal("%s %r is not one of the options: %s" % (what, letter, ", ".join(options)))
+
+
+def next_id(data):
+    """The id q<N> after the highest number that an entry holds."""
+    numbers = [
+        int(m.group(1))
+        for e in data.get("entries") or []
+        if isinstance(e, dict) and (m := re.fullmatch(r"q(\d+)", str(e.get("id"))))
+    ]
+    return "q%d" % (max(numbers, default=0) + 1)
+
+
+def find_entry(data, entry_id):
+    for entry in data.get("entries") or []:
+        if isinstance(entry, dict) and entry.get("id") == entry_id:
+            return entry
+    raise Refusal("no entry %s in the ledger" % entry_id)
+
+
+def new_entry(data, args, kind):
+    return {
+        "id": next_id(data),
+        "type": "decision",
+        "phase": args.phase,
+        "scope": args.scope,
+        "kind": kind,
+        "status": "open",
+        "opened_by": None,
+        "replaces": None,
+        "asked": now(),
+        "question": args.question,
+        "options": parse_options(args.option),
+        "recommended": None,
+        "reason": args.reason,
+        "predicted_answer": None,
+        "predicted_outcome": None,
+        "answer": None,
+        "thoughts": None,
+        "evidence": None,
+        "leads_to": "none",
+        "observed": None,
+    }
+
+
+def render_chat(entry):
+    """The question in the form of skills/grilling/SKILL.md, from the entry."""
+    lines = ["### %s: %s" % (entry["id"], entry["question"]), "", "**Options:**", ""]
+    for letter, text in entry["options"].items():
+        mark = " (recommended)" if letter == entry["recommended"] else ""
+        lines += ["**%s. %s%s**" % (letter.upper(), text, mark), ""]
+    rec = entry["recommended"]
+    lines.append("**Recommendation: %s.** %s" % (rec.upper(), entry["reason"]))
+    lines.append("")
+    letters = [k.upper() for k in entry["options"]]
+    lines.append("Next: answer %s." % (letters[0] if len(letters) == 1 else ", ".join(letters[:-1]) + " or " + letters[-1]))
+    return "\n".join(lines)
+
+
+def render_inbox(entry):
+    """The question as a `:::question` block of the Plannotator Inbox, from the entry."""
+    lines = [":::question", entry["question"], ""]
+    lines += ["- [ ] %s" % text for text in entry["options"].values()]
+    lines += ["", "Recommended: %s" % entry["options"][entry["recommended"]], ":::"]
+    return "\n".join(lines)
+
+
+def need_predictions(args, late_replacement):
+    for value, name in ((args.predicted_answer, "predicted answer"), (args.predicted_outcome, "predicted outcome")):
+        if not (value or "").strip() and not late_replacement:
+            raise Refusal("%s needs the %s (only a replacing entry in build or verify may hold none)" % (args.command, name))
+
+
+def make_question(data, args, replaces):
+    """The new open entry of `ask` or `replace`, checked against the ledger; nothing is written."""
+    entry = new_entry(data, args, "question")
+    options = entry["options"]
+    need_letter(options, args.recommended, "recommended")
+    if (args.predicted_answer or "").strip():
+        need_letter(options, args.predicted_answer, "predicted answer")
+    known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
+    for flag, value in (("--replaces", replaces), ("--opened-by", args.opened_by)):
+        if value is not None and value not in known:
+            raise Refusal("%s names %s, which is no entry" % (flag, value))
+    entry["recommended"] = args.recommended
+    entry["replaces"] = replaces
+    entry["opened_by"] = args.opened_by
+    entry["predicted_answer"] = (args.predicted_answer or "").strip() or None
+    entry["predicted_outcome"] = (args.predicted_outcome or "").strip() or None
+    entry["asked_in"] = {"via": "chat", "message": None, "key": None}
+    return entry
+
+
+def cmd_ask(args):
+    refuse_archive(args.run)
+    need_predictions(args, args.phase in ("build", "verify") and args.replaces is not None)
+    with Locked(args.run):
+        data = load(args.run)
+        entry = make_question(data, args, args.replaces)
+        data["entries"] = list(data.get("entries") or []) + [entry]
+        write_ledger(args.run, data)
+    # The entry is in the ledger: only now is the question shown or sent.
+    if args.via == "inbox":
+        return send_to_inbox(args, entry)
+    print(render_inbox(entry) if args.format == "inbox" else render_chat(entry))
+    return 0
+
+
+def idempotency_key(run, entry_id):
+    """The key of a send: the ledger path and the entry id, so a repeat of the send is one message."""
+    ledger = os.path.realpath(paths(run)[0])
+    return "ledger-%s-%s" % (hashlib.sha256(ledger.encode("utf-8")).hexdigest()[:16], entry_id)
+
+
+def call_plannotator(action, payload):
+    """Run `plannotator inbox call <action>`; return the JSON reply (a dict), or raise Refusal with the cause."""
+    try:
+        result = subprocess.run(
+            ["plannotator", "inbox", "call", action, json.dumps(payload)],
+            capture_output=True, text=True, timeout=CALL_TIMEOUT, stdin=subprocess.DEVNULL,
+        )
+    except FileNotFoundError:
+        raise Refusal("plannotator is not on the PATH")
+    except subprocess.TimeoutExpired:
+        raise Refusal("plannotator did not answer in %d seconds" % CALL_TIMEOUT)
+    except OSError as err:
+        raise Refusal("plannotator could not run: %s" % err)
+    if result.returncode != 0:
+        raise Refusal("plannotator refused %s (exit %d): %s" % (action, result.returncode, result.stderr.strip()))
+    try:
+        reply = json.loads(result.stdout)
+    except ValueError:
+        reply = None
+    if not isinstance(reply, dict):
+        raise Refusal("plannotator gave no JSON object in its reply to %s" % action)
+    return reply
+
+
+def call_send_message(payload):
+    """Send a message; the reply must hold the message id."""
+    reply = call_plannotator("send_message", payload)
+    if not isinstance(reply.get("message_id"), str):
+        raise Refusal("plannotator gave no message id in its reply")
+    return reply
+
+
+def send_to_inbox(args, entry):
+    """Send the entry as a question to the Inbox and record where it went (`asked_in`).
+
+    The entry is already written with via chat. On a failed send it stays open in the chat:
+    the question is printed in the chat form, and the exit code is 1."""
+    key = idempotency_key(args.run, entry["id"])
+    payload = {
+        "body": render_inbox(entry),
+        "thread": args.thread or os.path.basename(os.path.abspath(args.run)),
+        "project_path": os.path.abspath(args.project or os.getcwd()),
+        "idempotency_key": key,
+    }
+    try:
+        reply = call_send_message(payload)
+    except Refusal as err:
+        print(render_chat(entry))
+        raise Refusal("%s; the entry %s stays open, ask this question in the chat" % (err, entry["id"]))
+    questions = reply.get("questions")
+    first = questions[0] if isinstance(questions, list) and questions and isinstance(questions[0], dict) else {}
+    with Locked(args.run):
+        data = load(args.run)
+        stored = find_entry(data, entry["id"])
+        stored["asked_in"] = {"via": "inbox", "message": reply["message_id"], "key": first.get("key")}
+        write_ledger(args.run, data)
+    print("%s: sent to the Inbox as %s" % (entry["id"], reply["message_id"]))
+    return 0
+
+
+def find_question(reply, entry):
+    """The question of the entry in a `read_thread` reply (format full); raises Refusal naming a missing field."""
+    asked_in = entry["asked_in"]
+    thread = reply.get("thread")
+    if not isinstance(thread, dict):
+        raise Refusal("the reply for %s has no field `thread`" % entry["id"])
+    messages = thread.get("messages")
+    if not isinstance(messages, list):
+        raise Refusal("the reply for %s has no field `thread.messages`" % entry["id"])
+    message = next((m for m in messages if isinstance(m, dict) and m.get("id") == asked_in["message"]), None)
+    if message is None:
+        raise Refusal("the thread of %s has no message %s in `thread.messages`" % (entry["id"], asked_in["message"]))
+    questions = message.get("questions")
+    if not isinstance(questions, list):
+        raise Refusal("the message of %s has no field `questions`" % entry["id"])
+    key = asked_in.get("key")
+    field, wanted = ("key", key) if key else ("prompt", entry.get("question"))
+    found = [q for q in questions if isinstance(q, dict) and q.get(field) == wanted]
+    if not found:
+        raise Refusal("the message of %s has no question with %s %r in `questions`" % (entry["id"], field, wanted))
+    question = found[0]
+    if "answer" not in question:
+        raise Refusal("the question of %s has no field `answer`" % entry["id"])
+    return question
+
+
+def picked_time(question, entry_id):
+    picked = question.get("picked_at")
+    if not isinstance(picked, str) or len(picked) < 19:
+        raise Refusal("the answered question of %s has no field `picked_at`" % entry_id)
+    return picked[:19] + "Z"
+
+
+def answer_args(entry, question):
+    """The `answer` arguments of an answered question, or None for a skip or no answer."""
+    answer = question["answer"]
+    if answer is None:
+        return None
+    if not isinstance(answer, dict):
+        raise Refusal("the answer of %s is not a record in `answer`" % entry["id"])
+    selected = answer.get("selected") or []
+    words = (answer.get("other") or answer.get("text") or "").strip()
+    note = (answer.get("note") or "").strip()
+    if not selected and not words:
+        return None  # a skip, or a note with no pick: nothing to settle
+    choice, text = "other", words
+    if not words:
+        label = selected[0]
+        letters = [k for k, v in (entry.get("options") or {}).items() if v == label]
+        if not letters:
+            raise Refusal("the label %r in `answer.selected` for %s matches no option" % (label, entry["id"]))
+        choice, text = letters[0], None
+    return SimpleNamespace(choice=choice, text=text, why=note or None, by="owner", rule=None, no_note=True)
+
+
+def cmd_pull(args):
+    refuse_archive(args.run)
+    plan, needs_why = [], []
+    # Read every thread first; write once.
+    for entry in load(args.run).get("entries") or []:
+        asked_in = entry.get("asked_in") if isinstance(entry, dict) else None
+        if entry.get("status") != "open" or not isinstance(asked_in, dict) or asked_in.get("via") != "inbox":
+            continue
+        reply = call_plannotator("read_thread", {"message_id": asked_in.get("message"), "format": "full"})
+        question = find_question(reply, entry)
+        answer = answer_args(entry, question)
+        if answer is None:
+            continue
+        try:
+            settle(copy.deepcopy(entry), answer)
+        except Refusal:
+            needs_why.append(entry["id"])
+            continue
+        plan.append((entry["id"], answer, picked_time(question, entry["id"])))
+    if plan:
+        with Locked(args.run):
+            data = load(args.run)
+            for entry_id, answer, at in plan:
+                settle(find_entry(data, entry_id), answer, at)
+            write_ledger(args.run, data)
+    for entry_id, answer, _ in plan:
+        print("%s: settled %s" % (entry_id, answer.choice))
+    for entry_id in needs_why:
+        print("%s: needs a why; ask the owner why, then run answer --id %s --by owner --why ..." % (entry_id, entry_id))
+    return 1 if needs_why else 0
+
+
+def apply_fields(entry, args):
+    """Write --thoughts, --evidence and --leads-to onto the entry that holds the answer (check_evidence ran first)."""
+    entry["thoughts"] = (args.thoughts or "").strip() or None
+    entry["evidence"] = (args.evidence or "").strip() or None
+    entry["leads_to"] = args.leads_to or "none"
+
+
+def check_evidence(args):
+    """Refuse a bad --evidence before the ledger is read or locked."""
+    if args.evidence and os.path.isabs(args.evidence.strip()):
+        raise Refusal("--evidence is a path relative to the folder that holds the ledger, not %s" % args.evidence)
+
+
+def cmd_choice(args):
+    refuse_archive(args.run)
+    check_evidence(args)
+    if not (args.predicted_outcome or "").strip():
+        raise Refusal("choice needs the predicted outcome")
+    if args.by == "rule" and not (args.rule or "").strip():
+        raise Refusal("choice --by rule needs --rule, the file that holds the rule")
+    with Locked(args.run):
+        data = load(args.run)
+        entry = new_entry(data, args, "choice")
+        need_letter(entry["options"], args.pick, "pick")
+        entry["status"] = "settled"
+        entry["recommended"] = args.pick
+        entry["predicted_outcome"] = args.predicted_outcome
+        entry["answer"] = {
+            "choice": args.pick, "text": None, "why": None, "by": args.by,
+            "rule": args.rule if args.by == "rule" else None, "at": entry["asked"],
+        }
+        apply_fields(entry, args)
+        data["entries"] = list(data.get("entries") or []) + [entry]
+        write_ledger(args.run, data)
+    print("recorded choice %s: %s" % (entry["id"], args.pick))
+    return 0
+
+
+def check_answer_args(args):
+    if args.by is None:
+        raise Refusal("%s --choice needs --by, who answered" % args.command)
+    if args.choice == "other" and not (args.text or "").strip():
+        raise Refusal("the choice other needs --text, the words of the answer")
+    if args.by == "rule" and not (args.rule or "").strip():
+        raise Refusal("%s --by rule needs --rule, the file that holds the rule" % args.command)
+
+
+def settle(entry, args, at=None):
+    """Record the answer of `answer` or `replace` on an open entry; raises before it changes it."""
+    if entry.get("status") != "open":
+        raise Refusal("entry %s is %s: only an open entry is answered" % (entry.get("id"), entry.get("status")))
+    if args.choice != "other":
+        need_letter(entry.get("options") or {}, args.choice, "choice")
+    why = args.why if (args.why or "").strip() else None
+    if args.by == "owner" and not why:
+        if args.no_note and args.choice == entry.get("recommended") and entry.get("reason"):
+            why = "recommendation: %s" % entry["reason"]
+        else:
+            raise Refusal(
+                "an owner answer needs a why: give --why, or --no-note when the owner took the "
+                "recommended option with no note"
+            )
+    entry["status"] = "settled"
+    entry["answer"] = {
+        "choice": args.choice, "text": args.text if args.choice == "other" else None,
+        "why": why, "by": args.by, "rule": args.rule if args.by == "rule" else None, "at": at or now(),
+    }
+
+
+def cmd_answer(args):
+    refuse_archive(args.run)
+    check_answer_args(args)
+    check_evidence(args)
+    with Locked(args.run):
+        data = load(args.run)
+        entry = find_entry(data, args.id)
+        settle(entry, args)
+        apply_fields(entry, args)
+        write_ledger(args.run, data)
+    print("answered %s: %s" % (args.id, args.choice))
+    return 0
+
+
+def cmd_replace(args):
+    refuse_archive(args.run)
+    late = args.phase in ("build", "verify")
+    need_predictions(args, late)
+    if args.choice is not None:
+        check_answer_args(args)
+    elif args.thoughts or args.evidence or args.leads_to:
+        raise Refusal("--thoughts, --evidence and --leads-to need --choice: they belong to the answer of the new entry")
+    check_evidence(args)
+    with Locked(args.run):
+        data = load(args.run)
+        old = find_entry(data, args.id)
+        if old.get("status") != "settled":
+            raise Refusal("entry %s is %s: only a settled entry is replaced" % (args.id, old.get("status")))
+        entry = make_question(data, args, args.id)
+        if args.choice is not None:
+            settle(entry, args)
+            apply_fields(entry, args)
+        old["status"] = "replaced"
+        data["entries"] = list(data.get("entries") or []) + [entry]
+        write_ledger(args.run, data)
+    print("replaced %s with %s" % (args.id, entry["id"]))
+    return 0
+
+
+def cmd_drop(args):
+    refuse_archive(args.run)
+    with Locked(args.run):
+        data = load(args.run)
+        entry = find_entry(data, args.id)
+        if entry.get("status") != "open":
+            raise Refusal("entry %s is %s: only an open entry is dropped" % (args.id, entry.get("status")))
+        entry["status"] = "dropped"
+        write_ledger(args.run, data)
+    print("dropped %s: %s" % (args.id, "dropped"))
+    return 0
+
+
+def cmd_check(args):
+    ledger, hash_file = paths(args.run)
+    data = load(args.run)
+    failures, warnings = [], []
+
+    if not hash_file.is_file():
+        failures.append("the hash file %s is missing" % HASH_NAME)
+    else:
+        words = hash_file.read_text(encoding="utf-8").split()
+        digest = hashlib.sha256(ledger.read_bytes()).hexdigest()
+        if not words or words[0].lower() != digest:
+            failures.append("%s changed outside the tool: it does not match %s" % (LEDGER_NAME, HASH_NAME))
+
+    entries = data.get("entries") or []
+    ids = [e.get("id") for e in entries if isinstance(e, dict)]
+    seen = set()
+    for entry_id in ids:
+        if entry_id in seen:
+            failures.append("dup: the id %s stands more than once" % entry_id)
+        seen.add(entry_id)
+    replaced_by = {e.get("replaces") for e in entries if isinstance(e, dict)}
+
+    def enum(entry, key, allowed):
+        if entry.get(key) not in allowed:
+            failures.append(
+                "entry %s: %s %r is not one of %s" % (entry.get("id"), key, entry.get(key), ", ".join(allowed))
+            )
+
+    for entry in entries:
+        if not isinstance(entry, dict):
+            failures.append("an entry is not a mapping")
+            continue
+        eid = entry.get("id")
+        enum(entry, "phase", PHASES)
+        enum(entry, "scope", SCOPES)
+        enum(entry, "kind", KINDS)
+        enum(entry, "status", STATUSES)
+        if entry.get("type") not in TYPES:
+            failures.append(
+                "entry %s: type %r is not accepted; the accepted type is decision" % (eid, entry.get("type"))
+            )
+        enum(entry, "leads_to", LEADS_TO)
+        for key in ("opened_by", "replaces"):
+            if entry.get(key) is not None and entry[key] not in seen:
+                failures.append("entry %s: %s names %s, which is no entry" % (eid, key, entry[key]))
+        status, answer = entry.get("status"), entry.get("answer")
+        if status == "replaced" and eid not in replaced_by:
+            failures.append("orphan: entry %s is replaced and no entry replaces it" % eid)
+        if status == "open" and answer is not None:
+            failures.append("entry %s: status open holds an answer" % eid)
+        if status == "settled" and not isinstance(answer, dict):
+            failures.append("entry %s: status settled holds no answer" % eid)
+        if status == "dropped" and answer is not None:
+            failures.append("entry %s: status dropped holds an answer; only an open entry is dropped" % eid)
+        if isinstance(answer, dict):
+            at, asked = to_text(answer.get("at")), to_text(entry.get("asked"))
+            if at and asked and str(at) < str(asked):
+                failures.append("entry %s: the answer time %s is earlier than the time asked %s" % (eid, at, asked))
+            if answer.get("by") not in BYS:
+                failures.append("entry %s: answer by %r is not one of %s" % (eid, answer.get("by"), ", ".join(BYS)))
+            if answer.get("by") == "rule" and not answer.get("rule"):
+                failures.append("entry %s: answer by rule holds no rule" % eid)
+            if answer.get("by") == "owner" and not answer.get("why"):
+                warnings.append("entry %s: the owner answer holds no why" % eid)
+        if entry.get("kind") == "question":
+            replacing_late = entry.get("phase") in ("build", "verify") and entry.get("replaces") is not None
+            if not replacing_late and (entry.get("predicted_answer") is None or entry.get("predicted_outcome") is None):
+                warnings.append("entry %s: a prediction is missing" % eid)
+        if "evidence" not in entry:
+            warnings.append("entry %s: the evidence key is missing" % eid)
+
+    for warning in warnings:
+        print("warning: %s" % warning)
+    if failures:
+        for failure in failures:
+            print("fail: %s" % failure)
+        return 1
+    print("The ledger is sound (%d warning%s)." % (len(warnings), "" if len(warnings) == 1 else "s"))
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# The lint of a change folder
+
+CHANGE_FILES = ("proposal.md", "design.md", "tasks.md")
+
+
+def change_files(folder):
+    """The files a lint reads: the three change files and each spec, in a stable order."""
+    files = [folder / name for name in CHANGE_FILES]
+    files += sorted((folder / "specs").glob("**/spec.md"))
+    return [f for f in files if f.is_file()]
+
+
+def cmd_lint(args):
+    folder = Path(args.folder)
+    data = load(folder)  # a folder with no questions.yaml exits 2 and names it
+    ids = [str(e["id"]) for e in (data.get("entries") or []) if isinstance(e, dict) and e.get("id")]
+    ids += [str(c["id"]) for c in (data.get("claims") or []) if isinstance(c, dict) and c.get("id")]
+    patterns = [(i, re.compile(r"(?<!\w)%s(?!\w)" % re.escape(i))) for i in dict.fromkeys(ids)]
+    hits = 0
+    for path in change_files(folder):
+        text = path.read_text(encoding="utf-8")
+        for number, line in enumerate(text.splitlines(), 1):
+            for found, pattern in patterns:
+                if pattern.search(line):
+                    print("%s:%d %s" % (path.relative_to(folder).as_posix(), number, found))
+                    hits += 1
+    return 1 if hits else 0
+
+
+# ---------------------------------------------------------------------------
+# The events of a run (run.yaml)
+
+RUN_NAME = "run.yaml"
+EVENT_KINDS = ("started", "ended", "stopped")
+
+
+def text_value(value):
+    """A text in double quotes; a JSON string is a valid YAML double-quoted scalar."""
+    return json.dumps(value, ensure_ascii=False)
+
+
+def event_block(at, step, kind, note, indent):
+    lines = [
+        "%s- at: %s" % (indent, at),
+        "%s  step: %s" % (indent, step),
+        "%s  event: %s" % (indent, kind),
+        "%s  note: %s" % (indent, "null" if note is None else text_value(note)),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def read_run(path):
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as err:
+        raise Refusal("%s does not parse: %s" % (path, err))
+    if not isinstance(data, dict) or not isinstance(data.get("events"), list):
+        raise Refusal("%s is not a run file: it has no list of events" % path)
+    return data
+
+
+def write_atomic(path, text):
+    fd, temp = tempfile.mkstemp(prefix=".run-", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+        os.replace(temp, path)
+    except BaseException:
+        if os.path.exists(temp):
+            os.unlink(temp)
+        raise
+
+
+def cmd_event(args):
+    if args.event == "stopped" and not (args.note or "").strip():
+        raise Refusal("a stopped event needs a note: say what the run waits for (--note)")
+    run = Path(args.run)
+    if not run.is_dir():
+        raise Missing("no run folder: %s" % run)
+    path = run / RUN_NAME
+    at = now()
+    # The lock is on the run folder itself, so that no file is added to it.
+    fd = os.open(str(run), os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        if path.exists():
+            old = path.read_bytes().decode("utf-8")
+            old_data = read_run(path)
+            match = re.search(r"^([ \t]*)- ", old[old.find("events:"):], re.M)
+            indent = match.group(1) if match else "  "
+            base = old if old.endswith("\n") else old + "\n"
+            text = base + event_block(at, args.step, args.event, args.note, indent)
+            new_data = yaml.safe_load(text)
+            expected = {"at": at, "step": args.step, "event": args.event, "note": args.note}
+            if (not isinstance(new_data, dict)
+                    or {k: v for k, v in new_data.items() if k != "events"}
+                    != {k: v for k, v in old_data.items() if k != "events"}
+                    or new_data["events"][:-1] != old_data["events"]
+                    or to_text_event(new_data["events"][-1]) != expected):
+                raise Refusal("%s cannot take an appended event in its form; nothing written" % path)
+        else:
+            name = args.name or run.resolve().name
+            text = "name: %s\ncreated: %s\nevents:\n" % (text_value(name), at)
+            text += event_block(at, args.step, args.event, args.note, "  ")
+            yaml.safe_load(text)
+        write_atomic(path, text)
+        read_run(path)
+    finally:
+        os.close(fd)
+    print("%s %s: %s" % (args.step, args.event, path))
+    return 0
+
+
+def cmd_rename(args):
+    if not (args.name or "").strip():
+        raise Refusal("rename needs a name: give --name")
+    run = Path(args.run)
+    path = run / RUN_NAME
+    if not path.is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    fd = os.open(str(run), os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        old = path.read_bytes().decode("utf-8")
+        old_data = read_run(path)
+        text, count = re.subn(r"^name:.*$", lambda _: "name: %s" % text_value(args.name), old, count=1, flags=re.M)
+        new_data = yaml.safe_load(text) if count else None
+        if (not isinstance(new_data, dict) or new_data.get("name") != args.name
+                or {k: v for k, v in new_data.items() if k != "name"}
+                != {k: v for k, v in old_data.items() if k != "name"}):
+            raise Refusal("%s cannot take a new name in its form; nothing written" % path)
+        write_atomic(path, text)
+        read_run(path)
+    finally:
+        os.close(fd)
+    print("named %s: %s" % (path, args.name))
+    return 0
+
+
+def cmd_idea(args):
+    refuse_archive(args.run)
+    if not (args.text or "").strip():
+        raise Refusal("idea needs the new wording: give --text")
+    with Locked(args.run):
+        data = load(args.run)
+        data["idea_history"] = list(data.get("idea_history") or []) + [data["idea"]]
+        data["idea"] = args.text
+        write_ledger(args.run, data)
+    print(args.text)
+    return 0
+
+
+def to_text_event(event):
+    return {k: to_text(v) for k, v in event.items()} if isinstance(event, dict) else event
+
+
+# ---------------------------------------------------------------------------
+# The command line
+
+class Parser(argparse.ArgumentParser):
+    """argparse with exit 2 on a wrong call, which is its default; it writes no file."""
+
+
+def build_parser():
+    parser = Parser(prog="ledger.py", description="The writer of the question ledger of a run.")
+    commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
+
+    def run_option(sub):
+        sub.add_argument("--run", required=True, help="the run folder that holds %s" % LEDGER_NAME)
+
+    sub = commands.add_parser("init", help="create a new ledger")
+    run_option(sub)
+    sub.add_argument("--idea", required=True, help="the idea, in its current wording")
+    sub.set_defaults(func=cmd_init)
+
+    claim = commands.add_parser("claim", help="write the claims of the ledger")
+    claim_commands = claim.add_subparsers(dest="claim_command", required=True, parser_class=Parser)
+    sub = claim_commands.add_parser("add", help="add a claim with the commit of the checkout")
+    run_option(sub)
+    sub.add_argument("--claim", required=True, help="the text of the claim")
+    sub.add_argument("--mark", required=True, choices=("true", "false", "open"), help="the mark of the lookup")
+    sub.add_argument("--source", required=True, help="a file and a line, or the folder of a side step")
+    sub.set_defaults(func=cmd_claim_add)
+
+    sub = claim_commands.add_parser("update", help="record a new lookup of a claim with the commit of the checkout")
+    run_option(sub)
+    sub.add_argument("--index", required=True, type=int, help="the 1-based position of the claim in claims")
+    sub.add_argument("--mark", required=True, choices=("true", "false", "open"), help="the new mark")
+    sub.add_argument("--source", required=True, help="a file and a line, or the folder of a side step")
+    sub.set_defaults(func=cmd_claim_update)
+
+    claims = commands.add_parser("claims", help="check the claims against the git checkout")
+    claims_commands = claims.add_subparsers(dest="claims_command", required=True, parser_class=Parser)
+    sub = claims_commands.add_parser(
+        "check", help="list each claim that needs a new lookup; exit 1 when it lists one; writes nothing")
+    run_option(sub)
+    sub.set_defaults(func=cmd_claims_check)
+
+    sub = commands.add_parser(
+        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder; "
+        "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
+    sub.add_argument("folder", help="the change folder: it holds questions.yaml and the change files")
+    sub.set_defaults(func=cmd_lint)
+
+    def field_options(sub):
+        sub.add_argument("--thoughts", help="what the answer taught you that the options did not say")
+        sub.add_argument("--evidence", help="the folder of the side step that settled it, relative to the ledger folder")
+        sub.add_argument("--leads-to", choices=LEADS_TO, help="the document that the answer led to; default none")
+
+    def entry_options(sub):
+        sub.add_argument("--phase", required=True, choices=PHASES)
+        sub.add_argument("--scope", required=True, choices=SCOPES)
+        sub.add_argument("--question", required=True, help="the question, as a question")
+        sub.add_argument("--option", action="append", required=True, metavar="LETTER=TEXT",
+                         help="an option; repeat it, in the order to show")
+        sub.add_argument("--reason", required=True, help="the reason of the recommendation or the pick")
+
+    sub = commands.add_parser("ask", help="write an open question, then print it or send it to the Inbox")
+    run_option(sub)
+    entry_options(sub)
+    sub.add_argument("--recommended", required=True, help="the letter of the recommended option")
+    sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
+    sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
+    sub.add_argument("--replaces", help="the entry that this one replaces")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one")
+    sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="the printed form")
+    sub.add_argument("--via", choices=("chat", "inbox"), default="chat",
+                     help="where the question is asked; inbox sends it with plannotator")
+    sub.add_argument("--thread", help="the Inbox thread, for --via inbox; default: the base name of the run folder")
+    sub.add_argument("--project", help="the project path of the Inbox message; default: the current directory")
+    sub.set_defaults(func=cmd_ask)
+
+    sub = commands.add_parser("choice", help="write a settled choice of the agent or of a rule")
+    run_option(sub)
+    entry_options(sub)
+    sub.add_argument("--pick", required=True, help="the letter of the picked option")
+    sub.add_argument("--predicted-outcome", help="what the pick causes, or none")
+    field_options(sub)
+    sub.add_argument("--by", choices=("agent", "rule"), default="agent")
+    sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
+    sub.set_defaults(func=cmd_choice)
+
+    sub = commands.add_parser("answer", help="settle an open entry with an answer")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the entry")
+    sub.add_argument("--choice", required=True, help="a letter of the options, or other")
+    sub.add_argument("--text", help="the words of the owner, for the choice other")
+    sub.add_argument("--why", help="why the answer was given")
+    sub.add_argument("--by", required=True, choices=BYS)
+    sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
+    field_options(sub)
+    sub.add_argument("--no-note", action="store_true",
+                     help="the owner took the recommended option with no note: the why is the reason")
+    sub.set_defaults(func=cmd_answer)
+
+    sub = commands.add_parser("pull", help="settle the open Inbox entries that the owner answered")
+    run_option(sub)
+    sub.set_defaults(func=cmd_pull)
+
+    sub = commands.add_parser("replace", help="replace the answer of a settled entry with a new entry")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the settled entry to replace")
+    entry_options(sub)
+    sub.add_argument("--recommended", required=True, help="the letter of the recommended option")
+    sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
+    sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one")
+    sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="unused: replace prints the new id")
+    sub.add_argument("--choice", help="the answer to the new entry: a letter of the options, or other")
+    sub.add_argument("--text", help="the words of the owner, for the choice other")
+    sub.add_argument("--why", help="why the answer was given")
+    sub.add_argument("--by", choices=BYS, help="who answered; needed with --choice")
+    sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
+    field_options(sub)
+    sub.add_argument("--no-note", action="store_true",
+                     help="the owner took the recommended option with no note: the why is the reason")
+    sub.set_defaults(func=cmd_replace)
+
+    sub = commands.add_parser("drop", help="drop an open entry")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the open entry")
+    sub.set_defaults(func=cmd_drop)
+
+    sub = commands.add_parser("check", help="check the ledger, its hash and its history")
+    run_option(sub)
+    sub.set_defaults(func=cmd_check)
+
+    sub = commands.add_parser("event", help="append an event to run.yaml of the run folder")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--step", required=True, choices=PHASES, help="the step command")
+    sub.add_argument("--event", required=True, choices=EVENT_KINDS)
+    sub.add_argument("--note", help="what the run waits for; needed for stopped")
+    sub.add_argument("--name", help="the name of a new run.yaml; default: the base name of the run folder")
+    sub.set_defaults(func=cmd_event)
+
+    sub = commands.add_parser("idea", help="change the idea; the old wording goes last into idea_history")
+    run_option(sub)
+    sub.add_argument("--text", required=True, help="the new wording of the idea")
+    sub.set_defaults(func=cmd_idea)
+
+    sub = commands.add_parser("rename", help="set the name in run.yaml; nothing else changes")
+    run_option(sub)
+    sub.add_argument("--name", required=True, help="the new name of the run")
+    sub.set_defaults(func=cmd_rename)
+    return parser
+
+
+def run_cli(argv=None):
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except Missing as err:
+        print("error: %s" % err, file=sys.stderr)
+        return 2
+    except Refusal as err:
+        print("refused: %s" % err, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(run_cli())
