@@ -95,3 +95,31 @@ Each assumption is a choice that a writer or the session made with no owner answ
 
 - Project rules: defaults (the repo has no `AGENTS.md` and no `CLAUDE.md`).
 - Check command: `python3 -I -B maintainer/check_tree.py`, passed before each code commit (17 checks, 0 failed).
+
+## Fix round
+
+Base: main
+
+The first verify run found four findings. The calling session added a fifth from a lead of that run. Each finding with its route and outcome:
+
+- The credits table did not record the edits of the grilling skill (`skills/CREDITS.md`, Local changes). Route: Fix. The grilling row now records the edits of `SKILL.md`, `LEDGER.md` and `RUN.md`.
+- The propose reference did not name the new lint check (`README.md`, Edit this repo). Route: Fix. Stage 5 of `docs/reference/propose.md` names the ledger lint in its Checks row and in a new step.
+- The commands `idea` and `rename` and the options `--thoughts`, `--evidence` and `--leads-to` had no requirement in the spec, and the command lists of the proposal and the design left them out. Route: Owner. The owner kept them. The ledger-tool spec now has a requirement and scenarios for each, and the proposal and the design list them. The answer is in the ledger of the change.
+- No test covered a side-step folder that is relative to the run folder. Route: Test first. A guard test covers it; its break check failed on the exit code, as it should.
+- A claim id could match the id of an old hand-written entry, such as `c1`, so the lint named one id for two things. Route: Test first. `claim add` now takes the first `c<N>` that no entry and no claim holds.
+
+Commits of the round:
+
+- `6fc4be1` test(ledger): cover side-step claims and clashing claim ids (with the spec, proposal, design and ledger edits)
+- `2220962` fix(ledger): give a claim an id that no entry or claim holds
+- `63d19ea` docs(ledger): record the grilling edits in the credits table
+- `1908014` docs(workflow-docs): name the ledger lint in the checks of propose
+
+Questions to the owner: one, whether the commands and options of the fix slice stay. Answer: keep them and add them to the spec.
+
+Leads (no cited rule): the no-hand-edit rule stands in three skill files; the explore rule on ids and the why rule have no text in `docs/reference/` beyond its one link to the ledger skill; in `ledger.py`, two lock paths and two atomic-write paths, the mark map written twice, the repeated test for a late replacing entry, the unused `replace --format`, the argument stand-in that `pull` builds, a mark that is a boolean or a string, and the nested function name `enum`.
+
+Tests: 451 pass. The tree check passes (17 checks). The test lock holds against `6fc4be1`.
+
+- Project rules: defaults (the repo has no `AGENTS.md` and no `CLAUDE.md`).
+- Check command: `python3 -I -B maintainer/check_tree.py`, passed before each commit of the round.
