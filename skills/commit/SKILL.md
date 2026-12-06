@@ -52,9 +52,9 @@ Common types: the `Types:` of `## Commit rules` (default: `feat`, `fix`, `refact
 
 ### Release impact
 
-First read the switch of this part in the `parts` block of `i2c.yaml`. When `parts.commit_type_releases` is `off`, the commit type carries no release meaning, whatever `rules.release` holds: the type follows the kind of edit, and you skip the rest of this section.
+First read the switch of this part in the `parts` block of `i2c.yaml`. When `parts.commit_type_releases` is `off`, the commit type carries no release meaning, whatever `rules.release` holds: the type follows the kind of edit. Skip the read of the release tool and of `Releases:`, the two bullets under it, `Typing:` and `Title check:`.
 
-Otherwise read the `Release tool:` and the `Releases:` of `## Release rules` (default: no release tool, and types carry no release meaning).
+With the switch on, read the `Release tool:` and the `Releases:` of `## Release rules` (default: no release tool, and types carry no release meaning).
 
 - **With `Releases:` stated,** the commit type decides whether a release happens. The type follows **what ships**, not what kind of edit it was. The `Typing:` of `## Release rules` says which type a kind of change takes, for example a dependency bump (default: no typing rule). The `Title check:` of `## Release rules` names the types that the check of a pull request title refuses (default: no title check). Never write a type it refuses.
 - **With no `Releases:`,** the type follows the kind of edit.
