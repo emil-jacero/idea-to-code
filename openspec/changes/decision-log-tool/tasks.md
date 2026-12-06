@@ -16,9 +16,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 3. Replace and drop
 
-- [ ] 3.1 In `maintainer/test_ledger.py`, add tests for the scenarios An answer is replaced, A question is dropped and A drop of a settled entry
-- [ ] 3.2 In `skills/ledger/ledger.py`, add `replace` and `drop`
-- [ ] 3.3 Verify `python3 -m unittest` passes
+- [x] 3.1 In `maintainer/test_ledger.py`, add tests for the scenarios An answer is replaced, A question is dropped and A drop of a settled entry
+- [x] 3.2 In `skills/ledger/ledger.py`, add `replace` and `drop`
+- [x] 3.3 Verify `python3 -m unittest` passes
 
 ## 4. The claims check with git
 

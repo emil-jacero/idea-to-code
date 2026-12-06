@@ -337,29 +337,38 @@ def render_inbox(entry):
     return "\n".join(lines)
 
 
-def cmd_ask(args):
-    refuse_archive(args.run)
-    late_replacement = args.phase in ("build", "verify") and args.replaces is not None
+def need_predictions(args, late_replacement):
     for value, name in ((args.predicted_answer, "predicted answer"), (args.predicted_outcome, "predicted outcome")):
         if not (value or "").strip() and not late_replacement:
-            raise Refusal("ask needs the %s (only a replacing entry in build or verify may hold none)" % name)
+            raise Refusal("%s needs the %s (only a replacing entry in build or verify may hold none)" % (args.command, name))
+
+
+def make_question(data, args, replaces):
+    """The new open entry of `ask` or `replace`, checked against the ledger; nothing is written."""
+    entry = new_entry(data, args, "question")
+    options = entry["options"]
+    need_letter(options, args.recommended, "recommended")
+    if (args.predicted_answer or "").strip():
+        need_letter(options, args.predicted_answer, "predicted answer")
+    known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
+    for flag, value in (("--replaces", replaces), ("--opened-by", args.opened_by)):
+        if value is not None and value not in known:
+            raise Refusal("%s names %s, which is no entry" % (flag, value))
+    entry["recommended"] = args.recommended
+    entry["replaces"] = replaces
+    entry["opened_by"] = args.opened_by
+    entry["predicted_answer"] = (args.predicted_answer or "").strip() or None
+    entry["predicted_outcome"] = (args.predicted_outcome or "").strip() or None
+    entry["asked_in"] = {"via": "chat", "message": None, "key": None}
+    return entry
+
+
+def cmd_ask(args):
+    refuse_archive(args.run)
+    need_predictions(args, args.phase in ("build", "verify") and args.replaces is not None)
     with Locked(args.run):
         data = load(args.run)
-        entry = new_entry(data, args, "question")
-        options = entry["options"]
-        need_letter(options, args.recommended, "recommended")
-        if (args.predicted_answer or "").strip():
-            need_letter(options, args.predicted_answer, "predicted answer")
-        known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
-        for flag, value in (("--replaces", args.replaces), ("--opened-by", args.opened_by)):
-            if value is not None and value not in known:
-                raise Refusal("%s names %s, which is no entry" % (flag, value))
-        entry["recommended"] = args.recommended
-        entry["replaces"] = args.replaces
-        entry["opened_by"] = args.opened_by
-        entry["predicted_answer"] = (args.predicted_answer or "").strip() or None
-        entry["predicted_outcome"] = (args.predicted_outcome or "").strip() or None
-        entry["asked_in"] = {"via": "chat", "message": None, "key": None}
+        entry = make_question(data, args, args.replaces)
         data["entries"] = list(data.get("entries") or []) + [entry]
         write_ledger(args.run, data)
     # The entry is in the ledger: only now is the question shown.
@@ -390,35 +399,79 @@ def cmd_choice(args):
     return 0
 
 
-def cmd_answer(args):
-    refuse_archive(args.run)
+def check_answer_args(args):
+    if args.by is None:
+        raise Refusal("%s --choice needs --by, who answered" % args.command)
     if args.choice == "other" and not (args.text or "").strip():
         raise Refusal("the choice other needs --text, the words of the answer")
     if args.by == "rule" and not (args.rule or "").strip():
-        raise Refusal("answer --by rule needs --rule, the file that holds the rule")
+        raise Refusal("%s --by rule needs --rule, the file that holds the rule" % args.command)
+
+
+def settle(entry, args):
+    """Record the answer of `answer` or `replace` on an open entry; raises before it changes it."""
+    if entry.get("status") != "open":
+        raise Refusal("entry %s is %s: only an open entry is answered" % (entry.get("id"), entry.get("status")))
+    if args.choice != "other":
+        need_letter(entry.get("options") or {}, args.choice, "choice")
+    why = args.why if (args.why or "").strip() else None
+    if args.by == "owner" and not why:
+        if args.no_note and args.choice == entry.get("recommended") and entry.get("reason"):
+            why = "recommendation: %s" % entry["reason"]
+        else:
+            raise Refusal(
+                "an owner answer needs a why: give --why, or --no-note when the owner took the "
+                "recommended option with no note"
+            )
+    entry["status"] = "settled"
+    entry["answer"] = {
+        "choice": args.choice, "text": args.text if args.choice == "other" else None,
+        "why": why, "by": args.by, "rule": args.rule if args.by == "rule" else None, "at": now(),
+    }
+
+
+def cmd_answer(args):
+    refuse_archive(args.run)
+    check_answer_args(args)
+    with Locked(args.run):
+        data = load(args.run)
+        settle(find_entry(data, args.id), args)
+        write_ledger(args.run, data)
+    print("answered %s: %s" % (args.id, args.choice))
+    return 0
+
+
+def cmd_replace(args):
+    refuse_archive(args.run)
+    late = args.phase in ("build", "verify")
+    need_predictions(args, late)
+    if args.choice is not None:
+        check_answer_args(args)
+    with Locked(args.run):
+        data = load(args.run)
+        old = find_entry(data, args.id)
+        if old.get("status") != "settled":
+            raise Refusal("entry %s is %s: only a settled entry is replaced" % (args.id, old.get("status")))
+        entry = make_question(data, args, args.id)
+        if args.choice is not None:
+            settle(entry, args)
+        old["status"] = "replaced"
+        data["entries"] = list(data.get("entries") or []) + [entry]
+        write_ledger(args.run, data)
+    print("replaced %s with %s" % (args.id, entry["id"]))
+    return 0
+
+
+def cmd_drop(args):
+    refuse_archive(args.run)
     with Locked(args.run):
         data = load(args.run)
         entry = find_entry(data, args.id)
         if entry.get("status") != "open":
-            raise Refusal("entry %s is %s: only an open entry is answered" % (args.id, entry.get("status")))
-        if args.choice != "other":
-            need_letter(entry.get("options") or {}, args.choice, "choice")
-        why = args.why if (args.why or "").strip() else None
-        if args.by == "owner" and not why:
-            if args.no_note and args.choice == entry.get("recommended") and entry.get("reason"):
-                why = "recommendation: %s" % entry["reason"]
-            else:
-                raise Refusal(
-                    "an owner answer needs a why: give --why, or --no-note when the owner took the "
-                    "recommended option with no note"
-                )
-        entry["status"] = "settled"
-        entry["answer"] = {
-            "choice": args.choice, "text": args.text if args.choice == "other" else None,
-            "why": why, "by": args.by, "rule": args.rule if args.by == "rule" else None, "at": now(),
-        }
+            raise Refusal("entry %s is %s: only an open entry is dropped" % (args.id, entry.get("status")))
+        entry["status"] = "dropped"
         write_ledger(args.run, data)
-    print("answered %s: %s" % (args.id, args.choice))
+    print("dropped %s: %s" % (args.id, "dropped"))
     return 0
 
 
@@ -570,6 +623,29 @@ def build_parser():
     sub.add_argument("--no-note", action="store_true",
                      help="the owner took the recommended option with no note: the why is the reason")
     sub.set_defaults(func=cmd_answer)
+
+    sub = commands.add_parser("replace", help="replace the answer of a settled entry with a new entry")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the settled entry to replace")
+    entry_options(sub)
+    sub.add_argument("--recommended", required=True, help="the letter of the recommended option")
+    sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
+    sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one")
+    sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="unused: replace prints the new id")
+    sub.add_argument("--choice", help="the answer to the new entry: a letter of the options, or other")
+    sub.add_argument("--text", help="the words of the owner, for the choice other")
+    sub.add_argument("--why", help="why the answer was given")
+    sub.add_argument("--by", choices=BYS, help="who answered; needed with --choice")
+    sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
+    sub.add_argument("--no-note", action="store_true",
+                     help="the owner took the recommended option with no note: the why is the reason")
+    sub.set_defaults(func=cmd_replace)
+
+    sub = commands.add_parser("drop", help="drop an open entry")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the open entry")
+    sub.set_defaults(func=cmd_drop)
 
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)
