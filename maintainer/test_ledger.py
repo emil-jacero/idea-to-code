@@ -51,6 +51,20 @@ Slice S3 (replace, drop) assumptions:
 - `drop --run <folder> --id <id>` sets the status of an open entry to `dropped` and prints the
   entry id and the status. A refused `replace` or `drop` exits 1 and leaves the ledger and its
   hash file byte for byte the same.
+Slice S4 (claims check, claim update) assumptions:
+
+- A claim is addressed by its 1-based position in `claims`, not by an id: `claim add` is
+  unchanged and writes no id. `claim update --run <folder> --index <N> --mark true|false|open
+  --source <text>` records a new lookup: it sets the mark and the source, and sets `read_at`
+  to `git rev-parse --short HEAD` of the current directory. It prints a line that names the
+  claim (its text) with its old and its new mark when the mark differs, and exits 0.
+- `claims check --run <folder>` runs in the repo of the current directory. It prints, for each
+  claim that needs a new lookup, a line with its index and its text, and prints nothing that
+  holds the text of any other claim. It exits 1 when it lists a claim, else 0.
+- A source of a side step is a folder that exists in the checkout, written with no `:line`.
+  `claims check` never lists such a claim.
+- A changed file is a tracked file whose working tree differs from the file at `read_at`
+  (`git diff --quiet <read_at>`); a later commit of the change counts as changed too.
 """
 
 
@@ -908,6 +922,167 @@ class TestReplaceAndDrop(DecisionCase):
         code, out = self.drop("q999")
         self.assert_refused(code, out, "q999")
         self.assertEqual(self.files(), before)
+
+
+class ClaimsCase(LedgerCase):
+    """A temp run folder and a temp git repo; claims are written by `claim add`."""
+
+    def git(self, repo, *args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            cwd=repo, env=self.env(), check=True, capture_output=True,
+        )
+
+    def add(self, repo, text, source, mark="true"):
+        code, out = self.tool(
+            "claim", "add", "--run", str(self.run_dir), "--claim", text,
+            "--mark", mark, "--source", source, cwd=repo,
+        )
+        self.assertEqual(code, 0, out)
+
+    def claims_check(self, repo):
+        return self.tool("claims", "check", "--run", str(self.run_dir), cwd=repo)
+
+    def update(self, repo, index, mark, source):
+        return self.tool(
+            "claim", "update", "--run", str(self.run_dir), "--index", str(index),
+            "--mark", mark, "--source", source, cwd=repo,
+        )
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.init()[0], 0)
+        self.repo, self.head = self.git_repo()
+
+
+class TestClaimsCheck(ClaimsCase):
+    def test_unchanged_tracked_file_lists_no_claim(self):
+        # Scenario: A tracked file is unchanged
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Alpha fact", out)
+
+    def test_changed_tracked_file_exits_1_and_lists_the_claim(self):
+        # Scenario: A tracked file changed
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+
+    def test_file_changed_by_a_later_commit_lists_the_claim(self):
+        # Scenario: A tracked file changed (the change is committed after read_at)
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        self.git(self.repo, "commit", "-q", "-am", "second")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+
+    def test_only_the_changed_claim_is_listed(self):
+        # Scenario: A tracked file changed (a second, unchanged claim stays out)
+        (self.repo / "b.txt").write_text("b\n")
+        self.git(self.repo, "add", "b.txt")
+        self.git(self.repo, "commit", "-q", "-m", "b")
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        self.add(self.repo, "Beta fact", "b.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+        self.assertNotIn("Beta fact", out)
+
+    def test_untracked_source_is_listed_at_every_run(self):
+        # Scenario: An untracked source
+        (self.repo / "u.txt").write_text("u\n")
+        self.add(self.repo, "Untracked fact", "u.txt:1")
+        for _ in range(2):
+            code, out = self.claims_check(self.repo)
+            self.assertEqual(code, 1, out)
+            self.assertIn("Untracked fact", out)
+
+    def test_unknown_read_at_lists_the_claim(self):
+        # Scenario: A commit that the repo does not hold
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        text = self.ledger.read_text()
+        read_at = self.load()["claims"][0]["read_at"]
+        self.assertIn(str(read_at), text)
+        self.ledger.write_text(text.replace(str(read_at), "deadbee", 1))
+        if self.hash_file.exists():
+            self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+
+    def test_side_step_folder_claim_keeps_its_mark_and_is_not_listed(self):
+        # Requirement: Claims are checked with git (a side step keeps its mark)
+        (self.repo / "side").mkdir()
+        (self.repo / "side" / "note.txt").write_text("n\n")
+        self.git(self.repo, "add", "side")
+        self.git(self.repo, "commit", "-q", "-m", "side")
+        self.add(self.repo, "Side fact", "side", mark="false")
+        (self.repo / "side" / "note.txt").write_text("changed\n")
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Side fact", out)
+        self.assertIs(self.load()["claims"][0]["mark"], False)
+
+    def test_claims_check_leaves_the_ledger_unchanged(self):
+        # Requirement: Claims are checked with git (a check only lists)
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        (self.repo / "a.txt").write_text("two\n")
+        before = self.snapshot(self.run_dir)
+        code, out = self.claims_check(self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("Alpha fact", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestClaimUpdate(ClaimsCase):
+    def test_changed_mark_is_reported_with_old_and_new_mark(self):
+        # Scenario: The mark changes
+        self.add(self.repo, "Alpha fact", "a.txt:1", mark="true")
+        code, out = self.update(self.repo, 1, "false", "a.txt:2")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Alpha fact", out)
+        self.assertIn("true", out)
+        self.assertIn("false", out)
+
+    def test_update_records_the_new_lookup(self):
+        # Requirement: Claims are written with git facts (claim update)
+        self.add(self.repo, "Alpha fact", "a.txt:1", mark="true")
+        (self.repo / "a.txt").write_text("two\n")
+        self.git(self.repo, "commit", "-q", "-am", "second")
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=self.repo, env=self.env(), capture_output=True, text=True, check=True
+        ).stdout.strip()
+        code, out = self.update(self.repo, 1, "false", "a.txt:5")
+        self.assertEqual(code, 0, out)
+        claim = self.load()["claims"][0]
+        self.assertIs(claim["mark"], False)
+        self.assertEqual(claim["source"], "a.txt:5")
+        self.assertEqual(claim["claim"], "Alpha fact")
+        self.assertTrue(head.startswith(str(claim["read_at"])), (claim["read_at"], head))
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual(self.claims_check(self.repo)[0], 0)
+
+    def test_update_touches_only_the_named_claim(self):
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        self.add(self.repo, "Beta fact", "a.txt:1")
+        before = self.load()["claims"][1]
+        self.assertEqual(self.update(self.repo, 1, "open", "a.txt:3")[0], 0)
+        claims = self.load()["claims"]
+        self.assertEqual(claims[1], before)
+        self.assertEqual(claims[0]["mark"], "open")
+
+    def test_update_with_an_unknown_index_exits_1_and_changes_nothing(self):
+        self.add(self.repo, "Alpha fact", "a.txt:1")
+        before = self.snapshot(self.run_dir)
+        code, out = self.update(self.repo, 7, "false", "a.txt:2")
+        self.assertEqual(code, 1, out)
+        self.assertIn("7", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
 
 
 if __name__ == "__main__":
