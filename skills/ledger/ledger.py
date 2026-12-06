@@ -234,7 +234,7 @@ def git_head():
             ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
         )
     except (OSError, subprocess.CalledProcessError):
-        raise Refusal("claim add needs a git checkout with a commit: git rev-parse --short HEAD failed")
+        raise Refusal("a claim needs a git checkout with a commit: git rev-parse --short HEAD failed")
     return result.stdout.strip()
 
 
@@ -251,6 +251,62 @@ def cmd_claim_add(args):
         write_ledger(args.run, data)
     print("added claim: %s" % args.claim)
     return 0
+
+
+MARK_TEXT = {True: "true", False: "false", "open": "open"}
+
+
+def cmd_claim_update(args):
+    refuse_archive(args.run)
+    mark = {"true": True, "false": False, "open": "open"}[args.mark]
+    with Locked(args.run):
+        data = load(args.run)
+        claims = list(data.get("claims") or [])
+        if args.index < 1 or args.index > len(claims):
+            raise Refusal("no claim at index %d: the ledger holds %d" % (args.index, len(claims)))
+        claim = claims[args.index - 1]
+        old = claim.get("mark")
+        claim["mark"] = mark
+        claim["source"] = args.source
+        claim["read_at"] = git_head()
+        data["claims"] = claims
+        write_ledger(args.run, data)
+    if old != mark or type(old) is not type(mark):
+        print("claim %d changed its mark from %s to %s: %s"
+              % (args.index, MARK_TEXT.get(old, old), MARK_TEXT[mark], claim["claim"]))
+    else:
+        print("claim %d keeps its mark %s: %s" % (args.index, MARK_TEXT[mark], claim["claim"]))
+    return 0
+
+
+def git_ok(*git_args):
+    try:
+        return subprocess.run(["git", *git_args], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def needs_lookup(claim, run):
+    """True when git cannot show that the file source of the claim is unchanged since read_at."""
+    source = str(claim.get("source") or "")
+    if os.path.isdir(source) or os.path.isdir(os.path.join(run, source)):
+        return False  # the folder of a side step (relative to the run folder or the current directory) keeps its mark
+    found = re.match(r"(.+?):\d+", source)
+    path = found.group(1) if found else source
+    read_at = str(claim.get("read_at") or "")
+    if not git_ok("ls-files", "--error-unmatch", "--", path):
+        return True  # untracked or ignored: git diff cannot show it unchanged
+    return not read_at or not git_ok("diff", "--quiet", read_at, "--", path)
+
+
+def cmd_claims_check(args):
+    data = load(args.run)
+    listed = 0
+    for number, claim in enumerate(data.get("claims") or [], 1):
+        if needs_lookup(claim, args.run):
+            print("%d: %s" % (number, claim.get("claim")))
+            listed += 1
+    return 1 if listed else 0
 
 
 def parse_options(items):
@@ -583,6 +639,20 @@ def build_parser():
     sub.add_argument("--mark", required=True, choices=("true", "false", "open"), help="the mark of the lookup")
     sub.add_argument("--source", required=True, help="a file and a line, or the folder of a side step")
     sub.set_defaults(func=cmd_claim_add)
+
+    sub = claim_commands.add_parser("update", help="record a new lookup of a claim with the commit of the checkout")
+    run_option(sub)
+    sub.add_argument("--index", required=True, type=int, help="the 1-based position of the claim in claims")
+    sub.add_argument("--mark", required=True, choices=("true", "false", "open"), help="the new mark")
+    sub.add_argument("--source", required=True, help="a file and a line, or the folder of a side step")
+    sub.set_defaults(func=cmd_claim_update)
+
+    claims = commands.add_parser("claims", help="check the claims against the git checkout")
+    claims_commands = claims.add_subparsers(dest="claims_command", required=True, parser_class=Parser)
+    sub = claims_commands.add_parser(
+        "check", help="list each claim that needs a new lookup; exit 1 when it lists one; writes nothing")
+    run_option(sub)
+    sub.set_defaults(func=cmd_claims_check)
 
     def entry_options(sub):
         sub.add_argument("--phase", required=True, choices=PHASES)

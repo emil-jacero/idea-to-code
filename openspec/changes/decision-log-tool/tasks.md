@@ -22,9 +22,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 4. The claims check with git
 
-- [ ] 4.1 In `maintainer/test_ledger.py`, add tests on a temp git repo for the scenarios A tracked file is unchanged, A tracked file changed, An untracked source, A commit that the repo does not hold and The mark changes
-- [ ] 4.2 In `skills/ledger/ledger.py`, add `claims check` (the two git commands of the grilling skill) and `claim update`
-- [ ] 4.3 Verify `python3 -m unittest` passes
+- [x] 4.1 In `maintainer/test_ledger.py`, add tests on a temp git repo for the scenarios A tracked file is unchanged, A tracked file changed, An untracked source, A commit that the repo does not hold and The mark changes
+- [x] 4.2 In `skills/ledger/ledger.py`, add `claims check` (the two git commands of the grilling skill) and `claim update`
+- [x] 4.3 Verify `python3 -m unittest` passes
 
 ## 5. The events of run.yaml
 
