@@ -110,14 +110,17 @@ class ManifestsDriftApart(unittest.TestCase):
     """Scenario Manifests drift apart (a guard: check b does this before the change)."""
 
     def test_one_changed_version_fails_and_names_the_field(self):
-        # 0.1.1 is a valid version, so only the rule that the two agree can fail.
+        # 99.0.0 is a valid version that no release has, so only the rule that the two
+        # agree can fail. The current version is read, as each release changes it.
         copy = TreeCopy(self)
-        set_version(copy, CLAUDE, "0.1.1")
+        current = json.loads(copy.path(ANTIGRAVITY).read_text(encoding="utf-8"))["version"]
+        changed = "99.0.0"
+        set_version(copy, CLAUDE, changed)
         done = run_check_tree(copy.root, ci=None)
         output = done.stdout + done.stderr
         self.assertNotEqual(done.returncode, 0, output)
         named = [text for text in check_lines(output, "FAIL", "check b")
-                 if "`version`" in text and "0.1.1" in text and "0.1.0" in text]
+                 if "`version`" in text and changed in text and current in text]
         self.assertTrue(named, "no failure of check b names the field `version`:\n%s" % output)
 
 
