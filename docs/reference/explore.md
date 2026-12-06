@@ -262,6 +262,7 @@ new ones), or an unready decision (the agent offers "decide later").
    and the agent asks nothing.
 2. The agent writes the record of explore from the ledger. When explore ends with no change, the
    record lists the captures, which stay in the run folder.
+   The record names no ledger id; it names each decision by its plain title.
 3. The agent appends `ended` to `run.yaml` and names the next phase, propose
    ([`propose.md`](propose.md)). Propose reads the decisions from the ledger, so it runs in the
    explore session or a new one.

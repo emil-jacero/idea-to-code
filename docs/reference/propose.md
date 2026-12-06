@@ -242,6 +242,9 @@ nothing else. The slice's code commit ticks its boxes
    [Stage 3: Tests first of build](build.md#stage-3-tests-first)).
 3. The agent runs the ledger lint on the change folder. It lists each ledger id that stands in a
    change file, and the agent corrects each hit.
+   Change files name no option letter, step number or decision number either, and each decision in
+   `design.md` stands under a `###` title with a plain explanation of what it is, why, and what was not
+   chosen.
 4. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), propose ends
    with the plan gate, which may stop for the owner.
 5. The agent reports the change folder and leaves it uncommitted: the build's first commit
