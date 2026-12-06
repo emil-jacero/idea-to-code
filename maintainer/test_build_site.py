@@ -9,6 +9,7 @@ SKIP line and its tests skip. When the environment variable `CI` is set, they fa
 """
 
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -55,23 +56,39 @@ def write(tree, rel, text):
     path.write_text(text, encoding="utf-8")
 
 
+FIXTURE_FONT = "https://fonts.example.test/css2?family=Fixture+Sans&display=swap"
+FIXTURE_LIGHT = {"--bg": "#fafafa", "--ink": "#111111"}
+FIXTURE_DARK = {"--bg": "#101820", "--ink": "#eeeeee"}
+
+
+def walkthrough(light=None, dark=None, font=FIXTURE_FONT):
+    """A small `workflow.html`: a font link and the light and dark token blocks of the real page
+    (`:root`, and `:root:not([data-theme="light"])` inside the dark-mode media block)."""
+    block = lambda tokens: "".join("  %s: %s;\n" % kv for kv in tokens.items())
+    return (
+        '<!DOCTYPE html><html><head><title>Walk</title>\n'
+        '<link rel="stylesheet" href="%s">\n<style>\n' % font
+        + ':root {\n' + block(light or FIXTURE_LIGHT) + '}\n'
+        + '@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n'
+        + block(dark or FIXTURE_DARK) + '  }\n}\n'
+        '</style></head><body>\n'
+        '<section data-screen id="start"><h1>Start screen</h1>\n'
+        '<a href="docs/reference/README.md">Reference</a>\n'
+        '<a href="README.md#set-up">Set up</a></section>\n'
+        '<section data-screen id="explore"><h1>Explore screen</h1></section>\n'
+        '</body></html>\n')
+
+
 def fixture_tree(tree, overrides=None):
     """Write a small tree: the 13 pages, a walkthrough, a diagram, a skill file and a manifest."""
     files = {
         ".claude-plugin/plugin.json": '{"name": "kit", "repository": "%s", "version": "0.0.1"}\n' % REPO,
-        "workflow.html": (
-            '<!DOCTYPE html><html><head><title>Walk</title><style>\n'
-            ':root {\n  --bg: #fafafa;\n  --ink: #111111;\n}\n'
-            '</style></head><body>\n'
-            '<section data-screen id="start"><h1>Start screen</h1>\n'
-            '<a href="docs/reference/README.md">Reference</a>\n'
-            '<a href="README.md#set-up">Set up</a></section>\n'
-            '<section data-screen id="explore"><h1>Explore screen</h1></section>\n'
-            '</body></html>\n'),
+        "workflow.html": walkthrough(),
         "diagrams/flow.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>\n',
         "skills/slice-build/CHECKS.md": "# Checks\n\n## Fresh base\n",
         "README.md": "# Kit\n\n## Set up\n\nSet up text.\n",
         "docs/reference/README.md": "# Reference\n\nSee [stage 3](build.md#stage-3-tests-first).\n",
+        "docs/reference/propose.md": "# Phase 2: `propose` the *change*\n\n## Later heading\n",
         "docs/reference/explore.md": (
             "# Explore\n\n> [!IMPORTANT]\n> Ask the owner first.\n\nPlain http://plain.example/x address.\n"),
         "docs/reference/build.md": (
@@ -123,6 +140,109 @@ class FixtureBuildCase(NeedsPackage):
     def built(self):
         self.assertEqual(self.result.returncode, 0,
                          "build failed:\n%s%s" % (self.result.stdout, self.result.stderr))
+
+
+def resolve(page, link):
+    """The site path that `link`, found on `page` (a path of the site), points to; `#anchor` kept."""
+    path, _, anchor = link.partition("#")
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(page), path)) if path else page
+    if path.endswith("/") or target == ".":
+        target = posixpath.join(target, "index.html").lstrip("./") if target != "." else "index.html"
+    return target + ("#" + anchor if anchor else "")
+
+
+TOP_BAR = ["index.html", "docs/reference/README.html", "README.html#set-up"]
+
+
+def top_bar_targets(html, page):
+    """Resolved targets of the links before the page body: the top bar sits before `<main>`."""
+    head = html.split("<main", 1)[0]
+    found = re.findall(r'<a\b[^>]*\bhref="([^"]*)"', head)
+    return [resolve(page, link) for link in found]
+
+
+def page_title(html):
+    match = re.search(r"<title>(.*?)</title>", html, re.S)
+    return match.group(1).strip() if match else None
+
+
+def stylesheet_links(html):
+    return [l for l in re.findall(r'<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]*)"', html)
+            if not l.startswith("http")]
+
+
+def token_blocks(css):
+    """(light, dark): the token declarations of the `:root` block and of the dark-mode media block."""
+    decl = lambda text: {n: re.sub(r"\s+", " ", v.strip())
+                         for n, v in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", text)}
+    light = re.search(r":root\s*\{([^}]*)\}", css)
+    dark = re.search(r"prefers-color-scheme:\s*dark\)\s*\{\s*:root[^{]*\{([^}]*)\}", css)
+    return (decl(light.group(1)) if light else {}), (decl(dark.group(1)) if dark else {})
+
+
+def first_heading(source):
+    return next(l[2:].strip() for l in source.splitlines() if l.startswith("# "))
+
+
+class FixtureFrame(FixtureBuildCase):
+    def test_every_page_carries_the_top_bar_in_order(self):
+        """Scenario: A page carries the top bar (fixture, all 13 pages)."""
+        self.built()
+        for name in PAGES:
+            page = name[:-3] + ".html"
+            self.assertEqual(top_bar_targets(read(self.out, page), page), TOP_BAR, page)
+
+    def test_title_is_the_text_of_the_first_heading(self):
+        """Scenario: A page carries the top bar: its title is the first heading."""
+        self.built()
+        self.assertEqual(page_title(read(self.out, "docs/reference/build.html")), "Build")
+        self.assertEqual(page_title(read(self.out, "docs/reference/README.html")), "Reference")
+
+    def test_title_is_the_text_not_the_markup_of_the_heading(self):
+        """Scenario: A page carries the top bar: title is text of the first heading, not a later one."""
+        self.built()
+        self.assertEqual(page_title(read(self.out, "docs/reference/propose.html")),
+                         "Phase 2: propose the change")
+
+    def test_every_page_loads_the_font_link_of_the_walkthrough(self):
+        """Requirement: One stylesheet follows the walkthrough: the pages load its fonts."""
+        self.built()
+        for name in PAGES:
+            html = read(self.out, name[:-3] + ".html")
+            self.assertRegex(html, r'<link\b[^>]*\bhref="%s"' % re.escape(FIXTURE_FONT), name)
+
+    def test_every_page_links_the_one_shared_stylesheet(self):
+        """Guard for The stylesheet follows the walkthrough: each page links the one site.css."""
+        self.built()
+        for name in PAGES:
+            page = name[:-3] + ".html"
+            links = stylesheet_links(read(self.out, page))
+            self.assertEqual([resolve(page, l) for l in links], ["site.css"], page)
+
+    def test_site_css_holds_the_light_and_dark_tokens(self):
+        """Scenario: The stylesheet follows the walkthrough (fixture walkthrough)."""
+        self.built()
+        light, dark = token_blocks(read(self.out, "site.css"))
+        self.assertEqual({k: light.get(k) for k in FIXTURE_LIGHT}, FIXTURE_LIGHT)
+        self.assertEqual({k: dark.get(k) for k in FIXTURE_DARK}, FIXTURE_DARK)
+
+
+class TokenFollowsWalkthrough(NeedsPackage):
+    def test_changed_token_value_reaches_the_stylesheet(self):
+        """Scenario: The stylesheet follows the walkthrough (a token with a new value, plus a new token)."""
+        light = {"--bg": "#abcdef", "--ink": "#123456", "--brand-new": "#0a0b0c"}
+        dark = {"--bg": "#fedcba", "--ink": "#654321", "--brand-new": "#c0b0a0"}
+        with tempfile.TemporaryDirectory() as scratch:
+            tree, out = Path(scratch) / "tree", Path(scratch) / "site"
+            fixture_tree(tree, {"workflow.html": walkthrough(light, dark)})
+            result = run_build(out, tree)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            css = read(out, "site.css")
+        got_light, got_dark = token_blocks(css)
+        self.assertEqual({k: got_light.get(k) for k in light}, light)
+        self.assertEqual({k: got_dark.get(k) for k in dark}, dark)
+        for old in list(FIXTURE_LIGHT.values()) + list(FIXTURE_DARK.values()):
+            self.assertNotIn(old, css)
 
 
 class FixtureLinks(FixtureBuildCase):
@@ -314,6 +434,43 @@ class RepoTree(NeedsPackage):
         links = hrefs(read(self.out, "profiles/TEMPLATE.html"))
         self.assertEqual([l for l in links if "/blob/main/docs/reference/" in l], [])
         self.assertTrue([l for l in links if l.startswith("../docs/reference/") and ".html" in l], links)
+
+    def test_verify_page_carries_the_top_bar_and_its_title(self):
+        """Scenario: A page carries the top bar (docs/reference/verify.html)."""
+        self.built()
+        html = read(self.out, "docs/reference/verify.html")
+        self.assertEqual(top_bar_targets(html, "docs/reference/verify.html"), TOP_BAR)
+        self.assertEqual(page_title(html), first_heading((ROOT / "docs/reference/verify.md").read_text()))
+
+    def test_every_page_has_the_bar_and_a_heading_title(self):
+        """Scenario: A page carries the top bar (all 13 real pages)."""
+        self.built()
+        for name in PAGES:
+            page = name[:-3] + ".html"
+            html = read(self.out, page)
+            self.assertEqual(top_bar_targets(html, page), TOP_BAR, page)
+            self.assertEqual(page_title(html), first_heading((ROOT / name).read_text()), page)
+
+    def test_pages_load_the_walkthrough_font_and_one_stylesheet(self):
+        """Scenario: The stylesheet follows the walkthrough (fonts and shared stylesheet, real tree)."""
+        self.built()
+        source = (ROOT / "workflow.html").read_text()
+        font = re.search(r'<link\b[^>]*\bhref="(https://fonts\.googleapis\.com[^"]*)"', source).group(1)
+        for name in PAGES:
+            page = name[:-3] + ".html"
+            html = read(self.out, page)
+            self.assertRegex(html, r'<link\b[^>]*\bhref="%s"' % re.escape(font), page)
+            self.assertEqual([resolve(page, l) for l in stylesheet_links(html)], ["site.css"], page)
+
+    def test_site_css_holds_every_token_of_the_walkthrough(self):
+        """Scenario: The stylesheet follows the walkthrough (real workflow.html, light and dark)."""
+        self.built()
+        want_light, want_dark = token_blocks((ROOT / "workflow.html").read_text())
+        self.assertGreater(len(want_light), 10)
+        self.assertGreater(len(want_dark), 10)
+        got_light, got_dark = token_blocks(read(self.out, "site.css"))
+        self.assertEqual({k: got_light.get(k) for k in want_light}, want_light)
+        self.assertEqual({k: got_dark.get(k) for k in want_dark}, want_dark)
 
 
 if __name__ == "__main__":
