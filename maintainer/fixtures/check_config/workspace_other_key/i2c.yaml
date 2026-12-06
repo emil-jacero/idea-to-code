@@ -1,0 +1,17 @@
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: off
+  commit_type_releases: off
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: on
+  check_scripts: off
+  review_tool: plannotator
+gates:
+  plan: on
+  result: on
+workspace:
+  review_tool: plannotator
+  gates:
+    plan: off

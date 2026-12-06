@@ -16,26 +16,6 @@
 # - `operations:` takes only `apply` and `archive`. OpenSpec drops a `verify` key, so the verify
 #   rules live in `openspec/verify.md`, where the repo has that file, and not here. The
 #   `/idea-to-code:verify` command applies that file, and the repo guide holds the verify line.
-#
-# A comment cannot stand inside the `context` block. So this header marks its optional lines:
-# - Optional (owner gates off): both gates are on. To turn one off, add its gate line at the end
-#   of the block, indented as the lines above it, without the `#`. A line in this comment turns
-#   no gate off.
-#     Plan gate: off.
-#     Result gate: off.
-# - Optional (check scripts): see the comment under the block.
-#
-# How to fill the three command lines of the block:
-# - `<check command>` is the repo's one command that runs its checks, for example its linter
-#   and its build. The `idea-to-code:commit` skill runs it before every commit except a
-#   tests commit, because the tests of a tests commit fail by design; the line `Checks before a
-#   commit:` names the command, and it does not say that every commit runs it.
-# - `<test command>` runs the whole test suite.
-# - `<test-file patterns>` is one or more patterns in git's glob form (`*`, `?`, `[...]`, and `**`
-#   as a whole path part; no braces). Each is a path from the repo root, but a pattern with no
-#   slash matches at any depth. No pattern matches a path under `openspec/`. Each pattern stands in
-#   its own code span, with a comma between two. One pattern:
-#     Test files: `tests/test_*.py`.
 
 schema: spec-driven
 
@@ -50,17 +30,6 @@ context: |
 
   <What the repo is, in two or three lines.>
   <The repo's hard rules, or one line that names the guide which holds them, such as `AGENTS.md`.>
-
-  Checks before a commit: `<check command>`. It runs before every commit except a tests commit.
-  Tests: `<test command>`.
-  Test files: `<test-file patterns>`.
-
-# Optional (check scripts). A comment cannot stand inside the `context` block, so the two lines
-# stand here. A repo that has a check script adds its line at the end of the block, indented as
-# the lines above it, without the `#`. A repo with no script adds no line, and the build then
-# checks by hand.
-#   Slice check: `<slice check command>`.
-#   Test check: `<test check command>`.
 
 rules:
   proposal:

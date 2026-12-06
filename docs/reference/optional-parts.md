@@ -123,7 +123,11 @@ the flow, while each repo still works in a lone clone
 ([The kit](setup.md#the-kit)).
 
 **Without it.** A one-repo project keeps only the repo's files and scripts plus the plugin, with no
-shared rules file and no root command.
+workspace block and no root command.
+
+The `i2c.yaml` in the folder that holds the main checkout of each repo may hold the `workspace`
+block. Its one key, `workspace.review_tool`, wins over the review tool of each repo at an owner
+gate. The `i2c.yaml` of each repo stays complete, so a lone clone runs the same flow.
 
 Nothing that the flow needs may live only at the workspace root. A project with many repos may
 keep routing commands of its own: such a command picks the repo, and then starts the plugin's step
@@ -136,13 +140,13 @@ the agent asks one question; it names the repo before it edits, and commits from
 
 ### The kit in every repo
 
-Each repo gets the [kit](setup.md#the-kit), one shared rules file, and any text hook settings.
+Each repo gets the [kit](setup.md#the-kit), its own `i2c.yaml`, and any text hook settings.
 Skills and step commands arrive through the `idea-to-code` plugin: each person installs it, and in
 Claude Code each repo names it in `.claude/settings.json` (in `agy`, the install is global and a
 repo cannot name the plugin). The plugin carries the
-[credit and licence duties](setup.md#credit-and-licence-duties). Each repo keeps its own copy of
-the *shared rules file* inside the repo and names it with `Rules file:` in its repo guide (an
-import line may also load it, though no skill relies on that).
+[credit and licence duties](setup.md#credit-and-licence-duties). Each repo keeps its own
+`i2c.yaml`; a project that wants the files of its repos alike keeps them alike with a task of its
+own.
 
 ## Release rules tied to commit types
 
@@ -155,7 +159,8 @@ import line may also load it, though no skill relies on that).
 meaning; the rules for a breaking pull request still hold.
 
 The title type decides whether a pull request cuts a release (for example, `feat` and `fix` do;
-`chore` and `test` do not; `## Release rules` holds the full list). Where `## Merge rule` allows
+`chore` and `test` do not; `rules.release` in `i2c.yaml` holds the full list). With
+`parts.commit_type_releases` off, the type carries no release meaning. Where `rules.merge` allows
 it, the agent merges a pull request that cuts no release under the conditions of
 [Stage 3: Merge](pull-request-and-archive.md#stage-3-merge).
 
@@ -218,10 +223,9 @@ request ([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-reques
 **Without it.** No owner gate runs; the owner still decides at every stop on the path.
 
 An *owner gate* is a soft check that `owner-gate`
-([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. Both gates
-are on unless a literal gate line (`Plan gate: off.` or `Result gate: off.`) stands in the repo
-guide or in the `context:` of `openspec/config.yaml`. A paraphrased line turns no gate off (the
-agent reports it and asks one question). The owner can override either gate for a single change.
+([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. The `gates`
+block of `i2c.yaml` turns each gate on or off (`gates.plan`, `gates.result`), and
+`parts.review_tool` names the review tool. The owner can override either gate for a single change.
 
 When a gate is on, the agent evaluates its criteria; if none holds, the gate passes and the work
 goes on. The default criteria (the repo guide may add more):

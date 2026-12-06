@@ -12,12 +12,19 @@ import sys
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW_HTML = REPO_ROOT / "workflow.html"
 CHECK_PAGE = REPO_ROOT / "maintainer" / "check_page.py"
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 
 
 class TestWorkflowHtmlGuards(unittest.TestCase):
     """Guard tests keeping the real page green on the repo checks."""
+
+    def test_setup_of_a_project_names_the_setup_command_and_its_file(self):
+        """Change project-config-and-setup, task 6.4: the page names the setup command and `i2c.yaml`."""
+        page = WORKFLOW_HTML.read_text(encoding="utf-8")
+        for needle in ("/idea-to-code:setup", "i2c.yaml"):
+            self.assertIn(needle, page, f"workflow.html must name {needle!r}")
 
     def test_guard_check_page_passes_all_checks(self):
         """Guard for the scenario The real page passes as a walkthrough: maintainer/check_page.py

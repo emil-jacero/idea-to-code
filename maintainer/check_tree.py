@@ -87,6 +87,10 @@ SKILLS = [
 # The four step commands. Each one is a skill folder whose `name:` is the folder name.
 COMMANDS = ["build", "explore", "propose", "verify"]
 
+# The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
+# no step command: it has no run folder, so check 10 does not read it, and check 1 reads it.
+SETUP = "setup"
+
 # THE LOCK. The commands whose frontmatter carries `disable-model-invocation: true`.
 # To change the lock, change this list and the frontmatter of the command file
 # together. Check 10 reads this list and nothing else.
@@ -139,12 +143,14 @@ P = {
             "scope also writes an added rule.",
     "NONE-BAN": "The value `none` is refused on `Tags:`, on `Publishing:` and on `Mentions:`, "
                 "because the default of each is a ban.",
-    "CHECK-RUN": "Before every commit, run the check command (the command after `Checks before "
-                 "a commit:` in the `context:` of `openspec/config.yaml`). Run it after the "
-                 "checks of the message and before `git commit`. When it fails, stop, make no "
-                 "commit and report its output. A tests commit is the one exception: no check "
-                 "command runs before it, because its tests fail by design. A repo with no "
-                 "`Checks before a commit:` line has no check command.",
+    # The commands of a repo in `i2c.yaml`, word for word from the spec of the project config:
+    # the `commands` block holds `check`, `test`, `test_files`, `slice_check` and `test_check`,
+    # and no skill reads a command from the `context:` of `openspec/config.yaml`.
+    "CHECK-RUN": "Before every commit, run the check command (`commands.check` in `i2c.yaml`). "
+                 "Run it after the checks of the message and before `git commit`. When it "
+                 "fails, stop, make no commit and report its output. A tests commit is the one "
+                 "exception: no check command runs before it, because its tests fail by design. "
+                 "A repo with no `commands.check` has no check command.",
     "CHECK-LINE": "In your report, write one line that starts with `Check command:`. It names "
                   "the command and its result, or it says `Check command: none`. For a tests "
                   "commit, it says `Check command: not run, tests commit`.",
@@ -159,15 +165,18 @@ P = {
              "instruction to load a skill then uses the full name, `idea-to-code:<skill>`. "
              "Claude Code ships a skill of its own named `code-review`, so the short name "
              "`code-review` loads that skill and not the plugin's.",
-    "CMD-NAMES": "The four step commands ship in the plugin: `/idea-to-code:explore`, "
-                 "`/idea-to-code:propose`, `/idea-to-code:build` and `/idea-to-code:verify`. A "
-                 "repo carries no command file. A step command is always written in full, "
-                 "because Claude Code has a command of its own named `verify`.",
+    "CMD-NAMES": "The four step commands and the setup command ship in the plugin: "
+                 "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
+                 "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command "
+                 "file. A step command is always written in full, because Claude Code has a "
+                 "command of its own named `verify`.",
     "ROUTING": "A project with many repos may keep routing commands of its own: such a command "
                "picks the repo, and then starts the plugin's step command there. Where only a "
                "person can start a step command, the routing command names it, and the owner "
                "types it.",
-    "COUNT": "twelve method skills and four step commands",
+    "COUNT": "twelve method skills, four step commands and the setup command",
+    "the setup command": "`/idea-to-code:setup`",
+    "the file `i2c.yaml`": "`i2c.yaml`",
     "VERIFY-LINE": "A verify run on an OpenSpec change also applies `openspec/verify.md`, "
                    "because the generated verify skill does not name that file.",
     "CLAUDE-MD": "Claude Code loads `CLAUDE.md` at session start. Where the repo guide is "
@@ -191,27 +200,30 @@ P = {
     "ADR": "the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the "
            "`idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` "
            "where it exists)",
-    "TEST-CMD": "the test command (the command after `Tests:` in the `context:` of "
-                "`openspec/config.yaml`)",
-    "CHECK-CMD": "the check command (the command after `Checks before a commit:` in the "
-                 "`context:` of `openspec/config.yaml`)",
-    "TEST-FILES": "the repo's test-file patterns (after `Test files:` in the `context:` of "
-                  "`openspec/config.yaml`, else the patterns of the repo's language and test "
-                  "runner)",
-    "SLICE-SCRIPT": "the slice check script (the command after `Slice check:` in the `context:` "
-                    "of `openspec/config.yaml`)",
-    "TEST-SCRIPT": "the test check script (the command after `Test check:` in the `context:` of "
-                   "`openspec/config.yaml`)",
+    "TEST-CMD": "the test command (`commands.test` in `i2c.yaml`)",
+    "CHECK-CMD": "the check command (`commands.check` in `i2c.yaml`)",
+    "TEST-FILES": "the repo's test-file patterns (`commands.test_files` in `i2c.yaml`, else the "
+                  "patterns of the repo's language and test runner)",
+    "SLICE-SCRIPT": "the slice check script (`commands.slice_check` in `i2c.yaml`)",
+    "TEST-SCRIPT": "the test check script (`commands.test_check` in `i2c.yaml`)",
+    # A repo whose `i2c.yaml` names no check command has none.
+    "NO-CHECK": "no `commands.check`",
+    # Verify runs the test command of `i2c.yaml` once (scenario Verify runs the test command).
+    "VERIFY-TEST-ONCE": "The test command (`commands.test` in `i2c.yaml`), once.",
     "NO-CMD": "When the config does not name a command this build runs, then before the first "
               "slice put it to the owner as one question in the form of the "
               "`idea-to-code:grilling` skill, with the command you found in the repo's build "
               "files as the recommended option.",
-    "GATES": "Both gates are on, unless a gate line turns one off: `Plan gate: off.` or "
-             "`Result gate: off.` The line stands in the repo guide (`AGENTS.md`, else "
-             "`CLAUDE.md`), or in the `context:` of `openspec/config.yaml`.",
-    "GATE-WORDS": "A line that says in other words that a gate is off turns no gate off. Report "
-                  "that line, and put it to the owner as one question in the form of the "
-                  "`idea-to-code:grilling` skill.",
+    # The gates of a repo in `i2c.yaml`, word for word from the spec of the project config: the
+    # `gates` block holds `plan` and `result`, each `on` or `off`. A gate whose key is `off` has
+    # the outcome `off`, and its record names the config file as the source. The owner's word
+    # for one change stays above the file.
+    "GATES": "the `gates` block of `i2c.yaml` at the root of the repo",
+    "the key `gates.plan`": "`gates.plan`",
+    "the key `gates.result`": "`gates.result`",
+    "GATE-OFF": "A gate whose key is `off` has the outcome `off`",
+    "GATE-SOURCE": "the source is `i2c.yaml`",
+    "OWNER-WORD": "The owner's word for this change wins over the `gates` block",
     "NO-REPORT": "Read the build report, `build-report.md` in the change folder, for the "
                  "`report` criterion. When that file does not exist, do not judge the `report` "
                  "criterion from memory. Put it to the owner as one question in the form of the "
@@ -226,7 +238,25 @@ P = {
     "RUN": "Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder "
            "with the command it gives",
     # Strings of `skills/grilling/RUN.md`, word for word from the design of the run folder.
-    "RUN-FIND": "M=$(git worktree list --porcelain | sed -n '1s/^worktree //p')",
+    # The first line finds `M`, the root of the primary checkout. Fix slice S12 of the change
+    # project-config-and-setup: in a submodule and in a repo made with `--separate-git-dir`,
+    # the first line of `git worktree list --porcelain` names the git folder, not the
+    # checkout. The shared git folder of a normal clone and of its linked worktrees is the
+    # `.git` folder of the primary checkout, so the folder that holds it is `M`; any other
+    # shared git folder stands apart from the checkout, and `M` is the top of the checkout.
+    # Fix slice S13: in a linked worktree of a submodule, the shared git folder stands apart
+    # too, but the top of the checkout is the linked worktree; `git submodule add` writes the
+    # path of the submodule's checkout, relative to the shared git folder, as `core.worktree`
+    # in its config, so `M` comes from that key when it is set.
+    # maintainer/test_check_config.py runs the lines of the section in each kind of repo.
+    "RUN-FIND": "G=$(git rev-parse --path-format=absolute --git-common-dir); "
+                "W=$(git config --file \"$G/config\" core.worktree); "
+                "if [ -n \"$W\" ]; then M=$(cd \"$G\" && cd \"$W\" && pwd); "
+                "else case \"$G\" in */.git) M=${G%/.git} ;; "
+                "*) M=$(git rev-parse --show-toplevel) ;; esac; fi",
+    # The prose of Find the run folder and step 3 of the owner gate name the two repos in
+    # which `M` is the top of the checkout (fix slice S12).
+    "RUN-CHECKOUT": "also in a submodule and in a repo made with `--separate-git-dir`",
     "RUN-IGNORE": "[ -f \"$M/.i2c/.gitignore\" ] || { mkdir -p \"$M/.i2c\" && printf '*\\n' > "
                   "\"$M/.i2c/.gitignore\"; }",
     "RUN-ECHO": "echo \"Run folder: $M/.i2c/runs/<name>\"",
@@ -280,14 +310,201 @@ P = {
     # The one wording of "inside a run", in each skill that asks whether its session is in a
     # run. The phrase starts after the article, so that it also fits "no step command ...".
     "IN-A-RUN": "step command of the flow printed its `Run folder:` line in this session",
+    # The rules of a project in `i2c.yaml`, word for word from the spec of the project config:
+    # six rules sections stand in the `rules` block, the `## Text rules` section stays in the
+    # repo guide, an added rule is an item of the list `added`, a section under `rules.own` is
+    # read only on a pointer, and an absent key keeps its default.
+    "RULES-HOME": "the `rules` block of `i2c.yaml` at the root of the repo",
+    "TEXT-RULES": "the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`)",
+    "ADDED": "Each item of the list `added` of a section is an added rule",
+    "OWN": "under `rules.own` only when a rule of the project points at it",
+    "ABSENT-KEY": "An absent key keeps the default of this skill",
+    "ABSENT-KEY-CONFIG": "An absent key keeps the default of the skill that reads it",
+    "RULES-REPORT": "starts with `Project rules:` and names `i2c.yaml`",
+    "the key `rules.commit`": "`rules.commit`",
+    "the key `rules.release`": "`rules.release`",
+    "the key `rules.pull_request`": "`rules.pull_request`",
+    "the key `rules.merge`": "`rules.merge`",
+    "the key `rules.decision_records`": "`rules.decision_records`",
+    "the key `rules.written_standards`": "`rules.written_standards`",
+    "the key `rules.own`": "`rules.own`",
+    "the key `rules.text`": "`rules.text`",
+    "the key `word_cap`": "`word_cap`",
+    "the list `added`": "`added`",
+    "the list `read`": "`read`",
+    "the default of the word cap": "(default: 250)",
+    "the skill `idea-to-code:commit`": "`idea-to-code:commit`",
+    "the skill `idea-to-code:pr`": "`idea-to-code:pr`",
+    "the skill `idea-to-code:code-review`": "`idea-to-code:code-review`",
+    "the skill `idea-to-code:domain-modeling`": "`idea-to-code:domain-modeling`",
+    # The switches of the optional parts in `i2c.yaml`, word for word from the spec of the
+    # project config: a skill reads the switch of a part before any other key of that part,
+    # and a part that is off behaves as that part does in a repo that does not have it (the
+    # table What off means for each switch of the design). Each phrase starts at the key, so
+    # that the skill writes "When ...", "Unless ..." or "Where ..." around it. SWITCH_FIRST
+    # below checks the order.
+    "SWITCH-STORE": "`parts.enhancement_store` is `off`",
+    "SWITCH-TRACKER": "`parts.tracker_issues` is `off`",
+    "SWITCH-REPOS": "`parts.many_repos` is `off`",
+    "SWITCH-RELEASES": "`parts.commit_type_releases` is `off`",
+    "SWITCH-SPECS": "`parts.specs` is `off`",
+    "SWITCH-SIDE-STEPS": "`parts.side_steps` is `off`",
+    "SWITCH-CAPTURES": "`parts.glossary_and_decision_records` is `off`",
+    "SWITCH-CHECKS": "`parts.check_scripts` is `off`",
+    # Explore with the enhancement store off asks no track question for a store (scenario The
+    # enhancement store is off), and reads the words of the track question from
+    # `rules.tracking`, not from the repo guide.
+    "STORE-OFF": "no track question for a store",
+    "TRACKER-OFF": "no track question for a tracker issue",
+    "the key `rules.tracking`": "`rules.tracking`",
+    # The review tool of the owner gate, word for word from the spec of the project config:
+    # `parts.review_tool` is `plannotator` or `none`. With `none`, the gate shows its summary
+    # and asks one question, also in a session that has the tool (scenario The project says
+    # none). With `plannotator` and no tool in the session, it does the same and says that the
+    # tool is missing (scenario The tool is missing).
+    "the key `parts.review_tool`": "`parts.review_tool`",
+    # The branches act on the review tool that the gate found, from the workspace or from the
+    # repo (WS-WINS below), so they name the review tool and not the key of the repo.
+    "REVIEW-PLANNOTATOR": "the review tool is `plannotator`",
+    "REVIEW-NONE": "the review tool is `none`",
+    "REVIEW-NONE-TOOL": "also in a session that has the tool",
+    "REVIEW-MISSING": "the review tool of the project is missing in this session",
+    # The workspace block, word for word from the spec of the project config (A workspace may
+    # override the review tool): the owner gate reads `workspace.review_tool` of the `i2c.yaml`
+    # in the folder that holds the main checkout of the repo, and no other key of that file
+    # (check 7 bans the word for the branch in skills/, so the phrase says "primary checkout",
+    # the word of the `RUN.md` of the grilling skill for the same folder);
+    # that value wins over `parts.review_tool` of the repo (scenario The workspace wins); the
+    # gate names the file that its review tool came from; with no such file, the repo's own
+    # value holds (scenario A lone clone). `optional-parts.md` of the reference documents names
+    # the block in its section on many repos, with the rule that the file of each repo stays
+    # complete (check 8).
+    "the key `workspace.review_tool`": "`workspace.review_tool`",
+    "WS-FILE": "the `i2c.yaml` in the folder that holds the primary checkout of the repo",
+    "WS-ONE-KEY": "no other key of that file",
+    "WS-WINS": "wins over `parts.review_tool` of the repo",
+    "WS-SOURCE": "the file that the review tool came from",
+    "WS-LONE": "with no such file, use `parts.review_tool` of the repo",
+    # The value `none` of `workspace.review_tool` is a value, not a missing key: it wins over
+    # `parts.review_tool` of the repo too (scenario The workspace wins, with `none` in the
+    # workspace; a trial session read it as a missing key and used the repo's value).
+    "WS-NONE": "`none` is a value that wins too",
+    "WS-BLOCK": "the `workspace` block",
+    "WS-COMPLETE": "the `i2c.yaml` of each repo stays complete",
+    # The start of a step command, word for word from the spec of the project config and the
+    # design (The start of a step command): before its first other write, each of the four
+    # step commands looks for an old place, then stops with no `i2c.yaml`, then runs the
+    # check script and stops when it fails. START_FIRST below checks the order. Explore and
+    # propose convert an old place as `CONVERT.md` of the setup skill says; build and verify
+    # do not convert, and stop. Each stop names the setup command.
+    "START-OLD": "look for an old place",
+    "START-FILE": "no `i2c.yaml` at the root of the repo",
+    "CHECK-CALL": "python3 <folder of the setup skill>/check_config.py --root <root of the repo>",
+    "CHECK-FAIL": "show the messages of the script and stop",
+    "STOP-SETUP": "stop and name `/idea-to-code:setup`",
+    "CONVERT-POINTER": "the `CONVERT.md` of the `idea-to-code:setup` skill",
+    "NO-CONVERT": "do not convert",
+    # What an old place is has one home: the section What an old place is of
+    # `skills/setup/CONVERT.md` (`maintainer/designs/writing-pass.md`, One home: one meaning
+    # stands in one place). Each of the four step commands and of the four skills that read a
+    # rule looks for an old place and points at that section, and holds no item of the list.
+    # ONE_HOME below fails a file under `skills/` other than the home that holds one.
+    "OLD-POINTER": "what an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill",
+    "OLD-HOME": "## What an old place is",
+    # The three items of the list, word for word from the spec of the project config (Explore,
+    # propose and setup convert the old places): a rules section of the six, the `Rules file:`
+    # line (below, with the strings of `CONVERT.md`), and a command line or a gate line.
+    "OLD-SECTIONS": "a rules section of the six",
+    "OLD-LINES": "a command line or a gate line",
+    # The old line of scenario Build finds old places: a `Tests:` line in the `context:` block
+    # is a command line. Build points at the list, so the list names that line.
+    "OLD-CONTEXT": "in the `context:` block of `openspec/config.yaml` or in the repo guide",
+    "the label `Tests:`": "`Tests:`",
+    # A method skill that reads a rule makes the first check only: outside the four step
+    # commands it stops at an old place, and with no file and no old place it goes on with
+    # its defaults (scenario A method skill runs alone).
+    "OUTSIDE-STEP": "outside the four step commands",
+    "METHOD-NO-FILE": "no `i2c.yaml` and no old place",
+    "METHOD-DEFAULTS": "go on with the defaults of this skill",
+    # Strings of `skills/setup/CONVERT.md`, word for word from the spec of the project config
+    # and the design (The conversion): each old value moves into its key in the words of the
+    # project, each old line goes, and a rules file that is then empty; the required blocks
+    # get their defaults; the check script runs; a key in both places with two values is one
+    # question, and neither value changes before the answer; the notice names each file that
+    # changed; a project that copies one rules file into several repos converts that file
+    # too; no commit.
+    "the `Rules file:` line": "the `Rules file:` line",
+    "MOVE-WORDS": "in the words of the project",
+    "REMOVE-OLD": "remove each old line",
+    "REMOVE-EMPTY": "a rules file that is then empty",
+    "REQUIRED-BLOCKS": "the required blocks with their defaults",
+    "KEY-BOTH": "change neither value before the answer",
+    "the skill `idea-to-code:grilling`": "`idea-to-code:grilling`",
+    "NOTICE": "each file that changed",
+    "COPIED": "copies one rules file into several repos",
+    "NO-COMMIT": "make no commit",
+    # The value of a command line is the command alone: a trial conversion turned
+    # ``Tests: `make test`.`` into `commands.test: "make test"`, against the text "Change no
+    # word" (scenarios Explore finds a rules file and A repo set up the old way).
+    "CMD-VALUE": "without its code-span marks and its closing period",
+    # A rules file that holds only its title, notes and blank lines after the move is removed
+    # too: a trial conversion removed such a file, against the text of step 4.
+    "REMOVE-TITLE": "holds only its title, notes and blank lines",
+    # Strings of `skills/setup/SKILL.md`, word for word from the spec of the setup command and
+    # the design (The setup command). SETUP_ORDER below checks the order of its parts.
+    # Its parts: find what the repo holds, run the conversion first when there is an old place
+    # (scenario A repo set up the old way), run the steps of the setup that are missing for
+    # each harness (scenario A fresh repo), ask before a step that changes the machine
+    # (scenario The global OpenSpec config), ask each choice as one question per message in the
+    # form of the grill, write each asked key also when the answer equals the default (scenario
+    # An answer equals the default), run the check script after each write, show the values and
+    # ask which choice to change on a second run (scenario Setup runs a second time), and list
+    # each changed file with no commit (scenario The end of setup).
+    "SETUP-FIND": "find what the repo holds",
+    "SETUP-CONVERT": "run the conversion first",
+    "SETUP-CONVERTED": "the converted values in one list",
+    "SETUP-KEEP": "keep them all, or go through them one by one",
+    "SETUP-NO-VALUE": "each choice that holds no value after the conversion",
+    "SETUP-STEPS": "the steps of the setup that are missing",
+    "SETUP-MACHINE": "a step that changes the machine",
+    "SETUP-YES": "ask the owner for a yes",
+    "SETUP-NO": "name the lines for the owner to run, and stop",
+    "SETUP-ONE-QUESTION": "one question per message",
+    "SETUP-RECOMMENDED": "as the recommended option",
+    "SETUP-WRITE-ASKED": "also when the answer equals the default",
+    "SETUP-CHECK-EACH": "after each write of `i2c.yaml`",
+    "SETUP-SHOW": "show the values that the repo holds",
+    "SETUP-AGAIN": "ask which choice to change",
+    "SETUP-ONLY-NAMED": "no key that the owner did not name",
+    # Scenario Text after the command: the text after the command names a choice.
+    "SETUP-GO-TO": "go to that choice",
+    "SETUP-FILES": "each file that setup wrote or changed",
+    "SETUP-NO-RUN": "creates no run folder and writes no run event",
+    # Scenario A repo set up the old way: the list of converted values comes with the notice
+    # of the conversion. A trial setup gave the list and lost the sentence on a rules file
+    # that a project copies.
+    "SETUP-NOTICE": "the notice of step 6 of `CONVERT.md`",
+    # Scenario A repo set up the old way: a section of the project's own stays under
+    # `rules.own`. A trial setup, on an answer that left the choice to the agent, moved
+    # `rules.own.naming` out of `i2c.yaml` into a docs file.
+    "SETUP-KEEP-CONVERTED": "moves no converted value out of `i2c.yaml`",
+    # Scenario The attribution line: setup writes an `Attribution:` point in `## Text rules`.
+    "the point `Attribution:`": "`Attribution:`",
+    # The steps of the setup that an agent can run, for each harness.
+    "the line `openspec init`": "`openspec init`",
+    "the tool `antigravity-cli`": "antigravity-cli",
+    "the global profile line": "`openspec config set profile custom`",
+    "the line `@AGENTS.md`": "`@AGENTS.md`",
+    "the file `.claude/settings.json`": "`.claude/settings.json`",
+    "the harness `agy`": "`agy`",
+    "the command `/idea-to-code:explore`": "`/idea-to-code:explore`",
+    "the file `CONVERT.md`": "`CONVERT.md`",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
     "the repo root placeholder": "<repo root>",
     "the test-file patterns placeholder": "<test-file patterns>",
     "the glossary placeholder": "<glossary file>",
     "the ADR placeholder": "<ADR folder>",
-    "the code span `guide`": "`guide`",
-    "the code span `config`": "`config`",
     "the code span `owner`": "`owner`",
     "the code span `criteria`": "`criteria`",
     "the key `claims:`": "claims:",
@@ -295,36 +512,25 @@ P = {
     "the key `evidence:`": "evidence:",
 }
 
-# The two gate lines. They are fixed lines, not phrases.
-GATE_LINES = ["Plan gate: off.", "Result gate: off."]
-
-BLOCK = (
-    "Before you <act>, read these sections of the repo's rules: <sections>. A section is a "
-    "heading of that exact name in the repo guide (`AGENTS.md`, else `CLAUDE.md`), or in the "
-    "file that the guide names on its `Rules file:` line. A heading that differs only in "
-    "letter case is the section: report it. Where a section is absent, the defaults of this "
-    "skill hold. A point in a section replaces only the default of the same label, and the "
-    "value `none` switches that default off. An absent label keeps its default. Every other "
-    "line of a section is an added rule. It wins over a default of this skill that has no "
-    "label. A default that has a label changes only through its point. The flow rules of this "
-    "skill hold in every repo: a section adds to them and never removes one. When the rules "
-    "file that the guide names is missing, one section is in both files, or a line of a "
-    "section names a path that is not in the repo, stop and put it to the owner as one "
-    "question in the form of the `idea-to-code:grilling` skill. For a path that is missing, "
-    "the question offers three options: correct the line (fix or remove the path), create the "
-    "file, or stop. The recommended option is to correct the line. It never offers to go on "
-    "without the file. In your report, write one line that starts with `Project rules:` and "
-    "names each section you read, or write `Project rules: defaults`."
-)
+# Check 2. The four skills that read a rule of the project. In each one, the part under
+# `## Project rules` (the first `## ` heading after the frontmatter, up to the next `## `
+# heading) holds these phrases. The part reads its sections from the `rules` block of
+# `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
+# repo guide. The part also makes the first check of the start of a step command: outside the
+# four step commands, a repo with an old place stops and names the setup command, and a repo
+# with no `i2c.yaml` and no old place goes on with the defaults. The part looks for an old
+# place and points at the list of them in `CONVERT.md` of the setup skill.
+RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT", "OUTSIDE-STEP",
+                "START-OLD", "OLD-POINTER", "NO-CONVERT", "STOP-SETUP", "METHOD-NO-FILE",
+                "METHOD-DEFAULTS"]
 
 BLOCK_ROWS = {
-    "commit": ("write a commit message",
-               "`## Commit rules`, `## Release rules` and `## Text rules`"),
-    "pr": ("write a pull request body",
-           "`## Pull request rules`, `## Text rules`, `## Release rules` and `## Merge rule`"),
-    "code-review": ("list the standards sources",
-                    "`## Written standards` and `## Decision records`"),
-    "domain-modeling": ("write a term or a decision record", "`## Decision records`"),
+    "commit": RULES_SHARED + ["TEXT-RULES", "the key `rules.commit`", "the key `rules.release`"],
+    "pr": RULES_SHARED + ["TEXT-RULES", "the key `rules.pull_request`", "the key `rules.release`",
+                          "the key `rules.merge`"],
+    "code-review": RULES_SHARED + ["the key `rules.written_standards`",
+                                   "the key `rules.decision_records`"],
+    "domain-modeling": RULES_SHARED + ["the key `rules.decision_records`"],
 }
 
 CHECK1 = [
@@ -332,7 +538,7 @@ CHECK1 = [
      ["TEST-CMD", "CHECK-CMD", "TEST-FILES", "NO-CMD", "TESTS-COMMIT", "TESTS-TRAILER",
       "SLICE-NAME", "TESTS-KNOWN", "TESTS-WRITE", "TESTS-CHECK", "TESTS-REDO", "FIRST-COMMIT",
       "RULES-LINE", "NEXT-VERIFY", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
-      "GUIDE-DEF", "CAPTURE-ASK"]),
+      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK", "SWITCH-CHECKS", "SWITCH-SPECS", "SWITCH-REPOS"]),
     ("skills/slice-build/CHECKS.md",
      ["SLICE-SCRIPT", "TEST-SCRIPT", "TEST-CMD", "TEST-FILES", "LOCK-VERIFY"]),
     ("skills/slice-build/BRIEFS.md",
@@ -344,17 +550,39 @@ CHECK1 = [
     ("skills/codebase-design/DESIGN-IT-TWICE.md", ["GLOSSARY", "GUIDE-DEF"]),
     ("skills/commit/SKILL.md",
      ["AMEND", "HOOK", "BAN-END", "TESTS-TRAILER", "NONE", "NONE-BAN", "CHECK-RUN",
-      "CHECK-LINE"]),
-    ("skills/pr/SKILL.md", ["GLOSSARY", "PUSH", "HOOK", "BAN-END", "PR-TITLE", "HAND-OVER"]),
-    ("skills/code-review/SKILL.md", ["GLOSSARY"]),
+      "CHECK-LINE", "SWITCH-RELEASES"]),
+    ("skills/slice-build/NO-SPECS.md", ["CHECK-CMD", "NO-CHECK"]),
+    ("skills/pr/SKILL.md", ["GLOSSARY", "PUSH", "HOOK", "BAN-END", "PR-TITLE", "HAND-OVER",
+                            "the key `word_cap`", "the default of the word cap"]),
+    # The list of the keys of `i2c.yaml`. maintainer/test_config_doc.py checks that it names
+    # every key of examples/i2c.yaml.
+    ("skills/setup/CONFIG.md",
+     ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `rules.own`", "the key `rules.text`",
+      "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
+      "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
+      "the skill `idea-to-code:domain-modeling`", "the key `workspace.review_tool`", "WS-FILE",
+      "WS-WINS", "WS-SOURCE"]),
+    # The conversion of the old places, which explore, propose and setup load. It is the one
+    # home of the list of the old places: the heading and the three items of the list.
+    ("skills/setup/CONVERT.md",
+     ["OLD-HOME", "OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES", "OLD-CONTEXT",
+      "the label `Tests:`", "MOVE-WORDS", "the key `rules.commit`",
+      "the list `added`", "the list `read`", "the key `rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
+      "REQUIRED-BLOCKS", "CHECK-CALL", "KEY-BOTH", "the skill `idea-to-code:grilling`", "NOTICE",
+      "COPIED", "NO-COMMIT", "CMD-VALUE", "REMOVE-TITLE"]),
+    ("skills/code-review/SKILL.md", ["GLOSSARY", "SWITCH-REPOS"]),
     ("skills/domain-modeling/SKILL.md",
-     ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN"]),
+     ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN", "SWITCH-CAPTURES"]),
+    ("skills/grilling/SKILL.md", ["SWITCH-SIDE-STEPS"]),
     ("skills/owner-gate/SKILL.md",
-     ["GATES", "GATE-WORDS", "NO-REPORT", "the code span `guide`", "the code span `config`",
-      "the code span `owner`", "the code span `criteria`"]),
+     ["GATES", "the key `gates.plan`", "the key `gates.result`", "GATE-OFF", "GATE-SOURCE",
+      "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
+      "REVIEW-PLANNOTATOR", "REVIEW-NONE", "REVIEW-NONE-TOOL", "REVIEW-MISSING",
+      "the key `workspace.review_tool`", "WS-FILE", "WS-ONE-KEY", "WS-WINS", "WS-SOURCE",
+      "WS-LONE", "WS-NONE", "RUN-CHECKOUT"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
-     ["RUN-FIND", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
+     ["RUN-FIND", "RUN-CHECKOUT", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
       "RUN-LAYOUT-EVIDENCE", "RUN-LAYOUT-CAPTURES", "RUN-LAYOUT-SCRATCH", "RUN-LAYOUT-RESEARCH",
       "RUN-STEP", "RUN-EVENT", "RUN-NOTE", "RUN-ASK", "SIDE-KEPT-RUN", "SIDE-KEPT-CHANGE"]),
     ("skills/grilling/LEDGER.md",
@@ -365,7 +593,81 @@ CHECK1 = [
     ("skills/research/SKILL.md",
      ["SIDE-RESEARCH", "SIDE-SCRATCH", "RUN-LAYOUT-EVIDENCE", "IN-A-RUN"]),
     ("skills/prototype/UI.md", ["SIDE-UI-WORKTREE"]),
+    # The setup command, for its eight scenarios.
+    ("skills/setup/SKILL.md",
+     ["INPUT", "SETUP-GO-TO", "SETUP-FIND", "SETUP-CONVERT", "the file `CONVERT.md`",
+      "SETUP-CONVERTED", "SETUP-KEEP", "SETUP-NO-VALUE", "SETUP-STEPS", "the line `openspec init`",
+      "the tool `antigravity-cli`", "BUILD-LINE", "the line `@AGENTS.md`",
+      "the file `.claude/settings.json`", "the harness `agy`", "SETUP-MACHINE",
+      "the global profile line", "SETUP-YES", "SETUP-NO", "SETUP-ONE-QUESTION",
+      "the skill `idea-to-code:grilling`", "SETUP-RECOMMENDED", "SETUP-WRITE-ASKED",
+      "TEXT-RULES", "the point `Attribution:`", "SETUP-CHECK-EACH", "CHECK-CALL", "SETUP-SHOW",
+      "SETUP-AGAIN", "SETUP-ONLY-NAMED", "SETUP-FILES", "NO-COMMIT", "SETUP-NO-RUN",
+      "the command `/idea-to-code:explore`", "SETUP-NOTICE", "SETUP-KEEP-CONVERTED"]),
 ]
+
+# Check 1, strings that a file never holds, in any letter case. The setup command makes no
+# commit (scenario The end of setup), makes no run (Setup is no step of a run: `RUN` is the
+# pointer of a step command at its run folder), and reads no placeholder that only Claude
+# Code fills in (scenario Text after the command).
+ABSENT = [
+    ("skills/setup/SKILL.md", ["git commit", "$ARGUMENTS", "RUN"]),
+]
+
+# Check 1, one home. Each row: a file, and the strings that only that file holds among the
+# files under `skills/`, in any letter case. An entry that is a key of P stands for that
+# phrase. The list of the old places stands in `CONVERT.md` of the setup skill alone: a
+# skill that restates one of its three items beside its pointer fails.
+ONE_HOME = [
+    ("skills/setup/CONVERT.md", ["OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES"]),
+]
+
+# Check 1, the order. A skill names the switch of a part (or the review tool) before the
+# other keys or the behaviour of that part: in each file, the first hit of the phrase stands
+# before the first hit of each later string. An entry that is a key of P stands for that
+# phrase. Every other entry is the string itself. Check 1 and check 10 report a phrase that
+# is absent, so this list reports only a string that stands before it.
+SWITCH_FIRST = [
+    ("skills/explore/SKILL.md", "SWITCH-STORE", ["the key `rules.tracking`"]),
+    ("skills/explore/SKILL.md", "SWITCH-TRACKER", ["the key `rules.tracking`"]),
+    ("skills/propose/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
+    ("skills/verify/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
+    ("skills/slice-build/SKILL.md", "SWITCH-CHECKS",
+     ["`commands.slice_check`", "`commands.test_check`"]),
+    ("skills/slice-build/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
+    ("skills/code-review/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
+    ("skills/commit/SKILL.md", "SWITCH-RELEASES", ["`Release tool:`", "`Releases:`"]),
+    ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `rules.decision_records`"]),
+    ("skills/owner-gate/SKILL.md", "the key `parts.review_tool`", ["Plannotator"]),
+    # The gate reads the workspace value before it acts on the review tool, because that
+    # value wins over the repo (scenario The workspace wins).
+    ("skills/owner-gate/SKILL.md", "the key `workspace.review_tool`",
+     ["REVIEW-PLANNOTATOR", "REVIEW-NONE"]),
+]
+
+# Check 1, the order of the start of a step command, by the same rule as SWITCH_FIRST: the
+# old places, then the file, then the check script, and all three before the run folder,
+# the first other write of the step. Check 10 reports a phrase that is absent.
+START_FIRST = [row for command in COMMANDS for row in (
+    ("skills/%s/SKILL.md" % command, "START-OLD", ["START-FILE", "CHECK-CALL", "RUN"]),
+    ("skills/%s/SKILL.md" % command, "START-FILE", ["CHECK-CALL", "RUN"]),
+    ("skills/%s/SKILL.md" % command, "CHECK-CALL", ["RUN"]))]
+
+# Check 1, the order of the parts of the setup command, by the same rule as SWITCH_FIRST:
+# each part stands before the next one. Its input, what it finds, the conversion first, the
+# missing steps for each harness, the question before a step that changes the machine, each
+# choice as one question in the form of the grill, the write of each asked key, the check
+# script after each write, the second run, the list of the changed files.
+SETUP_PARTS = ["INPUT", "SETUP-FIND", "SETUP-CONVERT", "SETUP-STEPS", "SETUP-MACHINE",
+               "SETUP-ONE-QUESTION", "SETUP-WRITE-ASKED", "SETUP-CHECK-EACH", "SETUP-AGAIN",
+               "SETUP-FILES"]
+SETUP_ORDER = [("skills/%s/SKILL.md" % SETUP, first, [later])
+               for first, later in zip(SETUP_PARTS, SETUP_PARTS[1:])]
+
+# Check 1, the order of the home of the old places, by the same rule as SWITCH_FIRST: the
+# heading What an old place is stands before each item of its list, so the pointer of a
+# skill at that section finds the list there.
+HOME_ORDER = [(home, "OLD-HOME", names) for home, names in ONE_HOME]
 
 NO_LOOKUP = [
     "the repo guide", "AGENTS.md", "CLAUDE.md", "Rules file:", "openspec/config.yaml",
@@ -398,28 +700,88 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "written for this change in explore",
            "When explore ends with no change, report the uncommitted file",
            # The skills share one wording of "inside a run" (`IN-A-RUN`). This is the other one.
-           "a step command of the flow is at work"]
+           "a step command of the flow is at work",
+           # The six rules sections stand in the `rules` block of `i2c.yaml`. These are the old
+           # lookup in the repo guide and in the file of its `Rules file:` line, and the stops
+           # that belonged to it.
+           "A section is a heading of that exact name in the repo guide",
+           "the file that the guide names on its `Rules file:` line",
+           "When the rules file that the guide names is missing",
+           "one section is in both files",
+           "a rules file that is missing, a section that is in both files",
+           # The commands and the gates stand in the `commands` and `gates` blocks of
+           # `i2c.yaml`. These are the old lookups in the `context:` of `openspec/config.yaml`
+           # and in the repo guide. A bare label such as `Tests:` stays allowed, so that the
+           # conversion can name the old line.
+           "test command (the command after `Tests:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "check command (the command after `Checks before a commit:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "test-file patterns (after `Test files:` in the `context:` of `openspec/config.yaml`",
+           "slice check script (the command after `Slice check:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "test check script (the command after `Test check:` in the `context:` of "
+           "`openspec/config.yaml`)",
+           "A repo with no `Checks before a commit:` line has no check command",
+           "A repo with specs and no `Checks before a commit:` line has no check command",
+           "When the config holds no `Checks before a commit:` line",
+           "the line `Checks before a commit:` of the config",
+           "unless a gate line turns one off",
+           "The line stands in the repo guide (`AGENTS.md`, else `CLAUDE.md`), or in the "
+           "`context:` of `openspec/config.yaml`.",
+           "A gate line may be a list item",
+           "write the gate line in its place",
+           "the source is `guide` when the repo guide holds the line, else `config`",
+           "`guide`, `config`, `owner` or `criteria`",
+           '"source": "config"',
+           # The review tool is `parts.review_tool` of `i2c.yaml`, and the words on an
+           # enhancement store and on tracker issues stand in `rules.tracking`. These are the
+           # old ways: the owner gate found the tool at run time, and explore read the words
+           # in the repo guide.
+           "With a review tool such as Plannotator",
+           "Ask a track question only when the repo guide names",
+           # Explore converts an old place before its run folder, so it makes one more write
+           # than the five of the run.
+           "Explore makes five writes",
+           # A rules file that holds only its title, notes and blank lines is removed too
+           # (`REMOVE-TITLE`). This is the old, narrower rule.
+           "or that holds only blank lines"]
 
 # Check 4, the second part: strings that no file of the public tree holds.
 RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `openspec/verify.md`",
                 "refused on `Tags:` and on `Publishing:`", "master copy", "copy task",
-                "one shared package"]
+                "one shared package",
+                # The plugin also ships the setup command: the count and the names of the
+                # commands name it (`COUNT`, `CMD-NAMES`).
+                "twelve method skills and four step commands",
+                "The four step commands ship in the plugin"]
 
 # Check 10, the strings. An entry that is a key of P stands for that phrase. Every
 # other entry is the string itself.
 # Each step command points at the run folder (`RUN`) and names its three events.
 RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
+# Each step command makes the three checks of its start (START_FIRST checks their order),
+# and its stops name the setup command. For the first check it points at the list of the
+# old places in `CONVERT.md` of the setup skill (ONE_HOME: it holds no item of that list).
+START = ["START-OLD", "OLD-POINTER", "START-FILE", "CHECK-CALL", "CHECK-FAIL", "STOP-SETUP"]
+# Explore and propose convert an old place; build and verify do not, and stop.
+CONVERTS = ["CONVERT-POINTER"]
+STOPS = ["NO-CONVERT"]
 
 CHECK10 = {
-    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose"] + RUN_EVENTS,
+    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose",
+                "SWITCH-STORE", "SWITCH-TRACKER", "STORE-OFF", "TRACKER-OFF",
+                "the key `rules.tracking`"] + RUN_EVENTS + START + CONVERTS,
     "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
                 "/idea-to-code:explore", "/idea-to-code:explore <name>",
-                "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE"] + RUN_EVENTS,
-    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS,
+                "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE",
+                "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"] + RUN_EVENTS + START
+               + CONVERTS,
+    "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS + START + STOPS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
-               "TEST-SCRIPT", "TEST-CMD", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
-               "Verify rules: none, by hand"],
+               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "SWITCH-CHECKS", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
+               "Verify rules: none, by hand"] + START + STOPS,
 }
 
 PREFIX = "idea-to-code:"
@@ -765,6 +1127,43 @@ def check_1(run):
             if not find_all(doc.norm, P[name]):
                 line, note = nearest(doc, P[name])
                 run.fail(doc, line, "%s is absent; %s" % (name, note))
+    for rel, first, later in SWITCH_FIRST + START_FIRST + SETUP_ORDER + HOME_ORDER:
+        # A CHECK1 row or check 10 reports a file that is absent.
+        doc = run.tree.get(rel)
+        if doc is None:
+            continue
+        hits = find_all(doc.norm, P[first])
+        if not hits:
+            continue
+        for name in later:
+            string = P.get(name, name)
+            before = [pos for pos in find_all(doc.norm, string) if pos < hits[0]]
+            if before:
+                run.fail(doc, doc.line_at(before[0]), "%s stands here, before %s"
+                         % (name, first))
+    for rel, strings in ABSENT:
+        doc = run.tree.get(rel)
+        if doc is None:
+            continue
+        for name in strings:
+            for pos in find_all_any_case(doc.norm, P.get(name, name)):
+                run.fail(doc, doc.line_at(pos), "%s stands here, and this file never holds it"
+                         % name)
+    for home, names in ONE_HOME:
+        for doc in run.under("skills/"):
+            if doc.rel == home:
+                continue
+            for name in names:
+                for pos in find_all_any_case(doc.norm, P.get(name, name)):
+                    run.fail(doc, doc.line_at(pos), "%s stands here, and only %s holds it"
+                             % (name, home))
+    # The frontmatter of the setup command names its folder. The CHECK1 row above reports
+    # a file that is absent.
+    doc = run.tree.get("skills/%s/SKILL.md" % SETUP)
+    if doc is not None:
+        front = doc.lines[1:max(doc.frontmatter_end() - 1, 1)]
+        if "name: %s" % SETUP not in [line.rstrip() for line in front]:
+            run.fail(doc, 1, "the frontmatter holds no line `name: %s`" % SETUP)
     doc = run.tree.get("skills/prototype/SKILL.md")
     if doc is None:
         return
@@ -781,12 +1180,11 @@ def check_1(run):
 
 
 def check_2(run):
-    """The block."""
-    for skill, (act, sections) in BLOCK_ROWS.items():
+    """The project rules part."""
+    for skill, names in BLOCK_ROWS.items():
         doc = run.need("skills/%s/SKILL.md" % skill)
         if doc is None:
             continue
-        want = BLOCK.replace("<act>", act).replace("<sections>", sections)
         start = doc.frontmatter_end()
         heading = next((index for index in range(start, len(doc.lines))
                         if doc.lines[index].startswith("## ")), None)
@@ -797,25 +1195,17 @@ def check_2(run):
             run.fail(doc, heading + 1, "the first `## ` line is %r, not `## Project rules`"
                      % doc.lines[heading])
             continue
-        index = heading + 1
-        while index < len(doc.lines) and doc.lines[index].strip() == "":
-            index += 1
-        numbered = []
-        while index < len(doc.lines) and doc.lines[index].strip() != "":
-            numbered.append((index + 1, doc.lines[index]))
-            index += 1
-        if not numbered:
-            run.fail(doc, heading + 1, "no paragraph stands under `## Project rules`")
+        end = next((index for index in range(heading + 1, len(doc.lines))
+                    if doc.lines[index].startswith("## ")), len(doc.lines))
+        numbered = [(index + 1, doc.lines[index]) for index in range(heading + 1, end)]
+        part = Para([(heading + 1, "")] + numbered)
+        if not part.text:
+            run.fail(doc, heading + 1, "no text stands under `## Project rules`")
             continue
-        para = Para(numbered)
-        if para.text != want:
-            same = 0
-            while same < min(len(para.text), len(want)) and para.text[same] == want[same]:
-                same += 1
-            run.fail(doc, para.line_at(same),
-                     'the block differs after "...%s": the file has "%s", the fixed text has "%s"'
-                     % (want[max(0, same - 30):same], para.text[same:same + 40],
-                        want[same:same + 40]))
+        for name in names:
+            if not find_all(part.text, P[name]):
+                run.fail(doc, heading + 1,
+                         "%s is absent from the part under `## Project rules`" % name)
 
 
 def check_3(run):
@@ -1040,8 +1430,9 @@ def check_8(run):
                      % (REFERENCE, rel))
     doc = run.need("examples/openspec-config.yaml")
     if doc:
-        for string in ["Test files:", "Slice check:", "Test check:", "idea-to-code:slice-build",
-                       "idea-to-code:owner-gate"] + GATE_LINES:
+        # The command lines and the gate lines left this file for `i2c.yaml`:
+        # maintainer/test_openspec_config_example.py checks that none stands here.
+        for string in ["idea-to-code:slice-build", "idea-to-code:owner-gate"]:
             if string not in doc.norm:
                 run.fail(doc, 1, "`%s` is absent" % string)
     doc = run.tree.get("examples/verify.md")
@@ -1052,9 +1443,12 @@ def check_8(run):
     for rel, names in (
             ("examples/project-rules.md", ["NONE", "NONE-BAN"]),
             (REFERENCE + "optional-parts.md", ["ROUTING"]),
-            (REFERENCE + "setup.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "BUILD-LINE"]),
-            ("README.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "CLAUDE-MD", "BUILD-LINE"]),
-            ("skills/CREDITS.md", ["COUNT"])):
+            (REFERENCE + "setup.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "BUILD-LINE",
+                                      "the file `i2c.yaml`"]),
+            ("README.md", ["NAMES", "CMD-NAMES", "VERIFY-LINE", "COUNT", "CLAUDE-MD", "BUILD-LINE",
+                           "the file `i2c.yaml`"]),
+            ("skills/CREDITS.md", ["COUNT", "the setup command"]),
+            ("profiles/TEMPLATE.md", ["the file `i2c.yaml`"])):
         # The lines above report the first two files when they are absent; check f
         # reports an absent reference document.
         doc = run.need(rel) if rel in ("README.md", "skills/CREDITS.md") else run.tree.get(rel)
@@ -1065,8 +1459,10 @@ def check_8(run):
                 line, note = nearest(doc, P[name])
                 run.fail(doc, line, "%s is absent; %s" % (name, note))
     # Check b reports a manifest that is absent or is not JSON.
-    doc = run.tree.get(".claude-plugin/plugin.json")
-    if doc:
+    for rel in (CLAUDE, ANTIGRAVITY):
+        doc = run.tree.get(rel)
+        if not doc:
+            continue
         try:
             description = json.loads(doc.text).get("description")
         except (ValueError, AttributeError):
@@ -1075,6 +1471,24 @@ def check_8(run):
             line = next((index + 1 for index, text in enumerate(doc.lines)
                          if '"description"' in text), 1)
             run.fail(doc, line, "COUNT is absent from the `description`")
+    # The section on many repos of the flow document (`optional-parts.md` of the reference
+    # documents) names the workspace block, with the rule that the file of each repo stays
+    # complete (scenarios The workspace wins, A lone clone). Check f reports an absent document.
+    doc = run.tree.get(REFERENCE + "optional-parts.md")
+    if doc:
+        heading = exact_line(doc, "## Many repos in one workspace")
+        if heading is None:
+            run.fail(doc, 1, "no line is exactly `## Many repos in one workspace`")
+        else:
+            start = heading - 1
+            end = next((index for index in range(start + 1, len(doc.lines))
+                        if doc.lines[index].startswith(("# ", "## "))), len(doc.lines))
+            numbered = [(index + 1, doc.lines[index]) for index in range(start + 1, end)]
+            part = Para([(start + 1, "")] + numbered)
+            for name in ("WS-BLOCK", "WS-COMPLETE"):
+                if not find_all(part.text, P[name]):
+                    run.fail(doc, start + 1, "%s is absent from the section on many repos"
+                             % name)
 
 
 def check_9(run):
@@ -1106,11 +1520,11 @@ def check_9(run):
             run.fail(folder + "/", 0, "the public tree holds a `%s/` folder" % folder)
     found = sorted(path.name for path in run.skills_dir.iterdir() if path.is_dir()) \
         if run.skills_dir.is_dir() else []
-    wanted = sorted(SKILLS + COMMANDS)
+    wanted = sorted(SKILLS + COMMANDS + [SETUP])
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the sixteen folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the seventeen folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)

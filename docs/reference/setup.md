@@ -7,6 +7,25 @@ A project sets up each repo once, before the repo's first change, and answers it
 The repo's own files must be enough to run the whole flow in a *lone clone* (a clone outside any
 workspace).
 
+### The setup command
+
+The setup command, `/idea-to-code:setup`, sets up a repo, the same in both harnesses. It runs each
+step of the setup that an agent can run, asks each choice of the project as one question per
+message, and writes the answers to `i2c.yaml` at the root of the repo
+([The repo's own files](#the-repos-own-files)). It asks before a step that changes the machine,
+and it makes no commit.
+
+A step command stops in a repo with no `i2c.yaml`, and names the setup command. The flow needs
+`python3` with the YAML parser PyYAML, because each step command runs the check script of
+`i2c.yaml` at its start.
+
+A repo set up before `i2c.yaml` holds rules, commands and gate lines in the *old places*: rules
+sections in the repo guide or in a rules file, and lines in the `context:` of
+`openspec/config.yaml`. Setup, explore and propose convert such a repo
+([`skills/setup/CONVERT.md`](../../skills/setup/CONVERT.md)): they move each value into `i2c.yaml`,
+remove the old lines, make no commit, and name each changed file. Build, verify and a method
+skill that runs outside a step command stop there, and name the setup command.
+
 ### Install, repo setup and update
 
 Each harness gets the plugin and the repo files in its own way. People install from the branch
@@ -85,34 +104,42 @@ The repo also carries:
 
 - the repo guide (`AGENTS.md`, else `CLAUDE.md`; for Claude Code, add a `CLAUDE.md` with the one
   line `@AGENTS.md` when the guide is `AGENTS.md`, while `agy` reads `AGENTS.md` directly);
-- optional *rules sections* (`## Commit rules`, `## Release rules`, `## Text rules`,
-  `## Pull request rules`, `## Merge rule`, `## Decision records`, `## Written standards`) in the
-  repo guide or in a `Rules file:`. An absent section uses the skill defaults. The value `none` is
-  refused on `Tags:`, `Publishing:` and `Mentions:` (their defaults are bans), and the owner is
-  asked to write a rule, remove the point, or stop. Template:
+- `i2c.yaml`, the *project config*: the switch of each optional part and the review tool
+  (`parts`), the owner gates (`gates`), the commands (`commands`) and the rules of the project
+  (`rules`: commit, release, pull request, merge, decision records, written standards). A fifth
+  block, `workspace`, is for the folder that holds the main checkouts of several repos
+  ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A switch that is
+  off wins over a value of its part. An absent key of `commands` or of `rules` uses the skill
+  default. Example with every key: [`examples/i2c.yaml`](../../examples/i2c.yaml);
+- the `## Text rules` section of the repo guide (`Attribution:`, `Mentions:`), which stays there
+  because a harness loads only the repo guide at session start. The value `none` is refused on
+  `Mentions:`, `rules.release.tags` and `rules.release.publishing` (their defaults are bans), and
+  the owner is asked to write a rule, remove the point, or stop. Template:
   [`examples/project-rules.md`](../../examples/project-rules.md);
 - written standards ([The verify rules file](verify.md#the-verify-rules-file));
-- a *check command* (`Checks before a commit:` in the `context:` of `openspec/config.yaml`, run by
-  `commit` before every commit that is not a tests commit) and a test command (`Tests:`);
-- where used, a glossary and an ADR folder or `Decision home:`
+- a *check command* (`commands.check`, run by `commit` before every commit that is not a tests
+  commit) and a test command (`commands.test`);
+- where used, a glossary and an ADR folder or a decision home
   ([Glossary and decision records](explore.md#glossary-and-decision-records)).
 
 ### The kit
 
 The *kit* is what a repo carries or names so that the whole flow runs in a lone clone:
 
-- the kit skills ([The skills](#the-skills)) and the four step commands, installed through the
-  `idea-to-code` plugin ([Install, repo setup and update](#install-repo-setup-and-update));
+- the kit skills ([The skills](#the-skills)), the four step commands and the setup command,
+  installed through the `idea-to-code` plugin
+  ([Install, repo setup and update](#install-repo-setup-and-update));
 - `openspec/verify.md` with the verify guard line ([Steering verify](#steering-verify)), and the
   build guard line ([Steering the build](#steering-the-build));
 - the config check script ([OpenSpec](#openspec)), plus optional check scripts
   ([Stage 3: Tests first](build.md#stage-3-tests-first)) and an optional *text hook* that blocks
   commit or pull request text that breaks a rule.
 
-Each step command adds what the flow needs at its phase. The four step commands ship in the
-plugin: `/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build` and
-`/idea-to-code:verify`. A repo carries no command file. A step command is always written in full,
-because Claude Code has a command of its own named `verify`.
+Each step command adds what the flow needs at its phase. The four step commands and the setup
+command ship in the plugin: `/idea-to-code:explore`, `/idea-to-code:propose`,
+`/idea-to-code:build`, `/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command
+file. A step command is always written in full, because Claude Code has a command of its own named
+`verify`.
 
 ## The skills
 
@@ -138,6 +165,7 @@ installed from
 | `owner-gate` | Applies the two owner gates, and records the outcome. | propose to pull request, with owner gates | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before propose | upstream, not shipped |
 | The four step commands | Start explore, propose, build and verify. | explore to verify | own |
+| The setup command | Sets up a repo, and writes the choices of the project to `i2c.yaml`. | before explore | own |
 | OpenSpec's generated skills | Explore; write, check and archive the change files. | explore, propose, verify, archive | OpenSpec |
 
 OpenSpec's generated skills on the path are `openspec-explore`, `openspec-propose`,
@@ -148,7 +176,7 @@ The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `co
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
 `prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds twelve method skills and four step commands
+The plugin `idea-to-code` holds twelve method skills, four step commands and the setup command
 ([The kit](#the-kit), [The kit in every repo](optional-parts.md#the-kit-in-every-repo)). In the
 plugin, a skill's full name starts with the plugin's name, for example `idea-to-code:commit`. These
 documents use the short names. With the plugin, a short skill name in prose means the plugin's
@@ -182,5 +210,5 @@ A new project copies [the profile template](../../profiles/TEMPLATE.md) into its
 it.
 
 A profile is a temporary plan, not a lasting file: every answer goes into the repo files that
-skills read (the repo guide, the rules sections, the OpenSpec config), no skill reads the profile,
-and the project deletes it once the adoption is complete.
+skills read (`i2c.yaml`, the repo guide, the OpenSpec config), no skill reads the profile, and
+the project deletes it once the adoption is complete.

@@ -57,7 +57,7 @@ The stages of this phase follow, and the overview lists the stages of every phas
 | Who acts | The agent. |
 | Checks | The test command; the check command; the slice check script, if configured; the whole-branch test-lock check, in a repo with specs; the review of each added or changed ADR. |
 | Comes out | The result of each check; each failure is a finding. |
-| Stops for the owner | No default branch matches; the config names no test command (or no check command in a repo without specs). |
+| Stops for the owner | No default branch matches; `i2c.yaml` names no test command (or no check command in a repo without specs). |
 
 1. The session resolves the default branch, as in the stage Set-up of the build
    ([Stage 2: Set-up](build.md#stage-2-set-up)), and names it `Base: <branch>` in its report.
@@ -81,7 +81,7 @@ The stages of this phase follow, and the overview lists the stages of every phas
 > [!IMPORTANT]
 > **Stops for the owner when:**
 > - no default branch matches ([Stage 2: Set-up](build.md#stage-2-set-up));
-> - the config names no test command (or no check command in a repo without specs, [A repo without
+> - `i2c.yaml` names no test command (or no check command in a repo without specs, [A repo without
 >   specs](optional-parts.md#a-repo-without-specs)).
 
 ## Stage 3: Review
@@ -112,8 +112,8 @@ verify rules and two verify checks:
 - **The code review.** `idea-to-code:code-review`
   ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)) reviews the change once per
   verify run against the repo's *written standards* (guide, standards files, and
-  `## Written standards`) and a fixed smell baseline only (OpenSpec checks the specs). It remains
-  callable by hand on any branch.
+  `rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only (OpenSpec checks the
+  specs). It remains callable by hand on any branch.
 - **The check for unasked work.** Every added behaviour must be asked for by a requirement,
   scenario, task, or Done when line; any unasked behaviour is a finding.
 

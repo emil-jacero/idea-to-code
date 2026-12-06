@@ -236,9 +236,10 @@ new ones), or an unready decision (the agent offers "decide later").
 > binds the system or a core component, meets a significance criterion, and chose among real
 > options. One ADR holds one decision; once on main, larger changes supersede it with a new ADR.
 > Verify reviews every added or changed ADR. Repos without an ADR folder use the *decision home*
-> named in `## Decision records` (or let `domain-modeling` create a reference file and record its
-> `Decision home:` point); agents never create the ADR folder. Cross-repo decisions belong in the
-> store or tracker, not an ADR ([An enhancement store](optional-parts.md#an-enhancement-store) and
+> named in `rules.decision_records` of `i2c.yaml` (or let `domain-modeling` create a reference
+> file and record it as `rules.decision_records.decision_home`); agents never create the ADR
+> folder. Cross-repo decisions belong in the store or tracker, not an ADR
+> ([An enhancement store](optional-parts.md#an-enhancement-store) and
 > [A tracker issue for several repos](optional-parts.md#a-tracker-issue-for-several-repos)).
 >
 > The file that propose writes stays uncommitted until the build's first commit carries it on the

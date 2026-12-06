@@ -35,12 +35,14 @@ NINE_DOCUMENTS = (
 MAY_NAME_OLD = {"maintainer/designs/workflow-md-anchors.md", "CHANGELOG.md"}
 MAY_NAME_OLD_PATTERN = re.compile(r"maintainer/test_[^/]+\.py$")
 
-# The sentence that names the four step commands, word for word (one fixed phrase).
+# The sentence that names the four step commands and the setup command, word for word (one
+# fixed phrase; the change project-config-and-setup added the setup command to it).
 FOUR_STEP_COMMANDS = (
-    "The four step commands ship in the plugin: `/idea-to-code:explore`, "
-    "`/idea-to-code:propose`, `/idea-to-code:build` and `/idea-to-code:verify`. A "
-    "repo carries no command file. A step command is always written in full, "
-    "because Claude Code has a command of its own named `verify`."
+    "The four step commands and the setup command ship in the plugin: "
+    "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
+    "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. "
+    "A step command is always written in full, because Claude Code has a command of its "
+    "own named `verify`."
 )
 
 # The sentence on routing commands, word for word (the fixed phrase of optional-parts.md).
@@ -184,7 +186,8 @@ class TestFixedPhrasesAndLinkTargets(FaultCase):
         # The phrase is named by its name in the checker (CMD-NAMES) or by its first words.
         self.assertTrue(
             any(place.startswith("docs/reference/setup.md:")
-                and ("CMD-NAMES" in text or "The four step commands ship in the plugin" in text)
+                and ("CMD-NAMES" in text
+                     or "The four step commands and the setup command ship in the plugin" in text)
                 for place, text in fails),
             "no FAIL line at docs/reference/setup.md names the phrase; FAIL lines:\n%s"
             % "\n".join(fail_lines(res.stdout)),

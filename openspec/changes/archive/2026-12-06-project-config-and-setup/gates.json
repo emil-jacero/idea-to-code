@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The change adds a config file with its keys as a public contract, and it is breaking. Seven choices of the agent stand in design.md as assumptions that no answer of the owner settles.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-04T19:16:28Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed three fix rounds in this run, the build report names a disputed test, bugs and stops, and leads are still open in the reports. The last verify pass was narrowed on the owner's word.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-06T12:46:57Z"
+  }
+}

@@ -98,7 +98,8 @@ The two keys of `gates` are the switch of the owner gates, so that part has no k
 `skills/setup/check_config.py` is one file for `python3`, with a YAML parser as its only need beyond the standard library. A skill runs it by its path in the folder of the plugin, which a session knows in both harnesses.
 
 - Call: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`.
-- It reads `<root>/i2c.yaml`, and the `workspace` block of `i2c.yaml` in the folder above the root, when that file exists.
+- It reads `<root>/i2c.yaml`, and the `workspace` block of the `i2c.yaml` in the folder that holds the main checkout of the repo, when that file exists. That is the file that the owner gate reads.
+- When the root is the top of a linked worktree, it finds the main checkout without a call of `git`: the `.git` file of the worktree names the git folder of the worktree, and the `commondir` file there names the git folder that all the worktrees share. Every other root counts as the main checkout itself, so the folder is the one above the root.
 - Exit 0: the file is well formed. It prints one line for each key of a part that is off.
 - Exit 1: one line per finding, with the file, the key and what it accepts.
 - Exit 2: the root holds no `i2c.yaml`.
@@ -213,3 +214,40 @@ Delivers: the scenarios A fresh repo, A repo set up the old way, Explore finds a
 Seam: a trial repo, run by hand
 Depends on: S6, S7
 Done when: setup ran on a fresh trial repo and on a trial repo with rules in the old places, explore converted a third copy, and a workspace block changed the review tool of a gate; the findings stand in `evidence/trial.md` of this change folder
+
+### S9: Fix: the value none of the workspace wins
+Delivers: the corrected behaviour: the owner gate takes the value `none` of `workspace.review_tool` as a value that wins over `parts.review_tool`, not as a missing key (scenario The workspace wins, with the value `none` in the workspace)
+Seam: the text of `skills/owner-gate/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S7
+Done when: the owner gate says that the value `none` of `workspace.review_tool` is a value and wins too, a scratch copy with that sentence removed fails the tree check, and the minimised repro of trial run 9 passes in two runs: in a clone under a folder whose `i2c.yaml` holds `workspace.review_tool: none`, and whose own `i2c.yaml` holds `parts.review_tool: plannotator`, a plan gate reached by "Show me the plan" names the review tool `none` and the file of the workspace as its source
+
+### S10: Fix: the conversion of commands, of a rules file and the notice of setup
+Delivers: the corrected behaviour of the conversion (scenarios Explore finds a rules file and A repo set up the old way): the value of a command line is the command without its code-span marks and its closing period; a rules file that holds only its title, notes and blank lines after the move is removed; setup gives the notice of the conversion, with the sentence on a copied rules file, beside its list of converted values
+Seam: the text of `skills/setup/CONVERT.md` and `skills/setup/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S5, S6
+Done when: `CONVERT.md` says what the value of a command line is and removes a rules file that holds only its title, notes and blank lines; setup step 2 gives the notice of step 6 of `CONVERT.md`; and the minimised repro of trial runs 5 and 6 passes: setup on a fresh clone of the old-way trial repo writes `commands.test: "make test"`, removes `RULES.md`, and its answer holds the sentence on a rules file that a project copies
+
+### S11: Fix: setup keeps each converted value in i2c.yaml
+Delivers: the corrected behaviour of setup (scenario A repo set up the old way): setup moves no value that the conversion wrote out of `i2c.yaml` and writes it into no other file, also on a delegated answer; a section under `rules.own` stays there
+Seam: the text of `skills/setup/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`
+Depends on: S6
+Done when: the setup skill says that setup moves no converted value out of `i2c.yaml`, and the minimised repro of trial run 15 passes: setup on a fresh clone of the old-way trial repo, answered with A and the delegation sentence, leaves `rules.own.naming` in `i2c.yaml` and changes no file under `docs/`
+
+
+### S12: Fix: the primary checkout of a submodule
+Delivers: the corrected behaviour (scenarios The workspace wins and Another key in the block, in a repo that is a git submodule or that was made with `--separate-git-dir`): the owner gate, the run folder and the check script find the same primary checkout, so the gate reads `workspace.review_tool` from the file that the check script checks, and the run folder stands in the checkout and not inside a `.git` folder
+Seam: the text of `skills/grilling/RUN.md` (Find the run folder) and of `skills/owner-gate/SKILL.md`, checked by the fixed phrases of `maintainer/check_tree.py`, and the command line of `skills/setup/check_config.py`, run by `maintainer/test_check_config.py`
+Depends on: S7
+Done when: in a submodule and in a repo made with `--separate-git-dir`, the lines of Find the run folder give the root of the checkout as `M`, the owner gate takes the folder above that root, and `check_config.py --root <that root>` checks the `workspace` block of the `i2c.yaml` in the same folder; a normal clone and a linked worktree give the same `M` as today; the minimised repro passes: after `git submodule add <repo> sub`, the first line of `git -C sub worktree list --porcelain` names a folder under `.git/modules/`, and the corrected lines name `sub`
+
+### S13: Fix: the linked worktree of a submodule
+Delivers: the corrected behaviour (scenarios The workspace wins and Another key in the block, in a linked worktree of a git submodule): the lines of Find the run folder give the root of the submodule's checkout as `M`, read from `core.worktree` in the config of the shared git folder, so every worktree of the submodule finds the same run folder and the owner gate reads the same workspace file as from the submodule itself
+Seam: the first line of the `sh` block of `skills/grilling/RUN.md` (Find the run folder) and its prose, checked by the fixed phrase `RUN-FIND` of `maintainer/check_tree.py`, and run by `maintainer/test_check_config.py`
+Depends on: S12
+Done when: the minimised repro passes: in a superproject, after `git submodule add <repo> sub` and `git -C sub worktree add <lw>`, the lines of Find the run folder run in `<lw>` name `sub` as `M`, not `<lw>`, and `check_config.py --root <lw>` checks the `workspace` block of the `i2c.yaml` in the folder above `sub`; a submodule, a repo made with `--separate-git-dir`, a normal clone and a linked worktree of a normal clone give the same `M` as after S12. A separate git folder named `.git` outside its checkout, and a linked worktree of a repo made with `--separate-git-dir`, stay out: git records no checkout for them (a lead of the build report)
+
+### S14: Fix: the keys that the glossary switch leaves unread
+Delivers: the corrected behaviour (scenario A switch disagrees with a value, for the part glossary and decision records): when `parts.glossary_and_decision_records` is `off`, the check script reports only the keys of `rules.decision_records` that the capture of the `idea-to-code:domain-modeling` skill alone reads, and not `rules.decision_records.adr_folder`, which code review, verify, propose, the slice build, tdd and diagnosing-bugs still read
+Seam: the command line of `skills/setup/check_config.py`, run by `maintainer/test_check_config.py`
+Depends on: S1
+Done when: with `parts.glossary_and_decision_records: off` and every key of `rules.decision_records` set, `check_config.py` exits 0, reports `rules.decision_records.decision_home`, `rules.decision_records.cross_repo_decisions` and `rules.decision_records.term_backing` as not read, and does not report `rules.decision_records` as a whole or `rules.decision_records.adr_folder`; each key that it reports is read only inside the capture of the domain-modeling skill

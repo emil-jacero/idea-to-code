@@ -8,6 +8,14 @@ Run the build step of the Idea to Code flow in the current repo.
 
 The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line. For this command, the input is a change name.
 
+Make the three checks of the start before any other write, in this order:
+
+- **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look, and read that section only. When the repo holds one, do not convert: write nothing, stop and name `/idea-to-code:setup`, which converts the repo. Then the owner starts this command again.
+- **The file.** With no `i2c.yaml` at the root of the repo, write nothing, stop and name `/idea-to-code:setup`.
+- **The check script.** Run `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. The folder of the setup skill is the `setup` folder beside the folder of this skill. When the script does not exit 0, write nothing else: show the messages of the script and stop.
+
+Done when the repo holds no old place and the check script exits 0.
+
 Select the change first. When the input holds a name, use it. When there is no input, use the change that this conversation names. With none named, run `openspec list --json` and use the only active change. With several active changes, ask the owner which one, as one question in the form of the `idea-to-code:grilling` skill. With no active change, say so, name `/idea-to-code:propose`, and stop. Say which change you use.
 
 Then start the run, with the change name as its `<name>`. Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder with the command it gives. Check A run in work as that file says, and append the event `started` to `run.yaml`, with `step: build`. The build ends with one more event: `ended` in step 6, or `stopped` with a note when it ends before step 6: a blocked state, a gate that waits, a disputed test or any other stop of the build.

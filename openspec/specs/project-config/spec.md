@@ -1,10 +1,10 @@
-# Spec Delta
+# project-config Specification
 
 ## Purpose
 
 Defines the config file of a project: the one committed file that holds the settings of the flow in a repo, how the skills read it, what checks it, and what happens in a repo that does not hold it yet.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: One config file per repo
 A repo that runs the flow SHALL hold one config file, `i2c.yaml`, at the root of the repo, and a commit SHALL carry it. The file SHALL hold the choices of the project, the same for every person and agent, and no choice of one person. Its top-level keys SHALL be the blocks `parts`, `gates`, `commands`, `rules` and `workspace`, and no other key.
@@ -129,7 +129,7 @@ An old place is a rules section of the six in the repo guide or in a rules file,
 - **AND** explore names each file that changed and makes no commit
 
 ### Requirement: Build, verify and a method skill alone stop at an old place
-Build, verify and a method skill that runs outside the four step commands SHALL NOT convert. In a repo that holds an old place, each SHALL stop before any write and name `/idea-to-code:setup`.
+Build, verify and a method skill that reads a rule (commit, pull request, code review, domain modeling) and runs outside the four step commands SHALL NOT convert. In a repo that holds an old place, each SHALL stop before any write and name `/idea-to-code:setup`.
 
 #### Scenario: Build finds old places
 - **WHEN** build starts in a repo whose OpenSpec config still holds a `Tests:` line in its `context:` block

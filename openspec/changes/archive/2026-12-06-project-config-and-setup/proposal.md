@@ -14,9 +14,9 @@ The owner wants one committed file that holds the settings of a project, and one
 - The `parts` block holds one switch for each optional part of the flow, and the review tool of the owner gates, `plannotator` or `none`. A switch that is off wins over a value of its part.
 - The plugin ships a check script for the file. Setup runs it after each write, and each step command runs it at its start. It makes `python3` with a YAML parser a stated need of the flow.
 - **BREAKING** The four step commands stop in a repo with no `i2c.yaml`, and name the setup command. A method skill that runs alone, such as `commit`, goes on with its defaults.
-- In a repo that still holds rules, commands or gate lines in the old places, explore, propose and setup convert them: they move each value into `i2c.yaml`, remove the old lines, and tell the owner what moved. Build, verify and a method skill that runs alone stop and name the setup command. No conversion makes a commit.
+- In a repo that still holds rules, commands or gate lines in the old places, explore, propose and setup convert them: they move each value into `i2c.yaml`, remove the old lines, and tell the owner what moved. Build, verify and a method skill that reads a rule (commit, pull request, code review, domain modeling) and runs alone stop and name the setup command. No conversion makes a commit.
 - A new command, `/idea-to-code:setup`, does the whole setup of a repo: the steps of the README that an agent can run, every choice of the project as one question per message, and the move of a repo that is set up the old way. It asks before a step that changes the machine, and it commits nothing.
-- A repo in a workspace of many repos: the `i2c.yaml` one folder above the repo may hold a `workspace` block that overrides the review tool, and only the review tool. The file of the repo stays complete, so a lone clone runs.
+- A repo in a workspace of many repos: the `i2c.yaml` in the folder that holds the main checkout of the repo may hold a `workspace` block that overrides the review tool, and only the review tool. The file of the repo stays complete, so a lone clone runs.
 - `README.md`, `WORKFLOW.md`, `workflow.html`, `examples/`, `profiles/TEMPLATE.md` and both manifests follow. The plugin then holds twelve method skills, four step commands and the setup command.
 
 Out of scope:

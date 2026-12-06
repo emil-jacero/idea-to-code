@@ -86,18 +86,18 @@ The session sets up once, before the first slice
    ([Stage 5: Trouble](#stage-5-trouble)).
 
 > [!NOTE]
-> The *test command* sits after `Tests:` and the check command ([The repo's own
-> files](setup.md#the-repos-own-files)) after `Checks before a commit:` in `openspec/config.yaml`
-> `context:`. Because `commit` runs the check command before every non-tests commit, the build does
-> not repeat it. If `Tests:` is absent (or `Checks before a commit:` in a repo without specs), the
-> session asks the owner once before the first slice with the command it found in build files as
-> recommendation, never guessing.
+> The *test command* is `commands.test` and the check command ([The repo's own
+> files](setup.md#the-repos-own-files)) is `commands.check` in `i2c.yaml`. Because `commit` runs
+> the check command before every non-tests commit, the build does not repeat it. If
+> `commands.test` is absent (or `commands.check` in a repo without specs), the session asks the
+> owner once before the first slice with the command it found in build files as recommendation,
+> never guessing.
 
 > [!IMPORTANT]
 > **Owner:** The session asks one question each for: a missing default branch, any unrelated
 > working-tree change, whether the first commit carries a term or decision record that propose
 > wrote (the change folder is carried without asking), any clash with apply guidance (such as "one
-> commit per section"), and any required command missing from OpenSpec config (such as the test
+> commit per section"), and any required command missing from `i2c.yaml` (such as the test
 > command). Setup finishes once the session is at the repo root on the working branch with a clean
 > tree and every question answered.
 
@@ -160,13 +160,14 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > 1.17.0 and 2.1.0), so the gate reads `design.md` and `tasks.md` directly.
 
 > [!NOTE]
-> **Optional:** Check scripts in place of checks by hand. A repo may provide a `Slice check:`
-> script (run after propose, at verify, and as each slice's gate) and a `Test check:` script (run
-> as each slice's red check and test-lock check), both named in `context:` of
-> `openspec/config.yaml`. Verify and its fix round do not run `Test check:` (verify uses its own
-> whole-branch test-lock check, and the fix round checks by hand). Without scripts, the session
-> runs all checks by hand ([`skills/slice-build/CHECKS.md`](../../skills/slice-build/CHECKS.md)).
-> No check script ships with the kit.
+> **Optional:** Check scripts in place of checks by hand. With `parts.check_scripts` on in
+> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run after propose,
+> at verify, and as each slice's gate) and a test check script (`commands.test_check`, run as each
+> slice's red check and test-lock check). Verify and its fix round do not run the test check
+> script (verify uses its own whole-branch test-lock check, and the fix round checks by hand).
+> Without scripts, the session runs all checks by hand
+> ([`skills/slice-build/CHECKS.md`](../../skills/slice-build/CHECKS.md)). Neither of the two
+> scripts ships with the kit.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**

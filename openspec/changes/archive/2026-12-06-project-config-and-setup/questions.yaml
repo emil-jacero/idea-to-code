@@ -384,7 +384,7 @@ entries:
     phase: explore
     scope: product
     kind: question
-    status: settled
+    status: replaced
     opened_by: q8
     replaces: null
     asked: 2026-12-04T17:27:23Z
@@ -1087,6 +1087,33 @@ entries:
       rule: null
       at: 2026-12-04T19:04:49Z
     thoughts: null
+    evidence: null
+    leads_to: none
+    observed: null
+
+  - id: q36
+    phase: verify
+    scope: product
+    kind: question
+    status: settled
+    opened_by: null
+    replaces: q9
+    asked: 2026-12-05T14:12:10Z
+    question: "Which skills must stop when a repo still keeps its rules in the old places?"
+    options:
+      a: "Narrow the spec to the four method skills that read a rule (commit, pull request, code review, domain modeling); the code stays as it is"
+      b: "Add the old-place stop to owner-gate too, with a test and a fixed phrase"
+    recommended: a
+    reason: "The design already limits the stop to the four skills that read a rule (design.md, Checks of a step command), and owner-gate runs inside a step command that checks for old places first. My judgement; the case of owner-gate alone was not tested."
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: a
+      text: null
+      by: owner
+      rule: null
+      at: 2026-12-05T14:12:10Z
+    thoughts: "q9 settled that build, verify and a method skill that runs alone stop at an old place, and the spec wrote that for every method skill. The design and the build gave the stop only to the four skills that read a rule. Verify found that owner-gate run alone in an unconverted repo reads a missing gates key as on, with no stop."
     evidence: null
     leads_to: none
     observed: null

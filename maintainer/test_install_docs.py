@@ -153,6 +153,42 @@ class InstallInAntigravity(unittest.TestCase):
                         "README.md does not name `agy plugin list`")
 
 
+SETUP_SKILL = REPO_ROOT / "skills" / "setup" / "SKILL.md"
+
+
+def marketplace_sources(text: str) -> list[dict]:
+    """The `source` of the marketplace `idea-to-code` in each parsed JSON block of the text that
+    holds `extraKnownMarketplaces`."""
+    sources = []
+    for block in code_blocks(text):
+        if "extraKnownMarketplaces" not in block:
+            continue
+        try:
+            data = json.loads(block)
+        except ValueError as error:
+            raise AssertionError("a `.claude/settings.json` example does not parse: %s" % error)
+        sources.append(data["extraKnownMarketplaces"][MARKETPLACE]["source"])
+    return sources
+
+
+class TheSetupSkillNamesTheStableRef(unittest.TestCase):
+    """Finding of verify, slice The setup command: the `.claude/settings.json` that the setup
+    skill writes names the marketplace with the `ref` `stable`, as the README section Name the
+    plugin in a repo does (spec plugin-release, The stable branch)."""
+
+    def test_the_skill_settings_name_the_stable_ref(self):
+        sources = marketplace_sources(SETUP_SKILL.read_text(encoding="utf-8"))
+        self.assertTrue(sources, "skills/setup/SKILL.md has no `.claude/settings.json` example")
+        for source in sources:
+            self.assertEqual(source, {"source": "github", "repo": REPO, "ref": "stable"})
+
+    def test_the_skill_source_equals_the_readme_source(self):
+        skill = marketplace_sources(SETUP_SKILL.read_text(encoding="utf-8"))
+        named = marketplace_sources(readme())
+        self.assertTrue(skill and named, "a `.claude/settings.json` example is missing")
+        self.assertEqual(skill, named)
+
+
 class TheStatusLine(unittest.TestCase):
     """Task 3.3: the Status line of README.md names `CHANGELOG.md` and the releases."""
 
