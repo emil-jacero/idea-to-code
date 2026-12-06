@@ -34,10 +34,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 6. Send a question to the Inbox
 
-- [ ] 6.1 Add a fake `plannotator` script under `maintainer/fixtures/` that records each call and returns hand-written JSON, and a test helper that puts it first on the PATH. Never use the saved Inbox output in the folder of the Plannotator answers, which holds Inbox text of a person
-- [ ] 6.2 In `maintainer/test_ledger.py`, add tests with the fake for the scenarios A question goes to the Inbox, Plannotator is missing and A question asked in the chat, and the same send against the real `plannotator` with a scratch Inbox (`PLANNOTATOR_DATA_DIR`, a scratch `HOME`, no session variables of the Inbox), skipped when `plannotator` is not installed, with `plannotator inbox stop` at the end
-- [ ] 6.3 In `skills/ledger/ledger.py`, add `--via inbox` to `ask`: the block built from the entry, the call of `plannotator inbox call send_message` with the idempotency key, and `asked_in`
-- [ ] 6.4 Verify `python3 -m unittest` passes with and without `plannotator` on the PATH
+- [x] 6.1 Add a fake `plannotator` script under `maintainer/fixtures/` that records each call and returns hand-written JSON, and a test helper that puts it first on the PATH. Never use the saved Inbox output in the folder of the Plannotator answers, which holds Inbox text of a person
+- [x] 6.2 In `maintainer/test_ledger.py`, add tests with the fake for the scenarios A question goes to the Inbox, Plannotator is missing and A question asked in the chat, and the same send against the real `plannotator` with a scratch Inbox (`PLANNOTATOR_DATA_DIR`, a scratch `HOME`, no session variables of the Inbox), skipped when `plannotator` is not installed, with `plannotator inbox stop` at the end
+- [x] 6.3 In `skills/ledger/ledger.py`, add `--via inbox` to `ask`: the block built from the entry, the call of `plannotator inbox call send_message` with the idempotency key, and `asked_in`
+- [x] 6.4 Verify `python3 -m unittest` passes with and without `plannotator` on the PATH
 
 ## 7. Pull the answers from the Inbox
 

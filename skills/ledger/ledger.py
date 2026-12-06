@@ -23,6 +23,7 @@ import yaml
 LEDGER_NAME = "questions.yaml"
 HASH_NAME = "questions.yaml.sha256"
 LOCK_NAME = ".ledger.lock"
+SEND_TIMEOUT = 60  # seconds to wait for `plannotator inbox call`
 
 PHASES = ("explore", "propose", "build", "verify")
 SCOPES = ("product", "architecture", "program-design", "flow")
@@ -429,8 +430,68 @@ def cmd_ask(args):
         entry = make_question(data, args, args.replaces)
         data["entries"] = list(data.get("entries") or []) + [entry]
         write_ledger(args.run, data)
-    # The entry is in the ledger: only now is the question shown.
+    # The entry is in the ledger: only now is the question shown or sent.
+    if args.via == "inbox":
+        return send_to_inbox(args, entry)
     print(render_inbox(entry) if args.format == "inbox" else render_chat(entry))
+    return 0
+
+
+def idempotency_key(run, entry_id):
+    """The key of a send: the ledger path and the entry id, so a repeat of the send is one message."""
+    ledger = os.path.realpath(paths(run)[0])
+    return "ledger-%s-%s" % (hashlib.sha256(ledger.encode("utf-8")).hexdigest()[:16], entry_id)
+
+
+def call_send_message(payload):
+    """Run `plannotator inbox call send_message`; return the reply, or raise Refusal with the cause."""
+    try:
+        result = subprocess.run(
+            ["plannotator", "inbox", "call", "send_message", json.dumps(payload)],
+            capture_output=True, text=True, timeout=SEND_TIMEOUT,
+        )
+    except FileNotFoundError:
+        raise Refusal("plannotator is not on the PATH")
+    except subprocess.TimeoutExpired:
+        raise Refusal("plannotator did not answer in %d seconds" % SEND_TIMEOUT)
+    except OSError as err:
+        raise Refusal("plannotator could not run: %s" % err)
+    if result.returncode != 0:
+        raise Refusal("plannotator refused the send (exit %d): %s" % (result.returncode, result.stderr.strip()))
+    try:
+        reply = json.loads(result.stdout)
+    except ValueError:
+        reply = None
+    if not isinstance(reply, dict) or not isinstance(reply.get("message_id"), str):
+        raise Refusal("plannotator gave no message id in its reply")
+    return reply
+
+
+def send_to_inbox(args, entry):
+    """Send the entry as a question to the Inbox and record where it went (`asked_in`).
+
+    The entry is already written with via chat. On a failed send it stays open in the chat:
+    the question is printed in the chat form, and the exit code is 1."""
+    key = idempotency_key(args.run, entry["id"])
+    payload = {
+        "body": render_inbox(entry),
+        "thread": args.thread or os.path.basename(os.path.abspath(args.run)),
+        "project_path": os.path.abspath(args.project or os.getcwd()),
+        "idempotency_key": key,
+    }
+    try:
+        reply = call_send_message(payload)
+    except Refusal as err:
+        print(render_chat(entry))
+        raise Refusal("%s; the entry %s stays open, ask this question in the chat" % (err, entry["id"]))
+    questions = reply.get("questions")
+    first = questions[0] if isinstance(questions, list) and questions and isinstance(questions[0], dict) else {}
+    with Locked(args.run):
+        data = load(args.run)
+        stored = find_entry(data, entry["id"])
+        stored["asked_in"] = {"via": "inbox", "message": reply["message_id"], "key": first.get("key")}
+        write_ledger(args.run, data)
+    print("%s: sent to the Inbox as %s" % (entry["id"], reply["message_id"]))
     return 0
 
 
@@ -752,7 +813,7 @@ def build_parser():
                          help="an option; repeat it, in the order to show")
         sub.add_argument("--reason", required=True, help="the reason of the recommendation or the pick")
 
-    sub = commands.add_parser("ask", help="write an open question, then print it")
+    sub = commands.add_parser("ask", help="write an open question, then print it or send it to the Inbox")
     run_option(sub)
     entry_options(sub)
     sub.add_argument("--recommended", required=True, help="the letter of the recommended option")
@@ -761,6 +822,10 @@ def build_parser():
     sub.add_argument("--replaces", help="the entry that this one replaces")
     sub.add_argument("--opened-by", help="the entry whose answer opened this one")
     sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="the printed form")
+    sub.add_argument("--via", choices=("chat", "inbox"), default="chat",
+                     help="where the question is asked; inbox sends it with plannotator")
+    sub.add_argument("--thread", help="the Inbox thread, for --via inbox; default: the base name of the run folder")
+    sub.add_argument("--project", help="the project path of the Inbox message; default: the current directory")
     sub.set_defaults(func=cmd_ask)
 
     sub = commands.add_parser("choice", help="write a settled choice of the agent or of a rule")
