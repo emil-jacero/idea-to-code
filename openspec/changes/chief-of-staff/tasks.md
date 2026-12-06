@@ -4,11 +4,11 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 1. The switch
 
-- [ ] 1.1 In `maintainer/test_check_config.py`, add tests that run the check script as a command on a temporary repo folder, for the scenarios The switch of the chief of staff is missing and The switch of the chief of staff has a value, and a test that `examples/i2c.yaml` passes with the new key
-- [ ] 1.2 In `skills/setup/check_config.py`, add `chief_of_staff` to the required switches of the `parts` block
-- [ ] 1.3 Add `chief_of_staff: off` to `examples/i2c.yaml`, and the key with its kind of value and its reader to `skills/setup/CONFIG.md` (with the `writing-for-agents` skill)
-- [ ] 1.4 In `skills/setup/SKILL.md`, add the chief of staff to the parts that setup asks, with one sentence on what the part is and that it needs Claude Code, and add a text test for the scenario Setup mends a file from before the switch (with the `writing-for-agents` skill)
-- [ ] 1.5 Verify `python3 -m unittest` passes
+- [x] 1.1 In `maintainer/test_check_config.py`, add tests that run the check script as a command on a temporary repo folder, for the scenarios The switch of the chief of staff is missing and The switch of the chief of staff has a value, and a test that `examples/i2c.yaml` passes with the new key
+- [x] 1.2 In `skills/setup/check_config.py`, add `chief_of_staff` to the required switches of the `parts` block
+- [x] 1.3 Add `chief_of_staff: off` to `examples/i2c.yaml`, and the key with its kind of value and its reader to `skills/setup/CONFIG.md` (with the `writing-for-agents` skill)
+- [x] 1.4 In `skills/setup/SKILL.md`, add the chief of staff to the parts that setup asks, with one sentence on what the part is and that it needs Claude Code, and add a text test for the scenario Setup mends a file from before the switch (with the `writing-for-agents` skill)
+- [x] 1.5 Verify `python3 -m unittest` passes
 
 ## 2. The run folder in the home folder
 
