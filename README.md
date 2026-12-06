@@ -32,24 +32,27 @@ Start each phase with its command: `/idea-to-code:explore`, `/idea-to-code:propo
 ## Set up
 
 **What it needs.** Claude Code with plugin support (checked on Claude Code 2.1.331) or `agy`
-(checked on `agy` 1.5.21), OpenSpec 2.x (checked on OpenSpec 2.1.1) and git (checked on git
+(checked on `agy` 1.5.24), OpenSpec 2.x (checked on OpenSpec 2.1.1) and git (checked on git
 2.56.0).
 
 ### Install the plugin
 
-Each person installs the plugin by hand, once.
+Each person installs the plugin by hand, once. Install from the branch `stable`: it holds only
+released versions. The branch `main` holds work in progress; a tester installs from it, with
+`emil-jacero/idea-to-code#main` in Claude Code or `https://github.com/emil-jacero/idea-to-code/tree/main`
+in `agy`.
 
 In **Claude Code**, add the marketplace and install the plugin from a session:
 
 ```text
-/plugin marketplace add emil-jacero/idea-to-code
+/plugin marketplace add emil-jacero/idea-to-code#stable
 /plugin install idea-to-code@idea-to-code
 ```
 
 Or from a shell, with no session open:
 
 ```bash
-claude plugin marketplace add emil-jacero/idea-to-code
+claude plugin marketplace add emil-jacero/idea-to-code#stable
 claude plugin install idea-to-code@idea-to-code
 ```
 
@@ -67,7 +70,7 @@ in every project unless you pass `--scope project` or `--scope local`.
 In **`agy`**, install the plugin from a shell:
 
 ```bash
-agy plugin install https://github.com/emil-jacero/idea-to-code
+agy plugin install https://github.com/emil-jacero/idea-to-code/tree/stable
 ```
 
 The install is global: it covers every repo, and `agy` has no per-repo scope. `agy plugin list`
@@ -173,7 +176,7 @@ and commits that file. `agy` has no per-repo setting, so a repo names nothing fo
 {
   "extraKnownMarketplaces": {
     "idea-to-code": {
-      "source": { "source": "github", "repo": "emil-jacero/idea-to-code" }
+      "source": { "source": "github", "repo": "emil-jacero/idea-to-code", "ref": "stable" }
     }
   },
   "enabledPlugins": {
@@ -214,13 +217,33 @@ plugin manifests.
 
 </details>
 
-**`agy`** 1.5.21 has no update command. To get a new version, uninstall the plugin and install it
+**`agy`** 1.5.24 has no update command. To get a new version, uninstall the plugin and install it
 again:
 
 ```bash
 agy plugin uninstall idea-to-code
-agy plugin install https://github.com/emil-jacero/idea-to-code
+agy plugin install https://github.com/emil-jacero/idea-to-code/tree/stable
 ```
+
+**Move to `stable`.** A person who added the marketplace or installed the plugin before `stable`
+existed still gets `main`. In Claude Code, remove the marketplace, add it again from `stable` and
+install the plugin again:
+
+```bash
+claude plugin marketplace remove idea-to-code
+claude plugin marketplace add emil-jacero/idea-to-code#stable
+claude plugin install idea-to-code@idea-to-code
+```
+
+In `agy`, uninstall the plugin and install it from `stable`:
+
+```bash
+agy plugin uninstall idea-to-code
+agy plugin install https://github.com/emil-jacero/idea-to-code/tree/stable
+```
+
+A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"ref": "stable"`, as
+[Name the plugin in a repo](#name-the-plugin-in-a-repo) shows.
 
 ## The plugin
 
@@ -314,7 +337,9 @@ rules sections.
 <summary>Status, glossary and repo files</summary>
 
 **Status:** version 0.1.0. A release changes the `version` in both plugin manifests, and only
-then does an update install it. The flow is new. It was tried only in toy repos: a toy trial ran
+then does an update install it. Each release is listed in `CHANGELOG.md` and on the
+[releases](https://github.com/emil-jacero/idea-to-code/releases) page of GitHub; `stable` moves
+to the newest release. The flow is new. It was tried only in toy repos: a toy trial ran
 explore to verify, end to end, on 2026-11-24. No real change has gone through it yet.
 [The overview of the flow](docs/reference/README.md) has an "as of" line that says how far it was used.
 
