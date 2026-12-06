@@ -261,17 +261,20 @@ Type a command to start its phase. A request in words to build a change, or a ye
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
 a fresh session, so that verify reads the work without the context that wrote it.
 
-The step commands keep the working files of each run in `.i2c/`, at the root of the main checkout
-of the repo. That folder holds its own `.gitignore`, so a repo adds no line for it, and no step
-command removes a run's folder ([The run folder](docs/reference/README.md#the-run-folder)). A ledger that an
+The step commands keep the working files of each run in your home folder, under
+`$HOME/.i2c/runs/<project>/<name>/`. `<project>` is the full path of the main checkout with each `/`
+turned into `-`. The folder stands outside the repo, so a repo adds no line for it, and no step
+command removes a run's folder ([The run folder](docs/reference/README.md#the-run-folder)). A run
+folder that an earlier version of the plugin kept at `.i2c/runs/<name>/` under the main checkout
+is brought over by the next step command of that run, which names both paths. A ledger that an
 earlier version of the plugin left at `openspec/explore/<name>/` moves into its run folder with
-one line, run at the root of the main checkout:
+one line, run at the root of the main checkout (replace `<project>` as above):
 
 ```sh
-mkdir -p .i2c/runs/<name> && mv openspec/explore/<name>/questions.yaml .i2c/runs/<name>/
+mkdir -p "$HOME/.i2c/runs/<project>/<name>" && mv openspec/explore/<name>/questions.yaml "$HOME/.i2c/runs/<project>/<name>/"
 ```
 
-The next step command then writes `run.yaml` and `.i2c/.gitignore`.
+The next step command then writes `run.yaml`.
 
 <details>
 <summary>The thirteen method skills</summary>

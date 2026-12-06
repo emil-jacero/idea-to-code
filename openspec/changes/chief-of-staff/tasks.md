@@ -12,11 +12,11 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 2. The run folder in the home folder
 
-- [ ] 2.1 In `maintainer/test_check_config.py`, change the tests of the lines that find the run folder: they run the lines in a temporary repo with a temporary home folder, for the scenarios Explore starts a run, Session in a linked worktree, Two checkouts with one folder name, The run folder is outside the checkout, A research run with no run, A run from before the update and Both places hold the run. Keep the submodule and the separate git folder cases, with the new place
-- [ ] 2.2 In `skills/grilling/RUN.md`, change the lines of Find the run folder: the project part is the full path of the main checkout with each `/` turned into `-`, the place is under the home folder, and an old run folder is moved, or copied when the main checkout cannot be written. Remove the line that writes `.i2c/.gitignore`. Change The layout and the text around it (with the `writing-for-agents` skill)
-- [ ] 2.3 Change each skill text and each reference page that names `.i2c/runs/` or `.i2c/research/` under the checkout as a place: `skills/grilling/LEDGER.md`, `skills/ledger/SKILL.md`, `skills/research/SKILL.md`, `skills/prototype/SKILL.md`, the four step command skills, `README.md` and `docs/reference/` (with the `writing-for-agents` skill)
-- [ ] 2.4 Add a text test that no file under `skills/` names `.i2c/runs/` under the checkout as the place of a run
-- [ ] 2.5 Verify `python3 -m unittest` and the tree check pass
+- [x] 2.1 In `maintainer/test_check_config.py`, change the tests of the lines that find the run folder: they run the lines in a temporary repo with a temporary home folder, for the scenarios Explore starts a run, Session in a linked worktree, Two checkouts with one folder name, The run folder is outside the checkout, A research run with no run, A run from before the update and Both places hold the run. Keep the submodule and the separate git folder cases, with the new place
+- [x] 2.2 In `skills/grilling/RUN.md`, change the lines of Find the run folder: the project part is the full path of the main checkout with each `/` turned into `-`, the place is under the home folder, and an old run folder is moved, or copied when the main checkout cannot be written. Remove the line that writes `.i2c/.gitignore`. Change The layout and the text around it (with the `writing-for-agents` skill)
+- [x] 2.3 Change each skill text and each reference page that names `.i2c/runs/` or `.i2c/research/` under the checkout as a place: `skills/grilling/LEDGER.md`, `skills/ledger/SKILL.md`, `skills/research/SKILL.md`, `skills/prototype/SKILL.md`, the four step command skills, `README.md` and `docs/reference/` (with the `writing-for-agents` skill)
+- [x] 2.4 Add a text test that no file under `skills/` names `.i2c/runs/` under the checkout as the place of a run
+- [x] 2.5 Verify `python3 -m unittest` and the tree check pass
 
 ## 3. The start script
 

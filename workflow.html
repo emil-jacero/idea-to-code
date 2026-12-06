@@ -194,7 +194,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-bar"><span>upload-service, <code>main</code></span><span class="repo-count">5 steps</span></div>
     <ol data-panel>
       <li data-step id="explore-1"><p class="cap"><b>You start explore</b> and give the idea in your own words.</p>
-        <div class="state"><code>$ /idea-to-code:explore</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ .i2c/runs/empty-file-name/run.yaml   started</code></div></li>
+        <div class="state"><code>$ /idea-to-code:explore</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ &lt;home&gt;/.i2c/runs/&lt;project&gt;/empty-file-name/run.yaml   started</code></div></li>
       <li data-step id="explore-2"><p class="cap"><b>Facts first.</b> The agent looks up what it can before it asks you anything.</p>
         <div class="state"><code>claim: the handler stores the file and answers 201   true</code><code>claim: the other errors name their field   true</code><code>+ questions.yaml   2 claims</code></div></li>
       <li data-step id="explore-3"><p class="cap"><b>The grill.</b> One question per message, each with options and a recommendation.</p>

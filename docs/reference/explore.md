@@ -213,8 +213,8 @@ new ones), or an unready decision (the agent offers "decide later").
 > and move to `evidence/` if cited later. Propose moves each evidence folder into the change under
 > its own name, archived with the change. Prototype files never become product code; the design
 > cites the folder. Without a kept side step, the change has no evidence folder. Outside a run,
-> research writes to `.i2c/research/<name>/` and prototypes use a temporary folder outside any
-> repo.
+> research writes to `<home>/.i2c/research/<project>/<name>/` outside the repo, and prototypes use
+> a temporary folder outside any repo.
 
 ### Glossary and decision records
 
