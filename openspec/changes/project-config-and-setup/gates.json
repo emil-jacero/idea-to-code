@@ -7,5 +7,14 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-04T19:16:28Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed three fix rounds in this run, the build report names a disputed test, bugs and stops, and leads are still open in the reports. The last verify pass was narrowed on the owner's word.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-06T12:46:57Z"
   }
 }
