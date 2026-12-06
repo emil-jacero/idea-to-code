@@ -402,3 +402,54 @@ None.
 
 - Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
 - Check command: none.
+
+## Fix round
+
+Base: main
+
+The round of a later verify run, in a fresh session. That run had no verify rules file, by hand, and its test command was `python3 -m unittest` (the owner's answer of the first verify run). Its first pass reported three findings.
+
+### Findings
+
+- **The commit skill skipped too much with the release switch off** (requirement A switch that is off wins). With `parts.commit_type_releases` off, the section Release impact of `skills/commit/SKILL.md` told the reader to skip the rest of the section, and that rest holds the rule of a breaking change and the points `Scope:`, `Subject:`, `Body:` and `Tests commit:`. Route: Test first. Outcome: fixed. The paragraph of the switch now names what it skips: the read of the release tool and of `Releases:`, the two bullets under it, `Typing:` and `Title check:`. The code writer read every other passage of the diff that reads a switch, and found no other skip of this kind.
+- **The branch could not merge into the default branch** (`design.md`, Risks). The default branch had taken in the new `workflow.html`, the release with release-please and the release 0.2.0, and a merge stopped in `README.md`, `maintainer/README.md` and `workflow.html`. Route: Owner, then Fix. Outcome: fixed. The branch took in `main`. On the new page, the setup command and `i2c.yaml` stand on the screen Try it, and the `gates` block stands in the owner notes of the plan gate and of the result gate. Two edits of the old page have no place on the new one, because the new page no longer makes those statements: the words "no workspace block" and the list of the repo's own files.
+- **The title of the tests commit `99f013c` holds 73 characters** (the subject rule: under 72). Route: Past commit. Outcome: the owner keeps it; the record is below.
+
+### Commits
+
+- `3228bcb` chore: merge main and move the doc edits onto the walkthrough page
+- `492ef5c` test(commit): cover what the off switch of release impact skips (`Tests-For: verify`)
+- `f8de638` fix(commit): skip only the release read when its switch is off
+
+The merge commit changed one test file, because the merge forced it: `maintainer/test_workflow_html.py` got the constant `WORKFLOW_HTML` back, which the test of this change reads and the default branch had removed. The test lock does not read a merge commit.
+
+### Guard tests
+
+- `test_switch_paragraph_does_not_skip_the_rules_that_stay` and `test_breaking_rule_and_points_stay_unconditional` guard that the rule of a breaking change and the four points stay outside the switch (requirement A switch that is off wins). Each failed on a broken copy of the skill text.
+
+### Questions put to the owner
+
+- When the branch takes in the default branch: in this fix round (answer A).
+- The title of `99f013c` with 73 characters: keep it as it is (answer A, the record is below).
+
+### Leads
+
+- The check script reports fewer keys than the skills leave unread. With `parts.specs` off it reports none of `commands.test`, `commands.test_files` and `rules.commit.tests_commit`, and with `parts.commit_type_releases` off it does not report `rules.release.release_tool`.
+- With `parts.glossary_and_decision_records` off, a write that the owner asks for still reads the three keys that the check script reports as not read.
+- This repo holds no `i2c.yaml` of its own.
+- The follow-up line of `tasks.md` on raising `version` may be stale, because release-please now sets the version on the default branch.
+- The scope `branch` of the merge commit `f2d0105` names no part of the repo.
+- The spec says that a step command runs the check script before its first other write, and explore and propose convert an old place first.
+- The scenario The global OpenSpec config has no trial run.
+- Four smells of the code review: `parts()` and `gates()` of the check script share one shape, the `file` parameter travels through `Checker`, the lookup of the primary checkout stands in Python and in shell, and the tests repeat `scrub()` and one subprocess call.
+- `test_breaking_rule_and_points_stay_unconditional` ends on a loop whose assertion always holds.
+
+### Notes
+
+- Project rules: defaults (the repo has no `AGENTS.md` or `CLAUDE.md`).
+- Check command: none.
+- Final state: `python3 -m unittest` passes 256 tests.
+
+### Answers
+
+- Answer: past | 99f013ccbe46e2b9687610556827be8ce8e601f1 | keep | commit title of 73 characters, the rule is under 72 | 2026-12-06T11:23Z
