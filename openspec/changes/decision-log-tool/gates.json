@@ -2,7 +2,10 @@
   "plan": {
     "outcome": "reviewed",
     "source": "criteria",
-    "criteria": ["assumption", "contract"],
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
     "reason": "The plan rests on assumptions that no owner answer settles, and it adds a command-line tool and changes the ledger file format.",
     "result": "approve-with-changes",
     "comments": [
@@ -12,5 +15,16 @@
       }
     ],
     "datetime": "2026-12-06T16:09:29Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round"
+    ],
+    "reason": "Verify needed a fix round, and passed on its third pass after two owner answers. The owner reviewed the diff as a guided review in the Inbox.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-06T19:39:37Z"
   }
 }
