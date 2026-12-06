@@ -123,3 +123,7 @@ Tests: 451 pass. The tree check passes (17 checks). The test lock holds against 
 
 - Project rules: defaults (the repo has no `AGENTS.md` and no `CLAUDE.md`).
 - Check command: `python3 -I -B maintainer/check_tree.py`, passed before each commit of the round.
+
+### Answers
+
+The second verify pass of the fix round found two flow rules that only the skills held: the rule for change files (no ledger id, option letter, step number or decision number, and each decision under a title with a plain explanation) and the rule that the record of explore names no ledger id. The owner chose to add one sentence for each to the reference documents (answer in the Inbox, 2026-12-06). Commit `e8e73a0` adds them to `docs/reference/propose.md` and `docs/reference/explore.md`. The tree check passes, and the reference documents stay under their word cap.
