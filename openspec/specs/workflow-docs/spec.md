@@ -39,7 +39,7 @@ The repository SHALL include a compact horizontal overview SVG at `diagrams/the-
 - **THEN** `diagrams/the-path-overview.svg` and links to `workflow.html` and `docs/reference/README.md` appear before the setup instructions, and `maintainer/check_tree.py` passes
 
 ### Requirement: Reference documents under docs/reference
-The repository SHALL hold the workflow reference as nine Markdown documents under `docs/reference/`: `README.md`, `explore.md`, `propose.md`, `build.md`, `verify.md`, `pull-request-and-archive.md`, `other-roads.md`, `optional-parts.md` and `setup.md`. `WORKFLOW.md` SHALL NOT exist, and no file of the public tree outside `openspec/` SHALL name it. `maintainer/check_tree.py` SHALL fail when one of these rules is broken.
+The repository SHALL hold the workflow reference as nine Markdown documents under `docs/reference/`: `README.md`, `explore.md`, `propose.md`, `build.md`, `verify.md`, `pull-request-and-archive.md`, `other-roads.md`, `optional-parts.md` and `setup.md`. `WORKFLOW.md` SHALL NOT exist, and no file of the public tree outside `openspec/` and `CHANGELOG.md` SHALL name it. `CHANGELOG.md` holds the titles of past commits. `maintainer/check_tree.py` SHALL fail when one of these rules is broken.
 
 #### Scenario: The repo holds the nine documents and no WORKFLOW.md
 - **WHEN** `maintainer/check_tree.py` runs on the repo tree
@@ -62,6 +62,11 @@ The repository SHALL hold the workflow reference as nine Markdown documents unde
 
 #### Scenario: A change folder may name WORKFLOW.md
 - **GIVEN** a copy of the repo tree where a file under `openspec/` holds the text `WORKFLOW.md`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check reports no failure for that file
+
+#### Scenario: The changelog may name WORKFLOW.md
+- **GIVEN** a copy of the repo tree where `CHANGELOG.md` holds the text `WORKFLOW.md`
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check reports no failure for that file
 

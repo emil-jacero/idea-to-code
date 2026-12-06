@@ -27,8 +27,8 @@ rules, and seven more checks:
      `invoke_subagent`, `read_file`), and the other way round
   f  the reference documents of docs/reference/: the nine documents
      (REFERENCE_DOCUMENTS) exist, the file of the old one-file flow does not stand
-     at the root, and no file of the tree outside openspec/ names it; the list of
-     the five phases and their 26 stages in docs/reference/README.md matches the
+     at the root, and no file of the tree outside openspec/ and CHANGELOG.md names it;
+     the list of the five phases and their 26 stages in docs/reference/README.md matches the
      stage table (PHASES), no document holds a `<details>` element, each blockquote is a
      GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
      fewer than 19,166 words together; each phase document that exists
@@ -1732,14 +1732,15 @@ def check_phase_document(run, doc, phase, stages):
 
 def check_set(run):
     """The nine reference documents exist, and the file of the old flow neither stands
-    in the tree nor is named by a file outside `openspec/`."""
+    in the tree nor is named by a file outside `openspec/`. `CHANGELOG.md` may name it:
+    release-please writes it from the titles of past commits."""
     for name in REFERENCE_DOCUMENTS:
         run.need(REFERENCE + name)
     for rel, doc in sorted(run.tree.items()):
         if OLD_FLOW.fullmatch(rel):
             run.fail(rel, 0, "the file of the old flow stands in the tree; the flow is in "
                      "the documents of `%s`" % REFERENCE)
-        if rel.startswith("openspec/"):
+        if rel.startswith("openspec/") or rel == "CHANGELOG.md":
             continue
         for number, line in enumerate(doc.lines, 1):
             match = OLD_FLOW.search(line)
