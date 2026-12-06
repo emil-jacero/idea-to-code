@@ -20,10 +20,10 @@ One switch for each optional part of the flow, and the review tool of the owner 
 | `parts.tracker_issues` | `on` or `off` | `idea-to-code:explore` |
 | `parts.many_repos` | `on` or `off` | each skill that resolves the repo of the work: `idea-to-code:code-review`, `idea-to-code:slice-build` |
 | `parts.commit_type_releases` | `on` or `off` | `idea-to-code:commit` |
-| `parts.specs` | `on` or `off` | `idea-to-code:slice-build` |
-| `parts.side_steps` | `on` or `off` | `idea-to-code:grilling` |
+| `parts.specs` | `on` or `off` | `idea-to-code:slice-build`, `idea-to-code:verify` |
+| `parts.side_steps` | `on` or `off` | `idea-to-code:explore`, `idea-to-code:grilling`, `idea-to-code:propose` |
 | `parts.glossary_and_decision_records` | `on` or `off` | `idea-to-code:domain-modeling` |
-| `parts.check_scripts` | `on` or `off` | `idea-to-code:slice-build` |
+| `parts.check_scripts` | `on` or `off` | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `parts.review_tool` | `plannotator` or `none` | `idea-to-code:owner-gate` |
 
 ## `gates`
@@ -41,10 +41,10 @@ The commands of the repo. A command has no default: a skill that needs a command
 
 | Key | Value | Read by |
 |---|---|---|
-| `commands.check` | text, one command | `idea-to-code:commit` |
+| `commands.check` | text, one command | `idea-to-code:commit`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `commands.test` | text, one command | `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `commands.test_files` | list of text, one pattern each | `idea-to-code:slice-build` |
-| `commands.slice_check` | text, one command | `idea-to-code:slice-build`, when `parts.check_scripts` is `on` |
+| `commands.slice_check` | text, one command | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify`, when `parts.check_scripts` is `on` |
 | `commands.test_check` | text, one command | `idea-to-code:slice-build`, when `parts.check_scripts` is `on` |
 
 ## `rules`
