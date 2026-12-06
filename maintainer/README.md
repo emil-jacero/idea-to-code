@@ -82,8 +82,11 @@ and writes only into the folder you give it. Run them from the repo root.
   as `index.html`. Run `python3 maintainer/build_site.py --out DIR`. It needs the two packages
   of `maintainer/requirements-site.txt`, `markdown-it-py` and `mdurl`, each pinned by version and
   SHA-256. Install them in a venv, so pip stays out of the system site:
-  `python3 -m venv --system-site-packages .venv` (the unit tests also need PyYAML, which the venv then takes from the system site), then `.venv/bin/python -m pip install --require-hashes -r maintainer/requirements-site.txt`,
-  then run the build and the unit tests with `.venv/bin/python`. Without the packages, the build
+  Put the venv outside the repo, because `check_tree.py` walks every file under the repo root:
+  `python3 -m venv --system-site-packages ~/.cache/i2c-site-venv` (the unit tests also need PyYAML,
+  which the venv then takes from the system site), then
+  `~/.cache/i2c-site-venv/bin/python -m pip install --require-hashes -r maintainer/requirements-site.txt`,
+  then run the build and the unit tests with `~/.cache/i2c-site-venv/bin/python`. Without the packages, the build
   and its tests print one SKIP line and pass. When the environment variable `CI` is set, a
   missing package fails them. CI installs the packages the same way and builds into a temp
   folder; `.github/workflows/pages.yml` builds into `_site` and deploys it on a push to `main`.
