@@ -136,3 +136,48 @@ The tests start no real Claude Code session, so the session ran one live check b
 - The checkout held no new or changed file from the hooks.
 
 Not shown by this check: an automatic compaction with the built script (the runnable check under `evidence/02-auto-trigger` showed it with a throwaway script), a subagent, and a linked worktree, which a test covers. The run folder of the check is removed.
+
+## Fix round
+
+The first pass of verify ran in a fresh sub-agent, on the base `main`. It reported two findings, one suggestion and six leads. Every other check of that pass had no finding: the test command, the check command, the test lock, the code review, the check for unasked work and the comparison with the spec.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| `docs/research/code-review-with-coding-agents.md` says that the plugin ships no hooks | Fix | Fixed in 53fb779: the sentence stays, and a note of 2026-12-08 after it says what holds since this change |
+| `docs/research/chief-of-staff/harness-primitives.md` says that the repo has no hooks and no `hooks/` folder | Fix | Fixed in 53fb779, in the same way |
+
+The writer of the round found the same stale statement at one more place, `docs/research/chief-of-staff-router.md`, and fixed it in the same commit, in the same way. It read each other sentence of the docs that names a hook and left it, because it is still true: a sentence that says that no hook is required, that no hook blocks an edit or a command, or that speaks of the optional text hook.
+
+No finding went to the route Test first, Owner or Past commit. No test file changed: the test-file check against eae7a1a, the commit that the writer started from, printed no line.
+
+### Commits of the round
+
+- 53fb779 `docs(research): note the compaction hooks in three research notes`
+
+After that commit the test command passes (898 tests, 7 skipped) and the check command passes (17 checks, 0 failed).
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit.
+
+### Questions to the owner
+
+None.
+
+### Leads of the first pass
+
+None of them cites a written rule, so none is fixed in this round.
+
+- A suggestion of the comparison with the spec: the scenario The input is no JSON says "a hook", and its test runs the modes `pre` and `start` and not `post`. The three modes read their input by the same code.
+- Three tests of the hook config in `maintainer/test_compaction_hooks.py` have the same shape; one helper could serve them.
+- `hooks/compaction.py` holds two wrappers around `git` with the same handling of a fault.
+- In the mode `post`, the script can make up to four calls of `git` with a limit of 5 seconds each, and the hook config gives the hook 10 seconds. A slow `git` could outlast the hook.
+- With `core.worktree` set, as in a submodule, the script resolves links in the path of the primary checkout, and the shell lines of `RUN.md` do not. Behind a linked path the hook and the ledger tool could then name two project folders. No test covers it.
+- One line of the section on the plugin in `README.md` is about 150 characters long, where the paragraph wraps at 100.
+- Outside this change: `openspec/verify.md` still holds the comments of its template and an empty section for the rules of the repo.
+
+### Answers
+
+No record: the owner was asked nothing in this round.
