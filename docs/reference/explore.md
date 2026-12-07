@@ -10,7 +10,7 @@ side-step evidence. The ledger and the run folder are rules of every phase, in t
 Explore is read-only: it never writes code or a change folder. It writes only the
 question ledger and the run folder with its `run.yaml`.
 
-The stages of this phase follow; the overview lists every phase's stages
+The stages follow, and the overview lists the stages of every phase
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
 1. [Stage 1: Intake](#stage-1-intake)
@@ -19,6 +19,8 @@ The stages of this phase follow; the overview lists every phase's stages
 4. [Stage 4: Test design](#stage-4-test-design)
 5. [Stage 5: Side work](#stage-5-side-work)
 6. [Stage 6: Record and hand-off](#stage-6-record-and-hand-off)
+
+![Explore stages](../../diagrams/explore-stages.svg)
 
 ## Stage 1: Intake
 
@@ -149,7 +151,7 @@ new ones), or an unready decision (the agent offers "decide later").
 1. After decisions fix what is built, the grill asks the *seams* (the public interface where a
    slice's tests go), one question per distinct seam, stating what each option catches and misses
    ([`skills/grilling/SEAM.md`](../../skills/grilling/SEAM.md)).
-2. The agent records each agreed seam in the question ledger. Every seam is agreed with the owner
+2. The agent records each agreed seam in the question ledger. The owner agrees every seam
    before the change is written.
 3. Later, propose states each behaviour as a requirement with WHEN/THEN scenarios, and gives each
    slice its `Seam` and its `Done when` line

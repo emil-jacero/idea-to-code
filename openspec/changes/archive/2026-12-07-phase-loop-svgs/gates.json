@@ -1,0 +1,25 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption"
+    ],
+    "reason": "The plan rests on choices that no owner answer covers: the classes that a test reads in each map, the cut into two slices, the vertical layout and the place of each loop.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T16:14:30Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "report",
+      "open-finding"
+    ],
+    "reason": "The build report names stops: the word-limit stop before the second slice, its resume, and a hand-back of the build agent. The verify report lists leads, the strongest that the pull request map draws an order its document calls open.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T18:01:42Z"
+  }
+}
