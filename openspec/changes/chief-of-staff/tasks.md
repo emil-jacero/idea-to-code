@@ -20,9 +20,9 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 3. The start script
 
-- [ ] 3.1 Add `maintainer/test_start_worker.py`: tests that run `skills/chief-of-staff/start_worker.py` by its path with the print flag and read the exit status and the printed line, for the scenarios The print flag, The name has the wrong form and The flag of Remote Control does not take the prompt
-- [ ] 3.2 Write `skills/chief-of-staff/start_worker.py`: it takes the name, the model, the effort, the path of the brief and the folder to start in, checks the form of the name, builds the start line with the name first, Remote Control under the same name and the prompt last, prints it under the print flag, and starts the session otherwise. It needs only `python3`
-- [ ] 3.3 Verify `python3 -m unittest` passes
+- [x] 3.1 Add `maintainer/test_start_worker.py`: tests that run `skills/chief-of-staff/start_worker.py` by its path with the print flag and read the exit status and the printed line, for the scenarios The print flag, The name has the wrong form and The flag of Remote Control does not take the prompt
+- [x] 3.2 Write `skills/chief-of-staff/start_worker.py`: it takes the name, the model, the effort, the path of the brief and the folder to start in, checks the form of the name, builds the start line with the name first, Remote Control under the same name and the prompt last, prints it under the print flag, and starts the session otherwise. It needs only `python3`
+- [x] 3.3 Verify `python3 -m unittest` passes
 
 ## 4. The worker skill
 
