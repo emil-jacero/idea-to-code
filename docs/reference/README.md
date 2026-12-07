@@ -150,14 +150,15 @@ Merge of the last phase).
 
 ## How the agent asks a question
 
-Every question to the owner uses one form, the *question form*: one question per message, never a
+Every question to the owner uses the *question form*: one question per message, never a
 batch. It holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
-and a `Next:` prompt. Offers to write files and picks among review findings use this form too; a
+and a `Next:` prompt. Offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.
 [`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In explore
-and propose, the agent writes each question to the *question ledger* before asking
-([The ledger](#the-ledger)).
+and propose, each question goes to the *question ledger* first
+([The ledger](#the-ledger)). With Plannotator on, the
+[inbox skill](../../skills/inbox/SKILL.md) takes it.
 
 > [!NOTE]
 > **Example:** The running example is a made-up change in a small web service that stores

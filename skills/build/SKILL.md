@@ -8,6 +8,8 @@ Run the build step of the Idea to Code flow in the current repo.
 
 The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line. For this command, the input is a change name.
 
+Where this command asks the owner, reports a slice or hands over, follow the `idea-to-code:inbox` skill: it says where each goes and in what form, and "the session" is the agent that starts the sub-agents.
+
 Make the three checks of the start before any other write, in this order:
 
 - **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look, and read that section only. When the repo holds one, do not convert: write nothing, stop and name `/idea-to-code:setup`, which converts the repo. Then the owner starts this command again.

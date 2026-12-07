@@ -107,7 +107,7 @@ When a later entry or claim cites a folder under `scratch/`, move that folder in
 
 ## The rename at propose
 
-Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left.
+Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left. The session renames the thread and the Board card too, as the `idea-to-code:inbox` skill says.
 
 ## The run folder stays
 

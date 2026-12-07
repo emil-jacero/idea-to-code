@@ -84,7 +84,7 @@ PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
     "chief-of-staff", "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
-    "grilling", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
+    "grilling", "inbox", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name.
@@ -177,7 +177,7 @@ P = {
                "picks the repo, and then starts the plugin's step command there. Where only a "
                "person can start a step command, the routing command names it, and the owner "
                "types it.",
-    "COUNT": "thirteen method skills, four step commands and the setup command",
+    "COUNT": "fourteen method skills, four step commands and the setup command",
     "the setup command": "`/idea-to-code:setup`",
     "the file `i2c.yaml`": "`i2c.yaml`",
     "VERIFY-LINE": "A verify run on an OpenSpec change also applies `openspec/verify.md`, "
@@ -1310,7 +1310,8 @@ def check_7(run):
                     continue
                 run.fail(doc, index + 1, "the code span %s is a bare skill name" % match.group(0))
     url = re.compile(r"https?://[^\s)\]\"'>]*")
-    branch = re.compile(r"\b(?:[Mm]ain|[Mm]aster)\b")
+    # `main checkout` names the primary checkout of a repo, not a branch.
+    branch = re.compile(r"\b(?:[Mm]ain(?! checkout)|[Mm]aster)\b")
     for doc in docs:
         # The one place that may name `main` and `master`: the section of CHECKS.md that
         # finds the default branch.
@@ -1536,7 +1537,7 @@ def check_9(run):
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-one folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)

@@ -12,6 +12,8 @@ The input is the idea in the owner's words. It may also be a topic, or the name 
 
 Explore is read-only. Write no code and no change folder, and do not run `openspec new change`. The propose step writes the change, so decline every offer of OpenSpec's explore skill to write change files. Explore makes six writes: the conversion of an old place in the checks of the start, the run folder with its `run.yaml`, the move forward of the fresh-base check in step 1, the ledger of steps 3 and 5, the folder of each side step, as The folder of a side step in `RUN.md` says, and each capture that the `idea-to-code:domain-modeling` skill writes into `captures/` of the run folder.
 
+Where this command asks the owner, names a thread or reports, follow the `idea-to-code:inbox` skill: it says where each goes and in what form.
+
 Make the three checks of the start before any other write, in this order:
 
 - **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look. When the repo holds one, convert it as that file says, and go on.

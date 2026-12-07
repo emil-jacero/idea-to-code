@@ -1,7 +1,7 @@
 # Idea to Code
 
 Idea to Code takes an idea to merged code with a coding agent in five phases. The flow, its
-thirteen method skills, four step commands and the setup command ship as one plugin,
+fourteen method skills, four step commands and the setup command ship as one plugin,
 `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
 ![The five-phase path from an idea to main](diagrams/the-path-overview.svg)
@@ -236,7 +236,7 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 
 ## The plugin
 
-The plugin holds thirteen method skills, four step commands and the setup command. It has no
+The plugin holds fourteen method skills, four step commands and the setup command. It has no
 agent, no hook and no MCP server. For Claude Code, this repo is also the marketplace that lists
 the plugin under the same name. Both tools list each skill as `/idea-to-code:<skill>`. A skill
 holds the method and no rule of one project; it reads the choices of the project from `i2c.yaml`
@@ -277,7 +277,7 @@ mkdir -p "$HOME/.i2c/runs/<project>/<name>" && mv openspec/explore/<name>/questi
 The next step command then writes `run.yaml`.
 
 <details>
-<summary>The thirteen method skills</summary>
+<summary>The fourteen method skills</summary>
 
 Every skill of the plugin has the plugin name as a prefix: `idea-to-code:<skill>`. A person types
 `/idea-to-code:grilling`. With the plugin, a short skill name in prose means the plugin's skill.
@@ -301,6 +301,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:pr` | Writes the pull request body and the breaking footer. |
 | `idea-to-code:owner-gate` | Applies the two owner gates, and records the outcome. |
 | `idea-to-code:ledger` | Writes and checks the question ledger and the events of a run. |
+| `idea-to-code:inbox` | Holds every rule of Plannotator: the thread, the question block, the cards and the messages of a run. |
 
 The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
 

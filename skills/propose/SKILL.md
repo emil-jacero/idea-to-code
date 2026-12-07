@@ -12,6 +12,8 @@ The input is the name of a run, a change name in kebab-case, or a description of
 
 Propose plans only. Write no project code, make no commit and start no build.
 
+Where this command asks the owner, names a thread or reports, follow the `idea-to-code:inbox` skill: it says where each goes and in what form.
+
 Make the three checks of the start before any other write, in this order:
 
 - **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look. When the repo holds one, convert it as that file says, and go on.
