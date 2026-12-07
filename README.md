@@ -305,7 +305,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 
 The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
 
-The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of the project: it names the kind of each request, answers small things itself and starts one named worker session for the rest. It is a role skill too. It needs Claude Code. It works only with `parts.chief_of_staff: on` in `i2c.yaml`.
+The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of the project: it names the kind of each request, answers small things itself and starts one named worker session for the rest. It is a role skill too. It needs Claude Code. It works only with `agents.autonomy: chief` in `i2c.yaml`, and `chief` acts as `run` in agy.
 
 </details>
 

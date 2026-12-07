@@ -52,10 +52,10 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 8. The chief of staff and the worker
 
-- [ ] 8.1 In `maintainer/test_chief_of_staff_skill.py` and `maintainer/test_worker_skill.py`, change the tests of the switch and of the go-on rule into text tests for the scenarios The autonomy is not chief, Plannotator is off for the chief, Explore ends in a worker, A worker after the plan gate, The owner names step to the chief of staff, The chief of staff skill is loaded in agy and The rest of the plugin in agy
-- [ ] 8.2 In `skills/chief-of-staff/SKILL.md`, read `agents.autonomy` before any other act, start workers only at `chief` with Plannotator on, answer with the one line of each other case, and pass a value that the owner named on in the brief, in the owner's words. Verify with the tests of 8.1
-- [ ] 8.3 In `skills/worker/SKILL.md`, replace Go on to the next gate with one line that names `AUTONOMY.md`, say that the run of a worker is at `run` unless the brief names another value, and keep the message to the starter at each stop and at the end. Verify with the tests of 8.1 and that the tree check passes
-- [ ] 8.4 In `README.md`, `docs/reference/optional-parts.md` (a chief of staff) and `skills/CREDITS.md`, name `agents.autonomy: chief` in place of the switch, and say that `chief` acts as `run` in `agy`. Verify that the tree check and `python3 -m unittest` pass
+- [x] 8.1 In `maintainer/test_chief_of_staff_skill.py` and `maintainer/test_worker_skill.py`, change the tests of the switch and of the go-on rule into text tests for the scenarios The autonomy is not chief, Plannotator is off for the chief, Explore ends in a worker, A worker after the plan gate, The owner names step to the chief of staff, The chief of staff skill is loaded in agy and The rest of the plugin in agy
+- [x] 8.2 In `skills/chief-of-staff/SKILL.md`, read `agents.autonomy` before any other act, start workers only at `chief` with Plannotator on, answer with the one line of each other case, and pass a value that the owner named on in the brief, in the owner's words. Verify with the tests of 8.1
+- [x] 8.3 In `skills/worker/SKILL.md`, replace Go on to the next gate with one line that names `AUTONOMY.md`, say that the run of a worker is at `run` unless the brief names another value, and keep the message to the starter at each stop and at the end. Verify with the tests of 8.1 and that the tree check passes
+- [x] 8.4 In `README.md`, `docs/reference/optional-parts.md` (a chief of staff) and `skills/CREDITS.md`, name `agents.autonomy: chief` in place of the switch, and say that `chief` acts as `run` in `agy`. Verify that the tree check and `python3 -m unittest` pass
 
 ## 9. Verify in a fresh sub-agent
 

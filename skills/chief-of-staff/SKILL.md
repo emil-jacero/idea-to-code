@@ -7,13 +7,16 @@ Act as the chief of staff of this project, in Claude Code. You are one session t
 
 ## Harness
 
-This skill is for Claude Code only. In agy, stop with one line as your answer: the chief of staff needs Claude Code. In agy, start no worker session and write no file.
+This skill is for Claude Code only. In agy, stop with one line as your answer: the chief of staff needs Claude Code. In agy, start no worker session and write no file, because `chief` acts as `run` there.
 
-## The switch
+## The autonomy
 
-1. Read `parts.chief_of_staff` in `i2c.yaml` at the root of the repo before any other act.
-2. When `parts.chief_of_staff` is `off`, or the repo has no `i2c.yaml`, start no worker session, answer with one line that names `parts.chief_of_staff` and `/idea-to-code:setup`, and go no further.
-3. When it is `on`, say that you are ready, with the count of live worker sessions of the project.
+1. Read `agents.autonomy` in `i2c.yaml` at the root of the repo before any other act.
+2. When `agents.autonomy` is not `chief`, start no worker session, answer with one line that names `agents.autonomy` and `/idea-to-code:setup`, and go no further.
+3. A repo with no `i2c.yaml` is the same case: `agents.autonomy` is not `chief`, so start no worker session.
+4. When Plannotator is off, start no worker session, and answer with one line that says `chief` acts as `run` without Plannotator.
+5. When `agents.autonomy` is `chief` and Plannotator is on, say that you are ready, with the count of live worker sessions of the project.
+6. When the owner names a value of the autonomy for a run, put that value into the brief of its worker, in the owner's own words.
 
 ## Your role
 
