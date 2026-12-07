@@ -8,7 +8,7 @@ change squash-merged to main comes out, with its requirements folded into the ma
 change folder archived.
 
 Both act: the agent pushes and opens the pull request; the merge rule says who merges; who starts
-the archive is open ([Stage 1: Archive](#stage-1-archive)). The stages below are not in time order, because when the archive runs is open.
+the archive is open ([Stage 1: Archive](#stage-1-archive)). The stages below are not in time order: when the archive runs is open.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
@@ -22,6 +22,8 @@ The stages follow; the overview lists all phases
 1. [Stage 1: Archive](#stage-1-archive)
 2. [Stage 2: Pull request](#stage-2-pull-request)
 3. [Stage 3: Merge](#stage-3-merge)
+
+![Pull request and archive stages](../../diagrams/pull-request-and-archive-stages.svg)
 
 ## Stage 1: Archive
 

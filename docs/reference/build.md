@@ -13,7 +13,7 @@ answers only on a stop of a stage below or a handed-back decision. The session w
 code: for each slice it starts a fresh test writer, then a fresh code writer (a code writer only in
 a repo without specs, [A repo without specs](optional-parts.md#a-repo-without-specs)).
 
-The stages of this phase follow, and the overview lists the stages of every phase
+The stages follow, and the overview lists the stages of every phase
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
 1. [Stage 1: Intake](#stage-1-intake)

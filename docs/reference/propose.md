@@ -12,7 +12,7 @@ The agent writes the change folder. The owner acts only on a condition: at the p
 criteria hold ([Owner gates](optional-parts.md#owner-gates), on by default), or on an open
 decision, an open seam or another stop of a stage below.
 
-The stages of this phase follow, and the overview lists the stages of every phase
+The stages follow, and the overview lists the stages of every phase
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
 1. [Stage 1: Intake](#stage-1-intake)

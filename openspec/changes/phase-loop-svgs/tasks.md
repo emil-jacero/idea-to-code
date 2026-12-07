@@ -8,7 +8,7 @@
 
 ## 2. The stage maps of Verify and Pull request and archive
 
-- [ ] 2.1 Extend `maintainer/test_stage_maps.py` to Verify and Pull request and archive, for the same five scenarios
-- [ ] 2.2 Draw `diagrams/verify-stages.svg`
-- [ ] 2.3 Draw `diagrams/pull-request-and-archive-stages.svg`
-- [ ] 2.4 Show each map in `verify.md` and `pull-request-and-archive.md`, under the stage list
+- [x] 2.1 Extend `maintainer/test_stage_maps.py` to Verify and Pull request and archive, for the same five scenarios
+- [x] 2.2 Draw `diagrams/verify-stages.svg`
+- [x] 2.3 Draw `diagrams/pull-request-and-archive-stages.svg`
+- [x] 2.4 Show each map in `verify.md` and `pull-request-and-archive.md`, under the stage list
