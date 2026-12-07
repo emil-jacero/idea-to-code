@@ -1,6 +1,6 @@
 # The conversion of the old places
 
-Before `i2c.yaml`, a repo held its rules, its commands and its gate lines in other files. The conversion moves each of these values into `i2c.yaml`, in the words of the project, and removes the old lines. Explore, propose and setup load this file when the repo holds an old place. `CONFIG.md` in this folder lists every key of `i2c.yaml`.
+Before `i2c.yaml`, a repo held its rules, its commands and its gate lines in other files. The conversion moves each of these values into `i2c.yaml`, in the words of the project, and removes the old lines. Idea and setup load this file when the repo holds an old place. `CONFIG.md` in this folder lists every key of `i2c.yaml`.
 
 ## What an old place is
 

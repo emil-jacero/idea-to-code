@@ -1,7 +1,7 @@
 # Phase 1: Explore
 
 Explore turns an idea into decisions before any change is written. The owner starts it with the
-explore command, `/idea-to-code:explore` ([`skills/explore/SKILL.md`](../../skills/explore/SKILL.md)).
+explore command, `/idea-to-code:explore` ([`skills/idea/SKILL.md`](../../skills/idea/SKILL.md)).
 An idea, in the owner's own words, goes in. Decisions in the question ledger and the work on a
 track come out, plus the run folder, which holds captures of new terms or decision records and
 side-step evidence. The ledger and the run folder are rules of every phase, in the overview:

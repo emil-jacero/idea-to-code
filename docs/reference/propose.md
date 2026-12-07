@@ -1,7 +1,7 @@
 # Phase 2: Propose
 
 Propose writes the change folder for work that is decided. The propose command,
-`/idea-to-code:propose` ([`skills/propose/SKILL.md`](../../skills/propose/SKILL.md)), runs
+`/idea-to-code:propose` ([`skills/idea/WRITE.md`](../../skills/idea/WRITE.md)), runs
 OpenSpec's `openspec-propose` skill. It plans only and writes no code. The decisions of explore go
 in, from the question ledger ([The ledger](README.md#the-ledger)). Propose reads them from the file,
 so it runs in the explore session or a new one, or it starts here on the fast path ([The fast

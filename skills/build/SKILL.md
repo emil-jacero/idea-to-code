@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Build an OpenSpec change slice by slice, tests first, in the current repo. Use it when propose has written the change folder, or to resume a build that stopped. Load it also when the user asks in words to build, apply or implement an OpenSpec change, or to work through its tasks, or says yes after you named this command."
+description: "Build an OpenSpec change slice by slice, tests first, in the current repo. Use it when the Idea phase has written the change folder, or to resume a build that stopped. Load it also when the user asks in words to build, apply or implement an OpenSpec change, or to work through its tasks, or says yes after you named this command."
 argument-hint: "[change-name]"
 ---
 
@@ -18,7 +18,7 @@ Make the three checks of the start before any other write, in this order:
 
 Done when the repo holds no old place and the check script exits 0.
 
-Select the change first. When the input holds a name, use it. When there is no input, use the change that this conversation names. With none named, run `openspec list --json` and use the only active change. With several active changes, ask the owner which one, as one question in the form of the `idea-to-code:grilling` skill. With no active change, say so, name `/idea-to-code:propose`, and stop. Say which change you use.
+Select the change first. When the input holds a name, use it. When there is no input, use the change that this conversation names. With none named, run `openspec list --json` and use the only active change. With several active changes, ask the owner which one, as one question in the form of the `idea-to-code:grilling` skill. With no active change, say so, name `/idea-to-code:idea`, and stop. Say which change you use.
 
 Then start the run, with the change name as its `<name>`. Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder with the command it gives. Check A run in work as that file says, and run `ledger.py event` of the `idea-to-code:ledger` skill for the event `started`, with `--step build`. The build ends with one more event: `ended` in step 6, or `stopped` with a note when it ends before step 6: a blocked state, a gate that waits, a disputed test or any other stop of the build.
 

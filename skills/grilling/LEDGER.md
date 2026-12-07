@@ -6,7 +6,7 @@ The `ledger.py` tool of the `idea-to-code:ledger` skill writes the file. Load th
 
 ## Where it lives
 
-A ledger starts in the run folder, at `<run folder>/questions.yaml`, outside the repo, under the home folder of the person. The `RUN.md` beside this file gives the command that finds the run folder. No commit carries the file there. The propose step moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
+A ledger starts in the run folder, at `<run folder>/questions.yaml`, outside the repo, under the home folder of the person. The `RUN.md` beside this file gives the command that finds the run folder. No commit carries the file there. The write stage moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
 
 ## The form
 
@@ -20,7 +20,7 @@ claims:
     read_at: "3f2a9c1"            # the commit of the checkout at the read
 entries:
   - id: q3
-    phase: explore              # explore | propose | build | verify
+    phase: idea                 # idea | build | verify
     scope: program-design       # product | architecture | program-design | flow
     kind: question              # question (put to the owner) | choice (your own)
     status: settled             # open | settled | dropped | replaced
@@ -57,13 +57,13 @@ entries:
     observed: null              # leave null: a later review of the change fills it
 ```
 
-`ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. Propose moves the two files together.
+`ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. The write stage moves the two files together.
 
 ## Claims
 
-A claim is a fact that the design rests on, with the mark that a lookup gave it. Explore writes each claim of its `Checked claims:` list with `claim add` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read: the tool writes it.
+A claim is a fact that the design rests on, with the mark that a lookup gave it. The Idea phase writes each claim of its `Checked claims:` list with `claim add` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read: the tool writes it.
 
-The folder of the side step that settled an entry is named relative to the folder that holds the ledger. Write it in the `--evidence` of the entry that it settles, or in the `--source` of the claim. The path stays true after propose moves the ledger and the evidence into the change folder together.
+The folder of the side step that settled an entry is named relative to the folder that holds the ledger. Write it in the `--evidence` of the entry that it settles, or in the `--source` of the claim. The path stays true after the write stage moves the ledger and the evidence into the change folder together.
 
 ### Check the claims again
 

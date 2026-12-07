@@ -1,6 +1,6 @@
 # Checks by hand
 
-A repo can name two check scripts in `i2c.yaml`: the slice check script (`commands.slice_check` in `i2c.yaml`) for the gate, and the test check script (`commands.test_check` in `i2c.yaml`) for the red check and the test lock. It also holds the fresh-base check that explore, propose and the build run first. This file holds the same checks, done by hand, for a repo without them, and for the fix round after verify, which runs them by hand in every repo. It also holds the test lock at verify, which verify runs by hand in every repo with specs, the check for a failure that the default branch has too, the check for a failure of the checkout, the rule that the commands run as written, and the form of the owner's answers in `build-report.md`.
+A repo can name two check scripts in `i2c.yaml`: the slice check script (`commands.slice_check` in `i2c.yaml`) for the gate, and the test check script (`commands.test_check` in `i2c.yaml`) for the red check and the test lock. It also holds the fresh-base check that the Idea phase and the build run first. This file holds the same checks, done by hand, for a repo without them, and for the fix round after verify, which runs them by hand in every repo. It also holds the test lock at verify, which verify runs by hand in every repo with specs, the check for a failure that the default branch has too, the check for a failure of the checkout, the rule that the commands run as written, and the form of the owner's answers in `build-report.md`.
 
 ## Default branch
 
@@ -19,7 +19,7 @@ The last line prints `Base: <branch>`, or `NO DEFAULT BRANCH: ask the owner`. In
 
 ## Fresh base
 
-Explore, propose and the build read the repo's rules, config and specs from the checkout. A checkout that misses commits of the remote's default branch gives them old rules. Run these lines once, after the lines of Default branch, in the same shell call, so that `B` is set:
+The Idea phase and the build read the repo's rules, config and specs from the checkout. A checkout that misses commits of the remote's default branch gives them old rules. Run these lines once, after the lines of Default branch, in the same shell call, so that `B` is set:
 
 ```sh
 git fetch -q origin 2>/dev/null || echo 'NO FETCH: the remote was not read'
