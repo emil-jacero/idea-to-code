@@ -246,7 +246,8 @@ class PlaceInTheDocsCase(unittest.TestCase):
 
     def test_reference_names_the_switch_of_the_part(self):
         text = read(REPO_ROOT / "docs" / "reference" / "optional-parts.md")
-        self.assertIn("parts.chief_of_staff", text)
+        self.assertIn("agents.autonomy", text)
+        self.assertNotIn("parts.chief_of_staff", text)
 
 
 if __name__ == "__main__":

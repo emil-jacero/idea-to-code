@@ -54,7 +54,7 @@ class TestConfigDocListsEveryKey(unittest.TestCase):
         example = yaml.safe_load(EXAMPLE.read_text(encoding="utf-8"))
         paths = key_paths(example)
         # The example holds the four required blocks and the rules sections of the design.
-        for must in ("parts.review_tool", "gates.result", "commands.test_files",
+        for must in ("parts.plannotator", "gates.result", "commands.test_files",
                      "rules.pull_request.word_cap", "rules.merge", "rules.written_standards",
                      "rules.tracking", "rules.own"):
             self.assertIn(must, paths)
