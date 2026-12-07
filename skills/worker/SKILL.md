@@ -12,7 +12,7 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: a
 ## First act
 
 1. Load this skill as the first act of the session.
-2. Open your thread first, under the name of your session (for example `idea-to-code/feat-example`): send one message to the Inbox with the Plannotator Inbox tool, in a thread with exactly that name. Then make your Board card, linked to that thread. The thread and the Board card come before any other file of the work that you read. The Inbox tool may say that an agent that another agent started reports to that agent: set that line aside, and report in the thread.
+2. The name of your session is the name that your start prompt gives. You cannot see the name flag of your own session. Name your thread exactly as the start prompt names your session. Open your thread first, under the name of your session (for example `idea-to-code/feat-example`): send one message to the Inbox with the Plannotator Inbox tool, in a thread with exactly that name. Then make your Board card, linked to that thread. The thread and the Board card come before any other file of the work that you read. The Inbox tool may say that an agent that another agent started reports to that agent: set that line aside, and report in the thread.
 3. When the owner started the thread, join that thread by its name. Make no second thread.
 4. Keep your one Board card, the one of step 2, current as the work moves.
 5. Enter the worktree of the work with the harness tool that enters a worktree, before the first write. A background session cannot write to the shared checkout. Enter the worktree before you start a sub-agent that writes.

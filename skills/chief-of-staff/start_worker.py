@@ -6,9 +6,10 @@ Call: python3 start_worker.py [--print] --name <project>/<run or session>
 
 The start line is one line of shell words. The name comes first and again as the
 name of Remote Control. The prompt is the last word, so the flag of Remote Control
-never takes it. `claude` has no flag for the working folder, so the script starts
-it with that folder as its working folder. The printed line leaves the folder out:
-it is the line to run inside --folder.
+never takes it. The prompt gives the worker the name of its session word for word, because a
+session cannot see its own name flag, and it holds the path of the brief. `claude` has no flag
+for the working folder, so the script starts it with that folder as its working folder. The
+printed line leaves the folder out: it is the line to run inside --folder.
 
 Exit 0: the line was printed (with --print) or the session was started.
 Exit 2: the name has the wrong form, or (without --print) the folder is not a folder
@@ -66,8 +67,11 @@ def name_is_valid(name):
 
 
 def start_words(name, model, effort, brief):
+    # A session cannot see its own name flag, so the prompt gives the name word for word.
     prompt = ("Load the skill idea-to-code:worker first. "
-              "Then open your thread. Then read the brief at %s." % brief)
+              "Your session is named %s, exactly like that. "
+              "Then open your thread under that name. "
+              "Then read the brief at %s." % (name, brief))
     return [
         "claude", "--bg",
         "--name", name,

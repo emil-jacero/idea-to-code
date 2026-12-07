@@ -37,7 +37,7 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 - [x] 5.2 Write `skills/chief-of-staff/SKILL.md`: Claude Code only, with the stop for another harness; the switch first; the kind of each request in the first line; what it answers itself and that it edits no file of the repo; the brief file with the owner's words as a quote; the start through `start_worker.py`; the count of live workers at each start; the three records it reads for the state; no wait and no poll; no answer for the owner and no relay (with the `writing-for-agents` skill)
 - [x] 5.3 Add the two skills and the new place of the run folder to `README.md` and to the pages under `docs/reference/` that list the skills and the config keys, and to both plugin manifests where they list skills
 - [x] 5.4 Verify `python3 -m unittest` and the tree check pass
-- [ ] 5.5 At verify, by hand: run The live check of `design.md` once, and write its result into the verify report
+- [x] 5.5 At verify, by hand: run The live check of `design.md` once, and write its result into the verify report
 
 ## 6. The way into a worker
 
