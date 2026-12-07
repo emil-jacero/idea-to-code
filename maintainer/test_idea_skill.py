@@ -28,9 +28,17 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   `/idea-to-code:explore` or `/idea-to-code:propose`, when skills/idea/SKILL.md lacks the stop
   that names the setup command, the pointer at `CONVERT.md` or the switch of the enhancement
   store, and when skills/idea/WRITE.md lacks the switch of the check scripts.
-- The branch, the plan commit, the push, the draft pull request and the park are slice S3; the
-  claim check by the build and the refine of a written change are slice S4. No test here reads
-  them.
+- Slice S3 adds the idea-phase scenarios The run starts on the default branch, The build picks
+  up the branch, The plan gate waits and The plan gate has its outcome. WRITE.md creates or
+  switches to the change's own branch before it loads `openspec-propose`, and commits the change
+  folder as the plan commit before it loads `idea-to-code:owner-gate`. The working branch of
+  skills/build/ and skills/slice-build/ is the change's own branch, and no sentence of
+  skills/slice-build/SKILL.md says that the first commit of the build carries the change folder.
+  The owner gate pushes the branch and opens a draft pull request after the plan gate's outcome;
+  the `pr` skill opens it with `--draft`. The park question, the push check and Ship are tested
+  in maintainer/test_owner_gate_skill.py and maintainer/test_autonomy_rule.py.
+- The claim check by the build and the refine of a written change are slice S4. No test here
+  reads them.
 """
 
 import importlib.util
@@ -48,6 +56,10 @@ IDEA = SKILLS / "idea" / "SKILL.md"
 WRITE = SKILLS / "idea" / "WRITE.md"
 RUN_MD = SKILLS / "grilling" / "RUN.md"
 LEDGER_MD = SKILLS / "grilling" / "LEDGER.md"
+BUILD = SKILLS / "build" / "SKILL.md"
+SLICE_BUILD = SKILLS / "slice-build" / "SKILL.md"
+OWNER_GATE = SKILLS / "owner-gate" / "SKILL.md"
+PR = SKILLS / "pr" / "SKILL.md"
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 
 OLD_COMMAND = re.compile(r"idea-to-code:(explore|propose)\b")
@@ -98,6 +110,15 @@ def sentences(text):
 def has_sentence(text, *patterns):
     pats = [re.compile(p, re.I) for p in patterns]
     return any(all(p.search(s) for p in pats) for s in sentences(text))
+
+
+def first_sentence_pos(text, *patterns):
+    """The place in text of the first sentence that holds every pattern, or -1."""
+    pats = [re.compile(p, re.I) for p in patterns]
+    for s in sentences(text):
+        if all(p.search(s) for p in pats):
+            return text.find(s)
+    return -1
 
 
 def without_code(text):
@@ -299,6 +320,114 @@ class ASmallDecidedChange(TextCase):
 
     def test_the_run_folder_comes_before_the_first_ledger_entry(self):
         self.assertBefore(flat(self.idea()), "skills/idea/SKILL.md", RUN_POINTER, "ledger.py init")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The write stage works on the change's own branch (slice S3)
+# ---------------------------------------------------------------------------
+
+OWN_BRANCH = r"change's own branch|branch named after the change|branch of the change|change's branch"
+
+
+class TheRunStartsOnTheDefaultBranch(TextCase):
+    """Scenario: The run starts on the default branch."""
+
+    def test_the_write_stage_creates_or_switches_to_the_branch_named_after_the_change(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"create or switch", r"\bbranch\b", r"named after the change|change's own branch")
+
+    def test_the_apply_guidance_may_name_another_form_of_the_branch(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"apply guidance", r"another form|other form", r"\bbranch\b|\bunless\b")
+
+    def test_the_branch_comes_before_the_change_folder_is_written(self):
+        text = self.write()
+        pos = first_sentence_pos(text, r"create or switch", r"\bbranch\b")
+        self.assertGreaterEqual(pos, 0, "skills/idea/WRITE.md creates no branch")
+        self.assertIn("openspec-propose", text)
+        self.assertLess(pos, text.index("openspec-propose"),
+                        "skills/idea/WRITE.md creates the branch after it loads openspec-propose")
+
+    def test_the_write_stage_never_commits_on_the_default_branch(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"\b(never|no|not)\b", r"\bcommit", r"default branch")
+
+
+class TheBuildPicksUpTheBranch(TextCase):
+    """Scenario: The build picks up the branch (skills/build/ and skills/slice-build/)."""
+
+    def build_text(self):
+        return read(BUILD) + "\n" + read(SLICE_BUILD)
+
+    def test_the_working_branch_of_the_build_is_the_change_s_own_branch(self):
+        self.assertRule(self.build_text(), "skills/build/ or skills/slice-build/ SKILL.md",
+                        r"working branch", OWN_BRANCH)
+
+    def test_the_build_creates_no_other_branch(self):
+        self.assertRule(self.build_text(), "skills/build/ or skills/slice-build/ SKILL.md",
+                        r"no other branch|creates? no (new |other )?branch")
+
+    def test_the_first_build_commit_no_longer_carries_the_change_folder(self):
+        bad = [s for s in sentences(read(SLICE_BUILD))
+               if re.search(r"first commit", s, re.I) and re.search(r"\bcarr", s, re.I)
+               and re.search(r"change folder", s, re.I)]
+        self.assertEqual(bad, [], "skills/slice-build/SKILL.md still says that the first commit "
+                         "of the build carries the change folder")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The plan commit and the draft pull request (slice S3)
+# ---------------------------------------------------------------------------
+
+
+class ThePlanGateWaits(TextCase):
+    """Scenario: The plan gate waits (the branch holds the plan commit, nothing is pushed)."""
+
+    def test_the_write_stage_commits_the_change_folder_as_the_plan_commit(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"plan commit", r"change folder", r"\bcommit")
+
+    def test_the_plan_commit_comes_before_the_plan_gate(self):
+        text = self.write()
+        pos = first_sentence_pos(text, r"plan commit", r"change folder")
+        self.assertGreaterEqual(pos, 0, "skills/idea/WRITE.md makes no plan commit")
+        self.assertIn("idea-to-code:owner-gate", text)
+        self.assertLess(pos, text.index("idea-to-code:owner-gate"),
+                        "skills/idea/WRITE.md makes the plan commit after it loads the owner gate")
+
+    def test_the_write_stage_no_longer_leaves_the_change_folder_uncommitted(self):
+        bad = [s for s in sentences(self.write())
+               if re.search(r"uncommitted", s, re.I) and re.search(r"change folder", s, re.I)]
+        bad += [s for s in sentences(self.write())
+                if re.search(r"make no commit", s, re.I) and not re.search(r"default branch", s, re.I)]
+        self.assertEqual(bad, [], "skills/idea/WRITE.md still makes no commit of the change folder")
+
+    def test_nothing_is_pushed_while_the_plan_gate_waits(self):
+        text = read(OWNER_GATE) + "\n" + self.write()
+        self.assertRule(text, "skills/owner-gate/SKILL.md or skills/idea/WRITE.md",
+                        r"\bpush", r"\b(nothing|no|not|never)\b", r"plan gate",
+                        r"\bwaits?\b|before (the plan gate|it|the gate) has")
+
+
+class ThePlanGateHasItsOutcome(TextCase):
+    """Scenario: The plan gate has its outcome (push, then a draft that holds only the change
+    folder)."""
+
+    def test_after_the_outcome_the_session_pushes_the_branch_and_opens_a_draft(self):
+        self.assertRule(read(OWNER_GATE), "skills/owner-gate/SKILL.md",
+                        r"plan gate", r"outcome", r"\bpush", r"draft pull request")
+
+    def test_the_draft_holds_only_the_change_folder(self):
+        text = "\n".join((read(OWNER_GATE), read(PR), self.write()))
+        self.assertRule(text, "skills/owner-gate, skills/pr or skills/idea/WRITE.md",
+                        r"\bdraft\b|plan commits?", r"\bonly\b", r"change folder")
+
+    def test_the_pr_skill_opens_the_draft_after_the_plan_gate(self):
+        self.assertRule(read(PR), "skills/pr/SKILL.md",
+                        r"\bdraft\b", r"plan gate", r"\b(open|create)s?\b")
+
+    def test_the_pr_skill_creates_the_pull_request_as_a_draft(self):
+        self.assertRegex(read(PR), r"--draft", "skills/pr/SKILL.md names no `--draft`")
 
 
 # ---------------------------------------------------------------------------

@@ -26,7 +26,8 @@ The contract (the writer of the skill follows it):
      sentence with `own session` and a negation (the skill starts no session of its own).
   4. Kind in the first line: a sentence with `first line`, `kind` and `run of the flow`, and
      the run named (`name` and `run`); a sentence with `first line` and `plain work`; a sentence
-     that the owner corrects the kind (`correct`, `follow`).
+     that the owner corrects the kind (`correct`, `follow`). A run of the flow goes through the
+     `three step commands` (merge-explore-propose S3: idea, build and verify).
   5. Answers itself: a sentence with `answer`, `itself`, `state` and `worker`; a sentence with
      `start`, `one worker session` and `every other request`; a sentence with `edit`, `no file`
      (or `not`/`never`) and `repo`.
@@ -163,6 +164,10 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
     # The kind of the request
     def test_kind_is_named_in_the_first_line(self):
         self.assertRule(r"first line", r"\bkind\b", r"run of the flow")
+
+    def test_a_run_of_the_flow_goes_through_the_three_step_commands(self):
+        # Scenario: A request to change the repo (merge-explore-propose S3: idea, build, verify)
+        self.assertRule(r"run of the flow", r"three step commands")
 
     def test_a_run_of_the_flow_names_the_run(self):
         self.assertRule(r"first line", r"run of the flow", r"\bnames? the run\b")

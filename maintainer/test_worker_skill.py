@@ -22,7 +22,7 @@ The contract (the writer of skills/worker/SKILL.md and of the four step skills f
      (`no`, `not`, `never`).
   7. Go-on (S8 of run-ladder): exactly one line names `AUTONOMY.md`; the skill holds no go-on rule
      of its own (no sentence with `start` and `no word of the owner`, none with `plan gate`
-     and `propose`, none with `start`, `verify` and `this session`, no heading `Go on`); one
+     and `build` (merge-explore-propose S3; before it, `propose`), none with `start`, `verify` and `this session`, no heading `Go on`); one
      sentence says that the run of a worker is at `run` unless the brief names another value
      (`run`, `unless`, `brief`, `value`); one sentence says it passes no gate for the owner.
   8. One session message to the starter at a stop or an end: `one session message`, `starter`,
@@ -127,7 +127,9 @@ class WorkerRuleCase(unittest.TestCase):
     def test_no_go_on_rule_of_its_own(self):
         self.assertNotRegex(self.text, r"(?mi)^#+ .*go on")
         self.assertFalse(has_sentence(self.text, r"\bstarts?\b", r"no word of the owner"))
-        self.assertFalse(has_sentence(self.text, r"\bpropose\b", r"plan gate"))
+        # merge-explore-propose S3: propose is gone; what starts after the plan gate stands in
+        # AUTONOMY.md (maintainer/test_autonomy_rule.py), not here.
+        self.assertFalse(has_sentence(self.text, r"\bbuild\b", r"plan gate"))
         self.assertFalse(has_sentence(self.text, r"\bstart", r"\bverify\b", r"this session|fresh one"))
 
     def test_run_of_a_worker_is_at_run_unless_the_brief_names_another_value(self):

@@ -18,6 +18,10 @@ The contract (the writer of the skill follows it):
   on the rename of the run folder (the `## ` heading that holds `rename`).
 - The count phrase: `fourteen method skills, three step commands and the setup command`
   (merge-explore-propose S2: the step commands are idea, build and verify).
+- merge-explore-propose S3: the inbox skill names neither explore nor propose. The Idea phase
+  starts the thread and the card, and the write stage renames them. The hand-over names what
+  follows. A run at `run` ends when the draft pull request is marked ready for review, and the
+  card of the run names the pull request.
 """
 
 import re
@@ -146,16 +150,16 @@ class InboxRuleCase(unittest.TestCase):
     def test_recommended_choice_keeps_its_natural_place(self):
         self.assertRule(r"recommended", r"natural order|keeps? its place")
 
-    # Scenarios: Explore starts a thread, The owner started the thread, The name does not hold,
-    # The run is renamed at propose
+    # Scenarios: The Idea phase starts a thread, The owner started the thread, The name does not
+    # hold, The run is renamed in the write stage (merge-explore-propose S3)
     def test_thread_is_named_project_slash_run(self):
         self.assertRule(r"<project>/<run>", r"folder name", r"main checkout")
 
     def test_thread_card_and_run_folder_share_one_name(self):
         self.assertRule(r"Board card", r"run name|same name|one name", r"run folder")
 
-    def test_explore_starts_a_thread_and_a_linked_card(self):
-        self.assertRule(r"explore", r"\bthread\b", r"Board card", r"link")
+    def test_the_idea_phase_starts_a_thread_and_a_linked_card(self):
+        self.assertRule(r"Idea phase", r"\bthread\b", r"Board card", r"link")
 
     def test_owner_started_thread_is_named_on_the_first_reply(self):
         self.assertRule(r"owner started the thread", r"first reply", r"<project>/<run>")
@@ -163,8 +167,12 @@ class InboxRuleCase(unittest.TestCase):
     def test_name_that_does_not_hold_is_renamed_with_rename_thread(self):
         self.assertRule(r"`?rename_thread`?", r"name", r"hold")
 
-    def test_rename_at_propose_renames_thread_and_card(self):
-        self.assertRule(r"propose", r"renames?", r"\bthread\b", r"\bcard\b")
+    def test_rename_in_the_write_stage_renames_thread_and_card(self):
+        self.assertRule(r"write stage", r"renames?", r"\bthread\b", r"\bcard\b")
+
+    def test_the_inbox_skill_names_no_explore_and_no_propose(self):
+        bad = [s for s in sentences(self.text) if re.search(r"\b(explore|propose)\b", s, re.I)]
+        self.assertEqual(bad, [], "skills/inbox/SKILL.md still names explore or propose")
 
     # Scenario: A sub-agent of the build
     def test_sub_agent_reports_to_the_session_and_sends_nothing_to_the_owner(self):
@@ -202,11 +210,22 @@ class InboxRuleCase(unittest.TestCase):
     def test_hand_over_when_a_step_command_ends(self):
         self.assertRule(r"hand-over", r"step command", r"ends?")
 
+    def test_the_hand_over_names_what_follows(self):
+        # Scenario: A step ends (merge-explore-propose S3)
+        self.assertRule(r"hand-over", r"what follows")
+
     def test_message_when_the_run_waits_for_the_owner(self):
         self.assertRule(r"run waits", r"message", r"owner")
 
     def test_message_when_the_run_ends_names_the_pull_request(self):
         self.assertRule(r"run ends", r"message", r"pull request")
+
+    # Scenario: The run ends (merge-explore-propose S3: a run at run ends at the ready pull request)
+    def test_a_run_at_run_ends_when_the_draft_is_marked_ready_for_review(self):
+        self.assertRule(r"\bends?\b", r"\bdraft\b", r"ready for review")
+
+    def test_the_card_of_the_run_names_the_pull_request_at_the_end(self):
+        self.assertRule(r"\bcard\b", r"pull request", r"\bends?\b|\bready\b")
 
     def test_messages_go_to_the_thread_with_plannotator_on_and_the_chat_with_it_off(self):
         self.assertRule(r"\bon\b", r"thread", r"\boff\b", r"chat", r"messages?")
