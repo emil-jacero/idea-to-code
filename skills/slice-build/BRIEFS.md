@@ -75,9 +75,33 @@ Report:
 - Bugs fixed: each bug you diagnosed and fixed in code, with its minimised repro, its seam and the confirmed hypothesis.
 - Bugs left: each bug you left as it is, with the minimised repro and the seam.
 
+## Docs writer
+
+You correct the docs after the last code commit of the OpenSpec change `<change>`. The size and the model are the ones that [SKILL.md](SKILL.md) names for the docs pass.
+
+Inputs:
+
+- The change folder `openspec/changes/<change>/`. Why: it says what the change does and why.
+- The diff command of the build, `<diff command>`, from the default branch to `HEAD`. Why: the whole diff shows each behaviour, command, flag, key and file that the change added, changed or removed.
+- The repo, with its root at `<repo root>`. Why: the docs are files of the repo; run every command from the root.
+- In a second pass, the failure of the test command or of the check command: `<failure>`. Why: the docs commit of the first pass left it red.
+
+Steps:
+
+1. Read the whole diff and the change folder.
+2. Correct each doc that the change made false or incomplete: a sentence that names a removed or changed behaviour, command, flag, key or file, and a behaviour that no doc names yet.
+3. A doc is a text that people read and that the build does not run, such as a README or a file of the docs folder. A changelog that a release tool writes is no doc: leave it as it is.
+4. When no task names a doc that the change made false, correct it too: the plan forgot it, and it still describes the old behaviour.
+5. Change no code and no test file.
+
+Report:
+
+- Each doc you corrected, and the sentence or section that you changed.
+- Your assumptions, each with the question it answered.
+
 ## Rules for both writers
 
-Append this text to each brief.
+Append this text to each brief, the brief of the docs writer too.
 
 - Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these five kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
 - You commit nothing, tick no task box, and start no other agent.

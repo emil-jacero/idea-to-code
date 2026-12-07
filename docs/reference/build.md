@@ -328,8 +328,7 @@ The code writer reports every bug it finds
 | Comes out | The final report to the owner and in `build-report.md`, committed alone; the next command. |
 | Stops for the owner | The check command fails at the commit of `build-report.md`. |
 
-1. After the last slice, the session gives the owner one report and writes the same text to
-   `build-report.md` in the change folder ([The final report](#the-final-report)).
+1. After the last slice, the docs pass makes one docs commit. Then the session gives the owner one report and writes it to `build-report.md` ([The final report](#the-final-report)).
 2. The session commits `build-report.md` alone, after the last code commit
    ([`skills/slice-build/SKILL.md#after-the-last-slice`](../../skills/slice-build/SKILL.md#after-the-last-slice)).
    If the check command fails on the report commit, the session asks the owner to correct and
@@ -348,4 +347,4 @@ The final report records:
   check, and stop (including resume point).
 
 A build stopped before its last slice writes no `build-report.md`; the resumed run writes it.
-Failed-check entries show when the test lock fired so the owner can add a hook if wanted.
+Failed-check entries show when the test lock fired.

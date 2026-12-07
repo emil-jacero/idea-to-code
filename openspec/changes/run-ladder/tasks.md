@@ -73,8 +73,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 11. The docs pass
 
-- [ ] 11.1 Add `maintainer/test_docs_pass.py`: text tests for the scenarios A change that alters documented behaviour, No doc is touched by the change, A doc that the plan forgot, A docs test fails after the docs pass, The failure stays, A doc still names a removed flag and The docs are true
-- [ ] 11.2 In `skills/slice-build/SKILL.md`, After the last slice, and in `skills/slice-build/BRIEFS.md`, add the docs pass: the brief of the docs writer, what a doc is, no change to code or to a test file, the one docs commit before the build report, the run of the test command and the check command after it, the one retry and the question to the owner, and the line of the build report. Verify with the tests of 11.1
-- [ ] 11.3 In `skills/verify/SKILL.md`, add the docs check to the fixed checks of verify and to the report, under a source of its own. Verify with the tests of 11.1
-- [ ] 11.4 In `docs/reference/build.md`, stage Report and hand-off, and `docs/reference/verify.md`, stage Review, name the docs pass and the docs check, with no new stage. Verify that the tree check and `python3 -m unittest` pass
+- [x] 11.1 Add `maintainer/test_docs_pass.py`: text tests for the scenarios A change that alters documented behaviour, No doc is touched by the change, A doc that the plan forgot, A docs test fails after the docs pass, The failure stays, A doc still names a removed flag and The docs are true
+- [x] 11.2 In `skills/slice-build/SKILL.md`, After the last slice, and in `skills/slice-build/BRIEFS.md`, add the docs pass: the brief of the docs writer, what a doc is, no change to code or to a test file, the one docs commit before the build report, the run of the test command and the check command after it, the one retry and the question to the owner, and the line of the build report. Verify with the tests of 11.1
+- [x] 11.3 In `skills/verify/SKILL.md`, add the docs check to the fixed checks of verify and to the report, under a source of its own. Verify with the tests of 11.1
+- [x] 11.4 In `docs/reference/build.md`, stage Report and hand-off, and `docs/reference/verify.md`, stage Review, name the docs pass and the docs check, with no new stage. Verify that the tree check and `python3 -m unittest` pass
 - [ ] 11.5 At verify, by hand: run The live check of `design.md` once, and write its result into the verify report

@@ -101,8 +101,8 @@ The stages of this phase follow, and the overview lists the stages of every phas
    unasked work by hand.
 3. Optional: With user stories, the session runs the user-story check
    ([The change folder](propose.md#the-change-folder)).
-4. OpenSpec's `openspec-verify-change` compares the code against the specs, the design, and the
-   tasks.
+4. The docs check reads each doc that the diff touched or that names a changed thing.
+5. OpenSpec's `openspec-verify-change` compares code against specs, design, and tasks.
 
 ### The verify rules file
 
@@ -112,8 +112,7 @@ verify rules and two verify checks:
 - **The code review.** `idea-to-code:code-review`
   ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)) reviews the change once per
   verify run against the repo's *written standards* (guide, standards files, and
-  `rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only (OpenSpec checks the
-  specs). It remains callable by hand on any branch.
+  `rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only It is callable by hand.
 - **The check for unasked work.** Every added behaviour must be asked for by a requirement,
   scenario, task, or Done when line; any unasked behaviour is a finding.
 
