@@ -80,7 +80,7 @@ ROOT = HERE.parent
 PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
-    "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
+    "chief-of-staff", "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
     "grilling", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd",
 ]
 
@@ -1521,7 +1521,7 @@ def check_9(run):
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the seventeen folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the eighteen folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)
