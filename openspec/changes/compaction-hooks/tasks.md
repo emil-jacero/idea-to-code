@@ -9,10 +9,10 @@
 
 ## 2. The optional switch
 
-- [ ] 2.1 Add fixture repos under `maintainer/fixtures/check_config/` and tests to `maintainer/test_check_config.py` for the scenarios The switch of the compaction hooks is absent, The switch of the compaction hooks is stated and The switch of the compaction hooks holds another value: each runs `check_config.py` as a command on a fixture and reads the exit code and the message. Verify: the new tests run with `python3 -m unittest maintainer.test_check_config`.
-- [ ] 2.2 Make `skills/setup/check_config.py` accept `parts.compaction_hooks` with `on` or `off`, pass on a file without it, and name the key on another value. Keep each other key of the `parts` block required. Verify: the tests of 2.1 pass, and the tests of the scenarios A switch is missing and The switch of Plannotator is missing still pass.
-- [ ] 2.3 Add `compaction_hooks: on` to the `parts` block of `examples/i2c.yaml`, and correct the comment at its top, which says that each key of the block is required. Verify: the check script passes on the example file.
-- [ ] 2.4 Add the row of `parts.compaction_hooks` to the table of `skills/setup/CONFIG.md`, with the sentence that this key alone may be absent and then means `on`. Verify: the tree check and `python3 -m unittest maintainer.test_config_doc` pass.
+- [x] 2.1 Add fixture repos under `maintainer/fixtures/check_config/` and tests to `maintainer/test_check_config.py` for the scenarios The switch of the compaction hooks is absent, The switch of the compaction hooks is stated and The switch of the compaction hooks holds another value: each runs `check_config.py` as a command on a fixture and reads the exit code and the message. Verify: the new tests run with `python3 -m unittest maintainer.test_check_config`.
+- [x] 2.2 Make `skills/setup/check_config.py` accept `parts.compaction_hooks` with `on` or `off`, pass on a file without it, and name the key on another value. Keep each other key of the `parts` block required. Verify: the tests of 2.1 pass, and the tests of the scenarios A switch is missing and The switch of Plannotator is missing still pass.
+- [x] 2.3 Add `compaction_hooks: on` to the `parts` block of `examples/i2c.yaml`, and correct the comment at its top, which says that each key of the block is required. Verify: the check script passes on the example file.
+- [x] 2.4 Add the row of `parts.compaction_hooks` to the table of `skills/setup/CONFIG.md`, with the sentence that this key alone may be absent and then means `on`. Verify: the tree check and `python3 -m unittest maintainer.test_config_doc` pass.
 
 ## 3. The two texts
 

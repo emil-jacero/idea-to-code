@@ -25,6 +25,7 @@ One switch for each optional part of the flow. A switch that is off wins over ea
 | `parts.glossary_and_decision_records` | `on` or `off` | `idea-to-code:domain-modeling` |
 | `parts.check_scripts` | `on` or `off` | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `parts.plannotator` | `on` or `off`: `on` sends the questions, gates and reports of a run to the Plannotator Inbox, `off` to the chat | `idea-to-code:owner-gate`, `idea-to-code:grilling` |
+| `parts.compaction_hooks` | `on` or `off`; this key alone may be absent, and then it means `on` | the hooks of the plugin, for a compaction |
 
 ## `gates`
 

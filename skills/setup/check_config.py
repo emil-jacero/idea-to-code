@@ -35,6 +35,8 @@ SWITCHES = [
     "check_scripts",
     "plannotator",
 ]
+# The keys of the `parts` block that a file may leave out; an absent one means `on`.
+OPTIONAL_SWITCHES = ["compaction_hooks"]
 # The keys that an earlier version of the file held, each with the key that replaces it.
 OLD_KEYS = {
     "parts.review_tool": "parts.plannotator",
@@ -274,8 +276,11 @@ class Checker:
         for key in parts:
             if "parts.%s" % key in OLD_KEYS:
                 self.old_key(file, "parts.%s" % key)
-            elif key not in SWITCHES:
-                self.unknown(file, "parts.%s" % key, SWITCHES)
+            elif key not in SWITCHES and key not in OPTIONAL_SWITCHES:
+                self.unknown(file, "parts.%s" % key, SWITCHES + OPTIONAL_SWITCHES)
+        for key in OPTIONAL_SWITCHES:
+            if key in parts and not is_switch(parts[key]):
+                self.fail(file, "parts.%s" % key, "accepts %s" % SWITCH_WORDS)
         for key in SWITCHES:
             if key not in parts:
                 self.fail(file, "parts.%s" % key, "is required; accepts %s" % SWITCH_WORDS)
