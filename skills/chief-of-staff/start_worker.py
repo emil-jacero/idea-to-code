@@ -2,12 +2,15 @@
 
 Call: python3 start_worker.py [--print] --name <project>/<run or session>
         --model <model> --effort <effort> --brief <path of the brief>
-        --folder <folder to start in>
+        --folder <folder to start in> [--starter <name of the session that starts the worker>]
 
 The start line is one line of shell words. The name comes first and again as the
 name of Remote Control. The prompt is the last word, so the flag of Remote Control
 never takes it. The prompt gives the worker the name of its session word for word, because a
-session cannot see its own name flag, and it holds the path of the brief. `claude` has no flag
+session cannot see its own name flag, and it holds the path of the brief. With --starter the prompt
+also names the starter word for word and tells the worker to send its session message to that
+session. The starter stands only in the prompt, and its form is not checked: it may hold spaces.
+Without --starter the prompt names no starter. `claude` has no flag
 for the working folder, so the script starts it with that folder as its working folder. The
 printed line leaves the folder out: it is the line to run inside --folder.
 
@@ -66,12 +69,16 @@ def name_is_valid(name):
     return len(parts) == 2 and all(parts)
 
 
-def start_words(name, model, effort, brief):
+def start_words(name, model, effort, brief, starter=None):
     # A session cannot see its own name flag, so the prompt gives the name word for word.
     prompt = ("Load the skill idea-to-code:worker first. "
               "Your session is named %s, exactly like that. "
               "Then open your thread under that name. "
               "Then read the brief at %s." % (name, brief))
+    if starter is not None:
+        # A worker cannot tell which session started it, so the prompt names the starter.
+        prompt += (" Your starter is the session named %s, exactly like that. "
+                   "Send your session message to that session." % starter)
     return [
         "claude", "--bg",
         "--name", name,
@@ -91,6 +98,8 @@ def run(argv=None):
     parser.add_argument("--effort", required=True)
     parser.add_argument("--brief", required=True)
     parser.add_argument("--folder", required=True)
+    parser.add_argument("--starter",
+                        help="name of the session that starts the worker; the prompt names it")
     args = parser.parse_args(argv)
 
     if not name_is_valid(args.name):
@@ -98,7 +107,7 @@ def run(argv=None):
               % (args.name, FORM), file=sys.stderr)
         return 2
 
-    words = start_words(args.name, args.model, args.effort, args.brief)
+    words = start_words(args.name, args.model, args.effort, args.brief, args.starter)
     if args.print_only:
         print(shlex.join(words))
         return 0

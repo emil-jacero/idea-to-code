@@ -50,8 +50,10 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 2. `start_worker.py` stands for the full path of the file beside this SKILL.md, in the folder of this skill. Start a worker session only through `start_worker.py`, from the primary checkout:
 
 ```sh
-python3 start_worker.py --name "<project>/<run or session>" --model "<model>" --effort "<effort>" --brief "<brief path>" --folder "<primary checkout>"
+python3 start_worker.py --name "<project>/<run or session>" --model "<model>" --effort "<effort>" --brief "<brief path>" --folder "<primary checkout>" --starter "<name of your own session>"
 ```
+
+Take the name of your own session from the harness tool that lists the sessions: it names your own session.
 
 3. Take the model and the effort that the owner names, and for none the model and the effort of your own session. With `--print` the script prints the start line and starts no session. Exit 2 means a refusal: the name has the wrong form, `--folder` is not a folder, or `claude` is missing. Read the message of the script, fix only what it names, and run again.
 4. Each time you start a worker session, name the count of live worker sessions of the project in your answer, with the one you started. Hold no cap of your own on the count.

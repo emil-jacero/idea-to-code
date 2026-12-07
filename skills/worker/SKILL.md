@@ -37,5 +37,6 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: a
 ## Tell your starter
 
 - Send one session message to your starter when your work ends, and one when you stop to wait for the owner at a gate.
+- Your starter is the session that your start prompt names, and the session message goes to that name.
 - The message names the worker, its thread and its state in one line.
 - Send no other message to your starter, unless the starter writes to you first.
