@@ -2,7 +2,7 @@
 
 Every test runs the build as a subprocess (`--tree <tree> --out <folder>`) and reads the files it
 writes. A small fixture tree is written to a scratch folder; one test class builds the repo tree.
-Expected values come from `openspec/changes/docs-site/specs/docs-site/spec.md`.
+Expected values come from `openspec/specs/docs-site/spec.md`.
 
 The build needs the package `markdown-it-py`. When it cannot be imported, this module prints one
 SKIP line and its tests skip. When the environment variable `CI` is set, they fail instead.
