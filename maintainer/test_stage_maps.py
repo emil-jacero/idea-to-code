@@ -18,8 +18,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs" / "reference"
 DIAGRAMS_DIR = REPO_ROOT / "diagrams"
 
-# The phases whose stage map is tested. Slice S2 adds verify and pull-request-and-archive.
-PHASES = ("explore", "propose", "build")
+# The phases whose stage map is tested: the five phase documents under docs/reference/.
+PHASES = ("explore", "propose", "build", "verify", "pull-request-and-archive")
 
 # Spec: only these stages are dashed, as (phase, stage name).
 CONDITIONAL_STAGES = {
