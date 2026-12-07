@@ -26,10 +26,10 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 
 ## 4. The worker skill
 
-- [ ] 4.1 Add `maintainer/test_worker_skill.py`: text tests that find, in `skills/worker/SKILL.md`, the rule of each of the scenarios A worker starts, The owner answers a worker, Explore ends in a worker and A worker reaches the plan gate, and that find the go-on rule in each of the four step command skills for the scenario A session that is no worker
-- [ ] 4.2 Write `skills/worker/SKILL.md`: Claude Code only, with the stop for another harness; the thread first, under the name of the session, or the owner's thread by its name; the Board card; each question to the owner in the thread; the go-on rule up to each owner gate; the one session message to the starter at a stop or an end; the worktree before the first write; the run folder in the home folder (with the `writing-for-agents` skill)
-- [ ] 4.3 In `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/build/SKILL.md` and `skills/verify/SKILL.md`, add one sentence to the last step: a session that loaded the worker skill starts the next step command as that skill says, and every other session names the next step and stops (with the `writing-for-agents` skill)
-- [ ] 4.4 Verify `python3 -m unittest` and the tree check pass
+- [x] 4.1 Add `maintainer/test_worker_skill.py`: text tests that find, in `skills/worker/SKILL.md`, the rule of each of the scenarios A worker starts, The owner answers a worker, Explore ends in a worker and A worker reaches the plan gate, and that find the go-on rule in each of the four step command skills for the scenario A session that is no worker
+- [x] 4.2 Write `skills/worker/SKILL.md`: Claude Code only, with the stop for another harness; the thread first, under the name of the session, or the owner's thread by its name; the Board card; each question to the owner in the thread; the go-on rule up to each owner gate; the one session message to the starter at a stop or an end; the worktree before the first write; the run folder in the home folder (with the `writing-for-agents` skill)
+- [x] 4.3 In `skills/explore/SKILL.md`, `skills/propose/SKILL.md`, `skills/build/SKILL.md` and `skills/verify/SKILL.md`, add one sentence to the last step: a session that loaded the worker skill starts the next step command as that skill says, and every other session names the next step and stops (with the `writing-for-agents` skill)
+- [x] 4.4 Verify `python3 -m unittest` and the tree check pass
 
 ## 5. The chief of staff skill
 

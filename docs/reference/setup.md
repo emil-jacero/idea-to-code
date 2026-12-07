@@ -165,6 +165,7 @@ installed from
 | `owner-gate` | Applies the two owner gates, and records the outcome. | propose to pull request, with owner gates | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before propose | upstream, not shipped |
 | The four step commands | Start explore, propose, build and verify. | explore to verify | own |
+| `worker` | Rules of a worker session. | explore to verify | own |
 | The setup command | Sets up a repo, and writes the choices of the project to `i2c.yaml`. | before explore | own |
 | OpenSpec's generated skills | Explore; write, check and archive the change files. | explore, propose, verify, archive | OpenSpec |
 

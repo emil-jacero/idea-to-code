@@ -302,6 +302,8 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:owner-gate` | Applies the two owner gates, and records the outcome. |
 | `idea-to-code:ledger` | Writes and checks the question ledger and the events of a run. |
 
+The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
+
 </details>
 
 <details>
