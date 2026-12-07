@@ -155,15 +155,14 @@ the merge rule lets it.
 
 ## How the agent asks a question
 
-Every question to the owner uses the *question form*: one question per message, never a
-batch. It holds a numbered heading, plain-English background (naming decisions in words, never by
+Every question to the owner uses the *question form*: one question per message in chat, or, with Plannotator on, one Inbox
+message per round ([inbox skill](../../skills/inbox/SKILL.md)). It holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
 and a `Next:` prompt. Offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.
 [`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In explore
 and propose, each question goes to the *question ledger* first
-([The ledger](#the-ledger)). With Plannotator on, the
-[inbox skill](../../skills/inbox/SKILL.md) takes it.
+([The ledger](#the-ledger)).
 
 > [!NOTE]
 > **Example:** The running example is a made-up change in a small web service that stores

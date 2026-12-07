@@ -3,14 +3,14 @@
 Explore turns an idea into decisions before any change is written. The owner starts it with the
 explore command, `/idea-to-code:explore` ([`skills/explore/SKILL.md`](../../skills/explore/SKILL.md)).
 An idea, in the owner's own words, goes in. Decisions in the question ledger and the work on a
-track come out, plus the run folder, which holds captures of new terms or decision records and the
-evidence of side steps. The ledger and the run folder are rules of every phase, in the overview:
+track come out, plus the run folder, which holds captures of new terms or decision records and
+side-step evidence. The ledger and the run folder are rules of every phase, in the overview:
 [The ledger](README.md#the-ledger) and [The run folder](README.md#the-run-folder).
 
-Explore is read-only: it never writes code or a change folder. The files it writes itself are the
+Explore is read-only: it never writes code or a change folder. It writes only the
 question ledger and the run folder with its `run.yaml`.
 
-The stages of this phase follow, and the overview lists the stages of every phase
+The stages of this phase follow; the overview lists every phase's stages
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
 1. [Stage 1: Intake](#stage-1-intake)
@@ -48,7 +48,7 @@ The stages of this phase follow, and the overview lists the stages of every phas
 
 The explore command runs OpenSpec's generated `openspec-explore` skill and layers on the grill,
 the question form, the question ledger, and hand-offs to side steps and record files. It does so
-from outside the generated skill ([OpenSpec](setup.md#openspec) says why).
+outside the generated skill ([OpenSpec](setup.md#openspec) says why).
 
 > [!NOTE]
 > OpenSpec's generated explore skill lets explore write change files when the owner confirms
@@ -101,7 +101,7 @@ rejections). The flow counts that grill as the explore grill, and the next phase
 | Comes out | Decisions in the question ledger. |
 | Stops for the owner | Each question of the grill. |
 
-1. The grill asks the owner one question per message, in the question form
+1. The grill asks the owner one question per message, or one Inbox message per round with Plannotator on, in the question form
    ([How the agent asks a question](README.md#how-the-agent-asks-a-question)), until no open
    decision remains ([The grill](#the-grill)).
 2. The agent writes each question to the ledger before it asks, and records the answer after it

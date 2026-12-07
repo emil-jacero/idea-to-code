@@ -172,7 +172,7 @@ details li + li { margin-top: 6px; }
   <h1 id="h-start">From an idea to main, in five phases</h1>
   <p class="lede">You decide, a coding agent does the work, and the tests come from the spec before the code exists.</p>
   <ol class="phases">
-    <li><p><a href="#explore">Explore</a> <span>settles the idea with you, one question at a time.</span></p></li>
+    <li><p><a href="#explore">Explore</a> <span>settles the idea with you, by asking.</span></p></li>
     <li><p><a href="#propose">Propose</a> <span>writes the plan: what must be true, in thin slices.</span></p></li>
     <li><p><a href="#build">Build</a> <span>writes the tests first, then the code, one slice at a time.</span></p></li>
     <li><p><a href="#verify">Verify</a> <span>checks the whole change in a fresh session.</span></p></li>
@@ -187,7 +187,7 @@ details li + li { margin-top: 6px; }
   <div class="story">
     <p class="kicker">Phase 1 of 5</p>
     <h2 id="h-explore">Explore: settle the idea</h2>
-    <p class="promise">The agent finds the facts first. Then it asks you one question at a time, until nothing is left to decide.</p>
+    <p class="promise">The agent finds the facts first. Then it asks you questions until nothing is left to decide.</p>
     <div class="io"><div>Goes in<strong>An idea, in your own words</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>Decisions in the question ledger, and no code</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">
@@ -197,7 +197,7 @@ details li + li { margin-top: 6px; }
         <div class="state"><code>$ /idea-to-code:explore</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ &lt;home&gt;/.i2c/runs/&lt;project&gt;/empty-file-name/run.yaml   started</code></div></li>
       <li data-step id="explore-2"><p class="cap"><b>Facts first.</b> The agent looks up what it can before it asks you anything.</p>
         <div class="state"><code>claim: the handler stores the file and answers 201   true</code><code>claim: the other errors name their field   true</code><code>+ questions.yaml   2 claims</code></div></li>
-      <li data-step id="explore-3"><p class="cap"><b>The grill.</b> One question per message, each with options and a recommendation.</p>
+      <li data-step id="explore-3"><p class="cap"><b>The grill.</b> One question per message in the chat, or one Inbox message per round with Plannotator on, each with options and a recommendation.</p>
         <div class="state"><code>Q1 What does the refusal tell the uploader?</code><code class="you">you: A, a 400 that says "filename must not be empty"</code><code>Q2 Does a name of only spaces count as empty?</code><code class="you">you: A, yes</code></div></li>
       <li data-step id="explore-4"><p class="cap"><b>The seam.</b> You agree where the tests go before any change is written.</p>
         <div class="state"><code>Q3 Where do the tests go?</code><code class="you">you: A, at POST /files: the 400, and no stored file</code></div></li>
@@ -217,7 +217,7 @@ details li + li { margin-top: 6px; }
       </ul>
     </details>
     <details data-loop class="loop"><summary>How it loops</summary>
-      <svg viewBox="0 0 520 170" role="img" aria-labelledby="loop-explore-title"><title id="loop-explore-title">Explore: facts, then one question at a time until no decision is open</title>
+      <svg viewBox="0 0 520 170" role="img" aria-labelledby="loop-explore-title"><title id="loop-explore-title">Explore: facts, then questions until no decision is open</title>
         <defs><marker id="arrow-explore" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
         <circle class="lp-start" cx="16" cy="70" r="6"/><text class="lp-label" x="16" y="100" text-anchor="middle">idea</text>
         <path class="lp-flow" d="M24 70H46" marker-end="url(#arrow-explore)"/>

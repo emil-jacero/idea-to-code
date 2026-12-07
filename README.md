@@ -10,7 +10,7 @@ fourteen method skills, four step commands and the setup command ship as one plu
 
 **Core rules.**
 
-- **The owner decides.** Explore asks one question per message and writes no change. The owner
+- **The owner decides.** Explore asks its questions in the chat one per message, or in one Inbox message per round with Plannotator on, and writes no change. The owner
   reviews the plan gate after propose and the result gate after verify when their criteria trigger
   (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
@@ -251,7 +251,7 @@ a command of its own named `verify`.
 
 | Command | Argument | What it does |
 | --- | --- | --- |
-| `/idea-to-code:explore` | `[idea]` | Looks up the facts, then asks the owner one question per message. It writes no change. |
+| `/idea-to-code:explore` | `[idea]` | Looks up the facts, then asks the owner its questions: one per message in the chat, one Inbox message per round with Plannotator on. It writes no change. |
 | `/idea-to-code:propose` | `[change-name or description]` | Writes the change folder, and ends with the plan gate. |
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
 | `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
