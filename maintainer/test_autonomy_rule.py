@@ -1,6 +1,6 @@
 """Tests for slice S7 of run-ladder: the rule of the autonomy in skills/grilling/AUTONOMY.md.
 
-The seam is the text of skills/grilling/AUTONOMY.md, of the four step command skills and of
+The seam is the text of skills/grilling/AUTONOMY.md, of the three step command skills and of
 skills/owner-gate/SKILL.md. No test runs a session. The live check by hand belongs to verify.
 
 The contract (the writer of the skill text follows it):
@@ -25,7 +25,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 AUTONOMY = SKILLS / "grilling" / "AUTONOMY.md"
 OWNER_GATE = SKILLS / "owner-gate" / "SKILL.md"
-STEP_SKILLS = ("explore", "propose", "build", "verify")
+STEP_SKILLS = ("idea", "build", "verify")
+# The files of a step skill. The Idea phase reads WRITE.md when its grill ends
+# (merge-explore-propose S2).
+STEP_FILES = {"idea": ("SKILL.md", "WRITE.md")}
 BY_ITSELF = r"by itself|no word of the owner|without the owner"
 
 
@@ -214,7 +217,8 @@ class StepSkillCase(unittest.TestCase):
         # Guard: passes before the change by design; fails if a sentence that names a value is added.
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
-                text = read(SKILLS / name / "SKILL.md")
+                text = "\n".join(read(SKILLS / name / rel)
+                                 for rel in STEP_FILES.get(name, ("SKILL.md",)))
                 others = [s for s in sentences(text) if "AUTONOMY.md" not in s]
                 bad = [s for s in others if re.search(r"`(step|run|chief)`", s)]
                 self.assertEqual(bad, [], f"skills/{name}/SKILL.md names a value outside the AUTONOMY.md line")

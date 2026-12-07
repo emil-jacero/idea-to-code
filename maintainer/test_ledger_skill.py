@@ -39,10 +39,12 @@ The retired lines (the exact text that no file under skills/ may hold, case igno
   `ended`, `stopped`, or `last` in place of the event name (regex in RETIRED_EVENT)
 - in the grilling folder only: `date -u +%y-%m-%dt%h:%m:%sz`
 
-The five files that wrote the ledger (grilling SKILL.md, explore, propose, build, verify) and
-the two reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`.
-Propose names `questions.yaml.sha256`. Explore names the `ask` command. The count phrase is
-`fourteen method skills, four step commands and the setup command`; docs/reference/ holds one
+The five files that write the ledger (grilling SKILL.md, idea SKILL.md and WRITE.md, build,
+verify; merge-explore-propose S2 merged explore and propose into the idea skill) and the two
+reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`. The write
+stage (idea WRITE.md) names `questions.yaml.sha256`. The idea skill (SKILL.md) names the `ask`
+command. The count phrase is `fourteen method skills, three step commands and the setup
+command`; docs/reference/ holds one
 link to skills/ledger/SKILL.md, in docs/reference/README.md, in the form
 `](../../skills/ledger/SKILL.md`.
 
@@ -80,7 +82,7 @@ RETIRED = [
 RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
 RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
 
-NEW_COUNT = "fourteen method skills, four step commands and the setup command"
+NEW_COUNT = "fourteen method skills, three step commands and the setup command"
 OLD_COUNT = "thirteen method skills"
 LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
 
@@ -242,9 +244,10 @@ class TestExampleLines(SkillRunCase):
 
 
 class TestLedgerScenarios(SkillRunCase):
-    def test_explore_asks_a_question_through_ask(self):
-        """Scenario: Explore asks a question. The text tells explore to run ask; the line writes first."""
-        self.assertRegex(read(SKILLS / "explore" / "SKILL.md"), r"ledger\.py ask|`ask`")
+    def test_the_grill_asks_a_question_through_ask(self):
+        """Scenario: The grill asks a question. The idea skill runs ask; the line writes first."""
+        self.assertTrue((SKILLS / "idea" / "SKILL.md").is_file(), "skills/idea/SKILL.md does not exist")
+        self.assertRegex(read(SKILLS / "idea" / "SKILL.md"), r"ledger\.py ask|`ask`")
         self.run_all()
         entries = self.ledger()["entries"]
         self.assertTrue(entries)
@@ -342,15 +345,16 @@ class TestRunYamlScenarios(SkillRunCase):
                 if option in argv:
                     self.assertNotIn(argv[argv.index(option) + 1], ("explore", "propose"), line)
 
-    def test_explore_and_propose_text_call_the_event_command(self):
-        for name in ("explore", "propose"):
-            text = read(SKILLS / name / "SKILL.md")
-            self.assertRegex(text, r"ledger\.py event|idea-to-code:ledger", name)
-        self.assertIn("plan gate", read(SKILLS / "propose" / "SKILL.md").lower())
+    def test_the_idea_skill_text_calls_the_event_command(self):
+        for rel in ("SKILL.md", "WRITE.md"):
+            path = SKILLS / "idea" / rel
+            self.assertTrue(path.is_file(), "skills/idea/%s does not exist" % rel)
+            self.assertRegex(read(path), r"ledger\.py event|idea-to-code:ledger", rel)
+        self.assertIn("plan gate", read(SKILLS / "idea" / "WRITE.md").lower())
 
 
 class TestSkillText(unittest.TestCase):
-    FIVE = ("grilling/SKILL.md", "explore/SKILL.md", "propose/SKILL.md", "build/SKILL.md",
+    FIVE = ("grilling/SKILL.md", "idea/SKILL.md", "idea/WRITE.md", "build/SKILL.md",
             "verify/SKILL.md")
     REFERENCES = ("grilling/LEDGER.md", "grilling/RUN.md")
 
@@ -367,14 +371,16 @@ class TestSkillText(unittest.TestCase):
 
     def test_step_commands_and_grilling_name_the_tool(self):
         for rel in self.FIVE + self.REFERENCES:
+            self.assertTrue((SKILLS / rel).is_file(), "skills/%s does not exist" % rel)
             text = read(SKILLS / rel)
             self.assertTrue(
                 "ledger.py" in text or "idea-to-code:ledger" in text,
                 f"skills/{rel} does not name the ledger tool",
             )
 
-    def test_propose_moves_the_hash_file_with_the_ledger(self):
-        self.assertIn("questions.yaml.sha256", read(SKILLS / "propose" / "SKILL.md"))
+    def test_the_write_stage_moves_the_hash_file_with_the_ledger(self):
+        self.assertTrue((SKILLS / "idea" / "WRITE.md").is_file(), "skills/idea/WRITE.md does not exist")
+        self.assertIn("questions.yaml.sha256", read(SKILLS / "idea" / "WRITE.md"))
 
 
 # Slice S10: the text names the options that write thoughts, evidence, leads_to, the idea and the

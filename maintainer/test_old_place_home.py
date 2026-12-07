@@ -4,8 +4,9 @@ The expected behaviour comes from the change project-config-and-setup and from
 maintainer/designs/writing-pass.md, One home: one meaning stands in one place. The spec of
 the project config says what an old place is: a rules section of the six, the `Rules file:`
 line, or a command line or a gate line outside `i2c.yaml`. The home of that list is the
-section What an old place is of skills/setup/CONVERT.md. Each of the four step commands and
-of the four skills that read a rule looks for an old place and points at that section, and
+section What an old place is of skills/setup/CONVERT.md. Each of the three step commands
+(idea, build and verify, since merge-explore-propose S2) and of the four skills that read a
+rule looks for an old place and points at that section, and
 holds no item of the list. A skill other than the home that restates an item fails the tree
 check.
 
@@ -27,10 +28,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 
 HOME = "skills/setup/CONVERT.md"
-# The eight files that look for an old place: the four step commands, and the four skills
+# The seven files that look for an old place: the three step commands, and the four skills
 # that read a rule of the project.
 POINTING = ["skills/%s/SKILL.md" % name
-            for name in ("explore", "propose", "build", "verify",
+            for name in ("idea", "build", "verify",
                          "commit", "pr", "code-review", "domain-modeling")]
 # Two more files under skills/ that are not the home: the command that loads the home, and
 # a file that is no SKILL.md.
@@ -45,7 +46,7 @@ ITEMS = {
 HEADING = "## What an old place is"
 LOOK = "look for an old place"
 POINTER = "what an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill"
-# The sentence of the spec (Explore, propose and setup convert the old places), word for
+# The sentence of the spec (Idea and setup convert the old places), word for
 # word: a skill that holds it restates the list.
 RESTATED = ("An old place is a rules section of the six in the repo guide or in a rules "
             "file, the `Rules file:` line, or a command line or a gate line outside "
@@ -98,8 +99,14 @@ def skill_files(tree):
     return sorted(path for path in (tree / "skills").rglob("*.md"))
 
 
+def need_pointing(test):
+    """A test that writes into the files of POINTING fails on an assertion when one is missing."""
+    for rel in POINTING:
+        test.assertTrue((REPO_ROOT / rel).is_file(), "%s does not exist" % rel)
+
+
 class TestTheRealSkills(unittest.TestCase):
-    """The owner's decision on the restated list: each of the eight skills holds the pointer
+    """The owner's decision on the restated list: each of the seven skills holds the pointer
     only, and the list stands in the home alone."""
 
     def test_no_skill_but_the_home_restates_the_list(self):
@@ -112,6 +119,7 @@ class TestOneHomeOfTheList(unittest.TestCase):
     """Guards of the tree check: the list of the old places has one home."""
 
     def test_guard_a_skill_that_restates_the_list_fails_the_tree_check(self):
+        need_pointing(self)
         with scratch_tree() as tree:
             for path in skill_files(tree):
                 if path != tree / HOME:
@@ -163,10 +171,11 @@ class TestOneHomeOfTheList(unittest.TestCase):
 
 
 class TestThePointer(unittest.TestCase):
-    """Guards of the tree check: each of the eight files looks for an old place and points
+    """Guards of the tree check: each of the seven files looks for an old place and points
     at the section What an old place is of `CONVERT.md` of the setup skill."""
 
     def test_guard_a_file_without_the_look_or_the_pointer_fails_the_tree_check(self):
+        need_pointing(self)
         with scratch_tree() as tree:
             for rel in POINTING:
                 scrub(tree / rel, [LOOK, POINTER])

@@ -833,8 +833,8 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
     def new_place(self, main, name=RUN_NAME):
         return self.home / ".i2c" / "runs" / project_of(main) / name
 
-    def test_explore_starts_a_run_in_the_home_folder(self):
-        # Scenario Explore starts a run: the lines print a path under the home folder; the
+    def test_the_idea_phase_starts_a_run_in_the_home_folder(self):
+        # Scenario The Idea phase starts a run: the lines print a path under the home folder; the
         # documented next step (mkdir -p, then ledger.py event --event started) makes the run
         # folder hold run.yaml; the checkout stays clean.
         path = run_folder_of(self.primary, self.home)
@@ -1031,10 +1031,10 @@ class TestNoSkillNamesTheOldPlace(unittest.TestCase):
         self.assertTrue(hits("The run folder is `$M/.i2c/runs/<name>`. An old run is brought over."))
         self.assertTrue(hits("A run is brought over. Use `$M/.i2c/runs/<name>` as the run folder."))
         self.assertFalse(hits("A run at the old place `.i2c/runs/<name>/` is brought over."))
-        # The word `old` alone does not allow the path: RUN.md, The rename at propose.
+        # The word `old` alone does not allow the path: RUN.md, the rename of the run folder.
         self.assertTrue(hits("Done when the run folder is `.i2c/runs/<change>/`, and no folder of "
                              "the old name is left."))
-        self.assertTrue(hits("## The rename at propose\n\nThe old name goes. The folder is "
+        self.assertTrue(hits("## The rename at the write stage\n\nThe old name goes. The folder is "
                              "`.i2c/runs/<change>/`.\n"))
         # A shell line in the block that brings an old run over: any variable name passes.
         block = "To bring an old run over, run:\n\n```sh\n%s\n```\n"

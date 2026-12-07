@@ -141,9 +141,10 @@ Slice S9 (lint) assumptions; the tests are in the classes TestClaimId, TestLint 
   claim by `--index` / position and keep the id. A claim from an old ledger with no `id` key gives
   no id to lint (it is neither an error nor a hit). No earlier test asserted the exact keys of a
   claim; none was changed.
-- Text: step 8 of skills/propose/SKILL.md (the line that starts `8. `) holds `ledger.py lint`
-  after `openspec validate`, and the words `no ledger id`, `option letter`, `step number` and
-  `plain explanation`. Step 8 of skills/explore/SKILL.md (the record) holds `no ledger id`.
+- Text (moved by merge-explore-propose S2): the first line of skills/idea/WRITE.md that holds
+  `ledger.py lint` holds it after `openspec validate`, and the words `no ledger id`, `option
+  letter`, `step number` and `plain explanation`. A line of skills/idea/SKILL.md or WRITE.md
+  that names the record holds `no ledger id`.
   No lint line is required in skills/ledger/SKILL.md.
 Slice S1 of merge-explore-propose (the phase idea and the command settled) assumptions; the tests
 are in TestSettled, TestCheckOfThePhases, TestWritesOfThePhaseIdea, TestOldPhaseForANewWrite and
@@ -1930,27 +1931,37 @@ class TestLint(LintCase):
         self.assertEqual(self.snapshot(self.run_dir), before)
 
 
-def step_line(path, number):
-    for line in Path(path).read_text().splitlines():
-        if line.startswith("%d. " % number):
-            return line
-    return ""
+def lines_with(path, string):
+    """The lines of a file that hold the string; a missing file fails on an assertion."""
+    path = Path(path)
+    assert path.is_file(), "%s does not exist" % path.relative_to(REPO_ROOT)
+    return [line for line in path.read_text(encoding="utf-8").splitlines() if string in line]
 
 
 class TestLintSkillText(unittest.TestCase):
-    def test_propose_check_step_runs_lint_after_validate_and_states_the_rule(self):
-        # Done when: the propose skill names the command in its checks
-        line = step_line(REPO_ROOT / "skills" / "propose" / "SKILL.md", 8)
+    """merge-explore-propose S2: the check of the change folder stands in the write stage of the
+    idea skill (skills/idea/WRITE.md), and the record of the idea in the idea skill. The rule is
+    the same as for propose and explore: the line that runs `ledger.py lint` runs it after
+    `openspec validate` and states what a change file never holds."""
+
+    WRITE = REPO_ROOT / "skills" / "idea" / "WRITE.md"
+    IDEA = REPO_ROOT / "skills" / "idea" / "SKILL.md"
+
+    def test_write_stage_check_runs_lint_after_validate_and_states_the_rule(self):
+        # Done when: the write stage names the command in its checks
+        lines = lines_with(self.WRITE, "ledger.py lint")
+        self.assertTrue(lines, "skills/idea/WRITE.md names no `ledger.py lint`")
+        line = lines[0]
         self.assertIn("openspec validate", line)
-        self.assertIn("ledger.py lint", line)
         self.assertGreater(line.index("ledger.py lint"), line.index("openspec validate"))
         for phrase in ("no ledger id", "option letter", "step number", "plain explanation"):
             self.assertIn(phrase, line.lower())
 
-    def test_explore_record_step_says_the_record_names_no_ledger_id(self):
-        line = step_line(REPO_ROOT / "skills" / "explore" / "SKILL.md", 8)
-        self.assertIn("Write the record", line)
-        self.assertIn("no ledger id", line.lower())
+    def test_the_record_of_the_idea_names_no_ledger_id(self):
+        lines = [line for path in (self.IDEA, self.WRITE)
+                 for line in lines_with(path, "record")
+                 if "no ledger id" in line.lower()]
+        self.assertTrue(lines, "no line of the idea skill says that the record names no ledger id")
 
 
 class TestAutonomy(LedgerCase):

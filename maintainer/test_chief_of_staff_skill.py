@@ -44,7 +44,7 @@ The contract (the writer of the skill follows it):
      with `agy` and `no file` (or `writes no`), and `no worker`/`starts no`.
   11. No answer for the owner and no relay: a sentence with `answer`, `worker`, `for the owner`
      and a negation; a sentence with `answer`, `owner`, `pass`/`relay`, a negation and `worker`.
-  12. The rest of the plugin in agy: no step command skill (build, explore, propose, verify)
+  12. The rest of the plugin in agy: no step command skill (idea with its WRITE.md, build, verify)
      names `chief_of_staff`, and skills/grilling/AUTONOMY.md has one sentence with `agy`,
      `chief`, `acts as` and `run`, and one with `first answer`, `chief` and `run`. (A step
      command never loads this skill, so the skill holds no sentence on it.)
@@ -263,9 +263,9 @@ class StepCommandsNameNoSwitchCase(unittest.TestCase):
         self.assertTrue(has_sentence(text, r"first answer", r"\bchief\b", r"`run`"))
 
     def test_no_step_command_reads_the_chief_of_staff_switch(self):
-        for name in ("build", "explore", "propose", "verify"):
-            with self.subTest(skill=name):
-                text = read(REPO_ROOT / "skills" / name / "SKILL.md")
+        for rel in ("build/SKILL.md", "idea/SKILL.md", "idea/WRITE.md", "verify/SKILL.md"):
+            with self.subTest(skill=rel):
+                text = read(REPO_ROOT / "skills" / rel)
                 self.assertNotRegex(text, r"chief_of_staff")
 
 

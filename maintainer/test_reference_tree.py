@@ -35,11 +35,12 @@ NINE_DOCUMENTS = (
 MAY_NAME_OLD = {"maintainer/designs/workflow-md-anchors.md", "CHANGELOG.md"}
 MAY_NAME_OLD_PATTERN = re.compile(r"maintainer/test_[^/]+\.py$")
 
-# The sentence that names the four step commands and the setup command, word for word (one
-# fixed phrase; the change project-config-and-setup added the setup command to it).
-FOUR_STEP_COMMANDS = (
-    "The four step commands and the setup command ship in the plugin: "
-    "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
+# The sentence that names the three step commands and the setup command, word for word (one
+# fixed phrase; the change project-config-and-setup added the setup command to it, and the
+# change merge-explore-propose merged explore and propose into idea).
+THREE_STEP_COMMANDS = (
+    "The three step commands and the setup command ship in the plugin: "
+    "`/idea-to-code:idea`, `/idea-to-code:build`, "
     "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. "
     "A step command is always written in full, because Claude Code has a command of its "
     "own named `verify`."
@@ -175,11 +176,11 @@ class TestTheFullSet(FaultCase):
 class TestFixedPhrasesAndLinkTargets(FaultCase):
     """Requirement: Tree checker reads the reference documents."""
 
-    def test_setup_without_the_four_step_commands_sentence_fails(self):
+    def test_setup_without_the_three_step_commands_sentence_fails(self):
         """Scenario: A reference document without its fixed phrase fails check_tree.py."""
         copy = TreeCopy(self)
         path = copy.path(REFERENCE / "setup.md")
-        path.write_text(remove_squeezed(path.read_text("utf-8"), FOUR_STEP_COMMANDS), "utf-8")
+        path.write_text(remove_squeezed(path.read_text("utf-8"), THREE_STEP_COMMANDS), "utf-8")
         res = run_check_tree(copy.root)
         self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
         fails = [parse_fail(line) for line in fail_lines(res.stdout)]
@@ -187,7 +188,7 @@ class TestFixedPhrasesAndLinkTargets(FaultCase):
         self.assertTrue(
             any(place.startswith("docs/reference/setup.md:")
                 and ("CMD-NAMES" in text
-                     or "The four step commands and the setup command ship in the plugin" in text)
+                     or "The three step commands and the setup command ship in the plugin" in text)
                 for place, text in fails),
             "no FAIL line at docs/reference/setup.md names the phrase; FAIL lines:\n%s"
             % "\n".join(fail_lines(res.stdout)),

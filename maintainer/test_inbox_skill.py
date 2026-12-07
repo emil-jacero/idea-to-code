@@ -13,10 +13,11 @@ The contract (the writer of the skill follows it):
 - skills/inbox/SKILL.md has `name: inbox` in its front matter.
 - Each key pattern below comes from the spec words of its scenario (plannotator-inbox and
   project-config delta specs of the change).
-- Each of skills/grilling, owner-gate, worker, explore, propose, build and verify (SKILL.md) holds
+- Each of skills/grilling, owner-gate, worker, idea, build and verify (SKILL.md) holds
   one sentence that names `idea-to-code:inbox`; skills/grilling/RUN.md holds one in its section
-  on the rename at propose.
-- The count phrase: `fourteen method skills, four step commands and the setup command`.
+  on the rename of the run folder (the `## ` heading that holds `rename`).
+- The count phrase: `fourteen method skills, three step commands and the setup command`
+  (merge-explore-propose S2: the step commands are idea, build and verify).
 """
 
 import re
@@ -26,7 +27,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 INBOX = SKILLS / "inbox" / "SKILL.md"
-POINTERS = ("grilling", "owner-gate", "worker", "explore", "propose", "build", "verify")
+POINTERS = ("grilling", "owner-gate", "worker", "idea", "build", "verify")
 POINTER = r"idea-to-code:inbox"
 
 
@@ -224,10 +225,15 @@ class PointerCase(unittest.TestCase):
                 self.assertTrue(has_sentence(text, POINTER),
                                 f"skills/{name}/SKILL.md names no {POINTER}")
 
-    def test_run_md_points_at_the_inbox_skill_in_the_rename_at_propose(self):
-        text = section(read(SKILLS / "grilling" / "RUN.md"), "The rename at propose")
-        self.assertTrue(has_sentence(text, POINTER),
-                        "the rename at propose of RUN.md names no " + POINTER)
+    def test_run_md_points_at_the_inbox_skill_in_the_rename_of_the_run_folder(self):
+        # merge-explore-propose S2: the write stage of the Idea phase renames the run folder, so
+        # the section is found by the word `rename` in its heading, not by the old step name.
+        text = read(SKILLS / "grilling" / "RUN.md")
+        headings = re.findall(r"(?m)^## (.*\brename\b.*?)\s*$", text, re.I)
+        self.assertEqual(len(headings), 1, "RUN.md holds %d headings with `rename`" % len(headings))
+        self.assertNotRegex(headings[0], r"\bpropose\b", "the heading still names propose")
+        self.assertTrue(has_sentence(section(text, headings[0]), POINTER),
+                        "the rename section of RUN.md names no " + POINTER)
 
     def test_worker_holds_no_inbox_tool_rule_of_its_own(self):
         text = read(SKILLS / "worker" / "SKILL.md")
@@ -241,9 +247,10 @@ class PointerCase(unittest.TestCase):
         self.assertEqual(hits, [], "worker holds a rule on the Inbox tool: the inbox skill holds it")
 
     def test_step_commands_name_no_inbox_tool_call(self):
-        for name in ("explore", "propose", "build", "verify", "grilling"):
-            with self.subTest(skill=name):
-                text = read(SKILLS / name / "SKILL.md")
+        for rel in ("idea/SKILL.md", "idea/WRITE.md", "build/SKILL.md", "verify/SKILL.md",
+                    "grilling/SKILL.md"):
+            with self.subTest(skill=rel):
+                text = read(SKILLS / rel)
                 self.assertNotRegex(text, r"send_message|rename_thread|plannotator_inbox")
 
 
@@ -270,7 +277,7 @@ class FixRoundOneMessageCase(unittest.TestCase):
 
 
 class CountPhraseCase(unittest.TestCase):
-    NEW = "fourteen method skills, four step commands and the setup command"
+    NEW = "fourteen method skills, three step commands and the setup command"
 
     def test_count_phrase_holds_the_inbox_skill(self):
         for rel in ("README.md", "docs/reference/setup.md", "maintainer/check_tree.py"):
