@@ -4,9 +4,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 1. The ledger tool
 
-- [ ] 1.1 In `maintainer/test_ledger.py`, add tests that run `skills/ledger/ledger.py` as a command on a temporary run folder, for the ledger-tool scenarios of this change: `settled` on a settled ledger, on a ledger with one open entry and with no `questions.yaml`; `event --step idea`; `event --step explore` and `--step propose` refused; `ask`, `choice` and `replace` with `--phase idea`, and with `--phase propose` refused; `check` on an old ledger and an old `run.yaml` that hold `explore` and `propose`
-- [ ] 1.2 In `skills/ledger/ledger.py`, add the command `settled`, take `idea` as the step and the phase of a new write, refuse `explore` and `propose` on a new write, and keep both valid when `check` reads a ledger or a `run.yaml`. Verify with the tests of 1.1, and keep the fixtures under `maintainer/fixtures/ledger/` that hold old phases
-- [ ] 1.3 In `skills/ledger/SKILL.md` and `examples/questions.yaml`, name the command `settled`, the step `idea` and the old values that still read; update `maintainer/test_ledger_skill.py`. Verify that `python3 -m unittest` passes
+- [x] 1.1 In `maintainer/test_ledger.py`, add tests that run `skills/ledger/ledger.py` as a command on a temporary run folder, for the ledger-tool scenarios of this change: `settled` on a settled ledger, on a ledger with one open entry and with no `questions.yaml`; `event --step idea`; `event --step explore` and `--step propose` refused; `ask`, `choice` and `replace` with `--phase idea`, and with `--phase propose` refused; `check` on an old ledger and an old `run.yaml` that hold `explore` and `propose`
+- [x] 1.2 In `skills/ledger/ledger.py`, add the command `settled`, take `idea` as the step and the phase of a new write, refuse `explore` and `propose` on a new write, and keep both valid when `check` reads a ledger or a `run.yaml`. Verify with the tests of 1.1, and keep the fixtures under `maintainer/fixtures/ledger/` that hold old phases
+- [x] 1.3 In `skills/ledger/SKILL.md` and `examples/questions.yaml`, name the command `settled`, the step `idea` and the old values that still read; update `maintainer/test_ledger_skill.py`. Verify that `python3 -m unittest` passes
 
 ## 2. The Idea skill
 

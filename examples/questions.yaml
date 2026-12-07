@@ -14,7 +14,7 @@ claims:
     read_at: "9c41e2b"
 entries:
   - id: q1
-    phase: explore
+    phase: idea
     scope: product
     kind: question
     status: settled
@@ -41,7 +41,7 @@ entries:
     observed: null
 
   - id: q2
-    phase: explore
+    phase: idea
     scope: product
     kind: question
     status: settled
@@ -68,7 +68,7 @@ entries:
     observed: null
 
   - id: q3
-    phase: explore
+    phase: idea
     scope: program-design
     kind: choice
     status: settled
@@ -93,7 +93,7 @@ entries:
     observed: null
 
   - id: q4
-    phase: explore
+    phase: idea
     scope: program-design
     kind: question
     status: settled

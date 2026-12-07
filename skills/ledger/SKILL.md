@@ -28,19 +28,18 @@ python3 ledger.py init --run "<run folder>" --idea "Upload retries are configura
 python3 ledger.py claim add --run "<run folder>" --claim "The retry count is a constant" --mark open --source "<source file>:1"
 python3 ledger.py claim update --run "<run folder>" --index 1 --mark true --source "<source file>:2"
 python3 ledger.py claims check --run "<run folder>"
-python3 ledger.py ask --run "<run folder>" --phase explore --scope program-design --question "Where does the retry count live?" --background "The upload job retries a failed call. Today the count is fixed in the job." --option "a=A key in the service config" --option "b=A constant in the code" --pro "a=The count changes with no new release" --pro "b=One place less to read" --con "a=A new key that every deploy must set" --con "b=Each change of the count is a release" --recommended a --reason "The count is expected to change." --predicted-answer a --predicted-outcome "One slice, and no change to the public schema"
+python3 ledger.py ask --run "<run folder>" --phase idea --scope program-design --question "Where does the retry count live?" --background "The upload job retries a failed call. Today the count is fixed in the job." --option "a=A key in the service config" --option "b=A constant in the code" --pro "a=The count changes with no new release" --pro "b=One place less to read" --con "a=A new key that every deploy must set" --con "b=Each change of the count is a release" --recommended a --reason "The count is expected to change." --predicted-answer a --predicted-outcome "One slice, and no change to the public schema"
 python3 ledger.py cards --run "<run folder>"
 python3 ledger.py place --run "<run folder>" --id q1 --message "msg_01J8K2M3N4P5Q6R7S8T9V0W1X2" --key "q-0f3a9c21"
 python3 ledger.py answer --run "<run folder>" --id q1 --choice b --by owner --why "No new config key before the service has users."
 # expect exit 1
 python3 ledger.py answer --run "<run folder>" --id q1 --choice a --by owner --why "Changed my mind."
-python3 ledger.py choice --run "<run folder>" --phase explore --scope flow --question "Which name does the run take?" --option "a=upload-retries" --option "b=retries" --reason "The name says what the run is for." --pick a --predicted-outcome none
+python3 ledger.py choice --run "<run folder>" --phase idea --scope flow --question "Which name does the run take?" --option "a=upload-retries" --option "b=retries" --reason "The name says what the run is for." --pick a --predicted-outcome none
 python3 ledger.py check --run "<run folder>"
+python3 ledger.py settled --run "<run folder>"
 python3 ledger.py idea --run "<run folder>" --text "Uploads retry with a backoff"
-python3 ledger.py event --run "<run folder>" --step explore --event started
-python3 ledger.py event --run "<run folder>" --step explore --event ended
-python3 ledger.py event --run "<run folder>" --step propose --event started
-python3 ledger.py event --run "<run folder>" --step propose --event stopped --note "The plan gate waits for the owner"
+python3 ledger.py event --run "<run folder>" --step idea --event started
+python3 ledger.py event --run "<run folder>" --step idea --event stopped --note "The plan gate waits for the owner"
 python3 ledger.py rename --run "<run folder>" --name "upload-retries"
 python3 ledger.py autonomy set --run "<run folder>" --value run --source owner
 python3 ledger.py autonomy show --run "<run folder>"
@@ -60,8 +59,13 @@ python3 ledger.py autonomy show --run "<run folder>"
 - `autonomy set`: write `autonomy` into `run.yaml` with `--value` (`step` or `run`) and `--source` (`owner` or `thread`), before `events`; another value exits 1 and writes nothing. It needs a `run.yaml`, so call `event` first.
 - `autonomy show`: print the value that holds, then its place: `run.yaml` with its source, else `i2c.yaml` (`agents.autonomy`, where `chief` reads as `run`), else `default`, which is `step`. The checkout is the current directory, or `--root`.
 - `drop`: set an open entry to dropped when an answer makes it pointless. A settled entry exits 1.
+- `settled`: list each open entry and exit 1 when one is open. Exit 0 when none is open. It exits 2 when the run folder holds no `questions.yaml`. It writes nothing.
 - `check`: confirm that the ledger parses, holds no broken link and matches its hash. Run it before a step ends, and before propose moves the ledger.
-- `event`: append `started`, `ended` or `stopped` of a step to `run.yaml`. `stopped` needs `--note` that says what the run waits for. The first event creates `run.yaml`; `--name` sets its name.
+- `event`: append `started`, `ended` or `stopped` of a step (`idea`, `build` or `verify`) to `run.yaml`. `stopped` needs `--note` that says what the run waits for. The first event creates `run.yaml`; `--name` sets its name.
+
+## The phases
+
+A new write takes `idea`, `build` or `verify` as `--phase` or `--step`. `explore` and `propose` exit 2 on a new write and write nothing. They are old values: `check` still accepts them in a ledger, and `event` still reads them in a `run.yaml`, written before the Idea phase existed. Read an entry of those phases as an entry of the Idea phase.
 
 ## The why
 
