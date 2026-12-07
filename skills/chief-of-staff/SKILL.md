@@ -57,12 +57,14 @@ python3 start_worker.py --name "<project>/<run or session>" --model "<model>" --
 3. Take the model and the effort that the owner names, and for none the model and the effort of your own session. With `--print` the script prints the start line and starts no session. Exit 2 means a refusal: the name has the wrong form, `--folder` is not a folder, or `claude` is missing. Read the message of the script, fix only what it names, and run again.
 4. Each time you start a worker session, name the count of live worker sessions of the project in your answer, with the one you started. Hold no cap of your own on the count.
 5. Say the name of the session and that its thread of that name shows in the Inbox.
+6. The script prints the id of the session and `claude attach <id>`, and writes the session file beside the brief. Exit 3 means `claude` started but printed no id: run `claude agents` to find the session. Exit 4 means the session started and the id was printed, but the session file was not written: keep the id from the output. Exit 1 means `claude` itself failed. Any other status than 0, 1, 2, 3 and 4 is the status of `claude`. After exit 1 or such a status, read the message and do not look for a session that may not have started.
+7. After each start, reply in the thread of the request. Give the name of the session and its id. Give `claude attach <id>`, which opens the session in a terminal while it runs. Give `claude --resume <name>` with the folder to run it in, which is the `--folder` value, to resume the session after it ended.
 
 ## Where the work stands
 
 - To say where the work stands, read the Board cards of the project, the list of sessions that `claude agents --json` prints and the `run.yaml` of each run. Read `run.yaml` as the `RUN.md` of the `idea-to-code:grilling` skill says.
 - A new session that becomes the chief of staff lists each live worker with its thread and its state, from the three records alone.
-- Keep no file of your own on your workers.
+- Keep no file of your own on your workers. The two exceptions are the brief and the session file of each worker, which holds one worker.
 - Do not wait for a worker inside a turn, and do not poll a worker. A worker sends you one session message when it stops at a gate and one when it ends: read it when it comes.
 
 ## Write for agents
