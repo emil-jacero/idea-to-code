@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "Five choices rest on the agent's judgement (the word cap, no config file for the runbook commands, the runbook skill, ask rules that are only added, no secret scan). The change adds a file format, three commands and two ledger commands.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T16:12:14Z"
+  }
+}
