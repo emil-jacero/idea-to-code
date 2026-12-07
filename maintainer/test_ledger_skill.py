@@ -415,6 +415,29 @@ class TestFieldOptionsInTheText(unittest.TestCase):
         self.assertIn("rename", commands)
 
 
+class TestAutonomyLines(SkillRunCase):
+    """Slice S6 of run-ladder: the ledger skill names `autonomy set` and `autonomy show` with one
+    example line each; the lines run in order, in a temp git repo with no i2c.yaml."""
+
+    def autonomy_lines(self, word):
+        return [l for l, _ in example_lines(skill_text()) if l.startswith("python3 ledger.py autonomy %s " % word)]
+
+    def test_the_skill_has_one_example_line_for_each_command(self):
+        self.assertEqual(len(self.autonomy_lines("set")), 1)
+        self.assertEqual(len(self.autonomy_lines("show")), 1)
+
+    def test_the_example_lines_run_in_order_and_show_prints_the_value_that_set_wrote(self):
+        self.assertTrue(self.autonomy_lines("set") and self.autonomy_lines("show"), "no autonomy example line")
+        results = self.run_all()
+        set_line = self.autonomy_lines("set")[0]
+        show_line = self.autonomy_lines("show")[0]
+        out = {l: r for l, r in results}
+        self.assertIn(set_line, out)
+        self.assertIn(show_line, out)
+        value = shlex.split(set_line)[shlex.split(set_line).index("--value") + 1]
+        self.assertEqual(out[show_line].stdout.split()[0], value)
+
+
 class TestQuestionRoundLines(SkillRunCase):
     """Slice S5 of run-ladder: the example lines name `ask` with its background, `cards`, `place`, `pull`
     and the saved thread, in the order of the round; the line on `ask --via inbox` is gone.

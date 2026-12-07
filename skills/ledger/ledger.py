@@ -1050,6 +1050,14 @@ def cmd_idea(args):
     return 0
 
 
+def cmd_autonomy_set(args):
+    raise NotImplementedError("autonomy set")
+
+
+def cmd_autonomy_show(args):
+    raise NotImplementedError("autonomy show")
+
+
 def to_text_event(event):
     return {k: to_text(v) for k, v in event.items()} if isinstance(event, dict) else event
 
@@ -1219,6 +1227,18 @@ def build_parser():
     run_option(sub)
     sub.add_argument("--name", required=True, help="the new name of the run")
     sub.set_defaults(func=cmd_rename)
+
+    autonomy = commands.add_parser("autonomy", help="write or print the autonomy of a run")
+    autonomy_commands = autonomy.add_subparsers(dest="autonomy_command", required=True, parser_class=Parser)
+    sub = autonomy_commands.add_parser("set", help="write the autonomy of a run into run.yaml")
+    run_option(sub)
+    sub.add_argument("--value", required=True, help="step or run")
+    sub.add_argument("--source", required=True, choices=["owner", "thread"])
+    sub.set_defaults(func=cmd_autonomy_set)
+    sub = autonomy_commands.add_parser("show", help="print the autonomy that holds and its place")
+    run_option(sub)
+    sub.add_argument("--root", help="the root of the checkout; default: the current directory")
+    sub.set_defaults(func=cmd_autonomy_show)
     return parser
 
 

@@ -1940,5 +1940,146 @@ class TestLintSkillText(unittest.TestCase):
         self.assertIn("no ledger id", line.lower())
 
 
+class TestAutonomy(LedgerCase):
+    """Slice S6 of run-ladder: `autonomy set` and `autonomy show` on a temp run folder and a temp repo.
+
+    Assumptions (the design leaves the form open; the code writer follows them):
+    - `autonomy set --run <folder> --value <v> --source owner|thread`; `--value` takes no argparse
+      choices: a value other than step and run is a refusal (exit 1, the output names `step` and
+      `run`, no traceback), not a wrong call.
+    - `autonomy show --run <folder> [--root <dir>]`; the checkout is `--root`, else the current
+      directory. The tests pass the repo as the current directory.
+    - The first word of the output of `show` is the value. The place is named in the rest of the
+      output: `default` (the default of the flow), `run.yaml` with `owner` or `thread`, `i2c.yaml`
+      (with `chief` where the default is chief).
+    - The run file exists (made by `event`) when `set` runs; the key `autonomy` has `value` and
+      `source`, and stands before `events`, so `events` stays the last key.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.repo, _ = self.git_repo()
+        code, out = self.tool(
+            "event", "--run", str(self.run_dir), "--step", "explore", "--event", "started"
+        )
+        self.assertEqual(code, 0, out)
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def config(self, text):
+        (self.repo / "i2c.yaml").write_text(text, encoding="utf-8")
+
+    def set(self, value, source="owner"):
+        return self.tool(
+            "autonomy", "set", "--run", str(self.run_dir), "--value", value, "--source", source,
+            cwd=self.repo,
+        )
+
+    def show(self):
+        return self.tool("autonomy", "show", "--run", str(self.run_dir), cwd=self.repo)
+
+    def first_word(self, out):
+        return out.split()[0] if out.split() else ""
+
+    def test_no_value_anywhere_prints_step_as_the_default_of_the_flow(self):
+        # Scenario: No value anywhere
+        self.config("gates:\n  plan: on\n")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("default", out.lower())
+
+    def test_no_value_anywhere_also_holds_with_no_i2c_yaml(self):
+        # Scenario: No value anywhere (a repo with no i2c.yaml at all)
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+
+    def test_the_default_of_the_project_prints_run_and_names_i2c_yaml(self):
+        # Scenario: The default of the project
+        self.config("agents:\n  autonomy: run\n")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertIn("i2c.yaml", out)
+
+    def test_the_run_file_wins_over_the_default_of_the_project(self):
+        # Scenario: Both places hold a value
+        self.config("agents:\n  autonomy: run\n")
+        code, out = self.set("step", "owner")
+        self.assertEqual(code, 0, out)
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("run.yaml", out)
+        self.assertIn("owner", out)
+
+    def test_a_run_started_as_a_new_inbox_thread_holds_run_with_source_thread(self):
+        # Scenario: A run started as a new Inbox thread
+        self.config("gates:\n  plan: on\n")
+        code, out = self.set("run", "thread")
+        self.assertEqual(code, 0, out)
+        autonomy = yaml.safe_load(self.run_yaml.read_text())["autonomy"]
+        self.assertEqual(autonomy, {"value": "run", "source": "thread"})
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertIn("thread", out)
+
+    def test_a_default_of_chief_prints_run_and_names_chief_in_i2c_yaml(self):
+        # Scenario: A default of chief
+        self.config("agents:\n  autonomy: chief\n")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertIn("chief", out)
+        self.assertIn("i2c.yaml", out)
+
+    def test_a_value_that_is_none_of_the_values_is_refused_and_the_file_stays(self):
+        # Scenario: A value that is none of the values
+        before = self.run_yaml.read_bytes()
+        code, out = self.set("chief")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("step", out)
+        self.assertIn("run", out)
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_a_refused_value_leaves_a_value_that_the_file_held(self):
+        # Scenario: A value that is none of the values (the file held a value)
+        self.assertEqual(self.set("run")[0], 0)
+        before = self.run_yaml.read_bytes()
+        code, out = self.set("chief")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_the_value_is_changed_and_every_event_stays(self):
+        # Scenario: The value is changed
+        self.assertEqual(self.set("run", "owner")[0], 0)
+        events = norm(yaml.safe_load(self.run_yaml.read_text()))["events"]
+        code, out = self.set("step", "owner")
+        self.assertEqual(code, 0, out)
+        data = norm(yaml.safe_load(self.run_yaml.read_text()))
+        self.assertEqual(data["autonomy"], {"value": "step", "source": "owner"})
+        self.assertEqual(data["events"], events)
+
+    def test_autonomy_stands_before_events_so_that_events_stays_last(self):
+        # Design: the key autonomy stands before events
+        self.assertEqual(self.set("run", "owner")[0], 0)
+        keys = list(yaml.safe_load(self.run_yaml.read_text()))
+        self.assertEqual(keys[-1], "events")
+        self.assertLess(keys.index("autonomy"), keys.index("events"))
+        code, out = self.tool(
+            "event", "--run", str(self.run_dir), "--step", "explore", "--event", "ended"
+        )
+        self.assertEqual(code, 0, out)
+        data = yaml.safe_load(self.run_yaml.read_text())
+        self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
+        self.assertEqual(len(data["events"]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
