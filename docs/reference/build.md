@@ -23,6 +23,8 @@ The stages of this phase follow, and the overview lists the stages of every phas
 5. [Stage 5: Trouble](#stage-5-trouble)
 6. [Stage 6: Report and hand-off](#stage-6-report-and-hand-off)
 
+![Build stages](../../diagrams/build-stages.svg)
+
 ## Stage 1: Intake
 
 | | |

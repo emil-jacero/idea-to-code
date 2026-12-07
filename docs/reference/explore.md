@@ -20,6 +20,8 @@ The stages of this phase follow, and the overview lists the stages of every phas
 5. [Stage 5: Side work](#stage-5-side-work)
 6. [Stage 6: Record and hand-off](#stage-6-record-and-hand-off)
 
+![Explore stages](../../diagrams/explore-stages.svg)
+
 ## Stage 1: Intake
 
 | | |

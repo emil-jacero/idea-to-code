@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 360" width="700" height="450" role="img" aria-labelledby="propose-stages-title propose-stages-desc">
+<title id="propose-stages-title">The stages of Propose</title>
+<desc id="propose-stages-desc">Five stages of Propose, top to bottom. Checks and gate loops on itself: correct what fails and check again.</desc>
+<style>
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
+  --muted: #5a6673; --owner: #a23468; --owner-tint: #f8e4ed;
+  --font-sans: "IBM Plex Sans", "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f151b; --surface: #17202a; --ink: #e4eaf0; --ink-soft: #c3cdd7;
+    --muted: #97a4b1; --owner: #e687b5; --owner-tint: #3b1c2c;
+  }
+}
+.dg { font-family: var(--font-sans); font-size: 13px; }
+.d-bg { fill: var(--bg); }
+.d-flow { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.d-arrowhead, .d-start, .d-end-dot, .d-junction, .d-session { fill: var(--ink); }
+.d-end, .d-step, .d-decision, .d-subagent {
+  fill: var(--surface); stroke: var(--ink); stroke-width: 1.6;
+}
+.d-owner-mark { fill: var(--owner-tint); stroke: var(--owner); stroke-width: 1.2; }
+.d-owner-bar { fill: var(--owner); }
+.d-box { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.d-box-owner { fill: var(--owner-tint); stroke: var(--owner); stroke-width: 1.2; }
+.d-chip-agent { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.d-chip-owner { fill: var(--owner-tint); stroke: var(--owner); stroke-width: 1; }
+.d-name { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.d-label { font-weight: 600; fill: var(--ink); }
+.d-text { font-weight: 400; fill: var(--ink-soft); }
+.d-pass { font-style: italic; font-weight: 400; fill: var(--ink-soft); }
+.d-num { font-weight: 700; fill: var(--ink); }
+.d-cond, .d-cond-owner, .d-chip-agent-text, .d-chip-owner-text {
+  font-weight: 700; letter-spacing: 0.06em;
+}
+.d-cond { fill: var(--muted); }
+.d-cond-owner, .d-chip-owner-text { fill: var(--owner); }
+.d-chip-agent-text { fill: var(--ink-soft); }
+.d-stage .d-box { stroke-width: 1.6; stroke: var(--ink); }
+.d-stage.d-may .d-box { stroke-dasharray: 6 4; stroke: var(--muted); }
+.d-loop { fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linejoin: round; }
+</style>
+<defs><marker id="propose-stages-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
+<rect class="d-bg" x="0" y="0" width="560" height="360" rx="8"/>
+
+<path class="d-flow" d="M 270 64 V 89" marker-end="url(#propose-stages-arrow)"/>
+<path class="d-flow" d="M 270 132 V 157" marker-end="url(#propose-stages-arrow)"/>
+<path class="d-flow" d="M 270 200 V 225" marker-end="url(#propose-stages-arrow)"/>
+<path class="d-flow" d="M 270 268 V 293" marker-end="url(#propose-stages-arrow)"/>
+<path class="d-loop" d="M 370 326 H 386 Q 392 326 392 320 V 312 Q 392 306 386 306 H 373" marker-end="url(#propose-stages-arrow)"/>
+<text class="d-text" x="404" y="320">correct, check again</text>
+
+<g class="d-stage"><rect class="d-box" x="170" y="24" width="200" height="40" rx="6"/><text class="d-label" x="270" y="49" text-anchor="middle">Intake</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="92" width="200" height="40" rx="6"/><text class="d-label" x="270" y="117" text-anchor="middle">Test design</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="160" width="200" height="40" rx="6"/><text class="d-label" x="270" y="185" text-anchor="middle">Change design</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="228" width="200" height="40" rx="6"/><text class="d-label" x="270" y="253" text-anchor="middle">Open points and records</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="296" width="200" height="40" rx="6"/><text class="d-label" x="270" y="321" text-anchor="middle">Checks and gate</text></g>
+</svg>

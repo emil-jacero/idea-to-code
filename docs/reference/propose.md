@@ -21,6 +21,8 @@ The stages of this phase follow, and the overview lists the stages of every phas
 4. [Stage 4: Open points and records](#stage-4-open-points-and-records)
 5. [Stage 5: Checks and gate](#stage-5-checks-and-gate)
 
+![Propose stages](../../diagrams/propose-stages.svg)
+
 ## Stage 1: Intake
 
 | | |
