@@ -1,0 +1,47 @@
+# sub-agent-models Specification
+
+## Purpose
+
+Defines the size of each sub-agent that the flow starts, and the model that a size means in each harness, so that reading is done by a small model and judging by a large one.
+
+## Requirements
+
+### Requirement: Each sub-agent of the flow has a size
+Each sub-agent that a skill of the flow starts SHALL have one of three sizes: `small`, `medium` or `large`. One table of the plugin SHALL give each role its size: a lookup and a research run are small; the code writer, the docs writer, a runnable check and the writer of the result-gate guide are medium; the test writer, the code review and the sub-agent that runs verify are large. A writer of a fix round SHALL have the size of its role in the build.
+
+#### Scenario: The writers of a slice
+- **WHEN** a build starts the test writer and then the code writer of a slice
+- **THEN** the test writer is started at the size `large` and the code writer at the size `medium`
+
+#### Scenario: A research run
+- **WHEN** a step command starts a research run
+- **THEN** the research agent is started at the size `small`
+
+#### Scenario: The writer of the result-gate guide
+- **WHEN** the result gate starts the sub-agent that writes its guide
+- **THEN** that sub-agent is started at the size `medium`
+
+### Requirement: Only the table names a model
+Each skill text that starts a sub-agent SHALL name the size of that sub-agent, and no skill text other than the table SHALL name the model of a sub-agent. The session itself SHALL keep the model that it was started with.
+
+#### Scenario: A size in each skill that starts a sub-agent
+- **WHEN** the skill texts that start a sub-agent are read
+- **THEN** each one names `small`, `medium` or `large` for that sub-agent, and names no model for it
+
+### Requirement: A size names a model in Claude Code
+In Claude Code, the session SHALL start each sub-agent on the model of its size. The table SHALL give the default model of each size: Haiku for `small`, Sonnet for `medium` and Opus for `large`. A value of `agents.models.small`, `agents.models.medium` or `agents.models.large` in `i2c.yaml` SHALL replace the default of that size.
+
+#### Scenario: No model in the config
+- **WHEN** a build starts a code writer in Claude Code, in a repo whose `i2c.yaml` holds no `agents.models`
+- **THEN** the code writer runs on Sonnet
+
+#### Scenario: The project changes one size
+- **WHEN** `i2c.yaml` holds `agents.models.medium: opus`
+- **THEN** the code writer and the docs writer run on Opus, and the test writer still runs on the default of `large`
+
+### Requirement: In agy a sub-agent runs on the model of the session
+In `agy`, a skill SHALL start each sub-agent with no model, and the table SHALL say in one sentence that the sizes hold in Claude Code only.
+
+#### Scenario: A build in agy
+- **WHEN** a build starts a test writer in `agy`, in a repo whose `i2c.yaml` holds `agents.models.large`
+- **THEN** the test writer runs on the model of the session, and the build goes on
