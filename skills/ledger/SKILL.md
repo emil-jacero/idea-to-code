@@ -28,7 +28,9 @@ python3 ledger.py init --run "<run folder>" --idea "Upload retries are configura
 python3 ledger.py claim add --run "<run folder>" --claim "The retry count is a constant" --mark open --source "<source file>:1"
 python3 ledger.py claim update --run "<run folder>" --index 1 --mark true --source "<source file>:2"
 python3 ledger.py claims check --run "<run folder>"
-python3 ledger.py ask --run "<run folder>" --phase explore --scope program-design --question "Where does the retry count live?" --option "a=A key in the service config" --option "b=A constant in the code" --recommended a --reason "The count is expected to change." --predicted-answer a --predicted-outcome "One slice, and no change to the public schema"
+python3 ledger.py ask --run "<run folder>" --phase explore --scope program-design --question "Where does the retry count live?" --background "The upload job retries a failed call. Today the count is fixed in the job." --option "a=A key in the service config" --option "b=A constant in the code" --pro "a=The count changes with no new release" --pro "b=One place less to read" --con "a=A new key that every deploy must set" --con "b=Each change of the count is a release" --recommended a --reason "The count is expected to change." --predicted-answer a --predicted-outcome "One slice, and no change to the public schema"
+python3 ledger.py cards --run "<run folder>"
+python3 ledger.py place --run "<run folder>" --id q1 --message "msg_01J8K2M3N4P5Q6R7S8T9V0W1X2" --key "q-0f3a9c21"
 python3 ledger.py answer --run "<run folder>" --id q1 --choice b --by owner --why "No new config key before the service has users."
 # expect exit 1
 python3 ledger.py answer --run "<run folder>" --id q1 --choice a --by owner --why "Changed my mind."
@@ -47,7 +49,7 @@ python3 ledger.py rename --run "<run folder>" --name "upload-retries"
 - `claim update`: record a new lookup of claim number `--index`. The output names the old and the new mark when they differ.
 - `claims check`: list each claim whose source file changed since `read_at`, is untracked, or names a commit the repo does not hold. Exit 1 lists claims that need a new lookup: look each one up again with `claim update`. A claim whose source is a side step folder keeps its mark.
 - `lint <change folder>`: list each entry id and claim id that stands in `proposal.md`, `design.md`, `tasks.md` or a spec of the change folder, with file and line. Call it in the check step of propose. Exit 1 lists hits: correct each one. Exit 2: the folder holds no `questions.yaml`. It writes nothing.
-- `ask`: write an open entry, then print the question in the form of the `idea-to-code:grilling` skill. Show that printed question to the owner, word for word. The call needs `--predicted-answer` and `--predicted-outcome` (`none` when nothing can see the outcome); without both it exits 1 and writes nothing. A question in `build` or `verify` that replaces an entry needs neither prediction: pass `--replaces <id>`.
+- `ask`: write an open entry, then print the question in the form of the `idea-to-code:grilling` skill. Show that printed question to the owner, word for word. The call needs `--background`, one `--pro` and one `--con` for each option (`<letter>=<text>`), `--predicted-answer` and `--predicted-outcome` (`none` when nothing can see the outcome); without them it exits 1 and writes nothing. `--stakes` says what hangs on the question; `--stopped` and `--holds-up` need it. A question in `build` or `verify` that replaces an entry needs neither prediction: pass `--replaces <id>`.
 - `answer`: settle an open entry. A second answer exits 1. Use `--choice other --text "<the owner's words>"` when the owner picks no letter, and `--by delegated` for "you decide". `answer`, `choice` and `replace` take `--thoughts "<text>"`, `--evidence <folder>` (relative to the ledger folder) and `--leads-to adr|glossary|guide|idea|none`; `replace` takes them only with `--choice`.
 - `choice`: write a settled entry for a choice of your own, with `--pick`. Use `--by rule --rule <file>` when a written rule settles it.
 - `replace`: when a later answer overturns a settled entry, write a new entry that replaces it. It takes the options of `ask`, and may take the answer of the new entry in the same call. The old entry and its answer stay.
@@ -61,15 +63,21 @@ python3 ledger.py rename --run "<run folder>" --name "upload-retries"
 
 Each owner answer holds a why. When the owner picks another option than the recommended one and gives no reason, ask the owner for the why, then call `answer --by owner --why`. Without it the call exits 1. When the owner takes the recommended option and gives no note, pass `--no-note`: the why is then the reason of the entry, marked as taken from the recommendation. Give a `--why` in the owner's own words, not a summary of yours.
 
-## The Inbox, optional
+## The Inbox round
 
-The owner may keep a Plannotator Inbox. Use it only when the owner asks, or when the calling command says so. The tool never calls `plannotator` unless a command asks for it.
+The owner may keep a Plannotator Inbox. Use it only when the `idea-to-code:inbox` skill says the switch is on. The tool never calls `plannotator` for these commands. A round has four steps:
+
+1. `cards` prints one message body with a question block for each open entry not yet sent, built from the ledger in the form of the `idea-to-code:inbox` skill.
+2. The session sends that body with its Inbox tool, as the `idea-to-code:inbox` skill says.
+3. `place` records the message id and the question key that the send returned, for one entry. Call it once for each entry of the body.
+4. `pull` reads the threads and settles each entry whose question the owner answered and sent.
 
 ```sh
-python3 ledger.py ask --via inbox --run "<run folder>" --phase explore --scope flow --question "Which name does the run take?" --option "a=upload-retries" --option "b=retries" --recommended a --reason "The name says what the run is for." --predicted-answer a --predicted-outcome none
 python3 ledger.py pull --run "<run folder>"
 ```
 
-- `ask --via inbox` writes the entry first, then sends the question as an Inbox message. When `plannotator` is missing or refuses, it exits 1 and the entry stays open: ask the question in the chat.
-- `pull` reads the answers of the open Inbox questions and settles each answered entry. A question that is skipped stays open. A non-recommended pick with no note stays open and is listed as needing a why: ask the owner for it.
+- `cards` writes nothing and prints no block when no open entry waits. `place` exits 1 for an id that is no entry or an entry that is not open.
+- `pull` settles an entry only when its question is sent: a pick that the owner saved and did not send leaves the entry open. A skipped question stays open. A non-recommended pick with no note stays open and is listed as needing a why: ask the owner for it.
+- Each `pull` saves the full read of each thread it read as `inbox/<thread id>.json` in the run folder, over the file of the earlier pull. The file stands outside the repo.
 - A decision that waits in the Inbox is not asked again in the chat.
+- When the send fails, ask the question in the chat.

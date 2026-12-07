@@ -41,7 +41,8 @@ TOP_ORDER = ("idea", "idea_history", "claims", "entries")
 CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
 ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
-    "question", "options", "recommended", "reason", "predicted_answer", "predicted_outcome",
+    "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
+    "holds_up", "predicted_answer", "predicted_outcome",
     "answer", "thoughts", "evidence", "leads_to", "observed",
 )
 ASKED_IN_ORDER = ("via", "message", "key")
@@ -335,6 +336,23 @@ def parse_options(items):
     return options
 
 
+def parse_per_option(items, options, name):
+    """`--pro` or `--con` as {letter: text}, one for each option letter, in the order of `options`."""
+    found = {}
+    for item in items or []:
+        letter, sep, text = item.partition("=")
+        if not sep or letter not in options or not text.strip():
+            raise Refusal("%s %r is not <letter>=<text> with a letter of the options (%s) and a text"
+                          % (name, item, ", ".join(options)))
+        if letter in found:
+            raise Refusal("%s %s is given twice" % (name, letter))
+        found[letter] = text
+    missing = [k for k in options if k not in found]
+    if missing:
+        raise Refusal("each option needs a %s: none for option %s" % (name, ", ".join(missing)))
+    return {k: found[k] for k in options}
+
+
 def need_letter(options, letter, what):
     if letter not in options:
         raise Refusal("%s %r is not one of the options: %s" % (what, letter, ", ".join(options)))
@@ -384,13 +402,24 @@ def new_entry(data, args, kind):
 
 def render_chat(entry):
     """The question in the form of skills/grilling/SKILL.md, from the entry."""
-    lines = ["### %s: %s" % (entry["id"], entry["question"]), "", "**Options:**", ""]
+    lines = ["### %s: %s" % (entry["id"], entry["question"]), ""]
+    if entry.get("background"):
+        lines += [entry["background"], ""]
+    lines += ["**Options:**", ""]
     for letter, text in entry["options"].items():
         mark = " (recommended)" if letter == entry["recommended"] else ""
         lines += ["**%s. %s%s**" % (letter.upper(), text, mark), ""]
+        for label, key in (("Pros", "pros"), ("Cons", "cons")):
+            if (entry.get(key) or {}).get(letter):
+                lines += ["%s: %s" % (label, entry[key][letter]), ""]
     rec = entry["recommended"]
     lines.append("**Recommendation: %s.** %s" % (rec.upper(), entry["reason"]))
     lines.append("")
+    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
+        if entry.get(key):
+            lines.append("%s: %s" % (label, entry[key]))
+    if entry.get("stakes"):
+        lines.append("")
     letters = [k.upper() for k in entry["options"]]
     lines.append("Next: answer %s." % (letters[0] if len(letters) == 1 else ", ".join(letters[:-1]) + " or " + letters[-1]))
     return "\n".join(lines)
@@ -399,8 +428,20 @@ def render_chat(entry):
 def render_inbox(entry):
     """The question as a `:::question` block of the Plannotator Inbox, from the entry."""
     lines = [":::question", entry["question"], ""]
-    lines += ["- [ ] %s" % text for text in entry["options"].values()]
-    lines += ["", "Recommended: %s" % entry["options"][entry["recommended"]], ":::"]
+    if entry.get("background"):
+        lines += [entry["background"], ""]
+    for letter, text in entry["options"].items():
+        lines.append("- [ ] %s" % text)
+        for label, key in (("Pros", "pros"), ("Cons", "cons")):
+            if (entry.get(key) or {}).get(letter):
+                lines.append("  %s: %s" % (label, entry[key][letter]))
+    lines += ["", "Recommended: %s" % entry["options"][entry["recommended"]]]
+    if entry.get("reason"):
+        lines.append("Why: %s" % entry["reason"])
+    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
+        if entry.get(key):
+            lines.append("%s: %s" % (label, entry[key]))
+    lines.append(":::")
     return "\n".join(lines)
 
 
@@ -421,6 +462,21 @@ def make_question(data, args, replaces):
     for flag, value in (("--replaces", replaces), ("--opened-by", args.opened_by)):
         if value is not None and value not in known:
             raise Refusal("%s names %s, which is no entry" % (flag, value))
+    background, stakes = (args.background or "").strip(), (args.stakes or "").strip()
+    stopped, holds_up = (args.stopped or "").strip(), (args.holds_up or "").strip()
+    if args.command == "ask":
+        if not background:
+            raise Refusal("ask needs the --background: one to three sentences for a reader who has seen nothing")
+        pros = parse_per_option(args.pro, options, "pro")
+        cons = parse_per_option(args.con, options, "con")
+    else:
+        pros = parse_per_option(args.pro, options, "pro") if args.pro else None
+        cons = parse_per_option(args.con, options, "con") if args.con else None
+    if (stopped or holds_up) and not stakes:
+        raise Refusal("--stopped and --holds-up need --stakes: say what hangs on the question")
+    entry["background"] = background or None
+    entry["pros"], entry["cons"] = pros, cons
+    entry["stakes"], entry["stopped"], entry["holds_up"] = stakes or None, stopped or None, holds_up or None
     entry["recommended"] = args.recommended
     entry["replaces"] = replaces
     entry["opened_by"] = args.opened_by
@@ -446,11 +502,30 @@ def cmd_ask(args):
 
 
 def cmd_cards(args):
-    raise NotImplementedError("cards")  # stub of slice S5
+    """Print one message body: a question block for each open entry that is not yet sent."""
+    blocks = []
+    for entry in load(args.run).get("entries") or []:
+        if not isinstance(entry, dict) or entry.get("status") != "open":
+            continue
+        if (entry.get("asked_in") or {}).get("via") == "inbox":
+            continue
+        blocks.append(render_inbox(entry))
+    print("\n\n".join(blocks))
+    return 0
 
 
 def cmd_place(args):
-    raise NotImplementedError("place")  # stub of slice S5
+    """Record the message and the key that the send of an open entry returned."""
+    refuse_archive(args.run)
+    with Locked(args.run):
+        data = load(args.run)
+        entry = find_entry(data, args.id)
+        if entry.get("status") != "open":
+            raise Refusal("entry %s is %s: only an open entry is placed" % (args.id, entry.get("status")))
+        entry["asked_in"] = {"via": "inbox", "message": args.message, "key": args.key}
+        write_ledger(args.run, data)
+    print("placed %s: message %s, key %s" % (args.id, args.message, args.key))
+    return 0
 
 
 def idempotency_key(run, entry_id):
@@ -574,6 +649,17 @@ def answer_args(entry, question):
     return SimpleNamespace(choice=choice, text=text, why=note or None, by="owner", rule=None, no_note=True)
 
 
+def save_thread(run, reply):
+    """Save the full read of a thread as <run folder>/inbox/<thread id>.json, over an earlier one."""
+    thread = reply.get("thread")
+    thread_id = thread.get("thread_id") if isinstance(thread, dict) else None
+    if not isinstance(thread_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]+", thread_id) or thread_id.startswith("."):
+        return
+    folder = Path(run) / "inbox"
+    folder.mkdir(exist_ok=True)
+    write_atomic(folder / ("%s.json" % thread_id), json.dumps(reply, indent=2, ensure_ascii=False) + "\n")
+
+
 def cmd_pull(args):
     refuse_archive(args.run)
     plan, needs_why = [], []
@@ -583,7 +669,10 @@ def cmd_pull(args):
         if entry.get("status") != "open" or not isinstance(asked_in, dict) or asked_in.get("via") != "inbox":
             continue
         reply = call_plannotator("read_thread", {"message_id": asked_in.get("message"), "format": "full"})
+        save_thread(args.run, reply)
         question = find_question(reply, entry)
+        if question.get("state") != "sent":
+            continue  # a pick that was saved and not sent may still change
         answer = answer_args(entry, question)
         if answer is None:
             continue
@@ -1025,11 +1114,10 @@ def build_parser():
         sub.add_argument("--option", action="append", required=True, metavar="LETTER=TEXT",
                          help="an option; repeat it, in the order to show")
         sub.add_argument("--reason", required=True, help="the reason of the recommendation or the pick")
-        # Stub wiring of slice S5: the options are accepted and not yet read.
-        sub.add_argument("--background", help="one to three sentences that a reader who has seen nothing needs")
-        sub.add_argument("--pro", action="append", metavar="LETTER=TEXT", help="a pro of an option; one per option")
-        sub.add_argument("--con", action="append", metavar="LETTER=TEXT", help="a con of an option; one per option")
-        sub.add_argument("--stakes", help="what hangs on the question")
+        sub.add_argument("--background", help="one to three sentences that a reader who has seen nothing needs; ask needs it")
+        sub.add_argument("--pro", action="append", metavar="LETTER=TEXT", help="a pro of an option; repeat it, one per option; ask needs one for each")
+        sub.add_argument("--con", action="append", metavar="LETTER=TEXT", help="a con of an option; repeat it, one per option; ask needs one for each")
+        sub.add_argument("--stakes", help="what hangs on the question; --stopped and --holds-up need it")
         sub.add_argument("--stopped", help="what the question stops")
         sub.add_argument("--holds-up", help="what the question holds up")
 

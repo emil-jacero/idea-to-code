@@ -51,6 +51,7 @@ The lines do not touch `.i2c/.gitignore` of an earlier version. The owner remove
     questions.yaml      until propose moves it
     evidence/<nn>-<name>/   until propose moves it
     captures/           until propose writes them
+    inbox/<thread id>.json   the full read of a thread, saved at each pull
     scratch/<name>/
   research/<project>/<name>/
 ```
