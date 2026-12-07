@@ -52,13 +52,14 @@ The lines do not touch `.i2c/.gitignore` of an earlier version. The owner remove
     evidence/<nn>-<name>/   until propose moves it
     captures/           until propose writes them
     inbox/<thread id>.json   the full read of a thread, saved at each pull
+    compactions/        one file per compaction, from the hook after a compaction
     scratch/<name>/
   research/<project>/<name>/
 ```
 
 `<home>` is the home folder of the person, and `<project>` is `P` of Find the run folder. The folder stands outside every repo, so no repo needs a `.gitignore` line for it.
 
-This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The folder of a side step). Each other entry has its rules in the file of the step or the skill that writes it.
+This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The folder of a side step). Each other entry has its rules in the file of the step or the skill that writes it. The hook after a compaction writes `compactions/`, and nothing removes its files.
 
 ## run.yaml
 
