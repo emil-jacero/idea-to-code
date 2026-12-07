@@ -1018,3 +1018,35 @@ entries:
     evidence: null
     leads_to: "none"
     observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "build"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T11:14:42Z"
+    question: "Does the chief of staff record the session id of each worker it starts, and reply in the thread with the id and the command that opens the session in a terminal?"
+    options:
+      a: "Yes: the start script reads the id and writes it to the run folder of the worker, and the chief of staff replies in the thread with the id and the commands that open the session"
+      b: "No: the owner finds the session in the Inbox Agents list"
+    recommended: "a"
+    reason: "The owner asked for it in words during the build"
+    predicted_answer: "a"
+    predicted_outcome: "slice S6 is added to the change"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner wrote during the build: 'When it starts a session it should record the id and reply in the thread the session id and the command to run to be able to open that session in my terminal'"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T11:14:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

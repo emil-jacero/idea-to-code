@@ -38,3 +38,11 @@ Each task that edits a file under `skills/` names the `writing-for-agents` skill
 - [x] 5.3 Add the two skills and the new place of the run folder to `README.md` and to the pages under `docs/reference/` that list the skills and the config keys, and to both plugin manifests where they list skills
 - [x] 5.4 Verify `python3 -m unittest` and the tree check pass
 - [ ] 5.5 At verify, by hand: run The live check of `design.md` once, and write its result into the verify report
+
+## 6. The way into a worker
+
+- [ ] 6.1 In `maintainer/test_start_worker.py`, add tests that run `skills/chief-of-staff/start_worker.py` without the print flag, with a fake `claude` first on PATH and a temporary HOME, for the scenarios The start records the session id and The output holds no id
+- [ ] 6.2 In `skills/chief-of-staff/start_worker.py`, read the id from the `claude attach <id>` line of the output of `claude`, write the id, the name and the folder into a session file beside the brief, and print the id and `claude attach <id>`; with no such line, exit other than 0 and name `claude agents`
+- [ ] 6.3 In `maintainer/test_chief_of_staff_skill.py`, add a text test for the scenario The owner opens a worker in a terminal
+- [ ] 6.4 In `skills/chief-of-staff/SKILL.md`, add the reply in the thread of the request after each start: the name, the id, `claude attach <id>`, and `claude --resume <name>` with the folder to run it in (with the `writing-for-agents` skill)
+- [ ] 6.5 Verify `python3 -m unittest` and the tree check pass

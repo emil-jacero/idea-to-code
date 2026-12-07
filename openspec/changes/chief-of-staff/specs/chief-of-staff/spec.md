@@ -51,6 +51,25 @@ The chief of staff SHALL start a worker session only through the start script of
 - **WHEN** the start script prints a start line
 - **THEN** the word after the flag of Remote Control is the name of the session, and the prompt is the last word of the line
 
+### Requirement: The start script records the session id
+When the start script starts a session, it SHALL read the session id from the output of `claude`. It SHALL write the id, the name and the folder of the session into one session file beside the brief, and SHALL print the id and the command that opens the session in a terminal. When the output holds no id, the script SHALL exit with a status other than 0 and SHALL name `claude agents` as the place to find the session.
+
+#### Scenario: The start records the session id
+- **WHEN** the start script starts a session and `claude` prints the line `claude attach 0a1c3855` among its output
+- **THEN** the script prints the id `0a1c3855` and the command `claude attach 0a1c3855`
+- **AND** the folder of the brief holds a session file with the id, the name and the folder of the session
+
+#### Scenario: The output holds no id
+- **WHEN** the start script starts a session and the output of `claude` holds no `claude attach` line
+- **THEN** the script exits with a status other than 0 and names `claude agents`
+
+### Requirement: The chief of staff gives the owner the way into each worker
+After each start of a worker session, the chief of staff SHALL reply in the thread of the request with the name of the session, its id, the command `claude attach <id>` that opens it in a terminal while it runs, and the command that resumes it after it ended, from the folder it started in.
+
+#### Scenario: The owner opens a worker in a terminal
+- **WHEN** the chief of staff has started a worker session for a request of the owner
+- **THEN** its reply in the thread of that request names the session, its id, `claude attach <id>` and `claude --resume <name>` with the folder to run it in
+
 ### Requirement: The name of a worker session has one form
 The name of a worker session SHALL have the form `<project>/<run or session>`, where `<project>` is the folder name of the main checkout. The start script SHALL refuse a name that holds a space or that does not have the form, and SHALL then start no session.
 
@@ -100,7 +119,7 @@ When its work ends, or stops to wait for the owner at a gate, a worker session S
 - **THEN** the chief of staff gets one session message that names the worker, its thread and the plan gate
 
 ### Requirement: The chief of staff keeps no record of its own
-The chief of staff SHALL keep no file of its own on its workers. To say where the work stands, it SHALL read the Board cards of the project, the list of sessions of Claude Code and the `run.yaml` of each run. It SHALL NOT wait for a worker inside a turn, and SHALL NOT poll a worker.
+The chief of staff SHALL keep no file of its own on its workers, apart from the brief and the session file of each worker. To say where the work stands, it SHALL read the Board cards of the project, the list of sessions of Claude Code and the `run.yaml` of each run. It SHALL NOT wait for a worker inside a turn, and SHALL NOT poll a worker.
 
 #### Scenario: A fresh chief of staff session
 - **WHEN** a new session becomes the chief of staff while worker sessions of the project are live

@@ -118,7 +118,7 @@ Why: standing outside the Coordinator, nothing else wakes the chief of staff. A 
 
 ### No record of its own, no agent files, no cap
 
-The chief of staff keeps no file on its workers. It reads the Board cards, the list of sessions and the `run.yaml` of each run. The change ships two skills and no agent definition file. The chief of staff holds no cap on workers and names the count of live workers at each start.
+The chief of staff keeps no file on its workers, apart from the brief and the session file beside it, one pair for each worker. It reads the Board cards, the list of sessions and the `run.yaml` of each run. The change ships two skills and no agent definition file. The chief of staff holds no cap on workers and names the count of live workers at each start.
 
 Why: each of the three records has one writer already, and a fourth copy can go stale. The plugin ships only skills, and `agy` scans the same folder for agent files. A cap is a choice of one person and one machine, and `i2c.yaml` holds only choices of the project.
 
@@ -186,6 +186,15 @@ Seam: the skill files, read by the tree check and by text tests, plus one writte
 Depends on: S1, S3, S4
 Done when: the text tests find each rule of the chief of staff in its skill and fail when its sentence is removed, the skill reads the switch before any other act, the tree check passes, and the live check below is written into the tasks of verify
 
+### S6: The way into a worker
+
+Delivers: scenarios The start records the session id, The output holds no id and The owner opens a worker in a terminal. The owner asked for it in words during the build.
+Seam: the start script run as a command with a fake `claude` first on PATH that prints an attach line, and the skill file of the chief of staff, read by text tests
+Depends on: S3, S5
+Done when: the script prints the id and `claude attach <id>`, writes the session file beside the brief, exits other than 0 with no id in the output, and the text tests find the reply rule in the chief of staff skill
+
+The id is the short id that `claude --bg` prints on its `claude attach <id>` line (`evidence/04-start-a-named-worker-session`, `evidence/05-remote-control-in-a-worker-session`). The session file holds one worker, so it is no register: the decision No record of its own still holds. An assumption, checked at the live check: `claude --resume <name>` finds a worker that has ended when it runs in the folder that the worker started in, also after the worker entered a worktree.
+
 ## The live check
 
 Verify runs this by hand, once, on a machine with Claude Code and the Plannotator Inbox. It costs one worker session.
@@ -195,4 +204,5 @@ Verify runs this by hand, once, on a machine with Claude Code and the Plannotato
 3. Expected: its first line names the kind, plain work. A worker session with a name of the form `<project>/<session>` shows in the list of sessions, with Remote Control on.
 4. Expected: an Inbox thread of exactly that name holds the worker's first message, and a Board card of that thread exists, before the worker has answered the request.
 5. Expected: when the worker has ended, the chief of staff session holds one session message that names the worker, its thread and its state.
-6. Stop and remove the worker session, and archive its thread.
+6. Expected: the reply of the chief of staff in the thread names the worker's id, `claude attach <id>` and `claude --resume <name>` with its folder. Run `claude attach <id>` while the worker runs, and `claude --resume <name>` in that folder after it ended: each opens the worker.
+7. Stop and remove the worker session, and archive its thread.
