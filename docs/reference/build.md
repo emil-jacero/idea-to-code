@@ -335,7 +335,7 @@ The code writer reports every bug it finds
    If the check command fails on the report commit, the session asks the owner to correct and
    recommit or stop.
 3. The session appends `ended` to `run.yaml`, names `/idea-to-code:verify <change>` for the owner
-   to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself.
+   to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself (a worker session does).
 
 ### The final report
 

@@ -29,6 +29,7 @@ From upstream `skills/productivity/`: `idea-to-code:grilling`.
 ## Role skills
 
 - `idea-to-code:worker`: the rules of a worker session that the chief of staff started, in Claude Code only: its Inbox thread first, its Board card, each question to the owner in its thread, its go-on to the next owner gate and its one session message to its starter. It is not a method skill, so the count of method skills above does not hold it. It has no upstream folder. It follows the writing rules of `maintainer/designs/writing-pass.md`.
+- `idea-to-code:chief-of-staff`: one session that the owner asks to be the chief of staff of the project, in Claude Code only, behind the switch `parts.chief_of_staff`: the kind of each request in its first line, a brief with the owner's own words as a quote, the start of one named worker session through `start_worker.py`, and the state of the work from the Board cards, the list of sessions and `run.yaml`. It is not a method skill, so the count of method skills above does not hold it. It has no upstream folder. It follows the writing rules of `maintainer/designs/writing-pass.md`.
 
 ## Step commands
 

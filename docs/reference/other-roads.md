@@ -1,7 +1,7 @@
 # Other roads
 
-Three kinds of work change the path. Each road says which phases it changes. Tracks that need an
-enhancement store or a tracker issue are in [`optional-parts.md`](optional-parts.md).
+Three kinds of work change the path. Tracks that need an enhancement store or a tracker issue are
+in [`optional-parts.md`](optional-parts.md).
 
 ## A small change
 
@@ -29,7 +29,7 @@ the four checks.
 
 ### No Slices section
 
-A small change needs no `## Slices` section and may leave out `design.md`. `slice-build` treats
+A small change needs no `## Slices` section or `design.md`. `slice-build` treats
 each task section as a slice in order (with no `Done when` line), each depending on the section
 before it by default. Propose writes the agreed seam on a `Seam:` line directly under `## N.`
 ([The task sections](propose.md#the-task-sections)); where it is absent, the test writer picks the
@@ -47,10 +47,10 @@ Where a bug is found decides its road:
   ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)).
 
 For a reported bug, `diagnosing-bugs` runs a diagnosis loop: redact secrets first, build a red
-feedback loop, minimise the repro, rank hypotheses, tag debug logs for one-search cleanup, write a
-regression test at a real seam (or report its absence) before the fix, and verify the cleanup.
-Because it writes loop code, it runs outside read-only phases such as explore. As a last resort,
-when a person must act, the agent writes a capture script for the owner to run and paste back. A
+feedback loop, minimise the repro, rank hypotheses, tag debug logs, write a regression test at a
+real seam (or report its absence) before the fix, and verify the cleanup. It writes code, so
+it runs outside read-only phases. As a last resort,
+the agent writes a capture script for the owner to run. A
 bug fix may be [work outside a change](#work-outside-a-change).
 
 > [!IMPORTANT]
@@ -62,8 +62,7 @@ bug fix may be [work outside a change](#work-outside-a-change).
 ## Work outside a change
 
 Some work (a bug fix or a chore) never becomes a change and uses none of the five phases. One
-agent may write both the test and the fix; the two-writer split and the test lock apply inside a
-change only. `tdd` ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) governs test-first cycles
+agent may write the test and the fix; the two-writer split and the test lock apply in a change only. `tdd` ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) governs test-first cycles
 (one seam, one red test, one minimal fix). Refactoring outside a change belongs to `code-review`
 ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)). The commit rules
 ([The rules of every phase](README.md#the-rules-of-every-phase)) still hold, and a push needs the

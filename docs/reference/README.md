@@ -278,7 +278,7 @@ The reference has nine documents, all in this folder:
 | [`verify.md`](verify.md) | Phase 4, Verify, in six stages |
 | [`pull-request-and-archive.md`](pull-request-and-archive.md) | Phase 5, Pull request and archive, in three stages, then what happens after main |
 | [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change |
-| [`optional-parts.md`](optional-parts.md) | The six optional parts |
+| [`optional-parts.md`](optional-parts.md) | The seven optional parts |
 | [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |
 
 Each phase document opens with what the phase is for, its command, what goes in and what comes

@@ -23,9 +23,9 @@ request](pull-request-and-archive.md#stage-2-pull-request)); and the tracker rep
 corrections ([Opening the issue](#opening-the-issue), [Closing the issue](#closing-the-issue)).
 
 **Without it.** The track question drops its first two questions; proposals name no entry line;
-tracker issues have no store correction line and use the project's own repo list.
+tracker issues have no store correction line and use the project's repo list.
 
-A person registers the store as an OpenSpec store on each machine (never an agent), and each repo
+A person registers the store on each machine (never an agent), and each repo
 lists it under `references:` in `openspec/config.yaml` (checked on OpenSpec 2.1.1). If it is
 unregistered, the agent reports it and goes on.
 
@@ -34,11 +34,11 @@ unregistered, the agent reports it and goes on.
 One entry is one OpenSpec change in the store with an immutable id. A citation names the reason in
 words beside the id, never an id alone or a decision number. Entries stay high level: themes in
 design, cross-repo observable SHALL/MUST requirements with scenarios in delta specs, remaining
-repos in tasks (order advice, not a schedule), and cited dated notes in evidence. Store proposals
+repos in tasks (order advice), and cited dated notes in evidence. Store proposals
 leave out user stories by default.
 
 > [!NOTE]
-> The *proposer*, the person who proposes the entry, owns the proposal word for word. An agent
+> The *proposer*, who proposes the entry, owns the proposal word for word. An agent
 > drafts it only from what the proposer said, and changes it only on the proposer's instruction.
 
 ### From draft to delivered
@@ -75,8 +75,7 @@ issue-hosting repo ties them together, so that no repo is forgotten.
 close in the last phase ([While the changes run](#while-the-changes-run),
 [Closing the issue](#closing-the-issue)), and any [store correction](#corrections).
 
-**Without it.** Each repo change stands alone with no repo list, no `Part of` line, and no
-cross-repo completion tracking. A one-repo project drops this part entirely.
+**Without it.** Each repo change stands alone: no repo list, no `Part of` line, no cross-repo tracking.
 
 ![The track question, which the owner answers: its three questions in their order, the optional
 part that adds each, the track that each yes leads to, and one change in one repo when all are
@@ -93,10 +92,10 @@ unaffected repo with a reason), drawn from the project's or the store's repo lis
 > [!IMPORTANT]
 > **Owner:** The owner approves the repo list. Without that approval, the agent opens no issue.
 
-On approval, the agent opens one issue with the project's label and no code. It holds an intro
+On approval, the agent opens one issue with the project's label and no code: an intro
 sentence, one unticked line per repo in merge order, a "Not affected" section, and (with a store)
 a "Store correction" section. A line that names N repos needs N pull request links; a public
-tracker never names a private repo; issue text follows the same text rules as pull requests.
+tracker never names a private repo; the text rules of pull requests apply.
 
 ### While the changes run
 
@@ -109,7 +108,7 @@ one repo line.
 
 The session that merges the last pull request closes the issue once every repo line is ticked. If
 the work made a store spec wrong, a [store correction](#corrections) is the final line, started
-right after the last code pull request merges, and the issue closes once the correction ships.
+after the last code pull request merges; the issue closes once the correction ships.
 
 ## Many repos in one workspace
 
@@ -158,11 +157,10 @@ own.
 **Without it.** One merge rule covers every pull request, and commit types carry no release
 meaning; the rules for a breaking pull request still hold.
 
-The title type decides whether a pull request cuts a release (for example, `feat` and `fix` do;
-`chore` and `test` do not; `rules.release` in `i2c.yaml` holds the full list). With
-`parts.commit_type_releases` off, the type carries no release meaning. Where `rules.merge` allows
-it, the agent merges a pull request that cuts no release under the conditions of
-[Stage 3: Merge](pull-request-and-archive.md#stage-3-merge).
+The title type decides whether a pull request cuts a release (`feat` and `fix` do; `chore` and
+`test` do not; `rules.release` in `i2c.yaml` holds the full list). With `parts.commit_type_releases`
+off, the type carries no release meaning. Where `rules.merge` allows it, the agent merges a pull
+request that cuts no release as [Stage 3: Merge](pull-request-and-archive.md#stage-3-merge) says.
 
 > [!IMPORTANT]
 > **Owner:** A pull request whose title cuts a release waits for the owner's approval. The owner
@@ -196,7 +194,7 @@ check) and runs the gate, the code writer and one closing commit:
 ![The seven parts of a slice in a repo without specs: the gate, the code writer and one commit
 run, and the other four parts are skipped.](../../diagrams/slice-without-specs.svg)
 
-*Figure:* A slice in a repo without specs skips four of its seven parts, and one commit closes it.
+*Figure:* A slice without specs skips four of its seven parts.
 
 `openspec update` restores the sync skill whenever archive or bulk-archive is enabled (OpenSpec
 2.1.0); running it in a repo without specs changes nothing.
@@ -252,3 +250,11 @@ before the first slice and does not start while an enabled plan gate lacks an ou
 first commit carries `gates.json` (never alone), and after the result gate the agent commits
 `gates.json` alone as the gate's commit. The exact JSON fields and allowed values are in
 [`skills/owner-gate/SKILL.md#the-record`](../../skills/owner-gate/SKILL.md#the-record).
+
+## A chief of staff
+
+**When a project needs it.** The owner wants work side by side, in Claude Code.
+
+**Where it joins the path.** `parts.chief_of_staff: on`: one session starts workers.
+
+**Without it.** One session runs the work.
