@@ -20,11 +20,11 @@ The contract (the writer of skills/worker/SKILL.md and of the four step skills f
   5. Each question to the owner goes in the thread of the worker: `question`, `owner`, `thread`.
   6. The owner answers the worker: a sentence with `chief of staff`, `answer` and a negation
      (`no`, `not`, `never`).
-  7. Go-on: a sentence with `explore`, `propose` and `plan gate`; a sentence with `build`,
-     `verify` and `result gate`; a sentence that says the worker stops at a gate that is `on`
-     and at a question; a sentence that says it passes no gate for the owner. The two go-on
-     sentences also hold a start word (`start` or `starts`) and `by itself`, `no word` or
-     `without`, so a sentence that leaves the start to the owner does not count.
+  7. Go-on (S8 of run-ladder): exactly one line names `AUTONOMY.md`; the skill holds no go-on rule
+     of its own (no sentence with `start` and `no word of the owner`, none with `plan gate`
+     and `propose`, none with `start`, `verify` and `this session`, no heading `Go on`); one
+     sentence says that the run of a worker is at `run` unless the brief names another value
+     (`run`, `unless`, `brief`, `value`); one sentence says it passes no gate for the owner.
   8. One session message to the starter at a stop or an end: `one session message`, `starter`,
      `end` and a gate or stop word (`gate` or `stop`), so a message only at the end fails;
      a sentence that names `worker`, `thread`, `state` and `one line`; a sentence with
@@ -111,20 +111,18 @@ class WorkerRuleCase(unittest.TestCase):
     def test_owner_answer_reaches_the_worker_without_the_chief_of_staff(self):
         self.assertRule(r"chief of staff", r"\banswer", r"\b(no|not|never)\b")
 
-    def test_go_on_from_explore_to_the_plan_gate(self):
-        self.assertRule(
-            r"\bexplore\b", r"\bpropose\b", r"plan gate",
-            r"\bstarts?\b", r"by itself|no word|without",
-        )
+    def test_one_line_names_autonomy_md(self):
+        lines = [ln for ln in self.text.splitlines() if "AUTONOMY.md" in ln]
+        self.assertEqual(len(lines), 1, f"{len(lines)} lines name AUTONOMY.md, want 1")
 
-    def test_go_on_from_build_to_the_result_gate(self):
-        self.assertRule(
-            r"\bbuild\b", r"\bverify\b", r"result gate",
-            r"\bstarts?\b", r"by itself|no word|without",
-        )
+    def test_no_go_on_rule_of_its_own(self):
+        self.assertNotRegex(self.text, r"(?mi)^#+ .*go on")
+        self.assertFalse(has_sentence(self.text, r"\bstarts?\b", r"no word of the owner"))
+        self.assertFalse(has_sentence(self.text, r"\bpropose\b", r"plan gate"))
+        self.assertFalse(has_sentence(self.text, r"\bstart", r"\bverify\b", r"this session|fresh one"))
 
-    def test_stop_at_each_gate_that_is_on_and_each_question(self):
-        self.assertRule(r"\bstop", r"gate", r"`on`|that is on", r"\bquestion")
+    def test_run_of_a_worker_is_at_run_unless_the_brief_names_another_value(self):
+        self.assertRule(r"\brun\b", r"\bunless\b", r"\bbrief\b", r"\bvalue\b")
 
     def test_passes_no_gate_for_the_owner(self):
         self.assertRule(r"\b(no|not|never)\b", r"pass", r"gate", r"owner")

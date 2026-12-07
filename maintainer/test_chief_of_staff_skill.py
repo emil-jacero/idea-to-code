@@ -11,11 +11,17 @@ The contract (the writer of the skill follows it):
   looks for a sentence that holds every key pattern of the rule, case ignored. Removing that
   sentence fails the test of the rule.
 - Key patterns, one test each:
-  1. The switch is off: a sentence with `parts.chief_of_staff`, `off` and a negation about a
-     worker start; a sentence with `parts.chief_of_staff`, `/idea-to-code:setup` and `one line`.
-  2. The switch comes first: a sentence with `parts.chief_of_staff` and `before any other`, and
-     the first mention of the switch stands before the first mention of the start script, the
-     brief, the Board card, `claude agents` and `run.yaml`.
+  1. The autonomy is not chief (S8 of run-ladder): a sentence with `agents.autonomy`, `chief`, a
+     negation and `worker` (no worker start unless the value is `chief`); a sentence with
+     `agents.autonomy`, `/idea-to-code:setup` and `one line`; a sentence with `i2c.yaml` and
+     `no` for a repo with no file. Plannotator is off: a sentence with `chief`, `plannotator`,
+     `off`, `acts as` and `run` in one line, and a sentence with `plannotator`, `off` and a
+     negation about a worker start.
+  2. The autonomy comes first: a sentence with `agents.autonomy` and `before any other`, and the
+     first mention of `agents.autonomy` stands before the first mention of the start script, the
+     brief, the Board card, `claude agents` and `run.yaml`. No file under skills/ names
+     `parts.chief_of_staff`.
+  2b. The owner names a value: a sentence with `owner`, `value`, `brief` and `own words`.
   3. Asked to be the chief of staff: a sentence with `ready`, `count` and `live worker`; a
      sentence with `own session` and a negation (the skill starts no session of its own).
   4. Kind in the first line: a sentence with `first line`, `kind` and `run of the flow`, and
@@ -39,8 +45,9 @@ The contract (the writer of the skill follows it):
   11. No answer for the owner and no relay: a sentence with `answer`, `worker`, `for the owner`
      and a negation; a sentence with `answer`, `owner`, `pass`/`relay`, a negation and `worker`.
   12. The rest of the plugin in agy: no step command skill (build, explore, propose, verify)
-     names the switch `chief_of_staff`. (A step command never loads this skill, so the skill
-     holds no sentence on it.)
+     names `chief_of_staff`, and skills/grilling/AUTONOMY.md has one sentence with `agy`,
+     `chief`, `acts as` and `run`, and one with `first answer`, `chief` and `run`. (A step
+     command never loads this skill, so the skill holds no sentence on it.)
   13. Its place in the docs: README.md has one line (a paragraph) that holds
      `idea-to-code:chief-of-staff` and `role skill`, in one sentence or in two adjacent ones, as
      the worker line at README.md:305 does;
@@ -107,22 +114,44 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
     def test_front_matter_names_the_skill(self):
         self.assertRegex(self.text, r"\A---\n(?:(?!---).*\n)*?name:\s*chief-of-staff\s*\n")
 
-    # The switch
-    def test_switch_off_starts_no_worker(self):
-        self.assertRule(r"parts\.chief_of_staff", r"\boff\b", NEG, r"\bworker")
+    # The autonomy (S8 of run-ladder)
+    def test_autonomy_not_chief_starts_no_worker(self):
+        self.assertRule(r"agents\.autonomy", r"\bchief\b", NEG, r"\bworker")
 
-    def test_switch_off_answer_names_switch_and_setup(self):
-        self.assertRule(r"parts\.chief_of_staff", r"/idea-to-code:setup", r"one line")
+    def test_autonomy_not_chief_answer_names_the_key_and_setup(self):
+        self.assertRule(r"agents\.autonomy", r"/idea-to-code:setup", r"one line")
 
-    def test_switch_is_read_before_any_other_act(self):
-        self.assertRule(r"parts\.chief_of_staff", r"before any other")
+    def test_no_i2c_yaml_is_the_same_case(self):
+        self.assertRule(r"agents\.autonomy", r"i2c\.yaml", r"\b(no|without)\b", r"worker")
+
+    def test_plannotator_off_answer_says_chief_acts_as_run(self):
+        self.assertRule(r"\bchief\b", r"plannotator", r"\boff\b", r"acts? as `?run`?", r"one line")
+
+    def test_plannotator_off_starts_no_worker(self):
+        self.assertRule(r"plannotator", r"\boff\b", NEG, r"\bworker")
+
+    def test_autonomy_is_read_before_any_other_act(self):
+        self.assertRule(r"agents\.autonomy", r"before any other")
         body = self.text.split("---", 2)[-1]
-        first = body.find("parts.chief_of_staff")
-        self.assertGreaterEqual(first, 0, "the skill never names the switch")
+        first = body.find("agents.autonomy")
+        self.assertGreaterEqual(first, 0, "the skill never names agents.autonomy")
         for act in (r"start_worker\.py", r"\bbrief\b", r"Board card", r"claude agents", r"run\.yaml"):
             m = re.search(act, body, re.I)
             if m:
-                self.assertLess(first, m.start(), f"the switch is named after {act}")
+                self.assertLess(first, m.start(), f"agents.autonomy is named after {act}")
+
+    def test_no_skill_file_names_the_removed_switch(self):
+        """No file under skills/ names `parts.chief_of_staff`, except skills/setup/: the check
+        script refuses the old key by name and setup mends it, so that folder must keep the name."""
+        for path in sorted((REPO_ROOT / "skills").rglob("*")):
+            if "setup" in path.relative_to(REPO_ROOT / "skills").parts[:1]:
+                continue
+            if path.is_file() and path.suffix in (".md", ".py", ".yaml", ".yml", ".json"):
+                with self.subTest(path=str(path.relative_to(REPO_ROOT))):
+                    self.assertNotIn("chief_of_staff", path.read_text(encoding="utf-8").replace("chief-of-staff", ""))
+
+    def test_a_value_the_owner_named_goes_into_the_brief_in_the_owners_words(self):
+        self.assertRule(r"\bowner\b", r"\bvalue\b", r"\bbrief\b", r"own words")
 
     # The role
     def test_ready_with_count_of_live_workers(self):
@@ -222,7 +251,16 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
 
 
 class StepCommandsNameNoSwitchCase(unittest.TestCase):
-    """The rest of the plugin in agy: a step command does not branch on the switch."""
+    """The rest of the plugin in agy: a step command does not branch on the switch, and the rule
+    of the autonomy says that `chief` acts as `run` in agy (a guard: S4 wrote it)."""
+
+    def test_autonomy_rule_says_chief_acts_as_run_in_agy(self):
+        text = read(REPO_ROOT / "skills" / "grilling" / "AUTONOMY.md")
+        self.assertTrue(has_sentence(text, r"\bagy\b", r"\bchief\b", r"acts? as `?run`?"))
+
+    def test_autonomy_rule_names_chief_as_run_in_the_first_answer(self):
+        text = read(REPO_ROOT / "skills" / "grilling" / "AUTONOMY.md")
+        self.assertTrue(has_sentence(text, r"first answer", r"\bchief\b", r"`run`"))
 
     def test_no_step_command_reads_the_chief_of_staff_switch(self):
         for name in ("build", "explore", "propose", "verify"):
