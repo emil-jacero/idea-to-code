@@ -352,6 +352,7 @@ class RealScratchCase(InboxCase):
 
 class TestRealScratchInbox(RealScratchCase):
     def test_the_scratch_inbox_holds_the_message_and_the_real_inbox_holds_none(self):
+        # Guard of a behaviour that stays: ask --via inbox still sends to a scratch Inbox (design: "The ledger builds the cards, the session sends them"; scenarios A question goes to the Inbox, The send is recorded).
         # Scenarios: A question goes to the Inbox, The send is recorded; Done when: the real tool
         marker = "scratch-" + uuid.uuid4().hex
         question = "Where does the %s retry count live?" % marker
@@ -366,6 +367,7 @@ class TestRealScratchInbox(RealScratchCase):
                         option={"a": option_a, "b": option_b}, recommended="a", reason=self.REASON,
                         predicted_answer="a", predicted_outcome=self.OUTCOME, via="inbox",
                         thread="scratch-s6", project=str(project),
+                        background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
                     )),
                 env=self.env(), cwd=self.tmp, capture_output=True, text=True, timeout=120,
             )
