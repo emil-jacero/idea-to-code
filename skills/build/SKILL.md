@@ -22,9 +22,13 @@ Select the change first. When the input holds a name, use it. When there is no i
 
 Then start the run, with the change name as its `<name>`. Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder with the command it gives. Check A run in work as that file says, and run `ledger.py event` of the `idea-to-code:ledger` skill for the event `started`, with `--step build`. The build ends with one more event: `ended` in step 6, or `stopped` with a note when it ends before step 6: a blocked state, a gate that waits, a disputed test or any other stop of the build.
 
+Run `ledger.py autonomy show` for the run before your first answer, and name the autonomy of the run and its place in that answer.
+
 1. Work from the repo root. Read the repo guide (`AGENTS.md`, else `CLAUDE.md`), the files it names and `openspec/config.yaml`.
-2. Read the state of the change: `openspec status --change <name> --json` and `openspec instructions apply --change <name> --json`. When the state is blocked, show what is missing and stop. When every task is complete and `openspec/changes/<name>/build-report.md` is committed, the change is built: report that, name `/idea-to-code:verify <name>`, and stop. When every task is complete and that file is missing or not committed, load the `idea-to-code:slice-build` skill and run only its After the last slice: the report counts this run as a resume.
+2. Read the state of the change: `openspec status --change <name> --json` and `openspec instructions apply --change <name> --json`. When the state is blocked, show what is missing and stop. When every task is complete and `openspec/changes/<name>/build-report.md` is committed, the change is built: report that and end the command. When every task is complete and that file is missing or not committed, load the `idea-to-code:slice-build` skill and run only its After the last slice: the report counts this run as a resume.
 3. Load the `idea-to-code:slice-build` skill and follow it, from Before the first slice to After the last slice. One run builds every slice. The skill says who writes the tests and the code, which checks run, and when each commit is made.
 4. Never load the repo's `openspec-apply-change` skill, also not on a request in words to apply the change. Its task loop lets the session write the code and tick a box after each task, and the steps of the `idea-to-code:slice-build` skill take the place of that loop. The two commands of step 2 give all that the build needs from OpenSpec.
 5. Give the final report as that skill describes it. Push nothing and open no pull request.
-6. Run `ledger.py event` with `--step build --event ended`. End as that skill says in After the last slice. A session that loaded the `idea-to-code:worker` skill starts verify as that skill says; every other session names the next step and stops.
+6. Run `ledger.py event` with `--step build --event ended`. End as that skill says in After the last slice.
+
+End as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says: it says who starts the next command, `/idea-to-code:verify <name>`.

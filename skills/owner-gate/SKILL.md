@@ -20,12 +20,21 @@ An **owner gate** is a point where you decide, by the criteria below, whether th
 
 A change with no change folder (work outside a change) has no owner gate.
 
+## The plan gate at `run`
+
+Read the autonomy of the run with `ledger.py autonomy show`, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says.
+
+- At `run`, a plan gate that is on shows the plan also when none of its criteria holds: go to step 3 of Apply a gate.
+- At `run`, the record of that plan gate holds the outcome `reviewed` and the source `autonomy`, with no criterion.
+- At `step`, the plan gate has the outcome `passed` when none of its criteria holds, as before.
+- A plan gate that is off stays off at `run`: its outcome is `off`, and the session starts the build.
+
 ## Apply a gate
 
 The `idea-to-code:inbox` skill says where a gate goes and in what form.
 
 1. **Is the gate on?** Read the gate in the `gates` block of `i2c.yaml` at the root of the repo: `gates.plan` for the plan gate, `gates.result` for the result gate. Each key is `on` or `off` (the YAML values true and false mean the same). A gate whose key is `off` has the outcome `off`, and the source is `i2c.yaml`. A gate whose key is `on` or absent is on. The owner's word for this change wins over the `gates` block: "skip the plan gate" gives `skipped`, source `owner`; "show me the plan" or "show me the result" goes straight to step 3, source `owner`. For `off` and `skipped`, go to step 5.
-2. **Check every criterion of the gate** against the files and the answers and reports of this conversation, never from memory of another session: the change folder at the plan gate; the build report, the verify report and the fix-round report at the result gate. At the result gate, start only when the verify report of the pass that passed (its `Verify rules:` line and its `Base:` line first) is written as text in this conversation. Then judge the `fix-round` and `open-finding` criteria first. The `fix-round` criterion holds when `build-report.md` in the change folder holds a `## Fix round` section, or when this session ran a fix round. When one of them holds and that file is missing or holds only a `## Fix round` section, ask no question on the `report` criterion: the owner reviews the result anyway. Write in the record's `reason` that the `report` criterion was not checked, because no build report was found. Otherwise: Read the build report, `build-report.md` in the change folder, for the `report` criterion. When that file does not exist, do not judge the `report` criterion from memory. Put it to the owner as one question in the form of the `idea-to-code:grilling` skill, unless the repo guide says what holds then. The repo guide is `AGENTS.md`, else `CLAUDE.md`. The question asks whether the build's final report named a disputed test, a bug or a stop. A file that holds only a `## Fix round` section holds no build report: ask as for a missing file. When none holds, the outcome is `passed`: go to step 5.
+2. **Check every criterion of the gate** against the files and the answers and reports of this conversation, never from memory of another session: the change folder at the plan gate; the build report, the verify report and the fix-round report at the result gate. At the result gate, start only when the verify report of the pass that passed (its `Verify rules:` line and its `Base:` line first) is written as text in this conversation. Then judge the `fix-round` and `open-finding` criteria first. The `fix-round` criterion holds when `build-report.md` in the change folder holds a `## Fix round` section, or when this session ran a fix round. When one of them holds and that file is missing or holds only a `## Fix round` section, ask no question on the `report` criterion: the owner reviews the result anyway. Write in the record's `reason` that the `report` criterion was not checked, because no build report was found. Otherwise: Read the build report, `build-report.md` in the change folder, for the `report` criterion. When that file does not exist, do not judge the `report` criterion from memory. Put it to the owner as one question in the form of the `idea-to-code:grilling` skill, unless the repo guide says what holds then. The repo guide is `AGENTS.md`, else `CLAUDE.md`. The question asks whether the build's final report named a disputed test, a bug or a stop. A file that holds only a `## Fix round` section holds no build report: ask as for a missing file. When none holds at `step`, the outcome is `passed`: go to step 5. When none holds at `run`, the plan gate shows the plan anyway: go to step 3.
 3. **Show the work.** State first which criteria held, and why, in one to three sentences. At the result gate, also list each answer of the owner in the build report (the `### Answers` list under `## Fix round`): each test-lock offence and each finding about a past commit, with its commit and its answer, so that the owner sees what the test lock and the flow let stand.
    Read the switch of Plannotator as the `idea-to-code:inbox` skill says, and name the file it came from in the summary or the guide.
    - With the switch `on` and an Inbox tool in the session, the plan gate is a guided review with a verdict of the git diff that adds the change folder, and the session writes the guide.
@@ -70,8 +79,8 @@ Write `gates.json` in the change folder, `openspec/changes/<change>/`, only when
 ```
 
 - `outcome`: `off`, `skipped`, `passed` or `reviewed`.
-- `source`: what set the outcome: `i2c.yaml`, `owner` or `criteria`.
-- `criteria`: the keys of the criteria that held; empty for `passed`. Only with `passed` and `reviewed`.
+- `source`: what set the outcome: `i2c.yaml`, `owner`, `criteria` or `autonomy`.
+- `criteria`: the keys of the criteria that held; empty for `passed`, and for `reviewed` with the source `autonomy`. Only with `passed` and `reviewed`.
 - `reason`: your reasoning, in one to three sentences. For `passed`, why no criterion held. Never a transcript. For `skipped`, the owner's word, in one sentence. Only with `passed`, `reviewed` and `skipped`.
 - `result`: the owner's last answer, `approve` or `approve-with-changes`. Only with `reviewed`.
 - `comments`: each comment of the owner, with the change you made for it. Only with `reviewed`.

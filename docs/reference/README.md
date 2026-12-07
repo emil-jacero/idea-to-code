@@ -5,8 +5,8 @@ the agent does the work. The idea becomes an OpenSpec change, built in thin slic
 Where a repo has specs, the tests are written from the spec first, and the code may not change
 them. The flow follows Matt Pocock's method (grill, spec, vertical slices, tests first, review),
 with OpenSpec changes in place of a spec and tickets. It is built on OpenSpec and on skills adapted
-from Matt Pocock's AI Hero skills. The credit and the licence duties are in the section
-[Credit and licence duties](setup.md#credit-and-licence-duties) of the setup document.
+from Matt Pocock's AI Hero skills. Credit and licence duties:
+[setup document](setup.md#credit-and-licence-duties).
 
 > [!NOTE]
 > **Status:** As of 2026-11-24, a toy trial ran the flow from explore to verify, end to end. No
@@ -106,6 +106,11 @@ loops once, for the fix round.
 
 The owner decides. The agent finds the facts and does the work.
 
+The *autonomy* of a run is `step` (the owner starts each step), `run` (the agent goes on to the
+pull request) or `chief` (a worker runs each run). It comes from the owner's words, a new Inbox
+thread, `agents.autonomy` in `i2c.yaml`, or `step`:
+[`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md).
+
 The *owner* is the person who decides: the owner answers every question, and approves what the
 flow leaves to the owner. The *agent* is the coding agent that does the work. In the path figure,
 a solid `OWNER` chip marks a routine owner phase (Explore, Pull request and archive); a dashed
@@ -143,10 +148,9 @@ other choice the sub-agent makes itself and lists as an assumption.](../../diagr
 
 A sub-agent commits nothing, ticks no task box and starts no other agent.
 
-Apart from the moments that stop for the owner, the agent works alone: it writes the change folder
-(Propose), builds (Build), verifies (Verify), pushes the working branch and opens the pull request
-(the stage Pull request of the last phase), and merges when the merge rule lets it (the stage
-Merge of the last phase).
+At `run`, apart from the moments that stop for the owner, the agent works alone: it writes the
+change folder, builds, verifies, pushes the working branch, opens the pull request, and merges when
+the merge rule lets it.
 
 ## How the agent asks a question
 
