@@ -1050,12 +1050,65 @@ def cmd_idea(args):
     return 0
 
 
+AUTONOMY_VALUES = ("step", "run")
+
+
 def cmd_autonomy_set(args):
-    raise NotImplementedError("autonomy set")
+    if args.value not in AUTONOMY_VALUES:
+        raise Refusal("autonomy is step or run, not %r; nothing written" % args.value)
+    run = Path(args.run)
+    path = run / RUN_NAME
+    if not path.is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    block = "autonomy:\n  value: %s\n  source: %s\n" % (args.value, args.source)
+    fd = os.open(str(run), os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        old = path.read_bytes().decode("utf-8")
+        old_data = read_run(path)
+        if "autonomy" in old_data:
+            text, count = re.subn(r"^autonomy:[^\n]*\n(?:[ \t]+[^\n]*\n)*", lambda _: block, old, count=1, flags=re.M)
+        else:
+            text, count = re.subn(r"^events:", lambda _: block + "events:", old, count=1, flags=re.M)
+        new_data = yaml.safe_load(text) if count else None
+        wanted = {"value": args.value, "source": args.source}
+        if (not isinstance(new_data, dict) or new_data.get("autonomy") != wanted
+                or list(new_data)[-1] != "events"
+                or new_data["events"] != old_data["events"]
+                or {k: v for k, v in new_data.items() if k != "autonomy"}
+                != {k: v for k, v in old_data.items() if k != "autonomy"}):
+            raise Refusal("%s cannot take the autonomy in its form; nothing written" % path)
+        write_atomic(path, text)
+        read_run(path)
+    finally:
+        os.close(fd)
+    print("autonomy %s (%s): %s" % (args.value, args.source, path))
+    return 0
 
 
 def cmd_autonomy_show(args):
-    raise NotImplementedError("autonomy show")
+    path = Path(args.run) / RUN_NAME
+    if path.is_file():
+        held = read_run(path).get("autonomy")
+        if isinstance(held, dict) and held.get("value") in AUTONOMY_VALUES:
+            print("%s run.yaml (source %s)" % (held["value"], held.get("source")))
+            return 0
+    config = Path(args.root or ".") / "i2c.yaml"
+    if config.is_file():
+        try:
+            data = yaml.safe_load(config.read_text(encoding="utf-8"))
+        except yaml.YAMLError as err:
+            raise Refusal("%s does not parse: %s" % (config, err))
+        agents = data.get("agents") if isinstance(data, dict) else None
+        value = agents.get("autonomy") if isinstance(agents, dict) else None
+        if value in AUTONOMY_VALUES:
+            print("%s i2c.yaml (agents.autonomy)" % value)
+            return 0
+        if value == "chief":
+            print("run i2c.yaml (agents.autonomy chief)")
+            return 0
+    print("step default")
+    return 0
 
 
 def to_text_event(event):

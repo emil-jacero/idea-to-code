@@ -38,9 +38,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 6. The autonomy of a run in the ledger tool
 
-- [ ] 6.1 In `maintainer/test_ledger.py`, add tests that run the ledger tool as a command on a temporary run folder and a temporary repo, for the scenarios No value anywhere, The default of the project, Both places hold a value, A run started as a new Inbox thread, A default of chief, A value that is none of the values and The value is changed
-- [ ] 6.2 In `skills/ledger/ledger.py`, add `autonomy set`, which writes the key `autonomy` with `value` (`step` or `run`) and `source` (`owner` or `thread`) into the run file before `events`, and `autonomy show`, which prints the value that holds and its place: the run file, then `agents.autonomy` of the `i2c.yaml` at the root of the checkout with `chief` read as `run`, then `step`. Verify with the tests of 6.1
-- [ ] 6.3 Name both commands in `skills/ledger/SKILL.md`, with one example line each, and the key `autonomy` in the form of `run.yaml` in `skills/grilling/RUN.md`. Verify that `maintainer/test_ledger_skill.py` passes
+- [x] 6.1 In `maintainer/test_ledger.py`, add tests that run the ledger tool as a command on a temporary run folder and a temporary repo, for the scenarios No value anywhere, The default of the project, Both places hold a value, A run started as a new Inbox thread, A default of chief, A value that is none of the values and The value is changed
+- [x] 6.2 In `skills/ledger/ledger.py`, add `autonomy set`, which writes the key `autonomy` with `value` (`step` or `run`) and `source` (`owner` or `thread`) into the run file before `events`, and `autonomy show`, which prints the value that holds and its place: the run file, then `agents.autonomy` of the `i2c.yaml` at the root of the checkout with `chief` read as `run`, then `step`. Verify with the tests of 6.1
+- [x] 6.3 Name both commands in `skills/ledger/SKILL.md`, with one example line each, and the key `autonomy` in the form of `run.yaml` in `skills/grilling/RUN.md`. Verify that `maintainer/test_ledger_skill.py` passes
 
 ## 7. The rule of the autonomy
 

@@ -65,6 +65,9 @@ This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The 
 ```yaml
 name: "upload-retries"
 created: 2026-12-02T10:00:00Z
+autonomy:              # optional, written by ledger.py autonomy set
+  value: run           # step | run
+  source: owner        # owner | thread
 events:
   - at: 2026-12-02T10:00:00Z
     step: explore        # explore | propose | build | verify
@@ -72,7 +75,7 @@ events:
     note: null           # for stopped: what the run waits for
 ```
 
-`created` is a fixed fact, and `name` changes only at The rename at propose. `events` is the last key. The `ledger.py event` command of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: it appends one event at the end, takes the time from its clock, and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
+`created` is a fixed fact, and `name` changes only at The rename at propose. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock, and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
 
 - `started`: the step command starts, after the check of A run in work.
 - `ended`: the last step of the step command is done.

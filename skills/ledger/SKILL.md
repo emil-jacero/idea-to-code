@@ -42,6 +42,8 @@ python3 ledger.py event --run "<run folder>" --step explore --event ended
 python3 ledger.py event --run "<run folder>" --step propose --event started
 python3 ledger.py event --run "<run folder>" --step propose --event stopped --note "The plan gate waits for the owner"
 python3 ledger.py rename --run "<run folder>" --name "upload-retries"
+python3 ledger.py autonomy set --run "<run folder>" --value run --source owner
+python3 ledger.py autonomy show --run "<run folder>"
 ```
 
 - `init`: start the ledger of a run, with the idea in its current wording. It refuses when the ledger exists.
@@ -55,6 +57,8 @@ python3 ledger.py rename --run "<run folder>" --name "upload-retries"
 - `replace`: when a later answer overturns a settled entry, write a new entry that replaces it. It takes the options of `ask`, and may take the answer of the new entry in the same call. The old entry and its answer stay.
 - `idea`: change the idea with `--text`; the old wording goes last into `idea_history`.
 - `rename`: set `name` in `run.yaml` with `--name`; `created` and every event stay.
+- `autonomy set`: write `autonomy` into `run.yaml` with `--value` (`step` or `run`) and `--source` (`owner` or `thread`), before `events`; another value exits 1 and writes nothing. It needs a `run.yaml`, so call `event` first.
+- `autonomy show`: print the value that holds, then its place: `run.yaml` with its source, else `i2c.yaml` (`agents.autonomy`, where `chief` reads as `run`), else `default`, which is `step`. The checkout is the current directory, or `--root`.
 - `drop`: set an open entry to dropped when an answer makes it pointless. A settled entry exits 1.
 - `check`: confirm that the ledger parses, holds no broken link and matches its hash. Run it before a step ends, and before propose moves the ledger.
 - `event`: append `started`, `ended` or `stopped` of a step to `run.yaml`. `stopped` needs `--note` that says what the run waits for. The first event creates `run.yaml`; `--name` sets its name.
