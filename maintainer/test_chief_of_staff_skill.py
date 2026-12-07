@@ -1,4 +1,4 @@
-"""Tests for slice S5 of chief-of-staff: the chief of staff skill.
+"""Tests for slices S5 and S6 of chief-of-staff: the chief of staff skill.
 
 The seam is the text of skills/chief-of-staff/SKILL.md. No test runs a session, `claude` or
 `plannotator`. The live check by hand belongs to verify.
@@ -46,6 +46,9 @@ The contract (the writer of the skill follows it):
      the worker line at README.md:305 does;
      docs/reference/setup.md has a skills table row for `chief-of-staff`;
      docs/reference/optional-parts.md names `parts.chief_of_staff`.
+  14. The way into a worker: one sentence holds `reply`, `thread` and `start`; the file holds
+     `claude attach <id>`, and `claude --resume <name>` in a sentence with `folder`; one
+     sentence holds `id`, `name` and `reply` (or `say`, `give`).
 
 The voice of the skill is free (`itself` or `yourself`, `its own` or `your own`), as the files
 around it use the second person. When the skill file is missing, each rule test fails on its
@@ -168,6 +171,13 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
     def test_start_goes_through_the_start_script(self):
         self.assertRule(r"start_worker\.py")
         self.assertRule(r"\bonly\b", r"start_worker\.py")
+
+    def test_reply_after_each_start_gives_the_way_into_the_worker(self):
+        self.assertRule(r"\breply\b", r"\bthread\b", r"\bstart")
+        self.assertRule(r"claude attach <id>")
+        self.assertRule(r"claude --resume <name>")
+        self.assertRule(r"claude --resume <name>", r"\bfolder\b")
+        self.assertRule(r"\bid\b", r"\bname\b", r"\breply\b|\bsay\b|\bgive\b")
 
     # The state
     def test_state_is_read_from_three_records(self):

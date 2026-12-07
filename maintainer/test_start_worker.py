@@ -1,11 +1,15 @@
-"""Tests for skills/chief-of-staff/start_worker.py, run as a command with the print flag.
+"""Tests for skills/chief-of-staff/start_worker.py, run as a command.
 
-They guard slice S3 of the change chief-of-staff. Done when: the script prints one
-start line with the name twice, the model, the effort and the path of the brief,
-refuses a name of the wrong form, and starts no session under the print flag.
+They guard slice S3 of the change chief-of-staff, with the print flag: the script prints one
+start line with the name twice, the model, the effort and the path of the brief, refuses a
+name of the wrong form, and starts no session under the print flag.
 
-A fake `claude` first on PATH records each call, so a test can show that no session
-starts. The tests use a temporary HOME and never touch the real home folder.
+They guard slice S6 too, without the print flag (class StartedCase): the script prints the id
+and `claude attach <id>`, writes the session file beside the brief, and exits other than 0
+and names `claude agents` when the output of `claude` holds no id.
+
+A fake `claude` first on PATH records each call or prints an attach line. The tests use a
+temporary HOME and never touch the real home folder.
 """
 
 import os
@@ -150,6 +154,87 @@ class TestNameForm(StartWorkerCase):
         self.assertNotEqual(res.returncode, 0, res.stdout)
         self.assertIn("<project>/<run or session>", res.stdout + res.stderr)
         self.assert_no_session()
+
+
+ID = "0a1c3855"
+
+
+class StartedCase(StartWorkerCase):
+    """Runs the script without the print flag, against a fake `claude` that prints output."""
+
+    FAKE_OUTPUT = (
+        f"backgrounded \u00b7 {ID} \u00b7 {NAME}\n"
+        "  claude agents             list sessions\n"
+        f"  claude attach {ID}    open in this terminal\n"
+        f"  claude logs {ID}      show recent output\n"
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.brief_dir = self.tmp / "run" / "briefs"
+        self.brief_dir.mkdir(parents=True)
+        self.brief = self.brief_dir / "s6.md"
+        self.brief.write_text("brief\n")
+        self.set_fake_output(self.FAKE_OUTPUT)
+
+    def set_fake_output(self, text):
+        out = self.tmp / "claude-output.txt"
+        out.write_text(text)
+        fake = self.tmp / "bin" / "claude"
+        fake.write_text(f'#!/bin/sh\ncat "{out}"\n')
+        fake.chmod(0o755)
+
+    def start(self):
+        args = [
+            sys.executable, "-I", "-B", str(START_WORKER),
+            "--name", NAME, "--model", MODEL, "--effort", EFFORT,
+            "--brief", str(self.brief), "--folder", str(self.folder),
+        ]
+        return subprocess.run(
+            args, capture_output=True, text=True, cwd=self.tmp, env=self.env
+        )
+
+    def session_files(self):
+        return [p for p in self.brief_dir.iterdir() if p != self.brief]
+
+
+class TestSessionId(StartedCase):
+    """Scenario: The start records the session id."""
+
+    def test_prints_the_id_and_the_attach_command(self):
+        res = self.start()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        # Drop the lines of the fake, one each: only the own print of the script is left.
+        left = [ln.strip() for ln in res.stdout.splitlines()]
+        for fake_line in self.FAKE_OUTPUT.splitlines():
+            if fake_line.strip() in left:
+                left.remove(fake_line.strip())
+        own = "\n".join(left)
+        self.assertIn(ID, own, res.stdout)
+        self.assertIn(f"claude attach {ID}", own, res.stdout)
+
+    def test_writes_a_session_file_beside_the_brief(self):
+        res = self.start()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        files = self.session_files()
+        self.assertEqual(len(files), 1, files)
+        text = files[0].read_text()
+        self.assertIn(ID, text)
+        self.assertIn(NAME, text)
+        self.assertIn(str(self.folder), text)
+
+
+class TestNoId(StartedCase):
+    """Scenario: The output holds no id."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_fake_output("backgrounded\n")
+
+    def test_exits_other_than_zero_and_names_claude_agents(self):
+        res = self.start()
+        self.assertNotEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertIn("claude agents", res.stdout + res.stderr)
 
 
 if __name__ == "__main__":
