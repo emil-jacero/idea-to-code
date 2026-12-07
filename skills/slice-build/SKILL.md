@@ -147,7 +147,7 @@ Write the same report to `build-report.md` in the change folder, and commit that
 
 A run that ends at a stop before the last slice is closed writes no `build-report.md` and makes no commit for it: give the owner the report items so far in the chat. The run that resumes the build writes the file, and counts the resume as a stop.
 
-The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that loaded the `idea-to-code:worker` skill is the one exception: it starts verify as that skill says in this session, because the worker owns its thread and the result gate. The cost is that verify then reads the work with the context that wrote it. That command holds every step of verify, and it applies the result gate, which reads `build-report.md`.
+The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that goes on by itself starts a fresh sub-agent for verify, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says. That command holds every step of verify, and it applies the result gate, which reads `build-report.md`.
 
 Done when the report is shown and `build-report.md` is committed.
 

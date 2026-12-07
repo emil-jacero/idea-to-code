@@ -198,6 +198,8 @@ P = {
     "NEXT-VERIFY": "The next step is verify: name `/idea-to-code:verify <change>`, and tell the "
                    "owner to run it in a fresh session. Do not start verify in this session, so "
                    "that verify reads the work without the context that wrote it.",
+    "NEXT-VERIFY-AUTO": "A session that goes on by itself starts a fresh sub-agent for verify, as the "
+                        "`AUTONOMY.md` of the `idea-to-code:grilling` skill says.",
     "LEAD-PASS": "A lead stays in the report and does not keep verify from passing, unless the "
                  "repo guide says that a listed lead is an open finding.",
     "ADR": "the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the "
@@ -519,7 +521,7 @@ CHECK1 = [
     ("skills/slice-build/SKILL.md",
      ["TEST-CMD", "CHECK-CMD", "TEST-FILES", "NO-CMD", "TESTS-COMMIT", "TESTS-TRAILER",
       "SLICE-NAME", "TESTS-KNOWN", "TESTS-WRITE", "TESTS-CHECK", "TESTS-REDO", "FIRST-COMMIT",
-      "RULES-LINE", "NEXT-VERIFY", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
+      "RULES-LINE", "NEXT-VERIFY", "NEXT-VERIFY-AUTO", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
       "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK", "SWITCH-CHECKS", "SWITCH-SPECS", "SWITCH-REPOS"]),
     ("skills/slice-build/CHECKS.md",
      ["SLICE-SCRIPT", "TEST-SCRIPT", "TEST-CMD", "TEST-FILES", "LOCK-VERIFY"]),

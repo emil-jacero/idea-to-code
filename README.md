@@ -15,8 +15,8 @@ fourteen method skills, four step commands and the setup command ship as one plu
   (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
-- **Fresh-session verify.** Verify runs in a fresh session (a worker session aside) without the context that wrote the
-  code, checks the spec, tests, test lock and code review, and allows one fix round before the
+- **Fresh-session verify.** Verify runs without the context that wrote the code: in a fresh sub-agent at `run` and in a fresh session at `step`.
+  It checks the spec, tests, test lock and code review, and allows one fix round before the
   pull request.
 
 **Read the flow.**
@@ -259,7 +259,7 @@ a command of its own named `verify`.
 
 Type a command to start its phase. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
-a fresh session (a worker session is the one exception), so that verify reads the work without the context that wrote it.
+a fresh session, so that verify reads the work without the context that wrote it. At `run`, the session that built starts a fresh sub-agent for verify.
 
 The step commands keep the working files of each run in your home folder, under
 `$HOME/.i2c/runs/<project>/<name>/`. `<project>` is the full path of the main checkout with each `/`

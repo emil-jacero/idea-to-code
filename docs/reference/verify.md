@@ -1,14 +1,14 @@
 # Phase 4: Verify
 
 Verify checks the built change against the repo's checks, its written rules and the change folder.
-The owner starts it with the verify command, `/idea-to-code:verify`
-([`skills/verify/SKILL.md`](../../skills/verify/SKILL.md)), in a fresh session. Every slice closed
+The verify command, `/idea-to-code:verify`
+([`skills/verify/SKILL.md`](../../skills/verify/SKILL.md)), starts it, in a fresh session at `step`. Every slice closed
 on the working branch goes in, with nothing pushed and `build-report.md` committed. A verified
 change comes out, or an open finding put to the owner
 ([Stage 5: Fix round](#stage-5-fix-round)).
 
-The agent runs verify: a fresh verify session, plus fresh writers in the fix round. The owner acts
-only on a condition: the owner starts verify in a fresh session, never in the build session (a worker session aside); reviews
+The agent runs verify: a fresh session at `step`, a fresh sub-agent at `run`, plus fresh writers in the fix round. The owner acts
+only on a condition: the owner starts verify in a fresh session at `step`; reviews
 the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
 and answers any fix-round question or stop of a stage below.
 
@@ -33,7 +33,7 @@ The stages of this phase follow, and the overview lists the stages of every phas
 | Comes out | The change to verify and a started run, in a fresh session. |
 | Stops for the owner | No change is named and several are active; the run is in work. |
 
-1. The owner starts verify with the verify command in a fresh session, never in the build session (a worker session aside).
+1. At `step`, the owner starts verify in a fresh session. At `run`, a fresh sub-agent runs it.
 2. If no change is named and several changes are active: the session asks the owner which change
    to verify.
 3. The session starts the run in its run folder ([The run folder](README.md#the-run-folder)). If

@@ -26,10 +26,21 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 - At `run`, when explore ends, the session starts propose by itself, with no word of the owner.
 - At `run`, when the plan gate has its outcome, the session starts the build by itself, with no word of the owner.
-- At `run`, when the build ends, the session starts verify by itself, with no word of the owner.
+- At `run`, when the build ends, the session starts verify by itself, with no word of the owner, as Verify after a build says.
 - When verify has passed and the result gate has its outcome, the session archives the change, pushes the working branch and opens the pull request, with no word of the owner between them.
 - The run ends at the open pull request.
 - The session stops at each owner gate that waits for the owner and at each decision of the owner.
+
+## Verify after a build
+
+- At `run`, a session that built starts one fresh sub-agent by itself, and the sub-agent runs the checks of verify and writes the report.
+- The brief of the fresh sub-agent names the change, the working branch and the verify command, and nothing of the build.
+- The session shows the report of the sub-agent word for word.
+- The session changes no word of the report and runs no check itself.
+- A worker starts the fresh sub-agent for verify too, and runs no check of verify in its own session.
+- When the report holds a finding, the session runs the fix round, and starts a new fresh sub-agent for the second pass.
+- When the report holds no finding, the session applies the result gate itself, and no sub-agent applies it.
+- At `step`, the build ends by naming verify for a fresh session of the owner, and the session starts no sub-agent and no verify.
 
 ## At chief
 

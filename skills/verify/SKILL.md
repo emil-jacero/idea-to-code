@@ -45,4 +45,16 @@ Run `ledger.py autonomy show` for the run before your first answer, and name the
     - Verify has passed, and the result gate has an outcome in `gates.json`: append `ended`. Name the archive, with the repo's `openspec-archive-change` skill, and the pull request, with the `idea-to-code:pr` skill.
     - In every other case: append `stopped`, with a note that names what is with the owner. Say that verify has not passed, or that the result gate waits for the owner. List what is with the owner. Name no archive and no pull request, and push nothing.
 
+Verify after a build keeps a clean context:
+
+- A fresh session, one that did not build, runs the checks of verify itself.
+- A session that built and goes on by itself starts one fresh sub-agent, and the sub-agent runs the checks of verify and writes the report.
+- The brief of the fresh sub-agent names the change, the working branch and the verify command, and nothing of the build.
+- The sub-agent runs steps 1 to 7, writes the report as its reply and stops: it runs no fix round and no result gate.
+- The session shows the report of the sub-agent word for word.
+- The session changes no word of the report and runs no check itself.
+- A worker starts the fresh sub-agent for verify too, and runs no check of verify in its own session.
+- When the report holds a finding, the session runs the fix round, and starts a new fresh sub-agent for the second pass.
+- When the report holds no finding, the session applies the result gate itself, and no sub-agent applies it.
+
 End as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says: it says what follows verify.
