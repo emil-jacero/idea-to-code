@@ -30,3 +30,6 @@ rules:
     adr_folder: "`adr/` where it exists."
     decision_home: "`docs/decisions.md`: one entry per decision, the newest last."
   written_standards: []
+
+agents:
+  autonomy: run
