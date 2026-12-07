@@ -61,6 +61,8 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 Start one sub-agent in the foreground and wait for its report. If you are already a sub-agent, apply the brief below yourself instead.
 
+The sub-agent runs at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and you name no model.
+
 **Standards sub-agent prompt** should include:
 
 - The full diff command and commit list.

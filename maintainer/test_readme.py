@@ -282,6 +282,37 @@ class TestReadmeOverviewBeforeSetup(unittest.TestCase):
         )
 
 
+class TestReadmeVerifyCleanContext(unittest.TestCase):
+    """Done when (S9 of run-ladder): README says how verify keeps a clean context at each
+    value, with no exception for a worker."""
+
+    def setUp(self):
+        self.raw = README_PATH.read_text(encoding="utf-8")
+        self.sentences = [
+            part
+            for line in self.raw.splitlines()
+            for part in re.split(r"(?<=[.!?])\s+", line.strip())
+            if part
+        ]
+
+    def test_readme_states_a_clean_context_for_verify_at_each_value(self):
+        self.assertTrue(
+            any(
+                re.search(r"\bverify\b", s, re.I)
+                and re.search(r"fresh sub-?agent", s, re.I)
+                and re.search(r"`run`", s)
+                and re.search(r"`step`", s)
+                for s in self.sentences
+            ),
+            "README must say that verify runs in a fresh sub-agent at `run` and in a fresh session at `step`",
+        )
+
+    def test_readme_names_no_worker_exception_for_verify(self):
+        for s in self.sentences:
+            if re.search(r"\bverify\b", s, re.I):
+                self.assertNotRegex(s, r"(?i)worker session (aside|is the one exception)|one exception")
+
+
 class TestReadmeSetupAndDetails(unittest.TestCase):
     """Done when: secondary setup notes are folded in valid <details>/<summary> blocks."""
 

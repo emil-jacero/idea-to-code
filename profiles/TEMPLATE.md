@@ -78,7 +78,7 @@ Configures [A repo without specs](https://github.com/emil-jacero/idea-to-code/bl
 
 Answer:
 
-**Does the project use owner gates: which of the two does `i2c.yaml` turn off (`gates.plan`, `gates.result`), which criteria does the repo guide add, and which review tool does it use (`parts.review_tool`)?**
+**Does the project use owner gates: which of the two does `i2c.yaml` turn off (`gates.plan`, `gates.result`), which criteria does the repo guide add, and does it use Plannotator (`parts.plannotator`)?**
 Configures [Owner gates](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#owner-gates).
 
 Answer:

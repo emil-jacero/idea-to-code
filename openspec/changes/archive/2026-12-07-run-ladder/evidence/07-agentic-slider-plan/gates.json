@@ -1,0 +1,16 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on nine choices of the agent that no answer of the owner settles, among them the form of the docs check and the plan written on top of the unmerged chief-of-staff change. It adds config keys to i2c.yaml and two commands to the ledger tool, which are public contracts. The plan was shown in the Plannotator Inbox, with the files of the change attached.",
+    "result": "approve",
+    "comments": [
+      {
+        "comment": "I think we should wait until chief of staff is implemented, then rebase our work here to work around it because it is heavily related to that feature.",
+        "change": "proposal.md, Impact: after the merge of the chief of staff and before the build, the plan is read again against the merged text, and changed where the two differ."
+      }
+    ],
+    "datetime": "2026-12-07T09:27:43Z"
+  }
+}

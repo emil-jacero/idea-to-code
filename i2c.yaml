@@ -7,8 +7,7 @@ parts:
   side_steps: on
   glossary_and_decision_records: on
   check_scripts: off
-  review_tool: plannotator
-  chief_of_staff: off
+  plannotator: on
 
 gates:
   plan: on
@@ -29,4 +28,8 @@ rules:
     word_cap: 250
   decision_records:
     adr_folder: "`adr/` where it exists."
+    decision_home: "`docs/decisions.md`: one entry per decision, the newest last."
   written_standards: []
+
+agents:
+  autonomy: run

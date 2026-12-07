@@ -72,11 +72,11 @@ WORKSPACE_FILE = str(Path(WORKSPACE_FOLDER) / "i2c.yaml")
 # The i2c.yaml of the folder that holds the primary checkout. Each holds a `workspace`
 # block only, the one block that is read there.
 # Scenario Another key in the block: a `workspace` block holds a `gates` key.
-WORKSPACE_WITH_GATES = "workspace:\n  review_tool: plannotator\n  gates:\n    plan: off\n"
-# The review tool is `plannotator` or `none`: this value is neither.
-WORKSPACE_WITH_MISSPELT_TOOL = "workspace:\n  review_tool: planotator\n"
+WORKSPACE_WITH_GATES = "workspace:\n  plannotator: on\n  gates:\n    plan: off\n"
+# Plannotator is `on` or `off`: this value is neither (scenario Plannotator is no tool name).
+WORKSPACE_WITH_MISSPELT_TOOL = "workspace:\n  plannotator: none\n"
 # Scenario The workspace wins: a block that is well formed.
-WORKSPACE_WELL_FORMED = "workspace:\n  review_tool: none\n"
+WORKSPACE_WELL_FORMED = "workspace:\n  plannotator: off\n"
 
 
 def make_checkouts(tmp, workspace_text):
@@ -181,90 +181,138 @@ class TestSwitches(CheckConfigTestCase):
         self.assertNotIn("commands.slice_check", output)
 
 
-SETUP_SKILL = REPO_ROOT / "skills" / "setup" / "SKILL.md"
-EXAMPLE_PARTS = (REPO_ROOT / "examples" / "i2c.yaml").read_text(encoding="utf-8")
+class TestRunLadderKeys(CheckConfigTestCase):
+    """Slice S1 of the change run-ladder: parts.plannotator, the old keys and the agents block."""
 
+    def line_naming(self, output, key):
+        """The one finding line that names `key`, or an empty text."""
+        return next((l for l in output.splitlines() if key in l), "")
 
-def example_with_switch(value):
-    """The text of examples/i2c.yaml with the switch of the chief of staff set, or dropped.
+    # Requirement One config file with six blocks
 
-    The example file is read as text and the lines of the key are cut out, so the other
-    keys of the `parts` block stay as the example shows them.
-    """
-    lines = [line for line in EXAMPLE_PARTS.splitlines()
-             if not line.strip().startswith("chief_of_staff:")]
-    if value is not None:
-        index = next(i for i, line in enumerate(lines) if line.startswith("parts:"))
-        lines.insert(index + 1, "  chief_of_staff: %s" % value)
-    return "\n".join(lines) + "\n"
+    def test_a_fresh_clone_file_with_six_blocks_passes(self):
+        # Scenario A fresh clone: the file holds the switches, the gates, the commands, the
+        # rules sections and the agents block, and the script needs no other file.
+        self.assert_passes("fresh_clone")
 
+    # Requirement The parts block holds one switch per optional part
 
-class TestChiefOfStaffSwitch(CheckConfigTestCase):
-    """Slice S1: the switch parts.chief_of_staff, run as the check script on a repo folder."""
+    def test_the_switch_of_plannotator_missing_fails_and_is_named(self):
+        # Scenario The switch of Plannotator is missing: every other key of `parts` is there.
+        output = self.assert_fails_naming(FIXTURES / "plannotator_missing", "parts.plannotator")
+        self.assertNotIn("parts.side_steps", output)
 
-    def check_text(self, text):
+    # Requirement The old keys are refused
+
+    def test_old_keys_of_the_parts_block_fail_and_name_the_new_keys_and_setup(self):
+        # Scenario An old key of the parts block: review_tool and chief_of_staff.
+        output = self.assert_fails_naming(FIXTURES / "old_parts_keys", "parts.plannotator")
+        self.assertIn("agents.autonomy", output)
+        self.assertIn("/idea-to-code:setup", output)
+        review = self.line_naming(output, "parts.review_tool")
+        chief = self.line_naming(output, "parts.chief_of_staff")
+        self.assertIn("parts.plannotator", review, output)
+        self.assertIn("/idea-to-code:setup", review, output)
+        self.assertIn("agents.autonomy", chief, output)
+        self.assertIn("/idea-to-code:setup", chief, output)
+
+    def test_an_old_key_of_the_workspace_block_in_the_workspace_file_fails(self):
+        # Scenario An old key of the workspace block: the file of the workspace holds
+        # `review_tool: plannotator`; the finding names that file and `workspace.plannotator`.
+        text = "workspace:\n  review_tool: plannotator\n"
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "repo"
-            root.mkdir()
-            (root / "i2c.yaml").write_text(text, encoding="utf-8")
-            return run_check(root)
-
-    def test_the_switch_missing_fails_and_is_named(self):
-        # Scenario: The switch of the chief of staff is missing.
-        code, output = self.check_text(example_with_switch(None))
+            _, linked = make_checkouts(tmp, text)
+            code, output = run_check(linked, env=git_env())
         self.assertEqual(code, 1, output)
-        self.assertIn("parts.chief_of_staff", output)
-        self.assertIn("i2c.yaml", output)
+        lines = [l for l in output.splitlines()
+                 if "workspace.plannotator" in l and WORKSPACE_FILE in l]
+        self.assertTrue(lines, output)
+        self.assertIn("/idea-to-code:setup", " ".join(lines), output)
 
-    def test_the_switch_on_passes(self):
-        # Scenario: The switch of the chief of staff has a value (on).
-        code, output = self.check_text(example_with_switch("on"))
+    def test_an_old_key_of_the_workspace_block_in_the_repo_file_fails(self):
+        # Scenario An old key of the workspace block: `workspace.review_tool` in the file.
+        output = self.assert_fails_naming(FIXTURES / "old_workspace_key", "workspace.plannotator")
+        self.assertIn("/idea-to-code:setup", output)
+
+    # Requirement Plannotator is one switch
+
+    def test_plannotator_that_is_no_switch_fails_and_names_on_and_off(self):
+        # Scenario Plannotator is no tool name: `parts.plannotator: none`.
+        output = self.assert_fails_naming(FIXTURES / "plannotator_none", "parts.plannotator")
+        line = self.line_naming(output, "parts.plannotator")
+        self.assertRegex(line, r"\bon\b")
+        self.assertRegex(line, r"\boff\b")
+
+    # Requirement A workspace may override the switch of Plannotator
+
+    # Requirement The agents block is optional
+
+    def test_a_default_autonomy_of_run_passes(self):
+        # Scenario The project sets a default autonomy.
+        self.assert_passes("agents_autonomy_run")
+
+    def test_an_autonomy_that_is_none_of_the_three_fails_and_names_them(self):
+        # Scenario A value that is no autonomy: `agents.autonomy: gate`.
+        output = self.assert_fails_naming(FIXTURES / "agents_autonomy_gate", "agents.autonomy")
+        line = self.line_naming(output, "agents.autonomy")
+        for value in ("step", "run", "chief"):
+            self.assertRegex(line, r"\b%s\b" % value)
+
+    def test_one_model_and_no_autonomy_passes(self):
+        # Scenario One model and no autonomy: only `agents.models.large`.
+        self.assert_passes("agents_model_large")
+
+    def test_an_unknown_size_fails_and_is_named(self):
+        # Scenario An unknown size: `agents.models.huge`.
+        self.assert_fails_naming(FIXTURES / "agents_model_huge", "agents.models.huge")
+
+    def test_another_key_in_the_agents_block_fails_and_is_named(self):
+        # Requirement The agents block is optional: "fail and name the key on any other key".
+        self.assert_fails_naming(FIXTURES / "agents_other_key", "agents.speed")
+
+    # Requirement Chief with Plannotator off is reported
+
+    def test_chief_with_plannotator_off_passes_and_is_reported_as_run(self):
+        # Scenario Chief with Plannotator off.
+        output = self.assert_passes("chief_plannotator_off")
+        line = self.line_naming(output, "agents.autonomy")
+        self.assertRegex(line, r"\bchief\b", output)
+        self.assertRegex(line, r"\bacts as run\b", output)
+
+    def test_chief_with_plannotator_on_is_not_reported(self):
+        # Same scenario: the report is for Plannotator off only.
+        output = self.assert_passes("chief_plannotator_on")
+        self.assertNotIn("acts as run", output)
+
+    # Requirement An absent key keeps its default
+
+    def test_no_word_cap_in_the_file_passes(self):
+        # Scenario No word cap in the file: a `rules.pull_request` with no `word_cap` is
+        # well formed; the default of 250 is the pull request skill's, not the file's.
+        self.assert_passes("no_word_cap")
+
+    # Done when line of slice S1: the example file and the repo
+
+    def assert_new_keys_only(self, path):
+        text = path.read_text(encoding="utf-8")
+        self.assertNotIn("review_tool", text)
+        self.assertNotIn("chief_of_staff", text)
+        self.assertRegex(text, r"(?m)^  plannotator:", "no parts.plannotator in %s" % path)
+
+    def test_the_example_file_passes_and_holds_the_new_keys(self):
+        example = REPO_ROOT / "examples" / "i2c.yaml"
+        self.assert_new_keys_only(example)
+        self.assertRegex(example.read_text(encoding="utf-8"), r"(?m)^agents:")
+        code, output = run_check(example.parent)
         self.assertEqual(code, 0, output)
 
-    def test_the_switch_off_passes(self):
-        # Scenario: The switch of the chief of staff has a value (off).
-        code, output = self.check_text(example_with_switch("off"))
+    def test_the_repo_file_passes_and_holds_the_new_keys(self):
+        self.assert_new_keys_only(REPO_ROOT / "i2c.yaml")
+        code, output = run_check(REPO_ROOT)
         self.assertEqual(code, 0, output)
 
-    def test_a_value_that_is_no_switch_fails_and_names_the_values(self):
-        # Scenario: The switch of the chief of staff has a value: only on or off is accepted.
-        # The key is named by the unknown-key message today, so the test asks for the
-        # message of a switch: the key and the values that it accepts.
-        code, output = self.check_text(example_with_switch("maybe"))
-        self.assertEqual(code, 1, output)
-        line = next((l for l in output.splitlines() if "parts.chief_of_staff" in l), "")
-        self.assertIn("on or off", line, output)
-        self.assertNotIn("not a known key", line, output)
 
-
-class TestSetupMendsTheSwitch(unittest.TestCase):
-    """Scenario: Setup mends a file from before the switch (a text test of the setup skill)."""
-
-    def setUp(self):
-        self.text = SETUP_SKILL.read_text(encoding="utf-8")
-
-    def test_setup_asks_for_the_chief_of_staff_part(self):
-        step = self.text.split("5. **The choices.**")[1].split("6. **The writes.**")[0]
-        self.assertIn("chief of staff", step.lower())
-        self.assertIn("parts.chief_of_staff", step)
-
-    def test_setup_names_that_the_part_needs_claude_code(self):
-        step = self.text.split("5. **The choices.**")[1].split("6. **The writes.**")[0]
-        line = next((l for l in step.splitlines() if "chief of staff" in l.lower()), "")
-        self.assertIn("Claude Code", line)
-
-    def test_setup_asks_that_one_switch_in_a_file_from_before(self):
-        # Scenario: Setup mends a file from before the switch. One passage names the key,
-        # says the file holds none, says that setup asks that one switch only, writes it,
-        # and runs the check script after.
-        passages = [p for p in re.split(r"\n\s*\n", self.text) if "parts.chief_of_staff" in p]
-        mend = [p for p in passages
-                if re.search(r"(?i)\b(missing|holds no|has no|without)\b|no `parts\.chief_of_staff`", p)]
-        self.assertTrue(mend, "no passage on a file that holds no parts.chief_of_staff")
-        text = " ".join(mend)
-        self.assertRegex(text, r"(?i)\b(only|that one|one switch)\b", "does not limit the ask to that switch")
-        self.assertRegex(text, r"(?i)\bwrit(e|es|ten)\b", "does not say that the switch is written")
-        self.assertRegex(text, r"check_config\.py|check script", "does not run the check after the write")
+# The text tests of the setup skill (mending the old keys) are in test_setup_choices.py.
 
 
 class TestGlossarySwitchOff(CheckConfigTestCase):
@@ -337,7 +385,7 @@ class TestWorkspaceBlock(CheckConfigTestCase):
 
 
 class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
-    """Requirement A workspace may override the review tool: the owner gate reads the
+    """Requirement A workspace may override the switch of Plannotator: the owner gate reads the
     `workspace` block of the i2c.yaml in the folder that holds the main (primary) checkout
     of the repo, and the check script fails on any other key in that block. A step command
     that runs in a linked worktree calls the script with the root of that worktree."""
@@ -358,14 +406,14 @@ class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
             _, linked = make_checkouts(tmp, WORKSPACE_WITH_GATES)
             self.assert_fails_on_the_workspace_file(linked, "workspace.gates")
 
-    def test_a_misspelt_review_tool_fails_from_a_linked_worktree(self):
+    def test_a_value_that_is_no_switch_fails_from_a_linked_worktree(self):
         # Scenario: A wrong kind of value, in the block that the owner gate reads: the
         # script names the key and the values that it accepts.
         with tempfile.TemporaryDirectory() as tmp:
             _, linked = make_checkouts(tmp, WORKSPACE_WITH_MISSPELT_TOOL)
-            lines = self.assert_fails_on_the_workspace_file(linked, "workspace.review_tool")
+            lines = self.assert_fails_on_the_workspace_file(linked, "workspace.plannotator")
         self.assertTrue(
-            any(re.search(r"\bplannotator\b", line) and re.search(r"\bnone\b", line)
+            any(re.search(r"\bon\b", line) and re.search(r"\boff\b", line)
                 for line in lines),
             lines,
         )
@@ -373,7 +421,7 @@ class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
     def test_guard_the_block_is_checked_from_the_primary_checkout(self):
         # Guard: from the primary checkout, the script reads the same file as today.
         cases = [(WORKSPACE_WITH_GATES, "workspace.gates"),
-                 (WORKSPACE_WITH_MISSPELT_TOOL, "workspace.review_tool")]
+                 (WORKSPACE_WITH_MISSPELT_TOOL, "workspace.plannotator")]
         for text, key in cases:
             with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp:
                 primary, _ = make_checkouts(tmp, text)
@@ -403,16 +451,16 @@ class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
 RUN_MD = REPO_ROOT / "skills" / "grilling" / "RUN.md"
 RUN_NAME = "the-run"
 
-# Scenario The workspace wins: the repo says `none`, the file of the workspace `plannotator`.
-WORKSPACE_PLANNOTATOR = "workspace:\n  review_tool: plannotator\n"
+# Scenario The workspace wins: the repo says `off`, the file of the workspace `on`.
+WORKSPACE_PLANNOTATOR = "workspace:\n  plannotator: on\n"
 
 
-def repo_text(review_tool):
-    """The i2c.yaml of fixture `valid`, with its `parts.review_tool` set to the given value."""
+def repo_text(plannotator):
+    """The i2c.yaml of fixture `valid`, with its `parts.plannotator` set to the given value."""
     text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
-    old = "  review_tool: plannotator\n"
-    assert old in text, "fixture valid no longer sets parts.review_tool: plannotator"
-    return text.replace(old, "  review_tool: %s\n" % review_tool)
+    old = "  plannotator: on\n"
+    assert old in text, "fixture valid no longer sets parts.plannotator: on"
+    return text.replace(old, "  plannotator: %s\n" % plannotator)
 
 
 def find_the_run_folder_lines():
@@ -521,7 +569,7 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
         # of `git -C sub worktree list --porcelain` names a folder under `.git/modules/`, and
         # the corrected lines name `sub`.
         with tempfile.TemporaryDirectory() as tmp:
-            workspace, sub = make_submodule(tmp, None, repo_text("plannotator"))
+            workspace, sub = make_submodule(tmp, None, repo_text("on"))
             listing = subprocess.run(["git", "-C", str(sub), "worktree", "list", "--porcelain"],
                                      env=git_env(), capture_output=True, text=True, check=True)
             first = listing.stdout.splitlines()[0]
@@ -531,7 +579,7 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
     def test_a_subfolder_of_the_submodule_gives_the_submodule(self):
         # Done when: RUN.md runs the lines from any folder of the checkout.
         with tempfile.TemporaryDirectory() as tmp:
-            _, sub = make_submodule(tmp, None, repo_text("plannotator"))
+            _, sub = make_submodule(tmp, None, repo_text("on"))
             deep = sub / "deep" / "er"
             deep.mkdir(parents=True)
             self.assertEqual(run_folder_root(deep, sub), sub)
@@ -540,7 +588,7 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
         # Delivers: the run folder stands outside the checkout, so the lines write nothing inside a
         # `.git` folder or in the submodule.
         with tempfile.TemporaryDirectory() as tmp:
-            workspace, sub = make_submodule(tmp, None, repo_text("plannotator"))
+            workspace, sub = make_submodule(tmp, None, repo_text("on"))
             run_folder_root(sub, sub)
             self.assertFalse((workspace / ".git" / "modules" / "sub" / ".i2c").exists(),
                              "the lines wrote .i2c/ inside the git folder of the submodule")
@@ -550,7 +598,7 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
     def test_a_separate_git_dir_gives_the_checkout(self):
         # Done when: a repo made with `--separate-git-dir`, from its root and a subfolder.
         with tempfile.TemporaryDirectory() as tmp:
-            checkout, git_folder = make_separate_git_dir(tmp, None, repo_text("plannotator"))
+            checkout, git_folder = make_separate_git_dir(tmp, None, repo_text("on"))
             deep = checkout / "deep"
             deep.mkdir()
             for cwd in (checkout, deep):
@@ -588,7 +636,7 @@ class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
         # its root, fails and names the key in that file.
         for name, build in self.builds():
             with self.subTest(repo=name), tempfile.TemporaryDirectory() as tmp:
-                root = build(tmp, WORKSPACE_WITH_GATES, repo_text("plannotator"))
+                root = build(tmp, WORKSPACE_WITH_GATES, repo_text("on"))
                 m = run_folder_root(root, root)
                 gate_file = m.parent / "i2c.yaml"
                 code, output = run_check(m, env=git_env())
@@ -599,18 +647,18 @@ class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
                     "no line names workspace.gates in %s:\n%s" % (gate_file, output))
 
     def test_the_workspace_wins_from_the_file_above_m(self):
-        # Scenario The workspace wins: the repo's i2c.yaml holds `parts.review_tool: none`,
-        # the i2c.yaml one folder above holds `workspace.review_tool: plannotator`. The gate
+        # Scenario The workspace wins: the repo's i2c.yaml holds `parts.plannotator: off`,
+        # the i2c.yaml one folder above holds `workspace.plannotator: on`. The gate
         # reads the file in the folder above `M`, so that file must be the one of the
         # workspace, and the check script, called with `M` as its root, passes on it.
         for name, build in self.builds():
             with self.subTest(repo=name), tempfile.TemporaryDirectory() as tmp:
-                root = build(tmp, WORKSPACE_PLANNOTATOR, repo_text("none"))
+                root = build(tmp, WORKSPACE_PLANNOTATOR, repo_text("off"))
                 workspace_file = (Path(tmp) / WORKSPACE_FOLDER / "i2c.yaml").resolve()
                 m = run_folder_root(root, root)
                 self.assertEqual(m.parent / "i2c.yaml", workspace_file,
                                  "the owner gate would read the folder above %s" % m)
-                self.assertIn("review_tool: none", (m / "i2c.yaml").read_text(encoding="utf-8"))
+                self.assertIn("plannotator: off", (m / "i2c.yaml").read_text(encoding="utf-8"))
                 code, output = run_check(m, env=git_env())
                 self.assertEqual(code, 0, output)
 
@@ -624,9 +672,9 @@ class TestCheckScriptFromSubmoduleAndSeparateGitDir(CheckConfigTestCase):
         TestWorkspaceBlockAndLinkedWorktree.assert_fails_on_the_workspace_file)
 
     def roots(self, tmp, workspace_text):
-        _, sub = make_submodule(Path(tmp) / "a", workspace_text, repo_text("plannotator"))
+        _, sub = make_submodule(Path(tmp) / "a", workspace_text, repo_text("on"))
         checkout, _ = make_separate_git_dir(Path(tmp) / "b", workspace_text,
-                                            repo_text("plannotator"))
+                                            repo_text("on"))
         return [("submodule", sub), ("separate-git-dir", checkout)]
 
     def test_guard_another_key_in_the_block_fails_from_both_roots(self):
@@ -639,7 +687,7 @@ class TestCheckScriptFromSubmoduleAndSeparateGitDir(CheckConfigTestCase):
 
     def test_guard_the_workspace_wins_block_passes_from_both_roots(self):
         # Guard, scenario The workspace wins, in a submodule and in a repo made with
-        # `--separate-git-dir`: a block that holds only `review_tool` passes.
+        # `--separate-git-dir`: a block that holds only `plannotator` passes.
         with tempfile.TemporaryDirectory() as tmp:
             for name, root in self.roots(tmp, WORKSPACE_PLANNOTATOR):
                 with self.subTest(repo=name):
@@ -675,7 +723,7 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
         # Done when: the lines of Find the run folder run in `<lw>`, from its root and from a
         # subfolder, name `sub` as `M`.
         with tempfile.TemporaryDirectory() as tmp:
-            _, sub, linked = make_submodule_linked_worktree(tmp, None, repo_text("plannotator"))
+            _, sub, linked = make_submodule_linked_worktree(tmp, None, repo_text("on"))
             deep = linked / "deep"
             deep.mkdir()
             for cwd in (linked, deep):
@@ -686,7 +734,7 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
         # Delivers: every worktree of the submodule finds the same run folder, and the lines
         # write nothing in the checkout of the submodule or in the linked worktree.
         with tempfile.TemporaryDirectory() as tmp:
-            _, sub, linked = make_submodule_linked_worktree(tmp, None, repo_text("plannotator"))
+            _, sub, linked = make_submodule_linked_worktree(tmp, None, repo_text("on"))
             with tempfile.TemporaryDirectory() as home:
                 self.assertEqual(run_folder_of(linked, home), run_folder_of(sub, home))
             self.assertFalse((sub / ".i2c").exists(),
@@ -700,7 +748,7 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
         # the key in that file.
         with tempfile.TemporaryDirectory() as tmp:
             workspace, _, linked = make_submodule_linked_worktree(
-                tmp, WORKSPACE_WITH_GATES, repo_text("plannotator"))
+                tmp, WORKSPACE_WITH_GATES, repo_text("on"))
             gate_file = workspace / "i2c.yaml"
             code, output = run_check(linked, env=git_env())
             self.assertEqual(code, 1, "check_config.py --root %s:\n%s" % (linked, output))
@@ -710,17 +758,17 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
                 "no line names workspace.gates in %s:\n%s" % (gate_file, output))
 
     def test_the_workspace_wins_from_the_linked_worktree(self):
-        # Scenario The workspace wins: the repo's i2c.yaml holds `parts.review_tool: none`, the
-        # i2c.yaml one folder above `sub` holds `workspace.review_tool: plannotator`. The gate
+        # Scenario The workspace wins: the repo's i2c.yaml holds `parts.plannotator: off`, the
+        # i2c.yaml one folder above `sub` holds `workspace.plannotator: on`. The gate
         # reads the file in the folder above `M`, so from `<lw>` that file must be the one of
         # the workspace, and the check script, called with `<lw>` as its root, passes on it.
         with tempfile.TemporaryDirectory() as tmp:
             workspace, sub, linked = make_submodule_linked_worktree(
-                tmp, WORKSPACE_PLANNOTATOR, repo_text("none"))
+                tmp, WORKSPACE_PLANNOTATOR, repo_text("off"))
             m = run_folder_root(linked, sub)
             self.assertEqual(m.parent / "i2c.yaml", workspace / "i2c.yaml",
                              "the owner gate would read the folder above %s" % m)
-            self.assertIn("review_tool: none", (m / "i2c.yaml").read_text(encoding="utf-8"))
+            self.assertIn("plannotator: off", (m / "i2c.yaml").read_text(encoding="utf-8"))
             code, output = run_check(linked, env=git_env())
             self.assertEqual(code, 0, output)
 
@@ -728,8 +776,8 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
         # Guard, Done when: a submodule, a repo made with `--separate-git-dir`, a normal clone
         # and a linked worktree of a normal clone give the same `M` as after S12.
         with tempfile.TemporaryDirectory() as tmp:
-            _, sub = make_submodule(Path(tmp) / "a", None, repo_text("plannotator"))
-            checkout, _ = make_separate_git_dir(Path(tmp) / "b", None, repo_text("plannotator"))
+            _, sub = make_submodule(Path(tmp) / "a", None, repo_text("on"))
+            checkout, _ = make_separate_git_dir(Path(tmp) / "b", None, repo_text("on"))
             (Path(tmp) / "c").mkdir()
             primary, linked = make_checkouts(Path(tmp) / "c", None)
             cases = [("submodule", sub, sub),

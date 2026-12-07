@@ -5,8 +5,8 @@ the agent does the work. The idea becomes an OpenSpec change, built in thin slic
 Where a repo has specs, the tests are written from the spec first, and the code may not change
 them. The flow follows Matt Pocock's method (grill, spec, vertical slices, tests first, review),
 with OpenSpec changes in place of a spec and tickets. It is built on OpenSpec and on skills adapted
-from Matt Pocock's AI Hero skills. The credit and the licence duties are in the section
-[Credit and licence duties](setup.md#credit-and-licence-duties) of the setup document.
+from Matt Pocock's AI Hero skills. Credit and licence duties:
+[setup document](setup.md#credit-and-licence-duties).
 
 > [!NOTE]
 > **Status:** As of 2026-11-24, a toy trial ran the flow from explore to verify, end to end. No
@@ -106,6 +106,11 @@ loops once, for the fix round.
 
 The owner decides. The agent finds the facts and does the work.
 
+The *autonomy* of a run is `step` (the owner starts each step), `run` (the agent goes on to the
+pull request) or `chief` (a worker runs each run). It comes from the owner's words, a new Inbox
+thread, `agents.autonomy` in `i2c.yaml`, or `step`:
+[`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md).
+
 The *owner* is the person who decides: the owner answers every question, and approves what the
 flow leaves to the owner. The *agent* is the coding agent that does the work. In the path figure,
 a solid `OWNER` chip marks a routine owner phase (Explore, Pull request and archive); a dashed
@@ -124,39 +129,39 @@ An *owner decision* is a choice of one of five kinds:
 - a security trade-off;
 - a new dependency.
 
-The agent works as one session and many sub-agents. The *session* is the agent conversation that
-the owner talks to. It runs the checks, makes every commit and asks the owner each question. A
-*sub-agent* is a fresh agent with a clean context, which the session starts for one job. It gets
-its whole task in one brief.
+The agent works as one session and many sub-agents. The *session* is the conversation that the
+owner talks to. It runs the checks, makes every commit and asks the owner each question. A
+*sub-agent* is a fresh agent that the session starts for one job. It gets its whole task in one
+brief.
+Sub-agent sizes: `small`, `medium`, `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)).
 
-A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it stops
-and hands the question back, drafted in the question form
+A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it hands
+the question back, drafted in the question form
 ([How the agent asks a question](#how-the-agent-asks-a-question)). The session asks the owner,
-and a fresh sub-agent of the same role goes on with the answer. Every other choice the sub-agent
-makes itself, and lists as an assumption with the question it answered. It never invents an owner
+and a fresh sub-agent of that role goes on with it. Every other choice the sub-agent
+makes itself, and lists as an assumption with the question it answered. It invents no owner
 answer.
 
 ![An owner decision goes from the sub-agent back to the session, which asks the owner, and every
 other choice the sub-agent makes itself and lists as an assumption.](../../diagrams/owner-decision.svg)
 
-*Figure:* A sub-agent stops for an owner decision, and makes every other choice itself.
+*Figure:* A sub-agent hands back an owner decision, and makes every other choice itself.
 
 A sub-agent commits nothing, ticks no task box and starts no other agent.
 
-Apart from the moments that stop for the owner, the agent works alone: it writes the change folder
-(Propose), builds (Build), verifies (Verify), pushes the working branch and opens the pull request
-(the stage Pull request of the last phase), and merges when the merge rule lets it (the stage
-Merge of the last phase).
+At `run`, apart from the moments that stop for the owner, the agent works alone: it writes the
+change folder, builds, verifies, pushes the working branch, opens the pull request, and merges when
+the merge rule lets it.
 
 ## How the agent asks a question
 
-Every question to the owner uses one form, the *question form*: one question per message, never a
-batch. It holds a numbered heading, plain-English background (naming decisions in words, never by
+Every question to the owner uses the *question form*: one question per message in chat, or, with Plannotator on, one Inbox
+message per round ([inbox skill](../../skills/inbox/SKILL.md)). It holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
-and a `Next:` prompt. Offers to write files and picks among review findings use this form too; a
+and a `Next:` prompt. Offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.
 [`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In explore
-and propose, the agent writes each question to the *question ledger* before asking
+and propose, each question goes to the *question ledger* first
 ([The ledger](#the-ledger)).
 
 > [!NOTE]

@@ -1,14 +1,14 @@
 # Phase 4: Verify
 
 Verify checks the built change against the repo's checks, its written rules and the change folder.
-The owner starts it with the verify command, `/idea-to-code:verify`
-([`skills/verify/SKILL.md`](../../skills/verify/SKILL.md)), in a fresh session. Every slice closed
+The verify command, `/idea-to-code:verify`
+([`skills/verify/SKILL.md`](../../skills/verify/SKILL.md)), starts it, in a fresh session at `step`. Every slice closed
 on the working branch goes in, with nothing pushed and `build-report.md` committed. A verified
 change comes out, or an open finding put to the owner
 ([Stage 5: Fix round](#stage-5-fix-round)).
 
-The agent runs verify: a fresh verify session, plus fresh writers in the fix round. The owner acts
-only on a condition: the owner starts verify in a fresh session; reviews
+The agent runs verify: a fresh session at `step`, a fresh sub-agent at `run`, plus fresh writers in the fix round. The owner acts
+only on a condition: starts verify in a fresh session at `step`; reviews
 the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
 and answers any fix-round question or stop of a stage below.
 
@@ -35,7 +35,7 @@ The stages follow, and the overview lists the stages of every phase
 | Comes out | The change to verify and a started run, in a fresh session. |
 | Stops for the owner | No change is named and several are active; the run is in work. |
 
-1. The owner starts verify with the verify command in a fresh session, never in the build session (a worker session aside).
+1. At `step`, the owner starts verify in a fresh session. At `run`, a fresh sub-agent runs it.
 2. If no change is named and several changes are active: the session asks the owner which change
    to verify.
 3. The session starts the run in its run folder ([The run folder](README.md#the-run-folder)). If
@@ -103,8 +103,8 @@ The stages follow, and the overview lists the stages of every phase
    unasked work by hand.
 3. Optional: With user stories, the session runs the user-story check
    ([The change folder](propose.md#the-change-folder)).
-4. OpenSpec's `openspec-verify-change` compares the code against the specs, the design, and the
-   tasks.
+4. The docs check reads each doc that the diff touched or that names a changed thing.
+5. OpenSpec's `openspec-verify-change` compares code against specs, design, and tasks.
 
 ### The verify rules file
 
@@ -114,8 +114,7 @@ verify rules and two verify checks:
 - **The code review.** `idea-to-code:code-review`
   ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)) reviews the change once per
   verify run against the repo's *written standards* (guide, standards files, and
-  `rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only (OpenSpec checks the
-  specs). It remains callable by hand on any branch.
+  `rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only It is callable by hand.
 - **The check for unasked work.** Every added behaviour must be asked for by a requirement,
   scenario, task, or Done when line; any unasked behaviour is a finding.
 

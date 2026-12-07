@@ -4,15 +4,15 @@
 
 ## The file
 
-- The top-level keys are the five blocks `parts`, `gates`, `commands`, `rules` and `workspace`, and no other key.
+- The top-level keys are the six blocks `parts`, `gates`, `commands`, `rules`, `workspace` and `agents`, and no other key.
 - The `parts` block and the `gates` block are required, with each of their keys.
-- Every key of `commands` and of `rules` is optional. An absent key keeps the default of the skill that reads it.
+- Every key of `commands`, of `rules` and of `agents` is optional. An absent key keeps the default of the skill that reads it.
 - A switch is `on` or `off`, written as those two words. The check script also accepts the YAML values true and false.
 - Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed, with one line for each key of a part that is off. Exit 1: one line per finding, with the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
 
 ## `parts`
 
-One switch for each optional part of the flow, and the review tool of the owner gates. A switch that is off wins over each other key of its part. `parts.glossary_and_decision_records` off leaves only `rules.decision_records.decision_home`, `rules.decision_records.cross_repo_decisions` and `rules.decision_records.term_backing` unread, because only the capture of `idea-to-code:domain-modeling` reads them. Other skills still read `rules.decision_records.adr_folder`.
+One switch for each optional part of the flow. A switch that is off wins over each other key of its part. `parts.glossary_and_decision_records` off leaves only `rules.decision_records.decision_home`, `rules.decision_records.cross_repo_decisions` and `rules.decision_records.term_backing` unread, because only the capture of `idea-to-code:domain-modeling` reads them. Other skills still read `rules.decision_records.adr_folder`.
 
 | Key | Value | Read by |
 |---|---|---|
@@ -24,8 +24,7 @@ One switch for each optional part of the flow, and the review tool of the owner 
 | `parts.side_steps` | `on` or `off` | `idea-to-code:explore`, `idea-to-code:grilling`, `idea-to-code:propose` |
 | `parts.glossary_and_decision_records` | `on` or `off` | `idea-to-code:domain-modeling` |
 | `parts.check_scripts` | `on` or `off` | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify` |
-| `parts.chief_of_staff` | `on` or `off` | `idea-to-code:chief-of-staff` |
-| `parts.review_tool` | `plannotator` or `none` | `idea-to-code:owner-gate` |
+| `parts.plannotator` | `on` or `off`: `on` sends the questions, gates and reports of a run to the Plannotator Inbox, `off` to the chat | `idea-to-code:owner-gate`, `idea-to-code:grilling` |
 
 ## `gates`
 
@@ -128,8 +127,21 @@ Read by `idea-to-code:domain-modeling`. `idea-to-code:code-review`, `idea-to-cod
 
 ## `workspace`
 
-Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. The block holds only one key. Its value wins over `parts.review_tool` of the repo, and the owner gate names the file that the review tool came from. The check script checks the block of that file too, also when its root is a linked worktree in another folder, and names that file in a finding on it.
+Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. The block holds only one key. Its value wins over `parts.plannotator` of the repo, and the owner gate names the file that the switch came from. The check script checks the block of that file too, also when its root is a linked worktree in another folder, and names that file in a finding on it.
 
 | Key | Value | Read by |
 |---|---|---|
-| `workspace.review_tool` | `plannotator` or `none` | `idea-to-code:owner-gate` |
+| `workspace.plannotator` | `on` or `off` | `idea-to-code:owner-gate` |
+
+## `agents`
+
+The autonomy of a run and the model of each size. The block, `agents.autonomy` and each key of `agents.models` are optional.
+
+| Key | Value | Read by |
+|---|---|---|
+| `agents.autonomy` | `step`, `run` or `chief`; `chief` acts as `run` while `parts.plannotator` is `off`, and the check script reports it | `idea-to-code:grilling`, `idea-to-code:chief-of-staff` |
+| `agents.models.small` | text, a model name | each skill that starts a sub-agent |
+| `agents.models.medium` | text, a model name | each skill that starts a sub-agent |
+| `agents.models.large` | text, a model name | each skill that starts a sub-agent |
+
+The old keys `parts.review_tool`, `parts.chief_of_staff` and `workspace.review_tool` are refused: the check script names the new key and `/idea-to-code:setup`, which mends the file.

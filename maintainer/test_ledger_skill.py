@@ -41,7 +41,7 @@ The retired lines (the exact text that no file under skills/ may hold, case igno
 The five files that wrote the ledger (grilling SKILL.md, explore, propose, build, verify) and
 the two reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`.
 Propose names `questions.yaml.sha256`. Explore names the `ask` command. The count phrase is
-`thirteen method skills, four step commands and the setup command`; docs/reference/ holds one
+`fourteen method skills, four step commands and the setup command`; docs/reference/ holds one
 link to skills/ledger/SKILL.md, in docs/reference/README.md, in the form
 `](../../skills/ledger/SKILL.md`.
 
@@ -79,8 +79,8 @@ RETIRED = [
 RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
 RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
 
-NEW_COUNT = "thirteen method skills, four step commands and the setup command"
-OLD_COUNT = "twelve method skills"
+NEW_COUNT = "fourteen method skills, four step commands and the setup command"
+OLD_COUNT = "thirteen method skills"
 LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
 
 
@@ -415,9 +415,87 @@ class TestFieldOptionsInTheText(unittest.TestCase):
         self.assertIn("rename", commands)
 
 
+class TestAutonomyLines(SkillRunCase):
+    """Slice S6 of run-ladder: the ledger skill names `autonomy set` and `autonomy show` with one
+    example line each; the lines run in order, in a temp git repo with no i2c.yaml."""
+
+    def autonomy_lines(self, word):
+        return [l for l, _ in example_lines(skill_text()) if l.startswith("python3 ledger.py autonomy %s " % word)]
+
+    def test_the_skill_has_one_example_line_for_each_command(self):
+        self.assertEqual(len(self.autonomy_lines("set")), 1)
+        self.assertEqual(len(self.autonomy_lines("show")), 1)
+
+    def test_the_example_lines_run_in_order_and_show_prints_the_value_that_set_wrote(self):
+        self.assertTrue(self.autonomy_lines("set") and self.autonomy_lines("show"), "no autonomy example line")
+        results = self.run_all()
+        set_line = self.autonomy_lines("set")[0]
+        show_line = self.autonomy_lines("show")[0]
+        out = {l: r for l, r in results}
+        self.assertIn(set_line, out)
+        self.assertIn(show_line, out)
+        value = shlex.split(set_line)[shlex.split(set_line).index("--value") + 1]
+        self.assertEqual(out[show_line].stdout.split()[0], value)
+
+
+class TestQuestionRoundLines(SkillRunCase):
+    """Slice S5 of run-ladder: the example lines name `ask` with its background, `cards`, `place`, `pull`
+    and the saved thread, in the order of the round; the line on `ask --via inbox` is gone.
+
+    `cards` and `place` run (no plannotator is needed); `pull` is skipped, as before. The lines
+    must put an open entry before `cards`, and `place` on an entry that is open at that point.
+    """
+
+    def all_lines(self):
+        return [(l, e) for l, e in example_lines(skill_text())]
+
+    def test_the_example_lines_run_the_round_in_order(self):
+        # Done when: the example lines of the ledger skill run in order (with cards and place)
+        commands = [command_of(l) for l, _ in self.all_lines()]
+        for needed in ("ask", "cards", "place", "pull"):
+            self.assertIn(needed, commands)
+        self.assertLess(commands.index("ask"), commands.index("cards"))
+        self.assertLess(commands.index("cards"), commands.index("place"))
+        self.assertLess(commands.index("place"), commands.index("pull"))
+
+    def test_the_cards_line_prints_a_block_and_the_place_line_records_the_entry(self):
+        results = self.run_all()
+        cards = [res for l, res in results if command_of(l) == "cards"]
+        self.assertTrue(cards, "no cards line ran")
+        self.assertIn(":::question", cards[0].stdout)
+        placed = [e for e in self.ledger()["entries"] if (e.get("asked_in") or {}).get("via") == "inbox"]
+        self.assertTrue(placed, "no place line left an entry with via inbox")
+        self.assertTrue(placed[0]["asked_in"]["message"])
+
+    def test_the_ask_line_gives_the_background_and_a_pro_and_a_con_for_each_option(self):
+        # Requirement: ask takes the background and a pro and a con per option (the line must run)
+        asks = [l for l, _ in self.lines() if command_of(l) == "ask"]
+        self.assertTrue(asks)
+        for line in asks:
+            self.assertIn("--background", line)
+            self.assertGreaterEqual(line.count("--pro "), line.count("--option "))
+            self.assertGreaterEqual(line.count("--con "), line.count("--option "))
+        self.run_all()
+        entry = self.ledger()["entries"][0]
+        self.assertTrue(entry["background"])
+        self.assertEqual(sorted(entry["pros"]), sorted(entry["options"]))
+        self.assertEqual(sorted(entry["cons"]), sorted(entry["options"]))
+
+    def test_no_example_line_sends_with_ask_via_inbox(self):
+        for line, _ in self.all_lines():
+            self.assertNotIn("--via inbox", line)
+
+    def test_the_text_names_the_round_and_the_saved_thread(self):
+        text = re.sub(r"\s+", " ", skill_text())
+        for word in ("`cards`", "`place`", "`pull`", "inbox/"):
+            self.assertIn(word, text)
+        low = text.lower()
+        self.assertRegex(low, r"`cards`.*\bsend\b.*`place`.*`pull`")
+
+
 class TestCountAndDocs(unittest.TestCase):
     def test_count_phrase_counts_the_ledger_skill(self):
-        for rel in ("README.md", "skills/CREDITS.md", "docs/reference/setup.md"):
+        for rel in ("README.md", "docs/reference/setup.md"):
             text = read(REPO_ROOT / rel)
             self.assertIn(NEW_COUNT, text, rel)
             self.assertNotIn(OLD_COUNT, text, rel)

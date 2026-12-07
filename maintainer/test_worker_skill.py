@@ -20,20 +20,19 @@ The contract (the writer of skills/worker/SKILL.md and of the four step skills f
   5. Each question to the owner goes in the thread of the worker: `question`, `owner`, `thread`.
   6. The owner answers the worker: a sentence with `chief of staff`, `answer` and a negation
      (`no`, `not`, `never`).
-  7. Go-on: a sentence with `explore`, `propose` and `plan gate`; a sentence with `build`,
-     `verify` and `result gate`; a sentence that says the worker stops at a gate that is `on`
-     and at a question; a sentence that says it passes no gate for the owner. The two go-on
-     sentences also hold a start word (`start` or `starts`) and `by itself`, `no word` or
-     `without`, so a sentence that leaves the start to the owner does not count.
+  7. Go-on (S8 of run-ladder): exactly one line names `AUTONOMY.md`; the skill holds no go-on rule
+     of its own (no sentence with `start` and `no word of the owner`, none with `plan gate`
+     and `propose`, none with `start`, `verify` and `this session`, no heading `Go on`); one
+     sentence says that the run of a worker is at `run` unless the brief names another value
+     (`run`, `unless`, `brief`, `value`); one sentence says it passes no gate for the owner.
   8. One session message to the starter at a stop or an end: `one session message`, `starter`,
      `end` and a gate or stop word (`gate` or `stop`), so a message only at the end fails;
      a sentence that names `worker`, `thread`, `state` and `one line`; a sentence with
      `no other message` and `starter`.
   9. Run folder in the home folder: `run folder`, `home folder`.
-- Each of skills/explore, propose, build and verify holds a sentence with `idea-to-code:worker`
-  or `worker skill`, `worker` and a start of the next step or an end, and a sentence with
-  `every other session` (or `any other session`), `stop` and, for explore, propose and build,
-  `next step` or `what follows` (the session names it), the same for verify.
+- S7 of run-ladder: each of skills/explore, propose, build and verify holds exactly one line that
+  names `AUTONOMY.md`, in or after its last numbered step, and no sentence that names the worker
+  skill with a start or an end, and no sentence with `every other session` and `stop`.
   The worktree rule of tasks.md 4.2 stays in the skill text and is not tested: no spec line states it.
 """
 
@@ -105,25 +104,25 @@ class WorkerRuleCase(unittest.TestCase):
         self.assertRule(r"Board card", r"\bthread\b")
 
     def test_each_question_goes_in_the_thread(self):
-        self.assertRule(r"\bquestion", r"\bowner\b", r"\bthread\b")
+        # S3 of run-ladder: the inbox skill holds the rule of the question and the thread; the
+        # worker skill points at it (maintainer/test_inbox_skill.py tests the inbox side).
+        self.assertRule(r"idea-to-code:inbox")
 
     def test_owner_answer_reaches_the_worker_without_the_chief_of_staff(self):
         self.assertRule(r"chief of staff", r"\banswer", r"\b(no|not|never)\b")
 
-    def test_go_on_from_explore_to_the_plan_gate(self):
-        self.assertRule(
-            r"\bexplore\b", r"\bpropose\b", r"plan gate",
-            r"\bstarts?\b", r"by itself|no word|without",
-        )
+    def test_one_line_names_autonomy_md(self):
+        lines = [ln for ln in self.text.splitlines() if "AUTONOMY.md" in ln]
+        self.assertEqual(len(lines), 1, f"{len(lines)} lines name AUTONOMY.md, want 1")
 
-    def test_go_on_from_build_to_the_result_gate(self):
-        self.assertRule(
-            r"\bbuild\b", r"\bverify\b", r"result gate",
-            r"\bstarts?\b", r"by itself|no word|without",
-        )
+    def test_no_go_on_rule_of_its_own(self):
+        self.assertNotRegex(self.text, r"(?mi)^#+ .*go on")
+        self.assertFalse(has_sentence(self.text, r"\bstarts?\b", r"no word of the owner"))
+        self.assertFalse(has_sentence(self.text, r"\bpropose\b", r"plan gate"))
+        self.assertFalse(has_sentence(self.text, r"\bstart", r"\bverify\b", r"this session|fresh one"))
 
-    def test_stop_at_each_gate_that_is_on_and_each_question(self):
-        self.assertRule(r"\bstop", r"gate", r"`on`|that is on", r"\bquestion")
+    def test_run_of_a_worker_is_at_run_unless_the_brief_names_another_value(self):
+        self.assertRule(r"\brun\b", r"\bunless\b", r"\bbrief\b", r"\bvalue\b")
 
     def test_passes_no_gate_for_the_owner(self):
         self.assertRule(r"\b(no|not|never)\b", r"pass", r"gate", r"owner")
@@ -147,40 +146,35 @@ class WorkerRuleCase(unittest.TestCase):
 
 
 class StepSkillGoOnCase(unittest.TestCase):
-    def test_each_step_skill_holds_the_go_on_rule_behind_the_worker_skill(self):
+    """S7 of run-ladder: the step skills lose every sentence on who starts the next step and
+    end the last step with one line that names `AUTONOMY.md`."""
+
+    def test_each_step_skill_ends_its_last_step_with_one_line_that_names_autonomy_md(self):
+        for name in STEP_SKILLS:
+            with self.subTest(skill=name):
+                lines = read(SKILLS / name / "SKILL.md").splitlines()
+                hits = [i for i, ln in enumerate(lines) if "AUTONOMY.md" in ln]
+                self.assertEqual(len(hits), 1, f"skills/{name}/SKILL.md has {len(hits)} lines that name AUTONOMY.md, want 1")
+                last_step = max(i for i, ln in enumerate(lines) if re.match(r"\d+\. ", ln))
+                self.assertGreaterEqual(hits[0], last_step, f"skills/{name}/SKILL.md names AUTONOMY.md before its last step")
+
+    def test_no_step_skill_names_the_worker_skill_in_a_go_on_sentence(self):
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
                 text = read(SKILLS / name / "SKILL.md")
-                self.assertTrue(
-                    has_sentence(text, r"idea-to-code:worker|worker skill"),
-                    f"skills/{name}/SKILL.md names no worker skill",
+                self.assertFalse(
+                    has_sentence(text, r"idea-to-code:worker|worker skill", r"\bstarts?\b|\bends?\b|next step|what follows"),
+                    f"skills/{name}/SKILL.md still says what a worker starts or ends",
                 )
 
-    def test_each_step_skill_keeps_the_stop_for_every_other_session(self):
-        nxt = r"next step|what follows"
+    def test_no_step_skill_keeps_the_stop_for_every_other_session(self):
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
                 text = read(SKILLS / name / "SKILL.md")
-                self.assertTrue(
-                    has_sentence(text, r"(every|any) other session", r"\bstop", nxt),
-                    f"skills/{name}/SKILL.md has no stop for a session that is no worker",
+                self.assertFalse(
+                    has_sentence(text, r"(every|any) other session", r"\bstop"),
+                    f"skills/{name}/SKILL.md still says that every other session stops",
                 )
-
-    def test_explore_and_propose_and_build_start_the_next_step_for_a_worker(self):
-        for name in ("explore", "propose", "build"):
-            with self.subTest(skill=name):
-                text = read(SKILLS / name / "SKILL.md")
-                self.assertTrue(
-                    has_sentence(text, r"worker skill|idea-to-code:worker", r"\bstarts?\b", r"next step"),
-                    f"skills/{name}/SKILL.md does not start the next step for a worker",
-                )
-
-    def test_verify_ends_for_a_worker_per_the_worker_skill(self):
-        text = read(SKILLS / "verify" / "SKILL.md")
-        self.assertTrue(
-            has_sentence(text, r"worker skill|idea-to-code:worker", r"\bends?\b|next step|what follows"),
-            "skills/verify/SKILL.md does not say how a worker ends",
-        )
 
 
 if __name__ == "__main__":

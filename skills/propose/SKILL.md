@@ -12,6 +12,8 @@ The input is the name of a run, a change name in kebab-case, or a description of
 
 Propose plans only. Write no project code, make no commit and start no build.
 
+Where this command asks the owner, names a thread or reports, follow the `idea-to-code:inbox` skill: it says where each goes and in what form.
+
 Make the three checks of the start before any other write, in this order:
 
 - **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look. When the repo holds one, convert it as that file says, and go on.
@@ -19,6 +21,8 @@ Make the three checks of the start before any other write, in this order:
 - **The check script.** Run `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. The folder of the setup skill is the `setup` folder beside the folder of this skill. When the script does not exit 0, write nothing else: show the messages of the script and stop.
 
 Done when the repo holds no old place and the check script exits 0.
+
+Run `ledger.py autonomy show` for the run before your first answer, and name the autonomy of the run and its place in that answer.
 
 Start the run before step 1. Its `<name>` is the run of the record of decisions, else a short name of the work in kebab-case. Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder with the command it gives. Check A run in work as that file says, and run `ledger.py event` of the `idea-to-code:ledger` skill for the event `started`, with `--step propose`. Propose ends with one more event: `ended` in step 10, or `stopped` with a note when it ends before step 10.
 
@@ -51,4 +55,6 @@ With side steps on, propose runs side steps, as explore does. A fact that the de
 7. Write each capture of the run folder into the repo. A capture in `captures/` is one Markdown file. Its first line is `Target: <path of the repo file>`, or `Target: ADR folder` for a decision record; the After a write section of the `idea-to-code:domain-modeling` skill holds the rest of its form. Write the text under the `Target:` line into the target file, in the place that the form of that file gives it, and create the file when it does not exist. A decision record goes into the ADR folder of the repo (the `ADR folder:` of its `## Decision records`, as that skill says; default: `adr/` where it exists), under the next free number of that folder, in the form of its file names: write that number into the record too. Then delete the capture file. Note each file that you wrote or changed, for the report of step 10. Done when `captures/` holds no file and each target holds its text.
 8. Check the change folder. Run `openspec validate <name> --strict`. Where the check scripts are on and the repo names the slice check script (`commands.slice_check` in `i2c.yaml`), run it as its `--help` says. Then run `python3 <ledger skill folder>/ledger.py lint <change folder>`, which lists each ledger id found in a change file. Change files hold no ledger id, no option letter (such as "Design A") and no step number or decision number; each decision in `design.md` stands under a `###` title with a plain explanation of what it is, why, and what was not chosen. Correct what fails and each hit, and run the check and the lint again. Done when each check that ran has passed and the lint lists no hit.
 9. Load the `idea-to-code:owner-gate` skill and apply the plan gate. While the gate waits for the owner, run `ledger.py event` with `--step propose --event stopped --note "plan gate"` before you end your turn.
-10. Run `ledger.py event` with `--step propose --event ended`. Report the change name and its folder, the files written (each file of step 7 among them), the ledger and the number of its entries, each assumption, the specs that the search of step 4 found, each rule of step 4 that a design choice breaks and its delta, and the outcome of the plan gate. Leave the change folder uncommitted: the first commit of the build carries it. A session that loaded the `idea-to-code:worker` skill starts the next step command as that skill says, once the plan gate has passed or when it is off; every other session names the next step, `/idea-to-code:build <name>`, and stops.
+10. Run `ledger.py event` with `--step propose --event ended`. Report the change name and its folder, the files written (each file of step 7 among them), the ledger and the number of its entries, each assumption, the specs that the search of step 4 found, each rule of step 4 that a design choice breaks and its delta, and the outcome of the plan gate. Leave the change folder uncommitted: the first commit of the build carries it.
+
+End as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says: it says who starts the next command, `/idea-to-code:build <name>`.

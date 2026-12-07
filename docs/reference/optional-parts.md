@@ -125,7 +125,7 @@ the flow, while each repo still works in a lone clone
 workspace block and no root command.
 
 The `i2c.yaml` in the folder that holds the main checkout of each repo may hold the `workspace`
-block. Its one key, `workspace.review_tool`, wins over the review tool of each repo at an owner
+block. Its one key, `workspace.plannotator`, wins over `parts.plannotator` of each repo at an owner
 gate. The `i2c.yaml` of each repo stays complete, so a lone clone runs the same flow.
 
 Nothing that the flow needs may live only at the workspace root. A project with many repos may
@@ -223,7 +223,7 @@ request ([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-reques
 An *owner gate* is a soft check that `owner-gate`
 ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. The `gates`
 block of `i2c.yaml` turns each gate on or off (`gates.plan`, `gates.result`), and
-`parts.review_tool` names the review tool. The owner can override either gate for a single change.
+`parts.plannotator` switches Plannotator. The owner can override either gate for a single change.
 
 When a gate is on, the agent evaluates its criteria; if none holds, the gate passes and the work
 goes on. The default criteria (the repo guide may add more):
@@ -234,14 +234,12 @@ goes on. The default criteria (the repo guide may add more):
 | The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report |
 
 The result gate reads `build-report.md` (and asks the owner if it is missing, unless another
-criterion already triggers the review or the repo guide says otherwise), and surfaces every
-recorded test-lock or past-commit answer. With an optional *review tool*, the agent opens the
-change folder (plan gate) or the branch diff (result gate) and waits; without one, it presents a
-summary in the question form.
+criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. With Plannotator on, the owner reviews each gate as a guided review
+in the Inbox and the agent waits; with it off, the agent shows a summary with one question in the chat.
 
 > [!IMPORTANT]
-> **Owner:** The owner answers with: approve; approve with changes (applied before the work goes
-> on; code or test changes run one more fix round and verify); or change and show again. The agent
+> **Owner:** The owner answers with: approve; approve with line comments (applied before the work goes
+> on; code or test changes run one more fix round and verify); or send feedback (a new guided review). The agent
 > never approves for the owner; while the owner is away, the work waits.
 
 The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
@@ -253,8 +251,9 @@ first commit carries `gates.json` (never alone), and after the result gate the a
 
 ## A chief of staff
 
-**When a project needs it.** The owner wants work side by side, in Claude Code.
+**When a project needs it.** The owner wants work side by side in Claude Code.
 
-**Where it joins the path.** `parts.chief_of_staff: on`: one session starts workers.
+**Where it joins the path.** `agents.autonomy: chief` starts workers; in `agy`, `chief` acts as `run`. Sizes `small`, `medium`, `large`:
+[`MODELS.md`](../../skills/grilling/MODELS.md).
 
-**Without it.** One session runs the work.
+**Without it.** One session works.

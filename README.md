@@ -1,7 +1,7 @@
 # Idea to Code
 
 Idea to Code takes an idea to merged code with a coding agent in five phases. The flow, its
-thirteen method skills, four step commands and the setup command ship as one plugin,
+fourteen method skills, four step commands and the setup command ship as one plugin,
 `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
 ![The five-phase path from an idea to main](diagrams/the-path-overview.svg)
@@ -10,13 +10,13 @@ thirteen method skills, four step commands and the setup command ship as one plu
 
 **Core rules.**
 
-- **The owner decides.** Explore asks one question per message and writes no change. The owner
+- **The owner decides.** Explore asks its questions in the chat one per message, or in one Inbox message per round with Plannotator on, and writes no change. The owner
   reviews the plan gate after propose and the result gate after verify when their criteria trigger
   (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
-- **Fresh-session verify.** Verify runs in a fresh session (a worker session aside) without the context that wrote the
-  code, checks the spec, tests, test lock and code review, and allows one fix round before the
+- **Fresh-session verify.** Verify runs without the context that wrote the code: in a fresh sub-agent at `run` and in a fresh session at `step`.
+  It checks the spec, tests, test lock and code review, and allows one fix round before the
   pull request.
 
 **Read the flow.**
@@ -92,8 +92,8 @@ guide, and for Claude Code the `.claude/settings.json` of
 [Name the plugin in a repo](#name-the-plugin-in-a-repo). It then asks each choice of the project,
 one question per message, and writes the answers to `i2c.yaml` at the root of the repo. Setup
 makes no commit: at its end it lists each file that it wrote or changed, and you commit them, so
-that a lone clone works. Run it again to change one choice: `/idea-to-code:setup review tool`
-goes to that choice.
+that a lone clone works. Run it again to change one choice: `/idea-to-code:setup plannotator`
+goes to that choice. Setup also mends the old keys `parts.review_tool` and `parts.chief_of_staff`.
 
 <details>
 <summary>What setup asks before it changes the machine</summary>
@@ -120,7 +120,7 @@ where direnv has loaded it.
 <details>
 <summary>What the repo holds after setup</summary>
 
-- `i2c.yaml`: the switch of each optional part, the review tool, the owner gates, the commands
+- `i2c.yaml`: the switch of each optional part, `plannotator`, the owner gates, the commands
   and the rules of the project. [`examples/i2c.yaml`](examples/i2c.yaml) shows every key with its
   default. A step command stops in a repo with no `i2c.yaml`, and names `/idea-to-code:setup`.
 - The `## Text rules` section of the repo guide, with the `Attribution:` and `Mentions:` points
@@ -236,7 +236,7 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 
 ## The plugin
 
-The plugin holds thirteen method skills, four step commands and the setup command. It has no
+The plugin holds fourteen method skills, four step commands and the setup command. It has no
 agent, no hook and no MCP server. For Claude Code, this repo is also the marketplace that lists
 the plugin under the same name. Both tools list each skill as `/idea-to-code:<skill>`. A skill
 holds the method and no rule of one project; it reads the choices of the project from `i2c.yaml`
@@ -251,7 +251,7 @@ a command of its own named `verify`.
 
 | Command | Argument | What it does |
 | --- | --- | --- |
-| `/idea-to-code:explore` | `[idea]` | Looks up the facts, then asks the owner one question per message. It writes no change. |
+| `/idea-to-code:explore` | `[idea]` | Looks up the facts, then asks the owner its questions: one per message in the chat, one Inbox message per round with Plannotator on. It writes no change. |
 | `/idea-to-code:propose` | `[change-name or description]` | Writes the change folder, and ends with the plan gate. |
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
 | `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
@@ -259,7 +259,7 @@ a command of its own named `verify`.
 
 Type a command to start its phase. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
-a fresh session (a worker session is the one exception), so that verify reads the work without the context that wrote it.
+a fresh session, so that verify reads the work without the context that wrote it. At `run`, the session that built starts a fresh sub-agent for verify.
 
 The step commands keep the working files of each run in your home folder, under
 `$HOME/.i2c/runs/<project>/<name>/`. `<project>` is the full path of the main checkout with each `/`
@@ -277,7 +277,7 @@ mkdir -p "$HOME/.i2c/runs/<project>/<name>" && mv openspec/explore/<name>/questi
 The next step command then writes `run.yaml`.
 
 <details>
-<summary>The thirteen method skills</summary>
+<summary>The fourteen method skills</summary>
 
 Every skill of the plugin has the plugin name as a prefix: `idea-to-code:<skill>`. A person types
 `/idea-to-code:grilling`. With the plugin, a short skill name in prose means the plugin's skill.
@@ -301,10 +301,11 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:pr` | Writes the pull request body and the breaking footer. |
 | `idea-to-code:owner-gate` | Applies the two owner gates, and records the outcome. |
 | `idea-to-code:ledger` | Writes and checks the question ledger and the events of a run. |
+| `idea-to-code:inbox` | Holds every rule of Plannotator: the thread, the question block, the cards and the messages of a run. |
 
 The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
 
-The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of the project: it names the kind of each request, answers small things itself and starts one named worker session for the rest. It is a role skill too. It needs Claude Code. It works only with `parts.chief_of_staff: on` in `i2c.yaml`.
+The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of the project: it names the kind of each request, answers small things itself and starts one named worker session for the rest. It is a role skill too. It needs Claude Code. It works only with `agents.autonomy: chief` in `i2c.yaml`, and `chief` acts as `run` in agy.
 
 </details>
 

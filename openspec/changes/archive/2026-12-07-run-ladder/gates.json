@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on choices that no answer of the owner settles, among them the skill name inbox, the fixed map by which setup mends old keys and the names of the new ledger commands. It replaces three config keys and adds commands to the ledger tool, which are public contracts and breaking. The plan was shown as a guided review in the Plannotator Inbox.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T14:32:00Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed a fix round, the build report names two stops of the build and two disputed tests, and leads are still in the verify report of the second pass. Verify passed in its second pass with no finding. The result was shown as a guided review of the diff of the working branch from main in the Plannotator Inbox.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T19:43:00Z"
+  }
+}

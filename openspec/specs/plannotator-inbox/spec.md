@@ -1,0 +1,151 @@
+# plannotator-inbox Specification
+
+## Purpose
+
+Defines how a run of the flow reaches the owner through Plannotator: the one skill that holds the rules, where questions, gates and reports go, the form of a question, the names of thread, run folder and card, the owner gates as guided reviews, the Board, and the messages of a run.
+
+## Requirements
+
+### Requirement: One skill holds the rules of Plannotator
+The plugin SHALL hold one skill, `inbox`, that holds every rule of the flow on Plannotator. Every other skill that asks the owner, applies a gate or reports to the owner SHALL point at it and SHALL hold no rule of its own on Plannotator. The skill SHALL repeat only the forms that the flow fixes (the question block, the gate, the card of a run and the hand-over), and SHALL name Plannotator's own guide, `plannotator inbox --help`, for the rest.
+
+#### Scenario: A skill that asks the owner
+- **WHEN** the skill texts of the grilling skill, the owner gate, the worker and the four step commands are read
+- **THEN** each names the `inbox` skill where it asks, gates or reports, and none holds a rule on Plannotator beside that pointer
+
+### Requirement: The inbox skill names the tool of each harness
+The `inbox` skill SHALL name the tool of each supported harness: in Claude Code the Inbox tool of the Plannotator plugin, in `agy` the tools of the stdio server `plannotator inbox mcp`.
+
+#### Scenario: The tool of each harness
+- **WHEN** the `inbox` skill is read
+- **THEN** it names `plannotator_inbox` for Claude Code and `plannotator inbox mcp` for `agy`
+
+### Requirement: With Plannotator on a run talks to the owner in the Inbox
+With Plannotator on for the repo, every question, owner gate and report of a run SHALL go to the Inbox thread of the run, also when the owner types in the chat. With Plannotator off, they SHALL go to the chat, with the question in the lettered form of the grilling skill.
+
+#### Scenario: The owner types in the chat
+- **WHEN** the owner answers in the chat during a run with Plannotator on, and the session has its next question
+- **THEN** the session sends that question to the thread of the run, and says in the chat where it went
+
+#### Scenario: Plannotator is off
+- **WHEN** a run in a repo with `parts.plannotator: off` reaches a question for the owner
+- **THEN** the session asks it in the chat, with lettered options, and sends no Inbox message
+
+### Requirement: Plannotator on and no Inbox in the session
+When Plannotator is on and the session has no Inbox tool, the session SHALL say that Plannotator is missing in this session, and SHALL put the question or the gate to the owner in the chat.
+
+#### Scenario: No Inbox in the session
+- **WHEN** a run with Plannotator on reaches the plan gate in a session that has no Inbox tool
+- **THEN** the session says that Plannotator is missing in this session, shows the summary of the gate and asks its one question in the chat
+
+### Requirement: A round goes in one message
+With Plannotator on, all questions of a round that can be asked now SHALL go in one Inbox message, one question block each. A question that waits on running work SHALL go in a later message.
+
+#### Scenario: A round of three questions
+- **WHEN** the frontier of a grill holds three questions that can be asked now
+- **THEN** the thread of the run gets one message that holds three question blocks
+
+### Requirement: The form of a question block
+Each question block SHALL hold the question, a background of one to three sentences, each choice as a plain label with no letter, a `Pros:` line and a `Cons:` line under each choice, then a `Recommended: <label>` line and a `Why:` line, and a `Stakes:` line with each `Stopped:` or `Holds up:` line. No label SHALL hold "(recommended)", and the recommended choice SHALL keep its place in the natural order.
+
+#### Scenario: A built question block
+- **WHEN** the session sends a question with three choices, the second of them recommended, that stops the run
+- **THEN** the block holds three labels with no letter in their order, a `Pros:` and a `Cons:` line under each, `Recommended:` with the second label, a `Why:` line, a `Stopped:` line and a `Stakes:` line
+
+### Requirement: One name for thread, run folder and card
+The thread of a run SHALL be named `<project>/<run>`, where `<project>` is the folder name of the main checkout and `<run>` the name of the run folder, and the Board card of the run SHALL carry the run name. When the owner started the thread, the session SHALL name it `<project>/<run>` on its first reply, and SHALL rename it with the rename command of the Inbox when that name does not hold. When propose renames the run folder, the session SHALL rename the thread and the card to the new run name.
+
+#### Scenario: Explore starts a thread
+- **WHEN** explore starts the run `upload-retries` in the project `shop` with Plannotator on
+- **THEN** the Inbox holds a thread named `shop/upload-retries`, and the Board a card of that run linked to it
+
+#### Scenario: The owner started the thread
+- **WHEN** the owner starts a new thread to a session that starts the run `upload-retries`
+- **THEN** the first reply of the session names that thread `shop/upload-retries`
+
+#### Scenario: The name does not hold
+- **WHEN** the thread that the owner started still has no name after the first reply
+- **THEN** the session renames it `shop/upload-retries` with the rename command of the Inbox
+
+#### Scenario: The run is renamed at propose
+- **WHEN** propose renames the run folder `upload-retries` to `retry-backoff`
+- **THEN** the thread is named `shop/retry-backoff` and the card carries `retry-backoff`
+
+### Requirement: The owner gates are guided reviews with a verdict
+With Plannotator on, the plan gate SHALL show the owner a guided review with a verdict of the git diff that adds the change folder, and the result gate a guided review with a verdict of the diff of the working branch from its base. The session SHALL write the guide of the plan gate, and a fresh sub-agent SHALL write and send the guide of the result gate. While a gate waits, the card of the run SHALL stand in In review with a "You:" line that names the gate.
+
+#### Scenario: The plan gate in the Inbox
+- **WHEN** the plan gate shows the plan to the owner with Plannotator on
+- **THEN** the thread of the run holds a guided review of the change folder that asks for a verdict
+- **AND** the card of the run stands in In review with a "You:" line that names the plan gate
+
+#### Scenario: The result gate in the Inbox
+- **WHEN** the result gate shows the result to the owner with Plannotator on
+- **THEN** a fresh sub-agent sends a guided review of the diff of the working branch, and the session applies the verdict
+
+#### Scenario: The gate in the chat
+- **WHEN** the plan gate shows the plan in a repo with `parts.plannotator: off`
+- **THEN** the session shows the summary of the gate and asks its one question in the chat
+
+### Requirement: The verdict maps to the answers of the gate
+The verdict of a guided review at a gate SHALL map to the answers of the gate: Approve to `approve`, Approve with line comments to `approve-with-changes`, and Send feedback to change and show again.
+
+#### Scenario: The owner approves with line comments
+- **WHEN** the owner approves the guided review of the plan with two line comments
+- **THEN** the session makes a change for each comment, and the record of the gate holds the result `approve-with-changes` and both comments
+
+#### Scenario: The owner sends feedback
+- **WHEN** the owner answers the guided review with Send feedback
+- **THEN** the session makes each change and sends a new guided review, and the gate has no result yet
+
+### Requirement: No skill opens the old Review
+No skill of the plugin SHALL open the Review page of Plannotator at a gate: neither the action `annotate` nor the action `review` with a gate.
+
+#### Scenario: No skill opens the old Review
+- **WHEN** the skill texts of the plugin are read
+- **THEN** none names the action `annotate`, the action `review` of the Review page or `gate: true`
+
+### Requirement: Only the session writes to the owner
+A sub-agent SHALL report to the session that started it, and SHALL send nothing to the owner. Only the session SHALL write to the owner. The one exception SHALL be the sub-agent that writes the guide of the result gate, which sends that guide.
+
+#### Scenario: A sub-agent of the build
+- **WHEN** a code writer of a slice finds a choice that it hands back
+- **THEN** the writer reports it to the session, and the Inbox holds no message of the writer
+
+### Requirement: The Board holds a card per run and per background side step
+With Plannotator on, the session SHALL keep one Board card per run, linked to the thread of the run. It SHALL make one card for each side step that runs in the background when the side step starts, and SHALL close it when the side step reports. A card of a side step whose finding needs a decision of the owner SHALL go to In review with a "You:" line that names the decision. Side steps that run at the same time SHALL only read and run checks, and SHALL write no file of the repo.
+
+#### Scenario: The run card
+- **WHEN** a run with Plannotator on starts
+- **THEN** the Board holds one card of the run, linked to its thread
+
+#### Scenario: A background side step
+- **WHEN** the session starts a research run in the background and the research run reports
+- **THEN** the Board held a card of the research run from its start, and that card is done
+
+#### Scenario: A finding that needs the owner
+- **WHEN** the finding of a background side step needs a decision of the owner
+- **THEN** the card of the side step stands in In review with a "You:" line that names the decision
+
+### Requirement: The messages of a run
+The session SHALL send one short message when a slice of the build closes, one when a side step finishes, with its finding and its folder, a hand-over when a step command ends, one when the run waits for the owner, and one when the run ends. With Plannotator on they SHALL go to the thread of the run; with Plannotator off, to the chat.
+
+#### Scenario: A slice closes
+- **WHEN** a slice of the build closes with its code commit in a run with Plannotator on
+- **THEN** the thread of the run gets one short message that names the slice and its commit
+
+#### Scenario: A side step finishes
+- **WHEN** a research run of the run reports
+- **THEN** the thread of the run gets one short message with the finding and the folder of the research run
+
+#### Scenario: A step ends
+- **WHEN** explore ends
+- **THEN** the thread of the run gets a hand-over that names what follows
+
+#### Scenario: The run waits
+- **WHEN** the run stops for a question of the owner or a gate
+- **THEN** the thread of the run gets one message that says what waits for the owner
+
+#### Scenario: The run ends
+- **WHEN** a run at `run` has opened its pull request
+- **THEN** the thread of the run gets one message with the pull request, and the card of the run names it

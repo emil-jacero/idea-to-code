@@ -11,6 +11,8 @@ Go on to build only when the `/idea-to-code:build` command loaded this skill. Th
 
 You, the session, orchestrate. You write no test and no code: each writer is a **fresh** sub-agent with a clean context (in Claude Code the Agent tool, in agy `invoke_subagent`), a test writer and then a code writer per slice (only a code writer in a repo without specs, see The input). Start each writer in the foreground, and wait for its report before the next step. Slices run one at a time, in order (a fix slice added during the build runs next), never in parallel. The build command started the build, so you make all its commits; you push nothing and open no pull request. A slice closes with its code commit. Before it come its tests commits: one, and one more for each test correction (When a step fails). A repo without specs has none.
 
+The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
+
 ## The input
 
 The change folder, `openspec/changes/<change>/`:
@@ -129,6 +131,18 @@ When an owner's answer makes you edit the spec, the design or the tasks of the c
 
 ## After the last slice
 
+Run the docs pass first, then write the report.
+
+### The docs pass
+
+After the last code commit, start one fresh sub-agent, the docs writer, with the brief Docs writer of [BRIEFS.md](BRIEFS.md). It runs at the size `medium`, and you name no model. The docs writer reads the whole diff of the build and the change folder, and corrects each doc that the change made false or incomplete.
+
+The docs writer changes no code and no test file. The build makes one docs commit for its work, after the last code commit and before the commit of the build report. Load the `idea-to-code:commit` skill for it. When no doc changed, the build makes no docs commit.
+
+After the docs commit, run the test command and the check command. When one fails, start a fresh docs writer once more, with the failure in its brief, and make the docs commit again. When the failure stays after that, put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with the output of the failing command. Write no build report before the answer.
+
+### The report
+
 Report to the owner:
 
 - the default branch of the build, as the line `Base: <branch>`;
@@ -141,13 +155,14 @@ Report to the owner:
 - every check that failed (red check, test lock, test command, check command), with its slice, its round and what was restored or retried;
 - every stop of the build, with its cause and the owner's answer. A resume counts as a stop: name the slice and the step that this run resumed at, take the earlier slices and their commits from git, and say that this report does not hold the assumptions, bugs and failed checks of the earlier run;
 - the `Project rules:` line that the `idea-to-code:commit` skill gave, once for the build;
-- the `Check command:` line that the `idea-to-code:commit` skill gave at the code commits, once for the build.
+- the `Check command:` line that the `idea-to-code:commit` skill gave at the code commits, once for the build; and
+- the docs commit (hash and title), or the line that no doc changed. The build report names the docs commit, or says that no doc changed.
 
 Write the same report to `build-report.md` in the change folder, and commit that file alone, after the last code commit. Put the record line of each answer Keep it out or Run it changed on a base failure under the heading `### Answers` at the end of the report, in the form that [CHECKS.md](CHECKS.md) gives under Answers in the build report. The path is `openspec/changes/<change>/build-report.md`. Load the `idea-to-code:commit` skill for that commit. The report gets a commit of its own because it names every commit of the build, and a commit cannot hold its own hash. When the check command fails at that commit, change no code and untick no box: the `idea-to-code:commit` skill has taken the file out of the index, and the file stays in the change folder. Put the failure to the owner as one question in the form of the `idea-to-code:grilling` skill, with the output of the check command. The question offers two options: correct the report so that the check command passes, and commit it again (recommended), or stop.
 
 A run that ends at a stop before the last slice is closed writes no `build-report.md` and makes no commit for it: give the owner the report items so far in the chat. The run that resumes the build writes the file, and counts the resume as a stop.
 
-The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that loaded the `idea-to-code:worker` skill is the one exception: it starts verify as that skill says in this session, because the worker owns its thread and the result gate. The cost is that verify then reads the work with the context that wrote it. That command holds every step of verify, and it applies the result gate, which reads `build-report.md`.
+The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that goes on by itself starts a fresh sub-agent for verify, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says. That command holds every step of verify, and it applies the result gate, which reads `build-report.md`.
 
 Done when the report is shown and `build-report.md` is committed.
 

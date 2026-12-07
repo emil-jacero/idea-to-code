@@ -28,10 +28,16 @@ labels, in the order of the options a, b). The mode names the state of the quest
   other-bare            no label, `other` words, no note
   text-note             no label, `text` words, note `The service has one operator`
   skipped               an answer record with an empty `selected` and no words and no note
+  picked-unsent         the second label, note `No new key before the service has users`, but the
+                        state `picked`: the owner saved the pick and did not send the reply (slice S5)
   schema-changed        no `thread` field: the top field is `conversation`
   no-answer-field       the question holds none of `answer`, `state`, `picked_at`
   refuse                no stdout, `1: refused` on stderr, exit 1
 `picked_at` of an answered question is 2026-12-06T12:30:00.000Z.
+
+Slice S5: an answered question (every mode with an answer, and the decoy and the sibling) has the
+state `sent`, as the real Inbox gives it once the reply is sent; only `picked-unsent` gives `picked`.
+The thread of the reply holds the field `thread_id`, which is the message id of the send.
 """
 
 import json
@@ -59,14 +65,14 @@ OTHER_WORDS = 'Neither: use the "env" var # for now'
 ENTRY_KEY = "q-0f3a9c21"
 
 
-def question(key, prompt, labels, answer, picked_at):
+def question(key, prompt, labels, answer, picked_at, state="sent"):
     return {
         "key": key, "position": 0, "kind": "single", "prompt": prompt, "context": None,
         "choices": [{"label": label, "description": None, "recommended": i == 0, "settled": False}
                     for i, label in enumerate(labels)],
         "recommendation": labels[0], "suggested_text": None, "stopped": None, "holds_up": [],
         "asked_by_agent_id": None, "orphaned": False,
-        "state": "picked" if answer else "open", "answer": answer, "revision": 1 if answer else 0,
+        "state": state if answer else "open", "answer": answer, "revision": 1 if answer else 0,
         "sent_revision": 0, "picked_by": {"id": "person", "name": None} if answer else None,
         "picked_at": picked_at if answer else None, "sent_reply_id": None, "message_id": None,
         "superseded_by": None, "set_aside_at": None,
@@ -102,8 +108,10 @@ def read_thread():
         "text-note": answer_record(prompt, [], 3, text=OTHER_WORDS, note="The service has one operator"),
         "skipped": answer_record(prompt, [], 3),
         "no-answer-field": None,
+        "picked-unsent": answer_record(prompt, [second], 3, note="No new key before the service has users"),
     }
-    entry_q = question(ENTRY_KEY, prompt, labels, answers[mode], PICKED_AT)
+    state = "picked" if mode == "picked-unsent" else "sent"
+    entry_q = question(ENTRY_KEY, prompt, labels, answers[mode], PICKED_AT, state)
     if mode == "no-answer-field":
         for field in ("answer", "state", "picked_at"):
             del entry_q[field]

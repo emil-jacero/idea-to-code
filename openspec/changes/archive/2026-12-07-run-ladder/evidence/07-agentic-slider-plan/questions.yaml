@@ -1,0 +1,1301 @@
+idea: "A setting for how agentic the Idea to Code flow is: how much of a run the agent moves through by itself, and how much the owner must start. At one end the owner types every step command from explore to the pull request. At the other end the owner starts explore or propose, answers the grill, approves the plan, and the session then runs build, verify, the reviews and the pull request by itself, with sub-agents by model tier, reports in the Plannotator Inbox and a Board card"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Today the owner starts every step of a run: explore, propose, build and verify each end by naming the next command, and stop"
+    mark: true
+    source: "skills/propose/SKILL.md:54"
+    read_at: "67c372c"
+  - id: "c2"
+    claim: "A written rule keeps verify out of the session that built: the build names verify for a fresh session, so that verify reads the work without the context that wrote it. The README states it as a feature and the tree check locks the wording (maintainer/check_tree.py:196)"
+    mark: true
+    source: "skills/slice-build/SKILL.md:150"
+    read_at: "67c372c"
+  - id: "c3"
+    claim: "The build already hands each test and each line of code to fresh sub-agents, one at a time, and the session only orchestrates. The code review runs in one sub-agent (skills/code-review/SKILL.md:6) and research in a background agent (skills/research/SKILL.md:6)"
+    mark: true
+    source: "skills/slice-build/SKILL.md:12"
+    read_at: "67c372c"
+  - id: "c4"
+    claim: "No skill of the plugin names a model for a sub-agent today: a search of skills, specs and reference docs for haiku, sonnet, opus and model finds only the rule against model names in attribution lines"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:3"
+    read_at: "67c372c"
+  - id: "c5"
+    claim: "In Claude Code the caller of a sub-agent can name its model by alias (haiku, sonnet, opus, fable) on each call. The Agent tool of this session shows the same parameter"
+    mark: true
+    source: "docs/research/chief-of-staff/harness-primitives.md:50"
+    read_at: "1c18782"
+  - id: "c6"
+    claim: "The three model names of the idea (Haiku 5.5, Sonnet 5.5, Opus 5.5) hold in both supported harnesses. In agy a sub-agent call takes no model, and an agent definition names flash_lite, flash or pro"
+    mark: false
+    source: "docs/research/chief-of-staff/harness-primitives.md:187"
+    read_at: "1c18782"
+  - id: "c7"
+    claim: "The flow has two owner gates, after the plan is written and after verify has passed, and i2c.yaml switches each one on or off (gates.plan, gates.result). A gate that is on still passes with no review when none of its criteria holds"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:25"
+    read_at: "67c372c"
+  - id: "c8"
+    claim: "The pull request is no step command: verify ends by naming the archive and the pull request skill, the push waits for the result gate, and by default the owner merges. This repo states that rule in rules.merge of its i2c.yaml"
+    mark: true
+    source: "skills/pr/SKILL.md:111"
+    read_at: "67c372c"
+  - id: "c9"
+    claim: "A spec rule says that i2c.yaml holds the choices of the project, the same for every person and agent, and no choice of one person, and that it has five top-level blocks and no other"
+    mark: true
+    source: "openspec/specs/project-config/spec.md:10"
+    read_at: "67c372c"
+  - id: "c10"
+    claim: "The chief-of-staff run already settled one level of autonomy, by the owner: a worker session goes on by itself to the next owner gate, explore into propose up to the plan gate and build into verify up to the result gate. Its change is not written yet, and its record says that no build or verify rule changes, which leaves the fresh-session rule of verify unanswered"
+    mark: false
+    source: "openspec/changes/chief-of-staff/specs/chief-of-staff/spec.md:83"
+    read_at: "1c18782"
+  - id: "c11"
+    claim: "The shared context of a run is found in <home>/.i2c/runs today. The released plugin and the run-folder spec put the run folder under the main checkout; the home folder is decided in the chief-of-staff run and not built"
+    mark: false
+    source: "skills/grilling/RUN.md:19"
+    read_at: "67c372c"
+  - id: "c12"
+    claim: "A session can report through the Plannotator Inbox, keep a Board card and keep a checklist of steps on a thread. The ledger tool can also put a question through the Inbox (skills/ledger/SKILL.md:64), only when the owner or the calling command asks for it"
+    mark: true
+    source: "docs/research/chief-of-staff/plannotator-surface.md:7"
+    read_at: "1c18782"
+  - id: "c13"
+    claim: "The whole verify step can run in a fresh sub-agent of the session that built. Verify starts sub-agents of its own (the code review, the writers of a fix round) and ends at the result gate, which talks to the owner, and a sub-agent cannot do that"
+    mark: false
+    source: "docs/research/chief-of-staff/harness-primitives.md:62"
+    read_at: "1c18782"
+  - id: "c14"
+    claim: "The checks of verify, its report and its fix round can run in a fresh sub-agent: a sub-agent starts with a clean context and can start sub-agents of its own, three layers deep in Claude Code and ten in agy. The result gate cannot: a sub-agent has no way to wait for the owner, so the gate stays with the session"
+    mark: true
+    source: "docs/research/chief-of-staff/harness-primitives.md:66"
+    read_at: "1c18782"
+  - id: "c15"
+    claim: "The chief-of-staff change is written, its plan gate is approved (2026-12-06) and its build has started, so it lands before this change. It holds the rule that a worker session goes on by itself to the next owner gate, tied to the worker skill, and it moves every run folder to the home folder. It says nothing on the fresh-session rule of verify"
+    mark: true
+    source: "openspec/changes/chief-of-staff/specs/chief-of-staff/spec.md:83"
+    read_at: "1c18782"
+  - id: "c16"
+    claim: "The reference docs already use the word level for something else: a requirement says that docs/reference/README.md defines the three levels of the flow, phase, stage and step, and the tree check reads that section"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:73"
+    read_at: "1c18782"
+  - id: "c17"
+    claim: "A second run, plannotator-usage, is in its explore. It settles how every session uses Plannotator: both owner gates in the Inbox, the form of a question, the Board cards and what the owner sees while a build runs"
+    mark: true
+    source: "the ledger of the run plannotator-usage, in the worktree of its session"
+    read_at: "1c18782"
+  - id: "c18"
+    claim: "The i2c.yaml of this repo is not tracked by git: it stands only in the main checkout, and neither main nor the chief-of-staff branch holds it. A commit of a build cannot change it"
+    mark: true
+    source: "i2c.yaml:1"
+    read_at: "1c18782"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T21:35:20Z"
+    question: "Where does this run keep its ledger and its run file?"
+    options:
+      a: "In the home folder, <home>/.i2c/runs/<project>/agentic-slider/, the place that the owner chose for every run in the chief-of-staff run"
+      b: "In the worktree of this session, .i2c/runs/agentic-slider/, as the two runs before it did"
+      c: "Under the main checkout, .i2c/runs/agentic-slider/, as the released plugin says"
+    recommended: "a"
+    reason: "This is a background session, and it cannot write under the main checkout. A worktree is removed with its session, which can lose the run. The owner chose the home folder for every run in the chief-of-staff run, and named it in the request of this run. The released propose command does not look there yet: until the chief-of-staff change is built, the owner copies the folder to the main checkout before propose."
+    predicted_answer: null
+    predicted_outcome: "The record of explore names a run folder under <home>/.i2c/runs, and no file of the run stands in a worktree"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T21:35:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q2"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T21:45:08Z"
+    question: "Is this the shape to grill: one setting with three named levels (step, gate, plan) that says who starts the next step, apart from the two owner gates?"
+    options:
+      a: "Yes, grill this shape"
+      b: "Change the shape first"
+    recommended: "a"
+    reason: "The flow is one fixed chain of steps, so how agentic it is comes down to the points where the session stops for the owner. Three named levels cover the two ends that the owner described and the level that the chief-of-staff run chose. My judgement, not researched. This entry was written after the owner's answer, so its prediction does not count."
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The flow is one fixed chain of steps, so how agentic it is comes down to the points where the session stops for the owner. Three named levels cover the two ends that the owner described and the level that the chief-of-staff run chose. My judgement, not researched. This entry was written after the owner's answer, so its prediction does not count."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T21:45:08Z"
+    thoughts: "The owner approved the shape with no note. The split of scope, the names of the levels and every other point stay open for the grill."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T21:45:08Z"
+    question: "What goes into this change?"
+    options:
+      a: "The level setting alone: who starts the next step, and the reports that a run needs when you are not watching. Model per role and the new roles each become a run of their own"
+      b: "The level setting and model per role: each role of a sub-agent (gather, write, review) gets a model tier"
+      c: "All of it: the level setting, model per role, and the two new roles, a docs writer and an adversarial reviewer"
+    recommended: "a"
+    reason: "The three parts change different skills and can be verified apart. Model per role pays at every level, also when you type each command, because the build uses sub-agents already (skills/slice-build/SKILL.md:12). The two new roles add work to the flow that no skill does today: the build has no docs writer, and neither the review rework record nor the capture-system design names an adversarial reviewer. My judgement on the split, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The change folder of this run names no model and adds no role to the build or to verify, and its spec deltas touch the config, the step commands and the run file only"
+    answer:
+      choice: "c"
+      text: null
+      why: "The choice will also probably have to change the text of some of the SKILLs so we don't get conflicting rules/behaviors. Is that possible?"
+      by: "owner"
+      rule: null
+      at: "2026-12-06T21:51:41Z"
+    thoughts: "The prediction was wrong: a was predicted. The owner wants the whole second example in one change, and sees that the skill texts must change together so that no two rules conflict. The note is a question and gives no reason for the wider scope; the reason is asked for in the next message. It opens the questions on the two new roles and on the model table."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-06T21:52:58Z"
+    question: "What does the docs writer do, and when?"
+    options:
+      a: "After the last slice: one fresh sub-agent reads the diff of the working branch and the change folder, corrects each doc that the change made false or incomplete, and its work is one docs commit before the build report"
+      b: "In every slice: a third writer after the code writer updates the docs for that slice"
+      c: "No own step: docs stay tasks of a slice, and a slice whose tasks are all docs gets a writer with a docs brief"
+    recommended: "a"
+    reason: "Docs describe the whole change, so one pass over the whole diff finds what no task asked for, and it adds one sub-agent per build and not one per slice. Today a slice has a test writer and a code writer and no docs writer (skills/slice-build/SKILL.md:12). My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "A build of a change that alters documented behaviour ends with one docs commit after the last code commit, and the build report lists it"
+    answer:
+      choice: "a"
+      text: null
+      why: "The docs should also be verified in the verify phase"
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:00:34Z"
+    thoughts: "The owner adds a requirement: verify checks the docs too. It opens the choice of what that check is."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-06T21:52:58Z"
+    question: "What does the adversarial reviewer do, and where?"
+    options:
+      a: "In verify: one fresh sub-agent gets the change folder and the diff, and the job to prove the change wrong. It runs the code with inputs that the tests do not cover. A failure that it can show with a command is a finding, and a suspicion is a lead"
+      b: "At the plan: before the plan gate, one fresh sub-agent attacks the change folder for a missing scenario or a weak assumption, and its points go into the summary of the gate"
+      c: "Both: at the plan and in verify"
+    recommended: "a"
+    reason: "Nothing in verify tries to break the running code today: the code review checks written standards, and the comparison checks the change against its files (skills/verify/SKILL.md:27). The plan already meets the grill and the plan gate. A finding that needs a command to show it keeps the reviewer from inventing faults. My judgement, with the research note on adversarial review (docs/research/scientific-method-in-software-engineering.md:207)."
+    predicted_answer: "c"
+    predicted_outcome: "The verify report of a change lists the findings and the leads of the adversarial reviewer under their own source, and each finding names the command that shows the failure"
+    answer:
+      choice: "c"
+      text: null
+      why: "Research what others does with adveserial agents. I was thinking up to three agents each with a unique perspective agrueing. This probably needs more research. Put it on the board for later please."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:00:34Z"
+    thoughts: "The prediction was right: c. The owner has a larger form in mind, up to three agents that argue from different views, and wants research first and a Board card for later. My reading: the adversarial reviewer leaves this change and becomes later work of its own. The scope entry is replaced to say so, and the reading is put to the owner in the next message."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q6"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-06T21:52:58Z"
+    question: "Which kind of work gets which model?"
+    options:
+      a: "Three tiers, as you named them: gather on the small model (lookups, research), write on the medium model (test writer, code writer, docs writer), review on the large model (code review, adversarial reviewer, the checks of verify). In Claude Code: Haiku, Sonnet, Opus"
+      b: "As a, but the test writer on the large model, because the code writer is locked to the tests"
+      c: "No tiers: each role is set on its own"
+    recommended: "a"
+    reason: "It is the mapping that the owner named, and the plan gives the test writer its scenarios and its seam, so the hard thinking is done before the tests are written. Three tiers are also what both harnesses can map: agy names flash_lite, flash and pro. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "Each brief of a sub-agent in the skills names its tier, and no skill names a model outside one table that maps a tier to a model per harness"
+    answer:
+      choice: "b"
+      text: null
+      why: "Because i think it will write test that are RED for the right reason better"
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:53Z"
+    thoughts: "The prediction was wrong: a was predicted. The owner ties the model of the test writer to the red check of the build: a test must fail for the right reason. It makes the three kinds of work a poor fit for the keys, because the test writer is a writer on the model of the reviewers."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q7"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T21:52:58Z"
+    question: "Where does a run at the plan level end?"
+    options:
+      a: "At the open pull request: after verify has passed and the result gate has its outcome, the session archives the change, pushes and opens the pull request. The merge rule of the repo then decides who merges"
+      b: "Before the push: the session stops after the result gate and waits for your word to push"
+    recommended: "a"
+    reason: "The push already waits for the result gate (skills/owner-gate/SKILL.md:79), and the merge already follows the merge rule of the repo (skills/pr/SKILL.md:111). So a adds no new risk that those two rules do not cover, and b keeps one idle wait that the level exists to remove. My judgement."
+    predicted_answer: "a"
+    predicted_outcome: "At the plan level with a passed result gate, run.yaml shows build and verify with no word of the owner between them, and the run ends with an open pull request"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The push already waits for the result gate (skills/owner-gate/SKILL.md:79), and the merge already follows the merge rule of the repo (skills/pr/SKILL.md:111). So a adds no new risk that those two rules do not cover, and b keeps one idle wait that the level exists to remove. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:00:34Z"
+    thoughts: "The reason of the entry names line 79 of the owner-gate skill for the push check; the right line is 84."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q8"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T21:52:58Z"
+    question: "How much does a session at the gate or plan level report in the Inbox?"
+    options:
+      a: "Stops only: one message when it waits for you (a gate, a question) and one when the run ends. The checklist of the thread and the Board card show the progress in between, and notify no one"
+      b: "Every step: a also sends one message at the end of each step, with its report"
+      c: "Every slice too: b also sends one message per slice of the build"
+    recommended: "a"
+    reason: "A message is for something that needs you, and the checklist and the card already show where the run is without a notice. The Inbox rules of the owner say never to send routine progress. My judgement."
+    predicted_answer: "a"
+    predicted_outcome: "A run at the plan level with no question and a passed result gate sends two messages after the plan gate: none during the build, one at the end"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A message is for something that needs you, and the checklist and the card already show where the run is without a notice. The Inbox rules of the owner say never to send routine progress. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:00:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q3"
+    asked: "2026-12-06T22:01:43Z"
+    question: "Does the adversarial reviewer leave this change?"
+    options:
+      a: "Yes, later work: this change holds the levels, model per role and the docs writer with its check in verify. The adversarial reviewers get research first and a change of their own"
+      b: "No, a simple form stays: one reviewer at the plan and one in verify go into this change now, and the research changes them later"
+    recommended: "a"
+    reason: "The owner asked for research on what others do with adversarial agents, has a form of up to three arguing agents in mind, and asked to put it on the Board for later. A part whose form is not known cannot be planned in this change. My reading of the owner's note."
+    predicted_answer: "a"
+    predicted_outcome: "The change folder of this run adds no reviewer role to propose or to verify, and a Board card holds the adversarial research"
+    answer:
+      choice: "a"
+      text: null
+      why: "I meant more arguing or quorum type thing"
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:52Z"
+    thoughts: "The reading was right: the adversarial reviewers are later work. The owner's form is several agents that argue, or a quorum that must agree, and not one reviewer. The Board card holds that."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T22:01:43Z"
+    question: "How does verify keep a clean context when the session starts it by itself?"
+    options:
+      a: "A fresh sub-agent: the session starts one sub-agent on the review tier that runs the checks of verify and writes the report. The session reads only that report, runs a fix round as it ran the build, starts a new sub-agent for the second pass, and applies the result gate itself"
+      b: "A fresh session: the session starts a new background session for verify from its shell, as the chief of staff starts a worker"
+      c: "The same session: at the gate and plan levels the rule is dropped, and the session that built runs verify"
+    recommended: "a"
+    reason: "A sub-agent starts with a clean context and can start sub-agents of its own, in both harnesses, so every read that judges the code stays clean. The result gate cannot move into a sub-agent, because a sub-agent cannot wait for the owner (chief-of-staff research, harness-primitives.md:62 and :66). b works in Claude Code only and needs the start script of the chief of staff. c gives up the rule that the README lists as a feature (skills/slice-build/SKILL.md:150)."
+    predicted_answer: "a"
+    predicted_outcome: "At the gate and plan levels the verify report is written by a sub-agent that was started with no text of the build session, and the tree check holds one sentence for each level in place of the one locked sentence of today"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A sub-agent starts with a clean context and can start sub-agents of its own, in both harnesses, so every read that judges the code stays clean. The result gate cannot move into a sub-agent, because a sub-agent cannot wait for the owner (chief-of-staff research, harness-primitives.md:62 and :66). b works in Claude Code only and needs the start script of the chief of staff. c gives up the rule that the README lists as a feature (skills/slice-build/SKILL.md:150)."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q11"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T22:01:43Z"
+    question: "Where does the level of a run live?"
+    options:
+      a: "A project default and the run: i2c.yaml holds the default level of the repo, and your word at the start of a run (for example: at the plan level) sets the level of that run in its run file. Each step reads the run file first, then the default"
+      b: "The run only: no key in i2c.yaml. A run is at the step level unless you name a level, and the run file holds it"
+      c: "The project only: one level in i2c.yaml for every run of the repo"
+    recommended: "a"
+    reason: "A spec rule says that i2c.yaml holds the choices of the project and no choice of one person (openspec/specs/project-config/spec.md:10). A default level is a choice of the project, and the level of one run is the owner's, so each gets its own place. The run file is what every later session of a run reads (skills/grilling/RUN.md:39). The owner gate uses the same pattern: the owner's word for one change wins over the gates block (skills/owner-gate/SKILL.md:25)."
+    predicted_answer: "a"
+    predicted_outcome: "A run started with the words at the plan level holds that level in run.yaml, and a second session of the same run reads it there with no word of the owner"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A spec rule says that i2c.yaml holds the choices of the project and no choice of one person (openspec/specs/project-config/spec.md:10). A default level is a choice of the project, and the level of one run is the owner's, so each gets its own place. The run file is what every later session of a run reads (skills/grilling/RUN.md:39). The owner gate uses the same pattern: the owner's word for one change wins over the gates block (skills/owner-gate/SKILL.md:25)."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q12"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-06T22:01:44Z"
+    question: "What form do the new keys take in i2c.yaml?"
+    options:
+      a: "An optional block: a new block, agents, with agents.level and agents.models.gather, write and review. A repo without the block runs at the step level with the model table of the plugin. Not breaking"
+      b: "Required keys: the level and the three model tiers are required, like every switch of the parts block. Breaking: each repo runs setup once after the update"
+      c: "An optional level and a fixed model table: agents.level only. The plugin fixes which model each tier means, and no project changes it"
+    recommended: "a"
+    reason: "The commands and rules blocks already work this way: an absent key keeps the default of the skill that reads it (openspec/specs/project-config/spec.md:90). The chief-of-staff change already makes each repo run setup once for its required switch, and a second breaking key so soon costs every repo again. A project on a budget can then move one tier without a change of the plugin. A sixth block changes the spec rule of five blocks (openspec/specs/project-config/spec.md:10), which this change must state. My judgement."
+    predicted_answer: "b"
+    predicted_outcome: "The check script passes on an i2c.yaml with no agents block, and fails with the key name on agents.level: fast"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The commands and rules blocks already work this way: an absent key keeps the default of the skill that reads it (openspec/specs/project-config/spec.md:90). The chief-of-staff change already makes each repo run setup once for its required switch, and a second breaking key so soon costs every repo again. A project on a budget can then move one tier without a change of the plugin. A sixth block changes the spec rule of five blocks (openspec/specs/project-config/spec.md:10), which this change must state. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:53Z"
+    thoughts: "The prediction was wrong: b was predicted, from the required switch that the owner chose for the chief of staff. The owner takes an optional block here."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q13"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-06T22:01:44Z"
+    question: "What do the model tiers do in agy?"
+    options:
+      a: "Claude Code only: in agy every sub-agent runs on the model of the session, and the skill says so. The levels work in both harnesses"
+      b: "Agent files for agy: the plugin ships one agent file per tier, so that the tiers work in agy too, with flash_lite, flash and pro"
+    recommended: "a"
+    reason: "In agy a sub-agent call takes no model, and only an agent definition file names one (chief-of-staff research, harness-primitives.md:180 and :187). The same note names a known fault: a tool name that agy cannot map can make the sub-agent hang. The chief-of-staff change already allows a part that is bound to one harness and says so. agy is installed on this machine, so b can be tested here, but it adds a second file format to keep in step."
+    predicted_answer: "a"
+    predicted_outcome: "The skill text names the tier of each sub-agent by its role, the model table has a column for Claude Code only, and a sentence says that agy runs each sub-agent on the model of the session"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: In agy a sub-agent call takes no model, and only an agent definition file names one (chief-of-staff research, harness-primitives.md:180 and :187). The same note names a known fault: a tool name that agy cannot map can make the sub-agent hang. The chief-of-staff change already allows a part that is bound to one harness and says so. agy is installed on this machine, so b can be tested here, but it adds a second file format to keep in step."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q14"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T22:01:44Z"
+    question: "What runs the build at the gate and plan levels?"
+    options:
+      a: "The session, as today: it starts each writer and each reviewer as a sub-agent with its tier, one after the other, and no script is added"
+      b: "A workflow script: the plugin ships a script that runs the slices, their writers and their checks"
+    recommended: "a"
+    reason: "A written rule runs the slices one at a time (skills/slice-build/SKILL.md:12), so a script gains no parallel work in the build. The build stops for a question of the owner, a disputed test or a failed check, and each stop needs judgement that the skill text gives to the session. The two harnesses use two script languages, JavaScript in Claude Code and Python in agy (chief-of-staff research, harness-primitives.md:100 and :189). The owner used a workflow for the build of the chief of staff on 2026-12-06, so the owner may want b."
+    predicted_answer: "b"
+    predicted_outcome: "The change adds no script file for the build, and the briefs of the slice build name a tier for each sub-agent"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A written rule runs the slices one at a time (skills/slice-build/SKILL.md:12), so a script gains no parallel work in the build. The build stops for a question of the owner, a disputed test or a failed check, and each stop needs judgement that the skill text gives to the session. The two harnesses use two script languages, JavaScript in Claude Code and Python in agy (chief-of-staff research, harness-primitives.md:100 and :189). The owner used a workflow for the build of the chief of staff on 2026-12-06, so the owner may want b."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:53Z"
+    thoughts: "The prediction was wrong: b was predicted, from the workflow that the owner used for one build. The owner keeps the session as the one that runs the build."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q15"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T22:01:44Z"
+    question: "How does the level meet the worker rule of the chief of staff?"
+    options:
+      a: "One rule for every session: the level of the run decides, also in a worker. The chief of staff passes the level on when it starts a worker. A repo that wants its workers to go on to the next gate sets its default level to gate"
+      b: "A worker is never below gate: a worker goes on to the next gate also when the level of its run is step, as the chief-of-staff change says today"
+    recommended: "a"
+    reason: "The chief-of-staff change holds the requirement that a worker goes on to the next owner gate, tied to the worker skill (its spec, line 83). With a, that requirement becomes one sentence that points at the level, and no session type has a rule of its own. With b, two rules decide who starts the next step, and they can disagree. My judgement."
+    predicted_answer: "a"
+    predicted_outcome: "The spec of the chief of staff holds no sentence on which step a worker starts by itself, apart from one that names the level of the run"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The chief-of-staff change holds the requirement that a worker goes on to the next owner gate, tied to the worker skill (its spec, line 83). With a, that requirement becomes one sentence that points at the level, and no session type has a rule of its own. With b, two rules decide who starts the next step, and they can disagree. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:06:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q16"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:01:54Z"
+    question: "What does verify check on the docs?"
+    options:
+      a: "One more check of verify: the agent that runs verify reads each doc that the diff changed and each doc that names a thing that the diff changed. A sentence that the change made false is a finding that cites the doc and its line"
+      b: "No own check: the code review reads the docs as part of the diff"
+    recommended: "a"
+    reason: "The owner asked that the docs are verified in verify. The code review checks written standards and not whether a doc is true (skills/code-review/SKILL.md:6), so it would miss a doc that the diff did not touch."
+    predicted_answer: null
+    predicted_outcome: "The verify report lists the findings of the docs check under their own source"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T22:01:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:01:54Z"
+    question: "Where does the rule of the levels stand in the skill texts?"
+    options:
+      a: "In one file that each step command points at with one line at its end, so that no step command holds a rule of its own on the level"
+      b: "In each of the four step commands, as a paragraph per level"
+    recommended: "a"
+    reason: "The owner asked that the skill texts change together so that no two rules conflict. One home for a rule is how the plugin already holds the run folder and the ledger (skills/grilling/RUN.md, skills/grilling/LEDGER.md). Told to the owner on 2026-12-06, with no objection."
+    predicted_answer: null
+    predicted_outcome: "A search of the four step command skills for the names of the levels finds one line in each, and each line names the same file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T22:01:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-06T22:07:40Z"
+    question: "Do you always see the plan before a run at the plan level goes on by itself?"
+    options:
+      a: "Always, when the plan gate is on: at the plan level the gate shows you the plan also when none of its criteria holds, and your approval starts the part that runs by itself. With gates.plan off there is still no review"
+      b: "The gate decides, as today: a plan with no assumption and no public contract passes with no review, and the session goes straight on into the build"
+    recommended: "a"
+    reason: "A plan gate that is on passes with no review when none of its criteria holds (skills/owner-gate/SKILL.md:25). At the plan level the plan is the last thing the owner sees before the open pull request, and the owner described this level as the session taking over after the plan has been approved. A switch that is off wins over every other key (openspec/specs/project-config/spec.md:66), so off stays off. My judgement."
+    predicted_answer: "a"
+    predicted_outcome: "In a run at the plan level with gates.plan on, gates.json never holds the outcome passed for the plan gate"
+    answer:
+      choice: "a"
+      text: null
+      why: "I want it to integrate with plannotator inbox and it's review system"
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:36:04Z"
+    thoughts: "The owner adds a requirement: the review of the plan goes through the Plannotator Inbox and its review system, not only through a review page that opens on the computer of the session. It opens the choice of how a gate shows the work at the gate and plan levels."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q19"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-06T22:07:40Z"
+    question: "What are the model keys called, now that the test writer is on the large model?"
+    options:
+      a: "By kind of work, as shown before: gather, write and review. The test writer uses the model of review, and the config doc says so"
+      b: "By size: small, medium and large. One table in the plugin gives each role its size: lookups and research small, the code writer and the docs writer medium, the test writer, the code review and verify large"
+      c: "A fourth key: gather, write, review and tests"
+    recommended: "b"
+    reason: "With a, the key review also sets the model of a writer, which the name hides. With c, each role that leaves its group adds a key to a public contract. With b, a role is one row of a table in the plugin, and the keys stay three. The answer on the form of the keys named gather, write and review, so this replaces those names only. My judgement."
+    predicted_answer: "b"
+    predicted_outcome: "The check script accepts agents.models.small, medium and large and refuses any other key under agents.models, and each brief of a sub-agent names a size"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: With a, the key review also sets the model of a writer, which the name hides. With c, each role that leaves its group adds a key to a public contract. With b, a role is one row of a table in the plugin, and the keys stay three. The answer on the form of the keys named gather, write and review, so this replaces those names only. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:36:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q20"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-06T22:07:40Z"
+    question: "Test seam of the agents block: where do the tests of the new block of i2c.yaml go?"
+    options:
+      a: "The check script, run as a command on a repo folder: its exit status and its messages"
+      b: "The functions inside the check script, called from the test"
+    recommended: "a"
+    reason: "The tests of the config already run the check script as a command (maintainer/test_check_config.py:31), and the owner agreed the same seam for the switch of the chief of staff."
+    predicted_answer: "a"
+    predicted_outcome: "The tests of the agents block start the check script as a program and import no function of it"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The tests of the config already run the check script as a command (maintainer/test_check_config.py:31), and the owner agreed the same seam for the switch of the chief of staff."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:36:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q21"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-06T22:07:40Z"
+    question: "Test seam of the level of a run: where do the tests of setting and reading the level go?"
+    options:
+      a: "The ledger tool, run as a command on a temporary run folder and a temporary repo: one command sets the level of a run, and one prints the level that holds (the run file first, then the default of i2c.yaml, then step)"
+      b: "The run file itself: the tests read run.yaml after a session wrote the level by hand, and the rule of which level holds stays as text in a skill"
+    recommended: "a"
+    reason: "The ledger tool is the one writer of run.yaml (skills/ledger/SKILL.md:8), and its tests already run it as a command (maintainer/test_ledger.py:182). A command that prints the level that holds takes the order of the two places out of the judgement of a session."
+    predicted_answer: "a"
+    predicted_outcome: "The ledger tool has a command that prints step for a run with no level in a repo with no agents block, and the level of the run file when both places name one"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The ledger tool is the one writer of run.yaml (skills/ledger/SKILL.md:8), and its tests already run it as a command (maintainer/test_ledger.py:182). A command that prints the level that holds takes the order of the two places out of the judgement of a session."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:36:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q22"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-06T22:07:41Z"
+    question: "Test seam of the rules: where do the tests of the new rules in the skill texts and the docs go?"
+    options:
+      a: "The skill files and the docs, read by the tree check and by text tests: each rule is found in its file, and the test fails when its sentence is removed"
+      b: "a, plus one written live check that verify runs by hand: one run at the plan level on a toy change in a throwaway repo, from the approved plan to a passed verify"
+      c: "a, plus a smaller live check: only verify in a fresh sub-agent, on a change that is already built"
+    recommended: "b"
+    reason: "A text test shows that a sentence stands in a file, and not that a session that reads it goes on by itself, starts verify in a sub-agent or names a model. The owner chose text tests plus one live check for the rules of the chief of staff. A throwaway repo has no GitHub remote, so the live check ends at the passed verify and does not show the push and the pull request. My judgement."
+    predicted_answer: "b"
+    predicted_outcome: "The design holds one written live check, and the verify report of this change says whether it ran and what it showed"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A text test shows that a sentence stands in a file, and not that a session that reads it goes on by itself, starts verify in a sub-agent or names a model. The owner chose text tests plus one live check for the rules of the chief of staff. A throwaway repo has no GitHub remote, so the live check ends at the passed verify and does not show the push and the pull request. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T22:36:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q23"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:07:41Z"
+    question: "How does the owner set the level of a run, and can it change?"
+    options:
+      a: "In words, at the start of a run or later, for example: at the plan level. The session writes it to the run file and names the level that holds in its first answer of each step. A later word changes it"
+      b: "A fixed flag after the command, such as --level plan"
+    recommended: "a"
+    reason: "A step command reads its input as the text that the person typed, with no placeholder and no flag (openspec/specs/harness-support/spec.md:33), and the owner gate already takes the owner's word for one change (skills/owner-gate/SKILL.md:25). The owner approved the words as the example of the place of the level."
+    predicted_answer: null
+    predicted_outcome: "The first answer of a step command names the level that holds and where it came from"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T22:07:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:07:41Z"
+    question: "Which default level does this repo take?"
+    options:
+      a: "gate, written into the i2c.yaml of this repo by this change"
+      b: "No default: this repo runs at step until the owner names a level"
+    recommended: "a"
+    reason: "The owner chose in the chief-of-staff run that a worker goes on to the next gate, and chose here that one rule holds for every session, with the default of the repo deciding for a worker. Shown to the owner with that question."
+    predicted_answer: null
+    predicted_outcome: "The i2c.yaml of this repo holds agents.level: gate"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T22:07:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:07:41Z"
+    question: "Where does a session at the gate or plan level report when it has no Inbox?"
+    options:
+      a: "In the chat: the same stops, as chat messages. The Inbox, the Board card and the checklist are used when the review tool of the project is plannotator and the session has the tool"
+      b: "The gate and plan levels need the Inbox, and a session without it runs at step"
+    recommended: "a"
+    reason: "Plannotator is an optional tool and not part of the plugin, and the owner gate already falls back to the chat when the tool is missing (openspec/specs/project-config/spec.md:78)."
+    predicted_answer: null
+    predicted_outcome: "A run at the gate level in a repo with review_tool none goes on to the next gate and sends no Inbox message"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T22:07:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:36:05Z"
+    question: "How does an owner gate show the work at the gate and plan levels?"
+    options:
+      a: "Through the Inbox, when the review tool of the project is plannotator and the session has the Inbox: the plan gate sends the files of the change folder into the thread of the run, with one approval question, and the owner's comments on the files come back in the reply. The result gate sends a guided review of the diff that asks for a verdict. At the step level, and with no Inbox, a gate shows the work as today"
+      b: "Through the Inbox at every level, also when the owner starts each step by hand"
+      c: "As today at every level: a review page that the Plannotator tool opens on the computer of the session"
+    recommended: "a"
+    reason: "The owner asked that the review of the plan at the plan level works with the Plannotator Inbox and its review system. The Inbox tool of this session takes files beside a message, returns the comments on them in the reply, and sends a guided review of a change that asks for a verdict (the send_message and submit_guide actions of the tool). The owner answered this run from another device, where a review page on the computer of the session does not open by itself. This is an assumption: the owner stated the requirement and did not choose among these forms, so the plan gate shows it. b changes the gate also for a run by hand, which nobody asked for."
+    predicted_answer: null
+    predicted_outcome: "The owner gate skill holds one rule on where a gate shows the work, by the level of the run, and the live check shows the plan gate of a run at the plan level as a message in the thread of the run"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T22:36:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:36:06Z"
+    question: "Which size and which model does each sub-agent of the flow take?"
+    options:
+      a: "One table in the plugin. Small (Haiku in Claude Code): lookups and a research run. Medium (Sonnet): the code writer, the docs writer, a runnable check and the code writer of a fix round. Large (Opus): the test writer, also in a fix round, the code review and the sub-agent that runs verify. The session itself keeps the model that the owner started it with"
+      b: "A size written into each brief, with no table"
+    recommended: "a"
+    reason: "The owner named the three models and their kinds of work, put the test writer on the large model, and chose keys by size with one table in the plugin. The rows that the owner did not name follow the same kinds: a runnable check writes code, and a fix round uses the writers of the build. One table keeps a model name out of every other skill text."
+    predicted_answer: null
+    predicted_outcome: "A search of the skills for haiku, sonnet and opus finds one file, and each brief of a sub-agent names small, medium or large"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-06T22:36:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T22:36:06Z"
+    question: "Do the two new terms go into a glossary of the repo?"
+    options:
+      a: "No glossary: the terms level (step, gate, plan) and size (small, medium, large) are defined in the one file that holds the level rule and in the reference docs, as every other term of the flow is"
+      b: "A new GLOSSARY.md at the root of the repo, with the two terms as its first entries"
+    recommended: "a"
+    reason: "The repo holds no glossary today, and its terms stand in the skill texts and the reference docs, which the tests read. A glossary of two terms beside them is a second place that can drift. My judgement."
+    predicted_answer: "a"
+    predicted_outcome: "The change adds no GLOSSARY.md, and the reference docs define level and size"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The repo holds no glossary today, and its terms stand in the skill texts and the reference docs, which the tests read. A glossary of two terms beside them is a second place that can drift. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T08:16:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q29"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-07T08:32:01Z"
+    question: "What is the setting called, given that the docs already use the word level?"
+    options:
+      a: "autonomy: the key is agents.autonomy, with the values step, gate and plan. The docs say the autonomy of a run"
+      b: "level, as approved: the key is agents.level. The docs then hold two kinds of levels, the three levels of the flow and the level of a run"
+      c: "handover: the key is agents.handover, with the same three values"
+    recommended: "a"
+    reason: "A requirement makes docs/reference/README.md define the three levels of the flow, phase, stage and step, and the tree check reads that section (openspec/specs/workflow-docs/spec.md:73). A second meaning of level in the same docs is the kind of fuzzy term that the flow tries to avoid. The value step stays: the docs keep the name step command. My judgement on the name."
+    predicted_answer: "a"
+    predicted_outcome: "The check script accepts agents.autonomy and no reference doc uses the word level for this setting"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A requirement makes docs/reference/README.md define the three levels of the flow, phase, stage and step, and the tree check reads that section (openspec/specs/workflow-docs/spec.md:73). A second meaning of level in the same docs is the kind of fuzzy term that the flow tries to avoid. The value step stays: the docs keep the name step command. My judgement on the name."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T08:43:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q30"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q26"
+    asked: "2026-12-07T08:32:01Z"
+    question: "How does an owner gate show the work when the session goes on by itself?"
+    options:
+      a: "This change sets no form of its own: the run plannotator-usage puts both owner gates into the Inbox for every run. This change adds one rule only: at the plan value the plan gate always shows the plan"
+      b: "This change puts the gates into the Inbox itself, for the gate and plan values"
+    recommended: "a"
+    reason: "The run plannotator-usage is in its explore and settles the form of both gates in the Inbox, with the same two forms that the earlier choice named. Two changes that write the same rule into the owner gate skill would conflict. The owner's note asked for the Inbox and its review system, and that run delivers it for every run."
+    predicted_answer: "a"
+    predicted_outcome: "The change folder of this run changes one rule of the owner gate skill: when the plan gate shows the plan"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:32:01Z"
+    thoughts: "Found at propose: a parallel run owns the use of Plannotator. The reports of a session stay in this change only as the rule of when a session writes to the owner: at a stop and at the end."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q31"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q24"
+    asked: "2026-12-07T08:32:01Z"
+    question: "Which default does this repo take, given that its i2c.yaml is not tracked?"
+    options:
+      a: "The owner adds the default gate to the i2c.yaml of the main checkout by hand, after the change is merged. The change names that line in its proposal"
+      b: "The change starts tracking the i2c.yaml of this repo"
+    recommended: "a"
+    reason: "The i2c.yaml of this repo stands only in the main checkout and no branch tracks it, so a commit of the build cannot write the default. To start tracking the file is a choice on the repo that this run did not ask."
+    predicted_answer: "a"
+    predicted_outcome: "The diff of the change holds no i2c.yaml at the root of the repo"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:32:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q32"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q28"
+    asked: "2026-12-07T08:50:59Z"
+    question: "Which answer on the glossary stands: no glossary, or a new one?"
+    options:
+      a: "No glossary, as answered in explore: the terms are defined in the rule files and the reference docs"
+      b: "A new GLOSSARY.md at the root of the repo, with the terms Autonomy, Size and Docs pass as its first entries"
+    recommended: "b"
+    reason: "The owner answered No glossary in explore, and later wrote: Please update the GLOSSARY. The repo holds no glossary file, on no branch and in no worktree, so the two do not fit together and the owner says which stands. The later word points at a glossary."
+    predicted_answer: "b"
+    predicted_outcome: "The repo holds GLOSSARY.md with the terms Autonomy, Size and Docs pass"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The owner answered No glossary in explore, and later wrote: Please update the GLOSSARY. The repo holds no glossary file, on no branch and in no worktree, so the two do not fit together and the owner says which stands. The later word points at a glossary."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:27:49Z"
+    thoughts: "The owner's later word stands. The repo gets its first glossary file, with the three terms of this change."
+    evidence: null
+    leads_to: "glossary"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q33"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:50:59Z"
+    question: "On which text is the delta of the chief of staff written, and when does the build of this change start?"
+    options:
+      a: "On top of the text of the chief-of-staff change, which is approved and in its build. The build of this change starts after that change is merged and archived"
+      b: "Propose waits until the chief-of-staff change is on the default branch"
+    recommended: "a"
+    reason: "The owner asked to start propose now. The chief-of-staff change did the same with the ledger tool change: it wrote its delta on top of that text and named the order (its proposal, Impact). The check of the change folder passes with the delta. This is an assumption of the plan."
+    predicted_answer: null
+    predicted_outcome: "The proposal and the tasks name the order, and the first slice of the build starts on a default branch that holds the chief of staff"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:50:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:50:59Z"
+    question: "Where do the two new rule files stand?"
+    options:
+      a: "In the grilling skill, beside RUN.md and LEDGER.md: AUTONOMY.md and MODELS.md"
+      b: "In a new skill of their own"
+      c: "In the slice-build skill, beside its briefs"
+    recommended: "a"
+    reason: "The grilling skill already holds the files that every step command reads for a run: the run folder and the ledger (skills/grilling/RUN.md, skills/grilling/LEDGER.md). A new skill would add a name to the list of skills for two reference files. No written rule settles the place, so this is an assumption of the plan."
+    predicted_answer: null
+    predicted_outcome: "The skills folder gains two files and no folder"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:50:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:51:00Z"
+    question: "Does setup ask the new keys?"
+    options:
+      a: "Setup asks the default autonomy, with step as the recommended option, and asks no model"
+      b: "Setup asks nothing on the agents block"
+      c: "Setup asks the autonomy and the three models"
+    recommended: "a"
+    reason: "A requirement says that setup puts each choice of the project to the owner (openspec/specs/setup-command/spec.md:17). The default autonomy is such a choice. A model of a size is a change of a default that most projects never make. This is an assumption of the plan."
+    predicted_answer: null
+    predicted_outcome: "After setup, i2c.yaml holds agents.autonomy and no agents.models"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:51:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:51:00Z"
+    question: "What does the build do after the docs pass?"
+    options:
+      a: "It runs the test command and the check command. A failure gets one more docs writer, and a failure that stays goes to the owner"
+      b: "It runs nothing, and verify finds a failure"
+    recommended: "a"
+    reason: "This repo tests its docs (maintainer/test_reference_docs.py), so a docs commit can break a test, and the build leaves the tests green after each of its commits (openspec/config.yaml, rules.design). This is an assumption of the plan."
+    predicted_answer: null
+    predicted_outcome: "The build report names the test command and the check command as run after the docs commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:51:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:51:00Z"
+    question: "How does the run file hold the autonomy?"
+    options:
+      a: "Under one key, autonomy, that stands before events, so that events stays the last key"
+      b: "As an event of the list of events"
+    recommended: "a"
+    reason: "The rule of the run file says that events is the last key and that no event is changed (skills/grilling/RUN.md:39). The autonomy can change, as the name of a run can, so it is a key and no event. This is an assumption of the plan."
+    predicted_answer: null
+    predicted_outcome: "A run file with an autonomy parses, and its last key is events"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:51:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:51:00Z"
+    question: "Does the page workflow.html change?"
+    options:
+      a: "No: the page keeps showing a run at step"
+      b: "Yes: the page shows the three values"
+    recommended: "a"
+    reason: "A requirement says that the page may simplify the reference (openspec/specs/workflow-docs/spec.md:310). The reference docs name the autonomy. This is an assumption of the plan."
+    predicted_answer: null
+    predicted_outcome: "The diff of the change holds no workflow.html"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:51:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T09:35:28Z"
+    question: "How do the three texts of the ledger that hold the tilde form of the home folder get corrected?"
+    options:
+      a: "One correction by hand: the tilde form becomes <home>/ in those three texts, with a new hash, and the design names the correction under its risks"
+      b: "A fix in the tool first: a later change gives the ledger tool a command that corrects a text, and this build waits for it"
+    recommended: "a"
+    reason: "The check command of the repo refuses a local path in a committed file (maintainer/check_tree.py:796), and the ledger tool has no command that changes a text once it is written. The meaning of no entry changes. This entry was written after the owner's answer, so its prediction does not count."
+    predicted_answer: "a"
+    predicted_outcome: "The check command of the repo finds no local path in the change folder"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The check command of the repo refuses a local path in a committed file (maintainer/check_tree.py:796), and the ledger tool has no command that changes a text once it is written. The meaning of no entry changes. This entry was written after the owner's answer, so its prediction does not count."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:35:28Z"
+    thoughts: "The owner allowed one edit of the ledger outside its tool. It changes three texts: one claim, and one option and one predicted outcome of the first choice of explore."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

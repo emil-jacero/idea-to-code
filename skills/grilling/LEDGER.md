@@ -28,11 +28,21 @@ entries:
     replaces: null              # the entry that this one replaces, or null
     asked: 2026-11-27T09:58:00Z
     question: "Where does the retry count of the upload job live?"
+    background: "The upload job retries a failed call. Today the count is fixed in the job."
     options:
       a: "A key in the service config, `upload.retries`"
       b: "A constant in the code"
+    pros:                       # a pro and a con for each option
+      a: "The count changes with no new release"
+      b: "One place less to read"
+    cons:
+      a: "A new key that every deploy must set"
+      b: "Each change of the count is a release"
     recommended: a
     reason: "The count is expected to change. My judgement, not researched."
+    stakes: null                # what hangs on the question, or null
+    stopped: null               # what it stops, or null; needs stakes
+    holds_up: null              # what it holds up, or null; needs stakes
     predicted_answer: a         # only for kind: question
     predicted_outcome: "One slice, and no change to the public config schema"
     answer:
@@ -47,7 +57,7 @@ entries:
     observed: null              # leave null: a later review of the change fills it
 ```
 
-The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. Propose moves the two files together.
+`ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. Propose moves the two files together.
 
 ## Claims
 
@@ -70,7 +80,7 @@ To look a claim up again, read the file as it is now, then run `claim update` wi
 
 ## A question
 
-1. Check the facts of the entry first (SKILL.md, Facts are yours, decisions are the owner's): each fact that an option, the reason or a prediction rests on has a source that you read. Then run `ask`, with the options, `--recommended`, `--reason` and both predictions. It writes the entry with `status: open` and then prints the question. A prediction counts only when it is written before the answer, so `ask` refuses a call without both.
+1. Check the facts of the entry first (SKILL.md, Facts are yours, decisions are the owner's): each fact that an option, the reason or a prediction rests on has a source that you read. Then run `ask`, with the `--background`, the options with a `--pro` and a `--con` for each, `--recommended`, `--reason` and both predictions. It writes the entry with `status: open` and then prints the question. A prediction counts only when it is written before the answer, so `ask` refuses a call without both.
 2. Show the question that `ask` printed, in the form of The question (SKILL.md): the same options in the same order, and the same recommendation. The entry and the question never differ.
 3. After the owner answers, run `answer`. It sets `status: settled`. "You decide" gives `--by delegated`, with your choice. An answer in words that picks no letter gives `--choice other`, with the owner's words in `--text`. An owner answer needs a why: the `idea-to-code:ledger` skill says how to get it.
 4. Run `ask` with `--opened-by` for each question that the answer opens. Run `drop` on each open entry that the answer makes pointless.

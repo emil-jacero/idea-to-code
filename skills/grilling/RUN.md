@@ -51,6 +51,7 @@ The lines do not touch `.i2c/.gitignore` of an earlier version. The owner remove
     questions.yaml      until propose moves it
     evidence/<nn>-<name>/   until propose moves it
     captures/           until propose writes them
+    inbox/<thread id>.json   the full read of a thread, saved at each pull
     scratch/<name>/
   research/<project>/<name>/
 ```
@@ -64,6 +65,9 @@ This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The 
 ```yaml
 name: "upload-retries"
 created: 2026-12-02T10:00:00Z
+autonomy:              # optional, written by ledger.py autonomy set
+  value: run           # step | run
+  source: owner        # owner | thread
 events:
   - at: 2026-12-02T10:00:00Z
     step: explore        # explore | propose | build | verify
@@ -71,7 +75,7 @@ events:
     note: null           # for stopped: what the run waits for
 ```
 
-`created` is a fixed fact, and `name` changes only at The rename at propose. `events` is the last key. The `ledger.py event` command of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: it appends one event at the end, takes the time from its clock, and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
+`created` is a fixed fact, and `name` changes only at The rename at propose. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock, and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
 
 - `started`: the step command starts, after the check of A run in work.
 - `ended`: the last step of the step command is done.
@@ -107,7 +111,7 @@ When a later entry or claim cites a folder under `scratch/`, move that folder in
 
 ## The rename at propose
 
-Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left.
+Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left. The session renames the thread and the Board card too, as the `idea-to-code:inbox` skill says.
 
 ## The run folder stays
 

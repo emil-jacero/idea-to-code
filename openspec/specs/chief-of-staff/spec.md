@@ -6,14 +6,6 @@ The chief of staff is an optional session that the owner talks to in Claude Code
 
 ## Requirements
 
-### Requirement: The switch gates the chief of staff
-The chief of staff skill SHALL read `parts.chief_of_staff` of `i2c.yaml` before any other act. With the switch `off`, or with no `i2c.yaml`, it SHALL start no worker session, and SHALL answer with one line that names the switch and `/idea-to-code:setup`.
-
-#### Scenario: The switch is off
-- **WHEN** a session loads the chief of staff skill in a repo with `parts.chief_of_staff: off`
-- **THEN** it starts no worker session
-- **AND** its answer names `parts.chief_of_staff` and `/idea-to-code:setup`
-
 ### Requirement: One session is the chief of staff
 The chief of staff SHALL be one session that the owner starts and asks, in words, to be the chief of staff of the project. The skill SHALL hold no step that starts its own session. The owner hands it work in its chat or in a new thread of the Inbox addressed to it.
 
@@ -103,18 +95,6 @@ A worker session SHALL put each question for the owner into its own thread, and 
 - **WHEN** the owner answers a question in the thread of a worker
 - **THEN** the worker gets the answer, and the chief of staff sends the worker nothing about it
 
-### Requirement: A worker goes on to the next owner gate
-A worker session that runs the flow SHALL start the next step command by itself when a step command has ended, up to the next owner gate: from explore into propose up to the plan gate, and from build into verify up to the result gate. It SHALL stop at each gate that is `on`, and at each question for the owner. It SHALL NOT pass a gate for the owner.
-
-#### Scenario: Explore ends in a worker
-- **WHEN** explore ends in a worker session
-- **THEN** the worker starts propose with no word of the owner
-- **AND** it stops at the plan gate
-
-#### Scenario: A session that is no worker
-- **WHEN** explore ends in a session that did not load the worker skill
-- **THEN** the session names the next step and stops, as before
-
 ### Requirement: A worker tells its starter when it stops or ends
 When its work ends, or stops to wait for the owner at a gate, a worker session SHALL send one session message to the session that started it. The message SHALL name the worker, its thread and its state in one line. A worker SHALL send no other message to its starter, unless the starter writes to it first.
 
@@ -135,3 +115,32 @@ Each time it starts a worker session, the chief of staff SHALL name the count of
 #### Scenario: A third worker starts
 - **WHEN** the chief of staff starts a worker while two worker sessions of the project are live
 - **THEN** its answer says that three worker sessions are live
+
+### Requirement: The autonomy gates the chief of staff
+The chief of staff skill SHALL read `agents.autonomy` of `i2c.yaml` before any other act. When the value is not `chief`, or the repo has no `i2c.yaml`, it SHALL start no worker session, and SHALL answer with one line that names `agents.autonomy` and `/idea-to-code:setup`. When the value is `chief` and Plannotator is off, it SHALL start no worker session, and SHALL answer with one line that says that `chief` acts as `run` while Plannotator is off.
+
+#### Scenario: The autonomy is not chief
+- **WHEN** a session loads the chief of staff skill in a repo with `agents.autonomy: run`
+- **THEN** it starts no worker session
+- **AND** its answer names `agents.autonomy` and `/idea-to-code:setup`
+
+#### Scenario: Plannotator is off for the chief
+- **WHEN** a session loads the chief of staff skill in a repo with `agents.autonomy: chief` and `parts.plannotator: off`
+- **THEN** it starts no worker session, and its answer says that `chief` acts as `run` while Plannotator is off
+
+### Requirement: A worker runs at run
+A worker session that runs the flow SHALL follow the autonomy of its run, like every other session, and SHALL hold no rule of its own on which step it starts. Its run SHALL be at `run` unless the owner named another value for it. When the owner named a value for a piece of work, the chief of staff SHALL pass the owner's words on in the brief of the worker. A worker SHALL NOT pass a gate for the owner.
+
+#### Scenario: Explore ends in a worker
+- **WHEN** explore ends in a worker session whose run is at `run`
+- **THEN** the worker starts propose with no word of the owner
+- **AND** it stops at the plan gate
+
+#### Scenario: A worker after the plan gate
+- **WHEN** the plan gate of a worker's run at `run` has its outcome
+- **THEN** the worker starts the build with no word of the owner, and goes on through verify and the result gate to the open pull request
+
+#### Scenario: The owner names step to the chief of staff
+- **WHEN** the owner asks the chief of staff for a change "step by step"
+- **THEN** the brief of the worker holds those words
+- **AND** the run file of the worker's run holds `step`

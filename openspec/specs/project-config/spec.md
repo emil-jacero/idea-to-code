@@ -6,18 +6,6 @@ Defines the config file of a project: the one committed file that holds the sett
 
 ## Requirements
 
-### Requirement: One config file per repo
-A repo that runs the flow SHALL hold one config file, `i2c.yaml`, at the root of the repo, and a commit SHALL carry it. The file SHALL hold the choices of the project, the same for every person and agent, and no choice of one person. Its top-level keys SHALL be the blocks `parts`, `gates`, `commands`, `rules` and `workspace`, and no other key.
-
-#### Scenario: A fresh clone
-- **WHEN** a person clones a repo that is set up, outside any workspace
-- **THEN** `i2c.yaml` at the root of the clone holds the switches, the gates, the commands and the six rules sections of the project
-- **AND** a step command runs there with no other file of the flow than the repo guide and the OpenSpec config
-
-#### Scenario: A sixth block
-- **WHEN** `i2c.yaml` holds a top-level key that is none of the five blocks
-- **THEN** the check script fails and names the key
-
 ### Requirement: Six rules sections stand in the config file
 The skills SHALL read the commit rules, the release rules, the pull request rules, the merge rule, the rules on decision records and the written standards from the `rules` block of `i2c.yaml`. No skill SHALL read one of these six sections from the repo guide or from a rules file. The `## Text rules` section SHALL stay in the repo guide, and the skills SHALL read it there.
 
@@ -56,26 +44,6 @@ The `commands` block SHALL hold the check command, the test command, the test-fi
 - **THEN** the plan gate has the outcome `off`
 - **AND** its record names the config file as the source
 
-### Requirement: Each optional part has a switch
-The `parts` block SHALL hold one switch, `on` or `off`, for each of these optional parts: the enhancement store, tracker issues, many repos in one workspace, releases from commit types, specs, side steps, the glossary with decision records, check scripts, and the chief of staff. The two keys of the `gates` block SHALL be the switch of the owner gates. The `parts` block with each of its keys and the `gates` block with both of its keys SHALL be required.
-
-#### Scenario: A switch is missing
-- **WHEN** `i2c.yaml` holds no `parts.side_steps`
-- **THEN** the check script fails and names the key
-
-#### Scenario: The switch of the chief of staff is missing
-- **WHEN** `i2c.yaml` holds every other key of the `parts` block and no `parts.chief_of_staff`
-- **THEN** the check script fails and names `parts.chief_of_staff`
-
-#### Scenario: The switch of the chief of staff has a value
-- **WHEN** `i2c.yaml` holds `parts.chief_of_staff: on`, or `parts.chief_of_staff: off`
-- **THEN** the check script passes
-
-#### Scenario: Setup mends a file from before the switch
-- **WHEN** setup runs in a repo whose `i2c.yaml` holds no `parts.chief_of_staff`
-- **THEN** setup asks the owner for that one switch and writes it
-- **AND** the check script passes after the write
-
 ### Requirement: A switch that is off wins
 A skill SHALL read the switch of a part before any other key of that part. A part that is off SHALL behave as that part does in a repo that does not have it. The check script SHALL report each key of a part that is off, and SHALL NOT fail for it.
 
@@ -88,24 +56,16 @@ A skill SHALL read the switch of a part before any other key of that part. A par
 - **WHEN** `parts.enhancement_store` is `off` and explore reaches its track question
 - **THEN** explore asks no track question for a store
 
-### Requirement: The review tool is a setting
-`parts.review_tool` SHALL hold `plannotator` or `none`. With `plannotator`, the owner gate SHALL show the work in that tool. With `none`, the owner gate SHALL show its summary and ask one question, also in a session that has the tool. When the value is `plannotator` and the session does not have the tool, the owner gate SHALL show its summary with one question, and SHALL say that the tool is missing.
-
-#### Scenario: The project says none
-- **WHEN** `parts.review_tool` is `none` and the session has Plannotator
-- **THEN** the owner gate shows its summary and asks one question
-
-#### Scenario: The tool is missing
-- **WHEN** `parts.review_tool` is `plannotator` and the session does not have Plannotator
-- **THEN** the owner gate shows its summary and asks one question
-- **AND** it says that the review tool of the project is missing in this session
-
 ### Requirement: An absent key keeps its default
-A key of the `commands` block or of the `rules` block that `i2c.yaml` does not state SHALL keep the default of the skill that reads it.
+A key of the `commands` block, of the `rules` block or of the `agents` block that `i2c.yaml` does not state SHALL keep the default of the skill that reads it.
 
 #### Scenario: No word cap in the file
 - **WHEN** `i2c.yaml` holds no `rules.pull_request.word_cap`
 - **THEN** the pull request skill uses its default of 250 words
+
+#### Scenario: No model for a size
+- **WHEN** `i2c.yaml` holds `agents.models.large` and no `agents.models.medium`
+- **THEN** a medium sub-agent runs on the default model of the table
 
 ### Requirement: A check script checks the config file
 The plugin SHALL hold a check script that a skill runs as a command on a repo. The script SHALL fail and name the key when the file holds an unknown key, a value of the wrong kind or no value for a required key. It SHALL need only `python3` and a YAML parser. Setup SHALL run it after each write of the file. Each of the four step commands SHALL run it before its first other write, and SHALL stop when it fails.
@@ -155,12 +115,58 @@ When a key stands in `i2c.yaml` and in an old place with another value, the conv
 - **WHEN** `i2c.yaml` holds `rules.pull_request.word_cap: 250` and an old section holds `Word cap: 300`
 - **THEN** the conversion asks the owner one question, and changes neither value before the answer
 
-### Requirement: A workspace may override the review tool
-The owner gate SHALL read the block `workspace` of the `i2c.yaml` in the folder that holds the main checkout of the repo, when that file exists, and no other key of that file. The block SHALL hold only the key `review_tool`. Its value SHALL win over `parts.review_tool` of the repo. The check script SHALL fail on any other key in the block. The owner gate SHALL name the file that its review tool came from. A repo SHALL run with no such file.
+### Requirement: One config file with six blocks
+A repo that runs the flow SHALL hold one config file, `i2c.yaml`, at the root of the repo, and a commit SHALL carry it. The file SHALL hold the choices of the project, the same for every person and agent, and no choice of one person. Its top-level keys SHALL be the blocks `parts`, `gates`, `commands`, `rules`, `workspace` and `agents`, and no other key.
+
+#### Scenario: A fresh clone
+- **WHEN** a person clones a repo that is set up, outside any workspace
+- **THEN** `i2c.yaml` at the root of the clone holds the switches, the gates, the commands and the six rules sections of the project
+- **AND** a step command runs there with no other file of the flow than the repo guide and the OpenSpec config
+
+#### Scenario: A block that the file does not know
+- **WHEN** `i2c.yaml` holds a top-level key that is none of the six blocks
+- **THEN** the check script fails and names the key
+
+### Requirement: The parts block holds one switch per optional part
+The `parts` block SHALL hold one switch, `on` or `off`, for each of these optional parts: the enhancement store, tracker issues, many repos in one workspace, releases from commit types, specs, side steps, the glossary with decision records, check scripts, and Plannotator. The two keys of the `gates` block SHALL be the switch of the owner gates. The `parts` block with each of its keys and the `gates` block with both of its keys SHALL be required.
+
+#### Scenario: A switch is missing
+- **WHEN** `i2c.yaml` holds no `parts.side_steps`
+- **THEN** the check script fails and names the key
+
+#### Scenario: The switch of Plannotator is missing
+- **WHEN** `i2c.yaml` holds every other key of the `parts` block and no `parts.plannotator`
+- **THEN** the check script fails and names `parts.plannotator`
+
+### Requirement: The old keys are refused
+The check script SHALL fail on `parts.review_tool` and name `parts.plannotator`, on `parts.chief_of_staff` and name `agents.autonomy`, and on `workspace.review_tool` and name `workspace.plannotator`. Each such finding SHALL name `/idea-to-code:setup`, which mends the file.
+
+#### Scenario: An old key of the parts block
+- **WHEN** `i2c.yaml` holds `parts.review_tool: plannotator` and `parts.chief_of_staff: on`
+- **THEN** the check script fails, names `parts.plannotator` for the first key and `agents.autonomy` for the second, and names `/idea-to-code:setup`
+
+#### Scenario: An old key of the workspace block
+- **WHEN** a `workspace` block holds `review_tool: plannotator`
+- **THEN** the check script fails, names the file of the workspace and names `workspace.plannotator`
+
+#### Scenario: Setup mends a file from before the change
+- **WHEN** setup runs in a repo whose `i2c.yaml` holds `parts.review_tool` and no `parts.plannotator`
+- **THEN** setup writes `parts.plannotator` and removes `parts.review_tool`
+- **AND** the check script passes after the write
+
+### Requirement: Plannotator is one switch
+`parts.plannotator` SHALL be `on` or `off`. With `on`, the questions, gates and reports of a run SHALL go to the Plannotator Inbox. With `off`, they SHALL go to the chat. No other value SHALL name a review tool.
+
+#### Scenario: Plannotator is no tool name
+- **WHEN** `i2c.yaml` holds `parts.plannotator: none`
+- **THEN** the check script fails, and names the key and the values `on` and `off`
+
+### Requirement: A workspace may override the switch of Plannotator
+A session SHALL read the block `workspace` of the `i2c.yaml` in the folder that holds the main checkout of the repo, when that file exists, and no other key of that file. The block SHALL hold only the key `plannotator`, `on` or `off`. Its value SHALL win over `parts.plannotator` of the repo. The check script SHALL fail on any other key in the block. The session SHALL name the file that the switch came from. A repo SHALL run with no such file.
 
 #### Scenario: The workspace wins
-- **WHEN** the `i2c.yaml` of a repo holds `parts.review_tool: none` and the `i2c.yaml` one folder above holds `workspace.review_tool: plannotator`
-- **THEN** the owner gate shows the work in Plannotator, and names the file of the workspace as the source
+- **WHEN** the `i2c.yaml` of a repo holds `parts.plannotator: off` and the `i2c.yaml` one folder above holds `workspace.plannotator: on`
+- **THEN** the questions and gates of a run go to the Inbox, and the session names the file of the workspace as the source
 
 #### Scenario: Another key in the block
 - **WHEN** a `workspace` block holds a `gates` key
@@ -168,4 +174,35 @@ The owner gate SHALL read the block `workspace` of the `i2c.yaml` in the folder 
 
 #### Scenario: A lone clone
 - **WHEN** the folder above the repo holds no `i2c.yaml`
-- **THEN** the owner gate uses `parts.review_tool` of the repo
+- **THEN** the session uses `parts.plannotator` of the repo
+
+### Requirement: The agents block is optional
+The `agents` block SHALL hold only the key `autonomy` and the block `models`. `agents.autonomy` SHALL be `step`, `run` or `chief`. The `models` block SHALL hold only the keys `small`, `medium` and `large`, each the name of a model as text. The block and each of its keys SHALL be optional. The check script SHALL pass on a file with no `agents` block, and SHALL fail and name the key on any other key in the block and on a value that a key does not accept.
+
+#### Scenario: No agents block
+- **WHEN** `i2c.yaml` holds no `agents` block
+- **THEN** the check script passes
+- **AND** each run of the repo has the autonomy `step` unless its run file names another
+
+#### Scenario: The project sets a default autonomy
+- **WHEN** `i2c.yaml` holds `agents.autonomy: run`
+- **THEN** the check script passes
+
+#### Scenario: A value that is no autonomy
+- **WHEN** `i2c.yaml` holds `agents.autonomy: gate`
+- **THEN** the check script fails, and names the key and the three values that it accepts
+
+#### Scenario: One model and no autonomy
+- **WHEN** `i2c.yaml` holds `agents.models.large` and no other key of the block
+- **THEN** the check script passes
+
+#### Scenario: An unknown size
+- **WHEN** `i2c.yaml` holds `agents.models.huge`
+- **THEN** the check script fails and names the key
+
+### Requirement: Chief with Plannotator off is reported
+With `parts.plannotator: off`, the check script SHALL report `agents.autonomy: chief` as acting as `run`, and SHALL NOT fail for it.
+
+#### Scenario: Chief with Plannotator off
+- **WHEN** `i2c.yaml` holds `agents.autonomy: chief` and `parts.plannotator: off`
+- **THEN** the check script passes, and reports that `chief` acts as `run` while Plannotator is off

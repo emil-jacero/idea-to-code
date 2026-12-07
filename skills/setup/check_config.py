@@ -11,7 +11,8 @@ checkout itself, so the folder is the one above the root. The script reads
 the `.git` file of the worktree and the config of the shared git folder for
 this, and does not call git.
 
-Exit 0: the file is well formed. One line for each key of a part that is off.
+Exit 0: the file is well formed. One line for each key of a part that is off, and one for
+`agents.autonomy: chief` while `parts.plannotator` is off.
 Exit 1: one line per finding, with the file, the key and what it accepts.
 Exit 2: the root holds no i2c.yaml.
 """
@@ -32,11 +33,18 @@ SWITCHES = [
     "side_steps",
     "glossary_and_decision_records",
     "check_scripts",
-    "chief_of_staff",
+    "plannotator",
 ]
-REVIEW_TOOLS = ["plannotator", "none"]
+# The keys that an earlier version of the file held, each with the key that replaces it.
+OLD_KEYS = {
+    "parts.review_tool": "parts.plannotator",
+    "parts.chief_of_staff": "agents.autonomy",
+    "workspace.review_tool": "workspace.plannotator",
+}
+AUTONOMIES = ["step", "run", "chief"]
+MODEL_SIZES = ["small", "medium", "large"]
 GATES = ["plan", "result"]
-BLOCKS = ["parts", "gates", "commands", "rules", "workspace"]
+BLOCKS = ["parts", "gates", "commands", "rules", "workspace", "agents"]
 
 # The kinds of value.
 TEXT = "text"
@@ -255,30 +263,28 @@ class Checker:
             self.rules(file, data["rules"])
         if "workspace" in data:
             self.workspace(file, data["workspace"])
+        if "agents" in data:
+            self.agents(file, data["agents"])
         if not self.findings:
             self.report_off_keys(file, data)
 
     def parts(self, file, parts):
         if not self.mapping(file, "parts", parts):
             return
-        accepted = SWITCHES + ["review_tool"]
         for key in parts:
-            if key not in accepted:
-                self.unknown(file, "parts.%s" % key, accepted)
+            if "parts.%s" % key in OLD_KEYS:
+                self.old_key(file, "parts.%s" % key)
+            elif key not in SWITCHES:
+                self.unknown(file, "parts.%s" % key, SWITCHES)
         for key in SWITCHES:
             if key not in parts:
                 self.fail(file, "parts.%s" % key, "is required; accepts %s" % SWITCH_WORDS)
             elif not is_switch(parts[key]):
                 self.fail(file, "parts.%s" % key, "accepts %s" % SWITCH_WORDS)
-        if "review_tool" not in parts:
-            self.fail(file, "parts.review_tool",
-                      "is required; accepts %s" % " or ".join(REVIEW_TOOLS))
-        else:
-            self.review_tool(file, "parts.review_tool", parts["review_tool"])
 
-    def review_tool(self, file, key, value):
-        if isinstance(value, bool) or value not in REVIEW_TOOLS:
-            self.fail(file, key, "accepts %s" % " or ".join(REVIEW_TOOLS))
+    def old_key(self, file, key):
+        self.fail(file, key, "is refused: it is now %s; run /idea-to-code:setup to mend the file"
+                  % OLD_KEYS[key])
 
     def gates(self, file, gates):
         if not self.mapping(file, "gates", gates):
@@ -359,13 +365,40 @@ class Checker:
         if not self.mapping(file, "workspace", workspace):
             return
         for key in workspace:
-            if key != "review_tool":
-                self.unknown(file, "workspace.%s" % key, ["review_tool"])
-        if "review_tool" in workspace:
-            self.review_tool(file, "workspace.review_tool", workspace["review_tool"])
+            if "workspace.%s" % key in OLD_KEYS:
+                self.old_key(file, "workspace.%s" % key)
+            elif key != "plannotator":
+                self.unknown(file, "workspace.%s" % key, ["plannotator"])
+        if "plannotator" in workspace and not is_switch(workspace["plannotator"]):
+            self.fail(file, "workspace.plannotator", "accepts %s" % SWITCH_WORDS)
+
+    def agents(self, file, agents):
+        if not self.mapping(file, "agents", agents):
+            return
+        for key, value in agents.items():
+            if key == "autonomy":
+                if value not in AUTONOMIES or not isinstance(value, str):
+                    self.fail(file, "agents.autonomy", "accepts %s" % ", ".join(AUTONOMIES))
+            elif key == "models":
+                self.models(file, value)
+            else:
+                self.unknown(file, "agents.%s" % key, ["autonomy", "models"])
+
+    def models(self, file, models):
+        if not self.mapping(file, "agents.models", models):
+            return
+        for key, value in models.items():
+            if key not in MODEL_SIZES:
+                self.unknown(file, "agents.models.%s" % key, MODEL_SIZES)
+            else:
+                self.value(file, "agents.models.%s" % key, TEXT, value)
 
     def report_off_keys(self, file, data):
         parts = data.get("parts") or {}
+        if (data.get("agents") or {}).get("autonomy") == "chief" \
+                and switch_is_off(parts.get("plannotator")):
+            self.reports.append("%s: agents.autonomy: chief acts as run, because "
+                                "parts.plannotator is off" % file)
         for switches, keys in OFF_KEYS:
             if not all(switch_is_off(parts.get(name)) for name in switches):
                 continue
