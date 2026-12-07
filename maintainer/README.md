@@ -17,7 +17,10 @@ and writes only into the folder you give it. Run them from the repo root.
   prefix, such as `0.2.0`; check b names the file, the line and the value of a version that
   is not. Check d runs `agy plugin validate --strict` on the tree, and prints SKIP when `agy`
   is not on the PATH. When the environment variable `CI` is set, a missing `agy` fails
-  check d, so a CI job cannot pass without it.
+  check d, so a CI job cannot pass without it. Check d accepts one warning: that the root
+  `AGENTS.md` is never loaded as a plugin rule, because that file is the repo guide.
+  The leak checks 9 and a accept one address, `noreply@anthropic.com`, of the attribution
+  line in `AGENTS.md`.
   Check e finds a line of `skills/` that names a tool of one harness and not the matching
   tool of the other.
   Check f reads the reference documents of `docs/reference/`: the list under
