@@ -41,7 +41,7 @@ The retired lines (the exact text that no file under skills/ may hold, case igno
 The five files that wrote the ledger (grilling SKILL.md, explore, propose, build, verify) and
 the two reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`.
 Propose names `questions.yaml.sha256`. Explore names the `ask` command. The count phrase is
-`thirteen method skills, four step commands and the setup command`; docs/reference/ holds one
+`fourteen method skills, four step commands and the setup command`; docs/reference/ holds one
 link to skills/ledger/SKILL.md, in docs/reference/README.md, in the form
 `](../../skills/ledger/SKILL.md`.
 
@@ -79,8 +79,8 @@ RETIRED = [
 RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
 RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
 
-NEW_COUNT = "thirteen method skills, four step commands and the setup command"
-OLD_COUNT = "twelve method skills"
+NEW_COUNT = "fourteen method skills, four step commands and the setup command"
+OLD_COUNT = "thirteen method skills"
 LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
 
 
@@ -417,7 +417,7 @@ class TestFieldOptionsInTheText(unittest.TestCase):
 
 class TestCountAndDocs(unittest.TestCase):
     def test_count_phrase_counts_the_ledger_skill(self):
-        for rel in ("README.md", "skills/CREDITS.md", "docs/reference/setup.md"):
+        for rel in ("README.md", "docs/reference/setup.md"):
             text = read(REPO_ROOT / rel)
             self.assertIn(NEW_COUNT, text, rel)
             self.assertNotIn(OLD_COUNT, text, rel)

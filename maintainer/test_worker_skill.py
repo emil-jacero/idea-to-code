@@ -105,7 +105,9 @@ class WorkerRuleCase(unittest.TestCase):
         self.assertRule(r"Board card", r"\bthread\b")
 
     def test_each_question_goes_in_the_thread(self):
-        self.assertRule(r"\bquestion", r"\bowner\b", r"\bthread\b")
+        # S3 of run-ladder: the inbox skill holds the rule of the question and the thread; the
+        # worker skill points at it (maintainer/test_inbox_skill.py tests the inbox side).
+        self.assertRule(r"idea-to-code:inbox")
 
     def test_owner_answer_reaches_the_worker_without_the_chief_of_staff(self):
         self.assertRule(r"chief of staff", r"\banswer", r"\b(no|not|never)\b")
