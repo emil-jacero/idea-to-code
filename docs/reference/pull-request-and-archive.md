@@ -8,8 +8,7 @@ change squash-merged to main comes out, with its requirements folded into the ma
 change folder archived.
 
 Both act: the agent pushes and opens the pull request; the merge rule says who merges; who starts
-the archive is open ([Stage 1: Archive](#stage-1-archive)). The order of the stages below is not a
-time order: when the archive runs is open.
+the archive is open ([Stage 1: Archive](#stage-1-archive)). The stages below are not in time order, because when the archive runs is open.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
@@ -17,7 +16,7 @@ time order: when the archive runs is open.
 > - the merge rule makes the merge wait for the owner;
 > - a review finding on the pull request is still open.
 
-The stages of this phase follow, and the overview lists the stages of every phase
+The stages follow; the overview lists all phases
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
 1. [Stage 1: Archive](#stage-1-archive)

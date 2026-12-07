@@ -7,6 +7,7 @@ parts:
   side_steps: on
   glossary_and_decision_records: on
   check_scripts: off
+  chief_of_staff: off
   review_tool: plannotator
 gates:
   plan: maybe

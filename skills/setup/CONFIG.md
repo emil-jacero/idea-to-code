@@ -24,6 +24,7 @@ One switch for each optional part of the flow, and the review tool of the owner 
 | `parts.side_steps` | `on` or `off` | `idea-to-code:explore`, `idea-to-code:grilling`, `idea-to-code:propose` |
 | `parts.glossary_and_decision_records` | `on` or `off` | `idea-to-code:domain-modeling` |
 | `parts.check_scripts` | `on` or `off` | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify` |
+| `parts.chief_of_staff` | `on` or `off` | `idea-to-code:chief-of-staff` |
 | `parts.review_tool` | `plannotator` or `none` | `idea-to-code:owner-gate` |
 
 ## `gates`

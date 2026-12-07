@@ -7,15 +7,15 @@ Defines where the question ledger of a run lives and which checked facts it hold
 ## Requirements
 
 ### Requirement: The ledger starts in the run folder
-The ledger of a run SHALL start at `.i2c/runs/<name>/questions.yaml`. Propose SHALL move it into the change folder, as `questions.yaml`, before it checks the change folder.
+The ledger of a run SHALL start at `<run folder>/questions.yaml`, with its hash file `questions.yaml.sha256` beside it. Propose SHALL move both into the change folder, as `questions.yaml` and `questions.yaml.sha256`, before it checks the change folder.
 
 #### Scenario: The first question of explore
 - **WHEN** explore puts its first question to the owner
-- **THEN** `.i2c/runs/<name>/questions.yaml` holds the entry of that question, written before the question was shown
+- **THEN** `<run folder>/questions.yaml` holds the entry of that question, written before the question was shown
 
 #### Scenario: Propose moves the ledger
 - **WHEN** propose has written the change folder
-- **THEN** `openspec/changes/<change>/questions.yaml` holds every entry of the ledger
+- **THEN** `openspec/changes/<change>/questions.yaml` holds every entry of the ledger, and `questions.yaml.sha256` stands beside it
 - **AND** the run folder holds no `questions.yaml`
 
 #### Scenario: No skill names the old path
@@ -45,7 +45,7 @@ Propose SHALL take the record of decisions from the ledger file, in the session 
 
 #### Scenario: Propose in a new session
 - **WHEN** the owner starts propose with the name of a run in a session that held no explore
-- **THEN** propose reads `.i2c/runs/<name>/questions.yaml` and writes the change from its settled entries
+- **THEN** propose reads `<run folder>/questions.yaml` and writes the change from its settled entries
 
 #### Scenario: Several runs wait for propose
 - **WHEN** propose starts with no name, and two run folders hold a ledger

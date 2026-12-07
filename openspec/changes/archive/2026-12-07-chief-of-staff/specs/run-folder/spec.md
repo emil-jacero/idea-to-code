@@ -1,0 +1,84 @@
+# run-folder delta
+
+## MODIFIED Requirements
+
+### Requirement: The run folder carries the name of the change
+After propose has written the change, the run folder SHALL carry the name of the change.
+
+#### Scenario: The change gets another name than the idea
+- **WHEN** propose writes a change whose name differs from the name of the run folder
+- **THEN** the run folder is the folder `<change>` among the run folders of the project
+- **AND** no folder of the old name is left
+
+### Requirement: Captures of explore wait in the run folder
+A glossary term or a decision record that explore captures on the owner's yes SHALL be written into `<run folder>/captures/`, in the form of its file. A capture of propose SHALL wait there too, until propose has written the captures. Propose SHALL write each capture into the repo's own file and remove it from `captures/`. A decision record SHALL get its number at that write.
+
+#### Scenario: A term is captured in explore
+- **WHEN** the owner answers yes to a capture question in explore
+- **THEN** the term stands in a file under `<run folder>/captures/`
+- **AND** the glossary file of the repo is not changed
+
+#### Scenario: Propose writes the captures
+- **WHEN** propose runs for a run whose `captures/` holds a term and a decision record
+- **THEN** the glossary file of the repo holds the term
+- **AND** the decision record stands in the repo's ADR folder under the next free number
+- **AND** `captures/` is empty
+
+#### Scenario: Explore ends with no change
+- **WHEN** explore ends, and the owner starts no propose
+- **THEN** the captures stay in the run folder, and the record of explore lists them
+
+### Requirement: One run folder per run
+Each run SHALL have one run folder, `<run folder>`, outside the repo: `<home>/.i2c/runs/<project>/<name>/`, where `<home>` is the home folder of the person, `<project>` the full path of the main checkout with each `/` turned into `-`, and `<name>` the short name of the idea in kebab-case. A step command that finds no run folder for its run SHALL create it. A step command SHALL write a working file of the run only into that folder or into the change folder of the run.
+
+#### Scenario: Explore starts a run
+- **WHEN** the owner starts explore with an idea, and no run folder of that name exists
+- **THEN** the run folder exists and holds `run.yaml`
+- **AND** explore writes no file of the checkout, apart from the move forward of the fresh-base check
+
+#### Scenario: Propose starts a run with no explore
+- **WHEN** propose starts on the fast path, and no run folder exists for the work
+- **THEN** propose creates the run folder before it writes the first ledger entry
+
+#### Scenario: Session in a linked worktree
+- **WHEN** a step command runs in a linked worktree of the repo
+- **THEN** it uses the same run folder as a session in the main checkout
+
+#### Scenario: Two checkouts with one folder name
+- **WHEN** two checkouts at different paths carry the same folder name, and each starts a run of the same name
+- **THEN** each run has its own run folder
+
+#### Scenario: The run folder is outside the checkout
+- **WHEN** a step command finds the run folder
+- **THEN** the path it prints is not inside the main checkout and not inside a linked worktree
+
+## ADDED Requirements
+
+### Requirement: The research folder of a project
+A research run that serves no run SHALL write into `<research folder>/<name of the research>/`. `<research folder>` SHALL be `<home>/.i2c/research/<project>/`, with `<home>` and `<project>` as for the run folder.
+
+#### Scenario: A research run with no run
+- **WHEN** the owner asks for a research that serves no run
+- **THEN** its note stands under `<home>/.i2c/research/<project>/`, outside the checkout
+
+### Requirement: A run folder in the old place is brought over
+A step command that finds no run folder for its run in the new place, and finds one at `.i2c/runs/<name>/` under the root of the main checkout, SHALL bring that folder to the new place before any other write of the run, and SHALL tell the owner both paths. It SHALL move the folder when the session can write the main checkout, and SHALL copy it and leave the old one when the session cannot.
+
+#### Scenario: A run from before the update
+- **WHEN** a step command starts for a run whose folder stands only at `.i2c/runs/<name>/` under the main checkout
+- **THEN** the run folder in the new place holds the `run.yaml` of that run
+- **AND** the step command names both paths to the owner
+
+### Requirement: The new place wins
+When the old place and the new place both hold a run, a step command SHALL use the run folder in the new place, and SHALL change nothing in the old one.
+
+#### Scenario: Both places hold the run
+- **WHEN** a step command starts for a run whose folder stands in both places
+- **THEN** it uses the run folder in the new place
+- **AND** the folder in the old place is unchanged
+
+## REMOVED Requirements
+
+### Requirement: The folder ignores itself
+**Reason**: No run folder stands in the repo any more, so the repo needs no file that keeps one out of git.
+**Migration**: An `.i2c/` folder that a repo still holds keeps its `.gitignore`. The owner removes the folder by hand after its runs are in the new place.

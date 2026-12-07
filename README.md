@@ -15,7 +15,7 @@ thirteen method skills, four step commands and the setup command ship as one plu
   (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
-- **Fresh-session verify.** Verify runs in a fresh session without the context that wrote the
+- **Fresh-session verify.** Verify runs in a fresh session (a worker session aside) without the context that wrote the
   code, checks the spec, tests, test lock and code review, and allows one fix round before the
   pull request.
 
@@ -259,19 +259,22 @@ a command of its own named `verify`.
 
 Type a command to start its phase. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
-a fresh session, so that verify reads the work without the context that wrote it.
+a fresh session (a worker session is the one exception), so that verify reads the work without the context that wrote it.
 
-The step commands keep the working files of each run in `.i2c/`, at the root of the main checkout
-of the repo. That folder holds its own `.gitignore`, so a repo adds no line for it, and no step
-command removes a run's folder ([The run folder](docs/reference/README.md#the-run-folder)). A ledger that an
+The step commands keep the working files of each run in your home folder, under
+`$HOME/.i2c/runs/<project>/<name>/`. `<project>` is the full path of the main checkout with each `/`
+turned into `-`. The folder stands outside the repo, so a repo adds no line for it, and no step
+command removes a run's folder ([The run folder](docs/reference/README.md#the-run-folder)). A run
+folder that an earlier version of the plugin kept at `.i2c/runs/<name>/` under the main checkout
+is brought over by the next step command of that run, which names both paths. A ledger that an
 earlier version of the plugin left at `openspec/explore/<name>/` moves into its run folder with
-one line, run at the root of the main checkout:
+one line, run at the root of the main checkout (replace `<project>` as above):
 
 ```sh
-mkdir -p .i2c/runs/<name> && mv openspec/explore/<name>/questions.yaml .i2c/runs/<name>/
+mkdir -p "$HOME/.i2c/runs/<project>/<name>" && mv openspec/explore/<name>/questions.yaml "$HOME/.i2c/runs/<project>/<name>/"
 ```
 
-The next step command then writes `run.yaml` and `.i2c/.gitignore`.
+The next step command then writes `run.yaml`.
 
 <details>
 <summary>The thirteen method skills</summary>
@@ -298,6 +301,10 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 | `idea-to-code:pr` | Writes the pull request body and the breaking footer. |
 | `idea-to-code:owner-gate` | Applies the two owner gates, and records the outcome. |
 | `idea-to-code:ledger` | Writes and checks the question ledger and the events of a run. |
+
+The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
+
+The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of the project: it names the kind of each request, answers small things itself and starts one named worker session for the rest. It is a role skill too. It needs Claude Code. It works only with `parts.chief_of_staff: on` in `i2c.yaml`.
 
 </details>
 

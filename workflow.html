@@ -194,7 +194,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-bar"><span>upload-service, <code>main</code></span><span class="repo-count">5 steps</span></div>
     <ol data-panel>
       <li data-step id="explore-1"><p class="cap"><b>You start explore</b> and give the idea in your own words.</p>
-        <div class="state"><code>$ /idea-to-code:explore</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ .i2c/runs/empty-file-name/run.yaml   started</code></div></li>
+        <div class="state"><code>$ /idea-to-code:explore</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ &lt;home&gt;/.i2c/runs/&lt;project&gt;/empty-file-name/run.yaml   started</code></div></li>
       <li data-step id="explore-2"><p class="cap"><b>Facts first.</b> The agent looks up what it can before it asks you anything.</p>
         <div class="state"><code>claim: the handler stores the file and answers 201   true</code><code>claim: the other errors name their field   true</code><code>+ questions.yaml   2 claims</code></div></li>
       <li data-step id="explore-3"><p class="cap"><b>The grill.</b> One question per message, each with options and a recommendation.</p>
@@ -381,7 +381,7 @@ details li + li { margin-top: 6px; }
   <div class="repo" aria-label="The repo in the example">
     <div class="repo-bar"><span>branch <code>refuse-empty-file-name</code></span><span class="repo-count">6 steps</span></div>
     <ol data-panel>
-      <li data-step id="verify-1"><p class="cap"><b>You start verify</b> in a fresh session, never in the build session.</p>
+      <li data-step id="verify-1"><p class="cap"><b>You start verify</b> in a fresh session, never in the build session (a worker session aside).</p>
         <div class="state"><code class="carry">from build: 5 commits on refuse-empty-file-name, nothing pushed</code><code>$ /idea-to-code:verify refuse-empty-file-name</code><code>Base: main</code></div></li>
       <li data-step id="verify-2"><p class="cap"><b>Repo checks.</b> The tests, the check command, the slice check, and the test lock of the whole branch.</p>
         <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">check command: passed</code><code class="ok">slice check: passed</code><code class="ok">test lock, main..HEAD: passed</code></div></li>

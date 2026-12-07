@@ -62,7 +62,8 @@ The folder of the setup skill is the folder of this file. Two files there hold t
 
 5. **The choices.** Ask each choice of the list below, one question per message, in the form of the `idea-to-code:grilling` skill. Give the default of the skills as the recommended option: the value of `examples/i2c.yaml` for a key, and the value of `examples/project-rules.md` for a point of `## Text rules`. A command has no default: recommend the command that the repo shows (a task file, a make file, the scripts of a package file), and with none, ask for it in one plain sentence. Skip a choice whose part is off, and a key that the conversion moved and the owner kept.
 
-   - Each switch of `parts`, then `parts.review_tool`.
+   - Each switch of `parts` other than `parts.chief_of_staff`, then `parts.review_tool`.
+   - `parts.chief_of_staff`, after `parts.review_tool`: the chief of staff is one session that the owner talks to: it answers small things itself and starts a named worker session for the rest. It needs Claude Code, so say that when you ask. A file from before the switch holds no `parts.chief_of_staff`: ask that one switch only, write it, and run the check script after the write.
    - `gates.plan` and `gates.result`.
    - `commands.check`, `commands.test` and `commands.test_files`; with `parts.check_scripts` on, also `commands.slice_check` and `commands.test_check`.
    - With `parts.enhancement_store` or `parts.tracker_issues` on, `rules.tracking`.

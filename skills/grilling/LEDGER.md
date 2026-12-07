@@ -6,7 +6,7 @@ The `ledger.py` tool of the `idea-to-code:ledger` skill writes the file. Load th
 
 ## Where it lives
 
-A ledger starts in the run folder, at `.i2c/runs/<name>/questions.yaml`, where `<name>` is the name of the run. The `RUN.md` beside this file gives the command that finds the run folder. No commit carries the file there. The propose step moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
+A ledger starts in the run folder, at `<run folder>/questions.yaml`, outside the repo, under the home folder of the person. The `RUN.md` beside this file gives the command that finds the run folder. No commit carries the file there. The propose step moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
 
 ## The form
 

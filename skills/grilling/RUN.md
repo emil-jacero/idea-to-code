@@ -8,31 +8,54 @@ A **run** is one piece of work on its way through the four step commands: explor
 
 ## Find the run folder
 
-From any folder of the checkout, run these three lines in one shell call, with the `<name>` of the run:
+From any folder of the checkout, run these four lines in one shell call, with the `<name>` of the run. The third line brings a run folder of the old place over, when the run has one there and none in the new place (A run from before the update):
 
 ```sh
 G=$(git rev-parse --path-format=absolute --git-common-dir); W=$(git config --file "$G/config" core.worktree); if [ -n "$W" ]; then M=$(cd "$G" && cd "$W" && pwd); else case "$G" in */.git) M=${G%/.git} ;; *) M=$(git rev-parse --show-toplevel) ;; esac; fi
-[ -f "$M/.i2c/.gitignore" ] || { mkdir -p "$M/.i2c" && printf '*\n' > "$M/.i2c/.gitignore"; }
-echo "Run folder: $M/.i2c/runs/<name>"
+P=$(printf '%s' "$M" | tr / -); N="$HOME/.i2c/runs/$P/<name>"; O="$M/.i2c/runs/<name>"
+if [ ! -e "$N" ] && [ -d "$O" ]; then mkdir -p "${N%/*}" && if [ -w "$M/.i2c/runs" ] && mv "$O" "$N" 2>/dev/null; then V=moved; else mkdir -p "$N" && cp -R "$O/." "$N/" && V=copied; fi && echo "Old run folder $V: $O -> $N"; fi
+echo "Run folder: $N"
 ```
 
-`M` is the root of the checkout of the repo, also in a submodule and in a repo made with `--separate-git-dir`. In a linked worktree, `M` is the root of the primary checkout, so every session of the repo, in any worktree, finds the same run folder. When the config of the git folder that all worktrees share sets `core.worktree`, as git does for a submodule, `M` is the folder that key names, a path relative to that git folder: the root of the submodule's checkout, also in a linked worktree of the submodule. Otherwise, when that git folder is a `.git` folder, `M` is the folder that holds it. When that git folder stands elsewhere, as in a repo made with `--separate-git-dir`, `M` is the top of the checkout that git gives. So the run folder never lands inside a git folder. The second line writes `.i2c/.gitignore` with the one line `*` when it is missing: the folder then ignores itself, `git status` lists nothing under it, and the repo needs no line of its own.
+`M` is the root of the primary checkout of the repo, also in a submodule and in a repo made with `--separate-git-dir`, so every session of the repo, in any linked worktree, finds the same run folder. When the config of the git folder that all worktrees share sets `core.worktree`, as git does for a submodule, `M` is the folder that key names, a path relative to that git folder: the root of the submodule's checkout, also in a linked worktree of the submodule. Otherwise, when that git folder is a `.git` folder, `M` is the folder that holds it. When that git folder stands elsewhere, as in a repo made with `--separate-git-dir`, `M` is the top of the checkout that git gives.
+
+`P` is the project part: the full path of `M` with each `/` turned into `-`. Two checkouts at different paths give two projects, also when their folders have one name. The run folder `N` stands under the home folder of the person, outside every checkout and every linked worktree, so the lines write nothing in the repo.
 
 Use the full path of the `Run folder:` line for every read and write of the run. When that folder holds no `run.yaml` (it does not exist, or holds only a ledger that the owner moved there by hand), create it with `mkdir -p`, then run `ledger.py event` with `--event started` for this step command: it writes `run.yaml` with `name`, `created` and that event, and a new run has no run in work to check. Done when the `Run folder:` line is printed and the folder holds `run.yaml`.
+
+## A run from before the update
+
+An earlier version of the plugin kept the run folder at `.i2c/runs/<name>/` under the root of the primary checkout. The third line brings such a folder over when the new place holds no folder of that name:
+
+- When the session can write the `.i2c/runs` folder of the primary checkout and the move works, the line moves the folder to the new place.
+- When it cannot, or when the move fails, the line copies the folder and leaves the old one.
+- Either way it prints the old and the new path on one `Old run folder` line. Tell the owner both paths in your next message.
+- When both places hold the run, the line changes nothing, and the run folder in the new place is used. The old folder stays as it is. The owner removes it by hand.
+
+To list the runs that hold a ledger, in both places, run the first line of Find the run folder and this line in one shell call. It prints each run name once; a run that stands in both places is listed once:
+
+```sh
+P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/questions.yaml; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
+```
+
+A step command then finds the run folder of the name it picks, and that brings an old run over.
+
+The lines do not touch `.i2c/.gitignore` of an earlier version. The owner removes the old `.i2c/` by hand when no run is left in it.
 
 ## The layout
 
 ```text
-.i2c/
-  .gitignore            the one line `*`
-  runs/<name>/
+<home>/.i2c/
+  runs/<project>/<name>/
     run.yaml
     questions.yaml      until propose moves it
     evidence/<nn>-<name>/   until propose moves it
     captures/           until propose writes them
     scratch/<name>/
-  research/<name>/
+  research/<project>/<name>/
 ```
+
+`<home>` is the home folder of the person, and `<project>` is `P` of Find the run folder. The folder stands outside every repo, so no repo needs a `.gitignore` line for it.
 
 This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The folder of a side step). Each other entry has its rules in the file of the step or the skill that writes it.
 
@@ -84,7 +107,7 @@ When a later entry or claim cites a folder under `scratch/`, move that folder in
 
 ## The rename at propose
 
-Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "$M/.i2c/runs/<name>" "$M/.i2c/runs/<change>"`, and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is `.i2c/runs/<change>/`, and no folder of the old name is left.
+Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left.
 
 ## The run folder stays
 

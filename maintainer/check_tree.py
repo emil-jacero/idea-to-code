@@ -83,8 +83,8 @@ ROOT = HERE.parent
 PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
-    "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
-    "grilling", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd",
+    "chief-of-staff", "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
+    "grilling", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
 ]
 
 # The four step commands. Each one is a skill folder whose `name:` is the folder name.
@@ -260,22 +260,19 @@ P = {
     # The prose of Find the run folder and step 3 of the owner gate name the two repos in
     # which `M` is the top of the checkout (fix slice S12).
     "RUN-CHECKOUT": "also in a submodule and in a repo made with `--separate-git-dir`",
-    "RUN-IGNORE": "[ -f \"$M/.i2c/.gitignore\" ] || { mkdir -p \"$M/.i2c\" && printf '*\\n' > "
-                  "\"$M/.i2c/.gitignore\"; }",
-    "RUN-ECHO": "echo \"Run folder: $M/.i2c/runs/<name>\"",
-    "RUN-LAYOUT-IGNORE": ".gitignore the one line `*`",
-    "RUN-LAYOUT-RUNS": "runs/<name>/",
+    "RUN-ECHO": "echo \"Run folder: $N\"",
+    "RUN-LAYOUT-RUNS": "runs/<project>/<name>/",
     "RUN-LAYOUT-EVIDENCE": "evidence/<nn>-<name>/",
     "RUN-LAYOUT-CAPTURES": "captures/",
     "RUN-LAYOUT-SCRATCH": "scratch/<name>/",
-    "RUN-LAYOUT-RESEARCH": "research/<name>/",
+    "RUN-LAYOUT-RESEARCH": "research/<project>/<name>/",
     "RUN-STEP": "step: explore # explore | propose | build | verify",
     "RUN-EVENT": "event: started # started | ended | stopped",
     "RUN-NOTE": "note: null # for stopped: what the run waits for",
     "RUN-ASK": "go on, or stop",
     # Strings of `skills/grilling/LEDGER.md`, word for word from the question-ledger spec and
     # the design of the claims in the ledger.
-    "LEDGER-PATH": ".i2c/runs/<name>/questions.yaml",
+    "LEDGER-PATH": "<run folder>/questions.yaml",
     "LEDGER-CLAIMS": "claims: - claim:",
     "LEDGER-MARK": "mark: true # true | false | open",
     "LEDGER-SOURCE": "# a file and a line, or the folder of a side step",
@@ -585,7 +582,7 @@ CHECK1 = [
       "WS-LONE", "WS-NONE", "RUN-CHECKOUT"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
-     ["RUN-FIND", "RUN-CHECKOUT", "RUN-IGNORE", "RUN-ECHO", "RUN-LAYOUT-IGNORE", "RUN-LAYOUT-RUNS",
+     ["RUN-FIND", "RUN-CHECKOUT", "RUN-ECHO", "RUN-LAYOUT-RUNS",
       "RUN-LAYOUT-EVIDENCE", "RUN-LAYOUT-CAPTURES", "RUN-LAYOUT-SCRATCH", "RUN-LAYOUT-RESEARCH",
       "RUN-STEP", "RUN-EVENT", "RUN-NOTE", "RUN-ASK", "SIDE-KEPT-RUN", "SIDE-KEPT-CHANGE"]),
     ("skills/grilling/LEDGER.md",
@@ -1534,7 +1531,7 @@ def check_9(run):
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the seventeen folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)

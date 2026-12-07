@@ -8,7 +8,13 @@ Spin up a **background agent** to do the research, so you keep working while it 
 Before you start it, create the folder of the note:
 
 - **In a run** (a step command of the flow printed its `Run folder:` line in this session): create it as The folder of a side step in the `RUN.md` of the `idea-to-code:grilling` skill says. A kept note goes into `evidence/<nn>-<name>/`, a temporary one into `scratch/<name>/` of the run folder.
-- **No run:** `.i2c/research/<name>/` under the root of the repo that the question serves. Run the first two lines of Find the run folder in that `RUN.md` from that repo, then `mkdir -p "$M/.i2c/research"` and `mkdir "$M/.i2c/research/<name>"` in the same shell call. When that `mkdir` fails, the name is taken: pick another.
+- **No run:** `<home>/.i2c/research/<project>/<name>/`, outside the repo that the question serves. Run these lines from that repo in one shell call. The first line is the first line of Find the run folder in that `RUN.md`. When the `mkdir` of the last line fails, the name is taken: pick another.
+
+  ```sh
+  G=$(git rev-parse --path-format=absolute --git-common-dir); W=$(git config --file "$G/config" core.worktree); if [ -n "$W" ]; then M=$(cd "$G" && cd "$W" && pwd); else case "$G" in */.git) M=${G%/.git} ;; *) M=$(git rev-parse --show-toplevel) ;; esac; fi
+  R="$HOME/.i2c/research/$(printf '%s' "$M" | tr / -)"
+  mkdir -p "$R" && mkdir "$R/<name>" && echo "Research folder: $R/<name>"
+  ```
 
 Brief the agent with the question, the repo it serves, and the full path of the folder. Done when the folder exists and the brief names its full path.
 

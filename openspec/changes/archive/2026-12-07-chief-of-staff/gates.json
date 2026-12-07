@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The change adds a required key to i2c.yaml and moves every run folder out of the repo, both breaking. Eight choices of the plan rest on the agent's judgement, among them the research folder in the home folder and the copy of an old run folder.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-06T21:41:41Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round"],
+    "reason": "Verify ran two fix rounds that changed code after the build: the session name and the starter name in the start prompt, and the brief lines. No finding is open; the starter fix is shown by tests only, not live.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T13:09:50Z"
+  }
+}

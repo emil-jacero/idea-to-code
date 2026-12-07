@@ -243,14 +243,15 @@ schema and field rules, and the [ledger skill](../../skills/ledger/SKILL.md) wri
 ### The run folder
 
 A *run* is one piece of work on its way from explore to verify. Each run has a *run folder*,
-`.i2c/runs/<name>/`. It holds the working files of the run that no commit carries, and
-`run.yaml`, the state of the run. No other run writes into it, so several runs can go on in one
-repo side by side, and a run can stop after a phase and go on in a new session.
+`<home>/.i2c/runs/<project>/<name>/`. It holds the working files of the run that no commit
+carries, and `run.yaml`, the state of the run. No other run writes into it, so several runs can go
+on in one repo side by side, and a run can stop after a phase and go on in a new session.
 
-- **Where:** under the root of the main checkout of the repo, also when a step command runs in a
-  linked worktree. `<name>` is the short name of the idea, and propose renames the folder to the
-  change name. `.i2c/` holds a `.gitignore` with the one line `*`, so git ignores the folder, and
-  a repo needs no line of its own.
+- **Where:** in the home folder of the person, outside the repo. `<project>` is the full path of
+  the main checkout with each `/` turned into `-`, so every linked worktree finds one folder and
+  two checkouts with one folder name get two. `<name>` is the short name of the idea, and propose
+  renames the folder to the change name. A folder that an earlier version kept at
+  `.i2c/runs/<name>/` under the main checkout is brought over by the next step command of the run.
 - **Its state:** `run.yaml` is a list of step events (a step there is a phase). Each step command
   appends `started` when it starts, `ended` when its last step is done, and `stopped`, with what
   the run waits for, when it ends early, for example at a gate that waits for the owner. No event
@@ -277,7 +278,7 @@ The reference has nine documents, all in this folder:
 | [`verify.md`](verify.md) | Phase 4, Verify, in six stages |
 | [`pull-request-and-archive.md`](pull-request-and-archive.md) | Phase 5, Pull request and archive, in three stages, then what happens after main |
 | [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change |
-| [`optional-parts.md`](optional-parts.md) | The six optional parts |
+| [`optional-parts.md`](optional-parts.md) | The seven optional parts |
 | [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |
 
 Each phase document opens with what the phase is for, its command, what goes in and what comes

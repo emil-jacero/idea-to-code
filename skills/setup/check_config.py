@@ -32,6 +32,7 @@ SWITCHES = [
     "side_steps",
     "glossary_and_decision_records",
     "check_scripts",
+    "chief_of_staff",
 ]
 REVIEW_TOOLS = ["plannotator", "none"]
 GATES = ["plan", "result"]

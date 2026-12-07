@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -180,6 +181,92 @@ class TestSwitches(CheckConfigTestCase):
         self.assertNotIn("commands.slice_check", output)
 
 
+SETUP_SKILL = REPO_ROOT / "skills" / "setup" / "SKILL.md"
+EXAMPLE_PARTS = (REPO_ROOT / "examples" / "i2c.yaml").read_text(encoding="utf-8")
+
+
+def example_with_switch(value):
+    """The text of examples/i2c.yaml with the switch of the chief of staff set, or dropped.
+
+    The example file is read as text and the lines of the key are cut out, so the other
+    keys of the `parts` block stay as the example shows them.
+    """
+    lines = [line for line in EXAMPLE_PARTS.splitlines()
+             if not line.strip().startswith("chief_of_staff:")]
+    if value is not None:
+        index = next(i for i, line in enumerate(lines) if line.startswith("parts:"))
+        lines.insert(index + 1, "  chief_of_staff: %s" % value)
+    return "\n".join(lines) + "\n"
+
+
+class TestChiefOfStaffSwitch(CheckConfigTestCase):
+    """Slice S1: the switch parts.chief_of_staff, run as the check script on a repo folder."""
+
+    def check_text(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            (root / "i2c.yaml").write_text(text, encoding="utf-8")
+            return run_check(root)
+
+    def test_the_switch_missing_fails_and_is_named(self):
+        # Scenario: The switch of the chief of staff is missing.
+        code, output = self.check_text(example_with_switch(None))
+        self.assertEqual(code, 1, output)
+        self.assertIn("parts.chief_of_staff", output)
+        self.assertIn("i2c.yaml", output)
+
+    def test_the_switch_on_passes(self):
+        # Scenario: The switch of the chief of staff has a value (on).
+        code, output = self.check_text(example_with_switch("on"))
+        self.assertEqual(code, 0, output)
+
+    def test_the_switch_off_passes(self):
+        # Scenario: The switch of the chief of staff has a value (off).
+        code, output = self.check_text(example_with_switch("off"))
+        self.assertEqual(code, 0, output)
+
+    def test_a_value_that_is_no_switch_fails_and_names_the_values(self):
+        # Scenario: The switch of the chief of staff has a value: only on or off is accepted.
+        # The key is named by the unknown-key message today, so the test asks for the
+        # message of a switch: the key and the values that it accepts.
+        code, output = self.check_text(example_with_switch("maybe"))
+        self.assertEqual(code, 1, output)
+        line = next((l for l in output.splitlines() if "parts.chief_of_staff" in l), "")
+        self.assertIn("on or off", line, output)
+        self.assertNotIn("not a known key", line, output)
+
+
+class TestSetupMendsTheSwitch(unittest.TestCase):
+    """Scenario: Setup mends a file from before the switch (a text test of the setup skill)."""
+
+    def setUp(self):
+        self.text = SETUP_SKILL.read_text(encoding="utf-8")
+
+    def test_setup_asks_for_the_chief_of_staff_part(self):
+        step = self.text.split("5. **The choices.**")[1].split("6. **The writes.**")[0]
+        self.assertIn("chief of staff", step.lower())
+        self.assertIn("parts.chief_of_staff", step)
+
+    def test_setup_names_that_the_part_needs_claude_code(self):
+        step = self.text.split("5. **The choices.**")[1].split("6. **The writes.**")[0]
+        line = next((l for l in step.splitlines() if "chief of staff" in l.lower()), "")
+        self.assertIn("Claude Code", line)
+
+    def test_setup_asks_that_one_switch_in_a_file_from_before(self):
+        # Scenario: Setup mends a file from before the switch. One passage names the key,
+        # says the file holds none, says that setup asks that one switch only, writes it,
+        # and runs the check script after.
+        passages = [p for p in re.split(r"\n\s*\n", self.text) if "parts.chief_of_staff" in p]
+        mend = [p for p in passages
+                if re.search(r"(?i)\b(missing|holds no|has no|without)\b|no `parts\.chief_of_staff`", p)]
+        self.assertTrue(mend, "no passage on a file that holds no parts.chief_of_staff")
+        text = " ".join(mend)
+        self.assertRegex(text, r"(?i)\b(only|that one|one switch)\b", "does not limit the ask to that switch")
+        self.assertRegex(text, r"(?i)\bwrit(e|es|ten)\b", "does not say that the switch is written")
+        self.assertRegex(text, r"check_config\.py|check script", "does not run the check after the write")
+
+
 class TestGlossarySwitchOff(CheckConfigTestCase):
     """Scenario A switch disagrees with a value, for the part glossary and decision records.
 
@@ -337,19 +424,43 @@ def find_the_run_folder_lines():
     return match.group(1).replace("<name>", RUN_NAME)
 
 
-def run_folder_root(cwd):
-    """Run the lines of Find the run folder in cwd; return `M` from the `Run folder:` line."""
-    result = subprocess.run(["sh", "-c", find_the_run_folder_lines()], cwd=cwd, env=git_env(),
-                            capture_output=True, text=True)
-    lines = [line[len("Run folder: "):] for line in result.stdout.splitlines()
-             if line.startswith("Run folder: ")]
+def project_of(main):
+    """The project part of the run folder: the full path of the main checkout, `/` -> `-`."""
+    return str(Path(main).resolve()).replace("/", "-")
+
+
+def run_lines(cwd, home):
+    """Run the lines of Find the run folder (the run is RUN_NAME) in cwd with HOME set to `home`;
+    return the result."""
+    env = git_env()
+    env["HOME"] = str(home)
+    return subprocess.run(["sh", "-c", find_the_run_folder_lines()],
+                          cwd=cwd, env=env, capture_output=True, text=True)
+
+
+def printed(result, label="Run folder: "):
+    return [line[len(label):] for line in result.stdout.splitlines() if line.startswith(label)]
+
+
+def run_folder_of(cwd, home):
+    """Run the lines in cwd; return the path of the one `Run folder:` line."""
+    result = run_lines(cwd, home)
+    lines = printed(result)
     assert result.returncode == 0 and len(lines) == 1, (
         "the lines of Find the run folder did not print one Run folder line:\n%s%s"
         % (result.stdout, result.stderr))
-    run_folder = Path(lines[0])
-    suffix = Path(".i2c") / "runs" / RUN_NAME
-    assert str(run_folder).endswith(str(suffix)), run_folder
-    return Path(str(run_folder)[:-len(str(suffix))].rstrip("/")).resolve()
+    return Path(lines[0])
+
+
+def run_folder_root(cwd, main):
+    """Run the lines in cwd with a temporary HOME; check that they name the run folder of the
+    main checkout `main` under that home; return `main`."""
+    with tempfile.TemporaryDirectory() as home:
+        home = Path(home).resolve()
+        got = run_folder_of(cwd, home)
+        want = home / ".i2c" / "runs" / project_of(main) / RUN_NAME
+        assert got == want, "run folder %s, expected %s" % (got, want)
+    return Path(main).resolve()
 
 
 def make_submodule(tmp, workspace_text, text):
@@ -415,7 +526,7 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
                                      env=git_env(), capture_output=True, text=True, check=True)
             first = listing.stdout.splitlines()[0]
             self.assertIn("/.git/modules/", first)
-            self.assertEqual(run_folder_root(sub), sub)
+            self.assertEqual(run_folder_root(sub, sub), sub)
 
     def test_a_subfolder_of_the_submodule_gives_the_submodule(self):
         # Done when: RUN.md runs the lines from any folder of the checkout.
@@ -423,17 +534,18 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
             _, sub = make_submodule(tmp, None, repo_text("plannotator"))
             deep = sub / "deep" / "er"
             deep.mkdir(parents=True)
-            self.assertEqual(run_folder_root(deep), sub)
+            self.assertEqual(run_folder_root(deep, sub), sub)
 
     def test_the_run_folder_of_a_submodule_is_not_inside_a_git_folder(self):
-        # Delivers: the run folder stands in the checkout and not inside a `.git` folder.
+        # Delivers: the run folder stands outside the checkout, so the lines write nothing inside a
+        # `.git` folder or in the submodule.
         with tempfile.TemporaryDirectory() as tmp:
             workspace, sub = make_submodule(tmp, None, repo_text("plannotator"))
-            run_folder_root(sub)
+            run_folder_root(sub, sub)
             self.assertFalse((workspace / ".git" / "modules" / "sub" / ".i2c").exists(),
                              "the lines wrote .i2c/ inside the git folder of the submodule")
-            self.assertTrue((sub / ".i2c" / ".gitignore").is_file(),
-                            "the lines wrote no .i2c/.gitignore in the submodule")
+            self.assertFalse((sub / ".i2c").exists(),
+                             "the lines wrote .i2c/ in the submodule")
 
     def test_a_separate_git_dir_gives_the_checkout(self):
         # Done when: a repo made with `--separate-git-dir`, from its root and a subfolder.
@@ -443,7 +555,7 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
             deep.mkdir()
             for cwd in (checkout, deep):
                 with self.subTest(cwd=cwd.name):
-                    self.assertEqual(run_folder_root(cwd), checkout)
+                    self.assertEqual(run_folder_root(cwd, checkout), checkout)
             self.assertFalse((git_folder / ".i2c").exists(),
                              "the lines wrote .i2c/ inside the separate git folder")
 
@@ -455,7 +567,7 @@ class TestFindTheRunFolderGivesTheCheckout(unittest.TestCase):
             primary, linked = make_checkouts(tmp, None)
             for name, cwd in (("primary", primary), ("linked", linked)):
                 with self.subTest(root=name):
-                    self.assertEqual(run_folder_root(cwd), primary.resolve())
+                    self.assertEqual(run_folder_root(cwd, primary), primary.resolve())
 
 
 class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
@@ -477,7 +589,7 @@ class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
         for name, build in self.builds():
             with self.subTest(repo=name), tempfile.TemporaryDirectory() as tmp:
                 root = build(tmp, WORKSPACE_WITH_GATES, repo_text("plannotator"))
-                m = run_folder_root(root)
+                m = run_folder_root(root, root)
                 gate_file = m.parent / "i2c.yaml"
                 code, output = run_check(m, env=git_env())
                 self.assertEqual(code, 1, "check_config.py --root %s:\n%s" % (m, output))
@@ -495,7 +607,7 @@ class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
             with self.subTest(repo=name), tempfile.TemporaryDirectory() as tmp:
                 root = build(tmp, WORKSPACE_PLANNOTATOR, repo_text("none"))
                 workspace_file = (Path(tmp) / WORKSPACE_FOLDER / "i2c.yaml").resolve()
-                m = run_folder_root(root)
+                m = run_folder_root(root, root)
                 self.assertEqual(m.parent / "i2c.yaml", workspace_file,
                                  "the owner gate would read the folder above %s" % m)
                 self.assertIn("review_tool: none", (m / "i2c.yaml").read_text(encoding="utf-8"))
@@ -568,16 +680,17 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
             deep.mkdir()
             for cwd in (linked, deep):
                 with self.subTest(cwd=cwd.name):
-                    self.assertEqual(run_folder_root(cwd), sub)
+                    self.assertEqual(run_folder_root(cwd, sub), sub)
 
     def test_the_linked_worktree_and_the_submodule_share_one_run_folder(self):
         # Delivers: every worktree of the submodule finds the same run folder, and the lines
-        # write its .i2c/.gitignore in the checkout of the submodule, not in the linked worktree.
+        # write nothing in the checkout of the submodule or in the linked worktree.
         with tempfile.TemporaryDirectory() as tmp:
             _, sub, linked = make_submodule_linked_worktree(tmp, None, repo_text("plannotator"))
-            self.assertEqual(run_folder_root(linked), run_folder_root(sub))
-            self.assertTrue((sub / ".i2c" / ".gitignore").is_file(),
-                            "the lines wrote no .i2c/.gitignore in the submodule")
+            with tempfile.TemporaryDirectory() as home:
+                self.assertEqual(run_folder_of(linked, home), run_folder_of(sub, home))
+            self.assertFalse((sub / ".i2c").exists(),
+                             "the lines wrote .i2c/ in the submodule")
             self.assertFalse((linked / ".i2c").exists(),
                              "the lines wrote .i2c/ in the linked worktree")
 
@@ -602,9 +715,9 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
         # reads the file in the folder above `M`, so from `<lw>` that file must be the one of
         # the workspace, and the check script, called with `<lw>` as its root, passes on it.
         with tempfile.TemporaryDirectory() as tmp:
-            workspace, _, linked = make_submodule_linked_worktree(
+            workspace, sub, linked = make_submodule_linked_worktree(
                 tmp, WORKSPACE_PLANNOTATOR, repo_text("none"))
-            m = run_folder_root(linked)
+            m = run_folder_root(linked, sub)
             self.assertEqual(m.parent / "i2c.yaml", workspace / "i2c.yaml",
                              "the owner gate would read the folder above %s" % m)
             self.assertIn("review_tool: none", (m / "i2c.yaml").read_text(encoding="utf-8"))
@@ -625,7 +738,268 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
                      ("linked worktree of a normal clone", linked, primary.resolve())]
             for name, cwd, expected in cases:
                 with self.subTest(repo=name):
-                    self.assertEqual(run_folder_root(cwd), expected)
+                    self.assertEqual(run_folder_root(cwd, expected), expected)
+
+
+# Slice S2: the run folder in the home folder. The lines of Find the run folder run in a
+# temporary repo with a temporary home folder; nothing of the real home folder is read or written.
+
+OLD_RUN_TEXT = "name: the-run\ncreated: old\n"
+
+
+def old_run(main, name=RUN_NAME, text=OLD_RUN_TEXT):
+    """Make a run folder in the old place under the main checkout; return it."""
+    old = Path(main) / ".i2c" / "runs" / name
+    old.mkdir(parents=True)
+    (old / "run.yaml").write_text(text, encoding="utf-8")
+    return old
+
+
+RESEARCH_SKILL = REPO_ROOT / "skills" / "research" / "SKILL.md"
+
+
+def no_run_lines_of_the_research_skill():
+    """The `sh` block of the No run item of skills/research/SKILL.md (with its indent removed).
+
+    The block must stand on its own: it computes the main checkout and the project itself, and
+    makes the folder. A pointer to lines of RUN.md in the prose is not run by this test, so a
+    skill that keeps only such a pointer, with no block that makes the folder, fails here."""
+    text = RESEARCH_SKILL.read_text(encoding="utf-8")
+    item = text.split("**No run:**", 1)[1].split("\nBrief the agent", 1)[0]
+    match = re.search(r"^[ \t]*```sh\n(.*?)^[ \t]*```", item, re.S | re.M)
+    assert match, "research/SKILL.md: the No run item holds no sh block"
+    return textwrap.dedent(match.group(1))
+
+
+class TestRunFolderInTheHomeFolder(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.home = self.tmp / "home"
+        self.home.mkdir()
+        self.primary, self.linked = make_checkouts(self.tmp / "repos", None)
+        self.primary = self.primary.resolve()
+        self.linked = self.linked.resolve()
+
+    def new_place(self, main, name=RUN_NAME):
+        return self.home / ".i2c" / "runs" / project_of(main) / name
+
+    def test_explore_starts_a_run_in_the_home_folder(self):
+        # Scenario Explore starts a run: the lines print a path under the home folder; the
+        # documented next step (mkdir -p, then ledger.py event --event started) makes the run
+        # folder hold run.yaml; the checkout stays clean.
+        path = run_folder_of(self.primary, self.home)
+        self.assertEqual(path, self.new_place(self.primary))
+        env = git_env()
+        env["HOME"] = str(self.home)
+        path.mkdir(parents=True, exist_ok=True)
+        done = subprocess.run([sys.executable, str(REPO_ROOT / "skills" / "ledger" / "ledger.py"),
+                               "event", "--run", str(path), "--step", "explore",
+                               "--event", "started"],
+                              cwd=self.primary, env=env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((path / "run.yaml").is_file())
+        self.assertFalse((self.primary / ".i2c").exists(), "the lines wrote .i2c/ in the checkout")
+        status = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.primary,
+                                env=git_env(), capture_output=True, text=True, check=True)
+        self.assertEqual(status.stdout, "")
+
+    def test_a_linked_worktree_uses_the_same_run_folder(self):
+        # Scenario Session in a linked worktree.
+        from_primary = run_folder_of(self.primary, self.home)
+        from_linked = run_folder_of(self.linked, self.home)
+        self.assertEqual(from_linked, from_primary)
+        self.assertEqual(from_linked, self.new_place(self.primary))
+
+    def test_two_checkouts_with_one_folder_name_get_two_paths(self):
+        # Scenario Two checkouts with one folder name.
+        other, _ = make_checkouts(self.tmp / "other-repos", None)
+        self.assertEqual(other.name, self.primary.name)
+        one = run_folder_of(self.primary, self.home)
+        two = run_folder_of(other, self.home)
+        self.assertNotEqual(one, two)
+        self.assertEqual(two, self.new_place(other.resolve()))
+
+    def test_the_run_folder_is_outside_the_checkout_and_the_worktree(self):
+        # Scenario The run folder is outside the checkout.
+        for cwd in (self.primary, self.linked):
+            path = run_folder_of(cwd, self.home)
+            for root in (self.primary, self.linked):
+                with self.subTest(cwd=cwd.name, root=root.name):
+                    self.assertNotIn(root, [path, *path.parents])
+            self.assertIn(self.home, path.parents)
+
+    def test_a_research_with_no_run_stands_in_the_research_folder_of_the_project(self):
+        # Scenario A research run with no run: the No-run lines of skills/research/SKILL.md, run
+        # in the repo with a temporary HOME and the research name `the-research`, make a folder
+        # under `<home>/.i2c/research/<project>/` and write nothing under the checkout. The
+        # lines are the first `sh` block between the No run item and the brief of that skill.
+        lines = no_run_lines_of_the_research_skill()
+        env = git_env()
+        env["HOME"] = str(self.home)
+        for name, cwd in (("primary", self.primary), ("linked", self.linked)):
+            with self.subTest(cwd=name):
+                result = subprocess.run(["sh", "-c", lines.replace("<name>", "the-research-" + name)],
+                                        cwd=cwd, env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                folder = (self.home / ".i2c" / "research" / project_of(self.primary)
+                          / ("the-research-" + name))
+                self.assertTrue(folder.is_dir(), "no folder %s after the lines:\n%s%s"
+                                % (folder, result.stdout, result.stderr))
+        self.assertFalse((self.primary / ".i2c").exists())
+        self.assertFalse((self.linked / ".i2c").exists())
+        status = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.primary,
+                                env=git_env(), capture_output=True, text=True, check=True)
+        self.assertEqual(status.stdout, "")
+
+    def test_a_run_from_before_the_update_is_brought_over(self):
+        # Scenario A run from before the update: the run folder in the new place holds the
+        # run.yaml of the run, the old folder is moved, and both paths are named.
+        old = old_run(self.primary)
+        result = run_lines(self.primary, self.home)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        new = self.new_place(self.primary)
+        self.assertEqual((new / "run.yaml").read_text(encoding="utf-8"), OLD_RUN_TEXT)
+        self.assertFalse(old.exists(), "the old folder was not moved")
+        self.assertIn(str(old), result.stdout + result.stderr)
+        self.assertIn(str(new), result.stdout + result.stderr)
+
+    def test_a_run_from_a_linked_worktree_session_is_brought_over(self):
+        # Scenario A run from before the update, from a linked worktree: the old place is
+        # under the main checkout.
+        old_run(self.primary)
+        run_lines(self.linked, self.home)
+        self.assertEqual((self.new_place(self.primary) / "run.yaml").read_text(encoding="utf-8"),
+                         OLD_RUN_TEXT)
+
+    @unittest.skipIf(os.geteuid() == 0, "root can write a folder with no write mode")
+    def test_an_old_run_is_copied_when_the_checkout_cannot_be_written(self):
+        # Requirement A run folder in the old place is brought over: copy, leave the old one.
+        old = old_run(self.primary)
+        # The session cannot write the main checkout: the root, `.i2c` and `.i2c/runs` are
+        # read-only, so a write check on the root and a failed move both lead to the copy.
+        for folder in (old.parent, old.parent.parent, self.primary):
+            folder.chmod(0o555)
+            self.addCleanup(folder.chmod, 0o755)
+        result = run_lines(self.primary, self.home)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        new = self.new_place(self.primary)
+        self.assertEqual((new / "run.yaml").read_text(encoding="utf-8"), OLD_RUN_TEXT)
+        self.assertEqual((old / "run.yaml").read_text(encoding="utf-8"), OLD_RUN_TEXT)
+        self.assertIn(str(old), result.stdout + result.stderr)
+        self.assertIn(str(new), result.stdout + result.stderr)
+
+    def test_both_places_hold_the_run_and_the_new_place_wins(self):
+        # Scenario Both places hold the run.
+        old = old_run(self.primary)
+        new = self.new_place(self.primary)
+        new.mkdir(parents=True)
+        (new / "run.yaml").write_text("name: the-run\ncreated: new\n", encoding="utf-8")
+        path = run_folder_of(self.primary, self.home)
+        self.assertEqual(path, new)
+        self.assertEqual((new / "run.yaml").read_text(encoding="utf-8"),
+                         "name: the-run\ncreated: new\n")
+        self.assertEqual((old / "run.yaml").read_text(encoding="utf-8"), OLD_RUN_TEXT)
+        self.assertEqual(sorted(p.name for p in old.iterdir()), ["run.yaml"])
+
+
+class TestNoSkillNamesTheOldPlace(unittest.TestCase):
+    # Only skills/grilling/RUN.md may name the old place, and only where the text is about
+    # bringing a run folder over from it. Decided by words, never by a variable name: the
+    # section heading, the sentence around the path, the comment of a shell line, or, for a
+    # shell line in a fenced block, the sentence just before the block, says "old", "before the
+    # update", "brought" or "bring".
+    OLD_PLACE_FILE = Path("skills") / "grilling" / "RUN.md"
+    OLD_PLACE_WORDS = re.compile(
+        r"\bold place\b|\bold runs?\b|before the update|\bbrought\b|\bbring\b|\bbrings\b", re.I)
+    PATTERN = re.compile(r"\.i2c/(runs|research)(?![\w-])")
+    HOME_PREFIX = re.compile(r"(~|<home>|\$HOME|\$\{HOME\})/$")
+
+    @classmethod
+    def sentence_has_words(cls, line, match):
+        starts = [m.end() for m in re.finditer(r"[.!?:]\s", line[:match.start()])]
+        start = starts[-1] if starts else 0
+        end_match = re.search(r"[.!?:]\s|[.!?:]$", line[match.end():])
+        end = match.end() + end_match.start() if end_match else len(line)
+        return bool(cls.OLD_PLACE_WORDS.search(line[start:end]))
+
+    def hits_of(self, relative, text):
+        hits = []
+        heading = ""
+        in_block = False
+        block_intro = ""
+        last_prose = ""
+        for number, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith("```"):
+                in_block = not in_block
+                if in_block:
+                    block_intro = last_prose
+                continue
+            if not in_block:
+                if line.startswith("#"):
+                    heading = line
+                if line.strip():
+                    last_prose = line
+            for match in self.PATTERN.finditer(line):
+                if self.HOME_PREFIX.search(line[:match.start()]):
+                    continue
+                if relative == self.OLD_PLACE_FILE:
+                    if self.OLD_PLACE_WORDS.search(heading):
+                        continue
+                    if in_block:
+                        if (self.OLD_PLACE_WORDS.search(block_intro)
+                                or ("#" in line and self.OLD_PLACE_WORDS.search(line.split("#", 1)[1]))):
+                            continue
+                    elif self.sentence_has_words(line, match):
+                        continue
+                hits.append("%s:%d: %s" % (relative, number, line.strip()))
+        return hits
+
+    def test_no_skill_file_names_the_run_folder_under_the_checkout(self):
+        # Task 2.4: no file under skills/ names `.i2c/runs` or `.i2c/research` as a place under
+        # the checkout, with or without a trailing slash. A path under the home folder
+        # (`~/.i2c/`, `<home>/.i2c/`, `$HOME/.i2c/`) is the new place and passes.
+        hits = []
+        for path in sorted((REPO_ROOT / "skills").rglob("*")):
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            hits += self.hits_of(path.relative_to(REPO_ROOT), text)
+        self.assertEqual(hits, [], "skill text names the old place:\n" + "\n".join(hits))
+
+    def test_the_old_place_is_named_only_as_the_place_to_bring_a_run_over_from(self):
+        # Guard of the scan and of the allowance.
+        def hits(text, relative=self.OLD_PLACE_FILE):
+            return self.hits_of(relative, text)
+        other = Path("skills") / "research" / "SKILL.md"
+        self.assertTrue(hits('mkdir -p "$M/.i2c/research"', other))
+        self.assertTrue(hits('ls "$M/.i2c/runs"', other))
+        self.assertFalse(hits('ls "$HOME/.i2c/runs"', other))
+        self.assertTrue(hits('echo "Run folder: $M/.i2c/runs/<name>"'))
+        self.assertTrue(hits("The run folder is `$M/.i2c/runs/<name>`. An old run is brought over."))
+        self.assertTrue(hits("A run is brought over. Use `$M/.i2c/runs/<name>` as the run folder."))
+        self.assertFalse(hits("A run at the old place `.i2c/runs/<name>/` is brought over."))
+        # The word `old` alone does not allow the path: RUN.md, The rename at propose.
+        self.assertTrue(hits("Done when the run folder is `.i2c/runs/<change>/`, and no folder of "
+                             "the old name is left."))
+        self.assertTrue(hits("## The rename at propose\n\nThe old name goes. The folder is "
+                             "`.i2c/runs/<change>/`.\n"))
+        # A shell line in the block that brings an old run over: any variable name passes.
+        block = "To bring an old run over, run:\n\n```sh\n%s\n```\n"
+        self.assertFalse(hits(block % '[ -d "$M/.i2c/runs/<name>" ] && mv "$M/.i2c/runs/<name>" "$R"'))
+        self.assertFalse(hits(block % 'O="$M/.i2c/runs/<name>"'))
+        # The same line in a block that is not about the old place fails, and so does a file
+        # other than RUN.md.
+        self.assertTrue(hits("Run these lines:\n\n```sh\n"
+                             'mv "$M/.i2c/runs/<name>" "$R"\n```\n'))
+        self.assertTrue(hits(block % 'mv "$M/.i2c/runs/<name>" "$R"', other))
+        # A section about the old place passes; another section does not.
+        self.assertFalse(hits("## Bring an old run over\n\nThe folder is `.i2c/runs/<name>/`.\n"))
+        self.assertTrue(hits("## The layout\n\nThe folder is `.i2c/runs/<name>/`.\n"))
 
 
 if __name__ == "__main__":
