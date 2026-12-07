@@ -357,40 +357,17 @@ P = {
     "STORE-OFF": "no track question for a store",
     "TRACKER-OFF": "no track question for a tracker issue",
     "the key `rules.tracking`": "`rules.tracking`",
-    # The review tool of the owner gate, word for word from the spec of the project config:
-    # `parts.review_tool` is `plannotator` or `none`. With `none`, the gate shows its summary
-    # and asks one question, also in a session that has the tool (scenario The project says
-    # none). With `plannotator` and no tool in the session, it does the same and says that the
-    # tool is missing (scenario The tool is missing).
-    "the key `parts.review_tool`": "`parts.review_tool`",
-    # The branches act on the review tool that the gate found, from the workspace or from the
-    # repo (WS-WINS below), so they name the review tool and not the key of the repo.
-    "REVIEW-PLANNOTATOR": "the review tool is `plannotator`",
-    "REVIEW-NONE": "the review tool is `none`",
-    "REVIEW-NONE-TOOL": "also in a session that has the tool",
-    "REVIEW-MISSING": "the review tool of the project is missing in this session",
-    # The workspace block, word for word from the spec of the project config (A workspace may
-    # override the review tool): the owner gate reads `workspace.review_tool` of the `i2c.yaml`
-    # in the folder that holds the main checkout of the repo, and no other key of that file
-    # (check 7 bans the word for the branch in skills/, so the phrase says "primary checkout",
-    # the word of the `RUN.md` of the grilling skill for the same folder);
-    # that value wins over `parts.review_tool` of the repo (scenario The workspace wins); the
-    # gate names the file that its review tool came from; with no such file, the repo's own
-    # value holds (scenario A lone clone). `optional-parts.md` of the reference documents names
-    # the block in its section on many repos, with the rule that the file of each repo stays
-    # complete (check 8).
-    "the key `workspace.review_tool`": "`workspace.review_tool`",
+    # The guided reviews of the owner gate (specs/plannotator-inbox): the gate reads the switch
+    # of Plannotator as the inbox skill says, each gate is a guided review with a verdict, and
+    # the verdict maps to the three answers.
+    "GATE-SWITCH": "Read the switch of Plannotator as the `idea-to-code:inbox` skill says",
+    "GUIDED-PLAN": "the plan gate is a guided review with a verdict",
+    "GUIDED-RESULT": "the result gate is a guided review with a verdict",
+    "GATE-CHAT": "show the summary and ask the one question below in the chat",
+    "VERDICT-LINE": "**Approve with line comments**",
+    "VERDICT-FEEDBACK": "**Send feedback**",
+    # The phrases of the list of keys, CONFIG.md, which names the key `workspace.plannotator`.
     "WS-FILE": "the `i2c.yaml` in the folder that holds the primary checkout of the repo",
-    "WS-ONE-KEY": "no other key of that file",
-    "WS-WINS": "wins over `parts.review_tool` of the repo",
-    "WS-SOURCE": "the file that the review tool came from",
-    "WS-LONE": "with no such file, use `parts.review_tool` of the repo",
-    # The value `none` of `workspace.review_tool` is a value, not a missing key: it wins over
-    # `parts.review_tool` of the repo too (scenario The workspace wins, with `none` in the
-    # workspace; a trial session read it as a missing key and used the repo's value).
-    "WS-NONE": "`none` is a value that wins too",
-    # The same three phrases for the list of keys, CONFIG.md, which names the new key
-    # `workspace.plannotator` (the owner gate skill keeps the old phrases until slice S4).
     "the key `workspace.plannotator`": "`workspace.plannotator`",
     "CFG-WS-WINS": "wins over `parts.plannotator` of the repo",
     "CFG-WS-SOURCE": "the file that the switch came from",
@@ -582,9 +559,8 @@ CHECK1 = [
     ("skills/owner-gate/SKILL.md",
      ["GATES", "the key `gates.plan`", "the key `gates.result`", "GATE-OFF", "GATE-SOURCE",
       "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
-      "REVIEW-PLANNOTATOR", "REVIEW-NONE", "REVIEW-NONE-TOOL", "REVIEW-MISSING",
-      "the key `workspace.review_tool`", "WS-FILE", "WS-ONE-KEY", "WS-WINS", "WS-SOURCE",
-      "WS-LONE", "WS-NONE", "RUN-CHECKOUT"]),
+      "GATE-SWITCH", "GUIDED-PLAN", "GUIDED-RESULT", "GATE-CHAT", "VERDICT-LINE",
+      "VERDICT-FEEDBACK"]),
     ("skills/prototype/SKILL.md", ["GUIDE", "IN-A-RUN"]),
     ("skills/grilling/RUN.md",
      ["RUN-FIND", "RUN-CHECKOUT", "RUN-ECHO", "RUN-LAYOUT-RUNS",
@@ -627,7 +603,7 @@ ONE_HOME = [
     ("skills/setup/CONVERT.md", ["OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES"]),
 ]
 
-# Check 1, the order. A skill names the switch of a part (or the review tool) before the
+# Check 1, the order. A skill names the switch of a part (or Plannotator) before the
 # other keys or the behaviour of that part: in each file, the first hit of the phrase stands
 # before the first hit of each later string. An entry that is a key of P stands for that
 # phrase. Every other entry is the string itself. Check 1 and check 10 report a phrase that
@@ -643,11 +619,6 @@ SWITCH_FIRST = [
     ("skills/code-review/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
     ("skills/commit/SKILL.md", "SWITCH-RELEASES", ["`Release tool:`", "`Releases:`"]),
     ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `rules.decision_records`"]),
-    ("skills/owner-gate/SKILL.md", "the key `parts.review_tool`", ["Plannotator"]),
-    # The gate reads the workspace value before it acts on the review tool, because that
-    # value wins over the repo (scenario The workspace wins).
-    ("skills/owner-gate/SKILL.md", "the key `workspace.review_tool`",
-     ["REVIEW-PLANNOTATOR", "REVIEW-NONE"]),
 ]
 
 # Check 1, the order of the start of a step command, by the same rule as SWITCH_FIRST: the

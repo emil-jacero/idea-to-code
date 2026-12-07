@@ -234,14 +234,12 @@ goes on. The default criteria (the repo guide may add more):
 | The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report |
 
 The result gate reads `build-report.md` (and asks the owner if it is missing, unless another
-criterion already triggers the review or the repo guide says otherwise), and surfaces every
-recorded test-lock or past-commit answer. With an optional *review tool*, the agent opens the
-change folder (plan gate) or the branch diff (result gate) and waits; without one, it presents a
-summary in the question form.
+criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. With Plannotator on, the owner reviews each gate as a guided review
+in the Inbox and the agent waits; with it off, the agent shows a summary with one question in the chat.
 
 > [!IMPORTANT]
-> **Owner:** The owner answers with: approve; approve with changes (applied before the work goes
-> on; code or test changes run one more fix round and verify); or change and show again. The agent
+> **Owner:** The owner answers with: approve; approve with line comments (applied before the work goes
+> on; code or test changes run one more fix round and verify); or send feedback (a new guided review). The agent
 > never approves for the owner; while the owner is away, the work waits.
 
 The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
