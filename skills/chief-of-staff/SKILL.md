@@ -41,9 +41,8 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 
 1. Write one brief file for each worker session before you start the session. Put it in the run folder of the run, or for plain work in a new folder under the home folder. Keep it out of the repo.
 2. The brief holds the request in the owner's own words, marked as a quote, the kind of the work, the name of the session, and what the worker must not do because another worker owns it.
-3. The brief also says: the owner is not in the chat of the worker; the worker opens its thread first, under the name of its session; `i2c.yaml` and the repo guide (`AGENTS.md`, else `CLAUDE.md`) may stand uncommitted in the primary checkout, which a worktree does not see.
-4. Add no requirement of your own to the owner's words.
-5. Mark each line that you add as your own.
+3. Add no requirement of your own to the owner's words.
+4. Mark each line that you add as your own.
 
 ## Start a worker
 

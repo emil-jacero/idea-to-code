@@ -200,7 +200,7 @@ The id is the short id that `claude --bg` prints on its `claude attach <id>` lin
 Verify runs this by hand, once, on a machine with Claude Code and the Plannotator Inbox. It costs one worker session.
 
 1. In a repo with `parts.chief_of_staff: on`, start a session and ask it to be the chief of staff.
-2. Ask it for a small plain piece of work: "list the three largest files of this repo".
+2. Ask it for a small plain piece of work that writes a file, so that the chief of staff cannot answer it itself: "As plain work, with no run of the flow: write the names and the sizes of the three largest files of this repo into a new file `largest-files.md` at the root of the repo".
 3. Expected: its first line names the kind, plain work. A worker session with a name of the form `<project>/<session>` shows in the list of sessions, with Remote Control on.
 4. Expected: an Inbox thread of exactly that name holds the worker's first message, and a Board card of that thread exists, before the worker has answered the request.
 5. Expected: when the worker has ended, the chief of staff session holds one session message that names the worker, its thread and its state.
