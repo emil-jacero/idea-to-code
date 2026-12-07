@@ -125,3 +125,48 @@ Run once, with Claude Code 2.1.337 and Plannotator 0.29.21, in a temporary folde
 
 Project rules: defaults for rules.commit, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, passed (17 checks, 0 failed)
+
+## Fix round
+
+Second round, in the second verify run of 2026-12-07, after the owner's answers and the merge of main (230a6e1). Verify rules: openspec/verify.md. Base: main. The owner's answers came through the build lead.
+
+### Findings
+
+1. The request of the live check is a short question that the chief of staff answers itself (finding 3 of the first round). Route: Owner. The owner's answer: change step 2 of The live check to a request that needs a worker. Done in `design.md`, in 2f4652a: the request now asks for a file, as plain work.
+2. The title of f78f048 has 75 characters (finding 4 of the first round). Route: Past commit. The owner's answer: keep. The record is under Answers.
+3. Three fixed lines in each brief that nothing asks for (finding 5 of the first round). Route: Owner. The owner's answer: remove. Done in `skills/chief-of-staff/SKILL.md`, in 2f4652a. No test held the lines.
+4. New, from the second run of the live check: the requirement A worker tells its starter when it stops or ends was not met. The worker sent no session message, because nothing told it which session started it. Route: Test first. Fixed in 53f1467: the start script takes `--starter`, the start prompt names the starter, the chief of staff skill passes the name of its own session, and the worker skill says that the starter is the session that the start prompt names. Not shown live: no worker was started again after this fix.
+
+### Answers
+
+- Answer: past | f78f04860e55e087547af4fd02623d5d594926d2 | keep | title of 75 characters, the rule asks for under 72 | 2026-12-07T13:03Z
+
+### Commits
+
+- 2f4652a fix(chief-of-staff): drop the fixed brief lines, reword the live check
+- 5264b91 test(chief-of-staff): cover the starter name in the start prompt (`Tests-For: verify`)
+- 53f1467 fix(chief-of-staff): name the starter in the start prompt of a worker
+
+Red check by hand on 5264b91: nine new tests failed, six on the refusal of the unknown option `--starter` and three on a missing sentence of a skill. One new test is a guard test of the scenario The print flag (the script without `--starter` prints one line and exits 0); it failed on its break and passed after the restore. Test lock against 230a6e1 and against 5264b91: no test file differs. Full tests: 576 OK after 2f4652a, 586 OK after 53f1467 (7 skipped each time: `markdown_it` is not installed on this machine).
+
+### The live check, second run
+
+Run once more, as the owner asked, in a git repository that the owner trusted, with the new request of step 2. The skills of this branch were loaded with the plugin folder flag of Claude Code, at the state of 2f4652a.
+
+1. As expected. The session loaded `idea-to-code:chief-of-staff`, read the switch first, and said that it was ready with 0 live worker sessions.
+2. Asked as written in the new step 2.
+3. As expected. The first line named plain work. The worker `cos-live/largest-files` showed in the list of sessions, with Remote Control active from its start.
+4. As expected, so the fix of the first round holds live. The first message of the worker went to a thread named `cos-live/largest-files`, and the Board card was made, before the worker read its brief. It made one thread.
+5. Not as expected (finding 4). The worker ended and sent no session message: it saw two sessions that could be its starter and could not tell which one started it.
+6. As expected. The reply named the worker, its id, `claude attach <id>` and `claude --resume <name>` with the folder. `claude attach <id>` opened the worker while it ran. The worker entered a worktree before its first write. `claude --resume <name>`, run in the folder that the worker started in, opened it while it was idle, after `claude stop`, and after `claude rm` had deleted the worktree. So the assumption of S6 holds.
+7. Done. The sessions are stopped and removed, the thread is archived, and the card is dropped.
+
+### Leads
+
+- The chief of staff could not read the effort of its own session, in both runs, and passed `low` as a guess.
+- The delta spec of the start script does not say that the prompt names the session and the starter. The requirements on the thread and on the message to the starter ask for it only in effect.
+- The merge commit 230a6e1 carries the title that git gave it. No commit rule gives a merge commit a form.
+- The brief of the second run held one line of the chief of staff with no mark of its own (the path of the repo).
+
+Project rules: defaults for rules.commit, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed (17 checks, 0 failed)
