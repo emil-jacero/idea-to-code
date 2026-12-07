@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/emil-jacero/idea-to-code/compare/v0.4.0...v0.5.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **chief-of-staff:** add the chief of staff and its worker sessions ([#30](https://github.com/emil-jacero/idea-to-code/issues/30))
+
+### Features
+
+* **chief-of-staff:** add the chief of staff and its worker sessions ([#30](https://github.com/emil-jacero/idea-to-code/issues/30)) ([1ecebd2](https://github.com/emil-jacero/idea-to-code/commit/1ecebd2ed98aefbcdad1d00d1bc56bf3b71b8dbb))
+
 ## [0.4.0](https://github.com/emil-jacero/idea-to-code/compare/v0.3.0...v0.4.0) (2026-12-06)
 
 
