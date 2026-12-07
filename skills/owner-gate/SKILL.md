@@ -1,6 +1,6 @@
 ---
 name: owner-gate
-description: "Apply an owner gate to an OpenSpec change: the owner reviews the plan or the verified result. Use when propose has written a change folder, before the first slice of a build, after a passed verify, and before the first push of a change."
+description: "Apply an owner gate to an OpenSpec change: the owner reviews the plan or the verified result. Use when the Idea phase has committed a change folder as the plan commit, before the first slice of a build, after a passed verify, and before each push of a change."
 ---
 
 # Owner gate
@@ -11,8 +11,8 @@ An **owner gate** is a point where you decide, by the criteria below, whether th
 
 | Gate | When | The owner reviews | The owner looks when |
 | --- | --- | --- | --- |
-| **Plan gate** | Propose has written and validated the change folder. | The change folder. | `assumption`: the plan rests on an assumption. `contract`: the change touches a public contract or is breaking. |
-| **Result gate** | Verify has passed. Nothing is pushed yet. | The diff of the working branch. | `fix-round`: verify needed a fix round. `report`: the build report, `build-report.md` in the change folder, names a disputed test, a bug or a stop. `open-finding`: a lead or an Owner finding is still in a report. |
+| **Plan gate** | The write stage has validated the change folder and committed it as the plan commit. Nothing is pushed while the gate waits. | The diff of the plan commit. | `assumption`: the plan rests on an assumption. `contract`: the change touches a public contract or is breaking. |
+| **Result gate** | Verify has passed. Only the plan commits are pushed. | The diff of the working branch. | `fix-round`: verify needed a fix round. `report`: the build report, `build-report.md` in the change folder, names a disputed test, a bug or a stop. `open-finding`: a lead or an Owner finding is still in a report. |
 
 - **Assumption:** a choice in the change folder that no answer of the owner and no checked fact settles. A checked fact comes from the repo, a tool, a doc, a research note or a prototype. A choice the owner delegated ("you decide") is settled.
 - **Public contract:** an interface that another repo or a user consumes: a published schema or module, a CLI command or flag, an API, a CRD, a config key, a file format.
@@ -26,8 +26,9 @@ Read the autonomy of the run with `ledger.py autonomy show`, as the `AUTONOMY.md
 
 - At `run`, a plan gate that is on shows the plan also when none of its criteria holds: go to step 3 of Apply a gate.
 - At `run`, the record of that plan gate holds the outcome `reviewed` and the source `autonomy`, with no criterion.
+- At `run`, the plan gate carries one question beside its review: approve and build, or approve and park. Approve and build lets the session start the build. Approve and park starts no build, at every value of the autonomy, and its record holds the result `approve`. An unanswered question counts as approve and build. A plan gate that the owner parks in words at `step` is parked the same way.
 - At `step`, the plan gate has the outcome `passed` when none of its criteria holds, as before.
-- A plan gate that is off stays off at `run`: its outcome is `off`, and the session starts the build.
+- A plan gate that is off stays off at `run`: its outcome is `off`, the session pushes the branch and opens the draft as Push and draft says, and it starts the build.
 
 ## Apply a gate
 
@@ -37,7 +38,7 @@ The `idea-to-code:inbox` skill says where a gate goes and in what form.
 2. **Check every criterion of the gate** against the files and the answers and reports of this conversation, never from memory of another session: the change folder at the plan gate; the build report, the verify report and the fix-round report at the result gate. At the result gate, start only when the verify report of the pass that passed (its `Verify rules:` line and its `Base:` line first) is written as text in this conversation. Then judge the `fix-round` and `open-finding` criteria first. The `fix-round` criterion holds when `build-report.md` in the change folder holds a `## Fix round` section, or when this session ran a fix round. When one of them holds and that file is missing or holds only a `## Fix round` section, ask no question on the `report` criterion: the owner reviews the result anyway. Write in the record's `reason` that the `report` criterion was not checked, because no build report was found. Otherwise: Read the build report, `build-report.md` in the change folder, for the `report` criterion. When that file does not exist, do not judge the `report` criterion from memory. Put it to the owner as one question in the form of the `idea-to-code:grilling` skill, unless the repo guide says what holds then. The repo guide is `AGENTS.md`, else `CLAUDE.md`. The question asks whether the build's final report named a disputed test, a bug or a stop. A file that holds only a `## Fix round` section holds no build report: ask as for a missing file. When none holds at the result gate, the outcome is `passed` at every value of the autonomy: go to step 5. When none holds at the plan gate at `step`, the outcome is `passed`: go to step 5. When none holds at the plan gate at `run`, the plan gate shows the plan anyway: go to step 3.
 3. **Show the work.** State first which criteria held, and why, in one to three sentences. At the result gate, also list each answer of the owner in the build report (the `### Answers` list under `## Fix round`): each test-lock offence and each finding about a past commit, with its commit and its answer, so that the owner sees what the test lock and the flow let stand.
    Read the switch of Plannotator as the `idea-to-code:inbox` skill says, and name the file it came from in the summary or the guide.
-   - With the switch `on` and an Inbox tool in the session, the plan gate is a guided review with a verdict of the git diff that adds the change folder, and the session writes the guide.
+   - With the switch `on` and an Inbox tool in the session, the plan gate is a guided review with a verdict of the git diff of the plan commit, which holds the change folder, and the session writes the guide. At `run`, the guided review also carries the question approve and build or approve and park, and the answer to the build-or-park question goes with the verdict.
    - With the switch `on` and an Inbox tool in the session, the result gate is a guided review with a verdict of the diff of the working branch from the `Base:` branch of the verify report (the default branch that the build and verify found), and a fresh sub-agent writes the guide and sends it to the Inbox.
    - The sub-agent that writes the guide runs at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and the session names no model.
    - When the fresh sub-agent that writes the guide has no Inbox tool, it hands the guide and the patch to the session, and the session sends them.
@@ -50,10 +51,20 @@ The `idea-to-code:inbox` skill says where a gate goes and in what form.
    - **Approve with line comments** (the verdict holds line comments and a word to go on): make a change for each comment, then go on; the result is `approve-with-changes`.
    - **Send feedback** (comments with no word to go on): make each change, then run step 3 again and send a new guided review.
 
-   At the plan gate, you make each change in the change folder, and validate the change again as propose did. At the result gate, a change to code or tests is a finding: run it through After verify of the `idea-to-code:slice-build` skill, where fresh writers make it and verify runs once more, and the session applies the verdict of the result gate. A comment that needs a decision is one question in the form of the `idea-to-code:grilling` skill.
-5. **Record the outcome** (The record), and name it in your report to the owner: the gate, the outcome and each criterion that held.
+   At the plan gate, you make each change in the change folder, and validate the change again as the write stage did. At the plan gate, each change is a further commit on the change's own branch, made with the `idea-to-code:commit` skill, and the next review shows the diff of that commit too. At the result gate, a change to code or tests is a finding: run it through After verify of the `idea-to-code:slice-build` skill, where fresh writers make it and verify runs once more, and the session applies the verdict of the result gate. A comment that needs a decision is one question in the form of the `idea-to-code:grilling` skill.
+5. **Record the outcome** (The record), and name it in your report to the owner: the gate, the outcome and each criterion that held. At the plan gate, then go on with Push and draft.
 
 Done when `gates.json` holds an outcome for the gate.
+
+## Push and draft
+
+When the plan gate has its outcome, at every outcome (`off` and `skipped` included), the session pushes the branch and opens a draft pull request:
+
+1. Commit `gates.json` with the `idea-to-code:commit` skill, on the change's own branch. The plan record is a plan commit too, made before the push, because the build commits no file of the change folder.
+2. Push the branch as the `idea-to-code:pr` skill says, and open the draft pull request with that skill. The draft holds only the change folder: its diff is the plan commits.
+3. Then apply the answer of the owner: approve and build goes on into the build, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says, and approve and park ends the walk with the change parked on its pushed branch and its draft pull request.
+
+Nothing is pushed while the plan gate waits for the owner. The push and the draft follow every outcome of the plan gate, `off` and `skipped` included, and the draft stays a draft until Ship.
 
 ## The record
 
@@ -89,7 +100,7 @@ Write `gates.json` in the change folder, `openspec/changes/<change>/`, only when
 
 A record with the outcome `off` holds `outcome` and `source`, and no other field, as the `result` record of the example shows. A record with the outcome `skipped` holds `outcome`, `source`, `reason` and `datetime`.
 
-Do not commit the plan record yourself. The build commits it with the other files of the change folder: the `idea-to-code:slice-build` skill says which commit carries them. After the result gate, load the `idea-to-code:commit` skill and commit `gates.json` on the working branch. That commit holds only `gates.json`. It is a commit of this skill and not of the build, so the rule of the `idea-to-code:slice-build` skill on the first commit does not cover it. The commit ships nothing, and its type follows the repo's commit rules.
+The plan record is committed before the push (Push and draft). After the result gate, load the `idea-to-code:commit` skill and commit `gates.json` on the working branch. That commit holds only `gates.json`. It is a commit of this skill and not of the build. The commit ships nothing, and its type follows the repo's commit rules.
 
 ## The build check
 
@@ -97,4 +108,4 @@ Before the first slice of a build, read `gates.json`. When the plan gate has no 
 
 ## The push check
 
-Before the first push of a change, read `gates.json`. When the result gate has no outcome there, apply the result gate now. Nothing is pushed before the result gate has an outcome.
+Before each push of a change, read `gates.json`. Nothing but the plan commits is pushed before the result gate has its outcome, and the plan commits are pushed when the plan gate has an outcome. When the push is not of the plan commits and the result gate has no outcome there, apply the result gate now. When the plan gate has no outcome there, apply the plan gate now.

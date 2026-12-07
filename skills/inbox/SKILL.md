@@ -41,10 +41,10 @@ The one home of the rules on Plannotator. Every other skill points here where it
 ## The thread
 
 - The thread of a run is named `<project>/<run>`, where `<project>` is the folder name of the main checkout, and the run folder and the Board card take the same run name.
-- Explore starts the thread and a Board card with a link to it.
+- The Idea phase starts the thread and a Board card with a link to it.
 - When the owner started the thread, the session names it `<project>/<run>` on its first reply.
 - When the name does not hold, the session renames the thread with `rename_thread`.
-- When propose renames the run folder, the session renames the thread and the card with it, so that the three names stay one.
+- When the write stage renames the run folder, the session renames the thread and the card with it, so that the three names stay one.
 
 ## The Board
 
@@ -65,6 +65,6 @@ With the switch `on` these messages go to the thread of the run, and with it `of
 
 - One message when a slice closes, with the slice and its commit.
 - One message when a side step finishes, with its finding and its folder.
-- A hand-over when a step command ends.
+- A hand-over when a step command ends, which names what follows: the next command, or the end of the run.
 - One message when the run waits for the owner, with what it waits for.
-- One message when the run ends, with the pull request.
+- One message when the run ends, with the pull request. A run at `run` ends when the draft pull request is marked ready for review, and the card of the run names the pull request at its end.

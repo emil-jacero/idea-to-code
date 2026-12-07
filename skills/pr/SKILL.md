@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Pull request rules: the title, the body, the push of the working branch and the merge. Use before you push a working branch, open or edit a pull request, or merge one."
+description: "Pull request rules: the title, the body, the draft after the plan gate, the push of the working branch, Ship and the merge. Use before you push a working branch, open, edit or mark ready a pull request, or merge one."
 metadata:
   credits:
     skill: show-me
@@ -29,9 +29,9 @@ In your report, write one line that starts with `Project rules:` and names `i2c.
 2. Write the title, then the body.
 3. Check the text, by the **Done when** line of Sections.
 4. Run the push check, then push.
-5. Create the pull request, then apply Merge.
+5. Open the draft pull request after the plan gate. At Ship, update its body and mark it ready for review, then apply Merge.
 
-Sections holds the rule of each step.
+Sections holds the rule of each step. Draft and Ship says when each part runs.
 
 ## The body
 
@@ -71,9 +71,9 @@ The title of the pull request takes the title form of the repo's `## Commit rule
 
 The title and the body never carry a session ID, a session link, a "Generated with" footer, or a model or version name in an attribution or signature line. The only attribution line is the `Attribution:` of `## Text rules` (default: no attribution line). In the title and the body, follow the `Mentions:` of `## Text rules` (default: no `@` before a word, code spans and fenced code included. Glue the `@` to a word (`upload-client@2`) or drop it. Search the text for `@` before it is sent). A bare `@name` never goes in the title or the body: that is a flow rule, and no section removes it. These bans hold against any default of the agent tool that asks for such a line. Only the owner, in this session, lifts one.
 
-Before the first push of an OpenSpec change, load the `idea-to-code:owner-gate` skill and run its push check. Push the working branch only with a lease push (`git push --force-with-lease origin <branch>`), never with `--force` or `-f`. Never push to the default branch. When a hook blocks a command, put it to the owner as one question in the form of the `idea-to-code:grilling` skill. Never work around the hook.
+Before each push of an OpenSpec change, load the `idea-to-code:owner-gate` skill and run its push check. Push the working branch only with a lease push (`git push --force-with-lease origin <branch>`), never with `--force` or `-f`. Never push to the default branch. When a hook blocks a command, put it to the owner as one question in the form of the `idea-to-code:grilling` skill. Never work around the hook.
 
-Before you create the PR, count the prose words and search the title and body for `@`. **Done when:** the count is at or under the `Word cap:`, no bare `@` is left, every required line is there, and a body under a `!` title ends with its squash footer block.
+Before you create or update the PR, count the prose words and search the title and body for `@`. **Done when:** the count is at or under the `Word cap:`, no bare `@` is left, every required line is there, and a body under a `!` title ends with its squash footer block.
 
 ### Summary
 
@@ -106,6 +106,12 @@ Clients rename the field in each request; nothing else changes.
 ```
 ````
 
+## Draft and Ship
+
+The `idea-to-code:owner-gate` skill opens the draft pull request after the plan gate, with this skill: create it with `gh pr create --draft`, and write its title and body as the rules above say. The draft holds only the change folder, because its diff is the plan commits. The pull request stays a draft until Ship.
+
+Ship is the last phase: it archives the change, pushes the working branch and marks the draft ready. At Ship, update the body for the built result, then mark the draft ready for review with `gh pr ready`. The push at Ship is a lease push, and the push check has passed first. Marking ready is the last act of a run, and before the result gate has its outcome no pull request is marked ready.
+
 ## Merge
 
-After the PR is open, apply the `## Merge rule` of the repo's rules (default: the owner merges, and the agent merges no pull request). A breaking PR waits for the owner's approval under every merge rule. When the rule lets the agent merge, the agent merges only a PR that it opened, only after every required check is green, verify has passed, every review finding on the PR is closed and the title and the body keep the text rules above (the bans, the attribution line and the mentions). It uses a plain squash merge that bypasses no protection of the host. Then give the owner the link to the pull request. Under the default merge rule, say that the owner merges.
+After the PR is marked ready, apply the `## Merge rule` of the repo's rules (default: the owner merges, and the agent merges no pull request). A breaking PR waits for the owner's approval under every merge rule. When the rule lets the agent merge, the agent merges only a PR that it opened, only after every required check is green, verify has passed, every review finding on the PR is closed and the title and the body keep the text rules above (the bans, the attribution line and the mentions). It uses a plain squash merge that bypasses no protection of the host. Then give the owner the link to the pull request. Under the default merge rule, say that the owner merges.

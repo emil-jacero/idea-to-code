@@ -135,10 +135,10 @@ P = {
                   "block (recommended), or a stop. For the new commit, remove the cause first, "
                   "then run the same command with `--allow-empty`. The wrong commit stays, "
                   "because the flow never amends.",
-    "FIRST-COMMIT": "The first commit that this build makes carries every file of the change "
-                    "folder that is not committed yet, `gates.json` included. On a resume, that "
-                    "is the next commit that this build makes. The build makes no commit that "
-                    "holds only `gates.json`.",
+    "FIRST-COMMIT": "The change folder is committed already, as the plan commit. The first "
+                    "commit that this build makes carries a glossary, ADR or decision-record "
+                    "file that the write stage wrote only when the owner chose that in Before "
+                    "the first slice.",
     "STUB": "A stub never returns a value: it raises the language's \"not implemented\" error, "
             "so a test that asserts a value cannot pass on a stub. Wiring that a test needs to "
             "reach the Seam (an export line, a registration) belongs to the stub. It may stand "

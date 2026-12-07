@@ -27,7 +27,7 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 ## The kind of a request
 
 - Name the kind of each request in the first line of your answer: for a run of the flow, say so and name the run.
-- A run of the flow is work that changes the repo through the four step commands.
+- A run of the flow is work that changes the repo through the three step commands: idea, build and verify. A worker runs the Idea phase up to the plan gate, and builds after it unless the owner parked the change.
 - For plain work, say in the first line that this is plain work. Plain work is a question, a research or any other work with no run.
 - When the owner corrects the kind with a reply, follow the correction.
 
