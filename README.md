@@ -237,7 +237,9 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 ## The plugin
 
 The plugin holds fourteen method skills, four step commands and the setup command. It has no
-agent, no hook and no MCP server. For Claude Code, this repo is also the marketplace that lists
+agent and no MCP server. It has two hooks, which run in Claude Code only: one makes the summary
+of a compaction start with the state of the session, and one tells the session after a compaction
+to read that state and the run files. The switch `parts.compaction_hooks` turns them off. For Claude Code, this repo is also the marketplace that lists
 the plugin under the same name. Both tools list each skill as `/idea-to-code:<skill>`. A skill
 holds the method and no rule of one project; it reads the choices of the project from `i2c.yaml`
 at the root of the repo, and the text rules from the repo guide (`AGENTS.md`, else `CLAUDE.md`).
