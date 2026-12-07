@@ -1,0 +1,468 @@
+idea: "Each phase document under docs/reference/ shows an SVG of its stages and the loops of the phase"
+idea_history:
+  - "Each phase document under docs/reference/ shows an SVG of that phase's steps and loops; and the site shows the reference docs, not only the walkthrough"
+claims:
+  - id: "c1"
+    claim: "The site serves only the walkthrough"
+    mark: false
+    source: "live check of https://emil-jacero.github.io/idea-to-code/: the root, README.html and the 9 pages under docs/reference/ answer 200"
+    read_at: "aac1b35"
+  - id: "c2"
+    claim: "The walkthrough's header holds no link to the reference or to Set up; it holds the brand and the five-phase rail"
+    mark: true
+    source: "workflow.html:165"
+    read_at: "aac1b35"
+  - id: "c3"
+    claim: "The walkthrough reaches the reference only from the last line of each phase screen, whose link text is the raw file name, and from the list on the last screen"
+    mark: true
+    source: "workflow.html:237"
+    read_at: "aac1b35"
+  - id: "c4"
+    claim: "The top bar requirement covers the 13 pages; the root keeps the walkthrough's own frame"
+    mark: true
+    source: "openspec/specs/docs-site/spec.md:10"
+    read_at: "aac1b35"
+  - id: "c5"
+    claim: "The docs-site change is merged but not archived, so the docs-site spec is not under openspec/specs/"
+    mark: false
+    source: "openspec/specs/docs-site/spec.md:1"
+    read_at: "aac1b35"
+  - id: "c6"
+    claim: "Each phase document opens with a numbered list of its 4 to 6 stages"
+    mark: true
+    source: "docs/reference/explore.md:13"
+    read_at: "aac1b35"
+  - id: "c7"
+    claim: "The files of diagrams/ carry their own light and dark colour tokens, and render on GitHub and on the site"
+    mark: true
+    source: "diagrams/per-slice.svg:4"
+    read_at: "aac1b35"
+  - id: "c8"
+    claim: "The site build copies diagrams/*.svg"
+    mark: true
+    source: "maintainer/build_site.py:195"
+    read_at: "aac1b35"
+  - id: "c9"
+    claim: "build.md and verify.md already embed diagrams: per-slice, disputed-test and fix-round"
+    mark: true
+    source: "docs/reference/build.md:124"
+    read_at: "aac1b35"
+  - id: "c10"
+    claim: "Each walkthrough phase screen must hold one inline SVG loop diagram"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:287"
+    read_at: "aac1b35"
+  - id: "c11"
+    claim: "The vertical SVGs that docs/reference/ uses must have short labels and be valid XML"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:324"
+    read_at: "aac1b35"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:44Z"
+    question: "Archive the docs-site change now, in its own small pull request?"
+    options:
+      a: "Yes: archive it now in its own pull request, before this work is proposed"
+      b: "No: the next change archives it in its own pull request"
+    recommended: "a"
+    reason: "The docs-site spec is only in the unarchived change, so a new change cannot change its requirements until it is archived. The archive is the phase 5 step that the merge skipped."
+    predicted_answer: "a"
+    predicted_outcome: "openspec/specs/docs-site/spec.md exists on main before propose"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The docs-site spec is only in the unarchived change, so a new change cannot change its requirements until it is archived. The archive is the phase 5 step that the merge skipped."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T15:11:44Z"
+    thoughts: "The owner took the archive as its own pull request now."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:44Z"
+    question: "Do the site fix and the phase SVGs go in one change or two?"
+    options:
+      a: "One change with two slices: the reference links first, then the SVGs"
+      b: "Two changes: a small change for the reference links now, then the SVG change"
+    recommended: "b"
+    reason: "The links fix is small, independent and visible now; the SVGs are five new drawings. My judgement, not researched."
+    predicted_answer: "b"
+    predicted_outcome: "The links fix merges before any SVG is drawn"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The links fix is small, independent and visible now; the SVGs are five new drawings. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T15:11:44Z"
+    thoughts: "The links fix leaves this run: it becomes its own small change, and this run carries only the SVGs."
+    evidence: null
+    leads_to: "idea"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:45Z"
+    question: "How does a reader of the walkthrough reach the reference docs?"
+    options:
+      a: "Add Reference and Set up links to the walkthrough's own header, in workflow.html, beside the phase rail"
+      b: "The site build adds the site top bar to the root page only; workflow.html stays as it is"
+      c: "Make the reference overview the site root, and move the walkthrough to its own page"
+    recommended: "a"
+    reason: "One source: the header is in workflow.html, so the page and the site show the same links. The build already rewrites the links to pages. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The root page header holds links to docs/reference/README.html and README.html#set-up; check_page passes"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: One source: the header is in workflow.html, so the page and the site show the same links. The build already rewrites the links to pages. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T15:11:45Z"
+    thoughts: "The links live in workflow.html, so the page and the site show them alike."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:45Z"
+    question: "What does the SVG of each phase document show?"
+    options:
+      a: "The stages of the document (4 to 6 boxes) with the loops of the phase as back arrows, and dashed for what runs only when needed"
+      b: "The walkthrough's loop diagram of the phase, as a file"
+      c: "Every numbered step of the document (about 20 to 35 boxes)"
+    recommended: "a"
+    reason: "The stages are how each document is built, so the picture is a map of the page. The walkthrough keeps its simpler loop, and every step is too many boxes for short labels. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "Five new files under diagrams/, each with 4 to 6 stage boxes and at least one loop arrow"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The stages are how each document is built, so the picture is a map of the page. The walkthrough keeps its simpler loop, and every step is too many boxes for short labels. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T15:11:45Z"
+    thoughts: "Each SVG is a map of its document's stages, with the loops of the phase."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:45Z"
+    question: "Do the walkthrough's inline loop diagrams change?"
+    options:
+      a: "Keep them as they are"
+    recommended: "a"
+    reason: "The spec requires one inline SVG loop diagram per phase screen and says the walkthrough is not kept in step with the reference by hand."
+    predicted_answer: null
+    predicted_outcome: "No change to workflow.html for the SVGs"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/workflow-docs/spec.md"
+      at: "2026-12-07T15:11:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:45Z"
+    question: "Which style do the new SVGs take?"
+    options:
+      a: "The tokens and the class names of the files of diagrams/, light and dark, short labels"
+    recommended: "a"
+    reason: "The spec asks short labels and valid XML for the SVGs that docs/reference/ uses, and the existing diagrams share one set of tokens."
+    predicted_answer: null
+    predicted_outcome: "Each new SVG parses as XML and holds the same token block as diagrams/per-slice.svg"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/workflow-docs/spec.md"
+      at: "2026-12-07T15:11:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:45Z"
+    question: "Where in each phase document does its SVG go?"
+    options:
+      a: "Under the numbered list of stages at the top"
+      b: "At the end of the document"
+    recommended: "a"
+    reason: "The picture is a map of the stages, so it sits beside the list of them. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "Each phase document shows its SVG before Stage 1"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T15:11:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:54Z"
+    question: "Where do the SVG files live, and what are they called?"
+    options:
+      a: "diagrams/<phase>-stages.svg, one per phase document, for example diagrams/explore-stages.svg"
+    recommended: "a"
+    reason: "Every diagram of the docs lives in diagrams/, and the site build copies that folder."
+    predicted_answer: null
+    predicted_outcome: "Five new files in diagrams/, and the site serves each of them"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T15:11:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:11:54Z"
+    question: "Which loops does each SVG draw?"
+    options:
+      a: "The loops of the walkthrough's loop diagram of the phase, drawn between the stages where the document puts them"
+    recommended: "a"
+    reason: "The walkthrough already names the loops of each phase (the question loop of explore, the plan gate of propose, the next slice and the retry of build, the one fix round of verify, the wait on a finding before the merge). Propose checks each against the stage sections."
+    predicted_answer: null
+    predicted_outcome: "Each SVG holds at least one loop arrow"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T15:11:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-07T15:11:55Z"
+    question: "Test seam of the phase SVGs: where do their tests go?"
+    options:
+      a: "A test file that reads the real repo: each phase document embeds its SVG under its stage list, and each SVG parses, holds the colour tokens, a box for each stage heading of its document and a loop arrow"
+      b: "A new rule in check_tree.py, tested on small fixture trees: the check fails when a phase document lacks its SVG or the SVG lacks a stage"
+    recommended: "a"
+    reason: "The existing diagram rules are tested on the real files, and the tests run in CI. A check_tree rule adds a fixture tree for each failure. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "One new test file under maintainer/, and no change to check_tree.py"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The existing diagram rules are tested on the real files, and the tests run in CI. A check_tree rule adds a fixture tree for each failure. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T15:11:55Z"
+    thoughts: "The SVG tests read the real docs and diagrams, beside maintainer/test_diagrams.py."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q11"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:12:01Z"
+    question: "What does the archive of the docs-site change mean for the decisions of this run?"
+    options:
+      a: "Nothing changes: the archive was the planned result of the archive answer, and no SVG decision rests on the claim"
+    recommended: "a"
+    reason: "The claim that the docs-site change is not archived turned false because the owner chose to archive it first. The SVG decisions rest on the phase documents and diagrams/, not on the docs-site spec."
+    predicted_answer: null
+    predicted_outcome: "Propose writes no delta on the docs-site spec"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T15:12:01Z"
+    thoughts: "The flow stops propose on any changed claim, also one that an answer of the run planned to change."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:15:28Z"
+    question: "How does a test read a stage box, a dashed stage and a loop in a stage map?"
+    options:
+      a: "Classes: a g element with d-stage holds the box and its stage label, d-may marks a conditional stage, a path with d-loop is a loop arrow; order by the y of each box"
+      b: "Read colours and stroke patterns of the drawn shapes"
+    recommended: "a"
+    reason: "Class names are what both the style and a test read, so neither depends on a colour or a coordinate. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "test_stage_maps.py finds the stages, the dashed stages and the loops by class"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T15:15:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:15:28Z"
+    question: "How is the work cut into slices?"
+    options:
+      a: "Two slices: Explore, Propose and Build first, then Verify and Pull request and archive"
+      b: "One slice for all five maps"
+    recommended: "a"
+    reason: "Five drawings in one slice make a large review; the first slice fixes the test file and the form, the second follows it. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "Two task sections, and the second slice extends the test file of the first"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T15:15:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T15:15:28Z"
+    question: "What layout do the stage maps take?"
+    options:
+      a: "Vertical, stages top to bottom, with the style block of diagrams/per-slice.svg"
+    recommended: "a"
+    reason: "The other diagrams of the documents are vertical and share that style block."
+    predicted_answer: null
+    predicted_outcome: "Each map holds the same token block as diagrams/per-slice.svg"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T15:15:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null

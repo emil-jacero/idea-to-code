@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption"],
+    "reason": "The plan rests on choices that no owner answer covers: the classes that a test reads in each map, the cut into two slices, the vertical layout and the place of each loop.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T16:14:30Z"
+  }
+}
