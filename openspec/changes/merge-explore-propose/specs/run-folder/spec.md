@@ -1,0 +1,119 @@
+## MODIFIED Requirements
+
+### Requirement: The run folder carries the name of the change
+After the write stage of the Idea phase has written the change, the run folder SHALL carry the name of the change.
+
+#### Scenario: The change gets another name than the idea
+- **WHEN** the write stage writes a change whose name differs from the name of the run folder
+- **THEN** the run folder is the folder `<change>` among the run folders of the project
+- **AND** no folder of the old name is left
+
+## REMOVED Requirements
+
+### Requirement: One run folder per run
+**Reason**: Its scenarios said that explore writes no file of the checkout and that propose starts a run on a fast path. The Idea phase has a grill that writes only the run folder and a write stage that writes the change.
+**Migration**: See "Each run has one run folder".
+
+### Requirement: The state of a run is a list of step events
+**Reason**: Its scenarios named the steps explore and propose.
+**Migration**: See "A run keeps its state as a list of step events".
+
+### Requirement: Captures of explore wait in the run folder
+**Reason**: Captures of the grill now wait until the write stage writes them.
+**Migration**: See "Captures of the Idea phase wait in the run folder".
+
+### Requirement: A capture waits only while propose can still write it
+**Reason**: Captures now wait until the write stage has written them.
+**Migration**: See "A capture waits only until the write stage has written it".
+
+## ADDED Requirements
+
+### Requirement: Each run has one run folder
+Each run SHALL have one run folder, `<run folder>`, outside the repo: `<home>/.i2c/runs/<project>/<name>/`, where `<home>` is the home folder of the person, `<project>` the full path of the main checkout with each `/` turned into `-`, and `<name>` the short name of the idea in kebab-case. A step command that finds no run folder for its run SHALL create it. A step command SHALL write a working file of the run only into that folder or into the change folder of the run.
+
+#### Scenario: The Idea phase starts a run
+- **WHEN** the owner starts the Idea phase with an idea, and no run folder of that name exists
+- **THEN** the run folder exists and holds `run.yaml`
+- **AND** the grill writes no file of the checkout, apart from the move forward of the fresh-base check
+
+#### Scenario: A decided change starts a run
+- **WHEN** the owner starts the Idea phase with a small change that is decided, and the grill asks no question
+- **THEN** the Idea phase creates the run folder before it writes the first ledger entry
+
+#### Scenario: Session in a linked worktree
+- **WHEN** a step command runs in a linked worktree of the repo
+- **THEN** it uses the same run folder as a session in the main checkout
+
+#### Scenario: Two checkouts with one folder name
+- **WHEN** two checkouts at different paths carry the same folder name, and each starts a run of the same name
+- **THEN** each run has its own run folder
+
+#### Scenario: The run folder is outside the checkout
+- **WHEN** a step command finds the run folder
+- **THEN** the path it prints is not inside the main checkout and not inside a linked worktree
+
+### Requirement: The grill writes only the run folder and the write stage writes the change
+The grill of the Idea phase SHALL write nothing in the checkout. Before it writes, the write stage SHALL create or switch to the own branch of the change, and SHALL write the change folder on that branch. It SHALL NOT write on the default branch.
+
+#### Scenario: A grill in a checkout
+- **WHEN** the grill of the Idea phase has asked and settled its questions
+- **THEN** `git status` of the checkout shows no new file, and the run folder holds the ledger
+
+#### Scenario: The write stage on the default branch
+- **WHEN** the write stage starts in a checkout that stands on the default branch
+- **THEN** it creates or switches to the branch of the change before it writes the change folder
+- **AND** the default branch holds no new commit
+
+### Requirement: A run keeps its state as a list of step events
+The run folder SHALL hold `run.yaml` with the name of the run, the time it was created, and a list of events. Each of the three step commands, idea, build and verify, SHALL append an event `started` when it starts, an event `ended` when its last step is done, and an event `stopped` with a note when it ends before its last step. A step command SHALL append each event through the ledger tool, and SHALL NOT write `run.yaml` in any other way. No event SHALL be changed or deleted.
+
+#### Scenario: The Idea phase ends
+- **WHEN** the Idea phase has named the build command at the end of its plan gate, or the owner parked the change
+- **THEN** the last event of `run.yaml` has the step `idea` and the event `ended`
+
+#### Scenario: The Idea phase waits at the plan gate
+- **WHEN** the Idea phase ends while the plan gate waits for the owner
+- **THEN** the last event of `run.yaml` has the step `idea` and the event `stopped`
+- **AND** its note names the plan gate
+
+#### Scenario: The file parses after each write
+- **WHEN** a step command has appended an event
+- **THEN** `run.yaml` parses as YAML
+
+### Requirement: A run of the two old phases resumes in the Idea phase
+A `run.yaml` that holds events of the steps `explore` or `propose` SHALL still parse. A run whose last events are of those steps SHALL resume in the Idea phase, from its ledger.
+
+#### Scenario: An old run is resumed
+- **WHEN** the owner starts the Idea phase on a run whose `run.yaml` holds an event `ended` of the step `explore`
+- **THEN** the Idea phase goes on from the ledger of that run
+- **AND** the old events are the same, and the new event of the step `idea` is the last one
+
+### Requirement: Captures of the Idea phase wait in the run folder
+A glossary term or a decision record that the grill captures on the owner's yes SHALL be written into `<run folder>/captures/`, in the form of its file. A capture of the write stage SHALL wait there too, until the write stage writes the captures. The write stage SHALL write each capture into the repo's own file and remove it from `captures/`. A decision record SHALL get its number at that write.
+
+#### Scenario: A term is captured in the grill
+- **WHEN** the owner answers yes to a capture question in the grill
+- **THEN** the term stands in a file under `<run folder>/captures/`
+- **AND** the glossary file of the repo is not changed
+
+#### Scenario: The write stage writes the captures
+- **WHEN** the write stage runs for a run whose `captures/` holds a term and a decision record
+- **THEN** the glossary file of the repo holds the term
+- **AND** the decision record stands in the repo's ADR folder under the next free number
+- **AND** `captures/` is empty
+
+#### Scenario: A change is parked before it is built
+- **WHEN** the owner parks the change at the plan gate
+- **THEN** the write stage has already written the captures into the repo, and `captures/` is empty
+
+### Requirement: A capture waits only until the write stage has written it
+After the write stage has written the captures, in build and in verify, and outside a run, a capture SHALL go into the repo's file at once.
+
+#### Scenario: A term is captured in build or verify
+- **WHEN** the owner answers yes to a capture question in build or in verify
+- **THEN** the glossary file of the repo holds the term
+- **AND** `captures/` holds no file for it
+
+#### Scenario: A term is captured outside a run
+- **WHEN** the owner answers yes to a capture question in a session that no step command of the flow started
+- **THEN** the glossary file of the repo holds the term

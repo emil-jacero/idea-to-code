@@ -843,7 +843,7 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
         env["HOME"] = str(self.home)
         path.mkdir(parents=True, exist_ok=True)
         done = subprocess.run([sys.executable, str(REPO_ROOT / "skills" / "ledger" / "ledger.py"),
-                               "event", "--run", str(path), "--step", "explore",
+                               "event", "--run", str(path), "--step", "idea",
                                "--event", "started"],
                               cwd=self.primary, env=env, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

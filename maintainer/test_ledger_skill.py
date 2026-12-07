@@ -20,13 +20,14 @@ The contract of the example lines (the writer of skills/ledger/SKILL.md follows 
   skipped, never run.
 - Every run line exits 0, except a line right after a line that is exactly `# expect exit 1`
   (inside the same block): it must exit 1.
-- The lines cover init, claim add, claim update, claims check, ask, answer, choice, check and
-  event. The ids of the tool are q1, q2 ... in the order of writing, and the lines may name
-  them. The first line is `init`. The example `claim add` uses `--mark open` and the example
-  `claim update` uses `--index 1 --mark true`, so the output of the update names `open` and
+- The lines cover init, claim add, claim update, claims check, ask, answer, choice, check,
+  event and settled (merge-explore-propose S1). The ids of the tool are q1, q2 ... in the order
+  of writing, and the lines may name them. The first line is `init`. The example `claim add`
+  uses `--mark open` and the example `claim update` uses `--index 1 --mark true`, so the output of the update names `open` and
   `true`. An example `answer` with `--by owner` carries `--why`.
-- The example events include `explore` `ended` and `propose` `stopped` with a note that holds
-  the words `plan gate`.
+- The example events include `idea` `stopped` with a note that holds the words `plan gate`
+  (merge-explore-propose S1). No example line names `explore` or `propose` as `--step` or
+  `--phase`: the tool refuses them on a new write.
 
 The retired lines (the exact text that no file under skills/ may hold, case ignored):
 
@@ -215,7 +216,7 @@ class TestExampleLines(SkillRunCase):
     def test_example_lines_cover_the_core_commands(self):
         commands = [command_of(l) for l, _ in self.lines()]
         for needed in ("init", "claim add", "claim update", "claims check", "ask", "answer",
-                       "choice", "check", "event"):
+                       "choice", "check", "event", "settled"):
             self.assertIn(needed, commands)
         self.assertEqual(commands[0], "init")
 
@@ -323,17 +324,23 @@ class TestRunYamlScenarios(SkillRunCase):
         data = self.run_yaml()
         self.assertTrue(data["events"])
 
-    def test_explore_ended_and_propose_stopped_at_the_plan_gate(self):
-        """Scenarios: Explore ends; Propose waits at the plan gate."""
+    def test_idea_stopped_at_the_plan_gate(self):
+        """Scenario (run-folder of merge-explore-propose): The Idea phase waits at the plan gate."""
         events = [l for l, _ in self.lines() if command_of(l) == "event"]
-        self.assertTrue(any("--step explore" in l and "--event ended" in l for l in events))
-        stop = [l for l in events if "--step propose" in l and "--event stopped" in l]
+        stop = [l for l in events if "--step idea" in l and "--event stopped" in l]
         self.assertTrue(stop)
         self.assertIn("plan gate", stop[0].lower())
         self.run_all()
         steps = [(e["step"], e["event"]) for e in self.run_yaml()["events"]]
-        self.assertIn(("explore", "ended"), steps)
-        self.assertIn(("propose", "stopped"), steps)
+        self.assertIn(("idea", "stopped"), steps)
+
+    def test_no_example_line_names_an_old_step_or_phase(self):
+        """Requirement (ledger-tool of merge-explore-propose): explore and propose are refused on a new write."""
+        for line, _ in self.lines():
+            argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+            for option in ("--step", "--phase"):
+                if option in argv:
+                    self.assertNotIn(argv[argv.index(option) + 1], ("explore", "propose"), line)
 
     def test_explore_and_propose_text_call_the_event_command(self):
         for name in ("explore", "propose"):
