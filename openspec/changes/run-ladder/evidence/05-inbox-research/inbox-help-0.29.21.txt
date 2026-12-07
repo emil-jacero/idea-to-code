@@ -1,0 +1,642 @@
+# Plannotator Inbox: a guide for agents
+
+Printed by `plannotator inbox --help`. Written for you, the agent.
+
+## What it is
+
+The Plannotator Inbox is one local window per machine where you leave the person messages, questions, files to annotate and guided reviews. It binds 127.0.0.1 whatever `PLANNOTATOR_REMOTE` and `PLANNOTATOR_PORT` say; the person may publish the window over their tailnet, but the MCP server and agent tools answer only on this computer. Its data lives in `<home>/.plannotator/inbox` (the data dir is set by `PLANNOTATOR_DATA_DIR`). The person reads your message there and answers when they can. Nothing holds your session open: you send, then keep working or end your turn.
+
+## When to use it
+
+Use it for:
+
+- A question you cannot settle from the code or the conversation, which can wait for an answer.
+- A blocker: say what stops you (a `Stopped:` line, below). When you can go on with other work, leave `Stopped:` out and name what waits in `Holds up:`; a question that stops you can carry both.
+- A true blocker only the person can clear, outside this conversation (approve a deploy, sign in, touch a security key, merge a pull request you cannot merge): one `:::action` action item (see "Action items only the person can do").
+- Long work you finished: one short summary with its pictures in place (`![alt](path)` in `body`, where you write about each), and the files to look at in `attachments`. You can send a video in `attachments` too. Use your judgment on when one helps.
+- A decision that needs pictures or files, even while the person writes in the chat.
+- A plan, document, HTML prototype or diagram the person should read and annotate (`attachments`).
+- A guided review of a finished code change (get_guide_brief, then submit_guide).
+- Work that outlasts your reply (a lane, a PR, something you promised to send): a card on the person's Board (card), kept current as it moves. Only while the person has the Board on.
+
+Do not use it for:
+
+- Something new the person raised in this chat that needs no pictures or files, or a question they asked you to ask there: ask in the chat (see "Chat or Inbox" below).
+- A checklist, a status update or a decision written as `:::action` blocks: an action item is only for something the person must go and do before you can go on.
+- A sign-off on this plan, document or diff before you go on: use a Plannotator review (plan review, `plannotator annotate`, `plannotator review`).
+
+One thread per work stream, unless the person says otherwise.
+
+Be proactive about Inbox updates and about replying to the person through the Inbox when you think they would want you to. Don't withhold important updates or decisions, and don't batch updates to send later: proactivity is better than procrastination.
+
+If another agent started you, report to it instead.
+
+## Chat or Inbox
+
+Whether the person is watching the chat is not a test you can make. A decision you sent to the Inbox stays there. When they come back to the chat, say there what is waiting (a short summary and the thread's link); saying it in both places is fine. Never also ask it in the chat with a blocking question tool (AskUserQuestion or similar): it blocks the chat and splits the answer across two places. Ask in the chat only about something new the person raised there that needs no pictures or files, or when they ask you to.
+
+## How to reach it
+
+1. If you have a tool named `plannotator_inbox` (Claude Code, Pi, OpenCode), use it: set `action` to one of the tool names below and pass that tool's fields. It can be listed with a prefix (in Claude Code: `mcp__plannotator__plannotator_inbox`) and may need loading through tool search first.
+2. Otherwise use the stdio MCP server: `<home>/.local/bin/plannotator inbox mcp`. "Connecting other agents" below shows how to register it.
+3. Only as a fallback: Streamable HTTP at `http://127.0.0.1:<port>/mcp`. The port can change when the Inbox restarts; `<home>/.local/bin/plannotator inbox --background` prints the current URL. A request that carries an `Origin` header is refused.
+
+The `plannotator_inbox` tool fills `project_path`, `agent_session`, `agent_host`, `agent_name` for you. It files your messages under the folder your session started in. Pass `project_path` to it yourself only when the message is about another repository or folder (absolute, or relative to your working folder; it must be an existing folder): it then lands in that project, and relative `attachments` resolve against it. The stdio server fills `project_path` (its working folder, or `PLANNOTATOR_CWD`) and `agent_session`: the session's own id when a Claude Code or Pi session started it (a command your session runs); in Codex, your thread (Codex names it on every tool call, and in `CODEX_THREAD_ID` for the commands its shell runs), so the person's reply comes back into that thread; else one id per process, so pass `agent_session` yourself to keep your threads across restarts. Over HTTP, pass `project_path` (the absolute path of the repository or folder you work in) and `agent_session` yourself.
+
+Once the person has turned the Inbox on here, every call starts a stopped Inbox in the background, without a browser tab, so never run `plannotator inbox` just to send. Bare `plannotator inbox` is for the person: it opens the window and turns the Inbox on. Until they have, a call answers that the Inbox is off: ask them in the chat instead.
+
+## When the person asks where their Inbox is
+
+When the person asks where the Inbox is, or wants it back after closing its tab, run `<home>/.local/bin/plannotator inbox --open`. It opens the window in their browser (starting the Inbox in the background when it is not running), prints the address on stdout and returns at once, so it never blocks your session. The first time, it also turns the Inbox on here and, after the address, connects the agents it finds that are not connected yet, within half a minute: run it only when the person asks. Tell them the address. They can also use their agent's `/plannotator-inbox` command (`$plannotator-inbox` in Codex), which runs the same thing. In a remote session (SSH) with no browser set, it opens no browser on the remote host: it prints the address and says how to reach it (`ssh -L` or `--tailscale`). To read the address without opening a tab, run `<home>/.local/bin/plannotator inbox --background`: it prints the same URL. The address can change when the Inbox restarts, so read it again instead of reusing an old one.
+
+## Connecting yourself
+
+Set up the connection for the host you run in:
+
+- **Claude Code** with the Plannotator plugin: nothing else to do. Check `claude plugin list` for `plannotator@plannotator`; if it is missing, run `claude plugin marketplace add backnotprop/plannotator` and `claude plugin install plannotator@plannotator`. The `plannotator_inbox` tool appears after Claude Code restarts (`claude --continue` returns to this conversation). It needs Claude Code 2.1.287 or later. In `claude -p` and other scripted runs you have the tool, but a reply does not wake the run: read the thread later with read_thread.
+- **Pi** with the Plannotator extension (`pi install npm:@plannotator/pi-extension` if it is missing), or **OpenCode** with the Plannotator plugin (`@plannotator/opencode@latest` in opencode.json: `"plugin": [...]` on OpenCode 1, `"plugins": [{ "package": ... }]` on OpenCode 2): the inbox tool is off by default there. Turn it on for your host by merging `{ "inboxTool": { "pi": true } }` (or `"opencode"`) into `<home>/.plannotator/config.json`, keeping its other keys, or with the switch in the Inbox's Settings. Then start a new Pi session (or `/reload`), or restart OpenCode. Pi and OpenCode send the tool with every request: about 17 KB, roughly 4,679 tokens each (the size measured on both; the token count depends on the model).
+- **Oh My Pi** with the Plannotator extension, which the Plannotator installer and the Inbox install by themselves (`omp plugin install @plannotator/pi-extension` when Oh My Pi's plugin folder does not have it; a version pinned in Oh My Pi is left as is): the inbox tool is on by default there. A running Oh My Pi session loads the extension after `/restart`. Oh My Pi reads Pi's `inboxTool` key, so `{ "inboxTool": { "pi": false } }` turns it off in both.
+- **DeepSeek Harness** with Plannotator's plugin (`dsh plugin --profile <profile> add @plannotator/dsh` if it is missing; the person runs it): the inbox tool is off by default. Turn it on by merging `{ "inboxTool": { "dsh": true } }` into `<home>/.plannotator/config.json`, keeping its other keys, or with the switch in the Inbox's Settings. The tool appears only once the person has turned the Inbox on for this computer; if they have not, they run `<home>/.local/bin/plannotator inbox --open` once. It applies when DeepSeek Harness next starts, never in a running one, so tell the person to restart it. DeepSeek Harness sends the tool with every request too. Over MCP the Inbox cannot tell DeepSeek Harness sessions apart, so use the plugin, not the stdio server.
+- **Cline** with Plannotator's plugin (`cline plugin install npm:@plannotator/cline` if it is missing; the person runs it): the inbox tool is off by default. Turn it on by merging `{ "inboxTool": { "cline": true } }` into `<home>/.plannotator/config.json`, keeping its other keys, or with the switch in the Inbox's Settings. The tool appears only once the person has turned the Inbox on for this computer; if they have not, they run `<home>/.local/bin/plannotator inbox --open` once. It applies to Cline sessions started after that, never to a running one. Cline sends the tool with every request too. The plugin works in the Cline CLI, Kanban, the desktop app and the VS Code extension's new version; the extension's Legacy version loads no plugins, so there register the stdio server.
+- **Hermes Agent** with Plannotator's plugin (`hermes plugins install backnotprop/plannotator/apps/hermes-plugin --enable` if `hermes plugins list` does not show `plannotator`): the inbox tool is off by default. Turn it on by merging `{ "inboxTool": { "hermes": true } }` into `<home>/.plannotator/config.json`, keeping its other keys, or with the switch in the Inbox's Settings. For the person's replies to come back into the session that asked, Hermes must let the plugin start a turn: `hermes config set plugins.entries.plannotator.allow_gateway_injection true`. The tool appears in new Hermes sessions, never in a running one, and only once the person has turned the Inbox on for this computer; if they have not, they run `<home>/.local/bin/plannotator inbox --open` once. Hermes sends the tool with every request too. It works only in the person's own sessions: the terminal, the TUI, the Desktop app and their own direct messages to the bot; in any other chat the tool refuses.
+- **OpenClaw** with Plannotator's plugin (`openclaw plugins install npm:@plannotator/openclaw` if it is missing; the person runs it): the inbox tool is off by default. Turn it on by merging `{ "inboxTool": { "openclaw": true } }` into `<home>/.plannotator/config.json`, keeping its other keys, or with the switch in the Inbox's Settings. The tool appears only once the person has turned the Inbox on for this computer; if they have not, they run `<home>/.local/bin/plannotator inbox --open` once. It applies from the next message in each OpenClaw chat. Only the person's own chats get it: OpenClaw on this computer and their own direct messages, never a group, a channel or someone else's chat. OpenClaw sends the tool with every request too, so tell the person before you turn it on.
+- **T3 Code** (Claude in a T3 thread: `T3CODE_THREAD_ID` is set in your shell): run `plannotator t3 --help` and follow its setup. The person approves T3's sign-in page. Codex in a T3 thread needs no T3 setup: connect as Codex does.
+- **Anything else**: register the stdio server; "Connecting other agents" below has the line for your host.
+
+When the person runs `plannotator inbox` themselves, it already connects the terminal agents it finds (Codex, Gemini CLI, Antigravity, Qwen Code, Cursor, Windsurf/Devin, Amp, Kiro, Muse Code, Pi 0.99+, OpenCode with its plugin, DeepSeek Harness with its plugin, Cline with its plugin, OpenClaw with its plugin, Hermes Agent with its plugin) and the Claude app, so check before adding a second entry: a `plannotator-inbox` server that runs this binary is already the connection.
+
+A connection takes effect in the next session, never in the one already running. Until then, send through the stdio server directly: `<home>/.local/bin/plannotator inbox mcp`.
+
+## Tools
+
+Agents ask, the person decides: no tool answers a question, approves or sends anything for the person. A refusal comes back as an error whose text starts with a code, `<code>: <message>`.
+
+### send_message
+
+Arguments: `body`, `subject`, `thread`, `reply_to`, `supersedes`, `done`, `answered_in_reply`, `attachments`, `pulls`, `priority`, `idempotency_key`, `steps`.
+
+Post a markdown message to the person. `body` is required; question blocks in it render as answerable cards (see "Asking the reviewer questions").
+- `subject`: used when the message starts a thread; one line of plain text (a line break or leaked tool-call text such as `</subject>` is refused with `validation_error`). Default: the first question's prompt, else the first line.
+- `thread`, `reply_to`: where it lands (see "Threads"). `thread` is a name: a message id there (`msg_…`) is refused with `validation_error`. To write in an existing thread, pass its id as `reply_to`; beside `reply_to`, leave `thread` out unless you are naming a thread the person started. A new big issue gets its own thread, even when it came up in another: ask its questions there, and say where they went in the old one.
+- Name a thread the person started: on your reply into it (`reply_to`), pass `thread` with a few words saying what it is about. The first name you give sets it, once; later ones are ignored. Only the session the thread is addressed to may name it (or, once the person sent it to another session, also the first agent that replied). Until then read_thread says `name_this_thread: true`, and a reply without a name says so in its result. The result's `named_thread` is the name set, or null while the thread stays unnamed. A name another open thread of the project already has is refused (`naming_refused: "thread_name_taken"`, an invalid one `"invalid_thread_name"`): pick another name and reply again with it.
+- `supersedes`: earlier questions of the thread this message lands in that no longer apply, so the person can no longer answer them: `"<message id>/<key>"` for one question (read_thread gives each question's `key`) or `"<message id>"` for every open question of that message. With exactly one question in this message, it replaces them; otherwise they read "No longer applies". To name the replacement exactly, write a `Replaces:` line in the new block instead (see "Only in the Inbox"). A pick the person saved on a superseded question is never sent. An id that names no question of the thread refuses the whole send with `invalid_supersedes: …`, which lists the thread's open questions. One that names a question no longer open is left as it is: the message is sent and the result says so. The result's `superseded` lists what it superseded. Withdraw your own questions that are still open (read_thread state `open` or `picked`; a sent, skipped or closed one is left as it is, and the result says so) this way as the thread moves on, so they stop keeping the thread at the top of the person's list. When you gather questions from other threads into one thread, archive each old thread with resolve_message and moved_to instead of writing a withdrawal into it. Pass the person's answers on to the agents whose threads you archived this way.
+- `done`: your own action items (`:::action` blocks, see "Action items only the person can do") in the thread this message lands in that you saw done yourself, e.g. the deployment you were watching is Ready: `"<message id>/<key>"` (the key starts with `a-`; read_thread gives it) or `"<message id>"` for every open action item of that message. The card then says you saw it done; nothing is sent to the person. An id that names no open action item of the thread refuses the whole send with `invalid_done: …`, which lists the thread's open action items. The result's `done` lists what it marked. Never mark done what you did not see happen.
+- `answered_in_reply`: your own open questions the person answered in their reply's words instead of on the card: `[{"question": "<message id>/<key>", "quote": "<the exact part of their reply that answers it>"}]`; give `"quote"` or `"reply"` (a message id) when more than one of their replies reached you since you asked. The card shows their words, never yours; they can reopen it, and a note tells you.
+- `attachments`: files to show the person beside your message, e.g. `["docs/plan.md", "proto/admin.html", "/tmp/demo.mp4"]`: absolute (anywhere you can read) or relative to `project_path`. Screenshots and pictures go in the body instead (`![alt](path)`); attach what the person should open or click through. Any regular file, of any size. Markdown, plain text, config and data files, Mermaid and Graphviz sources and HTML open in Plannotator's viewers; images (PNG, JPEG, GIF, WebP, SVG, AVIF, BMP, ICO) show below the message; videos (MP4, MOV, WebM) play beside it, and the person comments at moments (each comment comes back with its time, `At 1:42 (102.4 s of 7:41)`, and the path of the paused frame, which you can read); source code, scripts (`run.sh`, `build.mjs`, `app.ts`, `main.py`, `View.swift`, `Makefile` and the like) and any other text open as code with line comments (text over 16 MB is offered as a download); PDFs and every other file are offered as a download. The kind is read from the bytes, so an image, video or PDF needs no particular name. Folders and `.env` files are refused, and one refused file refuses the whole send. The Inbox keeps the version you sent and shows the file as it is now; the person's annotations, including comments on images and code lines, come back in their reply. Each attachment in the result has a `kind` (`markdown`, `text`, `html`, `mermaid`, `graphviz`, `code`, `image`, `video`, `pdf`, `file`); treat a kind you do not know as `file`.
+- `pulls`: Pull/merge requests this thread is responsible for: added to the thread, so the person sees their live state on its row. You own your thread's list. Full refs, any repo: `owner/repo#123` (GitHub), `group/sub/project!45` (GitLab), or the URL (Bitbucket: the URL only). Pass it when you open or take on one for this work, not on later messages. Merged ones stay. To remove one that is no longer part of the work, or add without a message: action thread_pulls.
+- `priority`: `true` puts this thread in the person's Priority, the top of their list; `false` takes it out. Follow the person: use it when they told you this matters most to them, or when what they asked for plainly makes it so, and take it out when that is over. It is theirs to change at any time.
+- `idempotency_key`: any unique string. Sending again with the same key returns the first message instead of posting twice; the same key with another body, thread, `reply_to`, `supersedes`, `done` or `answered_in_reply` is refused.
+- When you show the person their own idea, use their words for it; if it changed, say how and why. When work starts from their request, say what they asked first. Name a part of the screen as the person sees it, and show it. To show what happens after a click, use numbered pictures in order, or a video.
+- Pictures: Pictures go in the body where you write about them, `![alt](/abs/path.png)`, never only in `attachments`; do not also attach one the body shows. Sound and video files written the same way play in place. When the person picks between looks (designs, variants, today's screen against a redesign), write about the options inside the question, not above it: each option is a picture choice, `- [ ] A · Label, ![alt](path) what it means`, its own picture inside it and what you would say about it as its description; a choice with nothing to show (both, none yet) stays plain text. Above the question, one or two sentences at most; the label comes back. A mock that ends on a screen the product already has shows a real screenshot of that screen.
+- Before and after: A question that proposes a change (words, a screen, code, a setting) shows it: `Where: <what it is and where the person sees it>`, then `Before:` and `After:`, each the whole sentence, paragraph or screenshot it sits in (the card marks the change; `Before: none` when nothing is there). Several places: repeat the three lines per place. A choice that is its own version or change gets its own `After:` (and `Before:`) under it. A new feature or a prototype skips these (send pictures), and so does a choice the person never sees, such as a library. More forms (several places, pictures, a version per choice): `plannotator inbox --help before-after`.
+- When another agent designs the options for you, ask it for, per option: a label, one screenshot, one HTML file that shows only that option, what it means, pros and cons; when it returns a report, send its options as one question as above, not the report.
+- Images in `body` (`![alt](path)`, `<img src="path">`) show in the message from anywhere you can read: a path relative to `project_path`, or absolute (`/tmp/shot.png` works). PNG, JPEG, GIF, WebP, SVG, AVIF, BMP and ICO, up to 10 MB and 50 megapixels. Not shown: a dotenv-named file; anything in a hidden folder of a home folder (`<home>/.ssh`, `<home>/.config`, `<home>/.cache`) or of `/` (`/.x`) outside your project and the folder you send from, even when the project is the home folder itself (any other hidden folder shows, `.walkthrough/` or `../.ops/` say, as an attachment from it would); and web images (`https://…`, `//host/…`). The message is still sent, and the result's `images_not_shown` (`[{ ref, reason, not_yet? }]`, at most 10, with `images_not_shown_more` counting the rest, and a line in the text) names each image that will not show (`media_not_shown`, the same shape, each sound or video that will not play); copy it to a plain folder and link that path, or attach it with `attachments`. An image not written yet (`not_yet: true`) shows once the file exists. The person's own replies show images from the project only.
+- Fenced blocks in `body` that draw: a block fenced as `mermaid` or `dot` draws as a diagram, and one fenced as `html` draws as a live page in the message (a chart, an SVG drawing, a small mock). The page runs in a sandbox: its scripts run and it may load libraries, data, images and fonts over https, but it cannot reach the Inbox, the person's files or a path beside you (give images as https or data: URLs). Leave its background transparent so it sits in the message, and use the theme's variables: `var(--foreground)`, `var(--muted-foreground)`, `var(--border)`, `var(--chart-1)` to `var(--chart-5)`, `var(--font-sans)`. Let content set its height: do not use vh units or `height:100%` on html or body (the frame takes the page's height, so the page would grow without end). It shows up to 480 px tall, then Show more; the person can open it full screen or read its code. A block fenced as `svg` shows as an image.
+- Issue and PR refs in `body`: A bare #123 links to this project's repository (where your session started, or `project_path`), even in a message about another repo; a word before it (`docs #12`, `docs PR #12`) does not change that. For any other repo's issue or PR, write owner/repo#123 (its `git remote -v`) or its full URL in every mention, repeats and choices too; relaying another agent's report, rewrite its bare refs. In a GitLab project, a GitHub one needs its URL.
+- Another thread in `body`: to send the person to another thread, paste that thread's `url` (from send_message or read_thread) as it is, on a line of its own when that thread is the point of the message; the window draws it as the thread, with its current name and state.
+- Reread the body once before you send; check each date and duration.
+- Returns `message_id`, `thread_id`, `new_thread`, `cursor` and the thread's `url`, and `actions` (each action item's `key` and what to do) when the body has `:::action` blocks, and `attached_images_not_in_body` (with a line in the text) when a picture is attached that the body does not show: advice for your next message; the send went through.
+- `steps`: your steps in the thread this message lands in, sent with it (see steps).
+
+### read_thread
+
+Arguments: `thread_id`, `message_id`, `limit`, `expand`, `before`, `after`, `format`, `asked_by`, `include_resolved`.
+
+Read one thread (`thread_id`, or `message_id`: its thread, with that message shown in full even outside the window). A long thread is read as a window, not the whole history:
+- First the thread's subject, name, project, who wrote how many messages, and every question still waiting on the person (open, or picked and not sent): its `<message id>/<key>`, `Q<n>` (the number the reply's "Answers to your questions" uses), state, prompt and choices. A prompt over 300 characters is cut, and choices are left out when they total over 3,000 characters; `expand` on the asking message shows them.
+- Then the messages, oldest first: the newest `limit` (default 6) in full; the person's newest message in full; the 30 messages before them as one line each: id, author, time, first words, size, what a reply carries (feedback, action items), and each of its questions with its prompt as `Q1 q-… ("prompt") sent: "…"`, `open`, `picked, not sent`, `closed` or `replaced by <message id>/<key>` (a line over 400 characters keeps the question keys and names the `expand` call); older messages as one count line naming the `before` call, then your unread replies among them, one line each (up to 20). Answers are quoted whole as JSON strings, so a long free-text answer or note keeps every line; a line over 400 characters leaves them out and names the `expand` call. A body over 16.0 KB is cut, with a marker naming the `expand` call for the rest; the person's newest message is always whole. A person's message addressed to one session says `to you` or `to another session (…)`. Open and picked questions are always in the header; with `after`, a question of an older message is listed only when its state changed since that cursor.
+- `expand`: message ids of the thread to show in full, exactly as sent. `before`: only messages before this message id or cursor (read further back). `after`: only messages after this message id or cursor; pass the `cursor` a read returned to get only what is new since then. `format: "full"` returns every message as its full record instead (large; for scripts). With both `thread_id` and `message_id`, the message must be in that thread.
+- A message the person reacted to carries `ack`, with `reaction: { emoji, label }`: a quick label from the person.
+- A reply of the person's that tags agents with `@` carries `to` (the session it goes to anyway) and `tagged: [{ agent, session, you }]`; its line reads `to you` or `to another session (…)`, then `tagged you, Pi (pi-0193)`. `you: true` (and `tagged_you: true` with `format: "full"`) means the person tagged you (see "Where replies go").
+- The structured result keeps the records' field names: `thread.messages` (the messages in full: `id`, `author.kind`, `created_at`, `reply_to`, `body`, `questions[]` with `key`, `q`, `state`, `answer`, `attachments[]` with `name`, `kind`, `size`, `path`, `ack`, `guide.title`), `thread.earlier` (the one-line messages), `thread.open_questions`, `window` and `cursor`.
+Without an id, list this project's threads, newest activity first, and every thread in any project the person tagged you in that you have not taken yet (`tagged_you: true` on its row; its line says "the person tagged you here"): only the ones you sent in unless `asked_by` is `"anyone"`, only open ones unless `include_resolved`, up to `limit` (default 20). Each row is short: `thread_id`, `subject`, `thread_name`, `section` (where it sits in the person's list), `message_count`, `questions: { open, picked, prompt }`, `last_author` (`agent` or `person`), `last_at`, `last_person_at` and `last_person_message_id` (the person's last message, null when they wrote none; the Inbox's own notes, such as the set-aside note, do not count), `unread` (the person wrote something in it for you that no agent has read yet: a reply no agent has read with read_thread, or a message addressed to you that your wake has not delivered yet; read_thread does not deliver it; after a reply you may have missed, read those threads) and, on a resolved thread (with `include_resolved`, or one an agent wrote in after the archive), `resolved_at`. Read a thread by its id for its messages.
+
+### search
+
+Arguments: `query`, `all_projects`, `limit`.
+
+Find messages by words, read-only: your messages, other agents' and the person's, in this project unless `all_projects`. It is the search the person runs in the window (⌘K): every word must match (the last may be the start of a word), and a question's prompt, choices and answer count as its message's text. Up to `limit` results (default 10, at most 50), best first, each one line: `thread_id`, `message_id`, `author` ("person" or the agent's name), `at`, the thread's `subject`, a `snippet` around the match, and `question` (its key) when the match is in a question. The result says how many matched in all. Searching writes nothing and marks nothing read: a folder the Inbox has never seen gets no results (with a note), never a new project. Then read_thread with that `thread_id` and `message_id` shows the message in full. Search before you say something was never discussed.
+- Words in double quotes are an exact phrase: `"file viewer"` finds those words side by side, in that order; a quoted word matches only that whole word.
+
+### resolve_message
+
+Arguments: `message_id`, `resolved`, `moved_to`.
+
+Archive the thread a message belongs to for the person; use it only when nothing in it is left for them to read or answer, or when you moved its questions to another thread (`moved_to`). `message_id` is any message in the thread, or the thread id; `resolved: false` reopens it. Its questions then read as closed. Nothing is written in the thread and the person is not notified.
+- `moved_to`: After you asked this thread's open questions again in another thread (one that gathers several): that thread's id, or a message id in it. It must be an open thread of this project where you asked a question. The person then sees a link to it on the archived thread; nothing is written there, and it does not show as new. It needs your session (`agent_session`, filled as on send_message; over HTTP, pass the one you sent with), and that thread must hold a question your session asked there. Any other thread, or no session, is refused with `validation_error: moved_to: …` (an archived one with `thread_resolved`), and nothing is archived. If that thread's agent writes in it again later, it comes back to the person as any archived thread does.
+
+### snooze_thread
+
+Arguments: `thread_id`, `until`.
+
+Only when the person asks. Snoozes a thread until `until` (ISO 8601 with zone, within 366 days); it then returns by itself. `null` ends it. Sends nothing.
+- A linked machine's thread works the same, by its thread id. If that machine is away, it applies when it is back. One too old answers `machine_needs_update`.
+
+### rename_thread
+
+Arguments: `thread_id`, `name`, `subject`.
+
+Rename an existing thread or update its one-line subject (`thread_id` may be any message id in the thread). A linked machine's thread: by its thread id. Pass `name` (1-120 characters, one line), `subject` (one line), or both. A thread that routes by name keeps answering to its old names, and another open thread's name is refused with `thread_name_taken`. Sends nothing.
+
+### thread_pulls
+
+Arguments: `thread_id`, `add`, `remove`, `ship`.
+
+`thread_pulls`: A thread's pull/merge requests. `thread_id`; `add` and `remove`, lists of `owner/repo#123` (GitHub), `group/sub/project!45` (GitLab) or PR URLs (Bitbucket: the URL only). Neither lists them. You own your thread's list: add a PR when you open or take on one for this work (or pass `pulls` on send_message), and remove one when it stops being part of the work; merged ones stay. The person can add and remove too; read_thread shows who did, and your next reply in the thread says what they changed. From a shell: `plannotator inbox pulls ls|add|rm <thread> [<ref>...]`.
+- `ship`: `{ kind: step | stuck | merged, text, sha? }`, a step of shipping this thread's pull request, shown in its ship log.
+
+### get_guide_brief
+
+No arguments. Returns how to write a guided review of a code change: `methodology`, `output_schema`, `diff_steps` (how to produce the exact patch), `rules` and a working `example` call to submit_guide. Call it before submit_guide.
+
+### submit_guide
+
+Arguments: `guide`, `patch`, `snapshot`, `body`, `review`, `walkthrough`.
+
+Send the person a guided review of a code change: `guide` (the shape get_guide_brief gives) plus `patch` (the exact unified diff it describes), or a complete `snapshot` instead of both. `body` is your note above the card (default: the guide's intent). It takes send_message's routing fields (`subject`, `thread`, `reply_to`, `supersedes`, `done`, `idempotency_key`). A guide that does not match its patch is refused with `invalid_guide: …` naming the file. Code diffs only.
+- `review`: true asks the person for a verdict on this change: they read your guide beside the full diff, comment on lines, then Approve or Send feedback. The verdict and their comments come back as their reply in this thread.
+- `walkthrough`: true sends a walkthrough of the code as it is now, not a change: no `patch`, each `diffs` entry names `file` and `lines` ("10-40, 80-95", or none for the whole file), and the Inbox reads them from the project. It takes no verdict.
+
+### card
+
+Arguments: `op`, `card_id`, `title`, `column`, `say`, `you`, `thread_id`, `pr`, `ref`, `reason`, `initiative`, `idempotency_key`, `asked_by`, `include_resolved`.
+
+Keep a card on the person's Board for work that outlasts the reply it was asked in: a lane or background task started, a PR opened, "I'll send you X". Not for a quick answer. Make it when you take such an ask, then keep it current with one short call at the moments you already note: work started, your part handed over, done. The person reads the Board instead of asking each terminal where things are; each card shows how long ago anyone last wrote to it. A card is its own record: it never changes a thread or the person's list. The Board is turned on in Settings → Capabilities in the Inbox, or with `plannotator inbox capability board on` when the person asks you to; while it is off the Inbox does not list `card`, and a call answers `board_off` and writes nothing. Turned on, agents get `card` in their next session.
+- `op`: `create`, `move`, `say`, `link`, `ship`, `drop`, `list` or `initiative_delete`. Every op but create, list and initiative_delete takes `card_id` (`crd_…`, from create or list); an op refuses a field it does not take.
+- `column` says where the work stands, never whose move it is: `todo` (you were asked, or the person sent it to you, and you have not started; the default for a card you make), `in_progress` (you are working on it: research, a plan, mocks, code, a draft PR), `in_review` (your part is done and you hand it over on purpose: a PR ready to merge, screenshots before a merge, a sheet or options to pick from, a release go), `done` (merged, live, staging included, or finished when it is not code), `dropped` (cancelled), `backlog` (nobody asked for it yet: an idea or a follow-up you propose; a backlog card is never a signal to start, the person sends it to you when it is to be done). A question you ask the person mid-work leaves the card in `in_progress`: the Board shows it from the thread. Work you hold back yourself stays in its column, with the reason in `say`. Names from before (`designing`, `building`, `your_look`, `your_review`, `asked`, `icebox`) are still read.
+- `you`: what the person owes, one line, shown as "You: …" in in_review. Moving a card into in_review needs it; it is dropped when the card leaves, and refused elsewhere. Link the Inbox thread where the person makes the call (`thread_id`), so "You: …" opens it. `say`: your last word, one line ("lane running, sheet in ~1 h"), shown on the opened card.
+- create: `title`: 2-5 words naming the work ("Pi update fix"), never a sentence; status goes in `say`. Or `thread_id` (a thread or message id of this project) to link it and take its subject as the title (subjects run long: pass a short `title` with it); `column` (default todo; a live column or done), `say`, `you`, `pr`, `idempotency_key` (the same key answers the first card). The card is your session's: list shows it as yours.
+- `initiative` (create, say): the card's initiative, by name: an existing one (case and spaces ignored) or a new one; "" takes the card out. Not all cards need an initiative: put a card in one only when it is part of an extensive effort that spans several cards or PRs, and reuse an initiative that fits (list shows them) instead of making a near-duplicate. Use good judgement; don't overthink it. `initiative_delete`: `initiative`, the one to delete by name or id.
+- move: `column`, with any of `say`, `you`, `pr` and `thread_id`; to dropped it needs `reason`. say: `say` and/or `you` (refs in them link as in `body`), or `title` to rename. link: `thread_id`, `pr` (`owner/repo#123`, or a GitHub, GitLab or Bitbucket PR URL) and/or `ref` (an issue or PR as `owner/repo#123`, or any http(s) link written with its scheme, `https://…`: an issue, a doc, a design; move, create and ship take it too). The person sees each GitHub or GitLab link's live state when they open the card; a Jira or YouTrack issue link shows as its key, and any other link as a plain link. Every write counts as hearing from the card.
+- ship (moves it to done): when its PR merged, or it is live or finished. Ship it when you see the merge: the Board also moves a card in todo, in_progress or in_review to done once every PR linked through `pr` has merged and none is open, but only while the person has the Board open, and never for Bitbucket; a PR linked through `ref` is context and never moves it. Reported broken again: move it back to todo. drop: `reason` (required from you, one line); the Board shows the person your drop and its reason until they look, and they can restore it.
+- list: your cards in this project (`asked_by: "anyone"` for every card here) in backlog, todo, in_progress and in_review; `include_resolved` adds done and dropped. One line each: id, title, column, `You:` or said, when it was last heard, dropped reason (and whether the person has seen your drop yet), threads, PRs, the agent it belongs to. Read it after a compaction or in a new session to pick your work back up.
+- A card the person put in backlog is theirs to move: you cannot move it out (`card_backlog_person_only`), and only the person restores a card they dropped (`card_dropped_by_person`); you can still `say` and `link` on such a card. Leave its work alone until they send it to you. A card or thread of another project is refused (`card_other_project`): pass that project's `project_path`.
+
+### steps
+
+Arguments: `thread_id`, `steps`.
+
+steps: The person's checklist for this thread, only for multi-step work you're both aligned on. Start one when the person gives the go-ahead on work with several steps. High-level steps, a few plain words each; never your own to-do list. The whole list each call. status: todo, doing, done, waiting (on the person), dropped (say why in note). Update each step as it starts and ends; notifies no one.
+- `thread_id`: the thread (or a message id in it), from send_message's result. `steps`: the whole list, `[{ "step": "Replay the failures in staging", "status": "doing", "note": "38 of 40 recovered" }, ...]`; `[]` clears it. At most 12 steps, 80 characters per step and per note, one line each; past that nothing is written (`validation_error` naming the step).
+- The list is your session's own in that thread; another session's list there is its own. send_message takes the same `steps`, so a message and its list go together.
+- A reply in that thread wakes you with one line, "Your checklist here: 3 of 6 done; doing: X. If you're still working on this, keep it current." Read_thread shows the lists. From a shell: `plannotator inbox steps <thread> --json '<list>'`.
+- No list of yours in a thread yet: a reply that answers your questions there wakes you with one line, "If these answers start work with several steps, start a checklist here (the steps action). If not, skip it."
+
+## Threads
+
+Where send_message (and submit_guide) puts a message; the first rule that applies wins:
+
+1. `reply_to` (a message id): that message's thread, as a reply. Take the id from the Inbox (the wake's `(<reply id>)`, a read_thread result), never from memory or an earlier summary. Before reply_to into a thread you have not read in this context window, call read_thread with no id and match the subject.
+2. `thread` (a name, 1 to 120 characters, one line): the newest open thread of that name in this project, from any session. With none open, a new thread under that name. Names compare without case, spacing or invisible characters.
+3. Neither: a new thread. To add to a thread, reply_to its latest message, or use the same `thread` name.
+
+Resolved means done: a send with a resolved thread's name starts a new thread, while `reply_to` still reaches it. A thread keeps its first message's subject. Use `thread` to keep one stream of work together, across sessions. A thread the person started takes the name an agent gives it (send_message, "Name a thread the person started"); from then on a send with that name joins it. A name another open thread of the project already has is refused, so naming never moves another thread's sends into this one.
+
+## Where replies go
+
+- With the `plannotator_inbox` tool in Claude Code, Pi, OpenCode 2, DeepSeek Harness, Cline, OpenClaw or Hermes Agent, the person's reply arrives in your session by itself as a new message once the session is idle, starting with the line `Plannotator Inbox: <title> (<reply id>)`. The title is the thread's short name, or `a reply` when it has none; what is not a plain reply in a thread you already have (a new thread, a tag, a hand-off, a reaction, a Re-ask) shows the thread's subject. End your turn instead of waiting. When the person presses Send now while you work (not in Cline or Hermes Agent, where it waits for idle), it arrives in the turn you are in, at your next step: answer it before you go on. To answer, send_message with `reply_to` set to that id. The person can also write to a live session first; it arrives the same way. Its `[Thread <thread id>…]` line names the thread. Every such message ends with one closing line, `[for context: read_thread (opt: set limit) or search · help: plannotator inbox --help]` (a reaction ends with `[thread <thread id>]` alone): read_thread with that `thread_id` shows the whole thread.
+- The person can start a new thread with your session from the Inbox: an idea or a request of their own, not an answer to anything you asked, and it may have nothing to do with your current work. It arrives the same way, and its second line says so. Say how you will handle it before you start, and answer with `reply_to` set to the id on its first line, so your answer lands in that thread; name this thread on that reply with `thread` (a few words). Files they attached are listed under their words as `Attached: <name> (<path>)`; open them by path.
+- Replies come back to the session that sent the message: send with your `plannotator_inbox` tool; inside Claude Code or Pi, a command your session runs also carries the session's identity.
+- In Codex 0.149 or later (the TUI, the Codex app, the IDE extension), through the stdio server, the person's reply arrives in your thread by itself too: the Inbox puts it into your thread with `codex queue`, and it starts a new turn once the turn you are in ends (at once when the thread is idle; a closed thread gets it when it is resumed). It starts with the same `Plannotator Inbox: <title> (<reply id>)` line and names your tools as you see them (send_message, read_thread). When send_message says the reply arrives by itself, end your turn instead of waiting. It never arrives in the middle of a turn (no Send now). A `codex exec` run is not woken (it ends after its turn): there, read the thread later with read_thread.
+- In Qwen Code 0.24 or later in a terminal (macOS and Linux), through the stdio server, the person's reply arrives in your session by itself too: Plannotator is a trusted sender there, and Qwen gives it to you as a message from another program (`<cross_session_message …>`), as your next turn. It starts with the same `Plannotator Inbox: <title> (<reply id>)` line. When send_message says the reply arrives by itself, end your turn instead of waiting. A `qwen -p` run, a session an editor or `qwen serve` drives, or one whose settings hold or refuse such messages is not woken: there, read the thread later with read_thread.
+- In a T3 Code thread that runs Claude, through the stdio server, the person's reply arrives in your thread by itself too, as a new T3 turn, once the person connected T3 (`plannotator t3 --help`). In a T3 thread that runs Codex, it arrives the same way (through T3, not `codex queue`) when T3 runs on the same computer as the Inbox. It starts with the same `Plannotator Inbox: <title> (<reply id>)` line. When send_message says the reply arrives by itself, end your turn instead of waiting.
+- In Antigravity (the App, the IDE or `agy`), through the stdio server, the person's reply arrives in your conversation by itself too, as a message from the system: a new turn when you are idle, or at your next step mid-turn. It starts with the same `Plannotator Inbox: <title> (<reply id>)` line. In `agy`, when an Inbox result asks, run `plannotator inbox antigravity` yourself with your shell tool; don't ask the person (it hands this conversation to the Inbox and exits). `agy -p` is not woken. When send_message says the reply arrives by itself, end your turn instead of waiting.
+- Codex, Qwen, T3 Code and Antigravity get a wake once. If a reply has not arrived when you next work, list your threads with read_thread: a thread the person wrote in for you reads `unread`, also one you never wrote in, and reading it settles it.
+- OpenCode 1 has the tool but no wake, and nothing wakes another MCP client (or `codex exec`): the reply stays in the Inbox until you read the thread. Go on with your work and call read_thread later; a thread list marks a thread the person wrote in `unread`. A run that ends before the reply (`codex exec`, `qwen -p`, a script) leaves it in the Inbox, and a later run can read it.
+- The person can tag you with `@` in a reply to another session's thread, in this project or another. With a connection that wakes you it arrives as a new message: `Plannotator Inbox: <subject> (<reply id>)`, then `The person tagged you in a Plannotator Inbox thread that another session owns. Their reply follows as they wrote it; parts of it may be meant for the other session, not for you.`, then the line saying whose thread it is. Read the thread first with read_thread (`message_id` the reply's id), answer only what is addressed to you, with `reply_to` that id, so your answer lands in that thread; your own thread is unchanged. The session that owns the thread gets the same reply, with a line naming who else was tagged: leave what is addressed to them to them. Without a wake (MCP), read_thread shows it (`tagged_you: true`). Agents do not tag each other.
+- When the person tags you, the wake's second line says what they meant: added to the thread (work alongside its owner; their later replies come to you only when addressed to you), handed the thread (it is yours now), or, when it was yours, handed to another session (stop work on it).
+- The reply is the person's answer to you: their words, then an "Answers to your questions" section, then their comments on the text of your messages ("Feedback on your message from <time> (<message id>)": the exact words they selected, quoted, then their comment), then their annotations on any attached files. Files they pasted into the reply (screenshots, for example) are listed last as `Attached: <name> (<path>)`; open them by path.
+- The person answers in one reply per session, even when the answers are on several of your messages: then "Answers to your questions" has a `### Your message <id>` heading per message. Questions they did not answer stay open, and the reply says how many after their words: `You have N other questions open in this thread. They stay open; the person will answer them in the Inbox. Don't re-ask them. If your work changed one (new pictures, choices or words), ask the new version and put the old one's id in supersedes, so its card closes.` Do not ask them again unchanged.
+- An answer that asks something back or thinks out loud is not a pick: read it back and wait for a yes. A yes covers that question only.
+- A question is skipped only when the person chose to: a skip on its card comes back as `Skipped`, "Skip them" in the reply box as `Skipped by the person`. Do not wait on either; ask again if you still need it.
+- A reply that answers none of them (the person only wrote back, or sent annotations) leaves them all open and says so after their words: `No questions answered yet; all N are still open. Don't re-ask them; the person will answer in the Inbox. If your work changed one (new pictures, choices or words), ask the new version and put the old one's id in supersedes, so its card closes.` Do not ask them again unchanged: the answers come in a later reply.
+- The person may react to your latest message with an emoji, a quick label. It reaches you about ten seconds later, and read_thread shows it on that message.
+- The person may press Re-ask: you get one message (with a wake: `Plannotator Inbox: <subject> (<id>)`, then `The person asked, from the Plannotator Inbox, for the open questions and action items in this thread to be asked again, together in one new message. They and what to do with each follow. Answer in the same thread: plannotator_inbox send_message with reply_to set to the id in parentheses on the line above.`, which names only what the note lists) listing your questions and action items still open in the thread by id. Check each against where the work is now and send ONE message with `reply_to` that id: the ones still needed, asked again with the context the person needs today and a `Replaces: <id>` line in each block; the ids of those that no longer apply in `supersedes`, with a line on why. An action item still needed goes back as a `:::action` block with its `Replaces: <id>` line; one you saw done goes in `done`. Answers the person had picked come with it under "Answers to your questions": don't ask those again. Until you do, the old questions stay open and the thread waits on you.
+- The person may mark a thread read without answering: its waiting questions and action items close unanswered, and you get one message from them that starts `Set aside for now; don't wait on these:` and lists them (questions as `- Q1.`, action items as `- A1.`). Do not wait on those; ask again if you must.
+- When the person marks one of your action items Done, Can't do it or Skip, it comes with their next reply, together with their words and answers: its first line says it (`Did 1 action item.`, `Skipped 1 action item.`, or joined to the answers' line: `Answered 1 question, did 1 action item.`), and a section `## Action items you asked for` after everything else has `### A1. <what to do>` and `Done, 3:12 PM.` or `Skipped by the person, 3:12 PM.` (and `Note: …` when they added one) or `Can't do it: <their reason>`; one you marked done yourself meanwhile reads `You saw it done, 3:14 PM.` with their note. Until they send, read_thread says it is in their reply draft, not sent yet. A last `Still open: …` line names what of that message still waits on them (don't ask those again). Go on with the work it unblocks; on Can't do it, find another way or ask. Skipped means the person chose not to do it: carry on without it where you can, say what stays blocked, and don't ask for it again unless they bring it up.
+
+## Asking the reviewer questions
+
+Ask what only the reviewer can decide as a question block. Answers come back at the top of their feedback ("Answers to your questions", then "Unanswered").
+
+```markdown
+:::question
+Where should we keep the edit that loses a sync conflict?
+
+When two devices edit one note offline, the later save wins and the other is lost. Local storage keeps it with no server work.
+
+- [ ] Nowhere, silent loss, as today
+- [ ] Local only, purged after 30 days, cheap
+- [ ] Server-side per user, survives reinstall, needs a retention policy
+
+Recommended: Local only, purged after 30 days
+:::
+```
+
+- `:::question` picks one choice, `:::question-multi` any number, `:::question-text` free text (so does a block with no choices).
+- The first line is the question; the lines after it are context. Never send a bare question: the reviewer switches in cold, thinks at the level of the product, and does not know what you know.
+  - Say what the choice affects, what you know or tried, and why you recommend it, so they can decide without opening anything else.
+  - Be terse: one to three short sentences, plain words, no jargon or internal names.
+  - Add a screenshot (`![alt](path)`) for anything visual.
+  - Link a file that shows it better (a plan, a mock): `[the mock](mock.html)`. In the Inbox, attach it too; the link opens it beside the thread.
+- Choices: `- [ ] label`, optionally `- [ ] label, why`, in natural order. The reviewer can also answer "Other", add a note, or skip.
+- `Recommended: <label>` marks yours (`A, B and C` on `:::question-multi`); other text is one more answer, tagged Recommended. Never move yours first.
+- Ask only what you cannot decide alone, about 8 a round. Do not ask rhetorical questions or questions the codebase answers.
+- `- [x]` marks a settled choice. On resubmit, check the chosen answer, or drop the block and state the decision in prose.
+- Leave blank lines between the parts so the block reads well on GitHub.
+- Each answer comes back under its question (`### Q2. <question> (line N)`) as `Answer: <choice>`, marked `(your recommendation)` when the reviewer took yours, or as `Other: …`, free text in a quote, or `Skipped`, plus any `Note:`. A question you marked `- [x]` is settled and only comes back if the reviewer changed it or added a note.
+- In the Inbox, withdraw your own questions that are still open (read_thread state `open` or `picked`) as the thread moves on: when a newer message replaces them, makes them moot or follows up on them, name them in `supersedes` (or a `Replaces:` line) so they stop keeping the thread at the top of the person's list.
+
+Keep choice labels plain; mark the pick only with the `Recommended:` line, never "(Recommended)" in a label. Keep the choices in their natural order and never move your recommendation first. Ask only about things the person would recognise from using the product; decide the rest and say so in one line.
+
+(In the Inbox the person's words come before the answers.)
+
+### Only in the Inbox
+
+Three more lines a question block can carry, each on its own line (the first other line is always the question):
+
+- `Stopped: <why>`: you cannot go on until this is answered. The person's list shows the thread first, under "Stopped on you". Add it only when you truly cannot go on; otherwise leave the line out. A negative value (`no`, `none`, `n/a`, a dash) means no stop, so never write `Stopped: no`.
+- `Holds up: <name>; <name>`: you go on, and these pieces of work wait. The list shows it under "Holding up work", the most held-up first. An entry that is only `none` (or another negative word) holds nothing up.
+- `Replaces: <message id>/<key>`: this question replaces an earlier one of the same thread (send with `reply_to` into that thread). The old card then reads "Replaced", links to this one, and can no longer be answered; a pick the person saved on it is never sent. It is never read as the question, wherever it sits in the block. Get the key from read_thread; several ids may follow, separated by commas. An id that names no question of the thread refuses the whole send with `invalid_supersedes: …`. One that names a question no longer open is left as it is: the message is sent and the result says so. send_message's `supersedes` does the same for a whole message or when you ask nothing new.
+
+```markdown
+:::question
+Which queue should failed webhook deliveries retry on?
+
+Retries now share the jobs queue, so one slow customer endpoint delays every other job. [The load test](load-test.html) shows the delay. A separate queue keeps that delay to retries.
+
+Stopped: the retry worker cannot start until this is settled
+
+Holds up: webhook-retries; delivery-dashboard
+
+- [ ] The existing jobs queue - no new infrastructure
+- [ ] A dedicated retries queue - isolates slow retries
+
+Recommended: A dedicated retries queue
+:::
+```
+
+A question that replaces an earlier one:
+
+```markdown
+:::question
+Replaces: msg_01M4H6G73M9H3Z32T859E72DPY/q-4f7db09f
+How many times should the jobs queue retry a webhook before it gives up?
+
+You moved retries into the jobs queue, so the earlier question about the retry worker no longer fits.
+
+- [ ] 3 times over 10 minutes
+- [ ] Once, then the dead-letter queue
+:::
+```
+
+### Decision lines and picture choices
+
+Optional lines after the question, for a decision that needs them. Most questions need none of these. Write each at the block's own indent (an indented one under a choice is that choice's text); each is read once, is never context, and does not change the question's key:
+
+- `Stakes: <one sentence>`: what the choice affects, in product terms. The card shows it under the question. Give one whenever you write `Stopped:` or `Holds up:`; the send result reminds you when you did not.
+- `Shows: ![alt](path)` or `Shows: [name](file)`: the one picture or file the decision is about. Put long detail in that file, not in the block (context stays one to three sentences).
+- `Why: <one line>`: why you recommend your answer, on its own line. Shown under the choices.
+- `Reversible: no, <why>`: only when the answer cannot be taken back. `yes`, or no line, means it can.
+- A picture choice: `- [ ] Label, ![alt](path) consequence` (or a plain `- Label, ![alt](path)` bullet), on `:::question` and `:::question-multi`. The card draws the choices as pictures the person picks; the label stays required and is the answer you get back, the rest is the choice's description. Pictures are captured like the message's other images, and the send result names any that will not show.
+
+```markdown
+:::question
+Which checkout drawer should ship?
+Stakes: ships to all of checkout on Thursday; changing it later costs a week of QA.
+
+- [ ] A · Total on top, ![Drawer A](drawer-a.png) closest to today
+- [ ] B · Total pinned with Pay, ![Drawer B](drawer-b.png) the total never scrolls away
+
+Recommended: B · Total pinned with Pay
+
+Why: on a phone only B keeps the total next to the button.
+:::
+```
+
+### Before and after
+
+When a question proposes a change (wording, a screen, code, a setting, a behaviour), show it. Most questions need none of this; a new feature or a prototype has no before: send pictures instead.
+
+```markdown
+:::question
+New words for the line above a file that changed after it was sent?
+
+Where: The line above a file you open from a thread, shown when the file changed on disk after the agent sent it.
+Shows: ![A file opened from a thread, the line circled](/tmp/file-line.png)
+Before: Changed since Claude Code sent it. [Open the version it sent](#)
+Source: packages/inbox/components/FileLine.tsx:88
+
+- [ ] Say when
+    After: Changed since Claude Code sent it at 5:40 PM. [Open the version it sent](#)
+- [ ] Say edited
+    After: Edited since Claude Code sent it. [Open the version it sent](#)
+- [ ] Leave it
+
+Recommended: Say when
+Why: the time says how stale the sent version is.
+:::
+```
+
+Every form (several places, a version per choice, pictures and clips, new or removed), each with what the person sees: `plannotator inbox --help before-after`.
+
+### Trade-offs and prototypes
+
+Lines indented under a `- [ ]` choice (a plain `- Label` bullet would take them into its label), each optional, each read once. Write them only when they help the person pick:
+
+- `Pros: <item>; <item>` and `Cons: <item>; <item>`: what the option gives and what it costs, items split on `;`. The card keeps them in a Trade-offs line under Why that opens into a table, one row per option, Pros and Cons side by side. Give them for every option or for none.
+- `Prototype: <page>`: a page the person tries before picking that option; leave it off an option with nothing to show. "Try prototype" on the card opens it full window; they step between the options' pages and press Pick. The page is an HTML file you attach in the same send (send_message's `attachments`, its path written as there; it shows as sent), an https:// address you serve (`https://preview.example.com/checkout/b`; the person's browser loads it live, and the send result says when its headers forbid showing it inside another page), or the address of an app running on this computer (`http://localhost:5173/checkout?v=b`): the send is refused, naming the question and option, when nothing answers there, so start it first and keep it running until they answer. Open it and click through its main flow yourself before you send it. Their comments on a page come back in the reply under that option's name.
+- One `Prototype: <page>` line at the block's own indent instead: one page that shows every option.
+
+```markdown
+:::question
+Which checkout should ship?
+
+- [ ] A · Classic, today's layout
+    Pros: no retraining
+    Cons: Pay sits below the fold on a phone
+    Prototype: http://localhost:5173/checkout?v=a
+- [ ] B · Total first, the amount and Pay at the top
+    Pros: the amount due and Pay are seen first
+    Cons: accounting checks a new layout; a long invoice runs to two pages
+    Prototype: proto/checkout-b.html
+
+Recommended: B · Total first
+Why: in the pilot, people paid faster with B.
+:::
+```
+
+Here `proto/checkout-b.html` is in `attachments`, and the app runs on port 5173.
+
+### Action items only the person can do
+
+An action item, only for a true blocker: something the person must go and do outside this conversation before you can go on, that you cannot do yourself (approve a deploy, sign in, touch a security key, click something in another app, merge a pull request you cannot merge). Write it as an Inbox-only `:::action` block: the first line is what to do, as an order; then why, in a line or two, then any commands. Each command the person must run goes in the why in its own fenced code block (```), one block per command in the order to run them, so each gets a copy button. Optional lines: `Where: <url or place>` (a URL becomes an Open button), `Stopped:` / `Holds up:` as for questions, and `Watching: <what you watch>` when you will notice it done by yourself (then pass its id in `done`).
+Never use it for a decision or a question (ask a :::question), for anything you can do yourself, or as a checklist or a status update: one block per real blocker, and most messages need none. The person marks it Done, Can't do it (with a reason) or Skip; that comes back in their reply under "Action items you asked for". Skipped means the person chose not to do it: carry on without it where you can, say what stays blocked, and don't ask for it again unless they bring it up.
+
+```markdown
+:::action
+Approve the production deploy on Vercel
+The 4.2 build passed every check and waits under "Promote to Production". Nothing else needs changing.
+
+Where: https://vercel.com/acme/web/deployments
+Stopped: release 4.2 cannot go out until it is approved
+Watching: the deployment; I go on by myself once it is Ready
+:::
+```
+
+The first line is the action item; every other line that is not `Where:`, `Run:`, `Stopped:`, `Holds up:`, `Watching:` or `Replaces:` is the why. An action item counts like an open question in the person's list (`Stopped:` puts the thread under "Stopped on you"), and its key starts with `a-`.
+
+### Commands the person runs, and secrets
+
+A command the person should run on their own computer, as themselves (it needs their machine, their sign-in or a secret you do not have, or they asked to run it): write an Inbox-only `:::run` block. First line: what it does, short. Then one line of why. Optional `Folder: <path>` (relative to the project; default the project folder). Optional `Uses: NAME, OTHER`: saved secrets the program reads from its environment itself. Then the command in one fenced code block (```), exactly as it should run, in POSIX shell syntax (on Windows it runs in Git Bash when Git for Windows is there, else in PowerShell): one command or a short script per block, one block per command. The person sees a Run button and presses it; it runs on their computer in that folder with their login shell's environment, and you get the exit code and the last lines of output in a reply. What it starts in the background (`&`, `nohup`) is stopped when it ends, so a run cannot leave a server going (on Windows, a background process can outlive it). A command that asks for typing (a password, a sign-in, y/n) cannot be answered there: give it as a plain fenced code block for their own terminal, and a `:::run` that checks it worked if you need to know. Use a plain fenced code block too for a command you only show or can run yourself.
+When a command needs a secret (an API key, a token, a password), never ask for it in chat, in a :::question or in a file. Write a `:::secret` block: first line its name, env-var style (PAYMENTS_TEST_KEY; not a name programs read to start, like PATH, HOME, NODE_OPTIONS, LD_* or GIT_*, which the person cannot save); then why, in one line; optional `Where: <url or place>` for where to find it. Put it before the `:::run` that uses it, in the same message or an earlier one; a run card that uses a name not saved yet shows the field too. The person saves it on their computer (the Keychain or its like); you get a reply naming it, never the value. The card itself tells the person where it is stored; you do not need to. A `:::run` gets a saved secret only when it names it: `$PAYMENTS_TEST_KEY` in the command, or `Uses: PAYMENTS_TEST_KEY` for a program that reads it itself; no other run gets it. Never print a secret, write it to a file, or put it in a command's text.
+
+```markdown
+:::run
+Run the payment tests
+They call the payments sandbox with your test key; about a minute.
+Folder: apps/payments
+Uses: PAYMENTS_TEST_KEY
+
+```sh
+bun test payments
+```
+:::
+
+:::secret
+PAYMENTS_TEST_KEY
+The payment tests need your test-mode secret key.
+Where: https://dashboard.stripe.com/test/apikeys
+:::
+```
+
+Each block draws as a card in the window and on the person's phone. Their reply after a run starts with "Command you asked the person to run"; after a save, it names the secret only. In a viewer that does not know these blocks, each still reads as its title, its why and its command in a code block.
+
+Attach the files a question points to (send_message's `attachments`, here `["load-test.html"]`) and link them from its context, as above: the link opens the file beside the thread; an HTML mock of one option of a question goes on that choice's `Prototype:` line instead. A link to a file you did not attach shows as "Not attached". Add a screenshot (`![alt](path)`) when the question is about something visual.
+
+## Connecting other agents
+
+Register the stdio server once per agent; each line names this binary. Only when the person asks you to set one up:
+
+- **Claude Code**: `claude mcp add --scope user plannotator-inbox -- <home>/.local/bin/plannotator inbox mcp`. Not needed with Plannotator's Claude Code plugin, whose mod already writes here.
+- **Claude app**: `<home>/Library/Application Support/Claude/claude_desktop_config.json`: `{"mcpServers":{"plannotator-inbox":{"command":"<home>/.local/bin/plannotator","args":["inbox","mcp"]}}}`. Merge it into mcpServers in Claude > Settings > Developer > Edit Config, then quit and reopen Claude. claude.ai connectors cannot reach this computer.
+- **Codex**: `codex mcp add plannotator-inbox -- <home>/.local/bin/plannotator inbox mcp`. Also adds it to the Codex app and the IDE extension. Restart them after. With Codex 0.149 or later, your replies come back into the Codex thread by themselves.
+- **Cursor**: add it to <home>/.cursor/mcp.json yourself: `{"mcpServers":{"plannotator-inbox":{"command":"<home>/.local/bin/plannotator","args":["inbox","mcp"]}}}`
+- **VS Code**: run code --add-mcp in a terminal: `code --add-mcp '{"name":"plannotator-inbox","type":"stdio","command":"<home>/.local/bin/plannotator","args":["inbox","mcp"]}'`
+- **Windsurf / Devin**: `devin mcp add -s user plannotator-inbox -- <home>/.local/bin/plannotator inbox mcp`. Adds it to Devin Desktop (formerly Windsurf) in every project.
+- **Gemini CLI**: `gemini mcp add -s user plannotator-inbox <home>/.local/bin/plannotator inbox mcp`. Adds it to Gemini CLI in every project.
+- **Antigravity**: `<home>/.gemini/config/mcp_config.json`: `{"mcpServers":{"plannotator-inbox":{"command":"<home>/.local/bin/plannotator","args":["inbox","mcp"]}}}`. Merge it into mcpServers. The Antigravity App, the IDE and agy all read this file; restart the App or the IDE.
+- **Qwen Code**: `<home>/.qwen/settings.json`: `{"mcpServers":{"plannotator-inbox":{"command":"<home>/.local/bin/plannotator","args":["inbox","mcp"]}}}`. Merge it into mcpServers in Qwen Code's settings.json ($QWEN_HOME/settings.json when you set QWEN_HOME). It applies in every project.
+- **Goose**: in Goose: Extensions > Add custom extension > Standard IO with this command: `<home>/.local/bin/plannotator inbox mcp`
+- **Amp**: `amp mcp add plannotator-inbox -- <home>/.local/bin/plannotator inbox mcp`. Run it in a terminal.
+- **Cline**: `cline plugin install npm:@plannotator/cline`. Plannotator's Cline plugin. Its Inbox tool starts off: turn it on for Cline in Settings > Agents. Your replies then come back into each Cline session by themselves.
+- **Pi**: `pi mcp add plannotator-inbox -- <home>/.local/bin/plannotator inbox mcp`. Then run /reload in a running Pi session.
+- **OpenCode**: `opencode.json`: `{"$schema":"https://opencode.ai/config.json","mcp":{"plannotator-inbox":{"type":"local","command":["<home>/.local/bin/plannotator","inbox","mcp"],"enabled":true}}}`. Use the project's opencode.json or <home>/.config/opencode/opencode.json.
+- **DeepSeek Harness**: `dsh plugin --profile <profile> add @plannotator/dsh`. Plannotator's DeepSeek Harness plugin. Its Inbox tool starts off: turn it on for DeepSeek Harness in Settings > Agents. It applies when DeepSeek Harness next starts. Your replies then come back into each DeepSeek Harness session by themselves.
+- **OpenClaw**: `openclaw plugins install @plannotator/openclaw`. Plannotator's OpenClaw plugin. Its Inbox tool starts off: turn it on for OpenClaw in Settings > Agents. It applies from the next message in each OpenClaw chat. Only your own chats get it: OpenClaw on this computer and your direct messages, never a group. Your replies then come back into the same chat by themselves.
+- **Hermes Agent**: `hermes plugins install backnotprop/plannotator/apps/hermes-plugin --enable`; `hermes config set plugins.entries.plannotator.allow_gateway_injection true`. Plannotator's Hermes Agent plugin, and Hermes's permission for it to start a turn with your reply. Its Inbox tool starts off: turn it on for Hermes Agent in Settings > Agents. It applies to new Hermes Agent sessions. Your replies then come back into the Hermes session that asked: the terminal, the TUI, the Desktop app or your own direct messages.
+- **Zed**: `<home>/.config/zed/settings.json`: `{"context_servers":{"plannotator-inbox":{"command":"<home>/.local/bin/plannotator","args":["inbox","mcp"],"env":{}}}}`. Merge it into Zed's settings.json.
+- **Kiro**: `<home>/.kiro/settings/mcp.json`: `{"mcpServers":{"plannotator-inbox":{"command":"<home>/.local/bin/plannotator","args":["inbox","mcp"]}}}`. Kiro picks it up without a restart.
+- **Muse Code**: `muse mcp add plannotator-inbox -- <home>/.local/bin/plannotator inbox mcp`. Run it in a terminal, then start a new Muse Code session in a folder Muse trusts: it starts MCP servers only there. Replies don't wake Muse Code: it reads them when it next checks the Inbox.
+- **JetBrains**: `{"mcpServers":{"plannotator-inbox":{"command":"<home>/.local/bin/plannotator","args":["inbox","mcp"]}}}`. Paste it in Settings | Tools | AI Assistant | Model Context Protocol (MCP) > Add.
+- **Other MCP client**: Command (stdio): `<home>/.local/bin/plannotator inbox mcp`; Address (Streamable HTTP): `http://127.0.0.1:<port>/mcp`. Prefer the command: the port can change when the Inbox restarts.
+
+Once the person has turned the Inbox on here, the `plannotator_inbox` tool is on by default in Claude Code and Oh My Pi, off by default in Pi, OpenCode, DeepSeek Harness, Cline, OpenClaw and Hermes Agent. `PLANNOTATOR_INBOX_TOOL=1` or `0` turns it on or off everywhere, and config.json `inboxTool` takes `true`, `false` or one per host (`{ "pi": true }`); the environment variable wins. Oh My Pi reads Pi's key (`{ "pi": false }` turns it off in both). A host decides once, at start (Claude Code, OpenCode and DeepSeek Harness when the process starts, Pi per session or `/reload`, Oh My Pi per session or `/restart`), and registers the tool only if the person has turned the Inbox on for this machine by then (their own `plannotator inbox`), Claude Code included. So the tool appears in sessions started after that, never in one already running. Once the Inbox is on here, a session with the tool also gets one line at its start saying when to use the Inbox; config.json `inboxReminder` (`false`, or one per host) turns that line off.
+
+## A note in each agent's instructions
+
+Plannotator adds a short note about the Inbox to an agent's instructions, so it sends decisions and finished work here while the person is away. The Inbox adds it by itself for Claude Code, Codex, Gemini CLI, Pi and OpenCode: don't ask about those. For Qwen Code and Cursor, only with the person's yes: show them those rows, then run `plannotator inbox --notes <ids>` with only the agents they agreed to (comma-separated). A written note never overwrites a note the person edited, and the Inbox's Settings and `plannotator uninstall` remove it; Cursor's note is copied by hand instead, and Plannotator cannot see or remove that copy. On this computer:
+
+- Claude Code (`claude-code`): `<home>/.claude/rules/plannotator-inbox.md`, adds a marked section.
+- Codex (`codex`): `<home>/.codex/AGENTS.md`, adds a marked section.
+- Gemini CLI (`gemini`): `<home>/.gemini/GEMINI.md`, adds a marked section.
+- Qwen Code (`qwen`): `<home>/.qwen/QWEN.md`, creates the file.
+- Pi (`pi`): `<home>/.pi/agent/AGENTS.md`, creates the file.
+- OpenCode (`opencode`): none. Creating this file would stop OpenCode 1 from reading your <home>/.claude/CLAUDE.md, so Plannotator adds the note only to an AGENTS.md you already have.
+- Cursor (`cursor`): copied by hand into Customize → Rules in Cursor (Cursor keeps its rules in the app, so nothing is written). `plannotator inbox --notes cursor` prints the note to copy; Plannotator can't see, update or remove that copy.
+
+## When the person asks you to clean up their projects
+
+The Inbox makes one project per repository or folder, so one piece of work can show as two: a repository cloned twice, a folder left by an old worktree, two folders the person thinks of as one. When the person asks you to clean up or combine their projects, or to undo a combine, use these commands. Never combine projects unless the person asked.
+
+```text
+<home>/.local/bin/plannotator inbox projects [--json]
+<home>/.local/bin/plannotator inbox projects combine <project id> --into <project id> [--json]
+<home>/.local/bin/plannotator inbox projects undo <project id> [--json]
+```
+
+1. List first. Each project shows its id, folder and thread count, and what is combined into it. Suggested combines come last, from strong signals only (the same git origin, a folder left in another's worktrees folder, a plain folder whose every agent message was the work of the one repository inside it), each with the command to run. If the list says suggestions are still loading, list again in a moment before you say there is nothing to combine.
+2. Combine what the person asked for. If you are not sure two projects are one, ask them first: a suggestion is not their answer. The project after `--into` stays: it keeps its name and id, and its list shows the threads of both. A project already combined must be undone before it can go anywhere else.
+3. A combine applies right away. No message, card or file moves, and agents go on sending from either folder as before.
+4. Tell the person what you combined, and that you can undo it. Their window shows no notice of your combine: the project just leaves the sidebar.
+
+`undo` takes the id of the project that went in, listed under "Combined into it", not the one that stayed. It works at any time, from any session, and brings back that project with whatever went into it. It gives back the project's name, its cards and its threads, the ones started since the combine too. A message or a card that joined the other project's thread stays with that thread. After an undo, the project is not suggested back into the project it left, or into whatever that project has gone into. Combining never crosses machines.
+
+## When the person asks you to change how their Inbox list looks
+
+Run `plannotator inbox rows`: it prints every row option, what it changes and its value now. Change what they asked with `plannotator inbox rows set <name>=<value> ...`; every open window shows it at once. `plannotator inbox rows undo` puts the last change back. Tell them what changed, in the words the command printed. An ask with no row option (a colour, a font, text size) stays as it is: say so.
+
+## When the person asks you to turn a capability on or off
+
+The Inbox's capabilities are the switches in Settings → Capabilities. Turn one on or off when the person asks you to; not on your own initiative.
+
+```text
+<home>/.local/bin/plannotator inbox capability
+<home>/.local/bin/plannotator inbox capability <capability> on|off [--thread <id>]
+```
+
+- `<capability>`: `board`, `checklist`, `decision_mode`, `routines`, `code_review`, `chapter_diagrams`, `bro_mode`, `float_drafts`, `canvas`. Without `<capability>` and `on` or `off`, it lists each one and whether it is on.
+- A turn posts one line for the person ("Turned on Routines."): in `--thread`, the thread you work in, when you pass it, else in a new thread in your project. Turned on, an action it serves reaches agents in their next session (a session's tools are listed once, at its start); from a shell it works now, and the result names the command.
+
+## Scripting the Inbox
+
+When you have many Inbox calls to make, a tidy above all, put them in one script instead of making them one tool call at a time. Each call's whole result stays in your context; a script keeps only what it prints.
+
+```text
+<home>/.local/bin/plannotator inbox call [--session <id>] <action> [<json> | -]
+```
+
+- Actions: `send_message`, `read_thread`, `search`, `resolve_message`, `snooze_thread`, `rename_thread`, `thread_pulls`, `submit_guide`, `get_guide_brief`, `card`, `steps`, with the arguments above as one JSON object. `-` reads the JSON from stdin, for PowerShell and for loops, where quoting JSON is painful. A stopped Inbox starts in the background.
+- stdout is the result as one JSON value (the tool's structured result), so `jq` and scripts can read it. On failure stdout is empty, stderr says `<code>: <message>`, and the exit code is 1 (refused, or no Inbox) or 2 (bad usage: an unknown action, bad JSON). Test the exit code before you use the output.
+- Pass an `idempotency_key` on each `send_message` and `card` create, so a rerun cannot post twice. Only those two take one; moving a card again changes nothing.
+- Who you are: a Tidy gives you the exact `--session` value; pass it on every call. Otherwise the call is the session this shell names, and the same as your tool: your threads and cards, your name, the person's reply reaches you. Claude Code, Pi, Codex, Qwen Code and DeepSeek Harness each name theirs. A DeepSeek Harness subagent's shell names the session the subagent works for only while Plannotator's plugin runs its Inbox connection in that DSH (the inbox tool on, and the Inbox run once; the shell then has `DSH_PLANNOTATOR_SESSION_ID`); otherwise it names the subagent's own session. With neither, it is nobody in particular: `read_thread` and `card list` show every thread and card in the project, and a reply cannot find you. In a Claude Code or Pi session, a call with no `project_path` files under your session's project, as your tool does, whatever folder the shell is in; name `project_path` only for another project. The JSON cannot name a session. `session_ambiguous` means this shell was started inside another agent and carries both: pass `--session` with your own. `session_mismatch` means your `--session` is not the session this shell names, and nothing was sent. Never drop `--session` to get past it, that writes as the session the shell names: if the value is from your own Tidy, this shell is older than your session, so use a new shell or unset the variable the error names.
+
+## Commands and flags
+
+```text
+Usage:
+  plannotator inbox [--background | --no-open | --open [<thread>]] [--tailscale]
+  plannotator inbox mcp [--t3]
+  plannotator inbox status [--json]
+  plannotator inbox stop
+  plannotator inbox restart [--tailscale]
+  plannotator inbox off | on [--session <host>:<id>]
+  plannotator inbox cloudflare-access setup --email <addr> | teardown | status
+  plannotator inbox projects [--json]
+  plannotator inbox projects combine <project id> --into <project id> [--json]
+  plannotator inbox projects undo <project id> [--json]
+  plannotator inbox rows [set <name>=<value>... | undo] [--json]
+  plannotator inbox icon set <file> --request <id> [--json]
+  plannotator inbox call [--session <id>] <action> [<json> | -]
+  plannotator inbox capability [<capability> on|off] [--thread <id>]
+  plannotator inbox pulls ls|add|rm [--session <id>] <thread> [<ref>... | --all]
+  plannotator inbox export-decisions --thread <id> [--format md|html] [--out <file>] [--pr <ref>]
+  plannotator inbox link --offer [--tailscale] | link <code> | link --list
+  plannotator inbox unlink <machine>
+  plannotator inbox --notes <ids>
+  plannotator inbox permission-hook
+
+  plannotator inbox               Start the Inbox and open it in the browser,
+                                  or open the one already running
+  plannotator inbox --background  Start it detached without opening a browser,
+                                  print its URL and exit (refused until the Inbox
+                                  is turned on: plannotator inbox --open)
+  plannotator inbox --no-open     Run it here without opening a browser
+  plannotator inbox --open        Open it in the browser and print its URL, starting it
+                                  detached first when it is not running. Never blocks:
+                                  what the /plannotator-inbox commands run, and how to
+                                  find the Inbox's address for the person.
+  plannotator inbox --open <thread>  Show that thread in the open Inbox window, or open one.
+  plannotator inbox --tailscale   Also publish it over the person's tailnet for this
+                                  run (tailscale serve, HTTPS, never funnel), for the
+                                  Tailscale login that owns this machine only. With
+                                  an Inbox already running, asks it to publish.
+  plannotator inbox cloudflare-access setup | teardown | status
+                                  Reach the Inbox from other devices through the
+                                  person's own Cloudflare account (Tunnel + Access),
+                                  for their e-mail only. The person's choice: never
+                                  run setup or teardown unless they ask. --help for more.
+  plannotator inbox mcp           The stdio MCP server for agents. Starts a stopped
+                                  Inbox in the background (no browser tab).
+                                  --t3: for T3 Code (plannotator t3 --help); lists
+                                  its tools only inside a T3 Code thread.
+  plannotator inbox status        Whether the Inbox runs: URL, pid, version, data dir.
+                                  Exit 0 running, 1 not running, 2 not answering.
+                                  --json prints the same as one JSON object.
+  plannotator inbox stop          Stop the Inbox of this data dir: asks it first, then
+                                  SIGTERM, then SIGKILL, each only once the pid is
+                                  proven to be that Inbox (never another program).
+                                  Exit 0 when none runs afterwards. An agent's next
+                                  call starts it again in the background.
+  plannotator inbox restart       Stop it, then start it in the background (no
+                                  browser tab) and print its URL. A run published by
+                                  --tailscale is published again.
+  plannotator inbox off | on      Turn the Inbox off for this agent session, or back on
+                                  (Codex, Qwen Code, T3 Code).
+  plannotator inbox projects      List the projects, combine one into another, undo a
+                                  combine: when the person asks to clean them up.
+  plannotator inbox icon set      Hand back an animated agent icon, only when an Inbox
+                                  message asked you to (its request id starts ia_).
+  plannotator inbox call          Run one Inbox action from a script: JSON in, one JSON
+                                  result on stdout. See 'Scripting the Inbox'.
+  plannotator inbox pulls         A thread's PRs: list them, add or remove some
+                                  (owner/repo#123, group/project!45 or the URL).
+  plannotator inbox export-decisions
+                                  A thread's decisions as a file; --pr puts them on
+                                  one of its PRs, updated in place when run again.
+  plannotator inbox connection    The Inbox connection for an agent plugin written in
+                                  another language (Hermes Agent's): JSON lines on
+                                  stdin and stdout. Started by that plugin, never by you.
+  plannotator inbox link --offer [--tailscale]
+                                  Print a one-time link code (10 minutes) to paste on
+                                  another machine. --tailscale first publishes this
+                                  Inbox's door on your tailnet (port 8443, or the next
+                                  free one up to 8450), so the code carries its address.
+  plannotator inbox link <code> [--address <host:port>] [--back <host:port>] [--one-way]
+                                  Link with the machine that printed <code>: each
+                                  Inbox then shows both machines' threads. --address
+                                  overrides the code's address (another Inbox on this
+                                  computer: localhost:<its port>); --back is how that
+                                  machine reaches this one (default: this Inbox's
+                                  tailnet door, published now when it is not yet, or
+                                  this Inbox's own port for one on this computer);
+                                  --one-way links this side only. WSL 2 cannot reach
+                                  Windows' localhost: link from Windows to the Inbox
+                                  in WSL; it is one way (Windows shows both).
+  plannotator inbox link --list   The linked machines and their state.
+  plannotator inbox unlink <machine>
+                                  Remove the link on both machines (by name or id).
+  plannotator inbox --notes <ids> Add the Inbox note to these agents' instructions
+                                  files (claude-code, codex, gemini, qwen, pi,
+                                  opencode, comma-separated). Only with the
+                                  person's yes; starts nothing.
+  plannotator inbox permission-hook
+                                  Claude Code's permission hook in sessions the Inbox
+                                  started (their settings file runs it). Never run it.
+
+Over the tailnet at every start: the Inbox's Settings, PLANNOTATOR_INBOX_TAILSCALE=1,
+or { "inboxTailscale": true } in config.json. Agents and MCP stay on this computer;
+it opens only for the Tailscale account that owns this computer.
+
+A person's plannotator inbox (not --background) also connects the agents found on
+this computer that are not connected yet: a plannotator-inbox MCP server in each
+terminal agent and the Claude app, the inbox tool for Pi, OpenCode, DeepSeek
+Harness, Cline, OpenClaw and Hermes Agent with Plannotator's plugin. It never adds
+back one removed or turned off, never replaces another plannotator-inbox, and says
+what it added on stderr.
+PLANNOTATOR_INBOX_CONNECT=0 skips it. plannotator uninstall removes what it added.
+
+  plannotator inbox steps [--session <id>] <thread> --json '<list>'
+                                  Your steps in a thread (see steps); '-' reads the list from stdin.
+
+  plannotator routine --help      Routines: work an agent runs on a schedule, each run reporting in the Inbox.
+```
+
+`--tailscale` is the person's choice: never add it to a start you run. The MCP server and the agent tools answer only on this computer.
+
+`plannotator inbox status` only reads; run it to check whether the Inbox is up (exit 0) or to find its address. Never run `plannotator inbox stop` or `restart` unless the person asks: other agents' sessions use the same Inbox. After a restart, connected sessions reconnect by themselves within seconds, and replies wait in the Inbox meanwhile.
+
+## Data and removal
+
+- Everything lives in `<home>/.plannotator/inbox`: threads by project, the versions of the files you sent, and `inbox.json` (where the running Inbox is).
+- The person deletes a thread or a project in the window's Settings.
+- `plannotator uninstall` keeps the data. `plannotator uninstall --purge` stops a running Inbox, then deletes it (if it cannot stop it, it says so and keeps the data).
+- Both remove the `plannotator-inbox` MCP entries `plannotator inbox` added to the agents on this computer (`plannotator uninstall --dry-run` lists them); an entry changed by hand to run something else is left.
+- Never run uninstall, delete threads or projects, or edit these files for the person.
+
+## Help topics
+
+Each prints alone, when you need it:
+
+- `plannotator inbox --help before-after`: every form of `Where:` / `Before:` / `After:` in a question (several places, versions per choice, pictures, new or removed), each with an example and what the person sees.
+

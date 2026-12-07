@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Inbox works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a clear engineering explainer, plain and exact.
+   IDEA: a wiring diagram of one machine's Inbox, followed by one piece of work through it.
+   PICTURE: the system drawn large, a stepper lights the path work takes.
+   COLOUR and TYPE: sky field, ink, orange for the live path; Outfit 600 + Inter.
+   LAYOUT: sky band with the finding, figure with stepper, then one band per part. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);
+  --mute:light-dark(#4a5d75,#9fb2c8);--sky:light-dark(#4fb3e8,#123a5c);
+  --skyink:light-dark(#0b1c30,#e6eef7);--tint:light-dark(#eef7fd,#102538);
+  --card:light-dark(#ffffff,#0f2236);--line:light-dark(#c9d6e3,#2b4560);
+  --hot:#ff7a1a;--hotbg:light-dark(#fff1e6,#3a2414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-size:19px;margin-top:1.4em}
+p,li{max-width:70ch}
+.top{background:var(--sky);color:var(--skyink)}
+.top p{font-size:17px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:22px;padding:0;list-style:none}
+.stats b{display:block;font:600 30px/1 Outfit,sans-serif}
+.stats span{font-size:14px}
+.note{font-size:13px;color:var(--mute)}.top .note{color:inherit;opacity:.8}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+a{color:inherit;text-underline-offset:3px}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-size:.92em}
+html{scroll-padding-top:72px}
+figure{margin:0}
+.dia{width:100%;height:auto;display:block;color:var(--ink);font-family:Inter,sans-serif}
+.dia .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.dia .frame{fill:var(--tint);stroke:var(--line);stroke-dasharray:6 5}
+.dia .chip{fill:var(--tint);stroke:var(--line)}
+.dia .lnk{stroke:var(--mute);stroke-width:1.8;fill:none}
+.dia text{fill:currentColor;font-size:12px}
+.dia .t{font:600 16px Outfit,sans-serif}.dia .m{fill:var(--mute);font-size:11px}
+.dia .on .box,.dia .on .chip,.dia rect.on{stroke:var(--hot);stroke-width:2.5;fill:var(--hotbg)}
+.dia .on .lnk,.dia .lnk.on{stroke:var(--hot);stroke-width:2.8}
+.dia .on text.lbl{fill:var(--hot);font-weight:600}
+.dia g,.dia rect,.dia path{transition:stroke .25s,fill .25s}
+@media(prefers-reduced-motion:reduce){.dia g,.dia rect,.dia path{transition:none}}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:start;margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--tint)}
+.step .n{font:600 40px/1 Outfit,sans-serif;color:var(--hot)}
+.step h3{margin:0 0 .3em}.step p{margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+button{font:500 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.dots{display:flex;gap:6px}.dots button{min-width:44px;padding:0}
+.dots button[aria-current=true]{background:var(--hot);border-color:var(--hot);color:#1b0d02}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 40px}
+.tintband{background:var(--tint)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0}
+.cols div{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);font-size:13px}
+.cols b{display:block;font-size:14px;margin-bottom:2px}
+@media(max-width:700px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:14px}
+.flow span{border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--card)}
+.flow i{font-style:normal;color:var(--mute)}
+ol.obs>li{margin-bottom:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band top"><div class="in">
+<h1>Threads carry the talk, cards track the work, a review asks for a verdict</h1>
+<p>The Plannotator Inbox is one local window per machine. Agents write into it; you answer when you can. Everything is filed by project (the repo folder an agent started in). A <b>thread</b> is where an agent and you talk. A <b>card</b> on the <b>Board</b> says where a piece of work stands. A <b>guided review</b> is a special message inside a thread that ends in Approve or Send feedback. Cards point at threads; threads never change cards.</p>
+<ul class="stats">
+<li><b>11</b><span>threads</span></li>
+<li><b>175</b><span>messages</span></li>
+<li><b>146</b><span>questions, 4 action items</span></li>
+<li><b>33</b><span>cards, 17 done</span></li>
+<li><b>1</b><span>guided review</span></li>
+</ul>
+<p class="note">Figures: the idea-to-code project in your Inbox data, read 7 Dec 2026. Inbox version 0.29.21.</p>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#map">Map</a><a href="#threads">Threads</a><a href="#board">Board and cards</a><a href="#review">Review</a><a href="#links">How they connect</a><a href="#disk">On disk</a><a href="#notes">Worth knowing</a></nav>
+
+<section class="band" id="map"><div class="in">
+<h2>The map, and one piece of work moving through it</h2>
+<figure>
+<svg class="dia" viewBox="0 0 1100 560" role="img" aria-label="Agent sessions on the left and you on the right both talk to the Inbox in the middle. Inside the Inbox, a thread holds messages, questions, action items, steps, pull requests and guided reviews. Below it, the Board holds cards in six columns. A card links to a thread. A merged pull request can move a card to done.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<rect class="frame" x="300" y="20" width="500" height="528" rx="14"/>
+<text x="324" y="46" class="t">Inbox</text><text x="378" y="46" class="m">one per machine · 127.0.0.1 · filed by project</text>
+
+<g id="agent"><rect class="box" x="16" y="150" width="180" height="290" rx="12"/>
+<text x="34" y="182" class="t">Agent sessions</text>
+<text x="34" y="206" class="m">Claude Code, Codex, Pi …</text>
+<text x="34" y="226" class="m">plannotator_inbox tool</text>
+<text x="34" y="246" class="m">or the stdio MCP server</text>
+<text x="34" y="300">Idle session gets</text>
+<text x="34" y="318">your reply as a</text>
+<text x="34" y="336">new message</text></g>
+
+<g id="person"><rect class="box" x="904" y="150" width="180" height="290" rx="12"/>
+<text x="922" y="182" class="t">You</text>
+<text x="922" y="206" class="m">Inbox window, phone</text>
+<text x="922" y="226" class="m">or over your tailnet</text>
+<text x="922" y="300">Answer, annotate,</text>
+<text x="922" y="318">approve, move cards,</text>
+<text x="922" y="336">start sessions</text></g>
+
+<g id="pr"><rect class="box" x="904" y="470" width="180" height="62" rx="12"/>
+<text x="922" y="497" class="t">Pull request</text><text x="922" y="518" class="m">GitHub, GitLab</text></g>
+
+<g id="thread"><rect class="box" x="324" y="64" width="452" height="240" rx="12"/>
+<text x="342" y="92" class="t">Thread</text><text x="404" y="92" class="m">one stream of work · routed by reply_to or name</text></g>
+<g id="c-msg"><rect class="chip" x="342" y="106" width="236" height="26" rx="6"/><text x="352" y="124">Messages: markdown, pictures, files</text></g>
+<g id="c-q"><rect class="chip" x="342" y="140" width="236" height="26" rx="6"/><text x="352" y="158">Questions · Stopped · Holds up</text></g>
+<g id="c-a"><rect class="chip" x="342" y="174" width="236" height="26" rx="6"/><text x="352" y="192">Action items · run · secret</text></g>
+<g id="c-st"><rect class="chip" x="342" y="208" width="236" height="26" rx="6"/><text x="352" y="226">Steps: a checklist per session</text></g>
+<g id="c-pr"><rect class="chip" x="342" y="242" width="236" height="26" rx="6"/><text x="352" y="260">PRs, live state on the row</text></g>
+<g id="rv"><rect class="box" x="596" y="106" width="162" height="162" rx="10"/>
+<text x="612" y="132" class="t">Guided review</text>
+<text x="612" y="156" class="m">a message in the thread</text>
+<text x="612" y="186">Chapters beside</text>
+<text x="612" y="204">the full diff</text>
+<text x="612" y="234">Approve or</text>
+<text x="612" y="252">Send feedback</text></g>
+
+<g id="link"><path class="lnk" d="M550 340V306" marker-end="url(#ar)"/><text x="560" y="328" class="m lbl">card links a thread</text></g>
+
+<g id="board"><rect class="box" x="324" y="340" width="452" height="190" rx="12"/>
+<text x="342" y="368" class="t">Board</text><text x="398" y="368" class="m">a card per piece of work · turned on in Settings</text>
+<g class="m"><text x="346" y="394">backlog</text><text x="416" y="394">todo</text><text x="486" y="394">doing</text><text x="556" y="394">in review</text><text x="626" y="394">done</text><text x="696" y="394">dropped</text></g>
+<rect class="chip" x="342" y="402" width="64" height="22" rx="4"/>
+<rect class="chip" x="412" y="402" width="64" height="22" rx="4"/>
+<rect class="chip" x="482" y="402" width="64" height="22" rx="4" id="card"/>
+<rect class="chip" x="482" y="430" width="64" height="22" rx="4"/>
+<rect class="chip" x="552" y="402" width="64" height="22" rx="4" id="card-r"/>
+<rect class="chip" x="622" y="402" width="64" height="22" rx="4" id="card-d"/>
+<rect class="chip" x="622" y="430" width="64" height="22" rx="4"/>
+<path d="M412 474H616" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<path d="M412 468V474M616 468V474" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<text x="412" y="494" class="m">initiative: several cards of one effort</text></g>
+
+<g id="a1"><path class="lnk" d="M196 190H322" marker-end="url(#ar)"/><text x="206" y="181" class="lbl">send · ask · review</text></g>
+<g id="a2"><path class="lnk" d="M324 232H198" marker-end="url(#ar)"/><text x="206" y="252" class="lbl">wake with reply</text></g>
+<g id="a3"><path class="lnk" d="M196 420H322" marker-end="url(#ar)"/><text x="206" y="411" class="lbl">card create</text><text x="206" y="440" class="lbl">move · say · ship</text></g>
+<g id="a4"><path class="lnk" d="M904 190H778" marker-end="url(#ar)"/><text x="790" y="181" class="lbl">answers · verdict</text></g>
+<g id="a5"><path class="lnk" d="M776 232H902" marker-end="url(#ar)"/><text x="790" y="252" class="lbl">asks · files</text></g>
+<g id="a6"><path class="lnk" d="M904 420H778" marker-end="url(#ar)"/><text x="790" y="411" class="lbl">launch a session</text><text x="790" y="440" class="lbl">move · restore</text></g>
+<g id="a7"><path class="lnk" d="M904 500H778" marker-end="url(#ar)"/><text x="790" y="492" class="lbl">merged: to done</text></g>
+</svg>
+<figcaption class="note">Arrows carry the action that crosses them. Nothing runs from the Board into a thread: a card only points at one.</figcaption>
+</figure>
+
+<div class="step" aria-live="polite"><div class="n" id="sn">1</div><div><h3 id="sh"></h3><p id="sp"></p></div></div>
+<div class="ctl"><button id="prev" type="button">Previous</button><div class="dots" id="dots"></div><button id="next" type="button">Next</button></div>
+</div></section>
+
+<section class="band tintband" id="threads"><div class="in">
+<h2>Threads: where an agent and you talk</h2>
+<div class="grid">
+<div>
+<h3>Where a message lands</h3>
+<p>The first rule that applies wins:</p>
+<ol><li><code>reply_to</code> a message id: that message's thread.</li>
+<li><code>thread</code> a name: the newest open thread with that name in this project, from any session. None open: a new thread with that name.</li>
+<li>Neither: a new thread.</li></ol>
+<p>So a name keeps one stream of work together across sessions. A resolved thread's name starts a fresh thread; <code>reply_to</code> still reaches the old one.</p>
+<h3>What a message can hold</h3>
+<ul><li>Markdown with pictures in place, and attached files you can annotate (plans, HTML mocks, code with line comments, video with timed comments).</li>
+<li><code>:::question</code> blocks: one pick, many picks or free text. <code>Stopped:</code> puts the thread under "Stopped on you"; <code>Holds up:</code> under "Holding up work".</li>
+<li><code>:::action</code>: something only you can do (approve a deploy, touch a key). <code>:::run</code>: a command with a Run button on your machine. <code>:::secret</code>: you save a key; the agent only learns its name.</li>
+<li>A steps checklist, kept by one session, and a list of PRs with their live state.</li></ul>
+</div>
+<div>
+<h3>A question's life</h3>
+<div class="flow"><span>open</span><i>→</i><span>picked</span><i>→</i><span>sent in your reply</span></div>
+<div class="flow"><i>or</i><span>skipped</span><span>replaced</span><span>closed (archived or set aside)</span></div>
+<p>Picks wait in your draft until you press Send. One Send gathers every answer for that session into one reply: your words first, then "Answers to your questions", then comments on the agent's text and on attached files. Questions you leave stay open; the agent is told not to ask them again and to use <code>supersedes</code> when its work changed one.</p>
+<h3>How the reply gets back</h3>
+<p>In Claude Code (and Pi, OpenCode 2, Codex 0.149+ and others), the reply arrives in the session that asked, once it is idle, as a message that starts <code>Plannotator Inbox: &lt;name&gt; (&lt;reply id&gt;)</code>. "Send now" puts it into a busy session at its next step. Clients with no wake read it later with <code>read_thread</code>.</p>
+<h3>Your list</h3>
+<p>Threads sort into Priority, Stopped on you, Holding up work, then the rest. You can snooze, mark read (which tells the agent "set aside, don't wait"), press Re-ask, react with an emoji, tag another session with <code>@</code>, or start a thread with a session yourself.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="board"><div class="in">
+<h2>Board and cards: where each piece of work stands</h2>
+<p>The Board is a capability you turned on. A card is for work that outlasts one reply: a lane, a PR, "I will send you X". The column says where the work stands, never whose move it is.</p>
+<div class="cols">
+<div><b>backlog</b>Not asked for yet. An idea an agent proposes. Yours to move.</div>
+<div><b>todo</b>Asked, not started. The default.</div>
+<div><b>in_progress</b>The agent is on it. A question mid-work leaves it here.</div>
+<div><b>in_review</b>Handed over on purpose. Needs a "You: …" line.</div>
+<div><b>done</b>Merged, live or finished.</div>
+<div><b>dropped</b>Cancelled, with a reason you see until you look.</div>
+</div>
+<div class="grid">
+<div>
+<h3>What is on a card</h3>
+<ul><li>A 2 to 5 word title, and <code>say</code>: the agent's last word, one line.</li>
+<li><code>you</code>: what you owe, shown as "You: …" only in in_review. It opens the linked thread.</li>
+<li>Links: threads, PRs (<code>pr</code>, these can finish the card) and refs (issues, docs: context only).</li>
+<li>"Last heard": every write by the agent counts.</li>
+<li>Optional initiative, for an effort that spans several cards or PRs.</li></ul>
+</div>
+<div>
+<h3>Who owns it</h3>
+<ul><li>A card belongs to the session that made it. <code>card list</code> shows a session its own cards, so a new or compacted session can pick its work back up.</li>
+<li>A card you put in backlog, or dropped yourself, only you can move out.</li>
+<li>From the Board you can start a new agent session (agent, model, effort, folder). It opens a thread with your request; the agent then makes a card linked to it. Your "Chief of staff explore" card started this way on 6 Dec.</li></ul>
+</div>
+</div>
+</div></section>
+
+<section class="band tintband" id="review"><div class="in">
+<h2>Review: three things share the word</h2>
+<p>Only the first asks the Inbox for a verdict. Your owner gates use it (or attachments plus a question), not the blocking session.</p>
+<table class="stack">
+<thead><tr><th>Kind</th><th>How the agent starts it</th><th>Where you see it</th><th>Agent waits?</th><th>What comes back</th></tr></thead>
+<tbody>
+<tr><td>Guided review</td><td><code>get_guide_brief</code>, then <code>submit_guide</code> with <code>review: true</code> and the exact patch</td><td>A message in a thread: chapters beside the full diff, a tick per chapter as you read</td><td>No</td><td>Approve or Send feedback, with line comments, as your reply in that thread</td></tr>
+<tr><td>Walkthrough</td><td><code>submit_guide</code> with <code>walkthrough: true</code>, files and line ranges, no patch</td><td>Same viewer, code as it is now</td><td>No</td><td>Your comments; no verdict</td></tr>
+<tr><td>Review session</td><td><code>plannotator review</code>, <code>annotate</code>, or a plan review</td><td>Its own browser tab, outside the Inbox</td><td>Yes, with <code>--gate</code></td><td>Approval or annotations, printed to the agent</td></tr>
+</tbody></table>
+<p>A guide that does not match its patch is refused. The guide is stored on the message (title, chapters, files, line counts), and your verdict is stored on your reply, pointing back at it.</p>
+</div></section>
+
+<section class="band" id="links"><div class="in">
+<h2>How they connect</h2>
+<table class="stack">
+<thead><tr><th>From</th><th>To</th><th>What happens</th><th>Automatic?</th></tr></thead>
+<tbody>
+<tr><td>Card</td><td>Thread</td><td>The card shows the thread's open questions; "You: …" opens it</td><td>Yes, read from the thread</td></tr>
+<tr><td>Thread</td><td>Card</td><td>Nothing. An answer does not move the card</td><td>No: the agent moves it</td></tr>
+<tr><td>Your reply</td><td>Agent session</td><td>Wakes the session that asked; it updates the card</td><td>Wake yes, card no</td></tr>
+<tr><td>PR merged</td><td>Card</td><td>Every <code>pr</code> PR merged, none open: card to done</td><td>Only while the Board is open, never for Bitbucket</td></tr>
+<tr><td>PR</td><td>Thread</td><td>Its live state shows on the thread's row</td><td>Yes</td></tr>
+<tr><td>Guided review</td><td>Thread</td><td>Lives in it as a message; the verdict is your reply</td><td>Yes</td></tr>
+<tr><td>Board launch</td><td>Session and thread</td><td>Starts the agent and opens a thread with your request</td><td>Yes; the card comes from the agent</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band tintband" id="disk"><div class="in">
+<h2>On disk</h2>
+<p>Each project folder is a set of append-only logs: every change writes a new version line of the record, so a file holds more lines than records.</p>
+<pre><code><home>/.plannotator/inbox/
+  projects/idea-to-code-5a98ae/
+    messages.jsonl     messages, with guide and review_verdict on review ones
+    questions.jsonl    questions and action items, with state and answer
+    cards.jsonl        cards: column, said, you, threads, prs, refs
+    steps.jsonl        one checklist per session per thread
+    pulls.jsonl        PRs attached to threads
+    annotations.jsonl  your comments on attached files
+  board.json  initiatives.jsonl  agents.json  blobs/ (sent file versions)</code></pre>
+</div></section>
+
+<section class="band" id="notes"><div class="in">
+<h2>Worth knowing</h2>
+<ol class="obs">
+<li><b>The Board is only as fresh as the agent's last card call.</b> Apart from a PR merge while the Board is open, nothing moves a card. A card that says in_progress after the thread went quiet means an agent skipped a call, not that work is running.</li>
+<li><b>Threads are shared; cards and steps are per session.</b> Any session can join a thread by name, but a card and a checklist belong to the session that made them. Hand work to a new session and the old card stays with the old owner.</li>
+<li><b>One reply per session gathers everything.</b> Answering half the questions is fine: the rest stay open and should not come back unchanged. An agent that re-asks instead of superseding clutters your list.</li>
+<li><b>"Review" is overloaded.</b> Guided review (async, in a thread, verdict) and a review session (blocking browser tab) solve different problems. Pick by whether the agent should wait.</li>
+</ol>
+</div></section>
+
+<script>
+{
+const S=[
+ {h:'You ask for the work',p:'In the chat, or from the Board: pick an agent, model and effort, write the request. A Board launch starts the session and opens a thread with your words.',on:['person','a6','agent','thread']},
+ {h:'The agent makes a card',p:'card create, linked to the thread, in todo; moved to in_progress when it starts. Its say line holds its last word.',on:['agent','a3','board','card','link']},
+ {h:'It asks what only you can decide',p:'A :::question in the thread. With Stopped: the thread goes to the top of your list. The card stays in_progress and shows the open question from the thread.',on:['agent','a1','thread','c-q','a5','person','link','card']},
+ {h:'You answer, and the reply wakes it',p:'Your picks wait in a draft until Send. The reply lands in the session that asked, as a new message once it is idle.',on:['person','a4','thread','c-q','a2','agent']},
+ {h:'It works, and keeps a checklist',p:'Once you agree on several steps, the agent keeps a steps list in the thread and updates each step as it starts and ends.',on:['agent','a1','thread','c-st']},
+ {h:'It hands over a guided review',p:'submit_guide with review: true puts the guide and diff in the thread. The card moves to in_review with "You: approve the review", linked to that thread.',on:['agent','a1','a3','thread','rv','board','card-r','link','a5','person']},
+ {h:'You approve; the PR merges; the card ships',p:'Your verdict comes back as a reply. The agent opens a PR on the thread and the card. When it merges, the agent ships the card, or the open Board moves it to done. Then the thread is archived.',on:['person','a4','rv','a2','agent','c-pr','pr','a7','board','card-d']}
+];
+const svg=document.querySelector('.dia'),dots=document.getElementById('dots');
+let i=0;
+dots.innerHTML=S.map((_,k)=>`<button type="button" aria-label="Step ${k+1}">${k+1}</button>`).join('');
+const show=k=>{
+ i=(k+S.length)%S.length;
+ svg.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));
+ S[i].on.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('on')});
+ document.getElementById('sn').textContent=i+1;
+ document.getElementById('sh').textContent=S[i].h;
+ document.getElementById('sp').textContent=S[i].p;
+ [...dots.children].forEach((b,k)=>b.setAttribute('aria-current',k===i));
+};
+dots.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show([...dots.children].indexOf(b))});
+document.getElementById('prev').addEventListener('click',()=>show(i-1));
+document.getElementById('next').addEventListener('click',()=>show(i+1));
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)});
+show(0);
+}
+</script>
+</body>
+</html>

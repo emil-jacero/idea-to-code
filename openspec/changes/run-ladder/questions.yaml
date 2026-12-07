@@ -1,0 +1,1849 @@
+idea: "After chief-of-staff is done, refine how a user of the plugin chooses the way the flow runs, as a ladder of three steps: the user starts each phase; the user starts a thread and the agent walks the flow of that change; the agent orchestrates everything from an idea to completion. This run takes in the whole change agentic-slider (the autonomy setting, its ledger commands and rule, the plan gate and the worker, verify in a fresh sub-agent, the sizes and models of sub-agents, and the docs pass) and fits the values of the autonomy to the ladder. In the two steps that the agent drives, it talks to the user through Plannotator: questions, Board cards, thread updates and guided reviews. The Plannotator rules that this run decided stay part of it. The change is large and is tracked by its slices."
+idea_history:
+  - "The idea-to-code skills tell the agents how to use Plannotator: the Inbox for questions, hand-overs and reviews, the Board for cards, and the old Review only where it still fits"
+  - "After chief-of-staff and agentic-slider are done, refine how a user of the plugin chooses the way the flow runs, as a ladder of three steps: the user starts each phase; the user starts a thread and the agent walks the flow of that change; the agent orchestrates everything from an idea to completion. In the two steps that the agent drives, it talks to the user through Plannotator: questions, Board cards, thread updates and guided reviews. The Plannotator rules that this run decided stay part of it."
+  - "After chief-of-staff is done, refine how a user of the plugin chooses the way the flow runs, as a ladder of three steps: the user starts each phase; the user starts a thread and the agent walks the flow of that change; the agent orchestrates everything from an idea to completion. This run takes in the autonomy part of the change agentic-slider (the setting, its ledger commands, its rule, the plan gate and the worker, verify in a fresh sub-agent) and fits its values to the ladder. In the two steps that the agent drives, it talks to the user through Plannotator: questions, Board cards, thread updates and guided reviews. The Plannotator rules that this run decided stay part of it."
+claims:
+  - id: "c1"
+    claim: "The owner-gate skill tells the agent to open the old Review at both gates: annotate with gate true at the plan gate, review with gate true at the result gate"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:29"
+    read_at: "1c18782"
+  - id: "c2"
+    claim: "The grilling skill puts every question in the chat, one per message, with (recommended) in the option label; it names no Inbox form"
+    mark: true
+    source: "skills/grilling/SKILL.md:35"
+    read_at: "1c18782"
+  - id: "c3"
+    claim: "The ledger skill is the only skill that names the Inbox, and it says to use it only when the owner asks or the calling command says so; no step command says so"
+    mark: true
+    source: "skills/ledger/SKILL.md:66"
+    read_at: "1c18782"
+  - id: "c4"
+    claim: "ledger.py ask --via inbox sends one message per question, as a bare question block with no background, no pros and cons and no why"
+    mark: true
+    source: "skills/ledger/ledger.py:399"
+    read_at: "1c18782"
+  - id: "c5"
+    claim: "The project-config spec says only that the owner gate shows the work in Plannotator; it names neither the Review nor the Inbox"
+    mark: true
+    source: "openspec/specs/project-config/spec.md:92"
+    read_at: "92b9617"
+  - id: "c6"
+    claim: "A skill that names a tool must name the tool of each supported harness, Claude Code and agy"
+    mark: true
+    source: "openspec/specs/harness-support/spec.md:45"
+    read_at: "92b9617"
+  - id: "c7"
+    claim: "parts.review_tool accepts plannotator or none, and only the owner-gate skill reads it"
+    mark: true
+    source: "skills/setup/CONFIG.md:28"
+    read_at: "92b9617"
+  - id: "c8"
+    claim: "Sessions with the Inbox on opened the old Review at an owner gate: 13 calls in 8 sessions on 5 and 6 December, 9 of them because the owner-gate skill names annotate and review"
+    mark: true
+    source: "evidence/01-session-analysis"
+    read_at: "1c18782"
+  - id: "c9"
+    claim: "Both gates worked in the Inbox in one real session: the plan gate as one question with the files attached, the result gate as a guided review with a verdict"
+    mark: true
+    source: "evidence/01-session-analysis"
+    read_at: "1c18782"
+  - id: "c10"
+    claim: "The Inbox takes a verdict on a code change (submit_guide with review true) and line comments on attached files; the guide names no Approve button for an attached file"
+    mark: true
+    source: "evidence/02-plannotator-capabilities"
+    read_at: "1c18782"
+  - id: "c11"
+    claim: "Plannotator's own guide tells an agent to use a review, and not the Inbox, for a sign-off before it goes on"
+    mark: true
+    source: "evidence/02-plannotator-capabilities"
+    read_at: "1c18782"
+  - id: "c12"
+    claim: "No session used ledger.py ask --via inbox or ledger.py pull; agents printed the block, rewrote it by hand and typed each answer back"
+    mark: true
+    source: "evidence/01-session-analysis"
+    read_at: "1c18782"
+  - id: "c13"
+    claim: "The owner asked in several sessions for the Inbox for questions, reports and reviews, for all questions of a round in one message, and for the Board to track progress"
+    mark: true
+    source: "evidence/01-session-analysis"
+    read_at: "1c18782"
+  - id: "c14"
+    claim: "Board cards went stale or churned: cards named after a step, a card per research run, move used to change the last word, 7 refused card calls"
+    mark: true
+    source: "evidence/01-session-analysis"
+    read_at: "1c18782"
+  - id: "c15"
+    claim: "In agy the Inbox is reached through the stdio MCP server, and a reply arrives in the conversation by itself"
+    mark: true
+    source: "evidence/02-plannotator-capabilities"
+    read_at: "1c18782"
+  - id: "c16"
+    claim: "The change chief-of-staff, in build on another branch, adds a worker skill that says when a worker opens its thread and its Board card, and moves the run folder to the home folder; it is not merged yet"
+    mark: "open"
+    source: "evidence/01-session-analysis"
+    read_at: "1c18782"
+  - id: "c17"
+    claim: "A wrapper or a proxy around the Plannotator MCP cannot record the owner's side: in Claude Code the plugin registers its tool in process and no MCP entry exists, and in both harnesses the reply reaches the session by another path than the tool calls"
+    mark: true
+    source: "evidence/04-capture-mechanisms"
+    read_at: "5601ea8"
+  - id: "c18"
+    claim: "A full read of a thread returns each message, each answer with its note, reactions and review verdicts; comments on message text, annotations of attached files and the words of the reply box are in it only as text of the reply body"
+    mark: true
+    source: "evidence/03-interaction-data"
+    read_at: "5601ea8"
+  - id: "c19"
+    claim: "A send through the plannotator command line keeps the wake of the reply in Claude Code (run against a scratch Inbox) and loses it in agy (read from the binary and its help, not run)"
+    mark: "open"
+    source: "evidence/04-capture-mechanisms"
+    read_at: "5601ea8"
+  - id: "c20"
+    claim: "ledger.py pull settles an entry on a pick that the owner saved and has not sent: answer_args tests only that the question holds an answer"
+    mark: true
+    source: "skills/ledger/ledger.py:549"
+    read_at: "5601ea8"
+  - id: "c21"
+    claim: "A read of a thread writes a read mark; a read as the asking session cancels its pending wake, and a read as no session leaves the wake; the prompt hook of Claude Code fires for a reply that the Plannotator plugin submits"
+    mark: true
+    source: "evidence/04-capture-mechanisms"
+    read_at: "5601ea8"
+  - id: "c22"
+    claim: "The owner's research of 2026-12-07 on Plannotator 0.29.21: threads carry the conversation and are shared across sessions; cards and checklists belong to one session and never follow a thread by themselves; a guided review is a message in a thread that ends in a verdict; the owner can start an agent session from the Board, which opens a thread with a request for a card"
+    mark: true
+    source: "evidence/05-inbox-research"
+    read_at: "5601ea8"
+  - id: "c23"
+    claim: "The change agentic-slider, planned and approved at its plan gate, adds the setting agents.autonomy with the values step, gate and plan; at plan the session runs build, verify and the pull request by itself with sub-agents, writes into the Inbox thread of the run, and leaves the form of a gate in the Inbox to this run"
+    mark: true
+    source: "evidence/06-overlap-with-other-runs"
+    read_at: "5601ea8"
+  - id: "c24"
+    claim: "The change chief-of-staff chose worker sessions over sub-agents because one explore filled a session past 300,000 tokens, and it gives a worker one piece of work, one thread and one Board card"
+    mark: true
+    source: "evidence/06-overlap-with-other-runs"
+    read_at: "5601ea8"
+  - id: "c25"
+    claim: "The spec of the change agentic-slider says that a session sends no message for a step or a slice that ended; this run recorded a message per closed slice"
+    mark: true
+    source: "evidence/06-overlap-with-other-runs"
+    read_at: "5601ea8"
+  - id: "c26"
+    claim: "submit_guide with review true accepts a patch that holds only the new Markdown files of a change folder, and the owner can comment on its lines and give a verdict"
+    mark: true
+    source: "evidence/08-guide-on-markdown-diff"
+    read_at: "92b9617"
+  - id: "c27"
+    claim: "The change agentic-slider has seven slices: the agents block, the autonomy in the ledger tool, the rule of the autonomy, the plan gate and the worker, verify in a fresh sub-agent, sizes and models, and the docs pass; its plan gate is approved and no build has started"
+    mark: true
+    source: "evidence/07-agentic-slider-plan/tasks.md"
+    read_at: "5601ea8"
+  - id: "c28"
+    claim: "The slices of sizes and models and of the docs pass touch neither Plannotator nor the worker or chief-of-staff skills"
+    mark: true
+    source: "evidence/07-agentic-slider-plan/tasks.md"
+    read_at: "5601ea8"
+  - id: "c29"
+    claim: "A worker of the chief of staff goes on by itself from step to step up to the next owner gate that is on, starts verify in its own session, and passes no gate for the owner"
+    mark: true
+    source: "skills/worker/SKILL.md:30"
+    read_at: "92b9617"
+  - id: "c30"
+    claim: "A worker names its thread exactly like its session, project/run, opens it before any other read, and makes one Board card linked to it; a thread that the owner started is joined by its name"
+    mark: true
+    source: "skills/worker/SKILL.md:16"
+    read_at: "92b9617"
+  - id: "c31"
+    claim: "The run folder now stands under the home folder, at .i2c/runs/<project path with dashes>/<name>/, outside every checkout and worktree"
+    mark: true
+    source: "skills/grilling/RUN.md:13"
+    read_at: "92b9617"
+  - id: "c32"
+    claim: "An optional part may be bound to one harness; the chief of staff and the worker skill are bound to Claude Code"
+    mark: true
+    source: "openspec/specs/harness-support/spec.md"
+    read_at: "92b9617"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "choice"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:34Z"
+    question: "Is the work one change or two?"
+    options:
+      a: "One change, with the gate in the Inbox as its first slice"
+      b: "Two changes: the gates first, then questions, Board and hand-over"
+    recommended: "a"
+    reason: "Each change costs a full pass of the flow, and the first slice of one change already holds the fix of the reported fault. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "One change folder and one pull request"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:30:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q2"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:34Z"
+    question: "What form do the two owner gates take in the Inbox?"
+    options:
+      a: "Plan gate: one message with the criteria that held, the files of the change attached and one question with the three answers of the gate. Result gate: a guided review with a verdict, written by a fresh sub-agent"
+      b: "One message with a link to an old Review page"
+    recommended: "a"
+    reason: "Both forms of option a returned line comments and an approval in a real session on 6 December; a link to an old Review page was closed unused five times."
+    predicted_answer: null
+    predicted_outcome: "No call of the old Review tool at a gate in a session with the Inbox on"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:30:34Z"
+    thoughts: null
+    evidence: "evidence/01-session-analysis"
+    leads_to: "none"
+    observed: null
+  - id: "q3"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:34Z"
+    question: "How does a question of the grill become a question block of the Inbox?"
+    options:
+      a: "Plain labels with no letter; the background as one to three sentences; Pros and Cons lines under each choice; a Recommended line and a Why line; a Stakes line with each Stopped or Holds up line; the chat form is not repeated above the block"
+      b: "The chat form of the grill, pasted into the message above a bare block"
+    recommended: "a"
+    reason: "Plannotator's guide asks for plain labels and for these lines, and its send results warned 14 times where a session left them out."
+    predicted_answer: null
+    predicted_outcome: "A send of a question round returns no warning on Stakes, Pros and Cons or the Recommended line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:30:34Z"
+    thoughts: null
+    evidence: "evidence/02-plannotator-capabilities"
+    leads_to: "none"
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:34Z"
+    question: "How much of Plannotator's own guide does the skill text repeat?"
+    options:
+      a: "Only the forms that the flow fixes: the gate message, the question block, the card of a run, the hand-over. For every other line it names the guide that plannotator prints"
+      b: "A full copy of the syntax of questions, cards and messages"
+    recommended: "a"
+    reason: "The guide changed between 0.29.17 and 0.29.21 within two days, so a copy goes stale; agents in 5 of 8 sessions read the printed guide anyway."
+    predicted_answer: null
+    predicted_outcome: "The skill text holds no list of the fields of send_message"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:30:34Z"
+    thoughts: null
+    evidence: "evidence/02-plannotator-capabilities"
+    leads_to: "none"
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:34Z"
+    question: "May a sub-agent of a build write to the owner in the Inbox?"
+    options:
+      a: "No: a sub-agent reports to the session, and the session writes to the owner"
+    recommended: "a"
+    reason: "No owner in the conversation, in the grilling skill, says that a sub-agent never asks the owner itself. One exception is named in the design: the sub-agent that writes the guided review sends it, so that the patch stays out of the session."
+    predicted_answer: null
+    predicted_outcome: "Every question to the owner comes from the session that runs the step command"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/grilling/SKILL.md"
+      at: "2026-12-07T08:30:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:34Z"
+    question: "Which harness tools does the skill text name?"
+    options:
+      a: "The Inbox tool of the Plannotator plugin for Claude Code, and the tools of the stdio server plannotator inbox mcp for agy"
+    recommended: "a"
+    reason: "The requirement Harness-neutral tool names asks for the tool of each supported harness."
+    predicted_answer: null
+    predicted_outcome: "Check e of the tree check passes on the new skill"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/harness-support/spec.md"
+      at: "2026-12-07T08:30:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:34Z"
+    question: "In which order does this work land with the change chief-of-staff?"
+    options:
+      a: "After it: that change says when a worker opens its thread and its card, this work says how; the thread name follows its scheme, project then run"
+      b: "Before it"
+    recommended: "a"
+    reason: "The chief-of-staff change is in its build, and both touch the step commands and the run folder. An assumption until that change merges: the plan is checked against its merged text."
+    predicted_answer: null
+    predicted_outcome: "The proposal names chief-of-staff as merged first, and the worker skill gains one pointer to the new text"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T08:30:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:35Z"
+    question: "Do these five rules from your earlier sessions hold for every run of the flow when the Inbox is on?"
+    options:
+      a: "Yes, all five"
+      b: "Not all of them"
+    recommended: "a"
+    reason: "You gave each rule in at least one session on 5 and 6 December, and today they live only in two memory notes of two projects."
+    predicted_answer: "a"
+    predicted_outcome: "The grilling skill and the owner-gate skill name the Inbox as the place when it is on, and the two memory notes are no longer needed"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You gave each rule in at least one session on 5 and 6 December, and today they live only in two memory notes of two projects."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:21:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:35Z"
+    question: "Where do the instructions on Plannotator live?"
+    options:
+      a: "One new skill for everything Plannotator"
+      b: "Each form in its present home, one small new skill for the rest"
+      c: "No new skill"
+    recommended: "a"
+    reason: "One place changes when Plannotator changes, and the skills of this plugin already send an agent to a file of another skill at the point of use. My judgement from the transcripts."
+    predicted_answer: "a"
+    predicted_outcome: "A new folder skills/plannotator; the owner-gate skill and the grilling skill each hold one rule sentence and a pointer, and no Plannotator form of their own"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: One place changes when Plannotator changes, and the skills of this plugin already send an agent to a file of another skill at the point of use. My judgement from the transcripts."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:21:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:35Z"
+    question: "What happens at an owner gate when the project says plannotator and the Inbox is off?"
+    options:
+      a: "Keep the old Review as the fallback"
+      b: "Remove the old Review"
+    recommended: "a"
+    reason: "A user of the plugin can have Plannotator without the Inbox, and option a breaks nothing for that user. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The owner-gate skill holds three cases: the Inbox, the old Review, the chat; the pull request title carries no breaking mark for the gate"
+    answer:
+      choice: "b"
+      text: null
+      why: "I want to cleanup and only enforce plannotator. So lets remove the option and any SKILL references to the other option. I want to force only Plannotator from now on, to make things less complex."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:21:21Z"
+    thoughts: "The owner takes the break for a user who has Plannotator without the Inbox: fewer forms in the skills weigh more than that user."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q11"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:35Z"
+    question: "What does review_tool: none mean once questions and reports go to the Inbox?"
+    options:
+      a: "none turns Plannotator off for the whole flow"
+      b: "none governs only the gates"
+      c: "A new key for the channel"
+    recommended: "a"
+    reason: "One switch with one meaning, and no repo has to run setup again. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "One MODIFIED requirement in the project-config spec, no new key, and no change to check_config.py"
+    answer:
+      choice: "other"
+      text: "Look at Q3. You can either enable plannotator or disable it"
+      why: "I want to force only Plannotator from now on, to make things less complex."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:21:33Z"
+    thoughts: "The owner sees one switch with two states. My reading, to be confirmed: on means the Inbox for every question, gate and report; off means the chat. Whether the key becomes a plain switch is a new question."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q12"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:35Z"
+    question: "How do the questions of a round get into the Inbox and their answers back into the ledger?"
+    options:
+      a: "The agent sends, the ledger learns where"
+      b: "The ledger tool sends the whole round"
+      c: "Skill text only, no code"
+    recommended: "a"
+    reason: "The message keeps its background, attachments and steps, and the owner's note reaches the ledger with no retyping; the send of the tool was used by no session."
+    predicted_answer: "a"
+    predicted_outcome: "One new subcommand of ledger.py with unit tests against the fake plannotator, one ADDED requirement in the ledger-tool spec, and no new field in the ledger"
+    answer:
+      choice: "a"
+      text: null
+      why: "But add a github ISSUE that B could be a future improvement. Improvement by adding either a new tool alongside ledger.py or modifying ledger.py"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:21:33Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q13"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:35Z"
+    question: "How many Board cards does one piece of work get?"
+    options:
+      a: "One card per run"
+      b: "One card per step"
+      c: "One per run, plus one per background side step"
+    recommended: "a"
+    reason: "Cards named after a step went stale, and a card per research run made 8 cards in 18 seconds in one session."
+    predicted_answer: "a"
+    predicted_outcome: "The card list of a project shows one card per run, and no card named after a step"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q14"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:30:35Z"
+    question: "What do you see while a build runs?"
+    options:
+      a: "Quiet progress"
+      b: "A message per slice"
+      c: "Nothing until the end"
+    recommended: "a"
+    reason: "Plannotator's guide says to send no routine progress as messages; the checklist of the thread and the last word of the card are its quiet places."
+    predicted_answer: "a"
+    predicted_outcome: "A build of n slices sends at most one message that holds no question: the hand-over"
+    answer:
+      choice: "b"
+      text: null
+      why: "It is better to inform the user"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:25:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q15"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T08:31:15Z"
+    question: "Until this ships, shall I add one line to your global Inbox rules so that no session opens the old Review at a gate?"
+    options:
+      a: "Yes, add the line"
+      b: "No, wait for the release"
+    recommended: "a"
+    reason: "The fix reaches a session only after a release and a plugin update, and every session reads the global rules file today. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The next owner gate of any session with the Inbox on makes no call of the old Review tool"
+    answer:
+      choice: "b"
+      text: null
+      why: "it follows our process. I am ok with the current work still use the old instructions"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:25:26Z"
+    thoughts: "The owner wants a rule to reach the sessions through a change of the flow, and accepts the old Review at gates until the release."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q16"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-07T09:03:57Z"
+    question: "When does a parallel lane of a run get a Board card of its own?"
+    options:
+      a: "Only a lane with an outcome of its own"
+      b: "Every parallel lane gets a card"
+      c: "No lane ever gets a card"
+    recommended: "a"
+    reason: "A card has one last word and a checklist is written whole on each call, so parallel writers overwrite each other; the checklist of the thread holds up to 12 lanes, each with a status and a note. Source: the guide that plannotator inbox --help prints, 0.29.21."
+    predicted_answer: "a"
+    predicted_outcome: "A build with parallel sub-agents shows one card and one checklist line per lane; only the session writes both"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q17"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q13"
+    replaces: "q16"
+    asked: "2026-12-07T09:07:40Z"
+    question: "Which parallel work of a run gets a Board card of its own?"
+    options:
+      a: "Every background side step gets a card, made and closed by the prime agent"
+      b: "Every background side step gets a card, made and closed by the side step itself"
+      c: "Side steps show only on the card and the checklist of the run"
+    recommended: "a"
+    reason: "Each side step then writes only its own card, so nothing is overwritten, and a stuck one shows by its last-heard time; the guide that plannotator inbox --help prints (0.29.21) names a lane or background task started as what a card is for. The prime agent already names the folder of each side step, so it can make and close the card too."
+    predicted_answer: "a"
+    predicted_outcome: "During an explore with three research side steps, the card list shows four cards that link one thread; after the reports, three of them are in Done"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Each side step then writes only its own card, so nothing is overwritten, and a stuck one shows by its last-heard time; the guide that plannotator inbox --help prints (0.29.21) names a lane or background task started as what a card is for. The prime agent already names the folder of each side step, so it can make and close the card too."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:18:37Z"
+    thoughts: "The owner wants a card for each parallel side step, limits parallel work to read-only research and, rarely, experiments, and wants the raw data kept in the run folder."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q18"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-07T09:19:19Z"
+    question: "Does this work become part of the chief-of-staff change?"
+    options:
+      a: "Two changes, one home for the rules"
+      b: "One change: fold this work into chief-of-staff"
+      c: "Two changes, this one first"
+    recommended: "a"
+    reason: "The Plannotator rules must hold with the chief-of-staff part off and in agy, while chief-of-staff is an optional part for Claude Code only; its plan gate is passed and three of its five slices are committed. Sources: the proposal, tasks.md and gates.json of the change chief-of-staff on its branch."
+    predicted_answer: "a"
+    predicted_outcome: "Two pull requests; the plan-gate record of chief-of-staff stays as it is; after the second merge the worker skill holds a pointer and no card, thread or question form of its own"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The Plannotator rules must hold with the chief-of-staff part off and in agy, while chief-of-staff is an optional part for Claude Code only; its plan gate is passed and three of its five slices are committed. Sources: the proposal, tasks.md and gates.json of the change chief-of-staff on its branch."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:21:33Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q19"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T09:21:41Z"
+    question: "What happens when Plannotator is on for the project and the session cannot reach the Inbox?"
+    options:
+      a: "The skill says that Plannotator is missing in this session, and the question or the gate goes to the chat"
+    recommended: "a"
+    reason: "The scenario The tool is missing of the requirement The review tool is a setting says this for the gate today; the same rule then holds for questions and reports."
+    predicted_answer: null
+    predicted_outcome: "The MODIFIED requirement keeps the scenario The tool is missing"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/project-config/spec.md"
+      at: "2026-12-07T09:21:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-07T09:21:41Z"
+    question: "Does the setting become a plain switch?"
+    options:
+      a: "A switch: parts.plannotator, on or off"
+      b: "Keep the key review_tool, with plannotator or none"
+    recommended: "a"
+    reason: "The owner's answers speak of enabling and disabling Plannotator, and the parts block already holds one switch per optional part; review_tool is the only key there that is not a switch. Source: skills/setup/CONFIG.md, the parts block."
+    predicted_answer: "a"
+    predicted_outcome: "check_config.py accepts parts.plannotator, refuses review_tool with a message that names the new key, and the pull request title carries the breaking mark"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The owner's answers speak of enabling and disabling Plannotator, and the parts block already holds one switch per optional part; review_tool is the only key there that is not a switch. Source: skills/setup/CONFIG.md, the parts block."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:25:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q21"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q13"
+    asked: "2026-12-07T09:21:41Z"
+    question: "How many cards does the main work of a run get, beside the cards of its side steps?"
+    options:
+      a: "One card for the whole run"
+      b: "One card per step"
+    recommended: "a"
+    reason: "One run is one thread, and the card is the line of that thread on the Board; cards named after a step went stale in the sessions read."
+    predicted_answer: "a"
+    predicted_outcome: "The card list of a project shows one card per run that is no side step, and no card named after a step"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: One run is one thread, and the card is the line of that thread on the Board; cards named after a step went stale in the sessions read."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:25:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q22"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T09:21:42Z"
+    question: "Where do the tests of the new skill rules go?"
+    options:
+      a: "The skill text, read by unit tests, plus one live trial at verify"
+      b: "The skill text, read by unit tests only"
+      c: "The fixed phrases of the tree check"
+    recommended: "a"
+    reason: "The fault was what agents did, and only a live trial shows that the new text changes it; unit tests on the text are the practice of the two newest changes. Sources: maintainer/test_ledger_skill.py, and task 5.5 of the change chief-of-staff."
+    predicted_answer: "a"
+    predicted_outcome: "maintainer holds one new test file for the text of the Plannotator skill, and the verify report holds the result of one trial against a scratch Inbox"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The fault was what agents did, and only a live trial shows that the new text changes it; unit tests on the text are the practice of the two newest changes. Sources: maintainer/test_ledger_skill.py, and task 5.5 of the change chief-of-staff."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:25:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q23"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T09:21:42Z"
+    question: "Where do the tests of the new ledger command go?"
+    options:
+      a: "The command line of ledger.py, against the fake plannotator and, where it is installed, the real one with a scratch Inbox"
+      b: "The command line of ledger.py, against the fake plannotator only"
+    recommended: "a"
+    reason: "The send and the pull of the tool are tested this way today, by a requirement of the plugin-release spec in the change decision-log-tool. Source: openspec/changes/decision-log-tool/specs/plugin-release/spec.md."
+    predicted_answer: "a"
+    predicted_outcome: "maintainer/test_ledger_inbox.py holds tests of the new command, and CI passes with the real-plannotator tests reported as skipped"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The send and the pull of the tool are tested this way today, by a requirement of the plugin-release spec in the change decision-log-tool. Source: openspec/changes/decision-log-tool/specs/plugin-release/spec.md."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:25:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q24"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T09:26:28Z"
+    question: "Which word do the skills use for the agent that starts side steps?"
+    options:
+      a: "The session, as the skills say today"
+      b: "The prime agent, the owner's word in the chat"
+    recommended: "a"
+    reason: "The skills already call the orchestrating agent the session; a second word for the same thing would split the language. The owner's prime agent means the same."
+    predicted_answer: null
+    predicted_outcome: "No skill text holds the words prime agent"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/slice-build/SKILL.md"
+      at: "2026-12-07T09:26:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-07T09:26:28Z"
+    question: "Where do the tests of the new switch go?"
+    options:
+      a: "The command line of check_config.py, run on fixture files"
+      b: "The functions inside check_config.py, called by unit tests"
+    recommended: "a"
+    reason: "Every earlier change of the config tested the check script this way. Source: maintainer/test_check_config.py and the fixtures under maintainer/fixtures/check_config."
+    predicted_answer: "a"
+    predicted_outcome: "maintainer/fixtures/check_config gains fixture files for the new switch and for the old key, and maintainer/test_check_config.py runs the script on them"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Every earlier change of the config tested the check script this way. Source: maintainer/test_check_config.py and the fixtures under maintainer/fixtures/check_config."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:33:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q26"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-07T09:26:29Z"
+    question: "Where do the tests of the docs go?"
+    options:
+      a: "The text of the README and of the reference pages, read by unit tests"
+      b: "No new test: the tree check as it runs today"
+    recommended: "a"
+    reason: "A renamed key leaves old words behind, and only a test that reads the docs finds them. Source: maintainer/test_readme.py and maintainer/test_reference_docs.py read the docs this way today."
+    predicted_answer: "a"
+    predicted_outcome: "A unit test fails when README.md or a page under docs/reference names review_tool or the old Review"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A renamed key leaves old words behind, and only a test that reads the docs finds them. Source: maintainer/test_readme.py and maintainer/test_reference_docs.py read the docs this way today."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:33:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q27"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-07T09:26:29Z"
+    question: "Shall the decision to drop the old Review be kept as a decision record?"
+    options:
+      a: "Yes, in a new file docs/decisions.md"
+      b: "No, it stays in the design of the change"
+    recommended: "a"
+    reason: "The decision passes the five tests of the domain-modeling skill, and the design of a change is archived with it. Source: skills/domain-modeling/SKILL.md, Put ADRs to the owner sparingly."
+    predicted_answer: "a"
+    predicted_outcome: "The captures folder of the run holds two files: the decision record with the target docs/decisions.md, and the line for rules.decision_records.decision_home"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The decision passes the five tests of the domain-modeling skill, and the design of a change is archived with it. Source: skills/domain-modeling/SKILL.md, Put ADRs to the owner sparingly."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:33:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "adr"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q28"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q12"
+    asked: "2026-12-07T09:46:36Z"
+    question: "Does the ledger tool send the whole question round itself, in this change?"
+    options:
+      a: "Decide after the research on recording interactions, before propose"
+      b: "Yes, fold it into this change now"
+      c: "No, it stays a later improvement"
+    recommended: "a"
+    reason: "What the ledger holds about a question and what it holds about a comment or a reaction are one form, and the research that the owner asked for decides that form; this change waits for chief-of-staff in any case. My judgement, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The record of explore names the research note, and the entry on the ledger pairing is settled once more before propose starts"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: What the ledger holds about a question and what it holds about a comment or a reaction are one form, and the research that the owner asked for decides that form; this change waits for chief-of-staff in any case. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T09:49:40Z"
+    thoughts: "The decision on issue 26 itself is still to be made: one new question follows when the two research notes are back."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q29"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q28"
+    replaces: "q12"
+    asked: "2026-12-07T10:25:58Z"
+    question: "Who builds the question cards of a round?"
+    options:
+      a: "The ledger tool builds the cards, the agent sends them"
+      b: "The agent writes the cards by hand, as recorded"
+      c: "The ledger tool builds and sends the cards"
+    recommended: "a"
+    reason: "Cards built by the tool have one form that unit tests can check, in both harnesses, and three forms and 14 warnings came from cards written by hand; a send by the tool loses the wake of the reply in agy. Sources: evidence/01-session-analysis and evidence/04-capture-mechanisms."
+    predicted_answer: "a"
+    predicted_outcome: "The ledger holds a background and a pro and a con for each option, unit tests check the built card, and the question-ledger spec gains these fields"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Cards built by the tool have one form that unit tests can check, in both harnesses, and three forms and 14 warnings came from cards written by hand; a send by the tool loses the wake of the reply in agy. Sources: evidence/01-session-analysis and evidence/04-capture-mechanisms."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T10:29:58Z"
+    thoughts: "The half of issue 26 that works in both harnesses is built now; the send by the tool stays out, because the reply would not wake an agy conversation."
+    evidence: "evidence/04-capture-mechanisms"
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q30"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q28"
+    replaces: null
+    asked: "2026-12-07T10:25:59Z"
+    question: "Does pull keep the whole thread as a file of the run folder, in this change?"
+    options:
+      a: "Yes, each pull saves the full read of the thread"
+      b: "No, recording interactions waits for its own change"
+    recommended: "a"
+    reason: "The full read already holds every reply with its comments as text, the reactions and the verdicts, and pull reads the thread anyway; a later change can build records from the saved file. Source: evidence/03-interaction-data."
+    predicted_answer: "a"
+    predicted_outcome: "After an answered round the run folder holds one file with the full thread, and no file of it stands in the change folder"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The full read already holds every reply with its comments as text, the reactions and the verdicts, and pull reads the thread anyway; a later change can build records from the saved file. Source: evidence/03-interaction-data."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T10:29:58Z"
+    thoughts: null
+    evidence: "evidence/03-interaction-data"
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q31"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T10:29:59Z"
+    question: "Where do the tests of the built cards, of the saved thread and of the fix of pull go?"
+    options:
+      a: "At the seam that the owner agreed for the ledger command: the command line of ledger.py, against the fake plannotator and, where it is installed, the real one with a scratch Inbox"
+    recommended: "a"
+    reason: "The seam question is asked once per distinct seam, not once per slice, and these parts are behaviour of the same command line."
+    predicted_answer: null
+    predicted_outcome: "maintainer/test_ledger.py and maintainer/test_ledger_inbox.py hold the tests of these parts, and no new seam is named in the design"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/grilling/SEAM.md"
+      at: "2026-12-07T10:29:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q7"
+    asked: "2026-12-07T10:29:59Z"
+    question: "When does propose start?"
+    options:
+      a: "After chief-of-staff is merged"
+      b: "Now, on main as it is today"
+    recommended: "a"
+    reason: "Both changes edit the list of switches, the step commands and the texts on the run folder, and the build locks its tests, so a rebase across the two is costly; the worker skill that this change points from is not committed yet. Sources: tasks.md of the change chief-of-staff on its branch, and Test lock in skills/slice-build/CHECKS.md."
+    predicted_answer: "a"
+    predicted_outcome: "The change folder of this work is written on a main that holds the worker skill, and its plan gate runs once"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Both changes edit the list of switches, the step commands and the texts on the run folder, and the build locks its tests, so a rebase across the two is costly; the worker skill that this change points from is not committed yet. Sources: tasks.md of the change chief-of-staff on its branch, and Test lock in skills/slice-build/CHECKS.md."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T10:37:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q33"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T10:39:07Z"
+    question: "Which research is the base of the design around the Inbox, the Board, cards, questions and guided reviews?"
+    options:
+      a: "The owner's research note on how the Plannotator Inbox works, copied into the run folder"
+      b: "Only the notes that this run wrote"
+    recommended: "a"
+    reason: "The owner wrote it against the same version, 0.29.21, and it agrees with the capabilities note of this run where both cover a point."
+    predicted_answer: "a"
+    predicted_outcome: "The design cites evidence/05-inbox-research for each rule on threads, cards and reviews"
+    answer:
+      choice: "a"
+      text: null
+      why: "Copy it and use it as the bases for how we design the workflow around Inbox, Board, Cards, Questions, Guides review."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T10:39:07Z"
+    thoughts: null
+    evidence: "evidence/05-inbox-research"
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q34"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T10:42:32Z"
+    question: "Is the mode in which the agent drives a change by itself the autonomy setting that is already planned?"
+    options:
+      a: "Yes: it is the autonomy setting, and this change gives it its Plannotator forms"
+      b: "No: this change creates the mode, and the autonomy change is folded into it"
+      c: "No: this change adds a second mode beside the autonomy setting"
+    recommended: "a"
+    reason: "The autonomy change is planned and approved, covers going on step by step with sub-agents and the Inbox, and names this run as the home of the gate forms. Source: evidence/06-overlap-with-other-runs."
+    predicted_answer: "a"
+    predicted_outcome: "The idea of this run keeps its wording, and its proposal names the autonomy change as the one that sets how far a run goes by itself"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q35"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: null
+    replaces: "q14"
+    asked: "2026-12-07T10:42:32Z"
+    question: "Does a closed slice send a message when a run goes on by itself?"
+    options:
+      a: "Yes, one short message per closed slice"
+      b: "No: only the checklist and the card change"
+    recommended: "a"
+    reason: "It is the owner's later answer, given today with a reason; the earlier answer in the autonomy change took the recommendation with no note. Source: evidence/06-overlap-with-other-runs."
+    predicted_answer: "a"
+    predicted_outcome: "The rule on reports of the autonomy change is rewritten when that change is rebased, and a build of n slices sends n short messages"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q36"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "dropped"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T10:42:33Z"
+    question: "May one agent session hold several changes at once?"
+    options:
+      a: "One change in work per session; more threads only for reading"
+      b: "Several changes per session, each step run inside sub-agents"
+      c: "Several changes per session, with no rule"
+    recommended: "a"
+    reason: "This session passed 300,000 tokens during one explore, which is the finding that made chief-of-staff choose sessions; and a background session that stands in one worktree is refused in a second one. Sources: evidence/06-overlap-with-other-runs, and the refusals of the harness in this session."
+    predicted_answer: "c"
+    predicted_outcome: "The skill text names one change in work per session, and a second thread on the same session gets reading work only"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q37"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q32"
+    asked: "2026-12-07T10:52:17Z"
+    question: "When does this run go on?"
+    options:
+      a: "After the agentic-slider change is done, which itself goes after chief-of-staff"
+      b: "After chief-of-staff is merged"
+    recommended: "a"
+    reason: "The owner set this order in the chat on 2026-12-07; the agentic-slider change holds the autonomy setting that the wider idea of this run overlaps with."
+    predicted_answer: "a"
+    predicted_outcome: "No propose of this run starts before the agentic-slider change is merged"
+    answer:
+      choice: "a"
+      text: null
+      why: "Lets wait for the agentic-slider thread to finish before we continue here. which will go after chief-of-staff is done."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T10:52:17Z"
+    thoughts: "The owner sees the chief-of-staff way and the way of this run as two workflow variants, and wants to work out how a user of the plugin chooses between them. That is the first question when this run goes on."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q38"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q2"
+    asked: "2026-12-07T12:24:07Z"
+    question: "What form do the two owner gates take in the Inbox?"
+    options:
+      a: "Plan gate: a guided review with a verdict of the diff that adds the change folder (submit_guide with review true). Result gate: a guided review with a verdict of the diff of the working branch"
+      b: "Plan gate: one message with the criteria that held, the files of the change attached and one question with the three answers of the gate. Result gate: a guided review with a verdict"
+    recommended: "a"
+    reason: "The owner's correction in the chat; a guided review is the Inbox form that ends in a verdict, and Approve, Approve with line comments and Send feedback map onto the three answers of the gate."
+    predicted_answer: "b"
+    predicted_outcome: "The plan gate keeps the form I chose before: one message with the files attached and one question"
+    answer:
+      choice: "a"
+      text: null
+      why: "Correction: The plan gate should use the Review feature, not question with files."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T12:24:07Z"
+    thoughts: "Read as the guided review of the Inbox, not the old Review page, because q10 removed the old Review. The guided review takes code diffs only; a change folder of Markdown files sent as its git diff is not tried yet, so the claim stays open until a prototype settles it."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q39"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-07T12:27:58Z"
+    question: "Does the session post a thread message when a side step finishes?"
+    options:
+      a: "Yes, a short message with the finding and its folder"
+      b: "No, the closed card is enough"
+    recommended: "a"
+    reason: "The thread is where the owner reads the run; a card that moves notifies no one."
+    predicted_answer: "a"
+    predicted_outcome: "Each finished side step gives one short message in the thread of the run"
+    answer:
+      choice: "a"
+      text: null
+      why: "yes"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T12:28:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q40"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-07T12:28:03Z"
+    question: "Where does the card of a side step go when its finding needs a decision of the owner?"
+    options:
+      a: "In review, with a You line naming the decision"
+      b: "Done, and the decision goes only to the thread"
+    recommended: "a"
+    reason: "In review is the column for work handed over to the owner, and the You line shows on the Board."
+    predicted_answer: "a"
+    predicted_outcome: "A side step whose finding opens a question ends in In review, and moves to Done when the owner has answered"
+    answer:
+      choice: "a"
+      text: null
+      why: "Yes"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T12:28:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q41"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q38"
+    replaces: null
+    asked: "2026-12-07T12:29:22Z"
+    question: "Which Review does the plan gate use?"
+    options:
+      a: "The guided review of the Inbox, submit_guide with review true"
+      b: "The old Review page, plannotator annotate with gate true"
+    recommended: "a"
+    reason: "q10 removed the old Review page; the guided review ends in a verdict inside the Inbox."
+    predicted_answer: "a"
+    predicted_outcome: "No skill names annotate or review with gate true"
+    answer:
+      choice: "a"
+      text: null
+      why: "guided review"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T12:29:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q42"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q39"
+    replaces: null
+    asked: "2026-12-07T12:29:23Z"
+    question: "In the middle step of the ladder, what names the thread and the run folder?"
+    options:
+      a: "One name: the run name; the agent names the thread the owner started project/run on its first reply, and the run folder and the card take the same name"
+      b: "The thread keeps the owner's title, and the run has a name of its own"
+    recommended: "a"
+    reason: "Plannotator lets the agent name a thread the owner started on its first reply; one name joins thread, run folder and card, and does not depend on the session, which can hold several threads in the middle step."
+    predicted_answer: "a"
+    predicted_outcome: "The skill text names the thread project/run on the first reply, and rename_thread of the Inbox command line is the fallback"
+    answer:
+      choice: "a"
+      text: null
+      why: "Agreed"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T12:29:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q43"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q37"
+    replaces: null
+    asked: "2026-12-07T12:32:26Z"
+    question: "Should this run take in the change agentic-slider?"
+    options:
+      a: "Take in its autonomy part (agents.autonomy, the ledger commands, AUTONOMY.md, the plan gate and the worker, verify in a fresh sub-agent); its sizes and models and its docs pass stay a small change of their own"
+      b: "Take in all seven slices"
+      c: "Keep the two changes apart, in the order chief-of-staff, agentic-slider, this run"
+    recommended: "a"
+    reason: "The ladder decides the values of the autonomy again; the two plans contradict on messages per slice and both edit the owner-gate skill; sizes, models and the docs pass touch neither Plannotator nor the ladder. Source: evidence/07-agentic-slider-plan."
+    predicted_answer: "a"
+    predicted_outcome: "The idea of this run holds the autonomy; a separate change holds sizes, models and the docs pass; the run is renamed at propose"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The ladder decides the values of the autonomy again; the two plans contradict on messages per slice and both edit the owner-gate skill; sizes, models and the docs pass touch neither Plannotator nor the ladder. Source: evidence/07-agentic-slider-plan."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T12:32:26Z"
+    thoughts: null
+    evidence: "evidence/07-agentic-slider-plan"
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q44"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q37"
+    replaces: "q43"
+    asked: "2026-12-07T12:38:29Z"
+    question: "Should this run take in the change agentic-slider?"
+    options:
+      a: "Take in its autonomy part (agents.autonomy, the ledger commands, AUTONOMY.md, the plan gate and the worker, verify in a fresh sub-agent); its sizes and models and its docs pass stay a small change of their own"
+      b: "Take in all seven slices"
+      c: "Keep the two changes apart, in the order chief-of-staff, agentic-slider, this run"
+    recommended: "a"
+    reason: "The ladder decides the values of the autonomy again; the two plans contradict on messages per slice and both edit the owner-gate skill; sizes, models and the docs pass touch neither Plannotator nor the ladder. Source: evidence/07-agentic-slider-plan."
+    predicted_answer: "a"
+    predicted_outcome: "The idea of this run holds the autonomy; a separate change holds sizes, models and the docs pass; the run is renamed at propose"
+    answer:
+      choice: "b"
+      text: null
+      why: "Actually, i want to incorporate the whole agentic-slider change into this one. This makes this change a large change but we can simply track it using the slices."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T12:38:29Z"
+    thoughts: "The owner accepts a large change and tracks it by its slices; no separate change for sizes, models and the docs pass is made."
+    evidence: "evidence/07-agentic-slider-plan"
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q45"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T13:42:47Z"
+    question: "Which values does the setting of how a run goes on hold?"
+    options:
+      a: "step, run and chief, one per step of the ladder; gate is dropped"
+      b: "step, gate and plan as planned, and chief added"
+      c: "step, gate, run and chief"
+    recommended: "a"
+    reason: "gate differs from plan only by a stop after a gate the owner already answered, and the owner's answer at a gate is the word to go on; three values match the three steps of the ladder. Source: evidence/07-agentic-slider-plan/specs/run-autonomy/spec.md."
+    predicted_answer: "a"
+    predicted_outcome: "agents.autonomy holds step, run or chief; the spec of run-autonomy has no value gate"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: gate differs from plan only by a stop after a gate the owner already answered, and the owner's answer at a gate is the word to go on; three values match the three steps of the ladder. Source: evidence/07-agentic-slider-plan/specs/run-autonomy/spec.md."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T13:51:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q46"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T13:42:47Z"
+    question: "Does the value chief replace the switch parts.chief_of_staff?"
+    options:
+      a: "Yes: one key, agents.autonomy; parts.chief_of_staff is removed and setup mends an old file"
+      b: "No: the switch turns the part on, and the value chief needs the switch on"
+    recommended: "a"
+    reason: "One key is one choice for the owner, and the owner asked for less complexity when the old Review was removed (q10); the cost is a breaking change of i2c.yaml, which setup mends. Source: skills/setup/CONFIG.md."
+    predicted_answer: "a"
+    predicted_outcome: "check_config.py refuses parts.chief_of_staff with a message that names agents.autonomy, and the pull request title carries a breaking mark"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: One key is one choice for the owner, and the owner asked for less complexity when the old Review was removed (q10); the cost is a breaking change of i2c.yaml, which setup mends. Source: skills/setup/CONFIG.md."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T13:51:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q47"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T13:42:48Z"
+    question: "At run, may one session hold several runs at once?"
+    options:
+      a: "One run in write work per session; more threads on it only for explore and reading"
+      b: "Several runs per session, with the heavy work of each step in sub-agents"
+      c: "Several runs per session, with no rule"
+    recommended: "a"
+    reason: "One explore filled a session past 300,000 tokens, the finding that made chief-of-staff choose sessions, and a session writes in one worktree at a time. Source: evidence/06-overlap-with-other-runs."
+    predicted_answer: "b"
+    predicted_outcome: "The rule of the autonomy names how many runs a session may hold in write work"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: One explore filled a session past 300,000 tokens, the finding that made chief-of-staff choose sessions, and a session writes in one worktree at a time. Source: evidence/06-overlap-with-other-runs."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T13:51:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q48"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T13:42:48Z"
+    question: "Where does verify run when a session or a worker starts it by itself?"
+    options:
+      a: "In a fresh sub-agent, everywhere; the session keeps the fix round and the result gate"
+      b: "In a fresh sub-agent for a session at run; a worker keeps verify in its own session"
+    recommended: "a"
+    reason: "A fresh sub-agent reads the work without the context that wrote it, which is why verify ran in a fresh session before; the merged worker gave that up only so that it could own the result gate, which the session keeps in option a. Sources: skills/worker/SKILL.md, evidence/07-agentic-slider-plan/design.md."
+    predicted_answer: "a"
+    predicted_outcome: "The worker skill starts verify in a fresh sub-agent, and its go-on rule points at the rule of the autonomy"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A fresh sub-agent reads the work without the context that wrote it, which is why verify ran in a fresh session before; the merged worker gave that up only so that it could own the result gate, which the session keeps in option a. Sources: skills/worker/SKILL.md, evidence/07-agentic-slider-plan/design.md."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T13:51:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q49"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T13:42:48Z"
+    question: "Where is the value of a run chosen?"
+    options:
+      a: "The default in i2c.yaml, and the owner's words for one run"
+      b: "As in a, and a run that the owner starts as a new Inbox thread runs at run unless the owner names another value"
+    recommended: "b"
+    reason: "The owner's ladder defines its middle step by the owner starting a thread; with option b that start needs no extra word. Each step command names the value and where it came from in its first answer, so the rule stays visible."
+    predicted_answer: "b"
+    predicted_outcome: "The rule of the autonomy names three places of the value: the owner's words, a run started as an Inbox thread, and the default of i2c.yaml"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The owner's ladder defines its middle step by the owner starting a thread; with option b that start needs no extra word. Each step command names the value and where it came from in its first answer, so the rule stays visible."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T13:51:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q50"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T13:52:09Z"
+    question: "Where do the tests of the parts taken in from agentic-slider go?"
+    options:
+      a: "At the seams already agreed: the command line of check_config.py on fixture files for the agents block, the command line of ledger.py for the autonomy commands, and text tests of the skill text for the rule of the autonomy, the models table and the docs pass, plus the one live trial at verify"
+    recommended: "a"
+    reason: "The seam question is asked once per distinct seam; agentic-slider's ledger and this run (q22, q23, q25) agreed these seams, and its parts add no new public interface."
+    predicted_answer: null
+    predicted_outcome: "The design of the change names no seam that the owner has not agreed"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/grilling/SEAM.md"
+      at: "2026-12-07T13:52:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q51"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:01:27Z"
+    question: "What is the name of the change?"
+    options:
+      a: "run-ladder"
+      b: "plannotator-usage"
+    recommended: "a"
+    reason: "The change now holds the ladder of three ways to run the flow, and Plannotator is how the agent talks in two of them; the old run name names only that part."
+    predicted_answer: null
+    predicted_outcome: "The run folder and the change folder are named run-ladder"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:01:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q52"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:01:27Z"
+    question: "Which folder holds the one skill of every Plannotator rule?"
+    options:
+      a: "skills/inbox, skill name inbox"
+      b: "skills/plannotator, skill name plannotator"
+    recommended: "a"
+    reason: "Plannotator's own plugin installs a skill named plannotator, so a second skill of that name would be confusing; the rules are about the Inbox."
+    predicted_answer: null
+    predicted_outcome: "The other skills point to idea-to-code:inbox"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:01:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q53"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:01:27Z"
+    question: "What becomes of the workspace override of the review tool?"
+    options:
+      a: "workspace.plannotator: on or off, read like the switch"
+      b: "The workspace block is removed"
+    recommended: "a"
+    reason: "A workspace that holds several repos keeps the one place that turns Plannotator on or off for all of them; only the key and its values change with the switch."
+    predicted_answer: null
+    predicted_outcome: "The check script accepts workspace.plannotator and refuses workspace.review_tool"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:01:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q54"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:01:36Z"
+    question: "Who writes the guide of each gate?"
+    options:
+      a: "The session writes the plan-gate guide; a fresh sub-agent writes the result-gate guide"
+      b: "A fresh sub-agent writes both"
+    recommended: "a"
+    reason: "A change folder is small and the session wrote it; the diff of a build is large, and one session handed its guide to a sub-agent for that reason. Source: evidence/02-plannotator-capabilities."
+    predicted_answer: null
+    predicted_outcome: "The owner-gate skill names the writer of each guide"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:01:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q55"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q1"
+    asked: "2026-12-07T14:16:46Z"
+    question: "Is the work one change, and which slice comes first?"
+    options:
+      a: "One change; the config keys come first, then the inbox skill, then the gates in the Inbox"
+      b: "One change, with the gate in the Inbox as its first slice"
+    recommended: "a"
+    reason: "The gates read the new switch parts.plannotator, so the slice of the config keys must come before them."
+    predicted_answer: "a"
+    predicted_outcome: "The design orders the config keys as its first slice"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:16:46Z"
+    thoughts: "The earlier choice put the gates first; the check of the new switch has to exist before a gate reads it."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

@@ -1,4 +1,4 @@
 workspace:
-  review_tool: plannotator
+  plannotator: on
   gates:
     plan: off
