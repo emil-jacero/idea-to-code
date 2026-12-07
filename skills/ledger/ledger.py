@@ -445,6 +445,14 @@ def cmd_ask(args):
     return 0
 
 
+def cmd_cards(args):
+    raise NotImplementedError("cards")  # stub of slice S5
+
+
+def cmd_place(args):
+    raise NotImplementedError("place")  # stub of slice S5
+
+
 def idempotency_key(run, entry_id):
     """The key of a send: the ledger path and the entry id, so a repeat of the send is one message."""
     ledger = os.path.realpath(paths(run)[0])
@@ -1017,6 +1025,13 @@ def build_parser():
         sub.add_argument("--option", action="append", required=True, metavar="LETTER=TEXT",
                          help="an option; repeat it, in the order to show")
         sub.add_argument("--reason", required=True, help="the reason of the recommendation or the pick")
+        # Stub wiring of slice S5: the options are accepted and not yet read.
+        sub.add_argument("--background", help="one to three sentences that a reader who has seen nothing needs")
+        sub.add_argument("--pro", action="append", metavar="LETTER=TEXT", help="a pro of an option; one per option")
+        sub.add_argument("--con", action="append", metavar="LETTER=TEXT", help="a con of an option; one per option")
+        sub.add_argument("--stakes", help="what hangs on the question")
+        sub.add_argument("--stopped", help="what the question stops")
+        sub.add_argument("--holds-up", help="what the question holds up")
 
     sub = commands.add_parser("ask", help="write an open question, then print it or send it to the Inbox")
     run_option(sub)
@@ -1032,6 +1047,17 @@ def build_parser():
     sub.add_argument("--thread", help="the Inbox thread, for --via inbox; default: the base name of the run folder")
     sub.add_argument("--project", help="the project path of the Inbox message; default: the current directory")
     sub.set_defaults(func=cmd_ask)
+
+    sub = commands.add_parser("cards", help="print the question blocks of the open entries not yet sent")
+    run_option(sub)
+    sub.set_defaults(func=cmd_cards)
+
+    sub = commands.add_parser("place", help="record the message and the key that the send of an entry returned")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the open entry")
+    sub.add_argument("--message", required=True, help="the message id that the send returned")
+    sub.add_argument("--key", required=True, help="the question key that the send returned")
+    sub.set_defaults(func=cmd_place)
 
     sub = commands.add_parser("choice", help="write a settled choice of the agent or of a rule")
     run_option(sub)

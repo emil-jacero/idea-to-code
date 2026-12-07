@@ -75,6 +75,24 @@ Slice S5 (event) assumptions:
   note, or an empty note, is a refusal: exit 1, the output names `note`, and `run.yaml` (or its
   absence) stays as it was. `--note` is optional for `started` and `ended` (written as `null`).
   `run.yaml` has no hash file. `--name` on an existing `run.yaml` changes nothing.
+Slice S5 of run-ladder (the question round) assumptions; the tests are in TestAskBackground here and
+in maintainer/test_ledger_inbox.py (TestCards, TestPlace, TestPullSavesThread, TestPullState):
+
+- `ask` takes `--background <text>` (one to three sentences), `--pro <letter>=<text>` and
+  `--con <letter>=<text>` (each repeated, one of each for every option letter), and optionally
+  `--stakes <text>` with `--stopped <text>` and `--holds-up <text>`. `--stopped` or `--holds-up`
+  with no `--stakes` is a refusal. A refusal exits 1, names the missing thing (`background`,
+  `pro`, `con`, `stakes`) in its output, and leaves the ledger and its hash byte for byte the same.
+- The entry holds `background`, `pros` and `cons` (mappings from a letter to the text, in the
+  order of `options`), and `stakes`, `stopped` and `holds_up` (a text, or null when not given).
+  The chat form that `ask` prints holds the background and the pro and the con of each option.
+- `replace` accepts the same options but does not require them: the spec makes `ask` refuse, and
+  names no refusal of `replace`.
+- `cards --run <folder>` prints one message body to stdout and exits 0; with no open entry that is
+  not sent it prints no `:::question` block. `place --run <folder> --id <id> --message <message id>
+  --key <question key>` writes `asked_in: {via: inbox, message, key}` on the open entry and prints a
+  line that names the id. `pull` writes `<run folder>/inbox/<thread id>.json`, where the thread id
+  is `thread.thread_id` of the read.
 Slice S6 (the Inbox send) assumptions; its tests are in maintainer/test_ledger_inbox.py:
 
 - `ask ... --via chat|inbox [--thread <name>] [--project <path>]`. `--via chat` is the default and
@@ -517,6 +535,9 @@ class DecisionCase(LedgerCase):
     OPT_B = "A constant in the code"
     REASON = "The count is expected to change. My judgement, not researched."
     OUTCOME = "One slice, and no change to the public config schema"
+    BACKGROUND = "The upload job retries a failed call. Today the count is fixed in the job."
+    PROS = {"a": "The count changes with no new release", "b": "One place less to read"}
+    CONS = {"a": "A new key that every deploy must set", "b": "Each change of the count is a release"}
 
     def setUp(self):
         super().setUp()
@@ -536,7 +557,7 @@ class DecisionCase(LedgerCase):
             if value is None or value is False:
                 continue
             flag = "--" + key.replace("_", "-")
-            if key == "option":
+            if key in ("option", "pro", "con"):
                 for letter, text in value.items():
                     out += [flag, "%s=%s" % (letter, text)]
             elif value is True:
@@ -550,6 +571,7 @@ class DecisionCase(LedgerCase):
             phase="explore", scope="program-design", question=self.QUESTION,
             option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
             predicted_answer="a", predicted_outcome=self.OUTCOME,
+            background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
         )
         return self.tool(*self.args("ask", defaults, **over))
 
@@ -582,6 +604,76 @@ class DecisionCase(LedgerCase):
         self.assertEqual(code, 1, out)
         for word in words:
             self.assertIn(word, out.lower())
+
+
+class TestAskBackground(DecisionCase):
+    STAKES = "The slice plan waits for this"
+    STOPPED = "The plan gate"
+    HOLDS_UP = "The test of the retry"
+
+    def test_ask_records_the_background_and_a_pro_and_a_con_for_each_option(self):
+        # Scenario: A question with its background
+        code, out = self.ask()
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["background"], self.BACKGROUND)
+        self.assertEqual(entry["pros"], self.PROS)
+        self.assertEqual(entry["cons"], self.CONS)
+        self.assertEqual(self.check()[0], 0)
+
+    def test_ask_records_the_stakes_with_what_it_stops_and_holds_up(self):
+        # Scenario: A question with its background (the stakes of a question that stops the run)
+        code, out = self.ask(stakes=self.STAKES, stopped=self.STOPPED, holds_up=self.HOLDS_UP)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(
+            (entry["stakes"], entry["stopped"], entry["holds_up"]), (self.STAKES, self.STOPPED, self.HOLDS_UP))
+
+    def test_the_chat_form_holds_the_background_and_the_pro_and_the_con_of_each_option(self):
+        # Requirement: ask SHALL print the chat form with the background and the pro and the con
+        code, out = self.ask()
+        self.assertEqual(code, 0, out)
+        for text in (self.BACKGROUND, *self.PROS.values(), *self.CONS.values()):
+            self.assertIn(text, out)
+
+    def test_a_question_with_no_background_is_refused_and_writes_nothing(self):
+        # Scenario: A question with no background
+        before = self.files()
+        code, out = self.ask(background=None)
+        self.assert_refused(code, out, "background")
+        self.assertEqual(self.files(), before)
+
+    def test_an_option_with_no_pro_is_refused_and_writes_nothing(self):
+        # Requirement: ask SHALL refuse an option with no pro
+        before = self.files()
+        code, out = self.ask(pro={"a": self.PROS["a"]})
+        self.assert_refused(code, out, "pro")
+        self.assertEqual(self.files(), before)
+
+    def test_an_option_with_no_con_is_refused_and_writes_nothing(self):
+        # Requirement: ask SHALL refuse an option with no con
+        before = self.files()
+        code, out = self.ask(con={"b": self.CONS["b"]})
+        self.assert_refused(code, out, "con")
+        self.assertEqual(self.files(), before)
+
+    def test_a_stop_or_a_hold_up_with_no_stakes_is_refused_and_writes_nothing(self):
+        # Requirement: ask SHALL refuse a stop or a hold-up with no stakes
+        for over in (dict(stopped=self.STOPPED), dict(holds_up=self.HOLDS_UP)):
+            with self.subTest(over=over):
+                before = self.files()
+                code, out = self.ask(**over)
+                self.assert_refused(code, out, "stakes")
+                self.assertEqual(self.files(), before)
+
+
+class TestEntryFromBeforeTheFields(LedgerCase):
+    def test_the_check_passes_on_settled_entries_with_no_background(self):
+        # Scenario: An entry from before the fields. Guard: the check of the old form holds today.
+        self.place("strict.yaml")
+        self.assertNotIn("background", self.ledger.read_text())
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
 
 
 class TestAsk(DecisionCase):
