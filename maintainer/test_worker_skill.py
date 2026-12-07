@@ -85,6 +85,13 @@ class WorkerRuleCase(unittest.TestCase):
     def test_thread_first_under_the_session_name(self):
         self.assertRule(r"\bthread\b", r"\bfirst\b", r"\bname\b", r"\bsession\b")
 
+    def test_session_name_is_the_one_the_start_prompt_gives(self):
+        # A session cannot see its own name flag: the skill says where the name comes from.
+        self.assertRule(r"\bprompt\b", r"\bname\b", r"\bsession\b")
+
+    def test_thread_takes_exactly_the_name_of_the_start_prompt(self):
+        self.assertRule(r"\bprompt\b", r"\bthread\b", r"\bexactly\b")
+
     def test_thread_before_any_other_file(self):
         self.assertRule(r"\bthread\b", r"\bbefore\b", r"\bfile\b")
 

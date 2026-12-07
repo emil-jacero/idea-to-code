@@ -13,6 +13,7 @@ temporary HOME and never touch the real home folder.
 """
 
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -130,6 +131,26 @@ class TestRemoteControlFlag(StartWorkerCase):
             self.assertNotEqual(prompt, other, tokens)
         self.assertEqual(tokens.count(prompt), 1, tokens)
         self.assertNotEqual(prompt, self.rc_name(tokens))
+
+
+class TestPromptGivesTheSessionName(StartWorkerCase):
+    """Scenario: A worker starts (fix round after verify).
+
+    A session cannot see its own name flag, so the prompt, the last word of the line, must give
+    the name word for word. The worker can then name its thread before it reads any file.
+    """
+
+    def test_prompt_holds_the_name_and_still_the_brief(self):
+        tokens = self.printed_tokens()
+        prompt = tokens[-1]
+        self.assertIn(NAME, prompt, f"the prompt does not give the session name: {prompt!r}")
+        self.assertIn(BRIEF, prompt, prompt)
+
+    def test_prompt_gives_the_name_as_a_whole_word_of_its_text(self):
+        tokens = self.printed_tokens()
+        prompt = tokens[-1]
+        # Not a longer name that merely starts with it, such as feat-example-2.
+        self.assertRegex(prompt, r"(?<![\w/-])" + re.escape(NAME) + r"(?![\w/-])")
 
 
 class TestNameForm(StartWorkerCase):
