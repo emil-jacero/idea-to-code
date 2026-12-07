@@ -8,11 +8,11 @@ change comes out, or an open finding put to the owner
 ([Stage 5: Fix round](#stage-5-fix-round)).
 
 The agent runs verify: a fresh verify session, plus fresh writers in the fix round. The owner acts
-only on a condition: the owner starts verify in a fresh session, never in the build session (a worker session aside); reviews
+only on a condition: the owner starts verify in a fresh session; reviews
 the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
 and answers any fix-round question or stop of a stage below.
 
-The stages of this phase follow, and the overview lists the stages of every phase
+The stages follow, and the overview lists the stages of every phase
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
 1. [Stage 1: Intake](#stage-1-intake)
@@ -21,6 +21,8 @@ The stages of this phase follow, and the overview lists the stages of every phas
 4. [Stage 4: Report and verdict](#stage-4-report-and-verdict)
 5. [Stage 5: Fix round](#stage-5-fix-round)
 6. [Stage 6: Result gate and hand-off](#stage-6-result-gate-and-hand-off)
+
+![Verify stages](../../diagrams/verify-stages.svg)
 
 ## Stage 1: Intake
 
