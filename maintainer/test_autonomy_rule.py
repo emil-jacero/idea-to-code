@@ -176,6 +176,30 @@ class OwnerGatePlanAtRunCase(RuleCase):
         self.assertRule(r"`run`", r"plan gate", r"\boff\b", r"stays? off|`off`")
 
 
+class OwnerGateResultAtRunCase(RuleCase):
+    """The rule of `run` changes the plan gate only (requirement "At run the owner sees the plan",
+    design "At run the plan gate always shows the plan"): when none of its criteria holds, the
+    result gate has the outcome `passed` at every value of the autonomy."""
+
+    path = OWNER_GATE
+    NONE = r"\bnone\b|no criterion|no (one )?of its criteria"
+    EVERY_VALUE = r"`run`|every (value|autonomy)|any (value|autonomy)|each (value|autonomy)|also at|as well"
+
+    def test_the_result_gate_has_the_outcome_passed_when_none_of_its_criteria_holds(self):
+        self.assertRule(r"result gate", r"`passed`", self.NONE)
+
+    def test_that_rule_of_the_result_gate_holds_also_at_run(self):
+        # A sentence that ties the rule to `step` alone does not count; one that names no value of
+        # the autonomy holds at every value.
+        rule = [s for s in sentences(self.text)
+                if re.search(r"result gate", s, re.I) and re.search(r"`passed`", s)
+                and re.search(self.NONE, s, re.I)]
+        ok = [s for s in rule
+              if re.search(self.EVERY_VALUE, s, re.I) or not re.search(r"`(step|run|chief)`", s)]
+        self.assertTrue(ok, "no sentence of skills/owner-gate/SKILL.md gives the result gate the outcome "
+                            f"`passed` at `run` when none of its criteria holds; candidates: {rule}")
+
+
 class StepSkillCase(unittest.TestCase):
     def test_each_step_skill_names_the_autonomy_in_its_first_answer(self):
         for name in STEP_SKILLS:

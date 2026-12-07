@@ -30,7 +30,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from maintainer.test_inbox_skill import has_sentence, read
+from maintainer.test_inbox_skill import has_sentence, read, sentences
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
@@ -85,7 +85,20 @@ class TestResultGateInInbox(GateRuleCase):
         self.assertRule(r"fresh sub-agent", r"\bwrit(es|ten)\b", r"\bsends?\b", r"guide")
 
     def test_with_no_inbox_tool_the_sub_agent_hands_guide_and_patch_to_the_session(self):
-        self.assertRule(r"sub-agent", r"no Inbox tool", r"guide", r"patch", r"\bsession\b")
+        # The party with no Inbox tool is the sub-agent (task 4.2, design Risks), not the session.
+        self.assertRule(
+            r"sub-agent\b[^.]*?\b(has no|lacks|without|with no)\s+(an |the |its )?Inbox tool",
+            r"\bhands?\b|\bgives?\b|\bpass(es)?\b",
+            r"guide", r"patch", r"\bsession\b", r"\bsends?\b",
+        )
+
+    def test_the_hand_over_of_the_guide_is_not_tied_to_a_session_with_no_inbox_tool(self):
+        # A session with no Inbox tool shows the summary in the chat (requirement "Plannotator on
+        # and no Inbox in the session"); it receives no guide and no patch to send.
+        bad = [s for s in sentences(self.text)
+               if re.search(r"session (has|holds|lacks) (no|the)? ?Inbox tool", s, re.I)
+               and re.search(r"sub-agent", s, re.I) and re.search(r"patch", s, re.I)]
+        self.assertEqual(bad, [], "a sentence hands the guide and patch over because the session lacks the Inbox tool")
 
     def test_the_session_applies_the_verdict_of_the_result_gate(self):
         self.assertRule(r"\bsession\b", r"applies", r"verdict")

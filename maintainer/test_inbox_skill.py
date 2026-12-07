@@ -210,6 +210,11 @@ class InboxRuleCase(unittest.TestCase):
     def test_messages_go_to_the_thread_with_plannotator_on_and_the_chat_with_it_off(self):
         self.assertRule(r"\bon\b", r"thread", r"\boff\b", r"chat", r"messages?")
 
+    # Requirement: One skill holds the rules of Plannotator (the rule moved out of the worker)
+    def test_the_inbox_skill_holds_the_rule_of_a_session_another_agent_started(self):
+        self.assertRule(r"Inbox tool", r"\breports?\b", r"\bthread\b",
+                        r"another agent|other agent|chief of staff|starter|\bworker\b")
+
 
 class PointerCase(unittest.TestCase):
     def test_each_skill_that_asks_gates_or_reports_names_the_inbox_skill(self):
@@ -229,11 +234,39 @@ class PointerCase(unittest.TestCase):
         self.assertFalse(re.search(r"Plannotator Inbox tool", text),
                          "worker still names the Inbox tool: the inbox skill holds it")
 
+    def test_worker_names_no_inbox_tool_in_any_sentence(self):
+        # Scenario: A skill that asks the owner: the worker holds no rule on Plannotator beside the pointer.
+        text = read(SKILLS / "worker" / "SKILL.md")
+        hits = [s for s in sentences(text) if re.search(r"Inbox tool", s, re.I)]
+        self.assertEqual(hits, [], "worker holds a rule on the Inbox tool: the inbox skill holds it")
+
     def test_step_commands_name_no_inbox_tool_call(self):
         for name in ("explore", "propose", "build", "verify", "grilling"):
             with self.subTest(skill=name):
                 text = read(SKILLS / name / "SKILL.md")
                 self.assertNotRegex(text, r"send_message|rename_thread|plannotator_inbox")
+
+
+class FixRoundOneMessageCase(unittest.TestCase):
+    # Requirement: A round goes in one message; design "One round in one message" (one question
+    # per message is what the chat form keeps).
+    FILES = ("slice-build/FIX-ROUND.md", "slice-build/CHECKS.md")
+
+    def test_one_after_the_other_is_only_the_chat_form(self):
+        for rel in self.FILES:
+            with self.subTest(file=rel):
+                bad = [s for s in sentences(read(SKILLS / rel))
+                       if re.search(r"one (question )?after the other|never in one message", s, re.I)
+                       and not re.search(r"\boff\b|\bchat\b", s, re.I)]
+                self.assertEqual(bad, [], f"skills/{rel} asks one by one also with Plannotator on")
+
+    def test_questions_on_several_commits_name_the_inbox_form(self):
+        for rel in self.FILES:
+            with self.subTest(file=rel):
+                self.assertTrue(
+                    has_sentence(read(SKILLS / rel), r"several commits",
+                                 r"idea-to-code:inbox|one Inbox message|Plannotator"),
+                    f"skills/{rel} says nothing on Plannotator for questions on several commits")
 
 
 class CountPhraseCase(unittest.TestCase):
