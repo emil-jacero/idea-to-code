@@ -1,0 +1,25 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption"
+    ],
+    "reason": "Three choices rest on no owner answer: the README and maintainer README tests sit in the existing file-reading tests, the build skips without markdown-it-py except under CI, and site.css takes its tokens from workflow.html at build time.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-06T13:13:59Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed a fix round: the maintainer README put the venv in the repo root, which breaks check_tree. The verify report still names non-blocking leads, such as the empty shaded table header row on the stage tables.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-06T21:08:22Z"
+  }
+}

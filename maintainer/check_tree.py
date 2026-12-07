@@ -6,7 +6,8 @@ Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 The script reads and never writes. It runs ten checks of the plugin's text
 rules, and seven more checks:
 
-  a  the leak grep, with an allow list of hits that were read
+  a  the leak grep, with an allow list of hits that were read; in checks 9 and
+     a the address of the attribution line, `noreply@anthropic.com`, is no leak
   b  the three JSON manifests parse, hold no placeholder and hold the expected
      values; each plugin.json holds a `version` of the form MAJOR.MINOR.PATCH
      with no leading zero, no pre-release part, no build part and no `v`
@@ -19,7 +20,9 @@ rules, and seven more checks:
      .claude-plugin/plugin.json and `/blob/main/`
      (a link into this repo's main branch): its path is a file or folder of the
      tree, and its anchor is a heading of the file
-  d  `agy plugin validate --strict` reports no error and no warning on the tree;
+  d  `agy plugin validate --strict` reports no error and no warning on the tree,
+     except its warning that the root `AGENTS.md` is never loaded as a plugin
+     rule: that file is the repo guide, not a rule of the plugin;
      without `agy` on the PATH the check prints SKIP and does not fail, except
      when the environment variable `CI` is set: then it fails
   e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
@@ -795,6 +798,10 @@ DASH = "\u2014|&mdash;|&#8212;|&#x2014;|\u2013|&ndash;|&#8211;|&#x2013;"
 
 PRIVATE_PATTERNS, PRIVATE_ALLOW = [], []
 
+# Checks 9 and a: whole hits that are no leak. The address of the attribution line of the
+# `## Text rules` of `AGENTS.md` is a public no-reply address, not a person's.
+PUBLIC_ALLOW = {"noreply@anthropic.com"}
+
 LEAK9 = [LOCAL_PATH, EMAIL]
 
 # Check a. Wider than check 9: the dash also as an HTML entity.
@@ -857,8 +864,11 @@ def handles(tree):
 
 
 def allowed(line, start, end, names, allow):
-    """A hit is fine when it lies inside a handle that the manifests name, or when a
-    private allow rule matches the line with the hit marked."""
+    """A hit is fine when it is a whole hit of `PUBLIC_ALLOW`, when it lies inside a
+    handle that the manifests name, or when a private allow rule matches the line with
+    the hit marked."""
+    if line[start:end].lower() in PUBLIC_ALLOW:
+        return True
     low = line.lower()
     for name in names:
         at = low.find(name)
@@ -1732,11 +1742,17 @@ def check_d(run):
         return
     findings = [item for item in report.get("findings") or []
                 if item.get("severity") in ("error", "warning")]
+    # The root `AGENTS.md` is the repo guide, for Claude Code and for `agy`, so `agy`
+    # warns that the plugin never loads it as a rule. That one warning is accepted.
+    accepted = [item for item in findings
+                if item.get("severity") == "warning" and item.get("file") == "AGENTS.md"
+                and (item.get("message") or "").startswith("never loaded:")]
+    findings = [item for item in findings if item not in accepted]
     for item in findings:
         rel = item.get("file") or ""
         run.fail(rel if rel in run.tree else None, 0, "agy %s: %s%s" % (
             item.get("severity"), "" if rel in run.tree else rel + ": ", item.get("message")))
-    if done.returncode != 0 and not findings:
+    if done.returncode != 0 and not findings and not accepted:
         run.fail(None, 0, "`agy plugin validate --strict` exits %d: %s"
                  % (done.returncode, done.stderr.strip()[:200]))
 

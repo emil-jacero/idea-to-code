@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/emil-jacero/idea-to-code/compare/v0.3.0...v0.4.0) (2026-12-06)
+
+
+### Features
+
+* **ledger:** add a tool that writes and checks the question ledger ([#22](https://github.com/emil-jacero/idea-to-code/issues/22)) ([67c372c](https://github.com/emil-jacero/idea-to-code/commit/67c372cd1dfbabbd126fe54f3ab8a036d6d2a5be))
+
 ## [0.3.0](https://github.com/emil-jacero/idea-to-code/compare/v0.2.0...v0.3.0) (2026-12-06)
 
 

@@ -668,6 +668,22 @@ class TestRealRepoAndMaintainerReadme(unittest.TestCase):
         self.assertIsNotNone(match, "maintainer/README.md has no list item on `check_page.py`")
         return match.group(0)
 
+    def test_maintainer_readme_describes_the_site_build_and_its_packages(self):
+        """change docs-site, S3 (design.md, Assumptions for the plan gate): maintainer/README.md
+        describes build_site.py, the packages in requirements-site.txt, and how to install them
+        in a venv."""
+        text = MAINTAINER_README.read_text(encoding="utf-8")
+        self.assertIn("build_site.py", text)
+        self.assertIn("requirements-site.txt", text)
+        self.assertRegex(text, r"venv", "maintainer/README.md does not say how to use a venv")
+        self.assertIn("--require-hashes", text)
+
+    def test_maintainer_readme_no_longer_says_the_scripts_never_write(self):
+        """The build writes the site folder, so `They read and never write.` is false."""
+        text = " ".join(MAINTAINER_README.read_text(encoding="utf-8").split())
+        self.assertNotIn("Two scripts check this repo. They read and never write.", text)
+        self.assertNotRegex(text, r"(?i)\bthey read and never write\b")
+
     def test_maintainer_readme_names_the_word_limit_of_2500(self):
         """Done when (S2): maintainer/README.md names the limit of 2,500; requirement The page
         checker keeps its guardrails sets the limit at 2,500 words outside SVG."""

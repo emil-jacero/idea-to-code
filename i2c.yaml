@@ -1,0 +1,32 @@
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: off
+  commit_type_releases: off
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: on
+  check_scripts: off
+  review_tool: plannotator
+  chief_of_staff: off
+
+gates:
+  plan: on
+  result: on
+
+commands:
+  check: "python3 -I -B maintainer/check_tree.py"
+  test: "python3 -m unittest"
+  test_files: ["maintainer/test_*.py"]
+
+rules:
+  merge: "The owner merges. The agent merges no pull request."
+  release:
+    release_tool: "release-please, as the idea-to-code-release GitHub App"
+    tags: "Only release-please creates tags. Create, move or delete no tag by hand."
+    release_branches: "`stable` follows the latest release tag; only the release workflow moves it."
+  pull_request:
+    word_cap: 250
+  decision_records:
+    adr_folder: "`adr/` where it exists."
+  written_standards: []
