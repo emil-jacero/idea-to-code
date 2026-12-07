@@ -66,6 +66,18 @@ Assumptions:
 
 Full tests: 531 OK.
 
+### S6 The way into a worker
+- 0067939 test(chief-of-staff): cover the way into a worker
+- f78f048 feat(chief-of-staff): record the session id and print the way into a worker
+
+Assumptions:
+- The session file may have any name beside the brief; the test finds the one extra file in the brief folder and checks it holds the id, the name and the folder.
+- The test only requires an exit status other than 0 for the no-id case, so the builder may choose 1.
+- The printed output is checked after removing the lines of the fake `claude` output, so a script that only passes the fake output through fails.
+- Exit codes: 3 = no id in the output, 4 = the session file could not be written, 1 = `claude` itself exited with 2, 3 or 4. Any other failure status of `claude` is passed through unchanged.
+- The session file is `<brief name without suffix>.session.json` beside the brief, holding the id, the name and the absolute folder.
+- Output of `claude` goes to a temporary file, and the id is read with the regex `\bclaude attach (\S+)` over stdout and stderr together.
+
 ## Other items
 - Bugs fixed, fix slices, disputed tests, guard tests, base failures, stops: none recorded.
 - Prelude commit: 1395a4a docs(chief-of-staff): add the router research and its source notes (before the build).
