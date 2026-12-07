@@ -39,6 +39,7 @@ The `idea-to-code:inbox` skill says where a gate goes and in what form.
    Read the switch of Plannotator as the `idea-to-code:inbox` skill says, and name the file it came from in the summary or the guide.
    - With the switch `on` and an Inbox tool in the session, the plan gate is a guided review with a verdict of the git diff that adds the change folder, and the session writes the guide.
    - With the switch `on` and an Inbox tool in the session, the result gate is a guided review with a verdict of the diff of the working branch from the `Base:` branch of the verify report (the default branch that the build and verify found), and a fresh sub-agent writes the guide and sends it to the Inbox.
+   - The sub-agent that writes the guide runs at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and the session names no model.
    - When the session has no Inbox tool, the fresh sub-agent hands the guide and the patch to the session, and the session sends them.
    - While a gate waits, the card of the run stands in In review with a "You:" line that names the gate, as the `idea-to-code:inbox` skill says, then end your turn and wait for the verdict.
    - With the switch `off`, or with no Inbox in the session, show the summary and ask the one question below in the chat.

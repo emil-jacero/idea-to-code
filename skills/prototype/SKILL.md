@@ -17,6 +17,8 @@ Before you build, create the folder of the prototype. In a run (a step command o
 
 A runnable check needs no owner. It can run as a background sub-agent, briefed with the question and the full path of its folder, while the step goes on; several checks can run at once. A logic demo and a UI prototype exist for the owner to drive, and a UI prototype binds a port: run them in the foreground, one at a time. A second one starts after the first has ended.
 
+A sub-agent that runs a runnable check has the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and you name no model.
+
 ## Pick a branch
 
 Identify which question is being answered, using the user's prompt, the surrounding code, or, when the owner is present, by one question in the form of the `idea-to-code:grilling` skill:

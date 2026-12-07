@@ -66,10 +66,10 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 10. Sizes and models
 
-- [ ] 10.1 Add `maintainer/test_models_table.py`: text tests for the scenarios The writers of a slice, A research run, The writer of the result-gate guide, A size in each skill that starts a sub-agent, No model in the config, The project changes one size, A build in agy and No model for a size
-- [ ] 10.2 Write `skills/grilling/MODELS.md`: the table of each role with its size and of each size with its model in Claude Code, how a value of `agents.models` replaces a default, how the session names the model on the sub-agent call in Claude Code, and the one sentence on `agy`. Verify with the tests of 10.1
-- [ ] 10.3 Name the size of each sub-agent, with a link to `MODELS.md` and no model, in `skills/slice-build/SKILL.md`, `BRIEFS.md` and `FIX-ROUND.md`, `skills/code-review/SKILL.md`, `skills/research/SKILL.md`, `skills/prototype/SKILL.md`, the brief of the sub-agent that runs verify and the writer of the result-gate guide in `skills/owner-gate/SKILL.md`. Verify with the tests of 10.1 and that the tree check passes
-- [ ] 10.4 In `docs/reference/README.md` and `docs/reference/optional-parts.md`, name the three sizes with a link to `MODELS.md`. Verify that the tree check and `python3 -m unittest` pass
+- [x] 10.1 Add `maintainer/test_models_table.py`: text tests for the scenarios The writers of a slice, A research run, The writer of the result-gate guide, A size in each skill that starts a sub-agent, No model in the config, The project changes one size, A build in agy and No model for a size
+- [x] 10.2 Write `skills/grilling/MODELS.md`: the table of each role with its size and of each size with its model in Claude Code, how a value of `agents.models` replaces a default, how the session names the model on the sub-agent call in Claude Code, and the one sentence on `agy`. Verify with the tests of 10.1
+- [x] 10.3 Name the size of each sub-agent, with a link to `MODELS.md` and no model, in `skills/slice-build/SKILL.md`, `BRIEFS.md` and `FIX-ROUND.md`, `skills/code-review/SKILL.md`, `skills/research/SKILL.md`, `skills/prototype/SKILL.md`, the brief of the sub-agent that runs verify and the writer of the result-gate guide in `skills/owner-gate/SKILL.md`. Verify with the tests of 10.1 and that the tree check passes
+- [x] 10.4 In `docs/reference/README.md` and `docs/reference/optional-parts.md`, name the three sizes with a link to `MODELS.md`. Verify that the tree check and `python3 -m unittest` pass
 
 ## 11. The docs pass
 

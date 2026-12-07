@@ -5,6 +5,8 @@ description: "Research a question against primary sources and write a cited Mark
 
 Spin up a **background agent** to do the research, so you keep working while it reads. Start it with a fresh context window. Several research runs can read at the same time, each in its own folder. If you are already a sub-agent, do the research yourself in the folder that your brief names, and start no other agent.
 
+The background agent runs at the size `small`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and you name no model.
+
 Before you start it, create the folder of the note:
 
 - **In a run** (a step command of the flow printed its `Run folder:` line in this session): create it as The folder of a side step in the `RUN.md` of the `idea-to-code:grilling` skill says. A kept note goes into `evidence/<nn>-<name>/`, a temporary one into `scratch/<name>/` of the run folder.

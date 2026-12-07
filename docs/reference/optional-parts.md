@@ -253,6 +253,7 @@ first commit carries `gates.json` (never alone), and after the result gate the a
 
 **When a project needs it.** The owner wants work side by side, in Claude Code.
 
-**Where it joins the path.** `agents.autonomy: chief` starts workers; `agy` acts as `run`.
+**Where it joins the path.** `agents.autonomy: chief` starts workers; `agy` acts as `run`. Sizes `small`, `medium`, `large`:
+[`MODELS.md`](../../skills/grilling/MODELS.md).
 
 **Without it.** One session runs the work.

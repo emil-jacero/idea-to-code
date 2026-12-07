@@ -2,6 +2,8 @@
 
 The two briefs you send in a slice build and in its fix round after verify, one per writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
 
+The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
+
 ## Test writer
 
 You write the tests for `<slice S<n>, or the verify findings below>` of the OpenSpec change `<change>`, before the code that makes them pass is written.

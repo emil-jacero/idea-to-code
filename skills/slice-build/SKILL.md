@@ -11,6 +11,8 @@ Go on to build only when the `/idea-to-code:build` command loaded this skill. Th
 
 You, the session, orchestrate. You write no test and no code: each writer is a **fresh** sub-agent with a clean context (in Claude Code the Agent tool, in agy `invoke_subagent`), a test writer and then a code writer per slice (only a code writer in a repo without specs, see The input). Start each writer in the foreground, and wait for its report before the next step. Slices run one at a time, in order (a fix slice added during the build runs next), never in parallel. The build command started the build, so you make all its commits; you push nothing and open no pull request. A slice closes with its code commit. Before it come its tests commits: one, and one more for each test correction (When a step fails). A repo without specs has none.
 
+The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
+
 ## The input
 
 The change folder, `openspec/changes/<change>/`:

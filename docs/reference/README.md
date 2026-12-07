@@ -129,22 +129,23 @@ An *owner decision* is a choice of one of five kinds:
 - a security trade-off;
 - a new dependency.
 
-The agent works as one session and many sub-agents. The *session* is the agent conversation that
-the owner talks to. It runs the checks, makes every commit and asks the owner each question. A
-*sub-agent* is a fresh agent with a clean context, which the session starts for one job. It gets
-its whole task in one brief.
+The agent works as one session and many sub-agents. The *session* is the conversation that the
+owner talks to. It runs the checks, makes every commit and asks the owner each question. A
+*sub-agent* is a fresh agent that the session starts for one job. It gets its whole task in one
+brief.
+Sub-agent sizes: `small`, `medium`, `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)).
 
-A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it stops
-and hands the question back, drafted in the question form
+A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it hands
+the question back, drafted in the question form
 ([How the agent asks a question](#how-the-agent-asks-a-question)). The session asks the owner,
-and a fresh sub-agent of the same role goes on with the answer. Every other choice the sub-agent
-makes itself, and lists as an assumption with the question it answered. It never invents an owner
+and a fresh sub-agent of that role goes on with it. Every other choice the sub-agent
+makes itself, and lists as an assumption with the question it answered. It invents no owner
 answer.
 
 ![An owner decision goes from the sub-agent back to the session, which asks the owner, and every
 other choice the sub-agent makes itself and lists as an assumption.](../../diagrams/owner-decision.svg)
 
-*Figure:* A sub-agent stops for an owner decision, and makes every other choice itself.
+*Figure:* A sub-agent hands back an owner decision, and makes every other choice itself.
 
 A sub-agent commits nothing, ticks no task box and starts no other agent.
 

@@ -2,6 +2,8 @@
 
 The one fix round of a verify run. The steps (a) to (g) and After the last slice are in [SKILL.md](SKILL.md).
 
+In this round the test writer runs at the size `large` and the code writer at the size `medium`, as in the build; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
+
 When verify reports findings, the session that ran verify loads this skill for one fix round. You orchestrate it as you do a slice: fresh writers do the work, you make the commits, and When a step fails ([FAILURES.md](FAILURES.md)) applies, except for Bugs left: in this round every bug on that line goes to the owner (below), never to a fix slice.
 
 `<default branch>` in this round is the `Base:` branch of the verify report that started it. First read the trailers as [CHECKS.md](CHECKS.md), Resume, says. When the working branch ends in a tests commit with the value `verify`, an earlier fix round stopped after its tests commit: put it to the owner as one question in the form of the `idea-to-code:grilling` skill, before you sort a finding.

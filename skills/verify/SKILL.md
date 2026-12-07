@@ -50,6 +50,7 @@ Verify after a build keeps a clean context:
 - A fresh session, one that did not build, runs the checks of verify itself.
 - A session that built and goes on by itself starts one fresh sub-agent, and the sub-agent runs the checks of verify and writes the report.
 - The brief of the fresh sub-agent names the change, the working branch and the verify command, and nothing of the build.
+- The fresh sub-agent runs at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and the session names no model.
 - The sub-agent runs steps 1 to 7, writes the report as its reply and stops: it runs no fix round and no result gate.
 - The session shows the report of the sub-agent word for word.
 - The session changes no word of the report and runs no check itself.
