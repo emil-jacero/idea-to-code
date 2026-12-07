@@ -2,10 +2,10 @@
 
 ## 1. The session of an event
 
-- [ ] 1.1 Add tests to `maintainer/test_ledger.py` for the scenarios An event names its session, No session is known and A run file from before the session field: each runs `ledger.py event` as a command on a temporary run folder, with `CLAUDE_CODE_SESSION_ID` set or removed in the environment of the command, and reads `run.yaml`. Verify: the new tests run with `python3 -m unittest maintainer.test_ledger`.
-- [ ] 1.2 Make `event` in `skills/ledger/ledger.py` write `session` as the last key of the event it appends: the value of `CLAUDE_CODE_SESSION_ID` in double quotes, or `null`. Keep each earlier event as it is. Verify: the tests of 1.1 and every other test of `maintainer/test_ledger.py` pass.
-- [ ] 1.3 Check that `rename` and `autonomy set` work on a run file whose events hold no `session`, and on one whose events hold it. Verify: the test of the scenario A run file from before the session field passes.
-- [ ] 1.4 Add `session` to the form of `run.yaml` in `skills/grilling/RUN.md`, with one sentence on where the value comes from, and to the line on `event` in `skills/ledger/SKILL.md`. Verify: the tree check passes, and the example lines of the ledger skill still run in order.
+- [x] 1.1 Add tests to `maintainer/test_ledger.py` for the scenarios An event names its session, No session is known and A run file from before the session field: each runs `ledger.py event` as a command on a temporary run folder, with `CLAUDE_CODE_SESSION_ID` set or removed in the environment of the command, and reads `run.yaml`. Verify: the new tests run with `python3 -m unittest maintainer.test_ledger`.
+- [x] 1.2 Make `event` in `skills/ledger/ledger.py` write `session` as the last key of the event it appends: the value of `CLAUDE_CODE_SESSION_ID` in double quotes, or `null`. Keep each earlier event as it is. Verify: the tests of 1.1 and every other test of `maintainer/test_ledger.py` pass.
+- [x] 1.3 Check that `rename` and `autonomy set` work on a run file whose events hold no `session`, and on one whose events hold it. Verify: the test of the scenario A run file from before the session field passes.
+- [x] 1.4 Add `session` to the form of `run.yaml` in `skills/grilling/RUN.md`, with one sentence on where the value comes from, and to the line on `event` in `skills/ledger/SKILL.md`. Verify: the tree check passes, and the example lines of the ledger skill still run in order.
 
 ## 2. The optional switch
 

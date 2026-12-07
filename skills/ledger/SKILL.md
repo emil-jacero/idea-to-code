@@ -61,7 +61,7 @@ python3 ledger.py autonomy show --run "<run folder>"
 - `autonomy show`: print the value that holds, then its place: `run.yaml` with its source, else `i2c.yaml` (`agents.autonomy`, where `chief` reads as `run`), else `default`, which is `step`. The checkout is the current directory, or `--root`.
 - `drop`: set an open entry to dropped when an answer makes it pointless. A settled entry exits 1.
 - `check`: confirm that the ledger parses, holds no broken link and matches its hash. Run it before a step ends, and before propose moves the ledger.
-- `event`: append `started`, `ended` or `stopped` of a step to `run.yaml`. `stopped` needs `--note` that says what the run waits for. The first event creates `run.yaml`; `--name` sets its name.
+- `event`: append `started`, `ended` or `stopped` of a step to `run.yaml`. `stopped` needs `--note` that says what the run waits for. It writes `session` as the last key of the event: the value of `CLAUDE_CODE_SESSION_ID`, or `null`. The first event creates `run.yaml`; `--name` sets its name.
 
 ## The why
 

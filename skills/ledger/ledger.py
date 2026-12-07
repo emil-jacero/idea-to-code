@@ -939,12 +939,18 @@ def text_value(value):
     return json.dumps(value, ensure_ascii=False)
 
 
-def event_block(at, step, kind, note, indent):
+def session_id():
+    """The id of the session that runs the tool, or None when the variable is absent or empty."""
+    return os.environ.get("CLAUDE_CODE_SESSION_ID") or None
+
+
+def event_block(at, step, kind, note, session, indent):
     lines = [
         "%s- at: %s" % (indent, at),
         "%s  step: %s" % (indent, step),
         "%s  event: %s" % (indent, kind),
         "%s  note: %s" % (indent, "null" if note is None else text_value(note)),
+        "%s  session: %s" % (indent, "null" if session is None else text_value(session)),
     ]
     return "\n".join(lines) + "\n"
 
@@ -979,6 +985,7 @@ def cmd_event(args):
         raise Missing("no run folder: %s" % run)
     path = run / RUN_NAME
     at = now()
+    session = session_id()
     # The lock is on the run folder itself, so that no file is added to it.
     fd = os.open(str(run), os.O_RDONLY)
     try:
@@ -989,9 +996,10 @@ def cmd_event(args):
             match = re.search(r"^([ \t]*)- ", old[old.find("events:"):], re.M)
             indent = match.group(1) if match else "  "
             base = old if old.endswith("\n") else old + "\n"
-            text = base + event_block(at, args.step, args.event, args.note, indent)
+            text = base + event_block(at, args.step, args.event, args.note, session, indent)
             new_data = yaml.safe_load(text)
-            expected = {"at": at, "step": args.step, "event": args.event, "note": args.note}
+            expected = {"at": at, "step": args.step, "event": args.event, "note": args.note,
+                        "session": session}
             if (not isinstance(new_data, dict)
                     or {k: v for k, v in new_data.items() if k != "events"}
                     != {k: v for k, v in old_data.items() if k != "events"}
@@ -1001,7 +1009,7 @@ def cmd_event(args):
         else:
             name = args.name or run.resolve().name
             text = "name: %s\ncreated: %s\nevents:\n" % (text_value(name), at)
-            text += event_block(at, args.step, args.event, args.note, "  ")
+            text += event_block(at, args.step, args.event, args.note, session, "  ")
             yaml.safe_load(text)
         write_atomic(path, text)
         read_run(path)
