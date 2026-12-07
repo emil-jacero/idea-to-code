@@ -8,6 +8,7 @@ parts:
   glossary_and_decision_records: on
   check_scripts: off
   review_tool: plannotator
+  chief_of_staff: off
 
 gates:
   plan: on
