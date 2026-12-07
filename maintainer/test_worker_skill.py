@@ -30,10 +30,9 @@ The contract (the writer of skills/worker/SKILL.md and of the four step skills f
      a sentence that names `worker`, `thread`, `state` and `one line`; a sentence with
      `no other message` and `starter`.
   9. Run folder in the home folder: `run folder`, `home folder`.
-- Each of skills/explore, propose, build and verify holds a sentence with `idea-to-code:worker`
-  or `worker skill`, `worker` and a start of the next step or an end, and a sentence with
-  `every other session` (or `any other session`), `stop` and, for explore, propose and build,
-  `next step` or `what follows` (the session names it), the same for verify.
+- S7 of run-ladder: each of skills/explore, propose, build and verify holds exactly one line that
+  names `AUTONOMY.md`, in or after its last numbered step, and no sentence that names the worker
+  skill with a start or an end, and no sentence with `every other session` and `stop`.
   The worktree rule of tasks.md 4.2 stays in the skill text and is not tested: no spec line states it.
 """
 
@@ -149,40 +148,35 @@ class WorkerRuleCase(unittest.TestCase):
 
 
 class StepSkillGoOnCase(unittest.TestCase):
-    def test_each_step_skill_holds_the_go_on_rule_behind_the_worker_skill(self):
+    """S7 of run-ladder: the step skills lose every sentence on who starts the next step and
+    end the last step with one line that names `AUTONOMY.md`."""
+
+    def test_each_step_skill_ends_its_last_step_with_one_line_that_names_autonomy_md(self):
+        for name in STEP_SKILLS:
+            with self.subTest(skill=name):
+                lines = read(SKILLS / name / "SKILL.md").splitlines()
+                hits = [i for i, ln in enumerate(lines) if "AUTONOMY.md" in ln]
+                self.assertEqual(len(hits), 1, f"skills/{name}/SKILL.md has {len(hits)} lines that name AUTONOMY.md, want 1")
+                last_step = max(i for i, ln in enumerate(lines) if re.match(r"\d+\. ", ln))
+                self.assertGreaterEqual(hits[0], last_step, f"skills/{name}/SKILL.md names AUTONOMY.md before its last step")
+
+    def test_no_step_skill_names_the_worker_skill_in_a_go_on_sentence(self):
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
                 text = read(SKILLS / name / "SKILL.md")
-                self.assertTrue(
-                    has_sentence(text, r"idea-to-code:worker|worker skill"),
-                    f"skills/{name}/SKILL.md names no worker skill",
+                self.assertFalse(
+                    has_sentence(text, r"idea-to-code:worker|worker skill", r"\bstarts?\b|\bends?\b|next step|what follows"),
+                    f"skills/{name}/SKILL.md still says what a worker starts or ends",
                 )
 
-    def test_each_step_skill_keeps_the_stop_for_every_other_session(self):
-        nxt = r"next step|what follows"
+    def test_no_step_skill_keeps_the_stop_for_every_other_session(self):
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
                 text = read(SKILLS / name / "SKILL.md")
-                self.assertTrue(
-                    has_sentence(text, r"(every|any) other session", r"\bstop", nxt),
-                    f"skills/{name}/SKILL.md has no stop for a session that is no worker",
+                self.assertFalse(
+                    has_sentence(text, r"(every|any) other session", r"\bstop"),
+                    f"skills/{name}/SKILL.md still says that every other session stops",
                 )
-
-    def test_explore_and_propose_and_build_start_the_next_step_for_a_worker(self):
-        for name in ("explore", "propose", "build"):
-            with self.subTest(skill=name):
-                text = read(SKILLS / name / "SKILL.md")
-                self.assertTrue(
-                    has_sentence(text, r"worker skill|idea-to-code:worker", r"\bstarts?\b", r"next step"),
-                    f"skills/{name}/SKILL.md does not start the next step for a worker",
-                )
-
-    def test_verify_ends_for_a_worker_per_the_worker_skill(self):
-        text = read(SKILLS / "verify" / "SKILL.md")
-        self.assertTrue(
-            has_sentence(text, r"worker skill|idea-to-code:worker", r"\bends?\b|next step|what follows"),
-            "skills/verify/SKILL.md does not say how a worker ends",
-        )
 
 
 if __name__ == "__main__":
