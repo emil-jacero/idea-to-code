@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/emil-jacero/idea-to-code/compare/v0.5.0...v0.6.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **autonomy:** parts.review_tool and workspace.review_tool are replaced by parts.plannotator and workspace.plannotator, each on or off. parts.chief_of_staff is replaced by agents.autonomy: chief. The check script refuses the old keys, and every step command stops there. Run /idea-to-code:setup in the repo: it mends the old keys. The old Review page is gone from every skill: a gate is a guided review in the Inbox.
+
+### Features
+
+* **autonomy:** add the autonomy ladder and the inbox skill ([#39](https://github.com/emil-jacero/idea-to-code/issues/39)) ([28d641a](https://github.com/emil-jacero/idea-to-code/commit/28d641a974df94138578bcc69922b99185601fb6))
+
 ## [0.5.0](https://github.com/emil-jacero/idea-to-code/compare/v0.4.0...v0.5.0) (2026-12-07)
 
 
