@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on choices that no answer of the owner settles: the rights on a saved summary, the counter on a name clash, the scan of lines for the switch and the place of the docs. It also adds a config key, a field of the run file and three hooks, which are public contracts. Nothing is breaking.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T22:18:51Z"
+  }
+}
