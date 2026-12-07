@@ -172,6 +172,14 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
         self.assertRule(r"start_worker\.py")
         self.assertRule(r"\bonly\b", r"start_worker\.py")
 
+    def test_start_command_names_the_starter_option(self):
+        # Fix round after verify: the command line of the start holds --starter, so a worker
+        # learns which session started it.
+        self.assertRule(r"start_worker\.py", r"--starter")
+
+    def test_own_session_name_comes_from_the_harness_tool_that_lists_the_sessions(self):
+        self.assertRule(r"\bharness\b", r"own session", r"\bname\b", r"\blists?\b")
+
     def test_reply_after_each_start_gives_the_way_into_the_worker(self):
         self.assertRule(r"\breply\b", r"\bthread\b", r"\bstart")
         self.assertRule(r"claude attach <id>")

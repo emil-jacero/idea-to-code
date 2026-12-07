@@ -137,6 +137,11 @@ class WorkerRuleCase(unittest.TestCase):
     def test_no_other_message_to_the_starter(self):
         self.assertRule(r"no other message", r"\bstarter\b")
 
+    def test_starter_is_the_session_the_start_prompt_names(self):
+        # Fix round after verify: a worker cannot guess its starter, so the skill says that the
+        # starter is the session that the start prompt names, and that the message goes to it.
+        self.assertRule(r"\bstarter\b", r"\bprompt\b", r"\bnames?\b", r"session message")
+
     def test_run_folder_in_the_home_folder(self):
         self.assertRule(r"run folder", r"home folder")
 

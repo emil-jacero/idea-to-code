@@ -153,6 +153,78 @@ class TestPromptGivesTheSessionName(StartWorkerCase):
         self.assertRegex(prompt, r"(?<![\w/-])" + re.escape(NAME) + r"(?![\w/-])")
 
 
+STARTER = "Chief Of Staff"
+
+
+class TestStarterOption(StartWorkerCase):
+    """Scenario: A worker reaches the plan gate (fix round after verify).
+
+    A worker cannot know which session started it, so the start script takes the option
+    --starter, and the prompt, the last word of the line, names that session and tells the
+    worker to send its session message there. The option is optional; the start line gets no
+    new flag of `claude`. The run_script helper above passes no --starter, so these tests use
+    their own helper. Before the fix the script refuses the unknown option --starter (exit 2
+    of argparse): every test here that needs it fails on that refusal.
+    """
+
+    def printed_with_starter(self, starter=STARTER):
+        args = [
+            sys.executable, "-I", "-B", str(START_WORKER), "--print",
+            "--name", NAME, "--model", MODEL, "--effort", EFFORT,
+            "--brief", BRIEF, "--folder", str(self.folder),
+            "--starter", starter,
+        ]
+        res = subprocess.run(args, capture_output=True, text=True, cwd=self.tmp, env=self.env)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        lines = [ln for ln in res.stdout.splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 1, res.stdout)
+        return shlex.split(lines[0])
+
+    def test_prompt_names_the_starter_word_for_word(self):
+        tokens = self.printed_with_starter()
+        prompt = tokens[-1]
+        # The starter holds a space, as the name of a session that the Inbox starts does: it is
+        # still part of the one word that is the prompt.
+        self.assertRegex(prompt, r"(?<![\w/-])" + re.escape(STARTER) + r"(?![\w/-])")
+
+    def test_prompt_tells_the_worker_to_send_its_session_message_to_the_starter(self):
+        prompt = self.printed_with_starter()[-1]
+        self.assertRegex(prompt, r"(?i)session message")
+
+    def test_prompt_still_holds_the_worker_name_and_the_brief(self):
+        prompt = self.printed_with_starter()[-1]
+        self.assertIn(NAME, prompt, prompt)
+        self.assertIn(BRIEF, prompt, prompt)
+
+    def test_name_still_stands_exactly_twice_as_a_word_of_the_line(self):
+        tokens = self.printed_with_starter()
+        self.assertEqual(tokens.count(NAME), 2, tokens)
+        self.assertEqual(self.session_name(tokens), NAME)
+        self.assertEqual(self.rc_name(tokens), NAME)
+
+    def test_prompt_is_still_the_last_word(self):
+        tokens = self.printed_with_starter()
+        prompt = tokens[-1]
+        self.assertFalse(prompt.startswith("-"), f"last word is a flag: {tokens}")
+        for other in (NAME, MODEL, EFFORT, STARTER):
+            self.assertNotEqual(prompt, other, tokens)
+        self.assertEqual(tokens.count(prompt), 1, tokens)
+        self.assertNotEqual(prompt, self.rc_name(tokens))
+
+    def test_starter_stands_only_in_the_prompt_and_adds_no_flag(self):
+        with_starter = self.printed_with_starter()
+        without = self.printed_tokens()
+        self.assertEqual(with_starter[:-1], without[:-1], "the starter changed the words before the prompt")
+        self.assertNotIn(STARTER, with_starter[:-1])
+
+    def test_without_starter_the_script_works_as_before(self):
+        # Guard test: passes before the fix, and must stay green after it.
+        res = self.run_script(NAME)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        lines = [ln for ln in res.stdout.splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 1, res.stdout)
+
+
 class TestNameForm(StartWorkerCase):
     """Scenario: The name has the wrong form."""
 
