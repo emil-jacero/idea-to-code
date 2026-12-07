@@ -11,9 +11,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 2. Setup asks and mends
 
-- [ ] 2.1 In `maintainer/test_setup_stop.py` or a new `maintainer/test_setup_choices.py`, add text tests of `skills/setup/SKILL.md` for the scenarios Setup mends a file from before the change, The owner takes the default, A repo from before the block, An old file is mended, An old key in the workspace file, Setup runs a second time and Text after the command
-- [ ] 2.2 In `skills/setup/SKILL.md`, ask `parts.plannotator` in place of `parts.review_tool`, and ask `agents.autonomy` with the three values, `step` recommended and the note that `chief` needs Claude Code and Plannotator, in place of `parts.chief_of_staff`; say that setup asks no model; write the map of the old keys, with no question for a mapped key, the list of each change in The end, and the yes before a change of the workspace file; update the phrases that `maintainer/check_tree.py` requires of the setup skill. Verify with the tests of 2.1
-- [ ] 2.3 In `README.md` and `docs/reference/setup.md`, name the setup choice by `plannotator` in place of `review tool`, and say that setup mends the old keys. Verify that the tree check and `python3 -m unittest` pass
+- [x] 2.1 In `maintainer/test_setup_stop.py` or a new `maintainer/test_setup_choices.py`, add text tests of `skills/setup/SKILL.md` for the scenarios Setup mends a file from before the change, The owner takes the default, A repo from before the block, An old file is mended, An old key in the workspace file, Setup runs a second time and Text after the command
+- [x] 2.2 In `skills/setup/SKILL.md`, ask `parts.plannotator` in place of `parts.review_tool`, and ask `agents.autonomy` with the three values, `step` recommended and the note that `chief` needs Claude Code and Plannotator, in place of `parts.chief_of_staff`; say that setup asks no model; write the map of the old keys, with no question for a mapped key, the list of each change in The end, and the yes before a change of the workspace file; update the phrases that `maintainer/check_tree.py` requires of the setup skill. Verify with the tests of 2.1
+- [x] 2.3 In `README.md` and `docs/reference/setup.md`, name the setup choice by `plannotator` in place of `review tool`, and say that setup mends the old keys. Verify that the tree check and `python3 -m unittest` pass
 
 ## 3. The inbox skill
 

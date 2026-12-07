@@ -8,13 +8,13 @@ Set up the current repo for the Idea to Code flow, and write the choices of the 
 
 The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line.
 
-The input may name a choice, such as `review tool` or `word cap`. Then go to that choice: in a repo that is set up, ask that choice alone; in a repo that is not set up, make steps 1 to 4, and ask that choice first in step 5. With no input, make every step.
+The input may name a choice, such as `plannotator` or `word cap`. Then go to that choice: in a repo that is set up, ask that choice alone; in a repo that is not set up, make steps 1 to 4, and ask that choice first in step 5. With no input, make every step.
 
 The folder of the setup skill is the folder of this file. Two files there hold the detail: `CONFIG.md` lists every key of `i2c.yaml`, its kind of value and the skill that reads it, and `CONVERT.md` holds the conversion of the old places. A file named `examples/...` is in the `examples` folder of the plugin, beside the `skills` folder. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
 ## The steps
 
-1. **Find what the repo holds.** When the folder is not a git repo, say so and stop. From the root of the repo, look for: the repo guide and `CLAUDE.md`, the `openspec/` folder with `openspec/config.yaml`, the generated skills under `.agents/skills/` (and their links under `.claude/skills/`), `.claude/settings.json`, `openspec/verify.md`, `i2c.yaml`, and each old place, as What an old place is in `CONVERT.md` lists them. When `i2c.yaml` exists, run the check script: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. When it exits 1, step 5 asks each key that it names. Find the harnesses that the repo is used with: Claude Code, `agy`, or both. When the files do not show it, ask the owner in the form of the `idea-to-code:grilling` skill. Done when you can name each file of this list as present or absent, and the harnesses.
+1. **Find what the repo holds.** When the folder is not a git repo, say so and stop. From the root of the repo, look for: the repo guide and `CLAUDE.md`, the `openspec/` folder with `openspec/config.yaml`, the generated skills under `.agents/skills/` (and their links under `.claude/skills/`), `.claude/settings.json`, `openspec/verify.md`, `i2c.yaml`, and each old place, as What an old place is in `CONVERT.md` lists them. When `i2c.yaml` exists, run the check script: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. When it exits 1, mend each old key that it names as Mend the old keys, below says, and step 5 asks each other key that it names. Find the harnesses that the repo is used with: Claude Code, `agy`, or both. When the files do not show it, ask the owner in the form of the `idea-to-code:grilling` skill. Done when you can name each file of this list as present or absent, and the harnesses.
 
    The repo is set up when `i2c.yaml` passes the check script, no old place stands in the repo, and step 3 has no missing step. Then go to A repo that is set up, below.
 
@@ -62,8 +62,8 @@ The folder of the setup skill is the folder of this file. Two files there hold t
 
 5. **The choices.** Ask each choice of the list below, one question per message, in the form of the `idea-to-code:grilling` skill. Give the default of the skills as the recommended option: the value of `examples/i2c.yaml` for a key, and the value of `examples/project-rules.md` for a point of `## Text rules`. A command has no default: recommend the command that the repo shows (a task file, a make file, the scripts of a package file), and with none, ask for it in one plain sentence. Skip a choice whose part is off, and a key that the conversion moved and the owner kept.
 
-   - Each switch of `parts` other than `parts.chief_of_staff`, then `parts.review_tool`.
-   - `parts.chief_of_staff`, after `parts.review_tool`: the chief of staff is one session that the owner talks to: it answers small things itself and starts a named worker session for the rest. It needs Claude Code, so say that when you ask. A file from before the switch holds no `parts.chief_of_staff`: ask that one switch only, write it, and run the check script after the write.
+   - Each switch of `parts`, then `parts.plannotator`: Plannotator is the Inbox and the guided review of the owner gates.
+   - `agents.autonomy`: `step`, `run` or `chief`. Recommend `step`. `chief` needs Claude Code and Plannotator. Setup does not ask for a model: it asks no model, and writes no `agents.models`.
    - `gates.plan` and `gates.result`.
    - `commands.check`, `commands.test` and `commands.test_files`; with `parts.check_scripts` on, also `commands.slice_check` and `commands.test_check`.
    - With `parts.enhancement_store` or `parts.tracker_issues` on, `rules.tracking`.
@@ -87,10 +87,26 @@ The folder of the setup skill is the folder of this file. Two files there hold t
 
 7. **The end.** Go to The end, below. Done when the condition of The end holds.
 
+## Mend the old keys
+
+An `i2c.yaml` from before the change holds old keys, and the check script refuses them. Mend each one by this map, one line each:
+
+- `parts.review_tool: plannotator` becomes `parts.plannotator: on`.
+- `parts.review_tool: none` becomes `parts.plannotator: off`.
+- `parts.chief_of_staff: on` becomes `agents.autonomy: chief`.
+- `parts.chief_of_staff: off` is removed, and `agents.autonomy` keeps its default.
+- `workspace.review_tool` becomes `workspace.plannotator` in the same way.
+
+Ask no question for a mapped key such as `parts.review_tool`: write the new key (`parts.plannotator`), remove the old key, and run the check script after the write (`python3 <folder of the setup skill>/check_config.py --root <root of the repo>`). A file that holds none of the old keys keeps every key as it is.
+
+The workspace file is the `i2c.yaml` that sits outside the repo, in the folder that holds the checkouts. When it holds `workspace.review_tool`, show the owner the line `workspace.plannotator` that replaces it, and ask for a yes before the write: other repos read that file. On a no, leave the workspace file as it is, and name the old key in The end.
+
+A repo from before the block has no `agents` block: its file is well formed, and the check script exits 0 on it. Add `agents.autonomy` only on the answer of step 5 or by the map.
+
 ## A repo that is set up
 
 Show the values that the repo holds: each key of `i2c.yaml`, and the points of `## Text rules`. With no input, ask which choice to change, in the form of the `idea-to-code:grilling` skill. Ask the choice that the owner names as step 5 does, and write it as step 6 does. Change no key that the owner did not name. Done when each choice that the owner named has its answer and its write, and the last run of the check script exits 0. Then go to The end.
 
 ## The end
 
-List each file that setup wrote or changed, also a file that the conversion removed. Setup and each skill that it loads make no commit: the owner reads `git diff` and commits the files. For a lone clone, the commit carries `i2c.yaml`, the repo guide, `CLAUDE.md`, `.claude/settings.json`, `openspec/config.yaml`, `openspec/verify.md` and all of `.agents/skills/` (with the links under `.claude/skills/`), where the repo holds them. The last line of your answer names the next step: `/idea-to-code:explore`. Done when your answer lists each file that setup wrote, changed or removed, holds the sentence on `agy` when step 3 asks for one, and ends on the line of the next step, and the repo holds no commit that setup made.
+List each file that setup wrote or changed, also a file that the conversion removed. When setup mended old keys, list each change of the mend: the old key and value, then the new key and value, or the word removed. Setup and each skill that it loads make no commit: the owner reads `git diff` and commits the files. For a lone clone, the commit carries `i2c.yaml`, the repo guide, `CLAUDE.md`, `.claude/settings.json`, `openspec/config.yaml`, `openspec/verify.md` and all of `.agents/skills/` (with the links under `.claude/skills/`), where the repo holds them. The last line of your answer names the next step: `/idea-to-code:explore`. Done when your answer lists each file that setup wrote, changed or removed, holds the sentence on `agy` when step 3 asks for one, and ends on the line of the next step, and the repo holds no commit that setup made.

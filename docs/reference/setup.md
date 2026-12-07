@@ -13,7 +13,7 @@ The setup command, `/idea-to-code:setup`, sets up a repo, the same in both harne
 step of the setup that an agent can run, asks each choice of the project as one question per
 message, and writes the answers to `i2c.yaml` at the root of the repo
 ([The repo's own files](#the-repos-own-files)). It asks before a step that changes the machine,
-and it makes no commit.
+mends old keys, and makes no commit.
 
 A step command stops in a repo with no `i2c.yaml`, and names the setup command. The flow needs
 `python3` with the YAML parser PyYAML, because each step command runs the check script of
