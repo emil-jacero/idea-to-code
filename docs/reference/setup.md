@@ -104,12 +104,12 @@ The repo also carries:
 
 - the repo guide (`AGENTS.md`, else `CLAUDE.md`; for Claude Code, add a `CLAUDE.md` with the one
   line `@AGENTS.md` when the guide is `AGENTS.md`, while `agy` reads `AGENTS.md` directly);
-- `i2c.yaml`, the *project config*: the switch of each optional part and the review tool
+- `i2c.yaml`, the *project config*: the switch of each optional part, Plannotator included
   (`parts`), the owner gates (`gates`), the commands (`commands`) and the rules of the project
-  (`rules`: commit, release, pull request, merge, decision records, written standards). A fifth
-  block, `workspace`, is for the folder that holds the main checkouts of several repos
+  (`rules`: commit, release, pull request, merge, decision records, written standards). The
+  `agents` block holds the autonomy and the models. A sixth block, `workspace`, is for the folder that holds the main checkouts of several repos
   ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A switch that is
-  off wins over a value of its part. An absent key of `commands` or of `rules` uses the skill
+  off wins over a value of its part. An absent key of `commands`, `rules` or `agents` uses the skill
   default. Example with every key: [`examples/i2c.yaml`](../../examples/i2c.yaml);
 - the `## Text rules` section of the repo guide (`Attribution:`, `Mentions:`), which stays there
   because a harness loads only the repo guide at session start. The value `none` is refused on

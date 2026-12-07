@@ -389,6 +389,11 @@ P = {
     # `parts.review_tool` of the repo too (scenario The workspace wins, with `none` in the
     # workspace; a trial session read it as a missing key and used the repo's value).
     "WS-NONE": "`none` is a value that wins too",
+    # The same three phrases for the list of keys, CONFIG.md, which names the new key
+    # `workspace.plannotator` (the owner gate skill keeps the old phrases until slice S4).
+    "the key `workspace.plannotator`": "`workspace.plannotator`",
+    "CFG-WS-WINS": "wins over `parts.plannotator` of the repo",
+    "CFG-WS-SOURCE": "the file that the switch came from",
     "WS-BLOCK": "the `workspace` block",
     "WS-COMPLETE": "the `i2c.yaml` of each repo stays complete",
     # The start of a step command, word for word from the spec of the project config and the
@@ -560,8 +565,8 @@ CHECK1 = [
      ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `rules.own`", "the key `rules.text`",
       "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
-      "the skill `idea-to-code:domain-modeling`", "the key `workspace.review_tool`", "WS-FILE",
-      "WS-WINS", "WS-SOURCE"]),
+      "the skill `idea-to-code:domain-modeling`", "the key `workspace.plannotator`", "WS-FILE",
+      "CFG-WS-WINS", "CFG-WS-SOURCE"]),
     # The conversion of the old places, which explore, propose and setup load. It is the one
     # home of the list of the old places: the heading and the three items of the list.
     ("skills/setup/CONVERT.md",

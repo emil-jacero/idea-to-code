@@ -2,7 +2,7 @@
 # repo, and a commit carries it.
 #
 # This file shows every key with its default. The `parts` block and the `gates` block are
-# required, with each of their keys. Every key of `commands` and of `rules` is optional: delete
+# required, with each of their keys. Every key of `commands`, `rules` and `agents` is optional: delete
 # a key that equals its default, because an absent key keeps the default of the skill that
 # reads it. Write `on` and `off` as those two words.
 #
@@ -17,8 +17,7 @@ parts:
   side_steps: on
   glossary_and_decision_records: on
   check_scripts: off
-  chief_of_staff: off
-  review_tool: plannotator      # plannotator | none
+  plannotator: on
 
 gates:
   plan: on
@@ -88,8 +87,15 @@ rules:
   # The sections of the project's own. Any key is accepted here.
   own: {}
 
+# The autonomy of a run and the model of each size. Each key is optional.
+agents:
+  autonomy: step    # step | run | chief; read by idea-to-code:grilling and idea-to-code:chief-of-staff
+  models:           # read by each skill that starts a sub-agent
+    small: haiku
+    medium: sonnet
+    large: opus
+
 # Only in the i2c.yaml of the folder that holds the main checkout of a repo, such as a workspace:
-# its value of the review tool wins over `parts.review_tool` of each repo below. The block holds
-# only this key.
+# its switch wins over `parts.plannotator` of each repo below. The block holds only this key.
 # workspace:
-#   review_tool: plannotator    # plannotator | none
+#   plannotator: on    # on | off

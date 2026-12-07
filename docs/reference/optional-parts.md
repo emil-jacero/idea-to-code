@@ -125,7 +125,7 @@ the flow, while each repo still works in a lone clone
 workspace block and no root command.
 
 The `i2c.yaml` in the folder that holds the main checkout of each repo may hold the `workspace`
-block. Its one key, `workspace.review_tool`, wins over the review tool of each repo at an owner
+block. Its one key, `workspace.plannotator`, wins over `parts.plannotator` of each repo at an owner
 gate. The `i2c.yaml` of each repo stays complete, so a lone clone runs the same flow.
 
 Nothing that the flow needs may live only at the workspace root. A project with many repos may
@@ -223,7 +223,7 @@ request ([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-reques
 An *owner gate* is a soft check that `owner-gate`
 ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. The `gates`
 block of `i2c.yaml` turns each gate on or off (`gates.plan`, `gates.result`), and
-`parts.review_tool` names the review tool. The owner can override either gate for a single change.
+`parts.plannotator` switches Plannotator. The owner can override either gate for a single change.
 
 When a gate is on, the agent evaluates its criteria; if none holds, the gate passes and the work
 goes on. The default criteria (the repo guide may add more):
@@ -255,6 +255,6 @@ first commit carries `gates.json` (never alone), and after the result gate the a
 
 **When a project needs it.** The owner wants work side by side, in Claude Code.
 
-**Where it joins the path.** `parts.chief_of_staff: on`: one session starts workers.
+**Where it joins the path.** `agents.autonomy: chief`: one session starts workers.
 
 **Without it.** One session runs the work.
