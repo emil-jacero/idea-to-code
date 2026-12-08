@@ -42,6 +42,6 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 7. Trial in headless sessions
 
-- [ ] 7.1 Set up a scratch repo with a local bare remote and the plugin of this branch, start `/idea-to-code:idea` in a headless session on an idea that needs two grill questions, and check that the checkout stays clean during the grill and that the write waits while an entry is open; record the result in `evidence/trial.md` of this change folder
-- [ ] 7.2 Answer the questions and approve the plan with park; check the plan commit on the change's own branch, the push, the draft pull request (or the push to the bare remote where no forge is present) and that no build starts; record it in `evidence/trial.md`
-- [ ] 7.3 Copy an old run folder with `explore` events into the scratch repo's run place, start `/idea-to-code:idea <name>`, and check that it resumes from its ledger; record it in `evidence/trial.md`
+- [x] 7.1 Set up a scratch repo with a local bare remote and the plugin of this branch, start `/idea-to-code:idea` in a headless session on an idea that needs two grill questions, and check that the checkout stays clean during the grill and that the write waits while an entry is open; record the result in `evidence/trial.md` of this change folder
+- [x] 7.2 Answer the questions and approve the plan with park; check the plan commit on the change's own branch, the push, the draft pull request (or the push to the bare remote where no forge is present) and that no build starts; record it in `evidence/trial.md`
+- [x] 7.3 Copy an old run folder with `explore` events into the scratch repo's run place, start `/idea-to-code:idea <name>`, and check that it resumes from its ledger; record it in `evidence/trial.md`
