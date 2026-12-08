@@ -16,7 +16,7 @@ The plugin SHALL offer one step command for the Idea phase, `/idea-to-code:idea`
 - **THEN** it finds no folder `skills/explore/` or `skills/propose/`, and no file under `skills/` that names `/idea-to-code:explore` or `/idea-to-code:propose`
 
 ### Requirement: The grill comes before the write
-The Idea phase SHALL look up the facts and run the grill before it writes any file of the checkout. While the grill runs, the session SHALL write only the run folder; the grill of a refine SHALL also write the ledger in the change folder, `openspec/changes/<change>/questions.yaml`, and no other file of the checkout. An idea that asks how to make something possible SHALL show its researched design, the open questions and one next step, and stop for the owner before the grill.
+The Idea phase SHALL look up the facts and run the grill before it writes any file of the checkout. While the grill runs, the session SHALL write only the run folder; the grill of a refine SHALL also write the ledger in the change folder, `openspec/changes/<change>/questions.yaml`, and no other file of the checkout.
 
 #### Scenario: The grill writes no file of the checkout
 - **WHEN** the grill of a run has asked two questions and waits for the owner
@@ -26,9 +26,16 @@ The Idea phase SHALL look up the facts and run the grill before it writes any fi
 - **WHEN** the grill of a refine records an answer
 - **THEN** `openspec/changes/<change>/questions.yaml` holds it, and no other file of the checkout has changed
 
+### Requirement: A design question stops before the grill
+An idea that asks how to make something possible SHALL show its researched design, the open questions and one next step, and stop for the owner before the grill. The session SHALL load the repo's `openspec-explore` skill only for such a design question.
+
 #### Scenario: A design question stops before the grill
 - **WHEN** the idea asks how to make a thing possible
 - **THEN** the session shows the design and its recommendation, writes no change folder and asks no grill question before the owner approves the design
+
+#### Scenario: A decided idea skips OpenSpec's explore skill
+- **WHEN** the idea names what to build and asks no design question
+- **THEN** the session looks up the facts and runs the grill without loading `openspec-explore`
 
 ### Requirement: The write stage waits for a settled ledger
 The write stage of the Idea phase SHALL start only when the grill's stop rule has ended the questions and no entry of the ledger is open. Before it writes, it SHALL run `ledger.py settled` on the run folder, and on exit 1 it SHALL write no change file and go back to the grill for each open entry.

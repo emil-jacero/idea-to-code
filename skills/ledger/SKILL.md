@@ -9,7 +9,7 @@ description: Write and check the question ledger and the events of a run. Use wh
 
 ## Run it
 
-`ledger.py` stands for the full path of the file beside this SKILL.md, in the folder of this skill. The harness shows that folder when it loads the skill. Run `python3` with that path, from the repo that holds the work. It needs `python3` and PyYAML. `<run folder>` is the full path that the `Run folder:` line of RUN.md prints. Each command takes `--run <run folder>`, and `--help` lists the options of a command.
+`ledger.py` stands for the full path of the file beside this SKILL.md, in the folder of this skill. The harness shows that folder when it loads the skill. Run `python3` with that path, from the repo that holds the work. It needs `python3` and PyYAML. `<run folder>` is the full path that the `Run folder:` line of RUN.md prints. Each command takes `--run`, and `--help` lists the options of a command. `--run` names the folder that holds the file: for `event`, `rename` and `autonomy`, the run folder of `run.yaml`; for the ledger commands, the run folder until the write stage moves the ledger, then the change folder, `openspec/changes/<change>/`.
 
 Exit codes of every command:
 
@@ -48,7 +48,7 @@ python3 ledger.py autonomy show --run "<run folder>"
 - `init`: start the ledger of a run, with the idea in its current wording. It refuses when the ledger exists.
 - `claim add`: record a fact that the design rests on, with the mark of the lookup (`true`, `false` or `open`) and its source. The tool takes `read_at` from the checkout, and gives the claim the id `c<N>`: the first number from the count of claims plus one up that no entry and no claim of the ledger holds.
 - `claim update`: record a new lookup of claim number `--index`. The output names the old and the new mark when they differ.
-- `claims check`: list each claim whose source file changed since `read_at`, is untracked, or names a commit the repo does not hold. Exit 1 lists claims that need a new lookup: look each one up again with `claim update`. A claim whose source is a side step folder keeps its mark.
+- `claims check`: list each claim whose source file changed since `read_at`, is untracked, or names a commit the repo does not hold. Exit 1 lists claims that need a new lookup; the calling step says when `claim update` records it. A claim whose source is a side step folder keeps its mark.
 - `lint <change folder>`: list each entry id and claim id that stands in `proposal.md`, `design.md`, `tasks.md` or a spec of the change folder, with file and line. Call it in the check step of the write stage. Exit 1 lists hits: correct each one. Exit 2: the folder holds no `questions.yaml`. It writes nothing.
 - `ask`: write an open entry, then print the question in the form of the `idea-to-code:grilling` skill. Show that printed question to the owner, word for word. The call needs `--background`, one `--pro` and one `--con` for each option (`<letter>=<text>`), `--predicted-answer` and `--predicted-outcome` (`none` when nothing can see the outcome); without them it exits 1 and writes nothing. `--stakes` says what hangs on the question; `--stopped` and `--holds-up` need it. A question in `build` or `verify` that replaces an entry needs neither prediction: pass `--replaces <id>`.
 - `answer`: settle an open entry. A second answer exits 1. Use `--choice other --text "<the owner's words>"` when the owner picks no letter, and `--by delegated` for "you decide". `answer`, `choice` and `replace` take `--thoughts "<text>"`, `--evidence <folder>` (relative to the ledger folder) and `--leads-to adr|glossary|guide|idea|none`; `replace` takes them only with `--choice`.
@@ -65,7 +65,7 @@ python3 ledger.py autonomy show --run "<run folder>"
 
 ## The phases
 
-A new write takes `idea`, `build` or `verify` as `--phase` or `--step`. `explore` and `propose` exit 2 on a new write and write nothing. They are old values: `check` still accepts them in a ledger, and `event` still reads them in a `run.yaml`, written before the Idea phase existed. Read an entry of those phases as an entry of the Idea phase.
+A new write takes `idea`, `build` or `verify` as `--phase` or `--step`. A ledger or `run.yaml` from before the Idea phase may hold `explore` or `propose`: read those as the Idea phase. `check` still accepts them and `event` still reads them; a new write with either exits 2 and writes nothing.
 
 ## The why
 

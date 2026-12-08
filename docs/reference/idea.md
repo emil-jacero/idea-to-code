@@ -38,7 +38,9 @@ The stages follow, and the overview lists the stages of every phase
 | Comes out | A started run: the run folder, with the event `started` in its `run.yaml`. |
 | Stops for the owner | When the run is in work: one question, go on or stop. |
 
-1. The idea command runs OpenSpec's generated `openspec-explore` skill and layers the grill on it
+1. The idea command routes its input: an idea or a topic goes to the facts and the grill, a design
+   question to the design-question step ([Stage 2](#stage-2-facts)), a run name resumes the run, a
+   change name is a refine, and no input picks the run
    ([The idea command](#the-idea-command)).
 2. Optional: With tracker issues ([A tracker issue for several
    repos](optional-parts.md#a-tracker-issue-for-several-repos)), the agent first lists the open
@@ -55,14 +57,16 @@ The stages follow, and the overview lists the stages of every phase
 
 ### The idea command
 
-The idea command runs OpenSpec's generated `openspec-explore` and `openspec-propose` skills and
-layers on the grill, the question form, the question ledger and the hand-offs to side steps and
-record files. It does so outside the generated skills ([OpenSpec](setup.md#openspec) says why).
+The idea command runs OpenSpec's generated `openspec-propose` skill at the write stage, and its
+`openspec-explore` skill only for a design question. It layers on the grill, the question form, the
+question ledger and the hand-offs to side steps and record files. It does so outside the generated
+skills ([OpenSpec](setup.md#openspec) says why).
 
 > [!NOTE]
 > OpenSpec's generated explore skill lets the session write change files when the owner confirms
 > (checked on OpenSpec 2.1.1). The flow does not use that permission: only the write stage writes
-> the change.
+> the change. On the design-question route, the owner's request to capture the talk as a change
+> starts the write stage.
 
 `improve-codebase-architecture` is another way in: an
 [upstream skill](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/improve-codebase-architecture)
@@ -74,7 +78,8 @@ the flow counts that grill as the grill of this phase.
 `/idea-to-code:idea <change>` on a written change is a *refine*: a new pass of this phase on a
 change that waits, parked or not. It holds only while the change's branch has no tests commit; after
 the build's first tests commit, the fix round is the road ([The fix round](verify.md#the-fix-round)).
-The refine reads the ledger in the change folder, checks each claim again, and opens one grill
+The refine appends `started` to the run folder named after the change, reads the ledger in the
+change folder, checks each claim again, and opens one grill
 entry for a claim whose mark changed ([The ledger](README.md#the-ledger)). It reopens the grill
 only for the owner's new input and each open entry, rewrites the change files, commits them on the
 change's own branch and applies the plan gate again
@@ -100,7 +105,8 @@ change's own branch and applies the plan gate again
    first question ([The ledger](README.md#the-ledger)).
 5. If the idea resumes a run: it checks each claim again. A changed mark opens one entry in the
    grill of the session; it stops nothing.
-6. If the idea is a design question: the agent presents the design and stops (below).
+6. If the idea is a design question: the agent loads the repo's `openspec-explore` skill, presents
+   the design and stops (below).
 
 > [!IMPORTANT]
 > **Owner:** A design question is an idea of the form "how do we make X possible". For one, the
@@ -445,7 +451,7 @@ nothing else. The slice's code commit ticks its boxes
 4. The agent commits the change folder on the change's own branch. This *plan commit* holds the
    change folder and the files that the write stage wrote from captures.
 5. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), the plan gate
-   reviews the diff of the plan commit, and may stop for the owner. A change that the owner asks
+   reviews the diff of the plan commits, and may stop for the owner. A change that the owner asks
    for there is a further commit.
 6. When the plan gate has its outcome, at every outcome and every autonomy, the session pushes the
    branch and opens a *draft pull request* that holds only the change folder and the files

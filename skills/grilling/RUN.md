@@ -32,15 +32,17 @@ An earlier version of the plugin kept the run folder at `.i2c/runs/<name>/` unde
 - Either way it prints the old and the new path on one `Old run folder` line. Tell the owner both paths in your next message.
 - When both places hold the run, the line changes nothing, and the run folder in the new place is used. The old folder stays as it is. The owner removes it by hand.
 
-To list the runs that hold a ledger, in both places, run the first line of Find the run folder and this line in one shell call. It prints each run name once; a run that stands in both places is listed once:
+A step command then finds the run folder of the name it picks, and that brings an old run over.
+
+The lines do not touch `.i2c/.gitignore` of an earlier version. The owner removes the old `.i2c/` by hand when no run is left in it.
+
+## List the runs
+
+To list the runs that hold a ledger, in the new place and in the old place, run the first line of Find the run folder and this line in one shell call. It prints each run name once; a run that stands in both places is listed once:
 
 ```sh
 P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/questions.yaml; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
 ```
-
-A step command then finds the run folder of the name it picks, and that brings an old run over.
-
-The lines do not touch `.i2c/.gitignore` of an earlier version. The owner removes the old `.i2c/` by hand when no run is left in it.
 
 ## The layout
 

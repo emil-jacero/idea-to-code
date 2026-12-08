@@ -49,6 +49,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 ## The Board
 
 - One Board card per run, linked to the thread; the run card goes to In review with a "You:" line while a gate waits.
+- The card of a parked run leaves In review and names its draft pull request.
 - Each background side step gets a card that the session makes when the side step starts and closes when it reports.
 - A side step whose finding needs a decision of the owner puts its card in In review, with a "You:" line.
 - Work that runs in parallel stays read-only: research and runnable checks.
@@ -65,6 +66,6 @@ With the switch `on` these messages go to the thread of the run, and with it `of
 
 - One message when a slice closes, with the slice and its commit.
 - One message when a side step finishes, with its finding and its folder.
-- A hand-over when a step command ends, which names what follows: the next command, or the end of the run.
+- A hand-over when a step command ends, which names what follows: the next command, a park (the branch, the draft pull request and `/idea-to-code:build <change>` for any session), or the end of the run.
 - One message when the run waits for the owner, with what it waits for.
 - One message when the run ends, with the pull request. A run at `run` ends when the draft pull request is marked ready for review, and the card of the run names the pull request at its end.

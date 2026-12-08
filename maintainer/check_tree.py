@@ -136,10 +136,11 @@ P = {
                   "block (recommended), or a stop. For the new commit, remove the cause first, "
                   "then run the same command with `--allow-empty`. The wrong commit stays, "
                   "because the flow never amends.",
-    "FIRST-COMMIT": "The change folder is committed already, as the plan commit. The first "
-                    "commit that this build makes carries a glossary, ADR or decision-record "
-                    "file that the write stage wrote only when the owner chose that in Before "
-                    "the first slice.",
+    "FIRST-COMMIT": "The plan commits hold the change folder already. When Before the first "
+                    "slice ran `claim update`, the first commit that this build makes also "
+                    "carries `questions.yaml` and `questions.yaml.sha256`. That commit carries "
+                    "a glossary, ADR or decision-record file that the write stage wrote only "
+                    "when the owner chose that in Before the first slice.",
     "STUB": "A stub never returns a value: it raises the language's \"not implemented\" error, "
             "so a test that asserts a value cannot pass on a stub. Wiring that a test needs to "
             "reach the Seam (an export line, a registration) belongs to the stub. It may stand "
