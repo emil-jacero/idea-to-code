@@ -76,7 +76,7 @@ Write `gates.json` in the change folder, `openspec/changes/<change>/`, only when
     "outcome": "reviewed",
     "source": "criteria",
     "criteria": ["assumption"],
-    "reason": "The plan stores the error text in a new messages file. No explore answer covers where the text lives.",
+    "reason": "The plan stores the error text in a new messages file. No answer of the grill covers where the text lives.",
     "result": "approve-with-changes",
     "comments": [
       {
