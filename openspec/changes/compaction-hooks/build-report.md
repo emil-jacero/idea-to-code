@@ -181,3 +181,51 @@ None of them cites a written rule, so none is fixed in this round.
 ### Answers
 
 No record: the owner was asked nothing in this round.
+
+## Fix round
+
+The owner's answer at the result gate started this round. The second pass of verify had no finding and eight leads. The owner approved the result and chose to fix three of the leads before the pull request.
+
+### Questions to the owner
+
+- At the result gate: what to do with the leads of verify before the pull request? The options were to open the pull request as it is and put the leads on one Board card (recommended), to fix the three cheap leads first and verify again, or to name the leads in a comment. The owner answered: fix the three cheap leads first, then verify again.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| The scenario The input is no JSON says "a hook", and its test did not run the mode `post` | Test first | A guard test in a02f6ce, `SavedSummarySilenceTest.test_the_input_is_no_json`: the mode ends with 0, prints nothing and saves nothing. It passes on the code as it was; its break check failed on a line that printed on that path, and the file was restored. No code changed for it. |
+| The mode `post` could spend up to 20 seconds on `git`, where the hook config gives a hook 10 | Owner, then Test first | The owner's answer asks for the fix. The rule is new, so the round wrote it into the change first: one sentence of the requirement A hook never stops a compaction, the scenario git is slow, and one paragraph of the design under Silence and faults. The test `TimeLimitTest.test_git_is_slow` in a02f6ce was red (the hook ran 12.1 seconds against a limit of 10). Fixed in 9446b2f: the calls of `git` of one run share a budget of 6 seconds. |
+| One line of the section on the plugin in `README.md` was about 150 characters long | Fix | Fixed in 9446b2f: the paragraph is wrapped at 100 again, with no change of words. |
+
+The fix of the time budget put every call of `git` into one helper, so the lead on the two wrappers with the same handling of a fault is closed with it.
+
+### Commits of the round
+
+- a02f6ce `test(hooks): cover a slow git and bad input in the saving mode`, with the trailer `Tests-For: verify`. It carries the edits of the spec and of the design.
+- 9446b2f `fix(hooks): give the git calls of a hook one shared time budget`
+
+The red check of the round passed at its first run. The test-file check against a02f6ce printed no line. After the fix commit the test command passes (900 tests, 7 skipped) and the check command passes (17 checks, 0 failed).
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit. It did not run before the tests commit.
+
+### Assumptions of the writers
+
+- How long does each call of the slow `git` of the test sleep? 4 seconds: each call alone stays under the old limit of 5 seconds, and the three calls of the mode `post` in a primary checkout together pass the limit of the hook.
+- What counts as "ends before the time limit"? The wall time of the whole hook process, the start of the interpreter included. The limit comes from the hook config, not from a number in the test.
+- How large is the shared budget? 6 seconds, counted from the start of the script. The other 4 seconds are room for the start of the interpreter, the write of the file and the stop of a `git` that ran out of time.
+- Does "no process behind" cover the children of `git`? Yes: the script stops the whole process group of a call that ran out of time.
+
+### Leads still open
+
+- Three tests of the hook config in `maintainer/test_compaction_hooks.py` have the same shape; one helper could serve them.
+- With `core.worktree` set, as in a submodule, the script resolves links in the path of the primary checkout, and the shell lines of `RUN.md` do not. Behind a linked path the hook and the ledger tool could then name two project folders. No test covers it.
+- The mode `start` reads the name of the session from the field `session_title` of its input. No check has seen Claude Code send that field. Without it the line with the name never prints, and nothing else changes.
+- The scenario git is slow covers the mode `post`. The sentence of the requirement says "each hook"; the modes `pre` and `start` share the same budget in the code and have no test with a slow `git`.
+- Outside this change: `openspec/verify.md` still holds the comments of its template and an empty section for the rules of the repo.
+
+### Answers
+
+No record: no question of this round was about a test-lock offence, a past commit or a base failure.
