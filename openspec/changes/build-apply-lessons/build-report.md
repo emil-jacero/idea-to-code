@@ -157,3 +157,23 @@ The test lock found no change to a test file after `96ff8c1`. The full suite pas
 ### Answers
 
 None.
+
+## Fix round
+
+The fifth verify run (`Base: build/merge-explore-propose`) gave one finding; it went to the owner, who answered Fix.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1: `skills/grilling/SKILL.md` (No owner in the conversation) told a sub-agent to list every choice but the five owner kinds as an assumption, and a build writer drafts its hand-back in that form | Fix | The section names the design flaw that a build writer hands back, never as an assumption; the grilling row of `skills/CREDITS.md` says the same. |
+
+Leads fixed in the same commit, with the owner's answer: `docs/reference/verify.md` says the fix round ticks a task box only when the code writer's report gives its place, and the Checks row of the code stage in `docs/reference/build.md` names the CLI check of the ticks.
+
+The session wrote this round's fix itself, as in the third round: each edit was one clause that the owner's answer set, and the session read every changed line before the commit.
+
+Commit: `fd19e56` fix(grilling): name the design flaw a build writer hands back.
+
+The test lock found no change to a test file. The full suite passed (1262 tests, 8 skips), the site tests passed in a venv (37 tests), and the check command and `check_page.py` passed. Questions to the owner: one.
+
+### Answers
+
+None.
