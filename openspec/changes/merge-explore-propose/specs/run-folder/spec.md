@@ -53,7 +53,7 @@ Each run SHALL have one run folder, `<run folder>`, outside the repo: `<home>/.i
 - **THEN** the path it prints is not inside the main checkout and not inside a linked worktree
 
 ### Requirement: The grill writes only the run folder and the write stage writes the change
-The grill of the Idea phase SHALL write nothing in the checkout. Before it writes, the write stage SHALL create or switch to the own branch of the change, and SHALL write the change folder on that branch. It SHALL NOT write on the default branch.
+The grill of the Idea phase SHALL write nothing in the checkout, apart from the ledger of a refine, `openspec/changes/<change>/questions.yaml`. Before it writes, the write stage SHALL create or switch to the own branch of the change, and SHALL write the change folder on that branch. It SHALL NOT write on the default branch.
 
 #### Scenario: A grill in a checkout
 - **WHEN** the grill of the Idea phase has asked and settled its questions

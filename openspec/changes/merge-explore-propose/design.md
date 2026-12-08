@@ -66,7 +66,7 @@ The write stage creates or switches to the branch named after the change, unless
 
 ### The plan commit before the gate, the push and the draft after it
 
-The write stage commits the change folder on the branch, and the plan gate reviews the diff of that commit. Changes asked at the gate are further commits. When the gate has its outcome, the session pushes the branch and opens a draft pull request, at every autonomy. The push rule becomes: nothing but the plan commits is pushed before the result gate has its outcome. Not chosen: a pull request on main for the plan (two merges per change, and terms and decision records would land before their code), or a local branch only (the parked plans exist on one computer only).
+The write stage commits the change folder on the branch, and the plan gate reviews the diff of that commit. Changes asked at the gate are further commits. When the gate has its outcome, the session pushes the branch and opens a draft pull request, at every autonomy. The push rule becomes: nothing but the plan commits is pushed before the result gate has its outcome. Not chosen: a pull request on main for the plan (two merges per change, and terms and decision records would reach main before their code), or a local branch only (the parked plans exist on one computer only).
 
 ### Approve and build, or approve and park
 

@@ -22,7 +22,7 @@ The last phase, "Pull request and archive", gets a short name, so the flow reads
 - The reference goes from five phases to four. `explore.md` and `propose.md` become `idea.md`, and `pull-request-and-archive.md` becomes `ship.md`. The stage diagrams and the path diagrams are redrawn, and the walkthrough page `workflow.html` shows one Idea screen and a Ship screen. The README follows.
 - `GLOSSARY.md` gains the terms Idea, Parked change, Refine and Ship.
 
-Out of scope: the runbook road of the change `runbook-road`, which still names explore and propose and is refreshed when it is picked up; the wider research rule of the run `wider-research-rule`, which starts after this change lands; a pointer command for the removed commands.
+Out of scope: the runbook road of the change `runbook-road`, which still names explore and propose and is refreshed when it is picked up; the wider research rule of the run `wider-research-rule`, which starts after this change is merged; a pointer command for the removed commands.
 
 ## User stories
 
