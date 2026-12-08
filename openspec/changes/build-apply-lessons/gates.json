@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "autonomy",
+    "criteria": [],
+    "reason": "The run is at run, so the plan gate showed the plan; it rests on eight choices of the agent. The owner approved the guided review of the plan commit with no comment.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-08T10:31:29Z"
+  }
+}
