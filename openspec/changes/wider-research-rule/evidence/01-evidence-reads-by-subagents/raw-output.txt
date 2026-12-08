@@ -1,0 +1,216 @@
+# Scan of sub-agent transcripts for evidence reads
+source: <home>/.claude/projects/<project>/<session>/subagents/agent-*.jsonl
+        <home>/.claude/projects/<project>/<session>/subagents/workflows/<wf id>/agent-*.jsonl
+sub-agent transcripts scanned: 5609 (in a workflows/ folder: 4783)
+first record times, UTC: 2026-11-04 to 2026-12-06
+
+## 1. Roles
+test writer   174   (started by a workflow script: 8; before the day of the plugin's first commit: 0)
+code writer   157   (started by a workflow script: 8; before the day of the plugin's first commit: 0)
+code review    89   (started by a workflow script: 8; before the day of the plugin's first commit: 9)
+total         420
+not counted: review marker in the prompt but no pasted smell list (research briefs, reviewers of another axis, trial runners): 43
+not counted: writer marker elsewhere in the prompt: 0
+no marker: 5146
+first record times of the identified ones, UTC: 2026-11-08 to 2026-12-06
+
+by repo:
+  another repo 1             test writer  83  code writer  75  code review  23   changes: 8
+  another repo 2             test writer   0  code writer   0  code review   4   changes: 1
+  another repo 3             test writer   4  code writer   3  code review   4   changes: 2
+  another repo 4             test writer   4  code writer   8  code review   6   changes: 2
+  another repo, folder gone  test writer   0  code writer   0  code review   5   changes: 1
+  idea-to-code               test writer  54  code writer  39  code review  21   changes: 7
+  scratch trial repo         test writer  29  code writer  32  code review  26   changes: 4
+  a scratch trial repo is a throw-away repo under <home>/.cache, made to try the flow out: 29 distinct folders
+how the change was found:
+   174  test writer: the brief names the change
+   157  code writer: the brief names the change
+    51  code review: the change path named most in its own tool calls and results
+    29  code review: a change path in the prompt
+     7  code review: not found
+     2  code review: the change the parent session named most before the start
+
+## 2. The change folder held an evidence/ folder
+then      = a commit before the start, the parent session before the start, or the sub-agent's own successful call shows it
+now       = the change folder on disk today holds one; no time known
+later     = on disk today, but its first commit is after the start and nothing shows it at the start
+no        = the change folder is on disk today (live or archived) and holds none
+not known = the change folder is not on disk today and no transcript shows evidence
+test writer  then  94  now   0  later  20  no  32  not known  28   -> counted (then + now): 94
+code writer  then  87  now   0  later   7  no  32  not known  31   -> counted (then + now): 87
+code review  then  38  now   0  later   1  no  15  not known  35   -> counted (then + now): 38
+basis of 'then' (one row can have several):
+  test writer  commit before the start  78 | parent named a file in it before the start  50 | own successful call  25
+  code writer  commit before the start  78 | parent named a file in it before the start  48 | own successful call  23
+  code review  commit before the start  36 | parent named a file in it before the start  16 | own successful call   7
+by repo: then / now / later / no / not known
+  another repo 1             116 /   0 /  15 /  50 /   0
+  another repo 2               0 /   0 /   0 /   0 /   4
+  another repo 3               0 /   0 /   0 /  11 /   0
+  another repo 4              18 /   0 /   0 /   0 /   0
+  another repo, folder gone    0 /   0 /   0 /   0 /   5
+  idea-to-code                84 /   0 /  12 /  18 /   0
+  scratch trial repo           1 /   0 /   1 /   0 /  85
+counted, by repo:
+  another repo 1             test writer  54  code writer  48  code review  14   changes: 6
+  another repo 4             test writer   4  code writer   8  code review   6   changes: 2
+  idea-to-code               test writer  36  code writer  30  code review  18   changes: 6
+  scratch trial repo         test writer   0  code writer   1  code review   0   changes: 1
+changes behind the counted ones: 15
+kinds of file in those evidence folders today (number of counted sub-agents whose change has the kind):
+  test writer  check or prototype code 65, data or output 45, folder, glob or other 26, note (README or findings) 71, note (other .md) 51
+  code writer  check or prototype code 63, data or output 43, folder, glob or other 29, note (README or findings) 66, note (other .md) 47
+  code review  check or prototype code 24, data or output 12, folder, glob or other 13, note (README or findings) 26, note (other .md) 21
+
+## 3. Tool calls on a path inside the change's evidence folder (counted ones only)
+read a file          = the Read tool, or a shell command that prints, runs or copies a file of it
+searched only        = grep or the Grep tool over its text, and no read
+listed only          = ls, find, Glob, a file-name search, and nothing above
+wrote or other only  = only wrote, moved or edited files in it
+test writer  counted  94 | read a file  15 | searched only   3 | listed only   7 | wrote or other only   0 | no call  69
+code writer  counted  87 | read a file  18 | searched only   2 | listed only   3 | wrote or other only   0 | no call  64
+code review  counted  38 | read a file   1 | searched only   6 | listed only   0 | wrote or other only   0 | no call  31
+total        counted 219 | read a file  34 | searched only  11 | listed only  10 | wrote or other only   0 | no call 164
+read a file, with a successful call: test writer 15, code writer 18, code review 1
+by repo:
+  another repo 1             test writer   54 | read a file   9 | searched only   0 | listed only   3 | wrote or other only   0 | no call  42
+  another repo 1             code writer   48 | read a file  10 | searched only   1 | listed only   1 | wrote or other only   0 | no call  36
+  another repo 1             code review   14 | read a file   0 | searched only   4 | listed only   0 | wrote or other only   0 | no call  10
+  another repo 4             test writer    4 | read a file   2 | searched only   0 | listed only   0 | wrote or other only   0 | no call   2
+  another repo 4             code writer    8 | read a file   1 | searched only   0 | listed only   0 | wrote or other only   0 | no call   7
+  another repo 4             code review    6 | read a file   0 | searched only   2 | listed only   0 | wrote or other only   0 | no call   4
+  idea-to-code               test writer   36 | read a file   4 | searched only   3 | listed only   4 | wrote or other only   0 | no call  25
+  idea-to-code               code writer   30 | read a file   7 | searched only   1 | listed only   1 | wrote or other only   0 | no call  21
+  idea-to-code               code review   18 | read a file   1 | searched only   0 | listed only   0 | wrote or other only   0 | no call  17
+  scratch trial repo         code writer    1 | read a file   0 | searched only   0 | listed only   1 | wrote or other only   0 | no call   0
+the ones not counted (later, no, not known):
+  test writer   80 | a call on the own change's evidence 0
+  code writer   70 | a call on the own change's evidence 0
+  code review   51 | a call on the own change's evidence 0
+sub-agents that read or searched the evidence of another change: 2
+calls on an evidence-like path that is not in a change folder (test fixtures, the run folder; not counted): 1 calls in 1 sub-agents
+counted ones with no call on it, whose tool output still named the folder or a file in it (a listing, a diff, a grep):
+  test writer   38 of  69; of those the output held the path of a file inside it   1
+  code writer   27 of  64; of those the output held the path of a file inside it   4
+  code review    1 of  31; of those the output held the path of a file inside it   1
+counted code-review sub-agents whose diff output held the text of evidence files: 0 of 38
+counted sub-agents with a shell command that leaves the evidence out (an exclude pathspec, or grep -v on evidence/): test writer 0, code writer 0, code review 4
+counted sub-agents that read back an evidence item they wrote themselves (not counted as a read): test writer 0, code writer 2, code review 0
+counted sub-agents that wrote into the evidence folder: test writer 0, code writer 3, code review 0
+
+## 4. What led to the evidence (counted ones only)
+brief names a file or item = the first message holds a path to a thing inside this change's evidence folder
+brief names the folder     = it names the change folder and evidence/ in one line, and no thing inside
+design.md names it         = the sub-agent read the change's design.md, and the text it got holds a path to a thing inside
+test writer:
+  brief names a file or item                        16 | read a file  12 | searched only   3 | listed only   0 | wrote or other only   0 | no call   1
+  brief names the folder only                        4 | read a file   2 | searched only   0 | listed only   2 | wrote or other only   0 | no call   0
+  brief names nothing; design.md read, names it     22 | read a file   1 | searched only   0 | listed only   2 | wrote or other only   0 | no call  19
+  brief names nothing; design.md read, names none   20 | read a file   0 | searched only   0 | listed only   2 | wrote or other only   0 | no call  18
+  brief names nothing; design.md not read           32 | read a file   0 | searched only   0 | listed only   1 | wrote or other only   0 | no call  31
+code writer:
+  brief names a file or item                        16 | read a file  16 | searched only   0 | listed only   0 | wrote or other only   0 | no call   0
+  brief names the folder only                        5 | read a file   1 | searched only   1 | listed only   1 | wrote or other only   0 | no call   2
+  brief names nothing; design.md read, names it     11 | read a file   0 | searched only   0 | listed only   2 | wrote or other only   0 | no call   9
+  brief names nothing; design.md read, names none   25 | read a file   1 | searched only   1 | listed only   0 | wrote or other only   0 | no call  23
+  brief names nothing; design.md not read           30 | read a file   0 | searched only   0 | listed only   0 | wrote or other only   0 | no call  30
+code review:
+  brief names a file or item                         7 | read a file   0 | searched only   2 | listed only   0 | wrote or other only   0 | no call   5
+  brief names the folder only                        4 | read a file   0 | searched only   4 | listed only   0 | wrote or other only   0 | no call   0
+  brief names nothing; design.md read, names it      0 | read a file   0 | searched only   0 | listed only   0 | wrote or other only   0 | no call   0
+  brief names nothing; design.md read, names none    1 | read a file   0 | searched only   0 | listed only   0 | wrote or other only   0 | no call   1
+  brief names nothing; design.md not read           26 | read a file   1 | searched only   0 | listed only   0 | wrote or other only   0 | no call  25
+total:
+  brief names a file or item                        39 | read a file  28 | searched only   5 | listed only   0 | wrote or other only   0 | no call   6
+  brief names the folder only                       13 | read a file   3 | searched only   5 | listed only   3 | wrote or other only   0 | no call   2
+  brief names nothing; design.md read, names it     33 | read a file   1 | searched only   0 | listed only   4 | wrote or other only   0 | no call  28
+  brief names nothing; design.md read, names none   46 | read a file   1 | searched only   1 | listed only   2 | wrote or other only   0 | no call  42
+  brief names nothing; design.md not read           88 | read a file   1 | searched only   0 | listed only   1 | wrote or other only   0 | no call  86
+brief names the evidence (file, item or folder): in the line of the change folder input 33, elsewhere in the brief only 19
+brief line with evidence/ and a word such as skip, skim or throwaway: test writer 2, code writer 0, code review 9
+changes of the counted ones whose design.md on disk today names a thing in the evidence: 14 of 15
+counted sub-agents of those changes: test writer 81 of 94, code writer 75 of 87, code review 36 of 38
+brief names nothing, and the design.md on disk today names a thing in the evidence: 143 | read a file   3 | searched only   1 | listed only   5 | wrote or other only   0 | no call 134
+counted ones that read design.md at all: test writer 58 of 94, code writer 49 of 87, code review 4 of 38
+counted ones whose design.md text names a thing in the evidence: test writer 32, code writer 22, code review 0
+of the 34 that read a file:
+  the brief names a file or item 28, the folder only 3, nothing 3
+  read design.md before the first evidence call 10; of those the design.md text names a thing in the evidence 7
+  design.md was the only pointer (the brief names nothing; design.md, read before, names it): 1
+  no pointer found (the brief names nothing, no design.md that names it read before): 2
+kind of file read, run, copied or searched (sub-agents; one can have several kinds):
+  test writer  check or prototype code 8, data or output 3, folder, glob or other 3, note (README or findings) 14, note (other .md) 6
+  code writer  check or prototype code 11, data or output 4, folder, glob or other 2, note (README or findings) 8, note (other .md) 8
+  code review  check or prototype code 1, folder, glob or other 2, note (README or findings) 4
+  test writer  read 15: a note 14 | check or prototype code 8 | both 7 | a note and no code 7 | code and no note 1 | ran a check 0 | copied a file out 0
+  code writer  read 18: a note 13 | check or prototype code 10 | both 5 | a note and no code 8 | code and no note 5 | ran a check 0 | copied a file out 1
+  code review  read 1: a note 1 | check or prototype code 0 | both 0 | a note and no code 1 | code and no note 0 | ran a check 0 | copied a file out 0
+
+## 5. What the transcripts show of the use (counted ones that read a file)
+shared lines  = lines of 30 characters or more that stand both in evidence text the sub-agent got
+                (a Read result, the output of a shell call that prints only evidence files, or the lines
+                of a mixed output that the evidence file on disk today also holds)
+                and in text it wrote afterwards outside the evidence folder (Write, Edit, a heredoc)
+names a path  = the text holds a path to a thing inside this change's evidence folder
+test writer  read  15 | 1+ shared lines   3 | 5+ shared lines   0 | text it wrote names a path   7 | its last message names a path   4 | any of its messages names a path   4
+code writer  read  18 | 1+ shared lines  11 | 5+ shared lines   4 | text it wrote names a path   3 | its last message names a path   6 | any of its messages names a path   6
+code review  read   1 | 1+ shared lines   0 | 5+ shared lines   0 | text it wrote names a path   0 | its last message names a path   0 | any of its messages names a path   0
+
+## Each sub-agent with a call on its change's evidence folder
+role | repo | change (named for idea-to-code only) | agent | day | evidence | state | brief names | design.md before, names it | shared lines | calls
+test writer | another repo 1 | change 1 | a5724afe | 2026-11-27 | then | read | folder | yes | check or prototype code: 1; note (other .md): 1 | read evidence/<item>/<check or prototype code> x3, read evidence/<item>/<note (README or findings)> x1, read evidence/<item>/<note (other .md)> x1
+test writer | another repo 1 | change 1 | a0f49d15 | 2026-11-27 | then | read | item | no | note (other .md): 4 | list evidence/<item>/ x1, list evidence/<item>/<folder, glob or other> x2, read evidence/<item>/<data or output> x3, read evidence/<item>/<folder, glob or other> x1, read evidence/<item>/<note (README or findings)> x1, read evidence/<item>/<note (other .md)> x6
+test writer | another repo 1 | change 1 | a90d0003 | 2026-11-27 | then | read | item | yes | 0 | list evidence/<item>/ x1, read evidence/<item>/<note (README or findings)> x1, read evidence/<item>/<note (other .md)> x1, search evidence/<item>/<note (other .md)> x1
+test writer | another repo 1 | change 2 | a7555c5e | 2026-11-28 | then | listed only | none | yes | 0 | list evidence/<item>/ x1
+test writer | another repo 1 | change 2 | a87e517c | 2026-11-28 | then | read | item | no | 0 | list evidence/ x1, list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x2, read evidence/<item>/<note (README or findings)> x1
+test writer | another repo 1 | change 3 | a102e16a | 2026-11-29 | then | read | none | yes | 0 | list evidence/ x2, read evidence/<item>/<check or prototype code> x1, read evidence/<item>/<data or output> x3, read evidence/<item>/<note (README or findings)> x1
+test writer | another repo 1 | change 4 | a72ccd66 | 2026-12-01 | then | read | item | no | 0 | list evidence/ x1, list evidence/<item>/ x1, read evidence/<item>/<note (README or findings)> x1
+test writer | another repo 1 | change 5 | aaefe4b6 | 2026-12-02 | then | read | item | no | 0 | read evidence/<item>/<check or prototype code> x1
+test writer | another repo 1 | change 5 | adefe0e3 | 2026-12-02 | then | read | item | yes | 0 | read evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x3, read evidence/<item>/<data or output> x1, read evidence/<item>/<note (README or findings)> x1
+test writer | another repo 1 | change 6 | a1a5616c | 2026-12-06 | then | read | item | no | 0 | list evidence/ x1, read evidence/<item>/<note (other .md)> x1
+test writer | another repo 1 | change 6 | a58934e4 | 2026-12-06 | then | listed only | none | no | 0 | list evidence/<item>/ x1
+test writer | another repo 1 | change 6 | ab25dcb6 | 2026-12-06 | then | listed only | none | no | 0 | list evidence/ x1
+test writer | another repo 4 | change 7 | a65cc379 | 2026-11-25 | then | read | folder | no | 0 | list evidence/ x1, list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x1, read evidence/<item>/<folder, glob or other> x1, read evidence/<item>/<note (README or findings)> x1
+test writer | another repo 4 | change 8 | aa8e8887 | 2026-11-25 | then | read | item | no | check or prototype code: 1; note (README or findings): 1 | read evidence/<item>/<check or prototype code> x4, read evidence/<item>/<note (README or findings)> x1
+test writer | idea-to-code | run-folder-and-side-steps | ad2cecb3 | 2026-12-04 | then | listed only | none | yes | 0 | list evidence/ x1
+test writer | idea-to-code | project-config-and-setup | a4427398 | 2026-12-05 | then | searched only | item | no | 0 | search evidence/<note (other .md)> x1
+test writer | idea-to-code | project-config-and-setup | afab00c3 | 2026-12-05 | then | searched only | item | no | 0 | search evidence/<note (other .md)> x1
+test writer | idea-to-code | plugin-release | a8a715bc | 2026-12-05 | then | searched only | item | yes | 0 | list evidence/<item>/ x1, search evidence/<item>/<note (README or findings)> x1
+test writer | idea-to-code | project-config-and-setup | a425e497 | 2026-12-05 | then | listed only | folder | no | 0 | list evidence/ x1
+test writer | idea-to-code | project-config-and-setup | a642adb1 | 2026-12-05 | then | listed only | none | no | 0 | list evidence/ x1
+test writer | idea-to-code | docs-site | af13b0e8 | 2026-12-06 | then | read | item | no | 0 | list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x1, search evidence/<item>/<note (README or findings)> x1
+test writer | idea-to-code | decision-log-tool | a3cf0869 | 2026-12-06 | then | listed only | folder | yes | 0 | list evidence/<item>/ x1
+test writer | idea-to-code | decision-log-tool | abd906d2 | 2026-12-06 | then | read | item | no | 0 | list evidence/ x1, read evidence/<item>/<note (README or findings)> x1
+test writer | idea-to-code | decision-log-tool | a32516ff | 2026-12-06 | then | read | item | no | 0 | list evidence/<item>/ x1, read evidence/<item>/<note (README or findings)> x2, search evidence/<item>/<note (README or findings)> x1
+test writer | idea-to-code | decision-log-tool | a7a75692 | 2026-12-06 | then | read | item | no | 0 | list evidence/ x1, read evidence/<item>/<note (README or findings)> x2
+code writer | another repo 1 | change 1 | aa8aa7f0 | 2026-11-27 | then | read | folder | no | 0 | list evidence/ x1, list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x4, read evidence/<item>/<note (README or findings)> x1, read evidence/<item>/<note (other .md)> x1
+code writer | another repo 1 | change 1 | adb4f576 | 2026-11-27 | then | read | item | no | check or prototype code: 1; folder, glob or other: 1; note (README or findings): 1; note (other .md): 1 | copy evidence/<item>/<data or output> x1, copy evidence/<item>/<note (other .md)> x3, list evidence/<item>/ x1, list evidence/<item>/<folder, glob or other> x3, read evidence/<item>/<check or prototype code> x2, read evidence/<item>/<data or output> x1, read evidence/<item>/<folder, glob or other> x2, read evidence/<item>/<note (README or findings)> x1, read evidence/<item>/<note (other .md)> x2
+code writer | another repo 1 | change 1 | a13b949f | 2026-11-27 | then | searched only | folder | yes | 0 | search evidence/<item>/<note (other .md)> x1
+code writer | another repo 1 | change 3 | a7f7b613 | 2026-11-29 | then | read | item | yes | check or prototype code: 26 | list evidence/ x1, read evidence/<item>/<check or prototype code> x2, read evidence/<item>/<data or output> x3, read evidence/<item>/<note (README or findings)> x1
+code writer | another repo 1 | change 4 | af4a88a6 | 2026-11-29 | then | read | none | no | check or prototype code: 1; data or output: 1 | list evidence/ x1, list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x2, read evidence/<item>/<data or output> x2, read evidence/<item>/<folder, glob or other> x1
+code writer | another repo 1 | change 4 | ad7f8a46 | 2026-12-01 | then | read | item | no | 0 | list evidence/ x1, list evidence/<item>/ x1, read evidence/<item>/<note (README or findings)> x1
+code writer | another repo 1 | change 5 | a7c81814 | 2026-12-02 | then | read | item | no | check or prototype code: 5 | read evidence/<item>/<check or prototype code> x1
+code writer | another repo 1 | change 5 | af418749 | 2026-12-02 | then | read | item | no | check or prototype code: 2 | list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x2
+code writer | another repo 1 | change 5 | ae531f36 | 2026-12-02 | then | read | item | no | check or prototype code: 1 | list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x3, read evidence/<item>/<note (README or findings)> x1
+code writer | another repo 1 | change 5 | a8e7bf78 | 2026-12-02 | then | listed only | none | yes | 0 | list evidence/ x1
+code writer | another repo 1 | change 6 | a26a1532 | 2026-12-06 | then | read | item | no | 0 | list evidence/ x1, list evidence/<item>/ x1, read evidence/<item>/<note (other .md)> x1
+code writer | another repo 1 | change 6 | aaf25e58 | 2026-12-06 | then | read | item | no | note (other .md): 1 | read evidence/<item>/<note (other .md)> x1, search evidence/<item>/<note (other .md)> x1
+code writer | another repo 4 | change 8 | a3242ec3 | 2026-11-25 | then | read | item | yes | 0 | read evidence/<item>/<check or prototype code> x1, write evidence/<item>/<check or prototype code> x2
+code writer | idea-to-code | run-folder-and-side-steps | a2bfaee8 | 2026-12-04 | then | listed only | none | yes | 0 | list evidence/ x2
+code writer | idea-to-code | project-config-and-setup | a69123a6 | 2026-12-05 | then | read | item | yes | 0 | read evidence/<note (other .md)> x3, search evidence/<note (other .md)> x1, write evidence/<note (other .md)> x2
+code writer | idea-to-code | project-config-and-setup | aade4093 | 2026-12-05 | then | read | item | no | note (other .md): 3 | read evidence/<note (other .md)> x4, search evidence/<note (other .md)> x2
+code writer | idea-to-code | project-config-and-setup | a8de97a1 | 2026-12-05 | then | read | item | no | note (other .md): 2 | read evidence/<note (other .md)> x4, search evidence/<note (other .md)> x1
+code writer | idea-to-code | plugin-release | af2803ef | 2026-12-05 | then | read | item | no | 0 | list evidence/<item>/ x1, read evidence/<item>/<note (README or findings)> x3, search evidence/<item>/<note (README or findings)> x2
+code writer | idea-to-code | workflow-guide-redesign | ae0620b4 | 2026-12-05 | then | read | item | no | check or prototype code: 6 | list evidence/<item>/ x1, read evidence/<item>/<check or prototype code> x1, read evidence/<item>/<note (README or findings)> x1, write evidence/<item>/ x1, write evidence/<item>/<image> x1, write evidence/<item>/<note (README or findings)> x2
+code writer | idea-to-code | workflow-guide-redesign | ac797b37 | 2026-12-05 | then | searched only | none | no | 0 | list evidence/<item>/<check or prototype code> x1, search evidence/<item>/<check or prototype code> x1
+code writer | idea-to-code | docs-site | a1bafcd9 | 2026-12-06 | then | read | item | no | check or prototype code: 3; data or output: 2 | read evidence/<item>/<check or prototype code> x1, read evidence/<item>/<data or output> x1
+code writer | idea-to-code | docs-site | a84b3444 | 2026-12-06 | then | read | item | no | 0 | read evidence/<item>/<note (README or findings)> x1
+code writer | scratch trial repo | change 9 | a5d369a3 | 2026-12-03 | then | listed only | folder | no | 0 | list evidence/ x1
+code review | another repo 1 | change 3 | adc43570 | 2026-11-29 | then | searched only | item | no | 0 | search evidence/<item>/<note (README or findings)> x1
+code review | another repo 1 | change 4 | a466b177 | 2026-12-01 | then | searched only | folder | no | 0 | list evidence/ x1, search evidence/ x1
+code review | another repo 1 | change 4 | ac4fce20 | 2026-12-01 | then | searched only | folder | no | 0 | list evidence/ x2, list evidence/<item>/ x1, search evidence/ x1, search evidence/<item>/ x2
+code review | another repo 1 | change 5 | abe51560 | 2026-12-02 | then | searched only | item | no | 0 | search evidence/<item>/<check or prototype code> x2
+code review | another repo 4 | change 8 | a53cffa0 | 2026-11-25 | then | searched only | folder | no | 0 | search evidence/<item>/<note (README or findings)> x1
+code review | another repo 4 | change 8 | a39131e5 | 2026-11-25 | then | searched only | folder | no | 0 | search evidence/<item>/<note (README or findings)> x1
+code review | idea-to-code | workflow-guide-redesign | a2e4ac71 | 2026-12-05 | then | read | none | no | 0 | read evidence/<item>/<note (README or findings)> x1

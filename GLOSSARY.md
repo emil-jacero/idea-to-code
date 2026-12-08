@@ -31,3 +31,7 @@ _Avoid_: Re-propose, replan
 **Ship**:
 The last phase of the flow. It archives the change, pushes the branch and marks the draft pull request ready for review. No step command starts it.
 _Avoid_: Publish, land
+
+**Unknown**:
+A fact that the work rests on and that the session cannot state with a source yet. It stands in the ledger as an open claim, worded as a guess, until a lookup or the owner settles it.
+_Avoid_: Open question, gap, open point
