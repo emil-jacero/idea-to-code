@@ -62,7 +62,7 @@ When the plan gate has its outcome, at every outcome (`off` and `skipped` includ
 
 1. Commit `gates.json` with the `idea-to-code:commit` skill, on the change's own branch. The plan record is a plan commit too, made before the push so that the pushed branch carries the record.
 2. Push the branch as the `idea-to-code:pr` skill says, and open the draft pull request with that skill: it holds what the draft carries and how it is titled.
-3. On a refine of a part-built change (the branch holds the code commit of a closed slice), item 2 of this list does not apply: the session pushes nothing and opens no second pull request. The draft of the first plan gate stays, the build resumes at the first open slice, and Ship pushes the branch after the result gate.
+3. On a refine of a part-built change (a change with a tests commit or a code commit on its branch), item 2 of this list does not apply: the session pushes nothing and opens no second pull request. The draft of the first plan gate stays, the build resumes at the first open slice, and Ship pushes the branch after the result gate.
 4. Then hand on as the After the plan gate and At run sections of the `AUTONOMY.md` of the `idea-to-code:grilling` skill say: a park ends the walk at every value; at `step` the Idea phase names `/idea-to-code:build <change>`.
 
 ## The record
