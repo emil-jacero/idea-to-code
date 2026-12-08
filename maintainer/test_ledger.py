@@ -190,6 +190,8 @@ class LedgerCase(unittest.TestCase):
 
     def env(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PLANNOTATOR", "LEDGER"))}
+        # The shell of the test run may hold the id of its own session: no test reads it.
+        env.pop("CLAUDE_CODE_SESSION_ID", None)
         env["HOME"] = str(self.home)
         env["GIT_CONFIG_GLOBAL"] = os.devnull
         env["GIT_CONFIG_SYSTEM"] = os.devnull
@@ -1335,7 +1337,9 @@ class TestEvent(LedgerCase):
             {
                 "name": "upload-retries",
                 "created": NOW,
-                "events": [{"at": NOW, "step": "explore", "event": "started", "note": None}],
+                "events": [
+                    {"at": NOW, "step": "explore", "event": "started", "note": None, "session": None}
+                ],
             },
         )
 
@@ -1401,7 +1405,8 @@ class TestEvent(LedgerCase):
         data = self.data()
         self.assertEqual(data["events"][0], first)
         self.assertEqual(
-            data["events"][1], {"at": LATER, "step": "explore", "event": "ended", "note": None}
+            data["events"][1],
+            {"at": LATER, "step": "explore", "event": "ended", "note": None, "session": None},
         )
         self.assertEqual(len(data["events"]), 2)
         self.assertEqual(data["created"], NOW)
@@ -1454,6 +1459,158 @@ class TestEvent(LedgerCase):
         self.assertEqual(code, 2, out)
         self.assertIn("bogusevent", out)
         self.assertFalse(self.run_yaml.exists())
+
+
+SESSION = "3f2b8c1e-7a4d-4e2b-9c1f-0d5e6a7b8c9d"
+
+# A run file in the form the tool wrote before the session field, written by hand.
+OLD_RUN = (
+    'name: "upload-retries"\n'
+    "created: 2026-12-06T12:00:00Z\n"
+    "events:\n"
+    "  - at: 2026-12-06T12:00:00Z\n"
+    "    step: explore\n"
+    "    event: started\n"
+    "    note: null\n"
+    "  - at: 2026-12-06T12:30:00Z\n"
+    "    step: explore\n"
+    "    event: stopped\n"
+    '    note: "waits for question q1"\n'
+)
+OLD_EVENTS = [
+    {"at": NOW, "step": "explore", "event": "started", "note": None},
+    {"at": "2026-12-06T12:30:00Z", "step": "explore", "event": "stopped", "note": "waits for question q1"},
+]
+
+
+class TestEventSession(LedgerCase):
+    """Slice S1 of compaction-hooks: `event` names the session that wrote it.
+
+    Each test sets CLAUDE_CODE_SESSION_ID in the environment of the command, or removes it
+    (self.session is None), and never reads it from the environment of the test run.
+    Expected values come from the spec (ledger-tool, An event names the session that wrote it)
+    and design.md (session is the last key of the event, its value in double quotes, an empty
+    variable gives null).
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.session = None
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = LATER
+        if self.session is not None:
+            env["CLAUDE_CODE_SESSION_ID"] = self.session
+        return env
+
+    def event(self, step, kind, note=None):
+        args = ["event", "--run", str(self.run_dir), "--step", step, "--event", kind, "--name", "x"]
+        if note is not None:
+            args += ["--note", note]
+        return self.tool(*args)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def old_run(self):
+        self.run_yaml.write_text(OLD_RUN, encoding="utf-8")
+
+    def test_an_event_holds_the_id_of_its_session(self):
+        # Scenario: An event names its session
+        self.session = SESSION
+        code, out = self.event("explore", "started")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            self.data()["events"],
+            [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION}],
+        )
+
+    def test_the_session_is_the_last_key_of_the_event_in_double_quotes(self):
+        # Scenario: An event names its session (the form of design.md)
+        self.session = SESSION
+        self.assertEqual(self.event("explore", "started")[0], 0)
+        lines = self.run_yaml.read_text().splitlines()
+        self.assertEqual(lines[-1], '    session: "%s"' % SESSION)
+        self.assertEqual(lines[-2], "    note: null")
+
+    def test_with_no_session_variable_the_event_holds_session_null(self):
+        # Scenario: No session is known (the variable is not set)
+        code, out = self.event("explore", "started")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            self.data()["events"],
+            [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": None}],
+        )
+        self.assertEqual(self.run_yaml.read_text().splitlines()[-1], "    session: null")
+
+    def test_an_empty_session_variable_gives_session_null(self):
+        # Scenario: No session is known (the variable is empty)
+        self.session = ""
+        code, out = self.event("explore", "started")
+        self.assertEqual(code, 0, out)
+        event = self.data()["events"][-1]
+        self.assertIn("session", event)
+        self.assertIsNone(event["session"])
+
+    def test_an_event_on_a_run_file_from_before_the_session_field_keeps_the_earlier_events(self):
+        # Scenario: A run file from before the session field
+        self.old_run()
+        self.session = SESSION
+        code, out = self.event("explore", "started")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.run_yaml.read_text().startswith(OLD_RUN))
+        data = self.data()
+        self.assertEqual(data["events"][:2], OLD_EVENTS)
+        self.assertEqual(
+            data["events"][2],
+            {"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION},
+        )
+        self.assertEqual(len(data["events"]), 3)
+
+    def test_rename_works_on_a_run_file_from_before_the_session_field(self):
+        # Scenario: A run file from before the session field (rename still works); guard
+        self.old_run()
+        code, out = self.tool("rename", "--run", str(self.run_dir), "--name", "retries")
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["name"], "retries")
+        self.assertEqual(data["events"], OLD_EVENTS)
+
+    def test_autonomy_set_works_on_a_run_file_from_before_the_session_field(self):
+        # Scenario: A run file from before the session field (autonomy set still works); guard
+        self.old_run()
+        code, out = self.tool(
+            "autonomy", "set", "--run", str(self.run_dir), "--value", "run", "--source", "owner"
+        )
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
+        self.assertEqual(data["events"], OLD_EVENTS)
+
+    def test_rename_and_autonomy_set_work_after_an_event_with_a_session_on_that_file(self):
+        # Scenario: A run file from before the session field (the file after the new event)
+        self.old_run()
+        self.session = SESSION
+        self.assertEqual(self.event("explore", "started")[0], 0)
+        code, out = self.tool("rename", "--run", str(self.run_dir), "--name", "retries")
+        self.assertEqual(code, 0, out)
+        code, out = self.tool(
+            "autonomy", "set", "--run", str(self.run_dir), "--value", "run", "--source", "owner"
+        )
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["name"], "retries")
+        self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
+        self.assertEqual(
+            data["events"],
+            OLD_EVENTS
+            + [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION}],
+        )
 
 
 class FieldCase(DecisionCase):

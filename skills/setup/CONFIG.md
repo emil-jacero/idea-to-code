@@ -5,7 +5,7 @@
 ## The file
 
 - The top-level keys are the six blocks `parts`, `gates`, `commands`, `rules`, `workspace` and `agents`, and no other key.
-- The `parts` block and the `gates` block are required, with each of their keys.
+- The `parts` block and the `gates` block are required, with each of their keys, except `parts.compaction_hooks`, which may be absent and then means `on`.
 - Every key of `commands`, of `rules` and of `agents` is optional. An absent key keeps the default of the skill that reads it.
 - A switch is `on` or `off`, written as those two words. The check script also accepts the YAML values true and false.
 - Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed, with one line for each key of a part that is off. Exit 1: one line per finding, with the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
@@ -25,6 +25,7 @@ One switch for each optional part of the flow. A switch that is off wins over ea
 | `parts.glossary_and_decision_records` | `on` or `off` | `idea-to-code:domain-modeling` |
 | `parts.check_scripts` | `on` or `off` | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `parts.plannotator` | `on` or `off`: `on` sends the questions, gates and reports of a run to the Plannotator Inbox, `off` to the chat | `idea-to-code:owner-gate`, `idea-to-code:grilling` |
+| `parts.compaction_hooks` | `on` or `off`; this key alone may be absent, and then it means `on` | the hooks of the plugin, for a compaction |
 
 ## `gates`
 

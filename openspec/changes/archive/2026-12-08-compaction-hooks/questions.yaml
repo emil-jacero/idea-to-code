@@ -1,0 +1,1064 @@
+idea: "The idea-to-code plugin ships PreCompact and SessionStart (compact) hooks, so that a session keeps its working state across an automatic compaction."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The plugin ships no hook today: its Claude Code manifest names none, and the tree holds no hooks folder."
+    mark: true
+    source: ".claude-plugin/plugin.json:1"
+    read_at: "e45f6b5"
+  - id: "c2"
+    claim: "The spec forbids that the flow requires a session-start hook in any harness, so the flow must work when the hooks do not run."
+    mark: true
+    source: "openspec/specs/harness-support/spec.md:53"
+    read_at: "e45f6b5"
+  - id: "c3"
+    claim: "The spec lets only a skill of an optional part be bound to one harness; it holds no rule for a hook that works in one harness only."
+    mark: true
+    source: "openspec/specs/harness-support/spec.md:72"
+    read_at: "e45f6b5"
+  - id: "c4"
+    claim: "CI and the tree check run agy plugin validate --strict, and allow only its warning on AGENTS.md."
+    mark: true
+    source: "openspec/specs/plugin-release/spec.md:10"
+    read_at: "e45f6b5"
+  - id: "c5"
+    claim: "The CI workflow needs no secret, so no test of the change can start a real Claude Code session."
+    mark: true
+    source: "openspec/specs/plugin-release/spec.md:10"
+    read_at: "e45f6b5"
+  - id: "c6"
+    claim: "The scripts of the plugin need only python3 and a YAML parser; the draft hook script is bash and needs jq."
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:10"
+    read_at: "e45f6b5"
+  - id: "c7"
+    claim: "A hook config at hooks/hooks.json passes claude plugin validate --strict and agy plugin validate --strict."
+    mark: false
+    source: "evidence/01-plugin-hooks"
+    read_at: "e45f6b5"
+  - id: "c8"
+    claim: "A hook config at .claude-plugin/hooks.json, named by the hooks key of the Claude Code manifest, passes both validators, and its hooks fire from the plugin at a compaction."
+    mark: true
+    source: "evidence/01-plugin-hooks"
+    read_at: "e45f6b5"
+  - id: "c9"
+    claim: "The output of a PreCompact hook steers the summary, and the output of a SessionStart hook with the matcher compact reaches the context after a manual compaction."
+    mark: true
+    source: "evidence/01-plugin-hooks"
+    read_at: "e45f6b5"
+  - id: "c10"
+    claim: "The same hooks fire at an automatic compaction as at a manual one."
+    mark: true
+    source: "evidence/02-auto-trigger"
+    read_at: "e45f6b5"
+  - id: "c11"
+    claim: "agy has a hook event at a compaction that a plugin can use."
+    mark: "open"
+    source: "evidence/01-plugin-hooks"
+    read_at: "e45f6b5"
+  - id: "c12"
+    claim: "Every key of the parts block is required: the check script fails in a repo whose i2c.yaml lacks one."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:131"
+    read_at: "e45f6b5"
+  - id: "c13"
+    claim: "A key of the agents block that i2c.yaml does not state keeps its default."
+    mark: true
+    source: "openspec/specs/project-config/spec.md:60"
+    read_at: "e45f6b5"
+  - id: "c14"
+    claim: "run.yaml records no session, so a hook cannot tell from the run files which run its session works on."
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:42"
+    read_at: "e45f6b5"
+  - id: "c15"
+    claim: "The shell of a Claude Code session holds the session id in CLAUDE_CODE_SESSION_ID, the same id that a hook gets as session_id."
+    mark: true
+    source: "evidence/03-session-id"
+    read_at: "e45f6b5"
+  - id: "c16"
+    claim: "A step command writes run.yaml only through the ledger tool."
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:42"
+    read_at: "e45f6b5"
+  - id: "c17"
+    claim: "The tests of the ledger tool run the script as a command and read the files it wrote."
+    mark: true
+    source: "maintainer/test_ledger.py:200"
+    read_at: "e45f6b5"
+  - id: "c18"
+    claim: "The tests of the check script run it as a command on fixture repos."
+    mark: true
+    source: "maintainer/test_check_config.py:34"
+    read_at: "e45f6b5"
+  - id: "c19"
+    claim: "Setup puts each choice of the project to the owner and writes each key that it asked about."
+    mark: true
+    source: "openspec/specs/setup-command/spec.md:18"
+    read_at: "e45f6b5"
+  - id: "c20"
+    claim: "With the two texts of the draft, the summary of a real compaction kept the seeded thread id, card id, typed instruction and next action."
+    mark: true
+    source: "evidence/04-draft-texts"
+    read_at: "e45f6b5"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:24:17Z"
+    question: "Where do the compaction hooks live?"
+    background: "Two hooks keep the working state of a session across a compaction. A tested draft existed for the user settings of one computer. The owner asked for them in the plugin."
+    options:
+      a: "In the idea-to-code plugin"
+      b: "In the user settings of one computer"
+    pros:
+      a: "Each person who installs the plugin gets the hooks"
+      b: "Two minutes of work, and a cheap trial"
+    cons:
+      a: "The change goes through the flow and a release"
+      b: "No other person and no other computer gets them"
+    recommended: "b"
+    reason: "A trial at user level gives real summaries to design from. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "Can we install the hooks and configure them in the project instead? This way they will be installed when a user installs the plugin"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:24:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:24:17Z"
+    question: "Does a step of the flow depend on the hooks?"
+    options:
+      a: "No: the flow works the same when the hooks do not run"
+    recommended: "a"
+    reason: "The spec of harness support says that the flow requires no session-start hook in any harness."
+    predicted_answer: null
+    predicted_outcome: "No skill text names the hooks as a condition of a step"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/harness-support/spec.md"
+      at: "2026-12-07T21:24:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q3"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:24:17Z"
+    question: "Where does the hook config of the plugin stand?"
+    options:
+      a: ".claude-plugin/hooks.json, named by the hooks key of the Claude Code manifest"
+      b: "hooks/hooks.json"
+      c: "hooks.json at the plugin root"
+    recommended: "a"
+    reason: "Only the first place passes both validators: agy warns on the second and reads the third as its own format and rejects it."
+    predicted_answer: null
+    predicted_outcome: "The tree check passes with agy on the PATH, with no new allowed warning"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:24:17Z"
+    thoughts: null
+    evidence: "evidence/01-plugin-hooks"
+    leads_to: "none"
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:24:17Z"
+    question: "In which language is the hook script written?"
+    options:
+      a: "Python, standard library only, at hooks/compaction.py"
+      b: "bash with jq, as the draft"
+    recommended: "a"
+    reason: "The scripts of the plugin are Python and need only python3; jq would be a new dependency for every person who installs the plugin. The script parses its JSON input and no YAML."
+    predicted_answer: null
+    predicted_outcome: "The hook script imports only modules of the standard library"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:24:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:24:17Z"
+    question: "Which texts do the hooks print?"
+    options:
+      a: "The two texts of the draft that the owner reviewed in the thread, with the instruction line as the test fixed it"
+    recommended: "a"
+    reason: "The owner reviewed both texts and asked for no change of a word. A real compaction kept the seeded thread id, card id and next action with them."
+    predicted_answer: null
+    predicted_outcome: "The summary of a compaction starts with a section headed Session state"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:24:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-07T21:24:39Z"
+    question: "Which harnesses get the compaction hooks?"
+    background: "The plugin runs in Claude Code and in agy. The hooks are drafted and tested for Claude Code. agy reads the hooks of a plugin from another file, in a format of its own, and I have not looked up whether agy has an event at a compaction."
+    options:
+      a: "Claude Code only"
+      b: "Claude Code, and agy after a research run"
+    pros:
+      a: "The tested design ships as it is, and the spec gets one rule that binds the hooks to Claude Code"
+      b: "Both harnesses behave alike, if agy has such an event"
+    cons:
+      a: "A long session in agy keeps no state across a compaction"
+      b: "The change waits for the research, and grows by a second hook file and its tests"
+    recommended: "a"
+    reason: "The spec already lets a part be bound to one harness, and nothing is known yet about agy at a compaction. My judgement; the agy fact is not researched."
+    stakes: "Whether the change waits for a research run on agy."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "The spec delta of harness support adds one requirement that names Claude Code, and the tree holds no hooks.json at its root"
+    answer:
+      choice: "a"
+      text: null
+      why: "Leave a note that we need to look at any later"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:32:13Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M996ASRCMDKP15XPTC6TPS3Y"
+      key: "q-67aa5bea"
+  - id: "q7"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-07T21:24:39Z"
+    question: "Does the plugin save each compaction summary to a file?"
+    background: "At a compaction, Claude Code can hand the finished summary to a hook. My draft saved each summary under the home folder, so that we can read what a compaction keeps. A summary holds conversation text of the project."
+    options:
+      a: "No, the plugin saves nothing"
+      b: "Yes, behind a switch that is off by default"
+      c: "Yes, always"
+    pros:
+      a: "No conversation text lands on the disk of a person who installs the plugin"
+      b: "Anyone can turn the log on to see what a compaction kept"
+      c: "Every summary is there to read, with no setup"
+    cons:
+      a: "To read real summaries, you add a hook of your own on this computer"
+      b: "A new key in i2c.yaml, a third hook, and a rule for how long the files stay"
+      c: "The plugin writes conversation text to disk for every person, unasked"
+    recommended: "a"
+    reason: "The log is a tool for us while we tune the texts, not a part of the flow. My judgement, not researched."
+    stakes: "Whether the plugin writes conversation text to disk."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "The hook config of the plugin holds two events, PreCompact and SessionStart, and no PostCompact"
+    answer:
+      choice: "c"
+      text: null
+      why: "Saves it into the <home>/.i2c/<project>/<runs>/compactions folder. Each compaction into a new file"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:34:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M996ASRCMDKP15XPTC6TPS3Y"
+      key: "q-274e4289"
+  - id: "q8"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-07T21:24:39Z"
+    question: "Is there a switch for the compaction hooks in i2c.yaml?"
+    background: "Each optional part of the plugin has a switch in the parts block of i2c.yaml. The hooks only print text: one text that steers the summary, and one text after a compaction."
+    options:
+      a: "No switch, the hooks are always on in Claude Code"
+      b: "A switch parts.compaction_hooks, on by default"
+    pros:
+      a: "No new key, and the hook script reads no config"
+      b: "A project can turn the hooks off and keep the plugin"
+    cons:
+      a: "A project turns the hooks off only by turning the plugin off"
+      b: "A new key for the check script, the setup command and the docs, and the hook must find and read i2c.yaml"
+    recommended: "a"
+    reason: "The hooks only add two short texts. A switch costs more than it protects. My judgement, not researched."
+    stakes: "Whether the config of every project gets a new key."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "No spec delta for the project config, and check_config.py is unchanged"
+    answer:
+      choice: "b"
+      text: null
+      why: "It is good to have configuration"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:34:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M996ASRCMDKP15XPTC6TPS3Y"
+      key: "q-e18b0781"
+  - id: "q9"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-07T21:24:39Z"
+    question: "Does the text after a compaction list the runs in work of the project?"
+    background: "After a compaction, the hook tells the agent to read the run folder that the summary names. The hook could also read the run files of the project and list each run whose last event is started, with its folder. Then the agent finds its run even when the summary lost the path."
+    options:
+      a: "No, fixed text only"
+      b: "Yes, the fixed text and then the runs in work"
+    pros:
+      a: "A small script that reads only its input, and the texts you reviewed stay as they are"
+      b: "The path of the run folder cannot be lost"
+    cons:
+      a: "The path of the run folder survives only if the summary keeps it"
+      b: "The hook reads YAML files, several sessions at work give a list of several runs, and it is one more slice to build and test"
+    recommended: "a"
+    reason: "The test compaction of the draft kept each seeded fact that the summary text asks for, and no real summary has lost a path yet. Source: the draft test in the thread."
+    stakes: "Whether the first version reads the run files of the project."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "The hook script imports no YAML parser and opens no file"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The test compaction of the draft kept each seeded fact that the summary text asks for, and no real summary has lost a path yet. Source: the draft test in the thread."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:35:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M996ASRCMDKP15XPTC6TPS3Y"
+      key: "q-05f7b71e"
+  - id: "q10"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-07T21:24:39Z"
+    question: "Test seam of the hooks: where do the tests of the compaction hooks go?"
+    background: "The change adds one hook script and one hook config file. The build writes the tests at this seam before the code, and then locks them. The tests of both texts, of the silence for a subagent and of the config go there. CI has no secret, so no test can start a real Claude Code session."
+    options:
+      a: "The command line of the hook script, and the hook config file"
+      b: "The functions inside the script"
+    pros:
+      a: "Catches: each text, silence for a subagent, exit 0 on bad input, and that the config names both events and the script. Example: a test runs python3 hooks/compaction.py pre with hook JSON on stdin"
+      b: "Catches: each text, in a fast test. Example: a test imports the script and calls its text function"
+    cons:
+      a: "Misses: that Claude Code runs the hooks at a real compaction. The two runnable checks of this run showed that once, by hand"
+      b: "Misses: the exit code, bad input on stdin, and the config file"
+    recommended: "a"
+    reason: "Claude Code meets the script only through its command line and the config, so that is the contract. My judgement, not researched."
+    stakes: "Where the build writes and locks the tests."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "A test file under maintainer/ runs the hook script as a subprocess"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Claude Code meets the script only through its command line and the config, so that is the contract. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:36:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M996ASRCMDKP15XPTC6TPS3Y"
+      key: "q-ac21b4cc"
+  - id: "q11"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-07T21:38:50Z"
+    question: "How does the hook find the run folder of its session?"
+    background: "You want each summary in the run folder of the run. The hook knows only the id of its session, and a run file does not record which session works on the run. The saved files hold conversation text; they stay under the home folder and never reach the repo."
+    options:
+      a: "The ledger tool writes the session id into each event of the run file"
+      b: "The hook takes the one run of the project that is in work"
+      c: "One folder per project, beside the runs"
+    pros:
+      a: "Exact, also when several sessions work on several runs at once"
+      b: "No change to the run file or the ledger tool"
+      c: "Exact and small: the file name holds the time and the session id"
+    cons:
+      a: "The stored form of the run file and the ledger tool change, so two more specs change, and a run from before the change has no session"
+      b: "With two runs in work, as with a chief of staff and its workers, the hook cannot choose and saves nothing or the wrong place"
+      c: "The summary is not in the run folder, which you asked for"
+    recommended: "a"
+    reason: "Only the first option gives what you asked for and stays right with several sessions. The shell of a session holds its id, so the ledger tool can write it. Source: the run-folder spec and a read of the shell of this session."
+    stakes: "Whether the change also touches the ledger tool and the form of the run file."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "An event of run.yaml holds a session key, and a test finds the summary file in the compactions folder of the run whose event names the session"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Only the first option gives what you asked for and stays right with several sessions. The shell of a session holds its id, so the ledger tool can write it. Source: the run-folder spec and a read of the shell of this session."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:42:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9974MYRARE9Y9TZSYBD0VVY"
+      key: "q-9b8ca942"
+  - id: "q12"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-07T21:38:50Z"
+    question: "Where does the summary of a session with no run go?"
+    background: "A session can compact before any step command ran in it, or in a repo where it only answers questions. Such a session has no run folder."
+    options:
+      a: "Nowhere, the hook saves no file"
+      b: "A folder of the project beside the runs"
+    pros:
+      a: "One place and one rule: a summary belongs to a run"
+      b: "Every compaction of the project leaves a file"
+    cons:
+      a: "The summary of such a session is lost"
+      b: "A second place to look, and one more rule to write and test"
+    recommended: "a"
+    reason: "The log is there to see what a run loses at a compaction. A session with no run has no state of the flow to lose. My judgement, not researched."
+    stakes: "Whether the home folder gets a second place for summaries."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "A test gives the hook a session id that no run file names, and finds no new file"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The log is there to see what a run loses at a compaction. A session with no run has no state of the flow to lose. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:43:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9974MYRARE9Y9TZSYBD0VVY"
+      key: "q-cccc5120"
+  - id: "q13"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-07T21:38:50Z"
+    question: "What kind of key is the switch of the compaction hooks?"
+    background: "You chose a switch that is on by default. Today every key of the parts block is required: the check script fails when one is missing, and then each step command stops. A new required key would stop the flow in every repo that is set up, until someone adds the key."
+    options:
+      a: "parts.compaction_hooks, required like every other switch"
+      b: "parts.compaction_hooks, optional, and absent means on"
+      c: "agents.compaction_hooks, optional, and absent means on"
+    pros:
+      a: "One rule for the whole parts block"
+      b: "No repo breaks, and it is the name you chose"
+      c: "No repo breaks, and the agents block already lets a key be absent"
+    cons:
+      a: "A breaking release: the check script fails in each set-up repo until the key is added, and setup must mend it"
+      b: "The first optional key of the parts block, so the spec rule and the check script get an exception"
+      c: "A person looks for the switches of the parts in the parts block"
+    recommended: "b"
+    reason: "On by default says that an absent key means on, and you named the parts block. Source: the project-config spec, the requirement on the parts block."
+    stakes: "Whether the release breaks every repo that is set up."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "b"
+    predicted_outcome: "The check script passes on an i2c.yaml with no parts.compaction_hooks, and the fixture of a valid file needs no new line"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: On by default says that an absent key means on, and you named the parts block. Source: the project-config spec, the requirement on the parts block."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:43:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9974MYRARE9Y9TZSYBD0VVY"
+      key: "q-34ed30f1"
+  - id: "q14"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:38:58Z"
+    question: "What does the switch cover?"
+    options:
+      a: "One switch for all three hooks: the summary text, the text after a compaction and the saved summary"
+      b: "One switch per hook"
+    recommended: "a"
+    reason: "The owner asked for one switch, parts.compaction_hooks. Three switches would be three keys for one part."
+    predicted_answer: null
+    predicted_outcome: "With the switch off, each of the three hooks prints nothing and writes no file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:38:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:38:58Z"
+    question: "What do the hooks do in a repo with no i2c.yaml?"
+    options:
+      a: "Nothing: they print no text and save no file"
+    recommended: "a"
+    reason: "A repo with no i2c.yaml is not set up: each step command stops there, so no run exists whose state the texts could keep."
+    predicted_answer: null
+    predicted_outcome: "In a folder with no i2c.yaml above it, each mode of the hook script prints nothing and exits 0"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/project-config/spec.md"
+      at: "2026-12-07T21:38:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:45:36Z"
+    question: "How does an event of the run file name its session?"
+    options:
+      a: "A key session in each event, from CLAUDE_CODE_SESSION_ID, and null when the variable is not set"
+      b: "One session key at the top of the run file"
+    recommended: "a"
+    reason: "A run passes through several sessions, so the session belongs to the event. An event of an older run has no such key and stays valid."
+    predicted_answer: null
+    predicted_outcome: "The check of the ledger tool passes on a run file whose events hold no session key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:45:36Z"
+    thoughts: null
+    evidence: "evidence/03-session-id"
+    leads_to: "none"
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:45:36Z"
+    question: "Which run does the hook take when several run files name its session?"
+    options:
+      a: "The run whose newest event names the session"
+      b: "Every run that names the session"
+    recommended: "a"
+    reason: "A session holds at most one run in write work, and its newest event is the run it works on now."
+    predicted_answer: null
+    predicted_outcome: "With two run files that name the session, the summary file stands in the folder of the run with the later event"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:45:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:45:37Z"
+    question: "How is a saved summary named, and who removes it?"
+    options:
+      a: "compactions/<UTC time>-<trigger>.md in the run folder, and the plugin removes none"
+      b: "One file per session that grows"
+    recommended: "a"
+    reason: "The owner asked for a new file for each compaction. The run folder is the record of the run, and only the owner removes it."
+    predicted_answer: null
+    predicted_outcome: "Two compactions of one session leave two files in the compactions folder of the run"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:45:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:45:37Z"
+    question: "Does setup ask about the switch of the compaction hooks?"
+    options:
+      a: "Yes: one question, with on as the recommended option, and setup writes the key"
+    recommended: "a"
+    reason: "The spec of the setup command says that setup asks each choice of the project and writes each key it asked about."
+    predicted_answer: null
+    predicted_outcome: "After setup, i2c.yaml holds parts.compaction_hooks"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/setup-command/spec.md"
+      at: "2026-12-07T21:45:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:45:37Z"
+    question: "Where does the owner's note on agy go?"
+    options:
+      a: "Into the proposal as out of scope, and onto the Board as a backlog card"
+    recommended: "a"
+    reason: "The owner asked for a note that agy is looked at later. The project keeps no tracker issues and no enhancement store."
+    predicted_answer: null
+    predicted_outcome: "The proposal names agy under what is out of scope"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:45:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-07T21:45:37Z"
+    question: "Test seam of the session in the run file: where do the tests of the session id go?"
+    background: "The ledger tool will write the id of the session into each event of the run file. The build writes the tests at this seam before the code, and then locks them. The tests of an event with a session, of an event with none and of an older run file go there."
+    options:
+      a: "The command line of the ledger tool"
+      b: "The function inside the tool that builds an event"
+    pros:
+      a: "Catches: the key in the written file with the variable set and unset, and that the check passes on an older run file. Example: a test runs ledger.py event with CLAUDE_CODE_SESSION_ID set and reads run.yaml. The tests of the tool work this way today"
+      b: "Catches: the value of the key, in a fast test. Example: a test imports the tool and calls the function"
+    cons:
+      a: "Misses: nothing that a session relies on; it is slower than a call of a function"
+      b: "Misses: the written file, the strict form of the write and the check command"
+    recommended: "a"
+    reason: "A session meets the tool only through its command line, and its tests already stand there. Source: maintainer/test_ledger.py."
+    stakes: "Where the build writes and locks the tests of the ledger tool part."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "A test in maintainer/test_ledger.py sets CLAUDE_CODE_SESSION_ID in the environment of the command"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A session meets the tool only through its command line, and its tests already stand there. Source: maintainer/test_ledger.py."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:50:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M997GRQ0NRBE7JBWV6SRW6MA"
+      key: "q-712f97d3"
+  - id: "q22"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-07T21:45:37Z"
+    question: "Test seam of the switch: where do the tests of the optional key go?"
+    background: "The check script must accept parts.compaction_hooks with on or off, and accept a file without the key. The build writes the tests at this seam before the code, and then locks them. The tests of the three cases and of a wrong value go there. The effect of the switch on the hooks is tested at the seam of the hook script, which you agreed."
+    options:
+      a: "The command line of the check script, on fixture repos"
+      b: "The function inside the script that reads the parts block"
+    pros:
+      a: "Catches: the exit code and the message for each case. Example: a test runs check_config.py on a fixture whose i2c.yaml holds no such key. The tests of the script work this way today"
+      b: "Catches: each case, with no fixture folder. Example: a test imports the script and calls the function"
+    cons:
+      a: "Misses: nothing that a step command relies on; each case needs a fixture folder"
+      b: "Misses: the exit code and the message that a step command shows"
+    recommended: "a"
+    reason: "A step command meets the script only through its command line, and its tests already stand there. Source: maintainer/test_check_config.py."
+    stakes: "Where the build writes and locks the tests of the switch."
+    stopped: null
+    holds_up: "the propose step of this run"
+    predicted_answer: "a"
+    predicted_outcome: "New fixture folders under maintainer/fixtures/check_config/ hold the cases of the key"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A step command meets the script only through its command line, and its tests already stand there. Source: maintainer/test_check_config.py."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:50:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M997GRQ0NRBE7JBWV6SRW6MA"
+      key: "q-b446bd84"
+  - id: "q23"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:59:18Z"
+    question: "Who may read a saved summary?"
+    options:
+      a: "The person only: the folder and each file carry rights for that person alone"
+      b: "The default rights of the computer"
+    recommended: "a"
+    reason: "A summary holds conversation text of the project. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "A test finds no right of the group or of other users on a saved file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:59:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:59:18Z"
+    question: "How does the hook read the switch in i2c.yaml?"
+    options:
+      a: "A scan of the lines of the parts block, with no YAML parser"
+      b: "The reader of the check script"
+      c: "A YAML parser"
+    recommended: "a"
+    reason: "The hook must work with only python3 and git, and must not break when a file of the setup skill moves. The check script keeps the file in a form that a scan of lines reads."
+    predicted_answer: null
+    predicted_outcome: "The hook script imports only modules of the standard library"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:59:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:59:19Z"
+    question: "Where do the docs of the hooks go?"
+    options:
+      a: "The README, the list of the config keys, the example file and the docs of the run folder; no new text in the reference documents"
+      b: "A section in the reference document on the optional parts"
+    recommended: "a"
+    reason: "The reference documents stand at their word cap, and none of them is made false by the change."
+    predicted_answer: null
+    predicted_outcome: "The tree check passes with no cut in a reference document"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:59:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:59:19Z"
+    question: "What happens when two compactions of a run fall in one second?"
+    options:
+      a: "The second file gets a counter in its name"
+      b: "The second summary is written over the first"
+    recommended: "a"
+    reason: "The owner asked for a new file for each compaction, and the spec says that no saved summary is written over."
+    predicted_answer: null
+    predicted_outcome: "Two runs of the hook in one second leave two files"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:59:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:59:19Z"
+    question: "Does the text of the setup skill change?"
+    options:
+      a: "No: setup asks each switch of the parts block, with the value of the example file as the recommended option"
+    recommended: "a"
+    reason: "The setup skill names the switches of the parts block as one group and takes each default from the example file."
+    predicted_answer: null
+    predicted_outcome: "The diff of the change holds no line of skills/setup/SKILL.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/setup/SKILL.md"
+      at: "2026-12-07T21:59:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T22:09:27Z"
+    question: "How is the home path in the ledger corrected?"
+    background: "The ledger holds your answer on the saved summaries in your own words, and those words hold a home path that starts with a tilde. The tree check refuses such a path in every committed file, so the first commit of the build fails on the ledger. The ledger tool has no command that changes a text once it is written."
+    options:
+      a: "I correct the one line by hand and write the hash of the ledger again"
+      b: "The tree check allows a home path in the why of an owner answer"
+      c: "The ledger tool gets a command that corrects a written text"
+    pros:
+      a: "One token changes, the check of the ledger passes again, and the build can start"
+      b: "Your words stay as you wrote them, and no file is edited by hand"
+      c: "The clean way, also for the next ledger that holds such a path"
+    cons:
+      a: "One hand edit of the ledger, which its rule forbids, and your words change from a tilde path to the home placeholder"
+      b: "A code change of the leak check that makes it weaker for every later ledger, and one more slice in this change"
+      c: "A new command with its spec and tests, which is a change of its own, and this build waits for it"
+    recommended: "a"
+    reason: "It is one token in one line, and you allow it for this file. A command that corrects a text is worth a change of its own later. My judgement, not researched."
+    stakes: "Whether the first commit of the build can be made."
+    stopped: null
+    holds_up: "the first commit of the build"
+    predicted_answer: "a"
+    predicted_outcome: "The tree check passes on the worktree with the change folder in it"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It is one token in one line, and you allow it for this file. A command that corrects a text is worth a change of its own later. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T22:16:12Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M99911CNQ7PWDZCHCTT07745"
+      key: "q-234d098c"
