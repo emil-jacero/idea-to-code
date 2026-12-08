@@ -95,3 +95,25 @@ The test lock found no change to a test file after `2f36ee3`. The full suite pas
 ### Answers
 
 None.
+
+## Fix round
+
+The second verify run (`Base: build/merge-explore-propose`) gave four findings after the first round; each went to the owner, who answered all four.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F1: the tdd row of `skills/CREDITS.md` still said a missing seam is listed as an assumption | Fix | The row names the design-flaw hand-back inside a build. |
+| F2: the ledger held an `@` before a word (claim c10's source) | Fix | `ledger.py claim update` rewrote the source; the ledger check is sound. |
+| F3: the merge commits `18a966b` and `234d846` carry git's default messages, which break the commit rules | Past commit | The owner answered Keep for each (records below). |
+| F4: the docs writer's brief got the four cases of a design flaw, which no requirement asks for | Fix | The four cases go to the test writer and the code writer only. |
+
+Leads fixed in the same commit: the item reference in Push and draft of `skills/owner-gate/SKILL.md`, and how the refine finds a closed slice in `skills/idea/SKILL.md` (its boxes are all ticked). The session corrected one word of the code writer's F1 sentence ("only"), which contradicted the new sentence. Leads left: the check script's warning at exit 0, the docs commit `76014e3` with no scope, repeated test helpers, Resume's test paths of a rewritten slice, when the `Build: S<n>` steps are written, a fix-round writer that finds a design flaw, a flaw an earlier slice's writer sees in a later slice, task 4.3's step number, and the parts the trial did not run.
+
+Commit: `360c0a0` fix(skills): keep the flaw cases out of the docs writer brief.
+
+The test lock found no change to a test file. The full suite passed (1260 tests, 8 skips) and the check command passed. Questions to the owner: five (F1, F2, F4, and one per merge commit of F3).
+
+### Answers
+
+- Answer: past | 18a966b8efff1e8919bc917551045f0430d376af | keep | git's default merge message, no type and scope | 2026-12-08T14:49Z
+- Answer: past | 234d846cb80d8b846332fac53e2955f6e79c3a2a | keep | git's default merge message, 90 characters, a conflicts body | 2026-12-08T14:49Z
