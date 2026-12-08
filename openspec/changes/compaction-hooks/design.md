@@ -159,6 +159,8 @@ Why: the exit code 2 of a hook before a compaction blocks the compaction, and a 
 
 Not chosen: a message on the standard error, which Claude Code shows to the person at each compaction of a session that the fault touches.
 
+The calls of `git` of one run share one time budget, below the 10 seconds that the hook config gives a hook. When the budget is spent, the script treats the next call as a failed `git`: it ends with 0 and saves nothing. The owner asked for this at the result gate: the mode `post` makes up to four calls, and with a limit for each call alone a slow `git` could outlast the hook, which Claude Code then stops.
+
 ### Where the docs go
 
 - `README.md`, the section on the plugin: it says today that the plugin has no hook. It gets the three hooks in two or three sentences, with the harness and the switch.

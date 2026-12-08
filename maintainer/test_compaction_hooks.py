@@ -23,6 +23,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -668,6 +669,67 @@ class SavedSummarySilenceTest(SavedSummaryCase):
         self.assertEqual(result.stderr, "")
         run_dir.chmod(0o700)
         self.assert_saves(self.post(post_input(root), root), run_dir)
+
+    def test_the_input_is_no_json(self):
+        """Scenario The input is no JSON: the mode `post` ends with 0, prints nothing, saves nothing.
+
+        The control: the same run with a valid input saves the file.
+        """
+        root = self.checkout("repo", SWITCH_ON)
+        run_dir = self.run_folder(root, "build-compaction-hooks")
+        before = self.files()
+        self.assert_writes_nothing(before, self.post("this is no JSON {", root))
+        self.assert_saves(self.post(post_input(root), root), run_dir)
+
+
+# The time that each call of the slow `git` takes, in seconds. The mode `post` in a primary
+# checkout makes three calls of `git` today: 4 seconds each stays under the limit of
+# 5 seconds that the script gives a call alone, and the three together pass the 10 seconds
+# that the hook config gives the hook.
+GIT_DELAY = 4
+
+# A `git` that waits GIT_DELAY seconds and then runs the real `git` with the same arguments.
+SLOW_GIT = """\
+#!%(python)s
+import os, sys, time
+time.sleep(%(delay)d)
+os.execv(%(git)r, [%(git)r] + sys.argv[1:])
+"""
+
+
+class TimeLimitTest(SavedSummaryCase):
+    """Requirement A hook never stops a compaction: the time limit of the hook config."""
+
+    def test_git_is_slow(self):
+        """Scenario git is slow: the hook after a compaction ends before its time limit.
+
+        A `git` that takes GIT_DELAY seconds a call stands first in the PATH of the hook.
+        The test asserts neither that the summary is saved nor that it is not.
+        """
+        config = json.loads(HOOK_CONFIG.read_text(encoding="utf-8"))
+        (entry,) = [entry for group in hook_entries(config, "PostCompact")
+                    for entry in group.get("hooks", [])]
+        limit = entry["timeout"]
+        root = self.checkout("repo", SWITCH_ON)
+        self.run_folder(root, "build-compaction-hooks")
+        real_git = shutil.which("git")
+        self.assertIsNotNone(real_git, "git is not on the PATH")
+        slow = self.tmp / "slow-bin"
+        slow.mkdir()
+        (slow / "git").write_text(SLOW_GIT % {"python": sys.executable, "delay": GIT_DELAY,
+                                              "git": real_git}, encoding="utf-8")
+        (slow / "git").chmod(0o755)
+        env = self.env()
+        env["PATH"] = str(slow) + os.pathsep + env.get("PATH", "")
+        start = time.monotonic()
+        result = subprocess.run(
+            [sys.executable, str(HOOK), "post"], input=json.dumps(post_input(root)),
+            capture_output=True, text=True, cwd=root, env=env, timeout=60)
+        elapsed = time.monotonic() - start
+        self.assertEqual(result.returncode, 0, code_message(result))
+        self.assertEqual(result.stdout, "")
+        self.assertLess(elapsed, limit, "the hook ran %.1f s, the hook config gives it %s s"
+                        % (elapsed, limit))
 
 
 def hook_entries(config, event):

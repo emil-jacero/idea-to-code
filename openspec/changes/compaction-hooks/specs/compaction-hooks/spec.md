@@ -127,7 +127,7 @@ When a subagent compacts, each hook SHALL print nothing and save nothing. A suba
 - **THEN** no file is written
 
 ### Requirement: A hook never stops a compaction
-Each hook SHALL end with the exit code 0. On a fault, such as an input that is no JSON, a missing field, a failing `git` or a folder that it cannot write, it SHALL print nothing to its standard output and SHALL still end with 0.
+Each hook SHALL end with the exit code 0. On a fault, such as an input that is no JSON, a missing field, a failing `git` or a folder that it cannot write, it SHALL print nothing to its standard output and SHALL still end with 0. Each hook SHALL end before the time limit that the hook config gives it, also when `git` is slow.
 
 #### Scenario: The input is no JSON
 - **WHEN** a hook runs with an input that is no JSON
@@ -137,3 +137,8 @@ Each hook SHALL end with the exit code 0. On a fault, such as an input that is n
 - **GIVEN** a run folder that the hook cannot write into
 - **WHEN** the hook after a compaction runs
 - **THEN** its exit code is 0
+
+#### Scenario: git is slow
+- **GIVEN** a `git` whose every call takes several seconds, so that the calls of one run together take longer than the time limit of the hook config
+- **WHEN** the hook after a compaction runs
+- **THEN** it ends before that time limit, with the exit code 0 and an empty standard output
