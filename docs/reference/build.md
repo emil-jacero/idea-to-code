@@ -83,13 +83,13 @@ The session sets up once, before the first slice
    the Idea phase made and committed the plan on ([Stage 6: Change design of
    idea](idea.md#stage-6-change-design)). It never commits on the default branch.
 5. The session reads `operations.apply` guidance in `openspec/config.yaml`.
-6. The session runs the test and check commands once, the *baseline run*, so pre-existing
-   failures surface before any writer starts
-   ([Stage 5: Trouble](#stage-5-trouble)).
-7. When the build starts at the first slice, the session checks the claims of the change. A claim
+6. When the build starts at the first slice, the session checks the claims of the change. A claim
    whose mark changed stops the build before any test: it names the claim and
    `/idea-to-code:idea <change>`, and the change goes to a refine
    ([Refine a written change](idea.md#refine-a-written-change)).
+7. The session runs the test and check commands once, the *baseline run*, so pre-existing
+   failures surface before any writer starts
+   ([Stage 5: Trouble](#stage-5-trouble)).
 
 > [!NOTE]
 > The *test command* is `commands.test` and the check command ([The repo's own
