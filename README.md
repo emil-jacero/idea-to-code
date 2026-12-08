@@ -241,9 +241,10 @@ agent and no MCP server. It has three hooks, which run in Claude Code only: one 
 of a compaction start with the state of the session, one tells the session after a compaction
 to read that state and the run files, and one saves each summary as a file in the run folder
 under your home folder, readable by you only. The switch `parts.compaction_hooks` turns them off.
-For Claude Code, this repo is also the marketplace that lists the plugin under the same name. Both tools list each skill as `/idea-to-code:<skill>`. A skill
-holds the method and no rule of one project; it reads the choices of the project from `i2c.yaml`
-at the root of the repo, and the text rules from the repo guide (`AGENTS.md`, else `CLAUDE.md`).
+For Claude Code, this repo is also the marketplace that lists the plugin under the same name. Both
+tools list each skill as `/idea-to-code:<skill>`. A skill holds the method and no rule of one
+project; it reads the choices of the project from `i2c.yaml` at the root of the repo, and the text
+rules from the repo guide (`AGENTS.md`, else `CLAUDE.md`).
 
 ### The step commands
 

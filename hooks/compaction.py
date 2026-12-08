@@ -13,6 +13,8 @@ Run:  python3 hooks/compaction.py pre|start|post
 Each mode reads the hook input, one JSON object, from standard input. It prints nothing
 and ends with the exit code 0 on every fault, for a subagent, with the switch
 `parts.compaction_hooks` set to `off` or `false`, and in a checkout with no i2c.yaml.
+Its calls of `git` share a time budget of 6 seconds, below the 10 seconds of the hook config; a call
+that the budget has no room for counts as a failed `git`.
 It writes nothing to standard error: the exit code 2 of a hook before a compaction
 blocks the compaction.
 """
@@ -20,8 +22,10 @@ blocks the compaction.
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -48,6 +52,38 @@ MODES = ("pre", "start", "post")
 TRIGGERS = ("manual", "auto")
 OFF_VALUES = ("off", "false")
 
+# The calls of `git` of one run share this many seconds, counted from the start of the script.
+# The hook config gives a hook 10 seconds; the rest is room for the start of the interpreter,
+# for the write of the file and for the stop of a `git` that ran out of time.
+GIT_BUDGET = 6.0
+STARTED = time.monotonic()
+
+
+def git_output(cwd, *args):
+    """The standard output of `git -C cwd args`, stripped, or None on a failed `git`.
+
+    A call that the time budget has no room for, or that the budget ends, counts as a failed
+    `git`; the process of such a call, and its children, are stopped.
+    """
+    left = GIT_BUDGET - (time.monotonic() - STARTED)
+    if left <= 0:
+        return None
+    try:
+        proc = subprocess.Popen(["git", "-C", cwd, *args], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    try:
+        out, _ = proc.communicate(timeout=left)
+    except BaseException:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            proc.kill()
+        proc.wait()
+        return None
+    return out.strip() if proc.returncode == 0 else None
+
 
 def read_input():
     """The hook input as a dict, or None when it is no JSON object."""
@@ -60,14 +96,8 @@ def read_input():
 
 def checkout_root(cwd):
     """The root of the git checkout that holds `cwd`, or None."""
-    try:
-        done = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"],
-                              capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return None
-    if done.returncode != 0 or not done.stdout.strip():
-        return None
-    return Path(done.stdout.strip())
+    top = git_output(cwd, "rev-parse", "--show-toplevel")
+    return Path(top) if top else None
 
 
 def hooks_are_on(root):
@@ -102,12 +132,7 @@ def session_line(data):
 def primary_checkout(cwd):
     """The root of the primary checkout, by the rule of Find the run folder in RUN.md."""
     def git(*args):
-        try:
-            done = subprocess.run(["git", "-C", cwd, *args], capture_output=True,
-                                  text=True, timeout=5)
-        except (OSError, subprocess.SubprocessError, ValueError):
-            return None
-        return done.stdout.strip() if done.returncode == 0 else None
+        return git_output(cwd, *args)
 
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
     if not common:
