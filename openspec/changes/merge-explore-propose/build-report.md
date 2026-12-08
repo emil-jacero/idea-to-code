@@ -127,3 +127,28 @@ The test lock holds against `e6925ce`. The full test command passes under the ve
 
 Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, passed
+
+## Fix round
+
+The third verify found 3 stale texts, 1 past commit and a moved `main`. The owner then asked for a writing-for-agents review of the skills this change touched. The owner answered each question:
+
+- **Main moved (#41, the compaction hooks).** Answer: merge it now. `6e8a769` merges `origin/main`, with conflicts in `README.md`, `maintainer/test_ledger.py`, `skills/grilling/RUN.md` and `skills/ledger/SKILL.md`. It keeps the `idea` step and the three step commands of this branch, and the `session` field and the hooks of main. `36b65e5` (`Tests-For: verify`) moves the session tests of #41 to the step `idea` and adds `session` to the expected events of the step-idea tests. These test edits were mechanical, so this session made them itself, with no writer. The local `main` was fast-forwarded to `origin/main`.
+- **Three stale texts.** Answer: fix all three. The fixture of `maintainer/test_check_page.py` is fixed in `36b65e5`. `skills/prototype/UI.md` and the example in `skills/owner-gate/SKILL.md` are fixed in `aff0a31`.
+- **Past commit `d238e18` (no scope).** Answer: keep.
+- **The writing-for-agents review.** Three reviewers found 30 findings in the skills that this change touched. The owner chose to apply every one: the twelve fixes where the text sent the agent wrong, the writing-only fixes, and a router table at the top of the idea skill, with `openspec-explore` loaded only on its design-question route. The specs gained the requirement "A design question stops before the grill" and the scenario "The owner parks the change". Tests: `3cda920`. Text: `7a1af59`. `skills/idea/SKILL.md` and `WRITE.md` together shrank from 4,333 to 4,210 words.
+
+The writer of `7a1af59` decided two points:
+
+- The claim check of the build stands after the resume read, as step 7, not right after step 3. The build must know whether it starts at the first slice.
+- The `FIRST-COMMIT` phrase of `maintainer/check_tree.py` follows the new text of (d).
+
+The test lock holds against `3cda920`. The full test command passes under the venv with no skip, and the check command and the page check pass.
+
+`aff0a31` has a title of 79 characters. It goes to the owner at the next verify.
+
+### Answers
+
+- Answer: past | d238e18c777ca26e0f484f04a01a4123da612c7a | keep | no scope | 2026-12-08T10:42Z
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed
