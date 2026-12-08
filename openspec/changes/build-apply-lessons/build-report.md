@@ -1,0 +1,75 @@
+# Build report: build-apply-lessons
+
+Base: build/merge-explore-propose
+
+This change is stacked on the branch `build/merge-explore-propose`, which is not merged into `main`. The working branch also carries that change's own tests commits (its S1 to S7 and `verify`), so Resume and the test lock read only the commits after `build/merge-explore-propose`. The remote's default branch is `main`; it was fresh at the start of the build. The build merged `build/merge-explore-propose` in once, as `18a966b`, after that branch's writing round was committed.
+
+## Slices and commits
+
+| Slice | Tests commit | Code commit |
+| --- | --- | --- |
+| S1: Setup deletes the unused OpenSpec skills | `1b41e9f` test(setup): cover the delete of the unused OpenSpec skills | `0f6f2f3` feat(setup): delete the OpenSpec skills that the flow never loads |
+| S2: The writers get the context of the CLI | `897a933` test(slice-build): cover the CLI context in the writer briefs | `7ea882b` feat(slice-build): give the writers the context of the OpenSpec CLI |
+| S3: Ticks the CLI confirms, and no silent narrowing | `0f9e766` test(slice-build): cover the tick check and the ban on narrowing | `74b91b0` feat(slice-build): tick a task only with its place and the CLI check |
+| S4: A design flaw goes back to the Idea phase | `11f9a81` test(idea): cover the design-flaw stop and the part-built refine | `330a8a0` feat(slice-build): send a design flaw back to the Idea phase |
+| S5: Progress on the checklist | `79c8be9` test(inbox): cover the checklist step per slice and the progress line | `b876637` feat(inbox): show one checklist step per slice and a progress line |
+| S6: The trial | `a5cefb2` test(openspec): read the trial record of build-apply-lessons | `42ca023` docs(openspec): record the trial of build-apply-lessons |
+
+The first tests commit, `1b41e9f`, carries the ledger edit of the claim check before the first slice (nine claims looked up again after the merge, every mark the same).
+
+Docs commit: `76014e3` docs: describe the trimmed skills, the build guards and the refine.
+
+## Assumptions of the writers
+
+- S1: the delete step is a bullet of step 3 of the setup skill, after the OpenSpec folder, so it runs on each pass that runs `openspec init` or `openspec update`. The warning names a folder or a link under either skills folder, one line each, and prints only on the exit-0 path; a dangling link counts. (Where does the delete stand? Does a link count as a folder?)
+- S2: the docs-writer brief gets `context` and `contextFiles` too, because the task says "each writer"; no test covers it. The two configs drop the line addressed to OpenSpec's apply skill and keep the build guard line; the guidance now says "The build pushes nothing". (Does the docs writer get the inputs? What replaces the apply line?)
+- S3: the fix round ticks by the same rule as step (g). The ban on narrowing is step 5 of the code-writer brief. (Does the fix round need the tick rule?)
+- S4: the build writes the flaw's open ledger entry at the stop, with `ledger.py ask --phase build` on the change folder, and the refine's grill settles it. A design flaw goes to no owner question at the stop: the refine's grill asks it. The four cases stand in their own section of `BRIEFS.md`, appended to each brief. (Who writes the entry? When does the owner hear of the flaw?)
+- S5: the slice number and total come from the slices of the change, the task counts from the CLI. A fix slice gets its own step and raises the total. The fallback `Build` step is `doing` during the build and `done` after the last code commit. (Where do the counts come from? What states has the fallback step?)
+- S6: the flaw was planted as an owner edit after the plan gate (case 1, a Seam that does not exist), and the trial's change was parked at the plan gate, then built. The result gate of the trial's change stayed open, so nothing of it was archived or pushed past its plan. (When to plant the flaw? Which case?)
+- Docs pass: the twelve workflows of the global config stay named in the docs; `workflow.html` stays as it is; the five owner-decision kinds in `docs/reference/README.md` stay, because a design flaw goes to the refine and not to an owner question at the stop.
+
+## Bugs, fix slices and leads
+
+No bug was left in committed code and no fix slice was added. One bug was fixed before its commit: the first S4 code writer sent the design-flaw `stopped` event to the change folder; `run.yaml` lives in the run folder. The session's review found it (no test reads which folder a sentence names), and a second code writer fixed it in `FAILURES.md`.
+
+Leads from the trial (`evidence/trial.md`, Findings):
+
+- **The push after a refine of a part-built change.** After the plan gate, the Idea phase pushes the branch. A refined part-built branch already holds closed slices' code, and no text says what the push does then. The trial session held the push back by itself. This is a gap of this change.
+- **The build built S1 before it stopped on the flaw in S2.** It saw the flaw at its start; the owner's question came about three minutes later than it could have.
+- **The CLI check of the ticks ran in the same shell call as the tick and `git add`,** not in a call of its own as step (g) says. The wording was not followed.
+- **The rule that replaces the old tests of a voided slice did not run in the trial,** because the stop came before S2 had a tests commit.
+- From before this change: the ledger tool leaves an untracked `.ledger.lock` in the change folder after a run; a read of Inbox answers saved a copy of the thread in the change folder; a code writer added CLI behaviour no scenario asked for, which cost three verify passes; setup set the marketplace plugin to `true` in `.claude/settings.json`.
+- **Headless sessions load no Plannotator tool by default.** The trial passed `--mcp-config` with `plannotator inbox mcp`.
+- **The body of `skills/slice-build/SKILL.md` is close to the 24,000-byte cap** of the agy check (24,160 bytes with its front matter).
+
+## Disputed tests
+
+None.
+
+## Guard tests
+
+- S1: setup makes no commit; the repo guide keeps the build line; setup sets only the twelve workflows globally; the five kept skills draw no warning; a failing config still exits 1.
+- S2: no input of either brief holds `operationGuidance`; the build guard line stays in the apply guidance.
+- S3: the code writer's report says where each task is done; a stop of `FAILURES.md` is one question to the owner.
+- S4: the code writer adds nothing for a later slice; Resume never searches the message text; the eight tests of A parked change is refined in `maintainer/test_idea_skill.py`.
+
+## Base failures and checkout failures
+
+None. The test command and the check command passed before the first writer.
+
+## Failed checks
+
+- S4: the session's review after the code writer (not a check of the skill) found the event folder above; one repeat code writer. Every red check, test lock, test command and check command passed at its first run.
+- Tests replaced on purpose in S4: four tests of `maintainer/test_idea_skill.py` that pinned the refine's end at the first tests commit (the class The build has started, and one test of A parked change is refined).
+
+## Stops
+
+None. The build waited before its first slice for the writing round of `build/merge-explore-propose` to be committed, and merged it in.
+
+## Commit rules
+
+Project rules: Conventional Commits with a scope, title only, under 72 characters, with the attribution trailer of `AGENTS.md`; each tests commit carries `Tests-For: <slice>`.
+Check command: `python3 -I -B maintainer/check_tree.py`, run before each code commit and the docs commit; it passed each time.
+
+The full test suite (`python3 -m unittest`) passed at each code commit with 8 skips (`maintainer/test_build_site.py` skips without `markdown_it`). After the docs commit, the site tests ran in a scratch venv with `maintainer/requirements-site.txt`: 37 tests, OK.
