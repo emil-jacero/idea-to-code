@@ -54,7 +54,7 @@ The `idea-to-code:inbox` skill says where a gate goes and in what form.
    At the plan gate, you make each change in the change folder and validate the change again as the write stage did. Each change is a further commit on the change's own branch, made with the `idea-to-code:commit` skill, and the next review shows the diff of the plan commits from the default branch. At the result gate, a change to code or tests is a finding: run it through After verify of the `idea-to-code:slice-build` skill, where fresh writers make it and verify runs once more, and the session applies the verdict of the result gate. A comment that needs a decision is one question in the form of the `idea-to-code:grilling` skill.
 5. **Record the outcome** (The record), and name it in your report to the owner: the gate, the outcome and each criterion that held. At the plan gate, then go on with Push and draft.
 
-Done when `gates.json` holds an outcome for the gate and, at the plan gate, Push and draft has opened the draft pull request.
+Done when `gates.json` holds an outcome for the gate and, at the plan gate, Push and draft has opened the draft pull request, or, on a refine of a part-built change, the draft of the first plan gate stands.
 
 ## Push and draft
 

@@ -116,7 +116,7 @@ The session sets up once, before the first slice
 | Who acts | The agent: the session runs the gate, the checks and the commit; a fresh test writer writes the tests. |
 | Checks | The gate; the red check (or the break check of a tests-only slice). |
 | Comes out | The slice's tests commit, with the trailer `Tests-For: <slice name>`. |
-| Stops for the owner | A blocked gate; a failed or unwritable tests commit trailer block; a writer hands back an owner decision. |
+| Stops for the owner | A blocked gate; a failed or unwritable tests commit trailer block; a writer hands back an owner decision or a design flaw. |
 
 One `slice-build` run builds every slice in order, never in parallel. A slice runs seven parts,
 (a) to (g): this stage holds parts (a) to (d), and the stage Code holds parts (e) to (g). Each part
@@ -178,7 +178,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > **Stops for the owner when:**
 > - the gate is blocked;
 > - the tests commit trailer block is wrong, or git cannot write it;
-> - a writer hands back an owner decision ([Who does what](README.md#who-does-what)).
+> - a writer hands back an owner decision ([Who does what](README.md#who-does-what));
+> - a writer hands back a design flaw, which stops the build (Stage 4: Code).
 
 ## Stage 4: Code
 
