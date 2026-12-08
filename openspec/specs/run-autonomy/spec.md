@@ -169,7 +169,7 @@ At `run`, when the owner looks at the plan gate, the gate SHALL ask one question
 - **THEN** the session starts no build, as it would not at `step` anyway, and the change waits for any session to pick it up
 
 ### Requirement: After the plan gate the branch is pushed and a draft pull request is opened
-After the plan gate has its outcome (approve, approve with changes, passed, off or skipped), the session SHALL push the change's branch and open a draft pull request, at every autonomy. The pull request SHALL stay a draft until Ship marks it ready for review.
+After the plan gate has its outcome (approve, approve with changes, passed, off or skipped), the session SHALL push the change's branch and open a draft pull request, at every autonomy. The pull request SHALL stay a draft until Ship marks it ready for review. After the plan gate of a refine on a part-built change, the session SHALL push nothing and open no second pull request: the draft of the first plan gate stays, the build resumes, and Ship pushes the branch after the result gate.
 
 #### Scenario: The plan gate ends at step
 - **WHEN** the plan gate gets its outcome in a run whose autonomy is `step`
@@ -178,6 +178,11 @@ After the plan gate has its outcome (approve, approve with changes, passed, off 
 #### Scenario: The plan gate is off
 - **WHEN** `gates.plan` is `off`
 - **THEN** the session pushes the branch and opens a draft pull request after the plan gate has the outcome `off`
+
+#### Scenario: The plan gate of a refine on a part-built change
+- **WHEN** the plan gate of a refine has its outcome, and the branch holds a tests commit or a code commit
+- **THEN** the session pushes nothing and opens no pull request, and the build resumes
+- **AND** the remote branch still holds only the plan commits of the first plan gate
 
 ### Requirement: One run in write work: the write stage, build or verify
 A session SHALL hold at most one run in write work: the write stage of the Idea phase, build or verify. A grill SHALL write only the run folder, so a session MAY hold more grills beside its write work, and MAY take more threads for reading. A new run in write work SHALL go to another session, which the session names to the owner, or at `chief` to a new worker.
@@ -189,3 +194,14 @@ A session SHALL hold at most one run in write work: the write stage of the Idea 
 #### Scenario: A second run in write work
 - **WHEN** a session builds one run and the owner asks it to write a plan for a second change
 - **THEN** the session writes no change folder for it, and names the idea command for another session
+
+### Requirement: At run a design-flaw stop goes back to Idea by itself
+At the autonomy `run`, when the build stops on a design flaw, the session SHALL start the refine of the change by itself, with no word of the owner. The grill of the refine SHALL still put each question to the owner, and the plan gate SHALL still wait for the owner. When the plan gate has its outcome and the owner did not park the change, the session SHALL resume the build by itself. At `step`, the session SHALL name `/idea-to-code:idea <change>` and stop.
+
+#### Scenario: A flaw at run
+- **WHEN** the build stops on a design flaw in a run whose autonomy is `run`
+- **THEN** the session starts the refine with no word of the owner, and asks the owner about the flaw
+
+#### Scenario: A flaw at step
+- **WHEN** the build stops on a design flaw in a run whose autonomy is `step`
+- **THEN** the session names `/idea-to-code:idea <change>` and starts nothing
