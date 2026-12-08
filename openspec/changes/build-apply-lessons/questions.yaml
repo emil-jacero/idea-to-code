@@ -1,0 +1,569 @@
+idea: "Trim setup to the OpenSpec workflows the flow uses, and take five lessons from OpenSpec's apply skill into the build: a design-flaw hand-back that loops back to the Idea phase, no silent narrowing with a where-done check before each tick, OpenSpec's context and contextFiles passed to the writers, a CLI check of the ticks after each code commit, and progress on the Plannotator checklist with a short status message per slice"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "A refine of a written change holds only while the change's branch has no tests commit"
+    mark: true
+    source: "skills/idea/SKILL.md:31"
+    read_at: "aff0a31"
+  - id: "c2"
+    claim: "Writers hand back only for five kinds of owner decision: scope, public contract, breaking change, security trade-off, new dependency; every other open choice becomes an assumption"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:106"
+    read_at: "aff0a31"
+  - id: "c3"
+    claim: "The briefs give the writers fixed change-folder paths and no OpenSpec context block"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:13"
+    read_at: "aff0a31"
+  - id: "c4"
+    claim: "Step (g) ticks every box of the slice section on a green test run, with no check of each task and no CLI recheck"
+    mark: true
+    source: "skills/slice-build/SKILL.md:112"
+    read_at: "aff0a31"
+  - id: "c5"
+    claim: "openspec instructions apply --json returns context, contextFiles, operationGuidance and each task with sourcePath, line and done (OpenSpec 2.1.1)"
+    mark: true
+    source: "openspec instructions apply --change runbook-road --json, OpenSpec 2.1.1, read again 2026-12-08"
+    read_at: "aff0a31"
+  - id: "c6"
+    claim: "Setup sets all twelve OpenSpec workflows, apply included"
+    mark: true
+    source: "skills/setup/SKILL.md:30"
+    read_at: "aff0a31"
+  - id: "c7"
+    claim: "The flow loads four OpenSpec skills: explore, propose, verify-change, archive-change"
+    mark: true
+    source: "skills/idea/SKILL.md:42, skills/idea/WRITE.md:20, skills/verify/SKILL.md:41, skills/verify/SKILL.md:46"
+    read_at: "aff0a31"
+  - id: "c8"
+    claim: "OpenSpec's workflow list is global config only: a trim changes every repo on the machine at its next openspec update"
+    mark: true
+    source: "openspec config --help: --scope only global; openspec init --help has no workflow flag"
+    read_at: "aff0a31"
+  - id: "c9"
+    claim: "The inbox skill sends one message per closed slice, and defines no checklist step per slice"
+    mark: true
+    source: "skills/inbox/SKILL.md:66"
+    read_at: "aff0a31"
+  - id: "c10"
+    claim: "Every OpenSpec skill template changed between 2.1.1 and 2.3.0"
+    mark: true
+    source: "npm pack @fission-ai/openspec 2.1.1 and 2.3.0, dist/core/templates/workflows diff"
+    read_at: "aff0a31"
+  - id: "c11"
+    claim: "With the global list cut to 4 workflows, openspec update removes the 7 others from the repo and from the machine-wide <home>/.agents/skills, and keeps openspec-sync-specs (5 skills remain)"
+    mark: true
+    source: "trial in a scratch repo with an isolated OpenSpec config, OpenSpec 2.1.1, 2026-12-08"
+    read_at: "aff0a31"
+  - id: "c12"
+    claim: "The requirement A written change can be refined ends the refine at the first tests commit and names the fix round after it"
+    mark: true
+    source: "openspec/changes/merge-explore-propose/specs/idea-phase/spec.md:84"
+    read_at: "aff0a31"
+  - id: "c13"
+    claim: "The requirement The idea command refines a written change ends the refine at the first tests commit"
+    mark: true
+    source: "openspec/changes/merge-explore-propose/specs/question-ledger/spec.md:138"
+    read_at: "aff0a31"
+  - id: "c14"
+    claim: "Setup commits nothing and lists each changed file at its end"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md:43"
+    read_at: "aff0a31"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:10:41Z"
+    question: "When a writer finds a design flaw after the slice's tests are committed, how does the change go back to the Idea phase?"
+    background: "Today /idea-to-code:idea <change> (a refine) works only until the first tests commit, and a writer hands back only for 5 kinds of owner decision, so a flaw found mid-build ends up as an assumption in the build report. A flaw is nearly always found after tests exist, so the loop back needs a rule for a part-built change."
+    options:
+      a: "Refine a part-built change: the build stops and names /idea-to-code:idea <change>; the refine re-grills only the flaw, keeps the closed slices, rewrites the open slices (a change to a closed slice becomes a fix slice), passes the plan gate again, and the build resumes at the next open slice"
+      b: "Fix in the build: the session asks the owner one question, edits spec, design and tasks in place, and writes a ledger replace entry; no return to Idea"
+      c: "Restart: the build stops, the open slice's tests commit is reverted, and a refine runs as if no slice of the change were open"
+    pros:
+      a: "One way back to Idea at any point; closed slices and their tests stay; the plan gate sees every rewrite"
+      b: "Smallest edit; this path already exists for an owner answer that edits the spec"
+      c: "The refine rule stays simple: still no tests commit on the open part"
+    cons:
+      a: "The refine must learn which slices are closed (from the tests and code commits) and leave them untouched; the largest edit"
+      b: "No grill, no claim check and no plan gate on the new plan; not the loop back you asked for"
+      c: "Reverts commits; and the closed slices still have tests commits, so the refine rule must change anyway"
+    recommended: "a"
+    reason: "It is the loop back to Idea you asked for, and it keeps the work that is done. My judgement, not researched."
+    stakes: "how every mid-build design change runs from now on"
+    stopped: null
+    holds_up: "the write stage"
+    predicted_answer: "a"
+    predicted_outcome: "A trial run with a planted flaw stops the build, refines, passes the plan gate and resumes at the open slice with the closed slice's commits unchanged"
+    answer:
+      choice: "a"
+      text: null
+      why: "Please not that if i2c.yaml says \"autonomy: run\" the agent should invoke the relevant skills automatically"
+      by: "owner"
+      rule: null
+      at: "2026-12-08T10:14:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9AJ7N5K0JH13D9A0SQEE1K5"
+      key: "q-0a7cf3a5"
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "dropped"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:10:41Z"
+    question: "OpenSpec keeps the workflow list in its global config only; how should setup trim it?"
+    background: "Setup today sets all 12 workflows globally, so every repo on this machine gets them at its next openspec update. OpenSpec has no per-repo workflow list (init and update take no workflow flag). The flow uses 4: explore, propose, verify and archive."
+    options:
+      a: "Set the global list to the 4 the flow uses; setup says in its report that the list is global and names what other repos lose"
+      b: "Keep the global list as it is; after init or update, setup deletes the unused skill folders in this repo only"
+      c: "Don't trim; keep the guard line in AGENTS.md as the only defence"
+    pros:
+      a: "Apply, ff, onboard and bulk-archive are never generated; one line in setup"
+      b: "Other repos are not touched"
+      c: "No change to setup"
+    cons:
+      a: "A repo on this machine that uses OpenSpec without the flow loses apply at its next update"
+      b: "Every openspec update brings the folders back, so each update needs setup again"
+      c: "Apply stays in the skill list next to build"
+    recommended: "a"
+    reason: "Setup already rewrites the global list today, so a narrower list adds no new kind of side effect; b breaks on every update. My judgement, not researched."
+    stakes: "other repos on the machine that use OpenSpec"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "After setup in a scratch repo, .claude/skills holds openspec-explore, openspec-propose, openspec-verify-change and openspec-archive-change and nothing else from OpenSpec"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:10:41Z"
+    question: "How should build progress show on the Plannotator checklist?"
+    background: "The inbox skill already sends one short message per closed slice; the checklist of the run has no step per slice. A checklist holds at most 12 steps."
+    options:
+      a: "One step per slice (S1, S2, ...): doing at the tests commit, done at the code commit with its hash in the note; a change with more slices than fit falls back to b"
+      b: "One Build step whose note carries the progress line: S2 of 4 done · 7/16 tasks"
+    pros:
+      a: "Each closed slice shows as a ticked step"
+      b: "Fits any change; one step to update"
+    cons:
+      a: "A long change pushes the other steps off; needs the fallback rule"
+      b: "Progress sits in a note, not in ticks"
+    recommended: "a"
+    reason: "Ticks per slice make each finished slice visible, which is what the progress line is for. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "In the trial run, the thread checklist shows one step per slice, each done with its commit hash, and one short message per closed slice carrying the progress line"
+    answer:
+      choice: "a"
+      text: null
+      why: "prefixed \"Build:\". So \"Build: S1\""
+      by: "owner"
+      rule: null
+      at: "2026-12-08T10:18:12Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9AJ7N5K0JH13D9A0SQEE1K5"
+      key: "q-97f8b5ca"
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:11:24Z"
+    question: "OpenSpec keeps the workflow list in its global config only; how should setup trim it?"
+    background: "Setup today sets all 12 workflows in OpenSpec's global config. I tested a cut to 4 (explore, propose, verify, archive): openspec update then removes the other 7 from the repo AND from the machine-wide <home>/.agents/skills, and keeps sync-specs, which archive needs. OpenSpec has no per-repo list."
+    options:
+      a: "Set the global list to the 4 the flow uses; setup says in its report that the list is global and names what other repos and <home>/.agents/skills lose"
+      b: "Keep the global list as it is; after init or update, setup deletes the unused skill folders in this repo only"
+      c: "Don't trim; keep the guard line in AGENTS.md as the only defence"
+    pros:
+      a: "Apply, ff, onboard and bulk-archive are never generated; one line in setup"
+      b: "Other repos and the machine-wide skills are not touched"
+      c: "No change to setup"
+    cons:
+      a: "Every repo on this machine, and the machine-wide skills, lose apply and the other 6 at their next openspec update"
+      b: "Every openspec update brings the folders back, so each update needs setup again"
+      c: "Apply stays in the skill list next to build"
+    recommended: "a"
+    reason: "Setup already rewrites the global list today, so a narrower list adds no new kind of side effect; b breaks on every update. My judgement, tested once in a scratch repo."
+    stakes: "other repos on this machine that use OpenSpec, and the machine-wide skills"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "After setup in a scratch repo, .claude/skills holds openspec-explore, openspec-propose, openspec-verify-change, openspec-archive-change and openspec-sync-specs and nothing else from OpenSpec"
+    answer:
+      choice: "b"
+      text: null
+      why: "I don't want to affect other openspec uses\nKeep the guard line in AGENTS.md as a backup protection"
+      by: "owner"
+      rule: null
+      at: "2026-12-08T10:19:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9AJ7N5K0JH13D9A0SQEE1K5"
+      key: "q-3274074e"
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:11:36Z"
+    question: "What should the live trial run prove?"
+    background: "You asked to test the trim on a live example run. The last change (merge-explore-propose, S7) ran its trial in headless sessions in a scratch repo and wrote the findings to evidence/trial.md, which a maintainer test reads."
+    options:
+      a: "Full: setup in a scratch repo (only the 5 OpenSpec skills appear), then a small change through idea, build and verify, with a planted design flaw in slice 2 that must stop the build, refine and resume; the checklist and status messages are checked on a real Inbox thread"
+      b: "Setup only: run setup in a scratch repo and check which OpenSpec skills appear and that the guard line is written"
+    pros:
+      a: "Exercises all 6 parts of this change in one run"
+      b: "About 10 minutes"
+    cons:
+      a: "About 1 hour of headless sessions; the Inbox part needs Plannotator running"
+      b: "The 5 build fixes are only tested by sentence tests, not by a run"
+    recommended: "a"
+    reason: "The loop back and the tick check are behaviour that sentence tests cannot show. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "evidence/trial.md of the change records one run with a stop on the planted flaw, a refine with a plan gate, a resumed build, and a passed verify"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The loop back and the tick check are behaviour that sentence tests cannot show. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-08T10:19:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9AJ7N5K0JH13D9A0SQEE1K5"
+      key: "q-d308dce2"
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:11:36Z"
+    question: "Test seam of the skill rules: where do the tests of this change go?"
+    background: "The build writes the tests at this seam before the code, and then locks them. Every part of this change is a rule in skill text (slice-build, BRIEFS, build, idea, setup, inbox), plus the trial."
+    options:
+      a: "Sentence tests in maintainer/ (as test_idea_skill.py does) for each rule, and the trial record evidence/trial.md checked by test_trial_record.py"
+      b: "The trial record only"
+    pros:
+      a: "Catches: a rule that is missing or worded away, in a fast test; and the trial's outcome per part"
+      b: "Catches: the behaviour of a real run"
+    cons:
+      a: "Misses: whether an agent follows the wording, beyond the one trial run"
+      b: "Misses: a rule a later edit removes; nothing guards the text after this change"
+    recommended: "a"
+    reason: "It is how every earlier skill change in this repo is tested, and the trial adds the behaviour. Seen in maintainer/test_idea_skill.py and test_trial_record.py."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each slice has a tests commit of maintainer sentence tests, and the trial slice adds evidence/trial.md with a test that reads it"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It is how every earlier skill change in this repo is tested, and the trial adds the behaviour. Seen in maintainer/test_idea_skill.py and test_trial_record.py."
+      by: "owner"
+      rule: null
+      at: "2026-12-08T10:19:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9AJ7N5K0JH13D9A0SQEE1K5"
+      key: "q-d28fcbea"
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:11:55Z"
+    question: "What counts as a design flaw that a writer hands back?"
+    options:
+      a: "A sixth hand-back kind with four cases: the slice's Seam does not exist or cannot hold its tests; two requirements or scenarios contradict; a task cannot be done without changing a requirement; the slice needs code that a later slice delivers"
+      b: "Any doubt about the design, judged by the writer"
+    recommended: "a"
+    reason: "Four checkable cases keep the writer from handing back on taste; they follow apply's 'implementation reveals a design issue'. My judgement."
+    predicted_answer: null
+    predicted_outcome: "BRIEFS.md lists six hand-back kinds, and a sentence test pins the four cases"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T10:11:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:11:55Z"
+    question: "How does the build stop silent narrowing?"
+    options:
+      a: "The code-writer brief forbids dropping, narrowing or deferring a task or a specified behaviour (that is a scope hand-back); its report gives where each task is done; at (g) the session ticks only a task with a where-done line, and a task without one goes back to one fresh code writer, then stops"
+      b: "The brief forbids it, with no check at (g)"
+    recommended: "a"
+    reason: "Apply's rule plus a check the session can run; it follows the failure default of FAILURES.md (one retry, then stop). My judgement."
+    predicted_answer: null
+    predicted_outcome: "A sentence test pins the ban in BRIEFS.md and the where-done check at (g)"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T10:11:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:11:55Z"
+    question: "Which parts of OpenSpec's apply instructions go to whom?"
+    options:
+      a: "Each writer gets the CLI's context text and the contextFiles paths in place of the fixed change-folder paths; operationGuidance stays with the session, which already reads it before the first slice; the example config's operations.apply guidance is rewritten as build guidance, since apply's skill is gone"
+      b: "Writers also get operationGuidance"
+    recommended: "a"
+    reason: "The guidance is about orchestration (branch, commits, push), which writers never do; context and files are what they need to write code. My judgement."
+    predicted_answer: null
+    predicted_outcome: "BRIEFS.md inputs name context and contextFiles, and examples/openspec-config.yaml holds no text addressed to apply's skill"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T10:11:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:11:55Z"
+    question: "When does the CLI check of the ticks run, and what does a failure do?"
+    options:
+      a: "After the boxes are ticked and before the code commit, in its own shell call: openspec instructions apply --json must show every task of the slice as done; on a task that is not, correct the box at its sourcePath and line once and check again, else stop with a question"
+      b: "After the code commit, as you wrote"
+    recommended: "a"
+    reason: "Checked before the commit, a bad tick never lands in history, and the flow never amends. It moves your 'after each code commit' one step earlier. My judgement."
+    predicted_answer: null
+    predicted_outcome: "A sentence test pins the check in step (g) before the commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T10:11:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:20:33Z"
+    question: "Which OpenSpec skill folders does setup delete in the repo?"
+    options:
+      a: "The 7 the flow never loads: apply-change, ff-change, onboard, bulk-archive-change, new-change, continue-change, update-change, in .agents/skills and .claude/skills; it keeps explore, propose, verify-change, archive-change and sync-specs; this repo gets the same delete"
+      b: "Only apply-change"
+    recommended: "a"
+    reason: "The 5 kept are the ones the flow loads plus sync-specs, which archive uses; the folders are tracked by git, so the delete is a commit. My judgement."
+    predicted_answer: null
+    predicted_outcome: "After setup in a scratch repo, both skill folders hold exactly the 5 kept skills"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T10:20:33Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:20:33Z"
+    question: "At autonomy run, who starts the refine after a design-flaw stop?"
+    options:
+      a: "The session: the build stops with the event stopped, then the session starts the refine by itself; the refine's grill still asks the owner, and after the plan gate the build resumes by itself"
+    recommended: "a"
+    reason: "The owner's note on q1 asks for it, and it matches the walk at run in AUTONOMY.md."
+    predicted_answer: null
+    predicted_outcome: "AUTONOMY.md names the refine after a design-flaw stop under At run, pinned by a sentence test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "owner's note on q1; skills/grilling/AUTONOMY.md"
+      at: "2026-12-08T10:20:33Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-08T10:20:33Z"
+    question: "Every openspec update brings the 7 deleted skill folders back; what notices it?"
+    background: "The skill folders are tracked by git, so a delete is a commit. The step commands already run check_config.py at their start and stop when it fails. The guard line in AGENTS.md stays as the backup either way."
+    options:
+      a: "check_config.py warns when one of the 7 folders is back, names /idea-to-code:setup, and still exits 0; the step command goes on with the guard line as cover"
+      b: "check_config.py fails, so every step command stops until setup deletes the folders again"
+      c: "No check; setup's report says to run setup again after each openspec update"
+    pros:
+      a: "You see it at the next step command; nothing stops"
+      b: "Apply never sits next to build during a run"
+      c: "No new check"
+    cons:
+      a: "Apply can sit in the skill list until you run setup"
+      b: "An openspec update blocks the flow until setup runs"
+      c: "Relies on you remembering"
+    recommended: "a"
+    reason: "The guard line already covers the gap, so a warning is enough and keeps runs going. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "In the trial, an openspec update after setup makes the next step command print the warning naming /idea-to-code:setup"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The guard line already covers the gap, so a warning is enough and keeps runs going. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-08T10:21:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9AJPXPTG6YQWJM5CJKH8PTZ"
+      key: "q-02475d0a"
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T10:24:02Z"
+    question: "How does a resumed build know that a refine voided the tests commit of an open slice?"
+    options:
+      a: "The refine's plan commit carries the trailer Refine-Of: S<n>, the slice where the flaw stopped the build; Resume treats each tests commit of an open slice below the newest Refine-Of commit as void, and starts that slice at (a); its test writer gets the old test paths and replaces or deletes them"
+      b: "Resume compares commit dates of the plan files and the tests commits"
+    recommended: "a"
+    reason: "A trailer is how the flow already marks commits (Tests-For), and Resume reads trailers, never message text. My judgement."
+    predicted_answer: null
+    predicted_outcome: "In the trial, the resumed build starts S2 at the test writer, and the old S2 tests are gone from the tree at S2's code commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T10:24:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
