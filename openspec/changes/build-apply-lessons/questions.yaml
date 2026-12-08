@@ -49,8 +49,8 @@ claims:
   - id: "c10"
     claim: "Every OpenSpec skill template changed between 2.1.1 and 2.3.0"
     mark: true
-    source: "npm pack @fission-ai/openspec 2.1.1 and 2.3.0, dist/core/templates/workflows diff"
-    read_at: "18a966b"
+    source: "npm pack of the openspec package (fission-ai scope) 2.1.1 and 2.3.0, dist/core/templates/workflows diff"
+    read_at: "d233faf"
   - id: "c11"
     claim: "With the global list cut to 4 workflows, openspec update removes the 7 others from the repo and from the machine-wide <home>/.agents/skills, and keeps openspec-sync-specs (5 skills remain)"
     mark: true

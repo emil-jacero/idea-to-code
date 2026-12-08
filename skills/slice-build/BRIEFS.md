@@ -1,6 +1,6 @@
 # Briefs
 
-The two briefs you send in a slice build and in its fix round after verify, one per writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Four cases of a design flaw](#four-cases-of-a-design-flaw) and [Rules for both writers](#rules-for-both-writers). Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
+The two briefs you send in a slice build and in its fix round after verify, one per writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Append [Four cases of a design flaw](#four-cases-of-a-design-flaw) too, to the brief of the test writer and of the code writer only. Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
 
 The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
@@ -117,7 +117,7 @@ When a writer finds a design flaw, it stops, writes no further test and no furth
 
 ## Rules for both writers
 
-Append the section Four cases of a design flaw and this text to each brief, the brief of the docs writer too.
+Append this text to each brief. The brief of the docs writer gets it without the design-flaw parts: the owner-decision clause on a design flaw and the line below on a design flaw.
 
 - Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these five owner kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency; or for a design flaw, which is no owner decision but a hand-back that stops the build and goes to the refine. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
 - A design flaw is never an assumption. Hand it back as the Four cases of a design flaw says, and write no further test and no further code for it.
