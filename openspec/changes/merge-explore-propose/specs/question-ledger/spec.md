@@ -70,11 +70,11 @@ Each entry of the ledger that is a question put to the owner SHALL hold a backgr
 ## ADDED Requirements
 
 ### Requirement: The ledger starts in the run folder of the grill
-The ledger of a run SHALL start at `.i2c/runs/<name>/questions.yaml`, with its hash file `questions.yaml.sha256` beside it. The write stage of the Idea phase SHALL move both into the change folder, as `questions.yaml` and `questions.yaml.sha256`, before it checks the change folder.
+The ledger of a run SHALL start at `<run folder>/questions.yaml`, with its hash file `questions.yaml.sha256` beside it. The write stage of the Idea phase SHALL move both into the change folder, as `questions.yaml` and `questions.yaml.sha256`, before it checks the change folder.
 
 #### Scenario: The first question of the grill
 - **WHEN** the grill of the Idea phase puts its first question to the owner
-- **THEN** `.i2c/runs/<name>/questions.yaml` holds the entry of that question, written before the question was shown
+- **THEN** `<run folder>/questions.yaml` holds the entry of that question, written before the question was shown
 
 #### Scenario: The write stage moves the ledger
 - **WHEN** the write stage has written the change folder

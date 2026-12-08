@@ -16,11 +16,15 @@ The plugin SHALL offer one step command for the Idea phase, `/idea-to-code:idea`
 - **THEN** it finds no folder `skills/explore/` or `skills/propose/`, and no file under `skills/` that names `/idea-to-code:explore` or `/idea-to-code:propose`
 
 ### Requirement: The grill comes before the write
-The Idea phase SHALL look up the facts and run the grill before it writes any file of the checkout. While the grill runs, the session SHALL write only the run folder. An idea that asks how to make something possible SHALL show its researched design, the open questions and one next step, and stop for the owner before the grill.
+The Idea phase SHALL look up the facts and run the grill before it writes any file of the checkout. While the grill runs, the session SHALL write only the run folder; the grill of a refine SHALL also write the ledger in the change folder, `openspec/changes/<change>/questions.yaml`, and no other file of the checkout. An idea that asks how to make something possible SHALL show its researched design, the open questions and one next step, and stop for the owner before the grill.
 
 #### Scenario: The grill writes no file of the checkout
 - **WHEN** the grill of a run has asked two questions and waits for the owner
 - **THEN** `git status --porcelain` of the checkout is empty
+
+#### Scenario: The grill of a refine writes the ledger of the change
+- **WHEN** the grill of a refine records an answer
+- **THEN** `openspec/changes/<change>/questions.yaml` holds it, and no other file of the checkout has changed
 
 #### Scenario: A design question stops before the grill
 - **WHEN** the idea asks how to make a thing possible
@@ -63,15 +67,19 @@ Before it writes the change folder, the write stage SHALL create or switch to th
 - **THEN** it commits on that branch, and creates no other branch
 
 ### Requirement: The plan commit and the draft pull request
-The write stage SHALL commit the change folder on the change's own branch before the plan gate, so that the plan gate reviews the diff of that commit. A change that the owner asks for at the plan gate SHALL be a further commit on the branch. When the plan gate has its outcome, the session SHALL push the branch and open a draft pull request for the change, at every autonomy. Nothing else of the change SHALL be pushed before the result gate has its outcome.
+Before the plan gate, the write stage SHALL commit the change folder and the files it wrote from captures on the change's own branch. A change that the owner asks for at the plan gate SHALL be a further commit on the branch. When the plan gate has its outcome, the session SHALL push the branch and open a draft pull request for the change, at every autonomy. Nothing else of the change SHALL be pushed before the result gate has its outcome.
 
 #### Scenario: The plan gate waits
 - **WHEN** the plan gate of a change waits for the owner
 - **THEN** the branch holds the plan commit, and nothing of the branch is pushed
 
+#### Scenario: A parked change keeps its captures
+- **WHEN** the grill captured a glossary term and the owner parks the change at the plan gate
+- **THEN** the plan commit holds the glossary file with that term, and the pushed branch carries it
+
 #### Scenario: The plan gate has its outcome
 - **WHEN** the owner approves the plan
-- **THEN** the session pushes the branch and opens a draft pull request whose diff holds only the change folder
+- **THEN** the session pushes the branch and opens a draft pull request whose diff holds only the change folder and the files that the write stage wrote from captures
 
 ### Requirement: A written change can be refined
 `/idea-to-code:idea <change>` on a change whose branch holds no tests commit yet SHALL refine the change: it SHALL read the ledger in the change folder, check its claims, reopen the grill for what changed, rewrite the change files, commit them on the change's own branch and apply the plan gate again. On a change whose build has made a tests commit, it SHALL write nothing and name the fix round of the build as the road.
@@ -88,5 +96,5 @@ The write stage SHALL commit the change folder on the change's own branch before
 A run whose `run.yaml` holds `explore` or `propose` events SHALL resume in the Idea phase from its ledger. The session SHALL ask no settled entry again, and SHALL keep the old events as they are.
 
 #### Scenario: A run that stopped in explore
-- **WHEN** the owner types `/idea-to-code:idea <name>` for a run whose last event is a `stopped` of `explore`
+- **WHEN** the owner types `/idea-to-code:idea <name>` for a run whose last event is a `stopped` of `explore`, and picks resume when the session asks to resume that run or take a new name
 - **THEN** the session goes on with the open entries of its ledger, and appends a `started` event of `idea`

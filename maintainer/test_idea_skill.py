@@ -48,6 +48,20 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   `CHECKS.md` of skills/slice-build/), the session writes nothing, does not refine, and names the
   fix round. `<name>` stands for `<change>` in each path. The claim check of the build is tested
   in maintainer/test_pick_up.py.
+- The fix round after verify (the owner's answers at verify):
+  - The plan commit holds the change folder and the files that the write stage wrote from
+    captures (step 8 of WRITE.md: the glossary, a decision record). One sentence of WRITE.md names
+    the plan commit, the change folder and the captures, after the first place of `captures/`.
+    skills/owner-gate/SKILL.md and skills/pr/SKILL.md each say in one sentence that the draft
+    holds only the change folder and the files written from captures (the word `captures` stands
+    in it). No sentence of these three files still says "only the change folder" or "the change
+    folder and nothing else" without naming the captures, and no sentence says that a file of
+    step 8, or a file written from a capture, stays out of the plan commit.
+  - The grill of a refine writes the ledger of the change, `openspec/changes/<change>/questions.yaml`,
+    and no other file of the checkout: one sentence of SKILL.md says so (a guard: the text holds it).
+  - A run folder that exists already gets one question first, resume that run or take a new name,
+    and that sentence stands before the one that appends the `started` event of `--step idea`
+    (a guard: the text holds it).
 """
 
 import importlib.util
@@ -418,18 +432,67 @@ class ThePlanGateWaits(TextCase):
                         r"\bwaits?\b|before (the plan gate|it|the gate) has")
 
 
+CAPTURES = r"\bcaptures?\b"
+ONLY_CHANGE_FOLDER = r"\bonly the change folder\b|change folder and nothing else"
+
+
+def stale_only_change_folder(text):
+    """The sentences that still keep the plan commit or the draft to the change folder alone."""
+    bad = [s for s in sentences(text)
+           if re.search(ONLY_CHANGE_FOLDER, s, re.I) and not re.search(CAPTURES, s, re.I)]
+    bad += [s for s in sentences(text)
+            if re.search(r"\bstays? out\b|\bkept out\b|\bleft out\b", s, re.I)
+            and re.search(r"step 8|" + CAPTURES, s, re.I)]
+    return bad
+
+
+class AParkedChangeKeepsItsCaptures(TextCase):
+    """Scenario: A parked change keeps its captures (the plan commit holds the files that the
+    write stage wrote from captures, so the pushed branch of a parked change carries them)."""
+
+    def test_the_plan_commit_holds_the_change_folder_and_the_files_written_from_captures(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"plan commit", r"change folder", CAPTURES)
+
+    def test_no_file_written_from_a_capture_stays_out_of_the_plan_commit(self):
+        self.assertEqual(stale_only_change_folder(self.write()), [],
+                         "skills/idea/WRITE.md still keeps the files written from captures out of "
+                         "the plan commit")
+
+    def test_the_plan_commit_comes_after_the_captures_are_written(self):
+        text = self.write()
+        captures = text.find("`captures/`")
+        commit = first_sentence_pos(text, r"plan commit", r"change folder", CAPTURES)
+        self.assertGreaterEqual(captures, 0, "skills/idea/WRITE.md names no `captures/`")
+        self.assertGreaterEqual(commit, 0,
+                                "skills/idea/WRITE.md puts no file written from captures in the "
+                                "plan commit")
+        self.assertLess(captures, commit,
+                        "skills/idea/WRITE.md makes the plan commit before it writes the captures")
+
+
 class ThePlanGateHasItsOutcome(TextCase):
-    """Scenario: The plan gate has its outcome (push, then a draft that holds only the change
-    folder)."""
+    """Scenario: The plan gate has its outcome (push, then a draft whose diff holds only the
+    change folder and the files that the write stage wrote from captures)."""
 
     def test_after_the_outcome_the_session_pushes_the_branch_and_opens_a_draft(self):
         self.assertRule(read(OWNER_GATE), "skills/owner-gate/SKILL.md",
                         r"plan gate", r"outcome", r"\bpush", r"draft pull request")
 
-    def test_the_draft_holds_only_the_change_folder(self):
-        text = "\n".join((read(OWNER_GATE), read(PR), self.write()))
-        self.assertRule(text, "skills/owner-gate, skills/pr or skills/idea/WRITE.md",
-                        r"\bdraft\b|plan commits?", r"\bonly\b", r"change folder")
+    def test_the_owner_gate_draft_holds_the_change_folder_and_the_files_written_from_captures(self):
+        self.assertRule(read(OWNER_GATE), "skills/owner-gate/SKILL.md",
+                        r"\bdraft\b", r"\bonly\b", r"change folder", CAPTURES)
+
+    def test_the_pr_draft_holds_the_change_folder_and_the_files_written_from_captures(self):
+        self.assertRule(read(PR), "skills/pr/SKILL.md",
+                        r"\bdraft\b", r"\bonly\b", r"change folder", CAPTURES)
+
+    def test_no_sentence_keeps_the_draft_to_the_change_folder_alone(self):
+        for path in (OWNER_GATE, PR):
+            with self.subTest(path=path.relative_to(REPO_ROOT)):
+                self.assertEqual(stale_only_change_folder(read(path)), [],
+                                 f"{path.relative_to(REPO_ROOT)} still says the draft holds only "
+                                 "the change folder")
 
     def test_the_pr_skill_opens_the_draft_after_the_plan_gate(self):
         self.assertRule(read(PR), "skills/pr/SKILL.md",
@@ -455,6 +518,23 @@ class ARunThatStoppedInExplore(TextCase):
     def test_a_resume_asks_no_settled_entry_again(self):
         self.assertRule(self.idea(), "skills/idea/SKILL.md",
                         r"\bsettled\b", r"\bagain\b", r"\bno question\b|asks? no\b")
+
+    def test_guard_an_existing_run_folder_gets_the_resume_question_first(self):
+        # The owner picks resume when the session asks to resume that run or take a new name.
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"run folder exists|exists already", r"\bask", r"\bfirst\b",
+                        r"\bresume\b", r"new name")
+
+    def test_guard_the_resume_question_comes_before_the_started_event_of_idea(self):
+        text = self.idea()
+        ask = first_sentence_pos(text, r"run folder exists|exists already", r"\bask",
+                                 r"\bresume\b", r"new name")
+        started = first_sentence_pos(text, r"`started`", r"--step idea")
+        self.assertGreaterEqual(ask, 0, "skills/idea/SKILL.md asks no resume question first")
+        self.assertGreaterEqual(started, 0,
+                                "skills/idea/SKILL.md appends no `started` event of `--step idea`")
+        self.assertLess(ask, started, "skills/idea/SKILL.md appends the `started` event before "
+                        "it asks to resume the run or take a new name")
 
 
 # ---------------------------------------------------------------------------
@@ -482,6 +562,13 @@ class AParkedChangeIsRefined(TextCase):
 
     def test_the_refine_reads_the_ledger_in_the_change_folder(self):
         self.assertRule(self.idea(), "skills/idea/SKILL.md", CHANGE_LEDGER)
+
+    def test_guard_the_grill_of_a_refine_writes_the_ledger_of_the_change_and_no_other_file(self):
+        # Scenario: The grill of a refine writes the ledger of the change (idea-phase, The grill
+        # comes before the write).
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bgrill\b", REFINE, CHANGE_LEDGER, r"\bwrites?\b",
+                        r"\bone file of the checkout\b|no other file|only file of the checkout")
 
     def test_the_refine_checks_the_claims_of_the_ledger_in_the_change_folder(self):
         self.assertRule(self.idea(), "skills/idea/SKILL.md",
