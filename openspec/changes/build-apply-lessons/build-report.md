@@ -117,3 +117,23 @@ The test lock found no change to a test file. The full suite passed (1260 tests,
 
 - Answer: past | 18a966b8efff1e8919bc917551045f0430d376af | keep | git's default merge message, no type and scope | 2026-12-08T14:49Z
 - Answer: past | 234d846cb80d8b846332fac53e2955f6e79c3a2a | keep | git's default merge message, 90 characters, a conflicts body | 2026-12-08T14:49Z
+
+## Fix round
+
+The third verify run (`Base: build/merge-explore-propose`) gave three findings; each went to the owner, who answered Fix for all three.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F3: the closed-slice bullet of `skills/idea/SKILL.md` gave two definitions and a false sentence on the Resume command (added by the second round) | Fix | One definition: all boxes ticked and the code commit on the branch. |
+| D1: `workflow.html` said a sub-agent stops only for an owner decision | Fix | The page names the design flaw as the one other stop. |
+| D2: `docs/reference/README.md` and `diagrams/owner-decision.svg` said every other choice becomes an assumption | Fix | The text, the alt text and the svg description name the design flaw as the exception. |
+
+The session wrote this round's fix itself, with no fresh code writer, because each fix was one sentence that the owner's answer set, and the session read every changed line before the commit. The session's review missed F3 in the second round: it committed the code writer's sentence without reading it.
+
+Commit: `f0306d8` fix(docs): name the design flaw as the one other hand-back.
+
+The test lock found no change to a test file. The full suite passed (1260 tests, 8 skips), the site tests passed in a venv with `maintainer/requirements-site.txt` (37 tests), and the check command and `check_page.py` passed. Questions to the owner: three.
+
+### Answers
+
+None.
