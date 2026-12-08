@@ -137,3 +137,23 @@ The test lock found no change to a test file. The full suite passed (1260 tests,
 ### Answers
 
 None.
+
+## Fix round
+
+The fourth verify run (`Base: build/merge-explore-propose`) gave one finding; it went to the owner.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F1: the no-push rule of a part-built refine stood in five places, and three made its condition the code commit of a closed slice, so a flaw after the first tests commit would still push before the result gate | Owner, then Test first | The owner answered: one home. The scenario of the run-autonomy delta now reads "the branch holds a tests commit or a code commit". Push and draft of `skills/owner-gate/SKILL.md` holds the rule once, for a change with a tests commit or a code commit on its branch; `skills/idea/SKILL.md`, `skills/grilling/AUTONOMY.md`, `docs/reference/idea.md` and `docs/reference/ship.md` point to it. |
+
+Five tests that required the whole rule in the idea skill and in `AUTONOMY.md` were replaced by pointer tests, as the owner's answer asks. The session moved one pointer sentence of `docs/reference/ship.md` after the sentence it had split from its conclusion, and shortened the parenthesis of owner-gate, before the commit.
+
+Leads added: the plan-gate review of a part-built refine would show the closed slices' code in its diff; a flaw handed back after a tests commit may leave uncommitted code in the tree.
+
+Commits: `96ff8c1` test(owner-gate): give the no-push rule of a refine one home (`Tests-For: verify`); `ba52b84` fix(owner-gate): hold the no-push rule of a refine in one place.
+
+The test lock found no change to a test file after `96ff8c1`. The full suite passed (1262 tests, 8 skips), the site tests passed in a venv (37 tests), and the check command and `check_page.py` passed. Questions to the owner: one.
+
+### Answers
+
+None.
