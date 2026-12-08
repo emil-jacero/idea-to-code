@@ -59,8 +59,8 @@ Three OpenSpec tool facts govern the setup:
 
 - `operations` accepts only `apply` and `archive` (`operations.verify` is dropped; OpenSpec 1.17.0
   and 2.1.0).
-- `openspec instructions apply --json` carries `context` and the apply guidance (generated verify
-  runs it too); `rules` reach only each artifact's own instructions (OpenSpec 1.17.0 and 2.1.0).
+- `openspec instructions apply --json` carries `context`, `contextFiles` and the apply guidance
+  (generated verify runs it too; the build gives `context` and `contextFiles` to each writer); `rules` reach only each artifact's own instructions (OpenSpec 1.17.0 and 2.1.0).
 - `openspec update` writes the generated skills under `.agents/skills/` and links them into the
   agent's skill folder, wiping hand edits (OpenSpec 2.1.0). Never hand-edit a generated skill;
   commit `.agents/skills/` and its links so that a lone clone works.
@@ -90,8 +90,8 @@ OpenSpec's default `core` profile writes only six skills (it leaves out `openspe
 
 `/idea-to-code:build <change>` (typed, or loaded on a request in words or a go-ahead) runs the
 choice of the change, the plan gate and the branch pick-up before `slice-build`. No step command is
-locked. Because OpenSpec's `openspec-apply-change` runs a task loop without tests first, the repo
-guide holds this fixed guard line (mirrored in `operations.apply`):
+locked. Setup deletes `openspec-apply-change`, which runs a task loop without tests first, from
+the repo; as a backup, the repo guide holds this fixed guard line (mirrored in `operations.apply`):
 
 ```text
 A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
@@ -168,8 +168,11 @@ installed from
 | OpenSpec's generated skills | Explore; write, check and archive the change files. | idea, verify, ship | OpenSpec |
 
 OpenSpec's generated skills on the path are `openspec-explore`, `openspec-propose`,
-`openspec-new-change`, `openspec-continue-change`, `openspec-update-change`,
-`openspec-verify-change` and `openspec-archive-change` (checked on OpenSpec 2.1.1).
+`openspec-verify-change`, `openspec-archive-change` and `openspec-sync-specs`. Setup deletes the
+seven other generated skills from the repo (`openspec-apply-change`, `openspec-ff-change`,
+`openspec-onboard`, `openspec-bulk-archive-change`, `openspec-new-change`,
+`openspec-continue-change`, `openspec-update-change`) after each `openspec init` and `openspec
+update`, and lists them at its end. `check_config.py` warns, and still passes, when one is back.
 
 The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `commit`,
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,

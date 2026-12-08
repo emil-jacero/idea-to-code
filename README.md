@@ -143,8 +143,11 @@ where direnv has loaded it.
   repo guide is `AGENTS.md`, add a `CLAUDE.md` that holds the one line `@AGENTS.md`, so that the
   guide binds a session that loaded no skill. `agy` loads `AGENTS.md` at session start and not
   `CLAUDE.md`, so a repo used with `agy` keeps its repo guide in `AGENTS.md`.
-- The twelve generated skills under `.agents/skills/`, with links under `.claude/skills/` when
-  Claude Code is enabled.
+- The five generated OpenSpec skills that the flow loads (`openspec-explore`, `openspec-propose`,
+  `openspec-verify-change`, `openspec-archive-change`, `openspec-sync-specs`) under
+  `.agents/skills/`, with links under `.claude/skills/` when Claude Code is enabled. Setup deletes
+  the other seven in the repo, after each `openspec init` and `openspec update`; other repos and
+  the global workflow list stay as they are. `check_config.py` warns when one is back.
 
 A repo set up before `i2c.yaml` holds its rules, commands and gate lines in the old places: rules
 sections in the repo guide or a rules file, and lines in the `context:` block of

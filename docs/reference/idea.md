@@ -76,8 +76,10 @@ the flow counts that grill as the grill of this phase.
 ### Refine a written change
 
 `/idea-to-code:idea <change>` on a written change is a *refine*: a new pass of this phase on a
-change that waits, parked or not. It holds only while the change's branch has no tests commit; after
-the build's first tests commit, the fix round is the road ([The fix round](verify.md#the-fix-round)).
+change that waits, parked or not, or on a part-built change after a build stopped on a design flaw.
+It keeps each closed slice, rewrites the open ones, and puts the trailer `Refine-Of: S<n>` on its
+plan commit; the resumed build treats the tests commits of open slices below it as void. A finding
+of verify is no refine: the fix round is its road ([The fix round](verify.md#the-fix-round)).
 The refine appends `started` to the run folder named after the change, reads the ledger in the
 change folder, checks each claim again, and opens one grill
 entry for a claim whose mark changed ([The ledger](README.md#the-ledger)). It reopens the grill

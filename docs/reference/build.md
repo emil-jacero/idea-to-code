@@ -82,7 +82,7 @@ The session sets up once, before the first slice
 4. The session switches to the *working branch*: the change's own branch, which the write stage of
    the Idea phase made and committed the plan on ([Stage 6: Change design of
    idea](idea.md#stage-6-change-design)). It never commits on the default branch.
-5. The session reads `operations.apply` guidance in `openspec/config.yaml`.
+5. The session reads `operations.apply` guidance in `openspec/config.yaml` (`operationGuidance` of the CLI), and keeps `context` and `contextFiles` of the apply instructions for the briefs of the writers.
 6. The session runs the test and check commands once, the *baseline run*, so pre-existing
    failures surface before any writer starts
    ([Stage 5: Trouble](#stage-5-trouble)).
@@ -201,15 +201,28 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    newest tests commit, committed or not, fails the *test-lock check* (details in
    [`skills/slice-build/CHECKS.md#test-lock`](../../skills/slice-build/CHECKS.md#test-lock)). No
    hook blocks edits: this check is the guard.
-3. **(g) Code commit.** Once the test command passes, the session ticks every box of the slice's
-   task section and commits the code and `tasks.md` via `commit` (which runs the check command).
+3. **(g) Code commit.** Once the test command passes, the session ticks a task only when the
+   code writer's report says where it is done, then runs `openspec instructions apply --json` to
+   confirm that each task of the slice reads `done`. It corrects a box once; a task that still
+   does not read `done` stops the build with a question. It then commits the code and `tasks.md` via `commit` (which runs the check command).
    This *code commit* closes the slice.
 4. If slices are left: the next slice starts at (a), in the stage Tests first. After the last
    slice, the build goes to [Stage 6: Report and hand-off](#stage-6-report-and-hand-off).
 
 > [!IMPORTANT]
 > **Stops for the owner when** a writer hands back an owner decision
-> ([Who does what](README.md#who-does-what)).
+> ([Who does what](README.md#who-does-what)), or a task has no place in the report after one retry.
+
+> [!IMPORTANT]
+> **A design flaw stops the build.** A writer hands back a *design flaw* (a seam that does not
+> exist, two scenarios that contradict, a slice that needs later code) as a sixth kind of
+> hand-back. The session starts no further writer or slice, writes an open ledger entry and
+> appends `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
+> session starts the refine, and the build resumes after its plan gate.
+
+> [!NOTE]
+> With Plannotator on, the run's checklist holds one step `Build: S<n>` per slice, and the
+> message of each closed slice carries a progress line such as `S2 of 4 done · 7/16 tasks`.
 
 > [!NOTE]
 > **Example:** The owner asks in words to build, loading `/idea-to-code:build`. The session sets
