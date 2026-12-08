@@ -89,7 +89,7 @@ Before the plan gate, the write stage SHALL commit the change folder and the fil
 - **THEN** the session pushes the branch and opens a draft pull request whose diff holds only the change folder and the files that the write stage wrote from captures
 
 ### Requirement: The draft takes the title of the change
-The draft pull request SHALL take the title of the change as it will merge, with its type and `!` from the change folder, and not the title of the plan commit. At Ship, the session SHALL rewrite the body for the built diff and check the title against the built change.
+The draft pull request SHALL take the title of the change as it will merge, with its type and `!` from the change folder, and not the title of the plan commit. At Ship, the session SHALL update the body for the built diff and check the title against the built change.
 
 #### Scenario: A breaking change opens its draft
 - **WHEN** the change folder marks the change as breaking and the plan gate has its outcome
