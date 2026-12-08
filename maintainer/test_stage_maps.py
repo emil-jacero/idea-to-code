@@ -2,6 +2,7 @@
 document under docs/reference/. The stage names and the Runs rows come from the documents."""
 
 import re
+import shutil
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -13,13 +14,11 @@ from maintainer.test_diagrams import (
     parse_svg,
     parse_tokens,
 )
+from maintainer.test_reference_docs import TreeCopy, fail_lines, run_check_tree
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs" / "reference"
 DIAGRAMS_DIR = REPO_ROOT / "diagrams"
-
-# The phases whose stage map is tested: the five phase documents under docs/reference/.
-PHASES = ("explore", "propose", "build", "verify", "pull-request-and-archive")
 
 # Spec (workflow-docs, "Each phase document shows its stage map"): the four phase documents
 # under docs/reference/, each showing diagrams/<phase>-stages.svg.
@@ -32,6 +31,14 @@ CONDITIONAL_STAGES = {
     ("build", "Trouble"),
     ("verify", "Fix round"),
 }
+
+# The stage maps of the retired phases (design.md, The reference in four phases: the stage
+# maps become idea-stages.svg and ship-stages.svg). None of them may stand in diagrams/.
+RETIRED_STAGE_MAPS = (
+    "explore-stages.svg",
+    "propose-stages.svg",
+    "pull-request-and-archive-stages.svg",
+)
 
 SVG_G = "{http://www.w3.org/2000/svg}g"
 SVG_RECT = "{http://www.w3.org/2000/svg}rect"
@@ -173,7 +180,7 @@ class TestStageMaps(unittest.TestCase):
                 self.assertEqual(dashed, from_docs)
 
     def test_a_stage_map_draws_a_loop(self):
-        for phase in PHASES:
+        for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
                 root = load_map(self, phase)
                 loops = [p for p in root.iter(SVG_PATH) if "d-loop" in class_list(p)]
@@ -182,12 +189,37 @@ class TestStageMaps(unittest.TestCase):
     def test_a_stage_map_uses_the_colour_tokens_of_the_diagrams(self):
         ref_light, ref_dark = style_tokens(parse_svg(DIAGRAMS_DIR / "per-slice.svg"))
         self.assertTrue(ref_light and ref_dark, "reference diagram has no token blocks")
-        for phase in PHASES:
+        for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
                 root = load_map(self, phase)
                 light, dark = style_tokens(root)
                 self.assertEqual(light, ref_light)
                 self.assertEqual(dark, ref_dark)
+
+
+
+class TestFourStageMaps(unittest.TestCase):
+    """S6 Done when: the checks pass on the repo with four stage maps, and fail on a copy that
+    holds `propose-stages.svg`."""
+
+    def test_the_diagrams_hold_the_four_stage_maps_and_no_other(self):
+        """Done when: the repo holds four stage maps, one per phase document."""
+        found = sorted(p.name for p in DIAGRAMS_DIR.glob("*-stages.svg"))
+        self.assertEqual(found, sorted(f"{phase}-stages.svg" for phase in PHASE_DOCUMENTS))
+
+    def test_a_stage_map_of_a_retired_phase_fails_check_tree(self):
+        """Done when: check_tree.py fails on a copy of the tree that holds `propose-stages.svg`
+        (and the other two retired stage maps), and names the file."""
+        for name in RETIRED_STAGE_MAPS:
+            with self.subTest(stage_map=name):
+                copy = TreeCopy(self)
+                shutil.copyfile(map_path("build"), copy.path(f"diagrams/{name}"))
+                res = run_check_tree(copy.root)
+                self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+                self.assertTrue(
+                    any(f"diagrams/{name}" in line for line in fail_lines(res.stdout)),
+                    "no FAIL line names diagrams/%s:\n%s" % (name, res.stdout),
+                )
 
 
 if __name__ == "__main__":

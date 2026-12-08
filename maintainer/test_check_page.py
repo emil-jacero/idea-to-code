@@ -1,8 +1,8 @@
 """Tests for maintainer/check_page.py against sample pages and the real repo tree.
 
 The sample pages have the form of the walkthrough (the markup contract of the change
-workflow-guide-redesign): screens `<section data-screen id>` in the order start, the five
-phases, try-it; in each phase screen a panel `<ol data-panel>` of steps
+workflow-guide-redesign, with the four phases of merge-explore-propose): screens
+`<section data-screen id>` in the order start, idea, build, verify, ship, try-it; in each phase screen a panel `<ol data-panel>` of steps
 `<li data-step id="<phase>-<n>">`, one element with `data-owner`, a `<details data-what-if>`
 and a `<details data-loop>` with one `<svg>`. Each failing sample differs from the valid one
 in the one point its scenario names.
@@ -46,14 +46,10 @@ OLD_ANCHORS = (
 
 # The phases of the walkthrough, in order: (screen id, heading, two step texts, owner note).
 PHASES = (
-    ("explore", "Explore: settle the idea",
-     ("The idea: refuse an empty file name.",
-      "Two questions and their answers go to questions.yaml."),
-     "What you do: answer the questions of the grill."),
-    ("propose", "Propose: write the plan",
-     ("proposal.md and spec.md with one scenario.",
-      "design.md with two slices, and tasks.md."),
-     "What you do: read the plan and say yes or no."),
+    ("idea", "Idea: settle the idea and write the plan",
+     ("The idea: refuse an empty file name, and the grill settles two questions.",
+      "proposal.md, spec.md, design.md with two slices, and tasks.md."),
+     "What you do: answer the grill, then say yes or no to the plan."),
     ("build", "Build: tests first, then code",
      ("The test writer adds a red test.",
       "The code writer makes it pass, and four commits stand."),
@@ -62,18 +58,21 @@ PHASES = (
      ("The tests and the checks run.",
       "The code review and the verdict."),
      "What you do: read the verdict."),
-    ("pull-request-and-archive", "Pull request and archive: land it",
-     ("The archive commit and the pull request.",
+    ("ship", "Ship: land it",
+     ("The archive commit, the push, and the draft marked ready for review.",
       "The squash merge on main."),
      "What you do: merge the pull request."),
 )
+
+# The screens of the phases that the four replace (design.md, The reference in four phases).
+RETIRED_SCREENS = ("explore", "propose", "pull-request-and-archive")
 
 LOOP_SVG = (
     '<svg viewBox="0 0 120 40" role="img" aria-label="The loop of the phase">'
     '<circle cx="10" cy="20" r="4"/><rect x="40" y="10" width="30" height="20"/></svg>'
 )
 
-# The popover of the explore screen (scenario: Valid interactive page passes check_page.py).
+# The popover of the idea screen (scenario: Valid interactive page passes check_page.py).
 POPOVER = (
     '<p>Each change is cut into <button type="button" popovertarget="tip-slice">slices</button>.</p>\n'
     '<div id="tip-slice" popover>A thin working piece of a change.</div>\n'
@@ -125,10 +124,10 @@ def phase_screen(phase: str) -> str:
     title = next(p[1] for p in PHASES if p[0] == phase)
     return (
         f'<section data-screen id="{phase}">\n'
-        f"<p>Phase {number} of 5</p>\n"
+        f"<p>Phase {number} of 4</p>\n"
         f"<h2>{title}</h2>\n"
         f"{panel(phase)}"
-        f"{POPOVER if phase == 'explore' else ''}"
+        f"{POPOVER if phase == 'idea' else ''}"
         f"{owner_note(phase)}"
         f"{what_if(phase)}"
         f"{loop(phase)}"
@@ -139,9 +138,8 @@ def phase_screen(phase: str) -> str:
 START_SCREEN = (
     '<section data-screen id="start">\n'
     "<h1>One change, from an idea to main</h1>\n"
-    "<p>The kit takes an idea through five phases: Explore, Propose, Build, Verify, "
-    "Pull request and archive.</p>\n"
-    '<p><a href="#explore">Walk through a change</a></p>\n'
+    "<p>The kit takes an idea through four phases: Idea, Build, Verify, Ship.</p>\n"
+    '<p><a href="#idea">Walk through a change</a></p>\n'
     "</section>\n"
 )
 
@@ -155,6 +153,23 @@ CLOSING_SCREEN = (
     f"{REFERENCE_LINK}"
     "</section>\n"
 )
+
+
+def retired_screen(name: str) -> str:
+    """A screen of a retired phase, `name`, in the form of a phase screen: a panel of steps
+    `<name>-1`, `<name>-2`, an owner note, a What if and a loop diagram."""
+    return (
+        f'<section data-screen id="{name}">\n'
+        f"<h2>The old phase {name}</h2>\n"
+        "<ol data-panel>\n"
+        f"{step(name, 1, 'A first step of the old phase.')}"
+        f"{step(name, 2, 'A second step of the old phase.')}"
+        "</ol>\n"
+        "<p data-owner>What you do: read it.</p>\n"
+        f"{what_if(name)}"
+        f"{loop(name)}"
+        "</section>\n"
+    )
 
 
 def walkthrough_screens() -> list[str]:
@@ -336,6 +351,17 @@ class TestCheckPageScreens(CheckPageCase):
                     phase_screen("verify") + phase_screen("build"))
         self.assertFailNames(run_page(page), "verify")
 
+    def test_page_with_a_screen_of_a_retired_phase_fails(self):
+        """S6 Done when: check_page.py passes on the page with the four phase screens, and
+        fails on a copy that holds a `propose` screen (and the other two retired screens),
+        naming the screen."""
+        self.assertPasses(run_page())
+        for name in RETIRED_SCREENS:
+            with self.subTest(screen=name):
+                page = vary(build_page(), phase_screen("build"),
+                            retired_screen(name) + phase_screen("build"))
+                self.assertFailNames(run_page(page), name)
+
     def test_closing_screen_without_the_install_link_fails(self):
         """Scenario: A closing screen without the install link fails check_page.py.
 
@@ -350,8 +376,8 @@ class TestCheckPagePanels(CheckPageCase):
 
     def test_phase_screen_without_a_panel_fails(self):
         """Scenario: A phase screen without a panel fails check_page.py."""
-        page = vary(build_page(), panel("propose"), "")
-        self.assertFailNames(run_page(page), "propose", "panel")
+        page = vary(build_page(), panel("idea"), "")
+        self.assertFailNames(run_page(page), "idea", "panel")
 
     def test_step_id_out_of_form_fails(self):
         """Scenario: A step id out of form fails check_page.py (steps build-1, build-3)."""
@@ -360,7 +386,7 @@ class TestCheckPagePanels(CheckPageCase):
 
     def test_empty_step_fails(self):
         """Scenario: An empty step fails check_page.py."""
-        text = PHASES[3][2][1]
+        text = next(p[2] for p in PHASES if p[0] == "verify")[1]
         page = vary(build_page(), step("verify", 2, text), step("verify", 2, ""))
         self.assertFailNames(run_page(page), "verify-2")
 
@@ -370,9 +396,9 @@ class TestCheckPageOwnerNoteAndLoop(CheckPageCase):
 
     def test_phase_screen_without_its_loop_diagram_fails(self):
         """Scenario: A phase screen without its loop diagram fails check_page.py."""
-        page = vary(build_page(), phase_screen("explore"),
-                    phase_screen("explore").replace(loop("explore"), ""))
-        self.assertFailNames(run_page(page), "explore", "loop")
+        page = vary(build_page(), phase_screen("idea"),
+                    phase_screen("idea").replace(loop("idea"), ""))
+        self.assertFailNames(run_page(page), "idea", "loop")
 
     def test_phase_screen_without_the_owner_note_fails(self):
         """Scenario: A phase screen without the owner note fails check_page.py."""
@@ -447,7 +473,7 @@ class TestCheckPageInteractiveDisclosure(CheckPageCase):
         """Scenario: Valid interactive page passes check_page.py.
 
         The walkthrough holds a What if and a loop diagram per phase screen, and the
-        popover of the explore screen."""
+        popover of the idea screen."""
         page = build_page()
         self.assertIn('popovertarget="tip-slice"', page)
         res = run_page(page)
@@ -576,10 +602,8 @@ def map_rows(text: str) -> list[list[str]]:
 
 
 # The screens of the walkthrough, in the order of the spec (workflow.html walks through one
-# change): the first screen, the five phase screens, the closing screen.
-WALKTHROUGH_SCREENS = (
-    "start", "explore", "propose", "build", "verify", "pull-request-and-archive", "try-it",
-)
+# change): the first screen, the four phase screens, the closing screen.
+WALKTHROUGH_SCREENS = ("start", "idea", "build", "verify", "ship", "try-it")
 
 
 class ScreenLister(HTMLParser):
@@ -593,6 +617,30 @@ class ScreenLister(HTMLParser):
         names = dict(attrs)
         if tag == "section" and "data-screen" in names:
             self.ids.append(names.get("id"))
+
+
+class StartScreenLinks(HTMLParser):
+    """The in-page link targets (`#<id>`) inside the screen `start`, in document order."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.targets: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        names = dict(attrs)
+        if self.depth:
+            if tag == "section":
+                self.depth += 1
+            href = names.get("href") or ""
+            if tag == "a" and href.startswith("#"):
+                self.targets.append(href[1:])
+        elif tag == "section" and "data-screen" in names and names.get("id") == "start":
+            self.depth = 1
+
+    def handle_endtag(self, tag):
+        if self.depth and tag == "section":
+            self.depth -= 1
 
 
 class TestRealPage(CheckPageCase):
@@ -612,6 +660,17 @@ class TestRealPage(CheckPageCase):
         lister.feed((REPO_ROOT / "workflow.html").read_text(encoding="utf-8"))
         self.assertEqual(tuple(lister.ids), WALKTHROUGH_SCREENS,
                          "the screens <section data-screen> of workflow.html, in order")
+
+    def test_real_first_screen_shows_the_four_phases_and_links_to_the_first(self):
+        """Requirement: The first and the closing screen. The first screen shows the four
+        phases and links to the first phase: its links to phase screens are, in order, the
+        four phase screens, and the first of them is `idea`."""
+        links = StartScreenLinks()
+        links.feed((REPO_ROOT / "workflow.html").read_text(encoding="utf-8"))
+        phase_ids = set(WALKTHROUGH_SCREENS[1:-1]) | set(RETIRED_SCREENS)
+        shown = [t for t in dict.fromkeys(links.targets) if t in phase_ids]
+        self.assertEqual(tuple(shown), WALKTHROUGH_SCREENS[1:-1],
+                         "the phase screens that the first screen of workflow.html links to")
 
 
 class TestRealRepoAndMaintainerReadme(unittest.TestCase):

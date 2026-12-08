@@ -106,10 +106,12 @@ class TestRealRepoNamesThePhases(unittest.TestCase):
                                                m.group(0)))
         self.assertEqual(hits, [], "\n".join(hits))
 
-    def test_page_diagrams_and_readme_call_the_five_parts_phases(self):
-        """Done when: the page, the diagrams and README.md call the five parts phases."""
+    def test_page_diagrams_and_readme_call_the_four_parts_phases(self):
+        """Requirement: The four parts are called phases: the page, the diagrams and README.md
+        call the four parts phases, and the page no longer tells of five."""
         page = (REPO_ROOT / "workflow.html").read_text(encoding="utf-8")
-        self.assertTrue("five phases" in page, "workflow.html does not tell of five phases")
+        self.assertIn("four phases", page, "workflow.html does not tell of four phases")
+        self.assertNotIn("five phases", page, "workflow.html still tells of five phases")
         for name in ("the-path.svg", "the-path-overview.svg"):
             words = svg_title_and_desc(REPO_ROOT / "diagrams" / name)
             self.assertIn("phase", words.lower(),
@@ -119,7 +121,7 @@ class TestRealRepoNamesThePhases(unittest.TestCase):
         self.assertIn("phases", opening, "the opening of README.md does not name the phases")
 
     def test_template_links_name_no_step_by_number(self):
-        """Done when: the link texts of profiles/TEMPLATE.md call the five parts phases."""
+        """Done when: the link texts of profiles/TEMPLATE.md call the four parts phases."""
         text = (REPO_ROOT / "profiles" / "TEMPLATE.md").read_text(encoding="utf-8")
         texts = re.findall(r"\[([^\]]+)\]\(", text)
         steps = sorted({t for t in texts if re.match(r"Step [1-5]\b", t)})
