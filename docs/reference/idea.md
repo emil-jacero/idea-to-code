@@ -459,7 +459,10 @@ nothing else. The slice's code commit ticks its boxes
    branch and opens a *draft pull request* that holds only the change folder and the files
    written from captures
    ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)). The push is the exception
-   to the rule that nothing is pushed before the result gate has its outcome.
+   to the rule that nothing is pushed before the result gate has its outcome. On a refine of a
+   part-built change (the branch holds the code commit of a closed slice), the session pushes
+   nothing and opens no second pull request: the draft of the first plan gate stays, the build
+   resumes, and Ship pushes the branch after the result gate.
 7. At `run`, the gate carries one question beside its review: build now, or park. An unanswered
    question counts as build now. A *parked change* stays on its pushed branch with its draft pull
    request, starts no build, and waits for any session to pick it up

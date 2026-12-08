@@ -35,7 +35,7 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 ## After the plan gate
 
-- After the plan gate has its outcome, at every value, the session pushes the branch and opens a draft pull request.
+- After the plan gate has its outcome, at every value, the session pushes the branch and opens a draft pull request. The exception is the plan gate of a refine on a part-built change (the branch holds the code commit of a closed slice): the session pushes nothing and opens no second pull request, the build resumes, and Ship pushes the branch after the result gate.
 - A park is the owner's answer approve and park at the plan gate, or the owner's word to park at `step`.
 - A park ends the walk at every value: it starts no build.
 - A parked change stays on its pushed branch with its draft pull request.

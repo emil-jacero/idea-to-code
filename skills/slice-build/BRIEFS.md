@@ -53,7 +53,7 @@ Inputs:
 - The repo, with its root at `<repo root>`, and its test command, `<command>`. Why: the whole suite must pass, not only the new tests; run every command from the root.
 - The repo's glossary, `<glossary file>`. Why: name new code with the glossary's words; a term this change needs was written before the build.
 - The repo's ADR folder, `<ADR folder>`. Why: follow the ADRs for the area you touch; an ADR this change needs was written before the build.
-- The slice's `tasks.md` section `## <n>.`: `<its text>`. Why: the session ticks every box in it at the code commit, so each task must be done.
+- The slice's `tasks.md` section `## <n>.`: `<its text>`. Why: the session ticks a task at the code commit only when your report gives its place, so each task must be done and named in the report.
 - In a repeat round, the finding of the failed check: `<finding>`. Why: the last round changed a test file, which is now restored, left the test command red, or failed the check command.
 - In a repeat round after a failed check command, that command: `<check command>`. Why: the commit runs it, and it failed on the last round's code; run it too before you report.
 - In the fix round after verify, the findings: `<each finding and what it cites>`, and the diff command of the change, `<diff command>`. Why: each cites a task, a requirement, a scenario or a repo standard the change does not meet yet; fix each one at what it cites, and at every other place of the diff that breaks the same rule or holds the same stale text, and nothing more. A review names one place, and the next verify finds the others.
@@ -106,7 +106,7 @@ Report:
 
 ## Four cases of a design flaw
 
-A design flaw is a fault of the plan that no choice of a writer can mend. It is a hand-back of the sixth kind, in one of four cases:
+A design flaw is a fault of the plan that no choice of a writer can mend. It is a hand-back of its own, not an owner decision, in one of four cases:
 
 - The Seam of the slice does not exist, or cannot hold its tests.
 - Two requirements or scenarios of the change contradict each other.
@@ -119,6 +119,6 @@ When a writer finds a design flaw, it stops, writes no further test and no furth
 
 Append the section Four cases of a design flaw and this text to each brief, the brief of the docs writer too.
 
-- Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these six kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency, a design flaw. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
+- Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these five owner kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency; or for a design flaw, which is no owner decision but a hand-back that stops the build and goes to the refine. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
 - A design flaw is never an assumption. Hand it back as the Four cases of a design flaw says, and write no further test and no further code for it.
 - You commit nothing, tick no task box, and start no other agent.

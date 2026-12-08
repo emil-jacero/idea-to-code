@@ -189,7 +189,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 | Who acts | The agent: a fresh code writer writes the code; the session runs the checks and the commit. |
 | Checks | The test-lock check; the test command; the check command, which `commit` runs. |
 | Comes out | The slice's code commit, with every box of its task section ticked: the slice is closed. |
-| Stops for the owner | A writer hands back an owner decision. |
+| Stops for the owner | A writer hands back an owner decision; a task with no place in the report after one retry; a task that still does not read `done` after the CLI check. |
 
 1. **(e) Code writer.** A second fresh sub-agent replaces each stub and writes production code
    until the tests pass, doing every task of the section and nothing beyond. It may not edit, add,
@@ -211,12 +211,14 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 
 > [!IMPORTANT]
 > **Stops for the owner when** a writer hands back an owner decision
-> ([Who does what](README.md#who-does-what)), or a task has no place in the report after one retry.
+> ([Who does what](README.md#who-does-what)), a task has no place in the report after one retry,
+> or a task still does not read `done` after the CLI check of step (g).
 
 > [!IMPORTANT]
 > **A design flaw stops the build.** A writer hands back a *design flaw* (a seam that does not
-> exist, two scenarios that contradict, a slice that needs later code) as a sixth kind of
-> hand-back. The session starts no further writer or slice, writes an open ledger entry and
+> exist or cannot hold its tests, two requirements or scenarios that contradict, a task that needs a
+> requirement changed, a slice that needs later code) as a hand-back of its own,
+> beside the five owner kinds. The session starts no further writer or slice, writes an open ledger entry and
 > appends `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
 > session starts the refine, and the build resumes after its plan gate.
 

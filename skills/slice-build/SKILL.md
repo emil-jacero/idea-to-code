@@ -53,7 +53,7 @@ Start (a) of the first slice only when Before the first slice is done. Run steps
 
 Skip a slice whose `tasks.md` boxes are all ticked: it is built.
 
-Run each check on its own. Run the test command, the test-lock check (f) and the check command alone, one shell call each, and read the exit status of each before you go on. Only then, in a separate shell call, tick the boxes and run `git commit`. Never chain a check and a commit in one call (`<check> && echo ok; git commit ...`, `<check>; git commit ...` or `set -e; ...; git commit ...`): the commit could run after a failed check.
+Run each check on its own. Run the test command, the test-lock check (f) and the check command alone, one shell call each, and read the exit status of each before you go on. Only then tick the boxes, run the CLI check of (g) and `git commit`, each in a shell call of its own. Never chain a check and a commit in one call: the commit could run after a failed check.
 
 
 ### (a) Gate
