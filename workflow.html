@@ -52,7 +52,7 @@ a { color: var(--agent); text-underline-offset: 3px; }
 code { font-family: var(--font-mono); font-size: 0.88em; }
 h1, h2 { text-wrap: balance; letter-spacing: -0.01em; }
 
-/* the bar: the name and the five phases */
+/* the bar: the name and the four phases */
 .top { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center;
   padding: 10px max(16px, env(safe-area-inset-left, 0px)); background: var(--bg); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 700; color: var(--ink); text-decoration: none; }
@@ -164,151 +164,105 @@ details li + li { margin-top: 6px; }
 <body>
 <header class="top">
   <a class="brand" href="#start">Idea to Code</a>
-  <nav class="rail" aria-label="The five phases"><ol><li><a href="#explore"><i>1</i>Explore</a></li><li><a href="#propose"><i>2</i>Propose</a></li><li><a href="#build"><i>3</i>Build</a></li><li><a href="#verify"><i>4</i>Verify</a></li><li><a href="#pull-request-and-archive"><i>5</i>Pull request and archive</a></li></ol></nav>
+  <nav class="rail" aria-label="The four phases"><ol><li><a href="#idea"><i>1</i>Idea</a></li><li><a href="#build"><i>2</i>Build</a></li><li><a href="#verify"><i>3</i>Verify</a></li><li><a href="#ship"><i>4</i>Ship</a></li></ol></nav>
 </header>
 <main>
 <section data-screen id="start" class="narrow" aria-labelledby="h-start">
   <p class="kicker">A walkthrough of one change</p>
-  <h1 id="h-start">From an idea to main, in five phases</h1>
+  <h1 id="h-start">From an idea to main, in four phases</h1>
   <p class="lede">You decide, a coding agent does the work, and the tests come from the spec before the code exists.</p>
   <ol class="phases">
-    <li><p><a href="#explore">Explore</a> <span>settles the idea with you, by asking.</span></p></li>
-    <li><p><a href="#propose">Propose</a> <span>writes the plan: what must be true, in thin slices.</span></p></li>
+    <li><p><a href="#idea">Idea</a> <span>settles the idea with you, by asking, then writes the plan in thin slices.</span></p></li>
     <li><p><a href="#build">Build</a> <span>writes the tests first, then the code, one slice at a time.</span></p></li>
     <li><p><a href="#verify">Verify</a> <span>checks the whole change in a fresh session.</span></p></li>
-    <li><p><a href="#pull-request-and-archive">Pull request and archive</a> <span>lands it on main.</span></p></li>
+    <li><p><a href="#ship">Ship</a> <span>marks the draft pull request ready and lands it on main.</span></p></li>
   </ol>
   <p>The walkthrough follows one made-up change in a small upload service: refuse an upload with an empty file name.</p>
-  <p><a class="go" href="#explore">Walk through a change</a></p>
-  <p class="small">Status: as of 2026-11-24, a toy trial ran the flow from explore to verify, end to end. No real change has gone through the flow yet.</p>
+  <p><a class="go" href="#idea">Walk through a change</a></p>
+  <p class="small">Status: as of 2026-11-24, a toy trial ran the flow from idea to verify, end to end. No real change has gone through the flow yet.</p>
 </section>
 
-<section data-screen id="explore" class="phase" aria-labelledby="h-explore">
+<section data-screen id="idea" class="phase" aria-labelledby="h-idea">
   <div class="story">
-    <p class="kicker">Phase 1 of 5</p>
-    <h2 id="h-explore">Explore: settle the idea</h2>
-    <p class="promise">The agent finds the facts first. Then it asks you questions until nothing is left to decide.</p>
-    <div class="io"><div>Goes in<strong>An idea, in your own words</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>Decisions in the question ledger, and no code</strong></div></div>
+    <p class="kicker">Phase 1 of 4</p>
+    <h2 id="h-idea">Idea: settle it, then write the plan</h2>
+    <p class="promise">The agent finds the facts first. It asks you questions until nothing is left to decide. Then, in the same session, it writes the plan: what must be true, in thin slices. It plans only.</p>
+    <div class="io"><div>Goes in<strong>An idea, in your own words</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>A change folder in a plan commit, a draft pull request, and no code</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">
-    <div class="repo-bar"><span>upload-service, <code>main</code></span><span class="repo-count">5 steps</span></div>
+    <div class="repo-bar"><span>upload-service, <code>main</code></span><span class="repo-count">7 steps</span></div>
     <ol data-panel>
-      <li data-step id="explore-1"><p class="cap"><b>You start explore</b> and give the idea in your own words.</p>
-        <div class="state"><code>$ /idea-to-code:explore</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ &lt;home&gt;/.i2c/runs/&lt;project&gt;/empty-file-name/run.yaml   started</code></div></li>
-      <li data-step id="explore-2"><p class="cap"><b>Facts first.</b> The agent looks up what it can before it asks you anything.</p>
+      <li data-step id="idea-1"><p class="cap"><b>You start idea</b> and give the idea in your own words.</p>
+        <div class="state"><code>$ /idea-to-code:idea</code><code class="you">&gt; An upload with an empty file name should be refused, so the uploader sees the mistake at once.</code><code>+ &lt;home&gt;/.i2c/runs/&lt;project&gt;/empty-file-name/run.yaml   started</code></div></li>
+      <li data-step id="idea-2"><p class="cap"><b>Facts first.</b> The agent looks up what it can before it asks you anything.</p>
         <div class="state"><code>claim: the handler stores the file and answers 201   true</code><code>claim: the other errors name their field   true</code><code>+ questions.yaml   2 claims</code></div></li>
-      <li data-step id="explore-3"><p class="cap"><b>The grill.</b> One question per message in the chat, or one Inbox message per round with Plannotator on, each with options and a recommendation.</p>
+      <li data-step id="idea-3"><p class="cap"><b>The grill.</b> One question per message in the chat, or one Inbox message per round with Plannotator on, each with options and a recommendation.</p>
         <div class="state"><code>Q1 What does the refusal tell the uploader?</code><code class="you">you: A, a 400 that says "filename must not be empty"</code><code>Q2 Does a name of only spaces count as empty?</code><code class="you">you: A, yes</code></div></li>
-      <li data-step id="explore-4"><p class="cap"><b>The seam.</b> You agree where the tests go before any change is written.</p>
+      <li data-step id="idea-4"><p class="cap"><b>The seam.</b> You agree where the tests go before any change is written.</p>
         <div class="state"><code>Q3 Where do the tests go?</code><code class="you">you: A, at POST /files: the 400, and no stored file</code></div></li>
-      <li data-step id="explore-5"><p class="cap"><b>Hand-off.</b> The decisions stay in the ledger. No code, no commit.</p>
-        <div class="state"><code>questions.yaml   2 claims, 3 answers</code><code>run.yaml   ended</code><code>next: /idea-to-code:propose</code></div></li>
+      <li data-step id="idea-5"><p class="cap"><b>The write stage.</b> The ledger is settled, so the same session writes the change folder on its own branch: what must be true, and thin slices.</p>
+        <div class="state"><code class="ok">ledger: settled</code><code>branch refuse-empty-file-name</code><code>+ openspec/changes/refuse-empty-file-name/proposal.md</code><code>+ specs/upload/spec.md   Scenario: Empty file name</code><code>+ design.md   S1 Refuse an empty file name   S2 A name of only spaces</code><code>+ tasks.md   ## 1. two tasks   ## 2. one task</code></div></li>
+      <li data-step id="idea-6"><p class="cap"><b>Checks and the plan commit.</b> The folder passes its checks. One commit holds the change folder and nothing else.</p>
+        <div class="state"><code class="ok">OpenSpec validate: passed</code><code class="ok">slice check: passed</code><code class="commit">docs(upload): plan the refusal of an empty file name</code></div></li>
+      <li data-step id="idea-7"><p class="cap"><b>The plan gate, the draft, and the park.</b> After the gate the branch is pushed and a draft pull request opens, holding only the change folder. At the autonomy level <code>run</code> you also choose: build now, or park.</p>
+        <div class="state"><code class="you">you: reviewed the plan commit, build now</code><code>$ git push origin refuse-empty-file-name</code><code>draft pull request: docs(upload): plan the refusal of an empty file name</code><code>next: /idea-to-code:build</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> answer each question. Each comes in its own message, with options, examples and a recommendation.</p>
+    <p data-owner><strong>What you do:</strong> answer each question. Each comes in its own message, with options, examples and a recommendation. Where owner gates are on (the <code>gates</code> block of <code>i2c.yaml</code> turns one off), you read the plan at the plan gate when its criteria hold.</p>
     <details data-what-if><summary>What if the idea is not simple?</summary>
       <ul>
         <li>It is a design question, "how do we make X possible": the agent presents a design and stops until you approve it.</li>
-        <li>Only running code can settle a point: a side step runs a throwaway prototype or research apart from explore. It commits nothing.</li>
+        <li>Only running code can settle a point: a side step runs a throwaway prototype or research apart from the grill. It commits nothing.</li>
         <li>Nothing settles after two exchanges: the grill stops and names the blocker.</li>
-        <li>A new term or a design decision is settled: on your yes, it is kept for the glossary or a decision record.</li>
+        <li>A decision is still open: the write stage does not start, and no file is written.</li>
+        <li>You park the change: it waits on its pushed branch with its draft pull request, and any session can pick it up. A refine reopens the grill on a change that waits.</li>
       </ul>
     </details>
     <details data-loop class="loop"><summary>How it loops</summary>
-      <svg viewBox="0 0 520 170" role="img" aria-labelledby="loop-explore-title"><title id="loop-explore-title">Explore: facts, then questions until no decision is open</title>
-        <defs><marker id="arrow-explore" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
-        <circle class="lp-start" cx="16" cy="70" r="6"/><text class="lp-label" x="16" y="100" text-anchor="middle">idea</text>
-        <path class="lp-flow" d="M24 70H46" marker-end="url(#arrow-explore)"/>
-        <rect class="lp-box" x="48" y="50" width="100" height="40" rx="6"/><text x="98" y="75" text-anchor="middle">Facts</text>
-        <path class="lp-flow" d="M148 70H174" marker-end="url(#arrow-explore)"/>
-        <rect class="lp-owner" x="176" y="50" width="124" height="40" rx="6"/><text x="238" y="75" text-anchor="middle">Ask one question</text>
-        <path class="lp-flow" d="M300 70H334" marker-end="url(#arrow-explore)"/>
-        <path class="lp-check" d="M358 48L380 70L358 92L336 70Z"/><text class="lp-label" x="358" y="110" text-anchor="middle">decision open?</text>
-        <path class="lp-flow" d="M358 48V22H238V48" marker-end="url(#arrow-explore)"/><text class="lp-label" x="298" y="16" text-anchor="middle">yes: next question</text>
-        <path class="lp-flow" d="M380 70H436" marker-end="url(#arrow-explore)"/><text class="lp-label" x="408" y="62" text-anchor="middle">no</text>
-        <circle class="lp-end" cx="450" cy="70" r="11"/><text class="lp-label" x="450" y="100" text-anchor="middle">decisions</text>
-        <path class="lp-flow lp-may" d="M238 90V122"/>
-        <rect class="lp-box lp-may" x="186" y="122" width="104" height="32" rx="6"/><text x="238" y="143" text-anchor="middle">Side step</text>
+      <svg viewBox="0 0 860 160" role="img" aria-labelledby="loop-idea-title"><title id="loop-idea-title">Idea: facts, then questions until no decision is open, then the change folder, the plan commit, the plan gate and the draft pull request</title>
+        <defs><marker id="arrow-idea" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
+        <circle class="lp-start" cx="12" cy="70" r="6"/><text class="lp-label" x="12" y="100" text-anchor="middle">idea</text>
+        <path class="lp-flow" d="M18 70H38" marker-end="url(#arrow-idea)"/>
+        <rect class="lp-box" x="40" y="50" width="70" height="40" rx="6"/><text x="75" y="75" text-anchor="middle">Facts</text>
+        <path class="lp-flow" d="M110 70H128" marker-end="url(#arrow-idea)"/>
+        <rect class="lp-owner" x="130" y="50" width="120" height="40" rx="6"/><text x="190" y="75" text-anchor="middle">Ask one question</text>
+        <path class="lp-flow" d="M250 70H268" marker-end="url(#arrow-idea)"/>
+        <path class="lp-check" d="M290 48L312 70L290 92L268 70Z"/><text class="lp-label" x="290" y="110" text-anchor="middle">decision open?</text>
+        <path class="lp-flow" d="M290 48V22H190V48" marker-end="url(#arrow-idea)"/><text class="lp-label" x="240" y="16" text-anchor="middle">yes: next question</text>
+        <path class="lp-flow" d="M312 70H334" marker-end="url(#arrow-idea)"/><text class="lp-label" x="323" y="62" text-anchor="middle">no</text>
+        <rect class="lp-box" x="336" y="50" width="130" height="40" rx="6"/><text x="401" y="75" text-anchor="middle">Write and check</text>
+        <path class="lp-flow" d="M466 70H486" marker-end="url(#arrow-idea)"/>
+        <rect class="lp-commit" x="488" y="56" width="84" height="28" rx="14"/><text x="530" y="75" text-anchor="middle">plan commit</text>
+        <path class="lp-flow" d="M572 70H590" marker-end="url(#arrow-idea)"/>
+        <path class="lp-owner lp-may" d="M612 48L634 70L612 92L590 70Z"/><text class="lp-label" x="612" y="110" text-anchor="middle">plan gate</text>
+        <path class="lp-flow" d="M634 70H654" marker-end="url(#arrow-idea)"/>
+        <rect class="lp-box" x="656" y="50" width="130" height="40" rx="6"/><text x="721" y="75" text-anchor="middle">Draft pull request</text>
+        <path class="lp-flow" d="M786 70H800" marker-end="url(#arrow-idea)"/>
+        <circle class="lp-end" cx="814" cy="70" r="11"/><text class="lp-label" x="814" y="100" text-anchor="middle">build or park</text>
+        <path class="lp-flow lp-may" d="M190 90V122"/>
+        <rect class="lp-box lp-may" x="138" y="122" width="104" height="32" rx="6"/><text x="190" y="143" text-anchor="middle">Side step</text>
       </svg>
-      <p class="legend">Dot: the start. Box: an agent writes. Diamond: a check. Ring: the end. Plum: you. Dashed: only when needed.</p>
+      <p class="legend">Dot: the start. Box: an agent writes. Diamond: a check. Pill: a commit. Ring: the end. Plum: you. Dashed: only when needed.</p>
     </details>
     <p class="ref">Every rule of this phase: <a href="docs/reference/idea.md#stage-1-intake">docs/reference/idea.md</a></p>
   </div>
-  <nav class="pager" aria-label="Screens"><a href="#start">Back</a><a href="#propose">Next: Propose</a></nav>
-</section>
-
-<section data-screen id="propose" class="phase" aria-labelledby="h-propose">
-  <div class="story">
-    <p class="kicker">Phase 2 of 5</p>
-    <h2 id="h-propose">Propose: write the plan</h2>
-    <p class="promise">The agent writes what must be true, cut into thin slices, before any code exists. It plans only.</p>
-    <div class="io"><div>Goes in<strong>The decisions of explore</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>A change folder: spec, design with two slices, tasks</strong></div></div>
-  </div>
-  <div class="repo" aria-label="The repo in the example">
-    <div class="repo-bar"><span>upload-service, <code>main</code></span><span class="repo-count">5 steps</span></div>
-    <ol data-panel>
-      <li data-step id="propose-1"><p class="cap"><b>Propose starts</b> from the ledger, in the explore session or a new one.</p>
-        <div class="state"><code class="carry">from explore: questions.yaml with 3 answers, no commit</code><code>$ /idea-to-code:propose</code><code>claims checked again: 2 still true</code></div></li>
-      <li data-step id="propose-2"><p class="cap"><b>What must be true.</b> The proposal, and the spec with its scenario.</p>
-        <div class="state"><code>+ openspec/changes/refuse-empty-file-name/proposal.md</code><code>+ specs/upload/spec.md</code><code>  Scenario: Empty file name</code><code>  WHEN a client uploads a file named ""</code><code>  THEN 400, the error names filename, no file is stored</code></div></li>
-      <li data-step id="propose-3"><p class="cap"><b>Thin slices.</b> The design cuts the change into two slices, each with its seam.</p>
-        <div class="state"><code>+ design.md   ## Slices</code><code>S1 Refuse an empty file name   Seam: POST /files</code><code>S2 Refuse a file name of only spaces   Depends on: S1</code></div></li>
-      <li data-step id="propose-4"><p class="cap"><b>Tasks.</b> One task section per slice. The ledger moves into the change folder.</p>
-        <div class="state"><code>+ tasks.md   ## 1. two tasks   ## 2. one task</code><code>&rarr; questions.yaml moves into the change folder</code></div></li>
-      <li data-step id="propose-5"><p class="cap"><b>Checks.</b> The folder passes its checks and waits, uncommitted, for the build.</p>
-        <div class="state"><code class="ok">OpenSpec validate: passed</code><code class="ok">slice check: passed</code><code>next: /idea-to-code:build</code></div></li>
-    </ol>
-    <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
-  </div>
-  <div class="more">
-    <p data-owner><strong>What you do:</strong> usually nothing. You answer a seam or a decision that is still open. Where owner gates are on (the <code>gates</code> block of <code>i2c.yaml</code> turns one off), you read the plan at the plan gate when its criteria hold.</p>
-    <details data-what-if><summary>What if a point is still open?</summary>
-      <ul>
-        <li>A seam is open: propose asks one question per seam before it writes.</li>
-        <li>An owner decision is open: propose asks it as one question.</li>
-        <li>A fact of explore is no longer true: propose stops and sends you back to explore.</li>
-        <li>A change of the same name exists: propose stops for you.</li>
-        <li>The change is small: the fast path starts here and skips explore, after four read-only checks.</li>
-      </ul>
-    </details>
-    <details data-loop class="loop"><summary>How it loops</summary>
-      <svg viewBox="0 0 480 150" role="img" aria-labelledby="loop-propose-title"><title id="loop-propose-title">Propose: an open point goes to you, then the agent writes the change folder and checks it</title>
-        <defs><marker id="arrow-propose" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
-        <circle class="lp-start" cx="16" cy="90" r="6"/><text class="lp-label" x="16" y="120" text-anchor="middle">decisions</text>
-        <path class="lp-flow" d="M24 90H44" marker-end="url(#arrow-propose)"/>
-        <path class="lp-check" d="M68 68L90 90L68 112L46 90Z"/><text class="lp-label" x="68" y="130" text-anchor="middle">point open?</text>
-        <path class="lp-flow" d="M68 68V44" marker-end="url(#arrow-propose)"/>
-        <rect class="lp-owner" x="28" y="12" width="80" height="30" rx="6"/><text x="68" y="32" text-anchor="middle">Ask you</text>
-        <path class="lp-flow" d="M90 90H124" marker-end="url(#arrow-propose)"/><text class="lp-label" x="106" y="82" text-anchor="middle">no</text>
-        <rect class="lp-box" x="126" y="70" width="130" height="40" rx="6"/><text x="191" y="95" text-anchor="middle">Write the folder</text>
-        <path class="lp-flow" d="M256 90H282" marker-end="url(#arrow-propose)"/>
-        <path class="lp-check" d="M306 68L328 90L306 112L284 90Z"/><text class="lp-label" x="306" y="130" text-anchor="middle">checks</text>
-        <path class="lp-flow" d="M328 90H350" marker-end="url(#arrow-propose)"/>
-        <path class="lp-owner lp-may" d="M374 68L396 90L374 112L352 90Z"/><text class="lp-label" x="374" y="130" text-anchor="middle">plan gate</text>
-        <path class="lp-flow" d="M396 90H428" marker-end="url(#arrow-propose)"/>
-        <circle class="lp-end" cx="442" cy="90" r="11"/><text class="lp-label" x="442" y="62" text-anchor="middle">ready</text>
-      </svg>
-      <p class="legend">Dot: the start. Box: an agent writes. Diamond: a check. Ring: the end. Plum: you. Dashed: only when its criteria hold.</p>
-    </details>
-    <p class="ref">Every rule of this phase: <a href="docs/reference/idea.md#stage-6-change-design">docs/reference/idea.md</a></p>
-  </div>
-  <nav class="pager" aria-label="Screens"><a href="#explore">Back: Explore</a><a href="#build">Next: Build</a></nav>
+  <nav class="pager" aria-label="Screens"><a href="#start">Back</a><a href="#build">Next: Build</a></nav>
 </section>
 
 <section data-screen id="build" class="phase" aria-labelledby="h-build">
   <div class="story">
-    <p class="kicker">Phase 3 of 5</p>
+    <p class="kicker">Phase 2 of 4</p>
     <h2 id="h-build">Build: tests first, then code</h2>
     <p class="promise">Fresh agents build one slice at a time. The tests come from the spec first, and the agent that writes the code may not change them.</p>
-    <div class="io"><div>Goes in<strong>The change folder, with two slices</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>Five commits on a branch, nothing pushed</strong></div></div>
+    <div class="io"><div>Goes in<strong>The change folder in the plan commit, with two slices</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>Five commits on the branch, none of them pushed</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">
     <div class="repo-bar"><span>branch <code>refuse-empty-file-name</code></span><span class="repo-count">9 steps</span></div>
     <ol data-panel>
       <li data-step id="build-1"><p class="cap"><b>You start the build.</b> The session sets up the branch and runs every test once.</p>
-        <div class="state"><code class="carry">from propose: the change folder, uncommitted</code><code>$ /idea-to-code:build</code><code>Base: main   branch: refuse-empty-file-name</code><code class="ok">baseline: 12 passed</code></div></li>
+        <div class="state"><code class="carry">from idea: the plan commit and its draft pull request</code><code>$ /idea-to-code:build</code><code>Base: main   branch: refuse-empty-file-name</code><code class="ok">baseline: 12 passed</code></div></li>
       <li data-step id="build-2"><p class="cap"><b>(a) Gate.</b> A slice starts only when the slices it depends on are closed.</p>
         <div class="state"><code class="ok">S1 depends on: none   go</code></div></li>
       <li data-step id="build-3"><p class="cap"><b>(b) Test writer.</b> A fresh agent writes the test at the seam. It takes the expected values from the spec only.</p>
@@ -368,21 +322,21 @@ details li + li { margin-top: 6px; }
     </details>
     <p class="ref">Every rule of this phase: <a href="docs/reference/build.md">docs/reference/build.md</a></p>
   </div>
-  <nav class="pager" aria-label="Screens"><a href="#propose">Back: Propose</a><a href="#verify">Next: Verify</a></nav>
+  <nav class="pager" aria-label="Screens"><a href="#idea">Back: Idea</a><a href="#verify">Next: Verify</a></nav>
 </section>
 
 <section data-screen id="verify" class="phase" aria-labelledby="h-verify">
   <div class="story">
-    <p class="kicker">Phase 4 of 5</p>
+    <p class="kicker">Phase 3 of 4</p>
     <h2 id="h-verify">Verify: check the whole change</h2>
     <p class="promise">A fresh session, which did not write the code, runs every check and reviews the diff against the repo's written rules and the change folder.</p>
-    <div class="io"><div>Goes in<strong>The built branch, nothing pushed</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>A verified change, or a finding put to you</strong></div></div>
+    <div class="io"><div>Goes in<strong>The built branch, no build commit pushed</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>A verified change, or a finding put to you</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">
     <div class="repo-bar"><span>branch <code>refuse-empty-file-name</code></span><span class="repo-count">6 steps</span></div>
     <ol data-panel>
       <li data-step id="verify-1"><p class="cap"><b>You start verify</b> in a fresh session, never in the build session.</p>
-        <div class="state"><code class="carry">from build: 5 commits on refuse-empty-file-name, nothing pushed</code><code>$ /idea-to-code:verify refuse-empty-file-name</code><code>Base: main</code></div></li>
+        <div class="state"><code class="carry">from build: 5 commits on refuse-empty-file-name, none pushed</code><code>$ /idea-to-code:verify refuse-empty-file-name</code><code>Base: main</code></div></li>
       <li data-step id="verify-2"><p class="cap"><b>Repo checks.</b> The tests, the check command, the slice check, and the test lock of the whole branch.</p>
         <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">check command: passed</code><code class="ok">slice check: passed</code><code class="ok">test lock, main..HEAD: passed</code></div></li>
       <li data-step id="verify-3"><p class="cap"><b>Review.</b> The code review reads the diff against the written standards. OpenSpec compares the code with the change folder.</p>
@@ -392,7 +346,7 @@ details li + li { margin-top: 6px; }
       <li data-step id="verify-5"><p class="cap"><b>Fix round.</b> A fresh code writer fixes the finding, with the tests locked.</p>
         <div class="state"><code>~ upload/messages.py</code><code>~ upload/handler.py</code><code class="commit">refactor(upload): keep the error text in upload/messages.py</code><code class="commit">build-report.md: the fix round, alone</code></div></li>
       <li data-step id="verify-6"><p class="cap"><b>Verify again.</b> Only the lead is left, and a lead does not block.</p>
-        <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">verdict: passed</code><code>7 commits, nothing pushed</code></div></li>
+        <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">verdict: passed</code><code>7 commits, none pushed</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
@@ -403,7 +357,7 @@ details li + li { margin-top: 6px; }
         <li>A finding needs a change of the spec, or keeps behaviour nobody asked for: it goes to you as one question.</li>
         <li>A smell cites no written rule: it is a lead in the report, and it does not block.</li>
         <li>A commit touched a test file outside a tests commit: you keep the edit or restore the test.</li>
-        <li>A finding is still open after the second verify: nothing is pushed.</li>
+        <li>A finding is still open after the second verify: no build commit is pushed and the draft stays a draft.</li>
         <li>One fix round runs per verify, not more.</li>
       </ul>
     </details>
@@ -429,26 +383,26 @@ details li + li { margin-top: 6px; }
     </details>
     <p class="ref">Every rule of this phase: <a href="docs/reference/verify.md">docs/reference/verify.md</a></p>
   </div>
-  <nav class="pager" aria-label="Screens"><a href="#build">Back: Build</a><a href="#pull-request-and-archive">Next: Pull request and archive</a></nav>
+  <nav class="pager" aria-label="Screens"><a href="#build">Back: Build</a><a href="#ship">Next: Ship</a></nav>
 </section>
 
-<section data-screen id="pull-request-and-archive" class="phase" aria-labelledby="h-pull-request-and-archive">
+<section data-screen id="ship" class="phase" aria-labelledby="h-ship">
   <div class="story">
-    <p class="kicker">Phase 5 of 5</p>
-    <h2 id="h-pull-request-and-archive">Pull request and archive: land it</h2>
-    <p class="promise">The change folder goes to the archive, the agent pushes the branch and opens the pull request, and a squash merge lands it on main.</p>
-    <div class="io"><div>Goes in<strong>A verified change</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>One squash commit on main, and the spec updated</strong></div></div>
+    <p class="kicker">Phase 4 of 4</p>
+    <h2 id="h-ship">Ship: land it</h2>
+    <p class="promise">The change folder goes to the archive, the agent pushes the branch and marks the draft pull request ready, and a squash merge lands it on main.</p>
+    <div class="io"><div>Goes in<strong>A verified change, and its draft pull request</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>One squash commit on main, and the spec updated</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">
     <div class="repo-bar"><span>branch <code>refuse-empty-file-name</code></span><span class="repo-count">4 steps</span></div>
     <ol data-panel>
-      <li data-step id="pull-request-and-archive-1"><p class="cap"><b>No command starts this phase.</b> It follows a passed verify.</p>
-        <div class="state"><code class="carry">from verify: 7 commits, verify passed, nothing pushed</code></div></li>
-      <li data-step id="pull-request-and-archive-2"><p class="cap"><b>Archive.</b> The change folder moves to the archive, and its requirement joins the main specs.</p>
+      <li data-step id="ship-1"><p class="cap"><b>No command starts this phase.</b> It follows a passed verify.</p>
+        <div class="state"><code class="carry">from verify: 7 commits, verify passed, the draft pull request still a draft</code></div></li>
+      <li data-step id="ship-2"><p class="cap"><b>Archive.</b> The change folder moves to the archive, and its requirement joins the main specs.</p>
         <div class="state"><code>openspec-archive-change</code><code>~ openspec/specs/upload/spec.md   + Refuse an empty file name</code><code>&rarr; the change folder moves to the archive</code><code class="commit">the archive commit, on the same branch</code></div></li>
-      <li data-step id="pull-request-and-archive-3"><p class="cap"><b>Pull request.</b> The agent pushes the branch and opens the pull request, with a short body.</p>
-        <div class="state"><code>$ git push --force-with-lease origin refuse-empty-file-name</code><code>pull request: feat(upload): refuse an upload with an empty file name</code><code>body: what the diff cannot say, and a link to the archived change</code></div></li>
-      <li data-step id="pull-request-and-archive-4"><p class="cap"><b>Merge.</b> You squash-merge it. Main gets one commit, and no commit with a failing test.</p>
+      <li data-step id="ship-3"><p class="cap"><b>Push and mark ready.</b> The agent pushes the branch, writes the body of the draft, and marks it ready for review. It opens no new pull request.</p>
+        <div class="state"><code>$ git push --force-with-lease origin refuse-empty-file-name</code><code>body: what the diff cannot say, and a link to the archived change</code><code class="ok">pull request: marked ready for review</code></div></li>
+      <li data-step id="ship-4"><p class="cap"><b>Merge.</b> You squash-merge it. Main gets one commit, and no commit with a failing test.</p>
         <div class="state"><code class="you">you: squash merge</code><code class="commit">main: feat(upload): refuse an upload with an empty file name</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
@@ -458,23 +412,23 @@ details li + li { margin-top: 6px; }
     <details data-what-if><summary>What if the merge must wait?</summary>
       <ul>
         <li>The pull request is breaking (a <code>!</code> in its title): it waits for your approval, and its body says what broke and how to migrate.</li>
-        <li>A review finding on the pull request is open: the merge waits.</li>
+        <li>A review finding on the pull request is open: the merge waits, and the draft stays a draft.</li>
         <li>The project's merge rule allows it: the agent merges a pull request that it opened, once every check is green and every review finding is closed.</li>
         <li>Who starts the archive, and when, is still open: the project's profile says.</li>
       </ul>
     </details>
     <details data-loop class="loop"><summary>How it loops</summary>
-      <svg viewBox="0 0 440 130" role="img" aria-labelledby="loop-pull-request-and-archive-title"><title id="loop-pull-request-and-archive-title">Pull request and archive: archive, pull request, and a merge that waits for open findings</title>
-        <defs><marker id="arrow-pull-request-and-archive" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
+      <svg viewBox="0 0 440 130" role="img" aria-labelledby="loop-ship-title"><title id="loop-ship-title">Ship: archive, mark the draft ready, and a merge that waits for open findings</title>
+        <defs><marker id="arrow-ship" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
         <circle class="lp-start" cx="12" cy="70" r="6"/>
-        <path class="lp-flow" d="M18 70H40" marker-end="url(#arrow-pull-request-and-archive)"/>
+        <path class="lp-flow" d="M18 70H40" marker-end="url(#arrow-ship)"/>
         <rect class="lp-box" x="42" y="50" width="96" height="40" rx="6"/><text x="90" y="75" text-anchor="middle">Archive</text>
-        <path class="lp-flow" d="M138 70H162" marker-end="url(#arrow-pull-request-and-archive)"/>
-        <rect class="lp-box" x="164" y="50" width="110" height="40" rx="6"/><text x="219" y="75" text-anchor="middle">Pull request</text>
-        <path class="lp-flow" d="M274 70H302" marker-end="url(#arrow-pull-request-and-archive)"/>
+        <path class="lp-flow" d="M138 70H162" marker-end="url(#arrow-ship)"/>
+        <rect class="lp-box" x="164" y="50" width="110" height="40" rx="6"/><text x="219" y="75" text-anchor="middle">Mark ready</text>
+        <path class="lp-flow" d="M274 70H302" marker-end="url(#arrow-ship)"/>
         <path class="lp-owner" d="M326 48L348 70L326 92L304 70Z"/><text class="lp-label" x="326" y="112" text-anchor="middle">merge</text>
-        <path class="lp-flow" d="M326 48V24H219V48" marker-end="url(#arrow-pull-request-and-archive)"/><text class="lp-label" x="272" y="18" text-anchor="middle">finding open: wait</text>
-        <path class="lp-flow" d="M348 70H390" marker-end="url(#arrow-pull-request-and-archive)"/>
+        <path class="lp-flow" d="M326 48V24H219V48" marker-end="url(#arrow-ship)"/><text class="lp-label" x="272" y="18" text-anchor="middle">finding open: wait</text>
+        <path class="lp-flow" d="M348 70H390" marker-end="url(#arrow-ship)"/>
         <circle class="lp-end" cx="404" cy="70" r="11"/><text class="lp-label" x="404" y="100" text-anchor="middle">main</text>
       </svg>
       <p class="legend">Dot: the start. Box: an agent writes. Diamond: a check. Ring: the end. Plum: you, by the default merge rule.</p>
@@ -501,7 +455,7 @@ details li + li { margin-top: 6px; }
     <li><a href="docs/reference/setup.md">Setting up a project</a>: what a repo needs, the skills and the project's profile.</li>
   </ul>
   <p class="small">Built on OpenSpec and on skills adapted from Matt Pocock's AI Hero skills (<a href="https://github.com/mattpocock/skills">the upstream skills</a>; <a href="docs/reference/setup.md#credit-and-licence-duties">credit and licence duties</a>).</p>
-  <nav class="pager" aria-label="Screens"><a href="#pull-request-and-archive">Back: Pull request and archive</a><a href="#start">Start again</a></nav>
+  <nav class="pager" aria-label="Screens"><a href="#ship">Back: Ship</a><a href="#start">Start again</a></nav>
 </section>
 </main>
 <script>

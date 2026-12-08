@@ -8,7 +8,7 @@ writes only into DIR. It needs the packages of `maintainer/requirements-site.txt
 (`markdown-it-py` and `mdurl`). Without them it prints one SKIP line, writes no site and
 exits 0; when the environment variable `CI` is set it exits 1 and names that file.
 
-The site keeps the paths of the repo. The 13 reader documents (PAGES) are rendered with
+The site keeps the paths of the repo. The 12 reader documents (PAGES) are rendered with
 the preset `gfm-like2` and written at their own path with `.html`. `workflow.html` is
 written as `index.html`. `diagrams/*.svg` are copied. Each page gets the top bar (Walkthrough, Reference, Set up) and the title of its first heading;
 `site.css` is the token blocks of `workflow.html` followed by `maintainer/site.css`. No other file of the tree gets a
@@ -50,7 +50,7 @@ import check_tree  # noqa: E402
 
 PAGES = (["README.md"]
          + ["docs/reference/%s.md" % name for name in
-            "README explore propose build verify pull-request-and-archive other-roads "
+            "README idea build verify ship other-roads "
             "optional-parts setup".split()]
          + ["examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md"])
 WALKTHROUGH = "workflow.html"

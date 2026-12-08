@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 680" width="420" height="850" role="img" aria-labelledby="the-path-title the-path-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 596" width="420" height="745" role="img" aria-labelledby="the-path-title the-path-desc">
 <title id="the-path-title">The path from an idea to main</title>
-<desc id="the-path-desc">The five phases of the path from an idea to main, who acts at each (solid OWNER routinely; dashed OWNER conditionally at gates, start, or stops), the side step that explore may pause for, and the loops of build and verify.</desc>
+<desc id="the-path-desc">The four phases of the path from an idea to main (Idea, Build, Verify and Ship), who acts at each (solid OWNER routinely; dashed OWNER conditionally at gates, start, or stops), the side step that Idea may pause for, the plan commit and draft pull request that Idea ends with, and the loops of Build and Verify.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
@@ -41,21 +41,20 @@
 .d-chip-agent-text { fill: var(--ink-soft); }
 </style>
 <defs><marker id="the-path-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="680" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="596" rx="8"/>
 
 <!-- Flow lines: the spine, the side step, the two loops. Each ends 3 short of its target. -->
 <path class="d-flow" d="M 36 28 V 45" marker-end="url(#the-path-arrow)"/>
 <path class="d-flow" d="M 36 72 V 207" marker-end="url(#the-path-arrow)"/>
 <path class="d-flow" d="M 100 102 V 127" marker-end="url(#the-path-arrow)"/>
 <path class="d-flow" d="M 292 130 V 105" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 234 V 291" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 318 V 364"/>
-<path class="d-flow" d="M 36 364 H 12 Q 6 364 6 358 V 312 Q 6 306 12 306 H 21" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 364 V 403" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 430 V 476"/>
-<path class="d-flow" d="M 36 476 H 12 Q 6 476 6 470 V 424 Q 6 418 12 418 H 21" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 476 V 515" marker-end="url(#the-path-arrow)"/>
-<path class="d-flow" d="M 36 542 V 590" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 234 V 280"/>
+<path class="d-flow" d="M 36 280 H 12 Q 6 280 6 274 V 228 Q 6 222 12 222 H 21" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 280 V 319" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 346 V 392"/>
+<path class="d-flow" d="M 36 392 H 12 Q 6 392 6 386 V 340 Q 6 334 12 334 H 21" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 392 V 431" marker-end="url(#the-path-arrow)"/>
+<path class="d-flow" d="M 36 458 V 506" marker-end="url(#the-path-arrow)"/>
 
 <!-- Boxes and chips. Phase boxes are 58 tall: name at top + 21, chips at top + 30. -->
 <rect class="d-box" x="60" y="44" width="260" height="58" rx="6"/>
@@ -66,33 +65,29 @@
 <rect class="d-box" x="60" y="206" width="260" height="58" rx="6"/>
 <rect class="d-chip-agent" x="72" y="236" width="76" height="20" rx="10"/>
 <rect class="d-chip-owner-opt" x="154" y="236" width="76" height="20" rx="10"/>
-<rect class="d-box" x="60" y="290" width="260" height="58" rx="6"/>
-<rect class="d-chip-agent" x="72" y="320" width="76" height="20" rx="10"/>
-<rect class="d-chip-owner-opt" x="154" y="320" width="76" height="20" rx="10"/>
-<rect class="d-box" x="60" y="402" width="260" height="58" rx="6"/>
-<rect class="d-chip-agent" x="72" y="432" width="76" height="20" rx="10"/>
-<rect class="d-chip-owner-opt" x="154" y="432" width="76" height="20" rx="10"/>
-<rect class="d-box" x="60" y="514" width="260" height="58" rx="6"/>
-<rect class="d-chip-agent" x="72" y="544" width="76" height="20" rx="10"/>
-<rect class="d-chip-owner" x="154" y="544" width="76" height="20" rx="10"/>
+<rect class="d-box" x="60" y="318" width="260" height="58" rx="6"/>
+<rect class="d-chip-agent" x="72" y="348" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner-opt" x="154" y="348" width="76" height="20" rx="10"/>
+<rect class="d-box" x="60" y="430" width="260" height="58" rx="6"/>
+<rect class="d-chip-agent" x="72" y="460" width="76" height="20" rx="10"/>
+<rect class="d-chip-owner" x="154" y="460" width="76" height="20" rx="10"/>
 
 <!-- Marks on the spine. -->
 <circle class="d-start" cx="36" cy="22" r="6"/>
 <circle class="d-step" cx="36" cy="60" r="12"/>
 <circle class="d-step" cx="36" cy="222" r="12"/>
-<circle class="d-step" cx="36" cy="306" r="12"/>
-<circle class="d-junction" cx="36" cy="364" r="3"/>
-<circle class="d-step" cx="36" cy="418" r="12"/>
-<circle class="d-junction" cx="36" cy="476" r="3"/>
-<circle class="d-step" cx="36" cy="530" r="12"/>
-<circle class="d-end" cx="36" cy="600" r="7"/>
-<circle class="d-end-dot" cx="36" cy="600" r="3"/>
+<circle class="d-junction" cx="36" cy="280" r="3"/>
+<circle class="d-step" cx="36" cy="334" r="12"/>
+<circle class="d-junction" cx="36" cy="392" r="3"/>
+<circle class="d-step" cx="36" cy="446" r="12"/>
+<circle class="d-end" cx="36" cy="516" r="7"/>
+<circle class="d-end-dot" cx="36" cy="516" r="3"/>
 
 <!-- Text. -->
 <text class="d-label" x="52" y="27">An idea, in the owner's words</text>
 
 <text class="d-num" x="36" y="64.5" text-anchor="middle">1</text>
-<text class="d-name" x="72" y="65">Explore</text>
+<text class="d-name" x="72" y="65">Idea</text>
 <text class="d-chip-agent-text" x="110" y="88.5" text-anchor="middle">AGENT</text>
 <text class="d-chip-owner-text" x="192" y="88.5" text-anchor="middle">OWNER</text>
 
@@ -103,43 +98,37 @@
 <text class="d-chip-agent-text" x="270" y="152.5" text-anchor="middle">AGENT</text>
 <text class="d-text" x="96" y="172">Settles an open assumption</text>
 
-<text class="d-pass" x="52" y="199">decisions</text>
+
+
 
 <text class="d-num" x="36" y="226.5" text-anchor="middle">2</text>
-<text class="d-name" x="72" y="227">Propose</text>
+<text class="d-name" x="72" y="227">Build</text>
 <text class="d-chip-agent-text" x="110" y="250.5" text-anchor="middle">AGENT</text>
 <text class="d-chip-owner-text" x="192" y="250.5" text-anchor="middle">OWNER</text>
 
-<text class="d-pass" x="52" y="282">a change folder</text>
+<text class="d-label" x="52" y="285">Slices left</text>
+<text class="d-pass" x="52" y="306">every slice closed</text>
 
-<text class="d-num" x="36" y="310.5" text-anchor="middle">3</text>
-<text class="d-name" x="72" y="311">Build</text>
-<text class="d-chip-agent-text" x="110" y="334.5" text-anchor="middle">AGENT</text>
-<text class="d-chip-owner-text" x="192" y="334.5" text-anchor="middle">OWNER</text>
+<text class="d-num" x="36" y="338.5" text-anchor="middle">3</text>
+<text class="d-name" x="72" y="339">Verify</text>
+<text class="d-chip-agent-text" x="110" y="362.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="362.5" text-anchor="middle">OWNER</text>
 
-<text class="d-label" x="52" y="369">Slices left</text>
-<text class="d-pass" x="52" y="390">every slice closed, nothing pushed</text>
+<text class="d-label" x="52" y="397">Findings: <tspan class="d-text">one fix round</tspan></text>
+<text class="d-pass" x="52" y="418">a verified change</text>
 
-<text class="d-num" x="36" y="422.5" text-anchor="middle">4</text>
-<text class="d-name" x="72" y="423">Verify</text>
-<text class="d-chip-agent-text" x="110" y="446.5" text-anchor="middle">AGENT</text>
-<text class="d-chip-owner-text" x="192" y="446.5" text-anchor="middle">OWNER</text>
+<text class="d-num" x="36" y="450.5" text-anchor="middle">4</text>
+<text class="d-name" x="72" y="451">Ship</text>
+<text class="d-chip-agent-text" x="110" y="474.5" text-anchor="middle">AGENT</text>
+<text class="d-chip-owner-text" x="192" y="474.5" text-anchor="middle">OWNER</text>
 
-<text class="d-label" x="52" y="481">Findings: <tspan class="d-text">one fix round</tspan></text>
-<text class="d-pass" x="52" y="502">a verified change</text>
-
-<text class="d-num" x="36" y="534.5" text-anchor="middle">5</text>
-<text class="d-name" x="72" y="535">Pull request and archive</text>
-<text class="d-chip-agent-text" x="110" y="558.5" text-anchor="middle">AGENT</text>
-<text class="d-chip-owner-text" x="192" y="558.5" text-anchor="middle">OWNER</text>
-
-<text class="d-label" x="52" y="605">Squash-merged to main</text>
+<text class="d-label" x="52" y="521">Squash-merged to main</text>
 
 <!-- Chip key. -->
-<rect class="d-chip-owner" x="16" y="624" width="76" height="20" rx="10"/>
-<text class="d-chip-owner-text" x="54" y="638.5" text-anchor="middle">OWNER</text>
-<text class="d-text" x="100" y="638.5">routine owner phase</text>
-<rect class="d-chip-owner-opt" x="16" y="650" width="76" height="20" rx="10"/>
-<text class="d-chip-owner-text" x="54" y="664.5" text-anchor="middle">OWNER</text>
-<text class="d-text" x="100" y="664.5">conditional: gates, start, stops</text>
+<rect class="d-chip-owner" x="16" y="540" width="76" height="20" rx="10"/>
+<text class="d-chip-owner-text" x="54" y="554.5" text-anchor="middle">OWNER</text>
+<text class="d-text" x="100" y="554.5">routine owner phase</text>
+<rect class="d-chip-owner-opt" x="16" y="566" width="76" height="20" rx="10"/>
+<text class="d-chip-owner-text" x="54" y="580.5" text-anchor="middle">OWNER</text>
+<text class="d-text" x="100" y="580.5">conditional: gates, start, stops</text>
 </svg>

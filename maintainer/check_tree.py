@@ -1874,6 +1874,7 @@ PHASES = (
 PHASE_DOCUMENTS = ("idea.md", "build.md", "verify.md", "ship.md")
 
 # The documents of the retired phases. None of them may stand in the tree.
+STAGE_MAP = re.compile(r"diagrams/([^/]+)-stages\.svg")
 RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 
 # The form of a phase document. Before its first stage section the document holds a
@@ -2168,6 +2169,7 @@ def check_phase_document(run, doc, phase, stages):
 
 def check_set(run):
     """The eight reference documents exist, the documents of the retired phases do not,
+    no stage map of `diagrams/` is of a retired phase,
     and the file of the old flow neither stands
     in the tree nor is named by a file outside `openspec/`. `CHANGELOG.md` may name it:
     release-please writes it from the titles of past commits."""
@@ -2178,7 +2180,12 @@ def check_set(run):
             run.fail(run.tree[REFERENCE + name], 0, "the document of a retired phase stands "
                      "in the tree; Explore and Propose are the Idea phase (`idea.md`), and "
                      "Pull request and archive is Ship (`ship.md`)")
+    phases = [name[:-3] for name in PHASE_DOCUMENTS]
     for rel, doc in sorted(run.tree.items()):
+        stage_map = STAGE_MAP.fullmatch(rel)
+        if stage_map and stage_map.group(1) not in phases:
+            run.fail(doc, 0, "the stage map `%s` is not one of the four phases (%s); the "
+                     "stage maps are `diagrams/<phase>-stages.svg`" % (rel, ", ".join(phases)))
         if OLD_FLOW.fullmatch(rel):
             run.fail(rel, 0, "the file of the old flow stands in the tree; the flow is in "
                      "the documents of `%s`" % REFERENCE)

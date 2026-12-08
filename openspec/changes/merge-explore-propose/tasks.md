@@ -36,9 +36,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 6. The diagrams, the walkthrough and the site
 
-- [ ] 6.1 In `maintainer/test_stage_maps.py`, `test_diagrams.py`, `test_check_page.py` and `test_build_site.py`, change the tests to the four stage maps, the four phases of the overview, the screens `idea`, `build`, `verify` and `ship`, and 12 site pages, with a planted `propose` screen and a planted `propose-stages.svg` that fail
-- [ ] 6.2 Draw `diagrams/idea-stages.svg` and `diagrams/ship-stages.svg`, remove `explore-stages.svg`, `propose-stages.svg` and `pull-request-and-archive-stages.svg`, and redraw `the-path.svg` and `the-path-overview.svg` with four phases. Verify with the tests of 6.1
-- [ ] 6.3 In `workflow.html`, merge the explore and propose screens into one `idea` screen, rename the last phase screen to `ship`, and update the step ids, the panels, the owner notes and the links; in `maintainer/check_page.py` and `maintainer/build_site.py`, set the screens and the page list. Verify that the page check, the site build, the tree check and `python3 -m unittest` pass
+- [x] 6.1 In `maintainer/test_stage_maps.py`, `test_diagrams.py`, `test_check_page.py` and `test_build_site.py`, change the tests to the four stage maps, the four phases of the overview, the screens `idea`, `build`, `verify` and `ship`, and 12 site pages, with a planted `propose` screen and a planted `propose-stages.svg` that fail
+- [x] 6.2 Draw `diagrams/idea-stages.svg` and `diagrams/ship-stages.svg`, remove `explore-stages.svg`, `propose-stages.svg` and `pull-request-and-archive-stages.svg`, and redraw `the-path.svg` and `the-path-overview.svg` with four phases. Verify with the tests of 6.1
+- [x] 6.3 In `workflow.html`, merge the explore and propose screens into one `idea` screen, rename the last phase screen to `ship`, and update the step ids, the panels, the owner notes and the links; in `maintainer/check_page.py` and `maintainer/build_site.py`, set the screens and the page list. Verify that the page check, the site build, the tree check and `python3 -m unittest` pass
 
 ## 7. Trial in headless sessions
 
