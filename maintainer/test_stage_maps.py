@@ -21,9 +21,14 @@ DIAGRAMS_DIR = REPO_ROOT / "diagrams"
 # The phases whose stage map is tested: the five phase documents under docs/reference/.
 PHASES = ("explore", "propose", "build", "verify", "pull-request-and-archive")
 
-# Spec: only these stages are dashed, as (phase, stage name).
+# Spec (workflow-docs, "Each phase document shows its stage map"): the four phase documents
+# under docs/reference/, each showing diagrams/<phase>-stages.svg.
+PHASE_DOCUMENTS = ("idea", "build", "verify", "ship")
+
+# Spec: only these stages are dashed, as (phase, stage name): Side work of Idea, Trouble of
+# Build and Fix round of Verify.
 CONDITIONAL_STAGES = {
-    ("explore", "Side work"),
+    ("idea", "Side work"),
     ("build", "Trouble"),
     ("verify", "Fix round"),
 }
@@ -107,8 +112,12 @@ def style_tokens(root: ET.Element) -> tuple[dict[str, str], dict[str, str]]:
 
 class TestStageMaps(unittest.TestCase):
     def test_each_phase_document_shows_its_stage_map(self):
-        for phase in PHASES:
+        for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
+                self.assertTrue(
+                    doc_path(phase).is_file(),
+                    f"phase document {doc_path(phase).relative_to(REPO_ROOT)} does not exist",
+                )
                 lines = doc_path(phase).read_text(encoding="utf-8").splitlines()
                 first_stage = next(
                     (i for i, l in enumerate(lines) if STAGE_HEADING_RE.match(l)), None
@@ -135,7 +144,7 @@ class TestStageMaps(unittest.TestCase):
                 )
 
     def test_a_stage_map_names_every_stage_in_order(self):
-        for phase in PHASES:
+        for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
                 root = load_map(self, phase)
                 expected = [name for name, _ in read_stage_sections(phase)]
@@ -149,7 +158,7 @@ class TestStageMaps(unittest.TestCase):
                 self.assertEqual(len(set(ys)), len(ys), "two stage boxes share a y")
 
     def test_only_the_conditional_stages_are_dashed(self):
-        for phase in PHASES:
+        for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
                 root = load_map(self, phase)
                 sections = read_stage_sections(phase)
