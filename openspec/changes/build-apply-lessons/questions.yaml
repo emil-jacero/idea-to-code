@@ -4,8 +4,8 @@ claims:
   - id: "c1"
     claim: "A refine of a written change holds only while the change's branch has no tests commit"
     mark: true
-    source: "skills/idea/SKILL.md:31"
-    read_at: "aff0a31"
+    source: "skills/idea/SKILL.md:68"
+    read_at: "18a966b"
   - id: "c2"
     claim: "Writers hand back only for five kinds of owner decision: scope, public contract, breaking change, security trade-off, new dependency; every other open choice becomes an assumption"
     mark: true
@@ -20,12 +20,12 @@ claims:
     claim: "Step (g) ticks every box of the slice section on a green test run, with no check of each task and no CLI recheck"
     mark: true
     source: "skills/slice-build/SKILL.md:112"
-    read_at: "aff0a31"
+    read_at: "18a966b"
   - id: "c5"
     claim: "openspec instructions apply --json returns context, contextFiles, operationGuidance and each task with sourcePath, line and done (OpenSpec 2.1.1)"
     mark: true
     source: "openspec instructions apply --change runbook-road --json, OpenSpec 2.1.1, read again 2026-12-08"
-    read_at: "aff0a31"
+    read_at: "18a966b"
   - id: "c6"
     claim: "Setup sets all twelve OpenSpec workflows, apply included"
     mark: true
@@ -34,33 +34,33 @@ claims:
   - id: "c7"
     claim: "The flow loads four OpenSpec skills: explore, propose, verify-change, archive-change"
     mark: true
-    source: "skills/idea/SKILL.md:42, skills/idea/WRITE.md:20, skills/verify/SKILL.md:41, skills/verify/SKILL.md:46"
-    read_at: "aff0a31"
+    source: "skills/idea/SKILL.md:52, skills/idea/WRITE.md:13, skills/verify/SKILL.md:41, skills/verify/SKILL.md:46"
+    read_at: "18a966b"
   - id: "c8"
     claim: "OpenSpec's workflow list is global config only: a trim changes every repo on the machine at its next openspec update"
     mark: true
     source: "openspec config --help: --scope only global; openspec init --help has no workflow flag"
-    read_at: "aff0a31"
+    read_at: "18a966b"
   - id: "c9"
     claim: "The inbox skill sends one message per closed slice, and defines no checklist step per slice"
     mark: true
-    source: "skills/inbox/SKILL.md:66"
-    read_at: "aff0a31"
+    source: "skills/inbox/SKILL.md:67"
+    read_at: "18a966b"
   - id: "c10"
     claim: "Every OpenSpec skill template changed between 2.1.1 and 2.3.0"
     mark: true
     source: "npm pack @fission-ai/openspec 2.1.1 and 2.3.0, dist/core/templates/workflows diff"
-    read_at: "aff0a31"
+    read_at: "18a966b"
   - id: "c11"
     claim: "With the global list cut to 4 workflows, openspec update removes the 7 others from the repo and from the machine-wide <home>/.agents/skills, and keeps openspec-sync-specs (5 skills remain)"
     mark: true
     source: "trial in a scratch repo with an isolated OpenSpec config, OpenSpec 2.1.1, 2026-12-08"
-    read_at: "aff0a31"
+    read_at: "18a966b"
   - id: "c12"
     claim: "The requirement A written change can be refined ends the refine at the first tests commit and names the fix round after it"
     mark: true
-    source: "openspec/changes/merge-explore-propose/specs/idea-phase/spec.md:84"
-    read_at: "aff0a31"
+    source: "openspec/changes/merge-explore-propose/specs/idea-phase/spec.md:91"
+    read_at: "18a966b"
   - id: "c13"
     claim: "The requirement The idea command refines a written change ends the refine at the first tests commit"
     mark: true
