@@ -177,3 +177,23 @@ The test lock found no change to a test file. The full suite passed (1262 tests,
 ### Answers
 
 None.
+
+## Fix round
+
+The sixth verify run (`Base: build/merge-explore-propose`) gave one finding; it went to the owner, who answered Fix, with three leads of the same kind and a sweep of the docs by the session.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1: `skills/setup/CONFIG.md` said the check script prints at exit 0 only one line per key of a part that is off, and left out the warning that S1 added | Fix | The sentence names the reports and the `warning:` line per unused OpenSpec skill folder or link. |
+
+Leads fixed in the same commit: the Done when line of `skills/owner-gate/SKILL.md` fits a part-built refine; step 10 of `skills/idea/WRITE.md` puts `Refine-Of` before the attribution line, so the attribution line stays last; Stage 3 of `docs/reference/build.md` names the design-flaw stop. The sweep searched the skills, the docs, `README.md`, `GLOSSARY.md` and `workflow.html` for each changed behaviour (`Refine-Of`, the draft at the plan gate, the ticks, the stops, the assumption rule, the generated skills, the first tests commit) and found one more loose sentence: the build screen of `workflow.html` now names the design-flaw stop.
+
+The session wrote this round's fix itself, and read every changed line before the commit.
+
+Commit: `82bf140` fix(setup): describe the warning of the check script at exit 0.
+
+The test lock found no change to a test file. The full suite passed (1262 tests, 8 skips), the site tests passed in a venv, and the check command and `check_page.py` passed. Questions to the owner: one.
+
+### Answers
+
+None.
