@@ -105,7 +105,7 @@ Once a variant has won:
 
 1. Capture the answer (which variant, which parts of the others, and why) the way the [SKILL](SKILL.md) describes.
 2. If you can drive a browser, take one screenshot of each variant into `<folder>`; with no browser, describe each variant in one line in the `README.md`.
-3. Before you clean up, write the variants, the switcher and the host-page edits as one patch beside the `README.md` (inside the worktree, `git add --intent-to-add` the new files, then `git diff HEAD > <folder>/variants.patch`), and write the base commit (`git rev-parse HEAD`) and a Run line (check out that commit, `git apply variants.patch`, start the page) into the `README.md`. Never copy the variant files loose: a source file in the change folder is built and linted by the repo's own checks. Propose moves that evidence into the change.
+3. Before you clean up, write the variants, the switcher and the host-page edits as one patch beside the `README.md` (inside the worktree, `git add --intent-to-add` the new files, then `git diff HEAD > <folder>/variants.patch`), and write the base commit (`git rev-parse HEAD`) and a Run line (check out that commit, `git apply variants.patch`, start the page) into the `README.md`. Never copy the variant files loose: a source file in the change folder is built and linted by the repo's own checks. The write stage of the Idea phase moves that evidence into the change.
 4. Then delete the temporary folder (`rm -r "$W"`) and run `git worktree prune`. Never pass `--force`.
 
 Done when `git worktree list` no longer shows the worktree, and `<folder>` holds the patch, the screenshots (or the lines that describe the variants) and the `README.md`. The change's slice build writes the winning design from the spec.

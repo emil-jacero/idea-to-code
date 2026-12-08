@@ -226,7 +226,7 @@ class TestSendWithFake(InboxCase):
 
     def args_for_ask(self, run=None, **over):
         defaults = dict(
-            phase="explore", scope="program-design", question=self.QUESTION,
+            phase="idea", scope="program-design", question=self.QUESTION,
             option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
             predicted_answer="a", predicted_outcome=self.OUTCOME,
             background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
@@ -363,7 +363,7 @@ class TestRealScratchInbox(RealScratchCase):
             result = subprocess.run(
                 [sys.executable, str(base.LEDGER)] + self.args(
                     "ask", dict(
-                        phase="explore", scope="program-design", question=question,
+                        phase="idea", scope="program-design", question=question,
                         option={"a": option_a, "b": option_b}, recommended="a", reason=self.REASON,
                         predicted_answer="a", predicted_outcome=self.OUTCOME, via="inbox",
                         thread="scratch-s6", project=str(project),
@@ -896,7 +896,7 @@ class RealPullCase(RealScratchCase):
         result = subprocess.run(
             [sys.executable, str(base.LEDGER)] + self.args(
                 "ask", dict(
-                    phase="explore", scope="program-design", question=question,
+                    phase="idea", scope="program-design", question=question,
                     option={"a": option_a, "b": option_b}, recommended="a", reason=self.REASON,
                     predicted_answer="a", predicted_outcome=self.OUTCOME, via="inbox",
                     thread="scratch-s7", project=str(project),

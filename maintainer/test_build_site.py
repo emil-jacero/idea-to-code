@@ -2,7 +2,8 @@
 
 Every test runs the build as a subprocess (`--tree <tree> --out <folder>`) and reads the files it
 writes. A small fixture tree is written to a scratch folder; one test class builds the repo tree.
-Expected values come from `openspec/specs/docs-site/spec.md`.
+Expected values come from `openspec/specs/docs-site/spec.md`, with the 12 pages of the change
+merge-explore-propose (`openspec/changes/merge-explore-propose/specs/docs-site/spec.md`).
 
 The build needs the package `markdown-it-py`. When it cannot be imported, this module prints one
 SKIP line and its tests skip. When the environment variable `CI` is set, they fail instead.
@@ -32,8 +33,12 @@ except ImportError:
 
 PAGES = (["README.md"]
          + ["docs/reference/%s.md" % n for n in
-            "README explore propose build verify pull-request-and-archive other-roads optional-parts setup".split()]
+            "README idea build verify ship other-roads optional-parts setup".split()]
          + ["examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md"])
+
+# The reference documents of the retired phases (merge-explore-propose): no page of the site.
+RETIRED_PAGES = ("docs/reference/explore.md", "docs/reference/propose.md",
+                 "docs/reference/pull-request-and-archive.md")
 
 REPO = "https://example.test/owner/kit"  # the `repository` of the fixture manifest
 
@@ -75,12 +80,12 @@ def walkthrough(light=None, dark=None, font=FIXTURE_FONT):
         '<section data-screen id="start"><h1>Start screen</h1>\n'
         '<a href="docs/reference/README.md">Reference</a>\n'
         '<a href="README.md#set-up">Set up</a></section>\n'
-        '<section data-screen id="explore"><h1>Explore screen</h1></section>\n'
+        '<section data-screen id="idea"><h1>Idea screen</h1></section>\n'
         '</body></html>\n')
 
 
 def fixture_tree(tree, overrides=None):
-    """Write a small tree: the 13 pages, a walkthrough, a diagram, a skill file and a manifest."""
+    """Write a small tree: the 12 pages, a walkthrough, a diagram, a skill file and a manifest."""
     files = {
         ".claude-plugin/plugin.json": '{"name": "kit", "repository": "%s", "version": "0.0.1"}\n' % REPO,
         "workflow.html": walkthrough(),
@@ -88,14 +93,14 @@ def fixture_tree(tree, overrides=None):
         "skills/slice-build/CHECKS.md": "# Checks\n\n## Fresh base\n",
         "README.md": "# Kit\n\n## Set up\n\nSet up text.\n",
         "docs/reference/README.md": "# Reference\n\nSee [stage 3](build.md#stage-3-tests-first).\n",
-        "docs/reference/propose.md": "# Phase 2: `propose` the *change*\n\n## Later heading\n",
-        "docs/reference/explore.md": (
-            "# Explore\n\n> [!IMPORTANT]\n> Ask the owner first.\n\nPlain http://plain.example/x address.\n"),
+        "docs/reference/idea.md": "# Phase 1: `idea` the *change*\n\n## Later heading\n",
+        "docs/reference/ship.md": (
+            "# Ship\n\n> [!IMPORTANT]\n> Ask the owner first.\n\nPlain http://plain.example/x address.\n"),
         "docs/reference/build.md": (
             "# Build\n\n## Stage 3: Tests first\n\n## Notes\n\ntext\n\n## Notes\n\nmore\n\n"
             "See [checks](../../skills/slice-build/CHECKS.md#fresh-base) "
             "and ![flow](../../diagrams/flow.svg) and [walk](../../workflow.html).\n"),
-        "profiles/TEMPLATE.md": "# Template\n\nSee [explore](%s/blob/main/docs/reference/explore.md).\n" % REPO,
+        "profiles/TEMPLATE.md": "# Template\n\nSee [idea](%s/blob/main/docs/reference/idea.md).\n" % REPO,
     }
     for name in PAGES:
         files.setdefault(name, "# %s\n" % name)
@@ -186,7 +191,7 @@ def first_heading(source):
 
 class FixtureFrame(FixtureBuildCase):
     def test_every_page_carries_the_top_bar_in_order(self):
-        """Scenario: A page carries the top bar (fixture, all 13 pages)."""
+        """Scenario: A page carries the top bar (fixture, all 12 pages)."""
         self.built()
         for name in PAGES:
             page = name[:-3] + ".html"
@@ -201,8 +206,8 @@ class FixtureFrame(FixtureBuildCase):
     def test_title_is_the_text_not_the_markup_of_the_heading(self):
         """Scenario: A page carries the top bar: title is text of the first heading, not a later one."""
         self.built()
-        self.assertEqual(page_title(read(self.out, "docs/reference/propose.html")),
-                         "Phase 2: propose the change")
+        self.assertEqual(page_title(read(self.out, "docs/reference/idea.html")),
+                         "Phase 1: idea the change")
 
     def test_every_page_loads_the_font_link_of_the_walkthrough(self):
         """Requirement: One stylesheet follows the walkthrough: the pages load its fonts."""
@@ -255,8 +260,8 @@ class FixtureLinks(FixtureBuildCase):
         """Scenario: The template's GitHub links stay on the site."""
         self.built()
         links = hrefs(read(self.out, "profiles/TEMPLATE.html"))
-        self.assertIn("../docs/reference/explore.html", links)
-        self.assertFalse([l for l in links if "blob/main/docs/reference/explore" in l], links)
+        self.assertIn("../docs/reference/idea.html", links)
+        self.assertFalse([l for l in links if "blob/main/docs/reference/idea" in l], links)
 
     def test_template_source_is_unchanged(self):
         """Guard for The template's GitHub links stay on the site: the source file is not touched."""
@@ -295,13 +300,13 @@ class FixtureRendering(FixtureBuildCase):
         self.built()
         index = read(self.out, "index.html")
         self.assertIn("Start screen", index)
-        self.assertIn("Explore screen", index)
+        self.assertIn("Idea screen", index)
         self.assertEqual(index.count("data-screen"), 2)
 
     def test_alert_renders_as_callout(self):
         """Scenario: An alert renders as a callout."""
         self.built()
-        html = read(self.out, "docs/reference/explore.html")
+        html = read(self.out, "docs/reference/ship.html")
         self.assertRegex(html, r'class="[^"]*markdown-alert-important[^"]*"')
         self.assertRegex(html, r">\s*Important\s*<")
         self.assertIn("Ask the owner first.", html)
@@ -318,7 +323,7 @@ class FixtureRendering(FixtureBuildCase):
     def test_plain_web_address_stays_plain_text(self):
         """Requirement: a web address in plain text stays plain text."""
         self.built()
-        html = read(self.out, "docs/reference/explore.html")
+        html = read(self.out, "docs/reference/ship.html")
         self.assertIn("http://plain.example/x", html)
         self.assertNotIn('href="http://plain.example/x"', html)
 
@@ -331,6 +336,22 @@ class FixtureRendering(FixtureBuildCase):
         self.assertTrue((self.out / "site.css").is_file())
         self.assertFalse((self.out / "skills").exists())
         self.assertFalse(list(self.out.rglob("*.md")))
+
+
+class RetiredPhaseDocuments(NeedsPackage):
+    def test_a_document_of_a_retired_phase_gets_no_page(self):
+        """Requirement: The site holds the reader documents (no page for any other Markdown
+        file): a tree that still holds the documents of the retired phases builds 12 pages and
+        no page for them."""
+        with tempfile.TemporaryDirectory() as scratch:
+            tree, out = Path(scratch) / "tree", Path(scratch) / "site"
+            fixture_tree(tree, {name: "# Retired %s\n" % name for name in RETIRED_PAGES})
+            result = run_build(out, tree)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for name in RETIRED_PAGES:
+                self.assertFalse((out / (name[:-3] + ".html")).exists(), name)
+            pages = sorted(p.relative_to(out).as_posix() for p in out.rglob("*.html"))
+        self.assertEqual(pages, sorted(["index.html"] + [n[:-3] + ".html" for n in PAGES]))
 
 
 class BrokenAnchor(NeedsPackage):
@@ -390,10 +411,10 @@ class RepoTree(NeedsPackage):
         self.built()
         self.assertEqual(self.status_after, self.status_before)
 
-    def test_site_holds_13_pages_svgs_and_stylesheet(self):
-        """Scenario: The real tree builds into the site."""
+    def test_site_holds_12_pages_svgs_and_stylesheet(self):
+        """Scenario: The real tree builds into the site (12 pages)."""
         self.built()
-        self.assertEqual(len(PAGES), 13)
+        self.assertEqual(len(PAGES), 12)
         for name in PAGES:
             self.assertTrue((self.out / (name[:-3] + ".html")).is_file(), name)
         for svg in (ROOT / "diagrams").glob("*.svg"):
@@ -443,7 +464,7 @@ class RepoTree(NeedsPackage):
         self.assertEqual(page_title(html), first_heading((ROOT / "docs/reference/verify.md").read_text()))
 
     def test_every_page_has_the_bar_and_a_heading_title(self):
-        """Scenario: A page carries the top bar (all 13 real pages)."""
+        """Scenario: A page carries the top bar (all 12 real pages)."""
         self.built()
         for name in PAGES:
             page = name[:-3] + ".html"

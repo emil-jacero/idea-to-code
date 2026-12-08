@@ -68,7 +68,7 @@ Slice S4 (claims check, claim update) assumptions:
 
 Slice S5 (event) assumptions:
 
-- `event --run <folder> --step explore|propose|build|verify --event started|ended|stopped
+- `event --run <folder> --step idea|build|verify --event started|ended|stopped
   [--note <text>] [--name <name>]`. The name of a new `run.yaml` is `--name` when given, else the
   base name of the run folder. `created` and the `at` of each event equal LEDGER_NOW. An unknown
   step or event value is a wrong call: exit 2, and the output names the value. `stopped` with no
@@ -141,10 +141,24 @@ Slice S9 (lint) assumptions; the tests are in the classes TestClaimId, TestLint 
   claim by `--index` / position and keep the id. A claim from an old ledger with no `id` key gives
   no id to lint (it is neither an error nor a hit). No earlier test asserted the exact keys of a
   claim; none was changed.
-- Text: step 8 of skills/propose/SKILL.md (the line that starts `8. `) holds `ledger.py lint`
-  after `openspec validate`, and the words `no ledger id`, `option letter`, `step number` and
-  `plain explanation`. Step 8 of skills/explore/SKILL.md (the record) holds `no ledger id`.
+- Text (moved by merge-explore-propose S2): the first line of skills/idea/WRITE.md that holds
+  `ledger.py lint` holds it after `openspec validate`, and the words `no ledger id`, `option
+  letter`, `step number` and `plain explanation`. A line of skills/idea/SKILL.md or WRITE.md
+  that names the record holds `no ledger id`.
   No lint line is required in skills/ledger/SKILL.md.
+Slice S1 of merge-explore-propose (the phase idea and the command settled) assumptions; the tests
+are in TestSettled, TestCheckOfThePhases, TestWritesOfThePhaseIdea, TestOldPhaseForANewWrite and
+TestEventsOfTheStepIdea:
+
+- `settled --run <folder>` reads `questions.yaml` and writes nothing. Exit 0 when no entry has the
+  status `open`; exit 1 when one or more do, and the output names the id of each open entry (as a
+  whole word) and no id of an entry that is not open. Exit 2 with no `questions.yaml`, and the
+  output names `questions.yaml`. The tests build the ledgers of `settled` by hand, with a hash file.
+- `--phase` of `ask`, `choice` and `replace`, and `--step` of `event`, take `idea`, `build` and
+  `verify`. `explore` and `propose` exit 2 (a wrong call, as argparse refuses a value), the output
+  names the value, and no file changes. `check` still takes `explore` and `propose` in a ledger.
+- `event` appends to a `run.yaml` that holds events of `explore` and `propose` as to any other.
+- The earlier tests that wrote the phase or the step `explore` or `propose` now write `idea`.
 """
 
 
@@ -570,7 +584,7 @@ class DecisionCase(LedgerCase):
 
     def ask(self, **over):
         defaults = dict(
-            phase="explore", scope="program-design", question=self.QUESTION,
+            phase="idea", scope="program-design", question=self.QUESTION,
             option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
             predicted_answer="a", predicted_outcome=self.OUTCOME,
             background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
@@ -579,7 +593,7 @@ class DecisionCase(LedgerCase):
 
     def choice(self, **over):
         defaults = dict(
-            phase="explore", scope="program-design", question="Which file holds the parser?",
+            phase="idea", scope="program-design", question="Which file holds the parser?",
             option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
             predicted_outcome="One new test file",
         )
@@ -686,7 +700,7 @@ class TestAsk(DecisionCase):
         entry = self.entries()[-1]
         self.assertEqual(entry["status"], "open")
         self.assertEqual(entry["kind"], "question")
-        self.assertEqual(entry["phase"], "explore")
+        self.assertEqual(entry["phase"], "idea")
         self.assertEqual(entry["scope"], "program-design")
         self.assertEqual(entry["question"], self.QUESTION)
         self.assertEqual(entry["options"], {"a": self.OPT_A, "b": self.OPT_B})
@@ -773,7 +787,7 @@ class TestAsk(DecisionCase):
         self.assertIn("predicted_answer", entry)
         self.assertIn("predicted_outcome", entry)
 
-    def test_a_replacing_entry_in_explore_still_needs_its_predictions(self):
+    def test_a_replacing_entry_in_idea_still_needs_its_predictions(self):
         # Requirement: only the phases build and verify MAY hold no prediction
         old = self.asked_id()
         before = self.files()
@@ -1034,7 +1048,7 @@ class TestReplaceAndDrop(DecisionCase):
         old = self.settled()
         self.now = self.T_ANSWER
         code, out = self.replace(
-            old, phase="explore", choice=None, by=None, why=None,
+            old, phase="idea", choice=None, by=None, why=None,
             predicted_answer="b", predicted_outcome=self.OUTCOME,
         )
         self.assertEqual(code, 0, out)
@@ -1044,10 +1058,10 @@ class TestReplaceAndDrop(DecisionCase):
         self.assertEqual(self.entry(old)["status"], "replaced")
         self.assertEqual(self.check()[0], 0)
 
-    def test_replace_in_explore_with_no_predictions_is_refused_and_changes_nothing(self):
+    def test_replace_in_idea_with_no_predictions_is_refused_and_changes_nothing(self):
         old = self.settled()
         before = self.files()
-        code, out = self.replace(old, phase="explore", predicted_answer=None, predicted_outcome=None)
+        code, out = self.replace(old, phase="idea", predicted_answer=None, predicted_outcome=None)
         self.assert_refused(code, out, "predicted")
         self.assertEqual(self.files(), before)
 
@@ -1330,7 +1344,7 @@ class TestEvent(LedgerCase):
 
     def test_first_event_creates_run_yaml_with_name_time_and_one_event(self):
         # Scenario: A step starts
-        code, out = self.event("explore", "started", name="upload-retries")
+        code, out = self.event("idea", "started", name="upload-retries")
         self.assertEqual(code, 0, out)
         self.assertEqual(
             self.data(),
@@ -1338,20 +1352,20 @@ class TestEvent(LedgerCase):
                 "name": "upload-retries",
                 "created": NOW,
                 "events": [
-                    {"at": NOW, "step": "explore", "event": "started", "note": None, "session": None}
+                    {"at": NOW, "step": "idea", "event": "started", "note": None, "session": None}
                 ],
             },
         )
 
     def test_name_defaults_to_the_run_folder_name(self):
         # Scenario: A step starts (the name)
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         self.assertEqual(self.data()["name"], "run")
 
     def test_run_yaml_has_the_run_form_and_no_hash_file(self):
         # Done when: run.yaml has the form of RUN.md
-        self.assertEqual(self.event("explore", "started", name="upload-retries")[0], 0)
+        self.assertEqual(self.event("idea", "started", name="upload-retries")[0], 0)
         text = self.run_yaml.read_text()
         self.assertIn('name: "upload-retries"\n', text)
         self.assertIn("note: null", text)
@@ -1368,27 +1382,27 @@ class TestEvent(LedgerCase):
 
     def test_stopped_with_no_note_leaves_run_yaml_byte_for_byte(self):
         # Scenario: A step stops without a note
-        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        self.assertEqual(self.event("idea", "started", name="x")[0], 0)
         before = self.run_yaml.read_bytes()
         self.now = LATER
-        code, out = self.event("explore", "stopped")
+        code, out = self.event("idea", "stopped")
         self.assertEqual(code, 1, out)
         self.assertIn("note", out.lower())
         self.assertEqual(self.run_yaml.read_bytes(), before)
 
     def test_stopped_with_an_empty_note_is_refused(self):
         # Scenario: A step stops without a note (empty note)
-        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        self.assertEqual(self.event("idea", "started", name="x")[0], 0)
         before = self.run_yaml.read_bytes()
-        code, out = self.event("explore", "stopped", note="")
+        code, out = self.event("idea", "stopped", note="")
         self.assertEqual(code, 1, out)
         self.assertIn("note", out.lower())
         self.assertEqual(self.run_yaml.read_bytes(), before)
 
     def test_stopped_with_a_note_is_appended(self):
         # Scenario: A step stops (with its note)
-        self.assertEqual(self.event("propose", "started", name="x")[0], 0)
-        code, out = self.event("propose", "stopped", note="the plan gate waits for the owner")
+        self.assertEqual(self.event("idea", "started", name="x")[0], 0)
+        code, out = self.event("idea", "stopped", note="the plan gate waits for the owner")
         self.assertEqual(code, 0, out)
         last = self.data()["events"][-1]
         self.assertEqual(last["event"], "stopped")
@@ -1396,17 +1410,17 @@ class TestEvent(LedgerCase):
 
     def test_second_event_keeps_the_first_and_comes_last(self):
         # Scenario: The events stay
-        self.assertEqual(self.event("explore", "started", name="x")[0], 0)
+        self.assertEqual(self.event("idea", "started", name="x")[0], 0)
         first_bytes = self.run_yaml.read_bytes()
         first = self.data()["events"][0]
         self.now = LATER
-        code, out = self.event("explore", "ended")
+        code, out = self.event("idea", "ended")
         self.assertEqual(code, 0, out)
         data = self.data()
         self.assertEqual(data["events"][0], first)
         self.assertEqual(
             data["events"][1],
-            {"at": LATER, "step": "explore", "event": "ended", "note": None, "session": None},
+            {"at": LATER, "step": "idea", "event": "ended", "note": None, "session": None},
         )
         self.assertEqual(len(data["events"]), 2)
         self.assertEqual(data["created"], NOW)
@@ -1417,11 +1431,11 @@ class TestEvent(LedgerCase):
     def test_events_append_in_order_and_run_yaml_parses_after_each_call(self):
         # Done when: appends in order, parses after each call
         calls = [
-            ("explore", "started", None),
-            ("explore", "stopped", "waits for question q1"),
-            ("explore", "started", None),
-            ("explore", "ended", None),
-            ("propose", "started", None),
+            ("idea", "started", None),
+            ("idea", "stopped", "waits for question q1"),
+            ("idea", "started", None),
+            ("idea", "ended", None),
+            ("build", "started", None),
         ]
         for n, (step, kind, note) in enumerate(calls, 1):
             code, out = self.event(step, kind, note=note, name="x")
@@ -1434,8 +1448,8 @@ class TestEvent(LedgerCase):
 
     def test_name_option_does_not_rename_an_existing_run(self):
         # Scenario: The events stay (name is fixed)
-        self.assertEqual(self.event("explore", "started", name="first")[0], 0)
-        self.assertEqual(self.event("explore", "ended", name="other")[0], 0)
+        self.assertEqual(self.event("idea", "started", name="first")[0], 0)
+        self.assertEqual(self.event("idea", "ended", name="other")[0], 0)
         self.assertEqual(self.data()["name"], "first")
 
     def test_note_with_colon_hash_and_quote_is_kept_word_for_word(self):
@@ -1455,7 +1469,7 @@ class TestEvent(LedgerCase):
 
     def test_unknown_event_exits_2_and_names_it(self):
         # Scenario: A wrong call
-        code, out = self.event("explore", "bogusevent")
+        code, out = self.event("idea", "bogusevent")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusevent", out)
         self.assertFalse(self.run_yaml.exists())
@@ -1523,35 +1537,35 @@ class TestEventSession(LedgerCase):
     def test_an_event_holds_the_id_of_its_session(self):
         # Scenario: An event names its session
         self.session = SESSION
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         self.assertEqual(
             self.data()["events"],
-            [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION}],
+            [{"at": LATER, "step": "idea", "event": "started", "note": None, "session": SESSION}],
         )
 
     def test_the_session_is_the_last_key_of_the_event_in_double_quotes(self):
         # Scenario: An event names its session (the form of design.md)
         self.session = SESSION
-        self.assertEqual(self.event("explore", "started")[0], 0)
+        self.assertEqual(self.event("idea", "started")[0], 0)
         lines = self.run_yaml.read_text().splitlines()
         self.assertEqual(lines[-1], '    session: "%s"' % SESSION)
         self.assertEqual(lines[-2], "    note: null")
 
     def test_with_no_session_variable_the_event_holds_session_null(self):
         # Scenario: No session is known (the variable is not set)
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         self.assertEqual(
             self.data()["events"],
-            [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": None}],
+            [{"at": LATER, "step": "idea", "event": "started", "note": None, "session": None}],
         )
         self.assertEqual(self.run_yaml.read_text().splitlines()[-1], "    session: null")
 
     def test_an_empty_session_variable_gives_session_null(self):
         # Scenario: No session is known (the variable is empty)
         self.session = ""
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         event = self.data()["events"][-1]
         self.assertIn("session", event)
@@ -1561,14 +1575,14 @@ class TestEventSession(LedgerCase):
         # Scenario: A run file from before the session field
         self.old_run()
         self.session = SESSION
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         self.assertTrue(self.run_yaml.read_text().startswith(OLD_RUN))
         data = self.data()
         self.assertEqual(data["events"][:2], OLD_EVENTS)
         self.assertEqual(
             data["events"][2],
-            {"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION},
+            {"at": LATER, "step": "idea", "event": "started", "note": None, "session": SESSION},
         )
         self.assertEqual(len(data["events"]), 3)
 
@@ -1596,7 +1610,7 @@ class TestEventSession(LedgerCase):
         # Scenario: A run file from before the session field (the file after the new event)
         self.old_run()
         self.session = SESSION
-        self.assertEqual(self.event("explore", "started")[0], 0)
+        self.assertEqual(self.event("idea", "started")[0], 0)
         code, out = self.tool("rename", "--run", str(self.run_dir), "--name", "retries")
         self.assertEqual(code, 0, out)
         code, out = self.tool(
@@ -1609,7 +1623,7 @@ class TestEventSession(LedgerCase):
         self.assertEqual(
             data["events"],
             OLD_EVENTS
-            + [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION}],
+            + [{"at": LATER, "step": "idea", "event": "started", "note": None, "session": SESSION}],
         )
 
 
@@ -1886,9 +1900,9 @@ class TestRenameCommand(LedgerCase):
         return norm(yaml.safe_load(self.run_yaml.read_text()))
 
     def started(self):
-        self.assertEqual(self.event("explore", "started")[0], 0)
-        self.assertEqual(self.event("explore", "stopped", note="waits for q1")[0], 0)
-        self.assertEqual(self.event("propose", "started")[0], 0)
+        self.assertEqual(self.event("idea", "started")[0], 0)
+        self.assertEqual(self.event("idea", "stopped", note="waits for q1")[0], 0)
+        self.assertEqual(self.event("idea", "started")[0], 0)
 
     def test_rename_sets_name_and_keeps_created_and_every_event(self):
         # Done when: the rename command sets name in run.yaml and keeps every event
@@ -1914,7 +1928,7 @@ class TestRenameCommand(LedgerCase):
     def test_a_later_event_still_appends_after_a_rename(self):
         self.started()
         self.assertEqual(self.rename("upload-retries")[0], 0)
-        self.assertEqual(self.event("propose", "ended")[0], 0)
+        self.assertEqual(self.event("idea", "ended")[0], 0)
         data = self.data()
         self.assertEqual(data["name"], "upload-retries")
         self.assertEqual(len(data["events"]), 4)
@@ -2074,27 +2088,37 @@ class TestLint(LintCase):
         self.assertEqual(self.snapshot(self.run_dir), before)
 
 
-def step_line(path, number):
-    for line in Path(path).read_text().splitlines():
-        if line.startswith("%d. " % number):
-            return line
-    return ""
+def lines_with(path, string):
+    """The lines of a file that hold the string; a missing file fails on an assertion."""
+    path = Path(path)
+    assert path.is_file(), "%s does not exist" % path.relative_to(REPO_ROOT)
+    return [line for line in path.read_text(encoding="utf-8").splitlines() if string in line]
 
 
 class TestLintSkillText(unittest.TestCase):
-    def test_propose_check_step_runs_lint_after_validate_and_states_the_rule(self):
-        # Done when: the propose skill names the command in its checks
-        line = step_line(REPO_ROOT / "skills" / "propose" / "SKILL.md", 8)
+    """merge-explore-propose S2: the check of the change folder stands in the write stage of the
+    idea skill (skills/idea/WRITE.md), and the record of the idea in the idea skill. The rule is
+    the same as for propose and explore: the line that runs `ledger.py lint` runs it after
+    `openspec validate` and states what a change file never holds."""
+
+    WRITE = REPO_ROOT / "skills" / "idea" / "WRITE.md"
+    IDEA = REPO_ROOT / "skills" / "idea" / "SKILL.md"
+
+    def test_write_stage_check_runs_lint_after_validate_and_states_the_rule(self):
+        # Done when: the write stage names the command in its checks
+        lines = lines_with(self.WRITE, "ledger.py lint")
+        self.assertTrue(lines, "skills/idea/WRITE.md names no `ledger.py lint`")
+        line = lines[0]
         self.assertIn("openspec validate", line)
-        self.assertIn("ledger.py lint", line)
         self.assertGreater(line.index("ledger.py lint"), line.index("openspec validate"))
         for phrase in ("no ledger id", "option letter", "step number", "plain explanation"):
             self.assertIn(phrase, line.lower())
 
-    def test_explore_record_step_says_the_record_names_no_ledger_id(self):
-        line = step_line(REPO_ROOT / "skills" / "explore" / "SKILL.md", 8)
-        self.assertIn("Write the record", line)
-        self.assertIn("no ledger id", line.lower())
+    def test_the_record_of_the_idea_names_no_ledger_id(self):
+        lines = [line for path in (self.IDEA, self.WRITE)
+                 for line in lines_with(path, "record")
+                 if "no ledger id" in line.lower()]
+        self.assertTrue(lines, "no line of the idea skill says that the record names no ledger id")
 
 
 class TestAutonomy(LedgerCase):
@@ -2117,7 +2141,7 @@ class TestAutonomy(LedgerCase):
         super().setUp()
         self.repo, _ = self.git_repo()
         code, out = self.tool(
-            "event", "--run", str(self.run_dir), "--step", "explore", "--event", "started"
+            "event", "--run", str(self.run_dir), "--step", "idea", "--event", "started"
         )
         self.assertEqual(code, 0, out)
 
@@ -2230,12 +2254,383 @@ class TestAutonomy(LedgerCase):
         self.assertEqual(keys[-1], "events")
         self.assertLess(keys.index("autonomy"), keys.index("events"))
         code, out = self.tool(
-            "event", "--run", str(self.run_dir), "--step", "explore", "--event", "ended"
+            "event", "--run", str(self.run_dir), "--step", "idea", "--event", "ended"
         )
         self.assertEqual(code, 0, out)
         data = yaml.safe_load(self.run_yaml.read_text())
         self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
         self.assertEqual(len(data["events"]), 2)
+
+
+
+# ---------------------------------------------------------------------------
+# merge-explore-propose, slice S1: the step and the phase idea, the old values that still read,
+# and the command settled. The expected values come from the ledger-tool delta of that change.
+
+OLD_PHASES = ("explore", "propose")
+
+OLD_RUN_YAML = (
+    'name: "upload-retries"\n'
+    "created: 2026-11-27T09:00:00Z\n"
+    "events:\n"
+    "  - at: 2026-11-27T09:00:00Z\n"
+    "    step: explore\n"
+    "    event: started\n"
+    "    note: null\n"
+    "  - at: 2026-11-27T10:00:00Z\n"
+    "    step: explore\n"
+    "    event: ended\n"
+    "    note: null\n"
+    "  - at: 2026-11-27T10:05:00Z\n"
+    "    step: propose\n"
+    "    event: started\n"
+    "    note: null\n"
+    "  - at: 2026-11-27T11:00:00Z\n"
+    "    step: propose\n"
+    "    event: stopped\n"
+    '    note: "The plan gate waits for the owner"\n'
+)
+OLD_RUN_EVENTS = [
+    {"at": "2026-11-27T09:00:00Z", "step": "explore", "event": "started", "note": None},
+    {"at": "2026-11-27T10:00:00Z", "step": "explore", "event": "ended", "note": None},
+    {"at": "2026-11-27T10:05:00Z", "step": "propose", "event": "started", "note": None},
+    {"at": "2026-11-27T11:00:00Z", "step": "propose", "event": "stopped",
+     "note": "The plan gate waits for the owner"},
+]
+
+
+def ledger_entry(entry_id, phase, status, **over):
+    """An entry in the form of the tool; settled and replaced entries hold an owner answer."""
+    entry = {
+        "id": entry_id, "type": "decision", "phase": phase, "scope": "flow", "kind": "question",
+        "status": status, "opened_by": None, "replaces": None, "asked": "2026-11-27T09:58:00Z",
+        "question": "Is %s fine?" % entry_id, "options": {"a": "Yes", "b": "No"},
+        "recommended": "a", "reason": "It is simple.", "predicted_answer": "a",
+        "predicted_outcome": "none", "answer": None, "thoughts": None, "evidence": None,
+        "leads_to": "none", "observed": None,
+    }
+    if status in ("settled", "replaced"):
+        entry["answer"] = {
+            "choice": "b", "text": None, "why": "The owner wants no change.", "by": "owner",
+            "rule": None, "at": "2026-11-27T10:00:00Z",
+        }
+    entry.update(over)
+    return entry
+
+
+class PhaseLedgerCase(LedgerCase):
+    """A ledger written by the test, with its hash, so that no command of the tool builds it."""
+
+    def write_ledger(self, *entries):
+        data = {"idea": "Upload retries are configurable", "idea_history": [], "claims": [],
+                "entries": list(entries)}
+        self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+        digest = hashlib.sha256(self.ledger.read_bytes()).hexdigest()
+        self.hash_file.write_text(digest + "\n")
+
+    def settled(self):
+        return self.tool("settled", "--run", str(self.run_dir))
+
+    def files(self):
+        return (self.ledger.read_bytes(), self.hash_file.read_bytes())
+
+    def assert_names(self, out, *ids):
+        for entry_id in ids:
+            self.assertRegex(out, r"(?<!\w)%s(?!\w)" % re.escape(entry_id))
+
+
+class TestSettled(PhaseLedgerCase):
+    def test_a_ledger_with_every_entry_settled_dropped_or_replaced_exits_0(self):
+        # Scenario: No entry is open
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled"),
+            ledger_entry("q2", "build", "dropped"),
+            ledger_entry("q3", "verify", "replaced"),
+            ledger_entry("q4", "verify", "settled", replaces="q3"),
+        )
+        before = self.files()
+        code, out = self.settled()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.files(), before)
+
+    def test_a_ledger_with_one_open_entry_exits_1_and_names_its_id(self):
+        # Done when: settled exits 1 with the open id on a ledger with one open entry
+        self.write_ledger(
+            ledger_entry("q1", "build", "settled"),
+            ledger_entry("q2", "build", "open"),
+        )
+        before = self.files()
+        code, out = self.settled()
+        self.assertEqual(code, 1, out)
+        self.assert_names(out, "q2")
+        self.assertNotRegex(out, r"(?<!\w)q1(?!\w)")
+        self.assertEqual(self.files(), before)
+
+    def test_two_open_entries_exit_1_list_both_and_leave_the_files_byte_for_byte(self):
+        # Scenario: Two entries are open
+        self.write_ledger(
+            ledger_entry("q1", "build", "open"),
+            ledger_entry("q2", "build", "settled"),
+            ledger_entry("q3", "verify", "open"),
+        )
+        before = self.files()
+        code, out = self.settled()
+        self.assertEqual(code, 1, out)
+        self.assert_names(out, "q1", "q3")
+        self.assertEqual(self.files(), before)
+
+    def test_no_ledger_exits_2_names_the_file_and_writes_nothing(self):
+        # Scenario: No ledger
+        code, out = self.settled()
+        self.assertEqual(code, 2, out)
+        self.assertIn("questions.yaml", out)
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+    def test_an_open_entry_of_an_old_phase_is_listed_like_one_of_the_idea_phase(self):
+        # Requirement: A new write names the phase idea (old entries are read as entries of Idea)
+        self.write_ledger(
+            ledger_entry("q1", "explore", "settled"),
+            ledger_entry("q2", "propose", "open"),
+        )
+        code, out = self.settled()
+        self.assertEqual(code, 1, out)
+        self.assert_names(out, "q2")
+
+
+class TestCheckOfThePhases(PhaseLedgerCase):
+    def test_an_old_ledger_with_the_phases_explore_and_propose_passes_check(self):
+        # Scenario: An old ledger with the phase explore (guard: check accepts them today)
+        self.write_ledger(
+            ledger_entry("q1", "explore", "settled"),
+            ledger_entry("q2", "propose", "settled"),
+            ledger_entry("q3", "propose", "open"),
+        )
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_the_fixtures_with_old_phases_pass_check_or_fail_only_for_their_own_fault(self):
+        # Done when: the fixtures with old phases still pass check (guard)
+        self.place("strict.yaml")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        for fixture in ("duplicate_id.yaml", "other_type.yaml", "replaced_no_successor.yaml"):
+            with self.subTest(fixture=fixture):
+                self.place(fixture)
+                code, out = self.check()
+                self.assertEqual(code, 1, out)
+                self.assertNotIn("phase", out.lower())
+
+    def test_a_ledger_with_the_phase_idea_beside_an_old_phase_passes_check(self):
+        # Requirement: The check finds a broken ledger (the values of phase are idea, build, verify)
+        self.write_ledger(
+            ledger_entry("q1", "explore", "settled"),
+            ledger_entry("q2", "idea", "settled"),
+            ledger_entry("q3", "idea", "open"),
+        )
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_phase_outside_the_values_still_fails_and_is_named(self):
+        # Requirement: The check finds a broken ledger (an unknown phase; guard)
+        self.write_ledger(ledger_entry("q1", "design", "settled"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("design", out)
+
+
+class TestWritesOfThePhaseIdea(DecisionCase):
+    NEW_Q = "Where does the retry count live, now that the idea changed?"
+
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="idea", scope="program-design", question=self.NEW_Q,
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            predicted_answer="a", predicted_outcome=self.OUTCOME,
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def settled_in_build(self):
+        """A settled entry, written with the phase build, which the tool takes today."""
+        old = self.asked_id(phase="build")
+        self.assertEqual(self.answer(old)[0], 0)
+        return old
+
+    def test_ask_with_the_phase_idea_writes_an_open_entry_of_the_phase_idea(self):
+        # Scenario: A question in the Idea phase
+        code, out = self.ask(phase="idea")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "open")
+        self.assertEqual(entry["phase"], "idea")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_choice_with_the_phase_idea_writes_a_settled_entry_of_the_phase_idea(self):
+        # Requirement: A new write names the phase idea (choice)
+        code, out = self.choice(phase="idea")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["phase"], "idea")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_replace_with_the_phase_idea_writes_the_new_entry_in_the_phase_idea(self):
+        # Requirement: A new write names the phase idea (replace)
+        old = self.settled_in_build()
+        self.now = self.T_ANSWER
+        code, out = self.replace(old)
+        self.assertEqual(code, 0, out)
+        entries = self.entries()
+        self.assertEqual(entries[-1]["phase"], "idea")
+        self.assertEqual(entries[-1]["replaces"], old)
+        self.assertEqual(entries[0]["status"], "replaced")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_an_entry_of_an_old_ledger_is_replaced_by_an_entry_of_the_phase_idea(self):
+        # Requirement: A new write names the phase idea (the old ledger stays valid and is read)
+        self.place("strict.yaml")
+        self.now = self.T_ANSWER
+        code, out = self.replace("q1")
+        self.assertEqual(code, 0, out)
+        entries = self.entries()
+        self.assertEqual(entries[0]["phase"], "explore")
+        self.assertEqual(entries[0]["status"], "replaced")
+        self.assertEqual(entries[-1]["phase"], "idea")
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestOldPhaseForANewWrite(DecisionCase):
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="idea", scope="program-design", question="Where now?",
+            option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
+            predicted_answer="a", predicted_outcome=self.OUTCOME,
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def assert_refused_with_2(self, code, out, phase, before):
+        self.assertEqual(code, 2, out)
+        self.assertIn(phase, out)
+        self.assertEqual(self.files(), before)
+
+    def test_ask_with_an_old_phase_exits_2_names_it_and_writes_no_entry(self):
+        # Scenario: An old phase for a new write
+        for phase in OLD_PHASES:
+            with self.subTest(phase=phase):
+                before = self.files()
+                code, out = self.ask(phase=phase)
+                self.assert_refused_with_2(code, out, phase, before)
+                self.assertEqual(self.entries(), [])
+
+    def test_choice_with_an_old_phase_exits_2_names_it_and_writes_no_entry(self):
+        # Requirement: A new write names the phase idea (choice refuses explore and propose)
+        for phase in OLD_PHASES:
+            with self.subTest(phase=phase):
+                before = self.files()
+                code, out = self.choice(phase=phase)
+                self.assert_refused_with_2(code, out, phase, before)
+                self.assertEqual(self.entries(), [])
+
+    def test_replace_with_an_old_phase_exits_2_names_it_and_changes_nothing(self):
+        # Requirement: A new write names the phase idea (replace refuses explore and propose)
+        old = self.asked_id(phase="build")
+        self.assertEqual(self.answer(old)[0], 0)
+        for phase in OLD_PHASES:
+            with self.subTest(phase=phase):
+                before = self.files()
+                code, out = self.replace(old, phase=phase)
+                self.assert_refused_with_2(code, out, phase, before)
+                self.assertEqual(len(self.entries()), 1)
+                self.assertEqual(self.entries()[0]["status"], "settled")
+
+
+class TestEventsOfTheStepIdea(LedgerCase):
+    def setUp(self):
+        super().setUp()
+        self.now = NOW
+        self.run_yaml = self.run_dir / "run.yaml"
+
+    def env(self):
+        env = super().env()
+        env["LEDGER_NOW"] = self.now
+        return env
+
+    def event(self, step, kind, note=None):
+        args = ["event", "--run", str(self.run_dir), "--step", step, "--event", kind]
+        if note is not None:
+            args += ["--note", note]
+        return self.tool(*args)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def test_idea_started_creates_run_yaml_with_the_name_the_time_and_one_event(self):
+        # Scenario: A step starts; Done when: event --step idea passes
+        code, out = self.event("idea", "started")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            self.data(),
+            {"name": "run", "created": NOW,
+             "events": [{"at": NOW, "step": "idea", "event": "started", "note": None, "session": None}]},
+        )
+
+    def test_idea_stopped_with_no_note_exits_1_and_leaves_run_yaml_byte_for_byte(self):
+        # Scenario: A step stops without a note
+        self.assertEqual(self.event("build", "started")[0], 0)
+        before = self.run_yaml.read_bytes()
+        self.now = LATER
+        code, out = self.event("idea", "stopped")
+        self.assertEqual(code, 1, out)
+        self.assertIn("note", out.lower())
+        self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_an_idea_event_keeps_the_first_event_and_comes_last(self):
+        # Scenario: The events stay
+        self.assertEqual(self.event("build", "started")[0], 0)
+        first_bytes = self.run_yaml.read_bytes()
+        first = self.data()["events"][0]
+        self.now = LATER
+        code, out = self.event("idea", "started")
+        self.assertEqual(code, 0, out)
+        events = self.data()["events"]
+        self.assertEqual(events[0], first)
+        self.assertEqual(events[-1], {"at": LATER, "step": "idea", "event": "started", "note": None, "session": None})
+        self.assertEqual(len(events), 2)
+        self.assertTrue(self.run_yaml.read_bytes().startswith(first_bytes))
+
+    def test_an_old_step_with_no_run_yaml_exits_2_names_it_and_creates_no_file(self):
+        # Scenario: An old step is refused for a new event; Done when: event --step propose exits 2
+        for step in OLD_PHASES:
+            with self.subTest(step=step):
+                code, out = self.event(step, "started")
+                self.assertEqual(code, 2, out)
+                self.assertIn(step, out)
+                self.assertFalse(self.run_yaml.exists())
+
+    def test_an_old_step_leaves_an_existing_run_yaml_byte_for_byte(self):
+        # Scenario: An old step is refused for a new event (run.yaml is not changed)
+        self.assertEqual(self.event("build", "started")[0], 0)
+        before = self.run_yaml.read_bytes()
+        self.now = LATER
+        for step in OLD_PHASES:
+            with self.subTest(step=step):
+                code, out = self.event(step, "started")
+                self.assertEqual(code, 2, out)
+                self.assertEqual(self.run_yaml.read_bytes(), before)
+
+    def test_an_old_run_yaml_takes_an_idea_event_after_its_old_events(self):
+        # Scenario: An old run.yaml takes a new event
+        self.run_yaml.write_text(OLD_RUN_YAML)
+        before = self.run_yaml.read_bytes()
+        self.now = LATER
+        code, out = self.event("idea", "started")
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["name"], "upload-retries")
+        self.assertEqual(data["events"][:-1], OLD_RUN_EVENTS)
+        self.assertEqual(
+            data["events"][-1], {"at": LATER, "step": "idea", "event": "started", "note": None, "session": None}
+        )
+        self.assertTrue(self.run_yaml.read_bytes().startswith(before))
 
 
 if __name__ == "__main__":

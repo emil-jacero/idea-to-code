@@ -6,7 +6,7 @@ The `ledger.py` tool of the `idea-to-code:ledger` skill writes the file. Load th
 
 ## Where it lives
 
-A ledger starts in the run folder, at `<run folder>/questions.yaml`, outside the repo, under the home folder of the person. The `RUN.md` beside this file gives the command that finds the run folder. No commit carries the file there. The propose step moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
+A ledger starts in the run folder, at `<run folder>/questions.yaml`, outside the repo, under the home folder of the person. The `RUN.md` beside this file gives the command that finds the run folder. No commit carries the file there. The write stage moves it into the change folder, as `openspec/changes/<change>/questions.yaml`, and it is archived with the change. Work with no OpenSpec folder has no ledger.
 
 ## The form
 
@@ -20,7 +20,7 @@ claims:
     read_at: "3f2a9c1"            # the commit of the checkout at the read
 entries:
   - id: q3
-    phase: explore              # explore | propose | build | verify
+    phase: idea                 # idea | build | verify
     scope: program-design       # product | architecture | program-design | flow
     kind: question              # question (put to the owner) | choice (your own)
     status: settled             # open | settled | dropped | replaced
@@ -57,19 +57,19 @@ entries:
     observed: null              # leave null: a later review of the change fills it
 ```
 
-`ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. Propose moves the two files together.
+`ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. The write stage moves the two files together.
 
 ## Claims
 
-A claim is a fact that the design rests on, with the mark that a lookup gave it. Explore writes each claim of its `Checked claims:` list with `claim add` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read: the tool writes it.
+A claim is a fact that the design rests on, with the mark that a lookup gave it. The Idea phase writes each claim of its `Checked claims:` list with `claim add` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read: the tool writes it.
 
-The folder of the side step that settled an entry is named relative to the folder that holds the ledger. Write it in the `--evidence` of the entry that it settles, or in the `--source` of the claim. The path stays true after propose moves the ledger and the evidence into the change folder together.
+The folder of the side step that settled an entry is named relative to the folder that holds the ledger. Write it in the `--evidence` of the entry that it settles, or in the `--source` of the claim. The path stays true after the write stage moves the ledger and the evidence into the change folder together.
 
 ### Check the claims again
 
 The calling step says when to check. Run `claims check`. For each file that git tracks, it runs `git diff --quiet <read_at> -- <file>` and lists the claim when the file changed since `read_at`. It lists a claim whose `read_at` the repo does not hold. Where git does not track the file, git cannot show that it is unchanged, so the claim is looked up again at every check. A claim whose source is the folder of a side step keeps its mark.
 
-To look a claim up again, read the file as it is now, then run `claim update` with the new mark and the new source. Report each claim whose mark changed, with its old and its new mark: `claim update` prints both. The calling step says what a changed mark does. Done when `claims check` lists no claim, or each claim it listed was looked up again in this check.
+To look a claim up again, read the file as it is now and compare the new mark with the old one in `questions.yaml`; then run `claim update` with the new mark and the new source, as the calling step says. Report each claim whose mark changed, with its old and its new mark: `claim update` prints both. The calling step says what a changed mark does. Done when `claims check` lists no claim, or each claim it listed was looked up again in this check.
 
 ## The scopes
 
@@ -104,6 +104,6 @@ No entry is deleted, and no answer is overwritten. When an answer replaces an ea
 
 ## After the plan
 
-The build and the fix round write to the ledger in one case: an answer of the owner there changes what an entry settled. The owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
+The build writes to the ledger in two cases: `claim update` at the claim check of Before the first slice, and an answer of the owner in the build or the fix round that changes what an entry settled. In the second case the owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
 
 Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. The commit that carries the edit of the change's files carries the ledger too. Every other answer of the build and of the fix round stays in `build-report.md`.

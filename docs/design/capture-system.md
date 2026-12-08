@@ -55,7 +55,7 @@ Five types (owner).
 
 | Input | What it is | Example | Where it comes up |
 | --- | --- | --- | --- |
-| **Decision** | A choice between options, with reasons | "The parts talk by events, not by direct calls" | A question in explore or propose |
+| **Decision** | A choice between options, with reasons | "The parts talk by events, not by direct calls" | A question in the Idea phase |
 | **Want** | What this change must do | "An upload is tried three times" | The idea, the grill |
 | **Like** | Taste about how the work is done | "No numbered ids in a document" | Anywhere, mostly unasked |
 | **Correction** | The owner or a reviewer rejects what an agent made | A review comment, a fix round, a rejected gate | Build, verify, every review |
@@ -94,11 +94,10 @@ It runs in every phase (owner).
 
 | Phase | What comes up | How it is captured |
 | --- | --- | --- |
-| Explore | Answers to the grill, terms, checked facts | The question ledger, as today |
-| Propose | Answers, comments at the plan gate | The ledger, the gate record |
+| Idea | Answers to the grill, terms, checked facts, comments at the plan gate | The question ledger and the gate record, as today |
 | Build | The owner's words between slices, a stop for trouble, the reason of a fix round | New: a record per message |
 | Verify | Findings, the owner's comments at the result gate, an accepted risk | New: a record per finding and per comment |
-| Pull request and archive | The owner's last changes | New: a record per change asked for |
+| Ship | The owner's last changes | New: a record per change asked for |
 
 - **Asked inputs** are captured by skill text: the skill writes the record before it shows the
   question, as the ledger does today.
@@ -237,7 +236,7 @@ wanted, advanced).
 - **By path:** before an agent edits a file, a hook adds the rules whose scope holds that path.
 - **By role:** a test writer, a code writer and a reviewer each start with the rules for their
   role.
-- **By phase:** a phase starts with its rules. Explore reads the decision records and the terms,
+- **By phase:** a phase starts with its rules. The Idea phase reads the decision records and the terms,
   so that a settled question is not asked again.
 - **Only what applies:** an agent never gets the whole set. This keeps the cost of a large rule
   set low.
@@ -273,8 +272,8 @@ compared with the rules near it. A rule is retired, never deleted.
 
 | Part | State |
 | --- | --- |
-| The question ledger, in explore and propose | Built |
-| Captures of terms and decision records, written by propose | Built |
+| The question ledger, in the Idea phase | Built |
+| Captures of terms and decision records, written by the write stage of the Idea phase | Built |
 | The tests for what a decision record is | Built |
 | Rules of a repo in its guide, read by the code review | Built, prose only |
 | The improve step: group, propose a rule, record a prediction | Designed, not built |

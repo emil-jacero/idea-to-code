@@ -1,0 +1,1325 @@
+idea: "Explore and propose become one phase: explore ends with a written, validated proposal that the owner reviews at the plan gate. The proposal is committed, and the build starts right away or later. A parked change can be picked up again and refined."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The change folder stays uncommitted until the first commit of the build carries it"
+    mark: true
+    source: "skills/slice-build/SKILL.md:76"
+    read_at: "e45f6b5"
+  - id: "c2"
+    claim: "The build commits only on the working branch, never on the default branch"
+    mark: true
+    source: "skills/slice-build/SKILL.md:39"
+    read_at: "e45f6b5"
+  - id: "c3"
+    claim: "Build and verify check no claim of the ledger; only propose and a resumed explore do"
+    mark: true
+    source: "skills/build/SKILL.md:1"
+    read_at: "e45f6b5"
+  - id: "c4"
+    claim: "Nothing is pushed before the result gate has an outcome"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:100"
+    read_at: "e45f6b5"
+  - id: "c5"
+    claim: "A worker session starts propose with no word of the owner when explore has ended, and starts build once the plan gate has an outcome"
+    mark: true
+    source: "skills/grilling/AUTONOMY.md:27"
+    read_at: "e45f6b5"
+  - id: "c6"
+    claim: "Propose already asks seams and owner decisions, runs side steps and writes ledger entries, so it holds a small explore"
+    mark: true
+    source: "skills/propose/SKILL.md:44"
+    read_at: "e45f6b5"
+  - id: "c7"
+    claim: "The question-ledger spec says that a claim whose mark changed SHALL stop propose before it writes"
+    mark: true
+    source: "openspec/specs/question-ledger/spec.md:55"
+    read_at: "e45f6b5"
+  - id: "c8"
+    claim: "The run-folder spec says that explore writes no file of the checkout, and names propose in six requirements"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:17"
+    read_at: "e45f6b5"
+  - id: "c9"
+    claim: "The chief-of-staff spec says that a worker goes from explore into propose up to the plan gate"
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md:136"
+    read_at: "e45f6b5"
+  - id: "c10"
+    claim: "The side-steps spec names explore and propose as two steps that each run side steps, and propose as the mover of the evidence"
+    mark: true
+    source: "openspec/specs/side-steps/spec.md:10"
+    read_at: "92b9617"
+  - id: "c11"
+    claim: "The workflow-docs spec fixes five phases, nine reference documents with explore.md and propose.md, their stage names, and the screen ids explore and propose of workflow.html"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:42"
+    read_at: "e45f6b5"
+  - id: "c12"
+    claim: "check_tree.py and 16 other files under maintainer/ name explore or propose, and check_tree.py lists the four commands build, explore, propose and verify"
+    mark: false
+    source: "maintainer/check_tree.py:91"
+    read_at: "e45f6b5"
+  - id: "c13"
+    claim: "The active change decision-log-tool is not archived, and it modifies the question-ledger requirement on a claim whose source changed and a run-folder requirement"
+    mark: false
+    source: "openspec/changes/archive/2026-12-07-decision-log-tool"
+    read_at: "e45f6b5"
+  - id: "c14"
+    claim: "OpenSpec generates openspec-explore and openspec-propose as two skills, and its explore skill may write change files when the owner confirms"
+    mark: true
+    source: ".agents/skills/openspec-explore/SKILL.md:1"
+    read_at: "92b9617"
+  - id: "c15"
+    claim: "In 3 of the 9 runs that went from explore to propose, propose stopped on a changed claim: plugin-release, operations-path and phase-loop-svgs"
+    mark: true
+    source: "<home>/.i2c/runs/<project>/operations-path"
+    read_at: "e45f6b5"
+  - id: "c16"
+    claim: "Other runs are in work in other sessions, and phase-loop-svgs edits the per-phase screens of workflow.html"
+    mark: false
+    source: "git log: PR #37 merged build/phase-loop-svgs"
+    read_at: "e45f6b5"
+  - id: "c17"
+    claim: "29 files under maintainer/ name explore or propose, and check_tree.py lists the four commands build, explore, propose and verify"
+    mark: true
+    source: "maintainer/check_tree.py:91"
+    read_at: "e45f6b5"
+  - id: "c18"
+    claim: "The change runbook-road is proposed and not built; its ledger-tool delta rewrites the list of steps that event takes, explore and propose included, and it changes the workflow-docs, docs-site and run-folder specs"
+    mark: true
+    source: "openspec/changes/runbook-road/specs/ledger-tool/spec.md:15"
+    read_at: "e45f6b5"
+  - id: "c19"
+    claim: "The run wider-research-rule is in explore in another session and changes the explore and propose skills"
+    mark: true
+    source: "<home>/.i2c/runs/<project>/wider-research-rule/run.yaml"
+    read_at: "e45f6b5"
+  - id: "c20"
+    claim: "At run, the session archives the change, pushes and opens the pull request after the result gate, while the reference still calls the archive time open"
+    mark: true
+    source: "skills/grilling/AUTONOMY.md:30"
+    read_at: "e45f6b5"
+  - id: "c21"
+    claim: "The word publish already names release publishing in the commit skill and the publish of the docs site"
+    mark: true
+    source: "skills/commit/SKILL.md:73"
+    read_at: "e45f6b5"
+  - id: "c22"
+    claim: "ledger.py has a subcommand idea that rewrites the idea, and idea is a key of questions.yaml"
+    mark: true
+    source: "skills/ledger/ledger.py:1"
+    read_at: "e45f6b5"
+  - id: "c23"
+    claim: "The repo has a glossary, GLOSSARY.md, since the autonomy ladder"
+    mark: true
+    source: "GLOSSARY.md:1"
+    read_at: "e45f6b5"
+  - id: "c24"
+    claim: "The words explore appear 575 times in 78 files of skills, specs, docs, maintainer, diagrams, the walkthrough and the README"
+    mark: true
+    source: "workflow.html:1"
+    read_at: "e45f6b5"
+  - id: "c25"
+    claim: "The workflow-docs spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md"
+    read_at: "e45f6b5"
+  - id: "c26"
+    claim: "The docs-site spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/docs-site/spec.md"
+    read_at: "e45f6b5"
+  - id: "c27"
+    claim: "The question-ledger spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/question-ledger/spec.md"
+    read_at: "e45f6b5"
+  - id: "c28"
+    claim: "The ledger-tool spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md"
+    read_at: "e45f6b5"
+  - id: "c29"
+    claim: "The run-folder spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md"
+    read_at: "e45f6b5"
+  - id: "c30"
+    claim: "The side-steps spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/side-steps/spec.md"
+    read_at: "e45f6b5"
+  - id: "c31"
+    claim: "The run-autonomy spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md"
+    read_at: "e45f6b5"
+  - id: "c32"
+    claim: "The chief-of-staff spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md"
+    read_at: "e45f6b5"
+  - id: "c33"
+    claim: "The plannotator-inbox spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md"
+    read_at: "e45f6b5"
+  - id: "c34"
+    claim: "The project-config spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "e45f6b5"
+  - id: "c35"
+    claim: "The setup-command spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "e45f6b5"
+  - id: "c36"
+    claim: "The harness-support spec holds the text of each requirement that this change modifies, as the delta copies it"
+    mark: true
+    source: "openspec/specs/harness-support/spec.md"
+    read_at: "e45f6b5"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:22:53Z"
+    question: "Which direction do we take for explore and propose?"
+    options:
+      a: "Keep both as they are"
+      b: "Auto-chain only, two skills stay"
+      c: "Merge into one phase"
+    recommended: "c"
+    reason: "Propose already holds a small explore, so the boundary states rules twice, and 3 of 9 runs went backwards at it."
+    predicted_answer: "c"
+    predicted_outcome: "One step command writes the change; the reference holds four phases"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: Propose already holds a small explore, so the boundary states rules twice, and 3 of 9 runs went backwards at it."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:22:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:22:54Z"
+    question: "Do you want a stop where you read the decisions before the change is written?"
+    options:
+      a: "Yes, keep a stop after the grill"
+      b: "No, the plan gate is the only stop"
+      c: "A switch in i2c.yaml, off by default"
+    recommended: "b"
+    reason: "The stop costs 4 to 16 minutes of waiting per run, and a wrong decision caught at the plan gate costs 3 to 11 minutes of rework."
+    predicted_answer: "b"
+    predicted_outcome: "run.yaml of a run holds no stopped event between the last grill answer and the plan gate"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The stop costs 4 to 16 minutes of waiting per run, and a wrong decision caught at the plan gate costs 3 to 11 minutes of rework."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:22:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:22:54Z"
+    question: "Where does the committed proposal live until it is built?"
+    options:
+      a: "On the change's own branch, local only"
+      b: "On the change's own branch, pushed, with a draft pull request"
+      c: "On main, through its own pull request"
+    recommended: "b"
+    reason: "The owner's merges are the scarce step, so a second merge per change would park proposals longer than the build does."
+    predicted_answer: "c"
+    predicted_outcome: "One pull request per change; the push check lets a plan-only commit through after the plan gate"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The owner's merges are the scarce step, so a second merge per change would park proposals longer than the build does."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:34:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:22:54Z"
+    question: "What happens to the command /idea-to-code:propose?"
+    options:
+      a: "Remove it"
+      b: "Keep it for one release as a pointer that names explore and writes nothing"
+      c: "Keep it as a second way into the same phase"
+    recommended: "b"
+    reason: "Twelve runs and several sessions in work name the command; a pointer costs one short file and ends the habit without a dead command."
+    predicted_answer: "a"
+    predicted_outcome: "The plugin lists three step commands and one pointer; the next release is a major one"
+    answer:
+      choice: "a"
+      text: null
+      why: "I don't see the need for it anymore"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:34:30Z"
+    thoughts: "The owner sees no value in a transition pointer; a removed command is acceptable in a major release."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:22:54Z"
+    question: "When is this change built, next to the runs that are in work?"
+    options:
+      a: "First: the runs that draw or describe the two phases wait for it"
+      b: "Last: it is parked until the runs in work have landed"
+    recommended: "a"
+    reason: "The run that draws one loop per phase would draw a propose loop that this change deletes."
+    predicted_answer: "a"
+    predicted_outcome: "The phase loop drawings hold four loops, and no pull request draws a propose loop"
+    answer:
+      choice: "b"
+      text: null
+      why: "The other work affects how this will land"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:37:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q6"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:15Z"
+    question: "What does a claim whose mark changed do, once the phases are one?"
+    options:
+      a: "It opens one entry in the grill, in the same session"
+      b: "It stops the step, as propose does today"
+    recommended: "a"
+    reason: "In operations-path the stop cost 30 minutes for a 12-second check; the question-ledger spec gets a delta for it."
+    predicted_answer: null
+    predicted_outcome: "No run.yaml holds a stopped event whose note names a changed claim"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:15Z"
+    question: "Who checks the claims of a parked change when it is picked up?"
+    options:
+      a: "The build, before its first slice; a changed mark sends the change to a refine"
+      b: "Nobody: the plan gate was the last check"
+    recommended: "a"
+    reason: "Build and verify check no claim today, and a parked change can wait for weeks. Told to the owner on 2026-12-07; no objection yet, so it is an assumption."
+    predicted_answer: null
+    predicted_outcome: "The build stops before its first slice when a claim's mark changed"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:16Z"
+    question: "How does the owner refine a change that is written?"
+    options:
+      a: "explore with the name of the change: it reads the ledger in the change folder, reopens the grill, rewrites the files and opens the plan gate again"
+      b: "A new command"
+    recommended: "a"
+    reason: "Explore already takes the name of an existing change as its input. It holds for a change with no tests commit; after that the fix round is the road. Told to the owner on 2026-12-07; an assumption."
+    predicted_answer: null
+    predicted_outcome: "gates.json holds a second plan gate outcome after a refine"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:16Z"
+    question: "Who decides whether the build starts right after the plan gate?"
+    options:
+      a: "The plan gate answer: approve and build, or approve and park"
+      b: "A worker always builds, as today"
+      c: "The build always waits for the owner's word"
+    recommended: "a"
+    reason: "The owner wants both: start right away, or pick the change up later. A worker starts the build today as soon as the gate has an outcome. Told to the owner on 2026-12-07; an assumption."
+    predicted_answer: null
+    predicted_outcome: "A worker session starts no build after the answer approve and park"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:16Z"
+    question: "What becomes of the fast path?"
+    options:
+      a: "It is the same phase with a grill that has no question; the four checks go"
+      b: "It stays a second way in"
+    recommended: "a"
+    reason: "Propose asks seams and owner decisions on the fast path already, so the fast path is a grill whose stop rule ends at once."
+    predicted_answer: null
+    predicted_outcome: "The reference names no fast path checks; a small change reaches the plan gate with only seam questions"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:16Z"
+    question: "Where does the text of the write stage live?"
+    options:
+      a: "In its own file of the explore skill, read when the grill ends"
+      b: "In the SKILL.md of explore"
+    recommended: "a"
+    reason: "The two skills hold 4,300 words; a file read at the stage keeps the start short, as SEAM.md does for the seams."
+    predicted_answer: null
+    predicted_outcome: "skills/explore/ holds a second Markdown file, and skills/propose/ holds no stage text"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:16Z"
+    question: "What happens to runs that started under the two phases?"
+    options:
+      a: "Explore resumes them from their ledger, and run.yaml keeps its old propose events as history"
+      b: "They finish under the old version"
+    recommended: "a"
+    reason: "Twelve runs exist and several are in work; the ledger holds what a resume needs. An assumption: no test of a resume across versions exists yet."
+    predicted_answer: null
+    predicted_outcome: "ledger.py reads a run.yaml with a propose event and writes no new one"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:23:16Z"
+    question: "Does the stop for a design question stay?"
+    options:
+      a: "Yes: a how-do-we-make-it-possible idea still shows its design before the grill"
+      b: "No: the plan gate is the only stop"
+    recommended: "a"
+    reason: "The owner's answer removed the stop after the grill, not the stop before it; four runs used the design stop."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:23:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:35:03Z"
+    question: "What keeps the write stage from starting while a decision is open?"
+    options:
+      a: "A command of ledger.py that exits 1 while an entry is open; the write stage runs it first"
+      b: "A sentence in the skill"
+    recommended: "a"
+    reason: "An agent holds a hard stop better than a not-yet; today the rule is prose only, and the tool already reads every entry."
+    predicted_answer: null
+    predicted_outcome: "The command exits 1 on a ledger with an open entry, and 0 on one without"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:35:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:35:04Z"
+    question: "How does a pick-up see that a spec changed under a parked change?"
+    options:
+      a: "The write stage adds one claim per requirement that the change modifies, with the spec file as its source"
+      b: "No check"
+    recommended: "a"
+    reason: "A modified requirement replaces the whole text at the archive, so a delta written on old text drops what another change added. The claim check already lists a claim whose source file changed."
+    predicted_answer: null
+    predicted_outcome: "claims check lists the claim after another change alters that spec file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T14:35:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-07T14:35:04Z"
+    question: "When is the proposal of this change written?"
+    options:
+      a: "Now: it is parked as a change folder and refined when it is picked up"
+      b: "When the runs in work have landed: explore ends after the seams, and the ledger is what waits"
+    recommended: "b"
+    reason: "The change decision-log-tool modifies a requirement that this change modifies too, so a delta written today would drop its text at the archive."
+    predicted_answer: "a"
+    predicted_outcome: "One plan gate review, and no delta is rewritten"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The change decision-log-tool modifies a requirement that this change modifies too, so a delta written today would drop its text at the archive."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:37:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q17"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:35:04Z"
+    question: "Where do the tests of the rules in the skills go?"
+    options:
+      a: "The text of the skill files"
+      b: "The text of the skill files, plus one trial slice in headless sessions on a scratch repo"
+    recommended: "b"
+    reason: "The risk of the merge is that an agent writes the change before the grill ends, and only a session shows that. maintainer/test_worker_skill.py and the trial of the run-folder change are the two forms in use."
+    predicted_answer: "b"
+    predicted_outcome: "The change holds a trial slice with its evidence folder"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The risk of the merge is that an agent writes the change before the grill ends, and only a session shows that. maintainer/test_worker_skill.py and the trial of the run-folder change are the two forms in use."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:37:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q18"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:35:04Z"
+    question: "Where do the tests of the ledger tool go?"
+    options:
+      a: "The command line of ledger.py, run on a temporary run folder"
+      b: "The functions inside ledger.py"
+    recommended: "a"
+    reason: "The skills call the command line, and maintainer/test_ledger.py tests there today."
+    predicted_answer: "a"
+    predicted_outcome: "maintainer/test_ledger.py gains tests that run ledger.py as a process"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The skills call the command line, and maintainer/test_ledger.py tests there today."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:37:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q19"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T14:35:04Z"
+    question: "Where do the tests of the reference docs, the diagrams and the walkthrough page go?"
+    options:
+      a: "The check scripts, run on the repo and on copies of the tree with one planted fault"
+      b: "Tests that read the files directly"
+    recommended: "a"
+    reason: "The workflow-docs spec states its scenarios against maintainer/check_tree.py, and maintainer/test_phase_documents.py tests there today."
+    predicted_answer: "a"
+    predicted_outcome: "check_tree.py fails on a tree copy that holds docs/reference/propose.md"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The workflow-docs spec states its scenarios against maintainer/check_tree.py, and maintainer/test_phase_documents.py tests there today."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T14:37:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q20"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:19:15Z"
+    question: "What is the merged phase called?"
+    background: "Explore and propose become one phase that starts from the owner's idea and ends with a committed proposal at the plan gate."
+    options:
+      a: "Explore"
+      b: "Idea"
+    pros:
+      a: "No rename: the command, the docs and the ledger keep their word"
+      b: "The flow reads Idea, Build, Verify and the last phase, as the plugin's name says"
+    cons:
+      a: "The phase also writes the change, which explore never did"
+      b: "The command reads /idea-to-code:idea, and ledger.py idea already names the rewrite of the idea text"
+    recommended: "b"
+    reason: "The phase starts from the idea and the name of the plugin begins with it; the two overlaps are names, not behaviour"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "check_tree.py lists the commands build, idea and verify; no file under docs/reference is named explore.md or propose.md"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The phase starts from the idea and the name of the plugin begins with it; the two overlaps are names, not behaviour"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:19:15Z"
+    thoughts: "The owner named Idea in the Inbox before any question; the predictions were written after their words, so they carry no signal."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q21"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:19:25Z"
+    question: "What happens to the command /idea-to-code:explore?"
+    options:
+      a: "Removed with no pointer, as the propose command"
+      b: "Kept for one release as a pointer"
+    recommended: "a"
+    reason: "The owner removed the propose command with no pointer and said there is no need for one; the same holds for the old explore command"
+    predicted_answer: null
+    predicted_outcome: "skills/ holds no explore or propose folder; the release is a major one"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:19:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:19:25Z"
+    question: "Which step name does the ledger tool write for the merged phase?"
+    options:
+      a: "idea for new events; it still reads explore and propose events of earlier runs; the subcommand ledger.py idea keeps its name"
+      b: "explore stays the step name under the phase Idea"
+    recommended: "a"
+    reason: "The step name is what run.yaml shows the owner; old runs (this one included) hold explore events and must still resume"
+    predicted_answer: null
+    predicted_outcome: "event --step idea passes; event --step propose exits 2; a run.yaml with explore and propose events still parses"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:19:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:19:25Z"
+    question: "What does autonomy run do with a change that the owner parks at the plan gate?"
+    options:
+      a: "Approve and park ends the walk; AUTONOMY.md loses the line that starts propose after explore"
+      b: "Park is not offered at autonomy run"
+    recommended: "a"
+    reason: "AUTONOMY.md starts the build when the plan gate has its outcome, so the park answer must stop it, at every autonomy"
+    predicted_answer: null
+    predicted_outcome: "the trial slice parks a change at run and no build commit follows"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:19:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:19:25Z"
+    question: "What do the three claims whose mark changed do to the decisions?"
+    options:
+      a: "Nothing: the proposal copies today's text, and the stage maps of the phase-loop work are folded with the docs"
+    recommended: "a"
+    reason: "decision-log-tool is archived as the plan expected; phase-loop-svgs landed and adds stage maps to fold; the maintainer count grew from 17 to 29 files"
+    predicted_answer: null
+    predicted_outcome: "no settled entry is replaced"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "<home>/.i2c/runs/<project>/merge-explore-propose/questions.yaml"
+      at: "2026-12-07T21:19:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:19:37Z"
+    question: "What is the last phase called, today Pull request and archive?"
+    background: "The phase takes a verified change to main: archive, the pull request, the owner's merge. With your parked proposals, the draft pull request already exists, so this phase marks it ready rather than opening it. No step command starts it, and no command will."
+    options:
+      a: "Publish"
+      b: "Land"
+      c: "Ship"
+    pros:
+      a: "Plain, and it names the agent's act: the draft goes out for review"
+      b: "Names the result, the change on main, which covers archive and merge; the word is free in the repo"
+      c: "Short and well known"
+    cons:
+      a: "publish already means release publishing in the commit skill and the publish of the docs site, and the phase also archives"
+      b: "Less plain to a new reader; the agent does not merge, the owner does"
+      c: "It collides with the /ship command in your setup, which pushes and watches a pull request"
+    recommended: "b"
+    reason: "Land names what the phase is for and collides with nothing; Publish reads well but already means release publishing here"
+    stakes: "the file name of the reference document, the diagram and the walkthrough screen"
+    stopped: null
+    holds_up: "the docs part of the design"
+    predicted_answer: "a"
+    predicted_outcome: "the walkthrough and the reference name four phases: Idea, Build, Verify, Land"
+    answer:
+      choice: "c"
+      text: null
+      why: "Because it looks good"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:24:11Z"
+    thoughts: "The owner accepted the overlap with the /ship command; the phase has no command of its own, so the names never meet on a command line."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M99618PJZSFDZ4VDQAXTH3J1"
+      key: "q-380b3c60"
+  - id: "q26"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:19:38Z"
+    question: "Do the new words go into GLOSSARY.md with this change?"
+    background: "GLOSSARY.md is new since the autonomy ladder; the first round assumed no glossary. This change brings four words: the Idea phase, a parked change, refine, and the name of the last phase."
+    options:
+      a: "Yes, in this change"
+      b: "No, the reference docs define them"
+    pros:
+      a: "One place defines the words that the skills and the docs use"
+      b: "Smaller change"
+    cons:
+      a: "One more file in an already large diff"
+      b: "The glossary misses the phase names of its own flow"
+    recommended: "a"
+    reason: "The glossary exists to hold exactly these words, and the docs check can test them"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "GLOSSARY.md holds Idea, Parked change, Refine and the last phase's name"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The glossary exists to hold exactly these words, and the docs check can test them"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:24:12Z"
+    thoughts: null
+    evidence: null
+    leads_to: "glossary"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M99618PJZSFDZ4VDQAXTH3J1"
+      key: "q-532f2689"
+  - id: "q27"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q16"
+    asked: "2026-12-07T21:29:36Z"
+    question: "When is the proposal of this change written?"
+    background: "The owner said that no run in work comes before this change."
+    options:
+      a: "Now"
+      b: "When the runs in work have landed"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "No run in work lands before this change: runbook-road is set aside and wider-research-rule starts after it"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the change folder of merge-explore-propose exists today"
+    answer:
+      choice: "a"
+      text: null
+      why: "Runbook-road is a side project, please ignore. Wider-research-rule is slated to start work after this has landed"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:29:36Z"
+    thoughts: "The owner wrote this before any question; the predictions were written after their words. The first answer rested on runs that would land first, and none will."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q28"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q5"
+    asked: "2026-12-07T21:29:36Z"
+    question: "When is this change built, next to the runs that are in work?"
+    background: "The owner said that no run in work comes before this change."
+    options:
+      a: "First: wider-research-rule waits for it, runbook-road is set aside"
+      b: "Last"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "wider-research-rule changes the explore and propose skills that this change merges, so it starts on the merged text"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "wider-research-rule starts from a main that holds the Idea phase"
+    answer:
+      choice: "a"
+      text: null
+      why: "Runbook-road is a side project, please ignore. Wider-research-rule is slated to start work after this has landed"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:29:36Z"
+    thoughts: "The owner wrote this before any question; the predictions were written after their words. The first answer rested on runs that would land first, and none will."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q29"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:39Z"
+    question: "How many step commands does the flow have?"
+    options:
+      a: "Three: idea, build and verify; Ship has no command"
+      b: "Four, with a ship command"
+    recommended: "a"
+    reason: "Ship had no command before and the owner asked for none; the counts in six specs, the manifests and check_tree.py follow"
+    predicted_answer: null
+    predicted_outcome: "check_tree.py COMMANDS holds build, idea and verify"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:39Z"
+    question: "Which spec holds the behaviour of the Idea phase?"
+    options:
+      a: "A new capability idea-phase"
+      b: "Spread over run-autonomy and question-ledger"
+    recommended: "a"
+    reason: "No spec holds the behaviour of explore or propose today, and the merge is the place to give it one home"
+    predicted_answer: null
+    predicted_outcome: "openspec/specs/idea-phase/spec.md exists after the archive"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:40Z"
+    question: "Who creates the change's own branch?"
+    options:
+      a: "The write stage of Idea, named after the change unless the apply guidance names another form"
+      b: "The build, as today"
+    recommended: "a"
+    reason: "The plan commit and the draft pull request need the branch before the build; the rule of slice-build moves earlier unchanged"
+    predicted_answer: null
+    predicted_outcome: "the trial repo holds the branch with one plan commit after the plan gate"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:40Z"
+    question: "When is the change folder committed and pushed?"
+    options:
+      a: "Committed before the plan gate, pushed with a draft pull request after the gate has its outcome"
+      b: "Committed and pushed after the gate"
+    recommended: "a"
+    reason: "The guided review of the plan gate reads the diff of a commit, and an unapproved plan stays local"
+    predicted_answer: null
+    predicted_outcome: "no push happens while the plan gate waits"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "propose"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:40Z"
+    question: "How does the owner park a change at the plan gate?"
+    options:
+      a: "At run, the plan gate asks one question beside its review: build now or park; unanswered counts as build. At step the phase ends naming the build and starts nothing"
+      b: "A separate question after the gate"
+    recommended: "a"
+    reason: "The owner wants no second stop; at step a change waits anyway until the owner starts the build"
+    predicted_answer: null
+    predicted_outcome: "a parked change at run gets no build commit; at step the record names /idea-to-code:build"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "propose"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:40Z"
+    question: "What does Ship do with the pull request?"
+    options:
+      a: "It archives, pushes and marks the draft ready for review; the pr skill opens the draft after the plan gate"
+      b: "It opens a second pull request"
+    recommended: "a"
+    reason: "The owner chose one pull request per change, a draft from the plan gate on"
+    predicted_answer: null
+    predicted_outcome: "the run at run ends at a pull request marked ready"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:40Z"
+    question: "How many Test design stages does idea.md hold?"
+    options:
+      a: "One, with the one Open note"
+      b: "Two, as explore and propose did"
+    recommended: "a"
+    reason: "The two stages asked the same seams twice; the merge leaves one place"
+    predicted_answer: null
+    predicted_outcome: "check_tree.py TEST_STRATEGY holds one entry"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "propose"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:41Z"
+    question: "What is the ledger command that guards the write stage called?"
+    options:
+      a: "settled: exit 0 with no open entry, 1 with a list of the open entries"
+      b: "ready"
+    recommended: "a"
+    reason: "It names what it checks, the state of the entries, and reads well beside check and lint"
+    predicted_answer: null
+    predicted_outcome: "ledger.py settled exits 1 on a ledger with one open entry"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:35:41Z"
+    question: "How is the glossary checked?"
+    options:
+      a: "check_tree.py fails when one of the four terms is missing from GLOSSARY.md"
+      b: "No check"
+    recommended: "a"
+    reason: "The agreed docs seam is the check scripts with a planted fault"
+    predicted_answer: null
+    predicted_outcome: "a tree copy with Refine removed from GLOSSARY.md fails check_tree.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:35:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null

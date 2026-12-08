@@ -26,7 +26,8 @@ The contract (the writer of the skill follows it):
      sentence with `own session` and a negation (the skill starts no session of its own).
   4. Kind in the first line: a sentence with `first line`, `kind` and `run of the flow`, and
      the run named (`name` and `run`); a sentence with `first line` and `plain work`; a sentence
-     that the owner corrects the kind (`correct`, `follow`).
+     that the owner corrects the kind (`correct`, `follow`). A run of the flow goes through the
+     `three step commands` (merge-explore-propose S3: idea, build and verify).
   5. Answers itself: a sentence with `answer`, `itself`, `state` and `worker`; a sentence with
      `start`, `one worker session` and `every other request`; a sentence with `edit`, `no file`
      (or `not`/`never`) and `repo`.
@@ -44,7 +45,7 @@ The contract (the writer of the skill follows it):
      with `agy` and `no file` (or `writes no`), and `no worker`/`starts no`.
   11. No answer for the owner and no relay: a sentence with `answer`, `worker`, `for the owner`
      and a negation; a sentence with `answer`, `owner`, `pass`/`relay`, a negation and `worker`.
-  12. The rest of the plugin in agy: no step command skill (build, explore, propose, verify)
+  12. The rest of the plugin in agy: no step command skill (idea with its WRITE.md, build, verify)
      names `chief_of_staff`, and skills/grilling/AUTONOMY.md has one sentence with `agy`,
      `chief`, `acts as` and `run`, and one with `first answer`, `chief` and `run`. (A step
      command never loads this skill, so the skill holds no sentence on it.)
@@ -164,6 +165,10 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
     def test_kind_is_named_in_the_first_line(self):
         self.assertRule(r"first line", r"\bkind\b", r"run of the flow")
 
+    def test_a_run_of_the_flow_goes_through_the_three_step_commands(self):
+        # Scenario: A request to change the repo (merge-explore-propose S3: idea, build, verify)
+        self.assertRule(r"run of the flow", r"three step commands")
+
     def test_a_run_of_the_flow_names_the_run(self):
         self.assertRule(r"first line", r"run of the flow", r"\bnames? the run\b")
 
@@ -263,9 +268,9 @@ class StepCommandsNameNoSwitchCase(unittest.TestCase):
         self.assertTrue(has_sentence(text, r"first answer", r"\bchief\b", r"`run`"))
 
     def test_no_step_command_reads_the_chief_of_staff_switch(self):
-        for name in ("build", "explore", "propose", "verify"):
-            with self.subTest(skill=name):
-                text = read(REPO_ROOT / "skills" / name / "SKILL.md")
+        for rel in ("build/SKILL.md", "idea/SKILL.md", "idea/WRITE.md", "verify/SKILL.md"):
+            with self.subTest(skill=rel):
+                text = read(REPO_ROOT / "skills" / rel)
                 self.assertNotRegex(text, r"chief_of_staff")
 
 

@@ -27,7 +27,10 @@ HASH_NAME = "questions.yaml.sha256"
 LOCK_NAME = ".ledger.lock"
 CALL_TIMEOUT = 60  # seconds to wait for `plannotator inbox call`
 
-PHASES = ("explore", "propose", "build", "verify")
+PHASES = ("idea", "build", "verify")  # the phase or step of a new write
+# `check` and `run.yaml` also read the values of a run made before the Idea phase existed.
+OLD_PHASES = ("explore", "propose")
+READ_PHASES = OLD_PHASES + PHASES
 SCOPES = ("product", "architecture", "program-design", "flow")
 KINDS = ("question", "choice")
 STATUSES = ("open", "settled", "dropped", "replaced")
@@ -849,7 +852,7 @@ def cmd_check(args):
             failures.append("an entry is not a mapping")
             continue
         eid = entry.get("id")
-        enum(entry, "phase", PHASES)
+        enum(entry, "phase", READ_PHASES)
         enum(entry, "scope", SCOPES)
         enum(entry, "kind", KINDS)
         enum(entry, "status", STATUSES)
@@ -908,6 +911,14 @@ def change_files(folder):
     files = [folder / name for name in CHANGE_FILES]
     files += sorted((folder / "specs").glob("**/spec.md"))
     return [f for f in files if f.is_file()]
+
+
+def cmd_settled(args):
+    data = load(args.run)
+    open_entries = [e for e in (data.get("entries") or []) if isinstance(e, dict) and e.get("status") == "open"]
+    for entry in open_entries:
+        print("%s: open (%s) %s" % (entry.get("id"), entry.get("phase"), " ".join(str(entry.get("question") or "").split())))
+    return 1 if open_entries else 0
 
 
 def cmd_lint(args):
@@ -1266,6 +1277,10 @@ def build_parser():
     run_option(sub)
     sub.add_argument("--id", required=True, help="the id of the open entry")
     sub.set_defaults(func=cmd_drop)
+
+    sub = commands.add_parser("settled", help="list the open entries; exit 1 when one is open, 2 with no questions.yaml; writes nothing")
+    run_option(sub)
+    sub.set_defaults(func=cmd_settled)
 
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)

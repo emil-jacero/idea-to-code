@@ -5,34 +5,25 @@ in [`optional-parts.md`](optional-parts.md).
 
 ## A small change
 
-A *small change* is a change in one repo with at most two task sections by default. It may take
-two shortcuts: the fast path skips explore, and leaving out `## Slices` changes propose, build and
-verify.
+A *small change* is a change in one repo with at most two task sections by default. It goes
+through the Idea phase like any other change, and leaving out `## Slices` changes the write stage,
+build and verify.
 
 ### The fast path
 
-The owner starts directly at propose with `/idea-to-code:propose`
-([Stage 1: Intake of propose](propose.md#stage-1-intake)). Before it writes anything, propose runs
-four read-only checks:
-
-- the outcome and the done-test each fit in one sentence;
-- no owner decision is open;
-- at most two task sections;
-- no assumption is open.
-
-When one of the first three checks fails, propose writes nothing and points to
-`/idea-to-code:explore`. An open assumption stops nothing: propose settles it in a side step
-([The side step](explore.md#the-side-step)) and goes on. When the four checks pass, propose asks
-one question per distinct seam before it writes
-([Stage 2: Test design of propose](propose.md#stage-2-test-design)); an open seam does not fail
-the four checks.
+A small change that is decided has no road of its own. The owner starts the idea command,
+`/idea-to-code:idea` ([Stage 1: Intake of idea](idea.md#stage-1-intake)), and its grill asks no
+question: the facts and the claims are still looked up and written, and each open seam is still
+asked ([Stage 4: Test design of idea](idea.md#stage-4-test-design)). The write stage then follows
+in the same session, and an open assumption is settled in a side step
+([The side step](idea.md#the-side-step)).
 
 ### No Slices section
 
 A small change needs no `## Slices` section or `design.md`. `slice-build` treats
 each task section as a slice in order (with no `Done when` line), each depending on the section
-before it by default. Propose writes the agreed seam on a `Seam:` line directly under `## N.`
-([The task sections](propose.md#the-task-sections)); where it is absent, the test writer picks the
+before it by default. The write stage writes the agreed seam on a `Seam:` line directly under `## N.`
+([The task sections](idea.md#the-task-sections)); where it is absent, the test writer picks the
 seam closest to the public interface and logs it as an assumption. A fix slice in a small change
 writes its four fields at the top of its new task section. Check scripts and verify must handle a
 change without `## Slices`.
@@ -61,12 +52,12 @@ bug fix may be [work outside a change](#work-outside-a-change).
 
 ## Work outside a change
 
-Some work (a bug fix or a chore) never becomes a change and uses none of the five phases. One
+Some work (a bug fix or a chore) never becomes a change and uses none of the four phases. One
 agent may write the test and the fix; the two-writer split and the test lock apply in a change only. `tdd` ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) governs test-first cycles
 (one seam, one red test, one minimal fix). Refactoring outside a change belongs to `code-review`
 ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)). The commit rules
 ([The rules of every phase](README.md#the-rules-of-every-phase)) still hold, and a push needs the
-owner's ask ([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-request)).
+owner's ask ([Stage 2: Pull request](ship.md#stage-2-pull-request)).
 
 > [!IMPORTANT]
 > **Owner:** The agent proposes the seams and asks one question per seam, stating what each option

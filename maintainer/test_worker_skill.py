@@ -22,7 +22,7 @@ The contract (the writer of skills/worker/SKILL.md and of the four step skills f
      (`no`, `not`, `never`).
   7. Go-on (S8 of run-ladder): exactly one line names `AUTONOMY.md`; the skill holds no go-on rule
      of its own (no sentence with `start` and `no word of the owner`, none with `plan gate`
-     and `propose`, none with `start`, `verify` and `this session`, no heading `Go on`); one
+     and `build` (merge-explore-propose S3; before it, `propose`), none with `start`, `verify` and `this session`, no heading `Go on`); one
      sentence says that the run of a worker is at `run` unless the brief names another value
      (`run`, `unless`, `brief`, `value`); one sentence says it passes no gate for the owner.
   8. One session message to the starter at a stop or an end: `one session message`, `starter`,
@@ -30,9 +30,11 @@ The contract (the writer of skills/worker/SKILL.md and of the four step skills f
      a sentence that names `worker`, `thread`, `state` and `one line`; a sentence with
      `no other message` and `starter`.
   9. Run folder in the home folder: `run folder`, `home folder`.
-- S7 of run-ladder: each of skills/explore, propose, build and verify holds exactly one line that
+- S7 of run-ladder: each of skills/idea, build and verify holds exactly one line that
   names `AUTONOMY.md`, in or after its last numbered step, and no sentence that names the worker
   skill with a start or an end, and no sentence with `every other session` and `stop`.
+  (merge-explore-propose S2: the step skills are idea, build and verify; the text of the idea
+  skill is its SKILL.md followed by its WRITE.md, so the Idea phase ends in WRITE.md.)
   The worktree rule of tasks.md 4.2 stays in the skill text and is not tested: no spec line states it.
 """
 
@@ -43,7 +45,14 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 WORKER = SKILLS / "worker" / "SKILL.md"
-STEP_SKILLS = ("explore", "propose", "build", "verify")
+STEP_SKILLS = ("idea", "build", "verify")
+# The files of a step skill, in the order a session reads them. The Idea phase reads WRITE.md
+# when its grill ends (merge-explore-propose S2).
+STEP_FILES = {"idea": ("SKILL.md", "WRITE.md")}
+
+
+def step_text(name):
+    return "\n".join(read(SKILLS / name / rel) for rel in STEP_FILES.get(name, ("SKILL.md",)))
 
 
 def read(path):
@@ -118,7 +127,9 @@ class WorkerRuleCase(unittest.TestCase):
     def test_no_go_on_rule_of_its_own(self):
         self.assertNotRegex(self.text, r"(?mi)^#+ .*go on")
         self.assertFalse(has_sentence(self.text, r"\bstarts?\b", r"no word of the owner"))
-        self.assertFalse(has_sentence(self.text, r"\bpropose\b", r"plan gate"))
+        # merge-explore-propose S3: propose is gone; what starts after the plan gate stands in
+        # AUTONOMY.md (maintainer/test_autonomy_rule.py), not here.
+        self.assertFalse(has_sentence(self.text, r"\bbuild\b", r"plan gate"))
         self.assertFalse(has_sentence(self.text, r"\bstart", r"\bverify\b", r"this session|fresh one"))
 
     def test_run_of_a_worker_is_at_run_unless_the_brief_names_another_value(self):
@@ -152,16 +163,16 @@ class StepSkillGoOnCase(unittest.TestCase):
     def test_each_step_skill_ends_its_last_step_with_one_line_that_names_autonomy_md(self):
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
-                lines = read(SKILLS / name / "SKILL.md").splitlines()
+                lines = step_text(name).splitlines()
                 hits = [i for i, ln in enumerate(lines) if "AUTONOMY.md" in ln]
-                self.assertEqual(len(hits), 1, f"skills/{name}/SKILL.md has {len(hits)} lines that name AUTONOMY.md, want 1")
+                self.assertEqual(len(hits), 1, f"skills/{name}/ has {len(hits)} lines that name AUTONOMY.md, want 1")
                 last_step = max(i for i, ln in enumerate(lines) if re.match(r"\d+\. ", ln))
-                self.assertGreaterEqual(hits[0], last_step, f"skills/{name}/SKILL.md names AUTONOMY.md before its last step")
+                self.assertGreaterEqual(hits[0], last_step, f"skills/{name}/ names AUTONOMY.md before its last step")
 
     def test_no_step_skill_names_the_worker_skill_in_a_go_on_sentence(self):
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
-                text = read(SKILLS / name / "SKILL.md")
+                text = step_text(name)
                 self.assertFalse(
                     has_sentence(text, r"idea-to-code:worker|worker skill", r"\bstarts?\b|\bends?\b|next step|what follows"),
                     f"skills/{name}/SKILL.md still says what a worker starts or ends",
@@ -170,7 +181,7 @@ class StepSkillGoOnCase(unittest.TestCase):
     def test_no_step_skill_keeps_the_stop_for_every_other_session(self):
         for name in STEP_SKILLS:
             with self.subTest(skill=name):
-                text = read(SKILLS / name / "SKILL.md")
+                text = step_text(name)
                 self.assertFalse(
                     has_sentence(text, r"(every|any) other session", r"\bstop"),
                     f"skills/{name}/SKILL.md still says that every other session stops",

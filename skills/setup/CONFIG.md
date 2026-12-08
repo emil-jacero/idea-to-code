@@ -8,7 +8,7 @@
 - The `parts` block and the `gates` block are required, with each of their keys, except `parts.compaction_hooks`, which may be absent and then means `on`.
 - Every key of `commands`, of `rules` and of `agents` is optional. An absent key keeps the default of the skill that reads it.
 - A switch is `on` or `off`, written as those two words. The check script also accepts the YAML values true and false.
-- Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed, with one line for each key of a part that is off. Exit 1: one line per finding, with the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
+- Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed. The script prints its reports, such as one line for each key of a part that is off, and one `warning:` line for each unused OpenSpec skill folder or link that is back in the repo. Exit 1: one line per finding, with the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
 
 ## `parts`
 
@@ -16,14 +16,14 @@ One switch for each optional part of the flow. A switch that is off wins over ea
 
 | Key | Value | Read by |
 |---|---|---|
-| `parts.enhancement_store` | `on` or `off` | `idea-to-code:explore`, `idea-to-code:propose` |
-| `parts.tracker_issues` | `on` or `off` | `idea-to-code:explore` |
+| `parts.enhancement_store` | `on` or `off` | `idea-to-code:idea` |
+| `parts.tracker_issues` | `on` or `off` | `idea-to-code:idea` |
 | `parts.many_repos` | `on` or `off` | each skill that resolves the repo of the work: `idea-to-code:code-review`, `idea-to-code:slice-build` |
 | `parts.commit_type_releases` | `on` or `off` | `idea-to-code:commit` |
 | `parts.specs` | `on` or `off` | `idea-to-code:slice-build`, `idea-to-code:verify` |
-| `parts.side_steps` | `on` or `off` | `idea-to-code:explore`, `idea-to-code:grilling`, `idea-to-code:propose` |
+| `parts.side_steps` | `on` or `off` | `idea-to-code:idea`, `idea-to-code:grilling` |
 | `parts.glossary_and_decision_records` | `on` or `off` | `idea-to-code:domain-modeling` |
-| `parts.check_scripts` | `on` or `off` | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify` |
+| `parts.check_scripts` | `on` or `off` | `idea-to-code:idea`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `parts.plannotator` | `on` or `off`: `on` sends the questions, gates and reports of a run to the Plannotator Inbox, `off` to the chat | `idea-to-code:owner-gate`, `idea-to-code:grilling` |
 | `parts.compaction_hooks` | `on` or `off`; this key alone may be absent, and then it means `on` | the hooks of the plugin, for a compaction |
 
@@ -45,7 +45,7 @@ The commands of the repo. A command has no default: a skill that needs a command
 | `commands.check` | text, one command | `idea-to-code:commit`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `commands.test` | text, one command | `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `commands.test_files` | list of text, one pattern each | `idea-to-code:slice-build` |
-| `commands.slice_check` | text, one command | `idea-to-code:propose`, `idea-to-code:slice-build`, `idea-to-code:verify`, when `parts.check_scripts` is `on` |
+| `commands.slice_check` | text, one command | `idea-to-code:idea`, `idea-to-code:slice-build`, `idea-to-code:verify`, when `parts.check_scripts` is `on` |
 | `commands.test_check` | text, one command | `idea-to-code:slice-build`, when `parts.check_scripts` is `on` |
 
 ## `rules`
@@ -108,7 +108,7 @@ Read by `idea-to-code:pr`.
 
 ### `rules.decision_records`
 
-Read by `idea-to-code:domain-modeling`. `idea-to-code:code-review`, `idea-to-code:tdd`, `idea-to-code:diagnosing-bugs`, `idea-to-code:slice-build`, `idea-to-code:propose` and `idea-to-code:verify` read `rules.decision_records.adr_folder`.
+Read by `idea-to-code:domain-modeling`. `idea-to-code:code-review`, `idea-to-code:tdd`, `idea-to-code:diagnosing-bugs`, `idea-to-code:slice-build`, `idea-to-code:idea` and `idea-to-code:verify` read `rules.decision_records.adr_folder`.
 
 | Key | Value |
 |---|---|
@@ -123,7 +123,7 @@ Read by `idea-to-code:domain-modeling`. `idea-to-code:code-review`, `idea-to-cod
 |---|---|---|
 | `rules.merge` | text, the merge rule | `idea-to-code:pr` |
 | `rules.written_standards` | list of paths inside the repo; it adds to the default list and never shortens it | `idea-to-code:code-review` |
-| `rules.tracking` | text: how the repo names its enhancement store and its tracker issues | `idea-to-code:explore` |
+| `rules.tracking` | text: how the repo names its enhancement store and its tracker issues | `idea-to-code:idea` |
 | `rules.own` | the sections of the project's own, any key | no skill, unless a rule of the project points at it |
 
 ## `workspace`

@@ -8,7 +8,7 @@ and writes only into the folder you give it. Run them from the repo root.
   Check 1 also keeps the list of the old places in one home: under `skills/`, only
   `skills/setup/CONVERT.md` holds an item of that list (a rules section of the six, the
   `Rules file:` line, a command line or a gate line), and each item stands there after the
-  heading `## What an old place is`. Each of the four step commands and of the four skills that
+  heading `## What an old place is`. Each of the three step commands and of the four skills that
   read a rule of the project looks for an old place and points at that section.
   Check b reads the three JSON manifests: each `plugin.json` holds a `version`, and
   `.antigravity-plugin/plugin.json` equals `.claude-plugin/plugin.json` in every field the two
@@ -24,22 +24,23 @@ and writes only into the folder you give it. Run them from the repo root.
   Check e finds a line of `skills/` that names a tool of one harness and not the matching
   tool of the other.
   Check f reads the reference documents of `docs/reference/`: the list under
-  `## The phases and their stages` in `docs/reference/README.md` names the five phases and their
-  26 stages in the order of the stage table of the script, no document holds a `<details>`
+  `## The phases and their stages` in `docs/reference/README.md` names the four phases and their
+  23 stages in the order of the stage table of the script, no document holds a `<details>`
   element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the
   documents hold fewer than 19,166 words together. Check f also reads the form of each phase
-  document that exists (`explore.md`, `propose.md`, `build.md`, `verify.md`,
-  `pull-request-and-archive.md`): before its first stage section, one stage list (a numbered
+  document that exists (`idea.md`, `build.md`, `verify.md`,
+  `ship.md`): before its first stage section, one stage list (a numbered
   list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the
   heading of that section as its target) and a link to `README.md#the-phases-and-their-stages`;
   its headings `## Stage <n>: <name>` in the order of the stage table, in each stage a frame
   table with the rows `Runs`, `Goes in`, `Who acts`, `Checks`, `Comes out` and
   `Stops for the owner` in that order, and a numbered list of steps; a `Runs` row that starts
   with `Only when` and a condition for `Side work`, `Trouble` and `Fix round`, and with `Always`
-  for every other stage; and in the stage `Test design` of `explore.md` and of `propose.md`, one
+  for every other stage; and in the stage `Test design` of `idea.md`, one
   note that starts with `**Open:**` and holds the words `test strategy`.
-  Check f also requires the nine reference documents (`README.md`, the five phase documents,
-  `other-roads.md`, `optional-parts.md` and `setup.md`), fails on the file of the old one-file
+  Check f also requires the eight reference documents (`README.md`, the four phase documents,
+  `other-roads.md`, `optional-parts.md` and `setup.md`), fails on a document of a retired phase (`explore.md`, `propose.md`,
+  `pull-request-and-archive.md`), fails on the file of the old one-file
   flow at the root, and fails on a line of a file outside `openspec/` that names that file.
   Check 8 requires the fixed phrase on routing commands in `docs/reference/optional-parts.md`
   and the other five in `docs/reference/setup.md`, and a link from the reference documents to
@@ -58,12 +59,13 @@ and writes only into the folder you give it. Run them from the repo root.
   file. A failure names the file, the line and the link.
   Check g fails on a line of `README.md`, `profiles/TEMPLATE.md`, `workflow.html`, a document of
   `docs/reference/` or a file of `diagrams/` that calls a phase a step: `five steps`,
-  `five-step`, `five workflow steps`, or `Step <n>:` with a number from 1 to 5. It matches whole
+  `five-step`, `five workflow steps`, `four steps`, `four-step` (each also with a capital first
+  letter), or `Step <n>:` with a number from 1 to 5. It matches whole
   words, so `step command`, `side step` and the page id
   `2-the-path-five-steps-from-an-idea-to-main` pass.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
 - `check_page.py` checks the form of `workflow.html`, the walkthrough of one change. The
-  screens `start`, `explore`, `propose`, `build`, `verify`, `pull-request-and-archive` and
+  screens `start`, `idea`, `build`, `verify`, `ship` and
   `try-it` stand once each, in this order, as `<section data-screen id="...">`. The closing
   screen `try-it` links to `README.md` and to `docs/reference/README.md`. Each phase screen
   holds one panel (`<ol data-panel>`) with steps `<li data-step id="<phase>-<n>">`, `n` from 1

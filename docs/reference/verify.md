@@ -1,9 +1,9 @@
-# Phase 4: Verify
+# Phase 3: Verify
 
 Verify checks the built change against the repo's checks, its written rules and the change folder.
 The verify command, `/idea-to-code:verify`
 ([`skills/verify/SKILL.md`](../../skills/verify/SKILL.md)), starts it, in a fresh session at `step`. Every slice closed
-on the working branch goes in, with nothing pushed and `build-report.md` committed. A verified
+on the working branch goes in, with nothing pushed but the plan commits and `build-report.md` committed. A verified
 change comes out, or an open finding put to the owner
 ([Stage 5: Fix round](#stage-5-fix-round)).
 
@@ -68,7 +68,7 @@ The stages follow, and the overview lists the stages of every phase
    ([Stage 3: Tests first](build.md#stage-3-tests-first)).
 4. In a repo with specs, the session runs the whole-branch test-lock check (below).
 5. If the change adds or changes an ADR: verify reviews it
-   ([Glossary and decision records](explore.md#glossary-and-decision-records)).
+   ([Glossary and decision records](idea.md#glossary-and-decision-records)).
 
 > [!NOTE]
 > At verify, the test lock checks the whole working branch (`<default branch>..HEAD`), with or
@@ -102,7 +102,7 @@ The stages follow, and the overview lists the stages of every phase
 2. If the repo has no verify rules file: the session loads `code-review` once and checks for
    unasked work by hand.
 3. Optional: With user stories, the session runs the user-story check
-   ([The change folder](propose.md#the-change-folder)).
+   ([The change folder](idea.md#the-change-folder)).
 4. The docs check reads each doc that the diff touched or that names a changed thing.
 5. OpenSpec's `openspec-verify-change` compares code against specs, design, and tasks.
 
@@ -120,7 +120,7 @@ verify rules and two verify checks:
 
 > [!NOTE]
 > **Optional:** With user stories, the user-story check is a verify check too (the user-stories
-> callout in [The change folder](propose.md#the-change-folder)).
+> callout in [The change folder](idea.md#the-change-folder)).
 
 > [!NOTE]
 > **Open:** A repo whose verify rules file does not call the code review gets no code review at
@@ -212,7 +212,8 @@ The round runs five parts in order:
 2. One fresh code writer fixes every Fix and Test first finding across every matching place in the
    diff, with test files locked at the starting commit.
 3. The test-lock check runs against that commit.
-4. The test command passes; the session ticks completed task boxes and commits the fix.
+4. The test command passes; the session ticks each task box whose place the code writer's report
+   gives, and commits the fix.
 5. The session appends the round's report (findings, commits, questions, leads, `Project rules:`,
    `Check command:`, and any `lock`/`past`/`base` answers) to `build-report.md`, commits it alone,
    and runs verify once more.
@@ -229,7 +230,7 @@ one fix round runs per verify (apart from a round triggered by the owner at the 
 >   the frame of this stage says), before the code writer starts;
 > - every bug on a `Bugs left` line;
 > - any finding still open after the second verify ([Stage 2: Pull
->   request](pull-request-and-archive.md#stage-2-pull-request) says what this blocks);
+>   request](ship.md#stage-2-pull-request) says what this blocks);
 > - any stop from [When a part fails](build.md#when-a-part-fails), a failed check command on
 >   `build-report.md`, or a handed-back owner decision.
 
@@ -258,5 +259,5 @@ one fix round runs per verify (apart from a round triggered by the owner at the 
 
 1. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), the result gate
    follows a passed verify, and may stop for the owner.
-2. The session appends `ended` to `run.yaml` and names the next phase, pull request and archive
-   ([`pull-request-and-archive.md`](pull-request-and-archive.md)).
+2. The session appends `ended` to `run.yaml` and names the next phase, Ship
+   ([`ship.md`](ship.md)). No step command starts Ship; at `run` the session ships by itself.

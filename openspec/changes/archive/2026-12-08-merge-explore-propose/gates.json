@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "The plan rests on choices that no answer of the owner settles: the plan commit before the gate, the park question at run, the name of the command settled and one Test design stage. It removes two step commands and changes the push rule, which is breaking. The plan was shown as a guided review in the Plannotator Inbox.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-07T21:46:48Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Four fix rounds ran after verify. The build report names a disputed test in S5 and a site-build break hidden by a skip. Leads remain: no rule for a repo with no forge, four SVGs not looked at drawn, the check-c fence bug, duplicated test helpers, hard-coded counts, no entry in docs/decisions.md. Eleven past commits stand by the owner's keep; the test lock found no offence. The result was shown as a guided review in the Plannotator Inbox.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-08T11:45:03Z"
+  }
+}

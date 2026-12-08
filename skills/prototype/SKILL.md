@@ -7,7 +7,7 @@ description: Build a throwaway prototype or a small runnable check that settles 
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.
 
-It runs as its own step when explore or propose meets an open assumption: the step names the assumption, this skill answers it, and the step goes on with the finding. It is never a slice of a change.
+It runs as its own step when the Idea phase (the grill or its write stage) meets an open assumption: the step names the assumption, this skill answers it, and the step goes on with the finding. It is never a slice of a change.
 
 ## The folder
 
@@ -36,7 +36,7 @@ The branches produce very different artifacts, so getting this wrong wastes the 
 3. **No persistence by default.** State lives in memory. Persistence is the thing the prototype is _checking_, not something it should depend on. If the question explicitly involves a database, hit a scratch DB or a local file with a clear "PROTOTYPE, wipe me" name.
 4. **Skip the polish.** No tests, no error handling beyond what makes the prototype _runnable_, no abstractions. The point is to learn something fast.
 5. **Surface the state.** After every action (logic) or on every variant switch (UI), print or render the full relevant state so the user can see what changed.
-6. **Capture the answer, never fold the code.** Write the question, the verdict and its evidence (the command and its output, or what the owner saw and said) into the `README.md` in the folder of the prototype. A kept folder is evidence: it holds the runnable files and a short note, `README.md` (for a UI prototype: the patch and the screenshots). Propose moves it from the run folder into the change's `evidence/` under its own name, and the change's `design.md` points at it. The repo's build, lint and test commands must not load an evidence file, also after archive. Where the repo guide (`AGENTS.md`, else `CLAUDE.md`) states how a check stays out of them, follow that rule. Where it states none, give the check what its language needs to stand apart in that folder (its own module or package file, for example). Never fold prototype code into product code: the change's slice build writes the code and its tests from the spec. Never commit, push or write to an issue.
+6. **Capture the answer, never fold the code.** Write the question, the verdict and its evidence (the command and its output, or what the owner saw and said) into the `README.md` in the folder of the prototype. A kept folder is evidence: it holds the runnable files and a short note, `README.md` (for a UI prototype: the patch and the screenshots). The write stage moves it from the run folder into the change's `evidence/` under its own name, and the change's `design.md` points at it. The repo's build, lint and test commands must not load an evidence file, also after archive. Where the repo guide (`AGENTS.md`, else `CLAUDE.md`) states how a check stays out of them, follow that rule. Where it states none, give the check what its language needs to stand apart in that folder (its own module or package file, for example). Never fold prototype code into product code: the change's slice build writes the code and its tests from the spec. Never commit, push or write to an issue.
 
 ## Done
 

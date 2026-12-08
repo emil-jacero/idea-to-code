@@ -24,10 +24,21 @@ from maintainer.test_reference_docs import (
 
 OLD_NAME = "WORKFLOW.md"
 
-# The nine documents of the requirement "Reference documents under docs/reference".
-NINE_DOCUMENTS = (
-    "README.md", "explore.md", "propose.md", "build.md", "verify.md",
-    "pull-request-and-archive.md", "other-roads.md", "optional-parts.md", "setup.md",
+# The eight documents of the requirement "Eight reference documents under docs/reference"
+# (merge-explore-propose), and the documents of the retired phases.
+EIGHT_DOCUMENTS = (
+    "README.md", "idea.md", "build.md", "verify.md", "ship.md",
+    "other-roads.md", "optional-parts.md", "setup.md",
+)
+RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
+
+# The sentence of setup.md before merge-explore-propose, which names four step commands.
+FOUR_STEP_COMMANDS = (
+    "The four step commands and the setup command ship in the plugin: "
+    "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
+    "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. "
+    "A step command is always written in full, because Claude Code has a command of its "
+    "own named `verify`."
 )
 
 # The files that may still name the old file, by task 6.5: the anchor map, and the tests
@@ -35,11 +46,12 @@ NINE_DOCUMENTS = (
 MAY_NAME_OLD = {"maintainer/designs/workflow-md-anchors.md", "CHANGELOG.md"}
 MAY_NAME_OLD_PATTERN = re.compile(r"maintainer/test_[^/]+\.py$")
 
-# The sentence that names the four step commands and the setup command, word for word (one
-# fixed phrase; the change project-config-and-setup added the setup command to it).
-FOUR_STEP_COMMANDS = (
-    "The four step commands and the setup command ship in the plugin: "
-    "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
+# The sentence that names the three step commands and the setup command, word for word (one
+# fixed phrase; the change project-config-and-setup added the setup command to it, and the
+# change merge-explore-propose merged explore and propose into idea).
+THREE_STEP_COMMANDS = (
+    "The three step commands and the setup command ship in the plugin: "
+    "`/idea-to-code:idea`, `/idea-to-code:build`, "
     "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. "
     "A step command is always written in full, because Claude Code has a command of its "
     "own named `verify`."
@@ -128,7 +140,7 @@ class FaultCase(unittest.TestCase):
 
 
 class TestTheFullSet(FaultCase):
-    """Requirement: Reference documents under docs/reference."""
+    """Requirement: Eight reference documents under docs/reference."""
 
     def test_missing_reference_document_fails(self):
         """Scenario: A missing reference document fails check_tree.py."""
@@ -136,6 +148,37 @@ class TestTheFullSet(FaultCase):
         copy.path(REFERENCE / "verify.md").unlink()
         res = run_check_tree(copy.root)
         self.assertFailAt(res, "docs/reference/verify.md:")
+
+    def test_missing_new_phase_document_fails(self):
+        """Scenario: A missing reference document fails check_tree.py (idea.md and ship.md
+        are two of the eight)."""
+        for name in ("idea.md", "ship.md"):
+            with self.subTest(document=name):
+                copy = TreeCopy(self)
+                path = copy.path(REFERENCE / name)
+                if path.exists():
+                    path.unlink()
+                res = run_check_tree(copy.root)
+                self.assertFailAt(res, "docs/reference/%s:" % name)
+
+    def test_document_of_a_retired_phase_fails(self):
+        """Scenario: A document of a retired phase fails check_tree.py; and the Done when
+        of S5: a copy that holds `propose.md` fails."""
+        for name in RETIRED_DOCUMENTS:
+            with self.subTest(document=name):
+                copy = TreeCopy(self)
+                path = copy.path(REFERENCE / name)
+                # A planted file only where the tree has none: the real document of the
+                # old flow, while it stands, is in the form of its phase.
+                if not path.exists():
+                    path.write_text("# A retired phase\n\nSome text.\n", encoding="utf-8")
+                res = run_check_tree(copy.root)
+                self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+                rel = "docs/reference/%s" % name
+                fails = fail_lines(res.stdout)
+                self.assertTrue(any(rel in line for line in fails),
+                                "no FAIL line names %s; FAIL lines:\n%s"
+                                % (rel, "\n".join(fails)))
 
     def test_workflow_md_at_the_root_fails(self):
         """Scenario: A WORKFLOW.md at the root fails check_tree.py."""
@@ -175,11 +218,12 @@ class TestTheFullSet(FaultCase):
 class TestFixedPhrasesAndLinkTargets(FaultCase):
     """Requirement: Tree checker reads the reference documents."""
 
-    def test_setup_without_the_four_step_commands_sentence_fails(self):
-        """Scenario: A reference document without its fixed phrase fails check_tree.py."""
+    def test_setup_without_the_three_step_commands_sentence_fails(self):
+        """Guard (built by S2). Scenario: A reference document without its fixed phrase
+        fails check_tree.py."""
         copy = TreeCopy(self)
         path = copy.path(REFERENCE / "setup.md")
-        path.write_text(remove_squeezed(path.read_text("utf-8"), FOUR_STEP_COMMANDS), "utf-8")
+        path.write_text(remove_squeezed(path.read_text("utf-8"), THREE_STEP_COMMANDS), "utf-8")
         res = run_check_tree(copy.root)
         self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
         fails = [parse_fail(line) for line in fail_lines(res.stdout)]
@@ -187,7 +231,29 @@ class TestFixedPhrasesAndLinkTargets(FaultCase):
         self.assertTrue(
             any(place.startswith("docs/reference/setup.md:")
                 and ("CMD-NAMES" in text
-                     or "The four step commands and the setup command ship in the plugin" in text)
+                     or "The three step commands and the setup command ship in the plugin" in text)
+                for place, text in fails),
+            "no FAIL line at docs/reference/setup.md names the phrase; FAIL lines:\n%s"
+            % "\n".join(fail_lines(res.stdout)),
+        )
+
+    def test_setup_that_names_four_step_commands_fails(self):
+        """Guard (built by S2). Scenario: A setup document that still names four step
+        commands fails check_tree.py."""
+        copy = TreeCopy(self)
+        path = copy.path(REFERENCE / "setup.md")
+        text = path.read_text("utf-8")
+        words = THREE_STEP_COMMANDS.split()
+        pattern = r"\s+".join(re.escape(word) for word in words)
+        new, count = re.subn(pattern, lambda _: FOUR_STEP_COMMANDS, text, count=1)
+        self.assertEqual(count, 1, "setup.md does not hold the sentence of the commands")
+        path.write_text(new, "utf-8")
+        res = run_check_tree(copy.root)
+        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+        fails = [parse_fail(line) for line in fail_lines(res.stdout)]
+        self.assertTrue(
+            any(place.startswith("docs/reference/setup.md:")
+                and ("CMD-NAMES" in text or "step commands" in text)
                 for place, text in fails),
             "no FAIL line at docs/reference/setup.md names the phrase; FAIL lines:\n%s"
             % "\n".join(fail_lines(res.stdout)),
@@ -217,8 +283,7 @@ class TestFixedPhrasesAndLinkTargets(FaultCase):
                 copy = TreeCopy(self)
                 link = re.compile(r"\[([^\]]*)\]\((?:\.\./)+%s(?:#[^)]*)?\)" % re.escape(target))
                 removed = 0
-                for name in NINE_DOCUMENTS:
-                    path = copy.path(REFERENCE / name)
+                for path in sorted(copy.path(REFERENCE).glob("*.md")):
                     text, count = link.subn(r"\1", path.read_text("utf-8"))
                     removed += count
                     path.write_text(text, "utf-8")
@@ -239,8 +304,8 @@ class TestLinksIntoMain(FaultCase):
     def test_template_link_to_a_missing_heading_fails(self):
         """Scenario: A template link to a missing heading fails check_tree.py."""
         copy = TreeCopy(self)
-        url = main_branch_base() + "docs/reference/explore.md#no-such-heading"
-        line = copy.append("profiles/TEMPLATE.md", "Template", ["See [explore](%s)." % url])
+        url = main_branch_base() + "docs/reference/idea.md#no-such-heading"
+        line = copy.append("profiles/TEMPLATE.md", "Template", ["See [idea](%s)." % url])
         res = run_check_tree(copy.root)
         self.assertFailAt(res, "profiles/TEMPLATE.md:%d" % line, url)
 
@@ -266,7 +331,7 @@ class TestLinksIntoMain(FaultCase):
         copy = TreeCopy(self)
         base = main_branch_base()
         line = copy.append("profiles/TEMPLATE.md", "Template", [
-            "See [intake](%sdocs/reference/explore.md#stage-1-intake)." % base,
+            "See [intake](%sdocs/reference/idea.md#stage-1-intake)." % base,
             "See [the setup](%sdocs/reference/setup.md)." % base,
         ])
         res = run_check_tree(copy.root)
@@ -277,11 +342,15 @@ class TestLinksIntoMain(FaultCase):
 class TestRealRepo(unittest.TestCase):
     """The real repo after WORKFLOW.md is gone."""
 
-    def test_repo_holds_the_nine_documents_and_no_workflow_md(self):
-        """Scenario: The repo holds the nine documents and no WORKFLOW.md."""
-        missing = [name for name in NINE_DOCUMENTS
+    def test_repo_holds_the_eight_documents_and_no_workflow_md(self):
+        """Scenario: The repo holds the eight documents and no WORKFLOW.md; and the Done
+        when of S5: the tree check passes with eight reference documents."""
+        missing = [name for name in EIGHT_DOCUMENTS
                    if not (REPO_ROOT / REFERENCE / name).is_file()]
         self.assertEqual(missing, [], "docs/reference/ lacks %s" % missing)
+        present = sorted(path.name for path in (REPO_ROOT / REFERENCE).glob("*.md"))
+        self.assertEqual(present, sorted(EIGHT_DOCUMENTS),
+                         "docs/reference/ holds other documents than the eight")
         self.assertFalse((REPO_ROOT / OLD_NAME).exists(), "WORKFLOW.md still exists")
         res = run_check_tree()
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
@@ -324,7 +393,7 @@ class TestRealRepo(unittest.TestCase):
         for url in links:
             path, _, anchor = url[len(base):].partition("#")
             if not (path.startswith("docs/reference/")
-                    and path[len("docs/reference/"):] in NINE_DOCUMENTS):
+                    and path[len("docs/reference/"):] in EIGHT_DOCUMENTS):
                 wrong.append("%s: not a reference document" % url)
                 continue
             if anchor:
@@ -335,6 +404,35 @@ class TestRealRepo(unittest.TestCase):
         self.assertEqual(wrong, [], "\n".join(wrong))
         res = run_check_tree()
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+
+class TestShipDocument(FaultCase):
+    """Requirement: The Ship phase document says what Ship does."""
+
+    SHIP = REFERENCE / "ship.md"
+
+    def test_ship_document_that_opens_a_pull_request_fails(self):
+        """Scenario: A Ship document that opens a pull request fails check_tree.py."""
+        for sentence in ("Ship opens the pull request.", "Ship opens a pull request."):
+            with self.subTest(sentence=sentence):
+                copy = TreeCopy(self)
+                line = copy.append(self.SHIP, "Phase 4: Ship", [sentence])
+                res = run_check_tree(copy.root)
+                self.assertFailAt(res, "docs/reference/ship.md:%d" % line)
+
+    def test_ship_document_without_the_ready_mark_fails(self):
+        """Scenario: A Ship document without the ready mark fails check_tree.py."""
+        copy = TreeCopy(self)
+        path = copy.path(self.SHIP)
+        if path.exists():
+            text = re.sub(r"ready\s+for\s+review", "ready", path.read_text("utf-8"))
+        else:
+            text = ("# Phase 4: Ship\n\nShip archives the change, pushes the branch and "
+                    "marks the draft pull request ready.\n")
+        path.write_text(text, "utf-8")
+        self.assertNotIn("ready for review", " ".join(text.split()))
+        res = run_check_tree(copy.root)
+        self.assertFailAt(res, "docs/reference/ship.md", "ready for review")
 
 
 if __name__ == "__main__":

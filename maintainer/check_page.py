@@ -10,8 +10,9 @@ names a file of the tree.
 
 The form of the walkthrough is found by data attributes, not by class names:
 
-- `<section data-screen id>`: the screens start, explore, propose, build, verify,
-  pull-request-and-archive and try-it, in this order and once each.
+- `<section data-screen id>`: the screens start, idea, build, verify, ship and try-it,
+  in this order and once each. A screen of a retired phase (explore, propose,
+  pull-request-and-archive) is named as one that is not a screen of the walkthrough.
 - try-it holds a link to README.md and a link to docs/reference/README.md.
 - Each phase screen holds one `<ol data-panel>` with at least one step
   `<li data-step id="<phase>-<n>">`, `n` from 1 without a gap, each with text; one
@@ -372,7 +373,7 @@ for m in re.finditer(r"\b(?:href|src)=\"(https?:[^\"]+)\"", page):
 report("page frame: doctype, html lang, head with charset, viewport and title, body, one small script last", probs)
 
 # 10. the screens, once each and in order
-SCREENS = ("start", "explore", "propose", "build", "verify", "pull-request-and-archive", "try-it")
+SCREENS = ("start", "idea", "build", "verify", "ship", "try-it")
 PHASES = SCREENS[1:-1]
 screens = w.root.all(lambda n: "data-screen" in n.attrs)
 found = [n.attrs.get("id") or "" for n in screens]

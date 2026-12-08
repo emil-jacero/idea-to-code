@@ -1,23 +1,23 @@
 # Idea to Code
 
-Idea to Code takes an idea to merged code with a coding agent in five phases. The flow, its
-fourteen method skills, four step commands and the setup command ship as one plugin,
+Idea to Code takes an idea to merged code with a coding agent in four phases. The flow, its
+fourteen method skills, three step commands and the setup command ship as one plugin,
 `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
-![The five-phase path from an idea to main](diagrams/the-path-overview.svg)
+![The four-phase path from an idea to main](diagrams/the-path-overview.svg)
 
 *Solid `OWNER` chips mark routine owner phases; dashed `OWNER` chips mark conditional involvement (gates when criteria trigger, phase start, or exception stops).*
 
 **Core rules.**
 
-- **The owner decides.** Explore asks its questions in the chat one per message, or in one Inbox message per round with Plannotator on, and writes no change. The owner
-  reviews the plan gate after propose and the result gate after verify when their criteria trigger
+- **The owner decides.** The Idea phase asks its questions in the chat one per message, or in one Inbox message per round with Plannotator on, and writes no change until its grill ends. The owner
+  reviews the plan gate after the Idea phase and the result gate after verify when their criteria trigger
   (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
 - **Fresh-session verify.** Verify runs without the context that wrote the code: in a fresh sub-agent at `run` and in a fresh session at `step`.
-  It checks the spec, tests, test lock and code review, and allows one fix round before the
-  pull request.
+  It checks the spec, tests, test lock and code review, and allows one fix round before
+  Ship.
 
 **Read the flow.**
 
@@ -27,7 +27,7 @@ fourteen method skills, four step commands and the setup command ship as one plu
 | [docs/reference/README.md](docs/reference/README.md) | Full normative reference in plain Markdown: the overview and its reading map, then one document per phase and one per other topic. Every rule lives there. |
 
 Set up a repo once with `/idea-to-code:setup`. Then start each phase with its command:
-`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, `/idea-to-code:verify`.
+`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`.
 
 ## Set up
 
@@ -143,12 +143,15 @@ where direnv has loaded it.
   repo guide is `AGENTS.md`, add a `CLAUDE.md` that holds the one line `@AGENTS.md`, so that the
   guide binds a session that loaded no skill. `agy` loads `AGENTS.md` at session start and not
   `CLAUDE.md`, so a repo used with `agy` keeps its repo guide in `AGENTS.md`.
-- The twelve generated skills under `.agents/skills/`, with links under `.claude/skills/` when
-  Claude Code is enabled.
+- The five generated OpenSpec skills that the flow loads (`openspec-explore`, `openspec-propose`,
+  `openspec-verify-change`, `openspec-archive-change`, `openspec-sync-specs`) under
+  `.agents/skills/`, with links under `.claude/skills/` when Claude Code is enabled. Setup deletes
+  the other seven in the repo, after each `openspec init` and `openspec update`; other repos and
+  the global workflow list stay as they are. `check_config.py` warns when one is back.
 
 A repo set up before `i2c.yaml` holds its rules, commands and gate lines in the old places: rules
 sections in the repo guide or a rules file, and lines in the `context:` block of
-`openspec/config.yaml`. Setup, explore and propose move each value into `i2c.yaml`, remove the
+`openspec/config.yaml`. Setup and idea move each value into `i2c.yaml`, remove the
 old lines and make no commit. Build and verify stop there and name `/idea-to-code:setup`.
 
 </details>
@@ -236,7 +239,7 @@ A repo whose `.claude/settings.json` names the marketplace with no `ref` adds `"
 
 ## The plugin
 
-The plugin holds fourteen method skills, four step commands and the setup command. It has no
+The plugin holds fourteen method skills, three step commands and the setup command. It has no
 agent and no MCP server. It has three hooks, which run in Claude Code only: one makes the summary
 of a compaction start with the state of the session, one tells the session after a compaction
 to read that state and the run files, and one saves each summary as a file in the run folder
@@ -248,15 +251,13 @@ rules from the repo guide (`AGENTS.md`, else `CLAUDE.md`).
 
 ### The step commands
 
-The four step commands and the setup command ship in the plugin: `/idea-to-code:explore`,
-`/idea-to-code:propose`, `/idea-to-code:build`, `/idea-to-code:verify` and `/idea-to-code:setup`.
-A repo carries no command file. A step command is always written in full, because Claude Code has
+The three step commands and the setup command ship in the plugin: `/idea-to-code:idea`, `/idea-to-code:build`,
+`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. A step command is always written in full, because Claude Code has
 a command of its own named `verify`.
 
 | Command | Argument | What it does |
 | --- | --- | --- |
-| `/idea-to-code:explore` | `[idea]` | Looks up the facts, then asks the owner its questions: one per message in the chat, one Inbox message per round with Plannotator on. It writes no change. |
-| `/idea-to-code:propose` | `[change-name or description]` | Writes the change folder, and ends with the plan gate. |
+| `/idea-to-code:idea` | `[idea or run name]` | Looks up the facts, asks the owner its questions (one per message in the chat, one Inbox message per round with Plannotator on), then writes the change folder in the same session and ends with the plan gate. |
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
 | `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
 | `/idea-to-code:setup` | `[choice]` | Sets up the repo and writes the choices of the project to `i2c.yaml`. On a repo that is set up, it changes one choice. It is no phase of a run, and it makes no commit. |
@@ -316,7 +317,7 @@ The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of 
 <details>
 <summary>What stays in the repo</summary>
 
-The plugin holds the skills, the four step commands and the setup command of the
+The plugin holds the skills, the three step commands and the setup command of the
 [kit](docs/reference/setup.md#the-kit): what a repo carries, or names, so that the whole flow
 runs in a lone clone. A repo carries no command file. The other parts of the kit stay as files in
 the repo:
@@ -348,14 +349,14 @@ The repo's own rules stay in the repo too, in the `rules` block of its `i2c.yaml
 then does an update install it. Each release is listed in `CHANGELOG.md` and on the
 [releases](https://github.com/emil-jacero/idea-to-code/releases) page of GitHub; `stable` moves
 to the newest release. The flow is new. It was tried only in toy repos: a toy trial ran
-explore to verify, end to end, on 2026-11-24. No real change has gone through it yet.
+the flow from the first question to verify, end to end, on 2026-11-24. No real change has gone through it yet.
 [The overview of the flow](docs/reference/README.md) has an "as of" line that says how far it was used.
 
 **Words used here.**
 
 - The *owner* is the person who runs the flow and answers its questions.
 - An *owner gate* is a stop where the owner reviews the work when its criteria trigger: the plan
-  gate after propose, and the result gate after a passed verify.
+  gate after the Idea phase, and the result gate after a passed verify.
 - The *test lock* is the check at verify that only a tests commit changes a test file: no other
   commit on the branch, and no uncommitted change, adds, changes, deletes or renames one.
 - A *profile* is one project's answers to the questions in `profiles/TEMPLATE.md`, a plan for
@@ -366,11 +367,11 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 
 | File | What it is |
 | --- | --- |
-| `docs/reference/` | The flow, in full, in nine documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
-| `workflow.html` | The page: a walkthrough of one change through the five phases, written by hand. |
+| `docs/reference/` | The flow, in full, in eight documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
+| `workflow.html` | The page: a walkthrough of one change through the four phases, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
-| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. |
-| `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in explore and propose: a repo copies nothing from it. |
+| `skills/` | The skills, the three step commands and the setup command that run the flow, with their credits and licence. |
+| `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in the Idea phase: a repo copies nothing from it. |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
 | `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |
 | `.antigravity-plugin/` | The `agy` plugin manifest. Its shared fields equal those of the Claude Code manifest. |

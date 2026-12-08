@@ -19,16 +19,15 @@ OVERVIEW = REFERENCE / "README.md"
 
 BASELINE_WORD_COUNT = 19166
 
-# The five phases and their 26 stages, in order (design.md, "The stages and their sources").
+# The four phases and their 23 stages, in order (spec of merge-explore-propose, "Each
+# phase document holds its stages in order").
 PHASES = (
-    ("Explore", ("Intake", "Facts", "Decisions", "Test design", "Side work",
-                 "Record and hand-off")),
-    ("Propose", ("Intake", "Test design", "Change design", "Open points and records",
-                 "Checks and gate")),
+    ("Idea", ("Intake", "Facts", "Decisions", "Test design", "Side work", "Change design",
+              "Open points and records", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
-    ("Pull request and archive", ("Archive", "Pull request", "Merge")),
+    ("Ship", ("Archive", "Pull request", "Merge")),
 )
 
 STAGES_HEADING = "## The phases and their stages"
@@ -116,7 +115,9 @@ class TreeCopy:
 class TestOverviewOnRealRepo(unittest.TestCase):
     """Scenario: The overview lists the phases and their stages; and the Done when line of S1."""
 
-    def test_overview_lists_five_phases_and_their_stages_in_order(self):
+    def test_overview_lists_four_phases_and_their_stages_in_order(self):
+        """Scenario: The overview lists the phases and their stages (the four phases)."""
+        self.assertEqual([phase for phase, _ in PHASES], ["Idea", "Build", "Verify", "Ship"])
         path = REPO_ROOT / OVERVIEW
         self.assertTrue(path.is_file(), "docs/reference/README.md is absent")
         section = overview_section(path.read_text(encoding="utf-8"))

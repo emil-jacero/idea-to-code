@@ -1,10 +1,10 @@
 # The run folder
 
-A **run** is one piece of work on its way through the four step commands: explore, propose, build and verify. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder, or when a side step of a run needs its folder.
+A **run** is one piece of work on its way through the three step commands: idea, build and verify. Its **run folder** holds the working files of the run that no commit carries, and `run.yaml`, the state of the run. No other run writes into it. Read this file when a step command names the run folder, or when a side step of a run needs its folder.
 
 ## The name
 
-`<name>` is the short name of the idea in kebab-case. Explore takes it as its first act; propose on the fast path takes a short name of the work. Build and verify use the change name, because propose gives the run folder the name of the change (The rename at propose).
+`<name>` is the short name of the idea in kebab-case. The Idea phase takes it as its first act. Build and verify use the change name, because the write stage gives the run folder the name of the change (The rename at the write stage).
 
 ## Find the run folder
 
@@ -32,15 +32,17 @@ An earlier version of the plugin kept the run folder at `.i2c/runs/<name>/` unde
 - Either way it prints the old and the new path on one `Old run folder` line. Tell the owner both paths in your next message.
 - When both places hold the run, the line changes nothing, and the run folder in the new place is used. The old folder stays as it is. The owner removes it by hand.
 
-To list the runs that hold a ledger, in both places, run the first line of Find the run folder and this line in one shell call. It prints each run name once; a run that stands in both places is listed once:
+A step command then finds the run folder of the name it picks, and that brings an old run over.
+
+The lines do not touch `.i2c/.gitignore` of an earlier version. The owner removes the old `.i2c/` by hand when no run is left in it.
+
+## List the runs
+
+To list the runs that hold a ledger, in the new place and in the old place, run the first line of Find the run folder and this line in one shell call. It prints each run name once; a run that stands in both places is listed once:
 
 ```sh
 P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/questions.yaml; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
 ```
-
-A step command then finds the run folder of the name it picks, and that brings an old run over.
-
-The lines do not touch `.i2c/.gitignore` of an earlier version. The owner removes the old `.i2c/` by hand when no run is left in it.
 
 ## The layout
 
@@ -48,9 +50,9 @@ The lines do not touch `.i2c/.gitignore` of an earlier version. The owner remove
 <home>/.i2c/
   runs/<project>/<name>/
     run.yaml
-    questions.yaml      until propose moves it
-    evidence/<nn>-<name>/   until propose moves it
-    captures/           until propose writes them
+    questions.yaml      until the write stage moves it
+    evidence/<nn>-<name>/   until the write stage moves it
+    captures/           until the write stage writes them
     inbox/<thread id>.json   the full read of a thread, saved at each pull
     compactions/        one file per compaction, from the hook after a compaction
     scratch/<name>/
@@ -71,13 +73,13 @@ autonomy:              # optional, written by ledger.py autonomy set
   source: owner        # owner | thread
 events:
   - at: 2026-12-02T10:00:00Z
-    step: explore        # explore | propose | build | verify
+    step: idea           # idea | build | verify
     event: started       # started | ended | stopped
     note: null           # for stopped: what the run waits for
     session: "3f2b8c1e-7a4d-4e2b-9c1f-0d5e6a7b8c9d"   # id of the session that wrote the event, or null
 ```
 
-`created` is a fixed fact, and `name` changes only at The rename at propose. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock and the `session` from `CLAUDE_CODE_SESSION_ID` (`null` when it is not set), and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
+`created` is a fixed fact, and `name` changes only at The rename at the write stage. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock and the `session` from `CLAUDE_CODE_SESSION_ID` (`null` when it is not set), and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
 
 - `started`: the step command starts, after the check of A run in work.
 - `ended`: the last step of the step command is done.
@@ -100,7 +102,7 @@ A **side step** is a research run or a prototype that a step command starts to s
 
 1. Pick kept or temporary. A side step that settles an entry of the ledger or a claim is kept. Every other side step is temporary, for example background reading that the owner asked for.
 2. Create the folder with `mkdir`, with no `-p` on its last part, so that a name that exists fails. `<name>` is a short name of the side step in kebab-case.
-   - Kept: `evidence/<nn>-<name>/` in the folder that holds the ledger: the run folder until propose has moved the ledger, the change folder after that. `<nn>` is the next free two-digit number of that `evidence/` folder, `01` in an empty one. When `mkdir` fails, take the next number.
+   - Kept: `evidence/<nn>-<name>/` in the folder that holds the ledger: the run folder until the write stage has moved the ledger, the change folder after that. `<nn>` is the next free two-digit number of that `evidence/` folder, `01` in an empty one. When `mkdir` fails, take the next number.
    - Temporary: `scratch/<name>/` in the run folder.
 3. For a kept folder, write its path, relative to the folder that holds the ledger (`evidence/03-retry-backoff`), into the `--evidence` of the entry that the side step settles, or into the `--source` of the claim.
 4. Give the side step the full path of the folder in its brief.
@@ -109,11 +111,11 @@ Done when the folder exists and the brief names its full path.
 
 The side step writes its files only into that folder. It writes no ledger entry and commits nothing. When it reports, the session writes the finding into the ledger. Several side steps of one run can be at work at once, each in its own folder.
 
-When a later entry or claim cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into the claim with `claim update`, or into the `--evidence` of the entry that cites it. A folder under `scratch/` that nothing cites stays in the run folder: propose moves only `evidence/`.
+When a later entry or claim cites a folder under `scratch/`, move that folder into `evidence/` under the next free number, as step 2 says for a kept folder, and write the new path into the claim with `claim update`, or into the `--evidence` of the entry that cites it. A folder under `scratch/` that nothing cites stays in the run folder: the write stage moves only `evidence/`.
 
-## The rename at propose
+## The rename at the write stage
 
-Propose renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left. The session renames the thread and the Board card too, as the `idea-to-code:inbox` skill says.
+The write stage renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left. The session renames the thread and the Board card too, as the `idea-to-code:inbox` skill says.
 
 ## The run folder stays
 

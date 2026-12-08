@@ -66,7 +66,7 @@ The flow SHALL name direnv (an `.envrc` with `PATH_add`) as the way a repo puts 
 
 #### Scenario: A person on agy follows the README
 - **WHEN** a person who uses only `agy` follows the README from a fresh clone of a repo
-- **THEN** they reach a working `/idea-to-code:explore` without a Claude Code step
+- **THEN** they reach a working `/idea-to-code:idea` without a Claude Code step
 
 ### Requirement: An optional part may be bound to one harness
 A skill of an optional part MAY work in one supported harness only. Such a skill SHALL name that harness in its first paragraph, and SHALL stop with one line that names the reason when a session of another harness loads it. Every other skill of the plugin SHALL work in each supported harness, as before. The chief of staff skill and the worker skill SHALL be bound to Claude Code. In a harness other than Claude Code, the value `chief` of `agents.autonomy` SHALL act as `run`.

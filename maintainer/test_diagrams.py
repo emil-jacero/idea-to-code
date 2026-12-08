@@ -16,11 +16,19 @@ SVG_TAG = f"{{{SVG_NS}}}svg"
 STYLE_TAG = f"{{{SVG_NS}}}style"
 TEXT_TAG = f"{{{SVG_NS}}}text"
 
-FIVE_PHASES = (
-    "Explore",
-    "Propose",
+# Spec (workflow-docs, "Horizontal overview diagram for README"): the four phases, in order.
+FOUR_PHASES = (
+    "Idea",
     "Build",
     "Verify",
+    "Ship",
+)
+
+# The phases that the four replace (design.md, The reference in four phases: the path
+# diagrams show four phases). No path diagram labels them.
+RETIRED_PHASES = (
+    "Explore",
+    "Propose",
     "Pull request and archive",
 )
 
@@ -192,8 +200,7 @@ def check_svg_colour_tokens(root: ET.Element, path: Path) -> list[str]:
 
 
 class TestOverviewSvg(unittest.TestCase):
-    """Guards for the MODIFIED scenario: Overview SVG has compact horizontal geometry and
-    valid tokens (it shows the five phases)."""
+    """Requirement: Horizontal overview diagram for README (it shows the four phases)."""
 
     OVERVIEW_PATH = DIAGRAMS_DIR / "the-path-overview.svg"
 
@@ -209,13 +216,14 @@ class TestOverviewSvg(unittest.TestCase):
         self.assertGreater(width, height, f"rendered size must be horizontal (got {width}x{height})")
         self.assertLessEqual(height, 300, f"rendered height {height}px exceeds 300px limit")
 
-    def test_overview_svg_labels_all_five_phases(self):
-        """Guard for the MODIFIED scenario: it labels all five phases."""
+    def test_overview_svg_labels_all_four_phases(self):
+        """Scenario: Overview SVG has compact horizontal geometry and valid tokens: it labels
+        all four phases, in order, and no retired phase."""
         root = parse_svg(self.OVERVIEW_PATH)
         text = extract_text_labels(root)
 
         last_pos = -1
-        for phase in FIVE_PHASES:
+        for phase in FOUR_PHASES:
             pos = text.find(phase)
             self.assertNotEqual(
                 pos,
@@ -228,6 +236,8 @@ class TestOverviewSvg(unittest.TestCase):
                 f"phase label {phase!r} appears out of order in diagrams/the-path-overview.svg",
             )
             last_pos = pos
+        retired = [phase for phase in RETIRED_PHASES if phase in text]
+        self.assertEqual(retired, [], "diagrams/the-path-overview.svg labels a retired phase")
 
     def test_overview_svg_uses_repo_light_and_dark_colour_tokens(self):
         root = parse_svg(self.OVERVIEW_PATH)
@@ -256,6 +266,7 @@ class TestSimplifiedVerticalSvgs(unittest.TestCase):
         self.assertLess(vb_h, 640, f"fix-round.svg viewBox height {vb_h} is not under 640")
 
     def test_the_path_svg_shortened_from_900px_baseline(self):
+        """Design (The reference in four phases): the path diagram shows the four phases."""
         path = DIAGRAMS_DIR / "the-path.svg"
         root = parse_svg(path)
         height = parse_px_attr(root, "height", path)
@@ -266,12 +277,14 @@ class TestSimplifiedVerticalSvgs(unittest.TestCase):
             f"the-path.svg rendered height {height}px is not shortened from the 900px baseline",
         )
         text = extract_text_labels(root)
-        for phase in FIVE_PHASES:
+        for phase in FOUR_PHASES:
             self.assertIn(
                 phase,
                 text,
                 f"diagrams/the-path.svg missing phase label {phase!r} after simplification",
             )
+        retired = [phase for phase in RETIRED_PHASES if phase in text]
+        self.assertEqual(retired, [], "diagrams/the-path.svg labels a retired phase")
 
 
 class TestDiagramGuards(unittest.TestCase):

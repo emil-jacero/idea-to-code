@@ -1,11 +1,11 @@
-# Phase 3: Build
+# Phase 2: Build
 
 Build builds the change slice by slice, tests first. The owner starts it with the build command,
 `/idea-to-code:build` ([`skills/build/SKILL.md`](../../skills/build/SKILL.md)), or with a request in
 words, which loads the build command ([Steering the build](setup.md#steering-the-build)). The change
 folder with its Slices and task sections goes in (or task sections alone, [No Slices
 section](other-roads.md#no-slices-section)). Every slice comes out closed on the working branch with
-its tests and code commits, nothing pushed, and the final report in `build-report.md` ([Stage 6:
+its tests and code commits, nothing pushed (the draft pull request holds the plan commits only), and the final report in `build-report.md` ([Stage 6:
 Report and hand-off](#stage-6-report-and-hand-off)).
 
 The agent runs the build. The owner acts only on a condition: the owner starts the build, and
@@ -64,7 +64,7 @@ The stages follow, and the overview lists the stages of every phase
 | Who acts | The agent; the owner answers each set-up question. |
 | Checks | The fresh-base check; the baseline run of the test and check commands. |
 | Comes out | The session at the repo root on the working branch, with a clean tree and every question answered. |
-| Stops for the owner | No default branch matches; an unrelated change sits in the tree; whether the first commit carries a term or decision record that propose wrote; an apply-guidance clash; an unconfigured required command. |
+| Stops for the owner | No default branch matches; an unrelated change sits in the tree; whether the first commit carries a term or decision record that the write stage wrote; an apply-guidance clash; an unconfigured required command; a claim whose mark changed. |
 
 The session sets up once, before the first slice
 ([`skills/slice-build/SKILL.md#before-the-first-slice`](../../skills/slice-build/SKILL.md#before-the-first-slice)):
@@ -79,11 +79,15 @@ The session sets up once, before the first slice
    fast-forwards; a behind default branch with local work stops the run). Exact shell commands
    live in [`CHECKS.md`, Default branch](../../skills/slice-build/CHECKS.md#default-branch) and
    [`CHECKS.md`, Fresh base](../../skills/slice-build/CHECKS.md#fresh-base).
-4. The session selects or creates the *working branch* (the current branch if not the default
-   branch, else a branch named after the change or as the repo's apply guidance specifies) before
-   any commit.
-5. The session reads `operations.apply` guidance in `openspec/config.yaml`.
-6. The session runs the test and check commands once, the *baseline run*, so pre-existing
+4. The session switches to the *working branch*: the change's own branch, which the write stage of
+   the Idea phase made and committed the plan on ([Stage 6: Change design of
+   idea](idea.md#stage-6-change-design)). It never commits on the default branch.
+5. The session reads `operations.apply` guidance in `openspec/config.yaml` (`operationGuidance` of the CLI), and keeps `context` and `contextFiles` of the apply instructions for the briefs of the writers.
+6. When the build starts at the first slice, the session checks the claims of the change. A claim
+   whose mark changed stops the build before any test: it names the claim and
+   `/idea-to-code:idea <change>`, and the change goes to a refine
+   ([Refine a written change](idea.md#refine-a-written-change)).
+7. The session runs the test and check commands once, the *baseline run*, so pre-existing
    failures surface before any writer starts
    ([Stage 5: Trouble](#stage-5-trouble)).
 
@@ -97,8 +101,8 @@ The session sets up once, before the first slice
 
 > [!IMPORTANT]
 > **Owner:** The session asks one question each for: a missing default branch, any unrelated
-> working-tree change, whether the first commit carries a term or decision record that propose
-> wrote (the change folder is carried without asking), any clash with apply guidance (such as "one
+> working-tree change, whether the first commit carries a term or decision record that the write
+> stage wrote (the change folder is committed already, as the plan commit), any clash with apply guidance (such as "one
 > commit per section"), and any required command missing from `i2c.yaml` (such as the test
 > command). Setup finishes once the session is at the repo root on the working branch with a clean
 > tree and every question answered.
@@ -112,7 +116,7 @@ The session sets up once, before the first slice
 | Who acts | The agent: the session runs the gate, the checks and the commit; a fresh test writer writes the tests. |
 | Checks | The gate; the red check (or the break check of a tests-only slice). |
 | Comes out | The slice's tests commit, with the trailer `Tests-For: <slice name>`. |
-| Stops for the owner | A blocked gate; a failed or unwritable tests commit trailer block; a writer hands back an owner decision. |
+| Stops for the owner | A blocked gate; a failed or unwritable tests commit trailer block; a writer hands back an owner decision or a design flaw. |
 
 One `slice-build` run builds every slice in order, never in parallel. A slice runs seven parts,
 (a) to (g): this stage holds parts (a) to (d), and the stage Code holds parts (e) to (g). Each part
@@ -144,9 +148,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    with `Tests only:`) runs a *break check* instead, briefly breaking the covered code to prove
    each guard test fails.
 4. **(d) Tests commit.** The session commits only the test files, stubs, and uncommitted
-   change-folder files (`gates.json` included, plus any term or decision record that propose wrote
-   on the owner's yes, and for a fix slice its new slice block and task section). The build never
-   makes a commit holding only `gates.json`. The commit uses the repo's tests commit title form
+   change-folder files (a term or decision record that the write stage wrote, on the owner's yes,
+   and for a fix slice its new slice block and task section). The commit uses the repo's tests commit title form
    (default `test(<scope>): <what the tests cover>`) and ends with `Tests-For: <slice name>` (for
    example, `Tests-For: S1`), written and verified via git trailers. If the trailer block is wrong
    or git cannot write it, the build stops for the owner rather than amending (exact trailer
@@ -163,7 +166,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 
 > [!NOTE]
 > **Optional:** Check scripts in place of checks by hand. With `parts.check_scripts` on in
-> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run after propose,
+> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run in the write stage of the Idea phase,
 > at verify, and as each slice's gate) and a test check script (`commands.test_check`, run as each
 > slice's red check and test-lock check). Verify and its fix round do not run the test check
 > script (verify uses its own whole-branch test-lock check, and the fix round checks by hand).
@@ -175,7 +178,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > **Stops for the owner when:**
 > - the gate is blocked;
 > - the tests commit trailer block is wrong, or git cannot write it;
-> - a writer hands back an owner decision ([Who does what](README.md#who-does-what)).
+> - a writer hands back an owner decision ([Who does what](README.md#who-does-what));
+> - a writer hands back a design flaw, which stops the build (Stage 4: Code).
 
 ## Stage 4: Code
 
@@ -184,9 +188,9 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 | Runs | Always |
 | Goes in | The slice's tests commit and its task section. |
 | Who acts | The agent: a fresh code writer writes the code; the session runs the checks and the commit. |
-| Checks | The test-lock check; the test command; the check command, which `commit` runs. |
+| Checks | The test-lock check; the test command; the CLI check of the ticks; the check command, which `commit` runs. |
 | Comes out | The slice's code commit, with every box of its task section ticked: the slice is closed. |
-| Stops for the owner | A writer hands back an owner decision. |
+| Stops for the owner | A writer hands back an owner decision; a task with no place in the report after one retry; a task that still does not read `done` after the CLI check. |
 
 1. **(e) Code writer.** A second fresh sub-agent replaces each stub and writes production code
    until the tests pass, doing every task of the section and nothing beyond. It may not edit, add,
@@ -198,15 +202,30 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    newest tests commit, committed or not, fails the *test-lock check* (details in
    [`skills/slice-build/CHECKS.md#test-lock`](../../skills/slice-build/CHECKS.md#test-lock)). No
    hook blocks edits: this check is the guard.
-3. **(g) Code commit.** Once the test command passes, the session ticks every box of the slice's
-   task section and commits the code and `tasks.md` via `commit` (which runs the check command).
+3. **(g) Code commit.** Once the test command passes, the session ticks a task only when the
+   code writer's report says where it is done, then runs `openspec instructions apply --json` to
+   confirm that each task of the slice reads `done`. It corrects a box once; a task that still
+   does not read `done` stops the build with a question. It then commits the code and `tasks.md` via `commit` (which runs the check command).
    This *code commit* closes the slice.
 4. If slices are left: the next slice starts at (a), in the stage Tests first. After the last
    slice, the build goes to [Stage 6: Report and hand-off](#stage-6-report-and-hand-off).
 
 > [!IMPORTANT]
 > **Stops for the owner when** a writer hands back an owner decision
-> ([Who does what](README.md#who-does-what)).
+> ([Who does what](README.md#who-does-what)), a task has no place in the report after one retry,
+> or a task still does not read `done` after the CLI check of step (g).
+
+> [!IMPORTANT]
+> **A design flaw stops the build.** A writer hands back a *design flaw* (a seam that does not
+> exist or cannot hold its tests, two requirements or scenarios that contradict, a task that needs a
+> requirement changed, a slice that needs later code) as a hand-back of its own,
+> beside the five owner kinds. The session starts no further writer or slice, writes an open ledger entry and
+> appends `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
+> session starts the refine, and the build resumes after its plan gate.
+
+> [!NOTE]
+> With Plannotator on, the run's checklist holds one step `Build: S<n>` per slice, and the
+> message of each closed slice carries a progress line such as `S2 of 4 done · 7/16 tasks`.
 
 > [!NOTE]
 > **Example:** The owner asks in words to build, loading `/idea-to-code:build`. The session sets

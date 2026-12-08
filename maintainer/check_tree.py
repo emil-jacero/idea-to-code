@@ -28,10 +28,10 @@ rules, and seven more checks:
   e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
      Agent tool, the Skill tool) names the matching agy tool (`ask_question`,
      `invoke_subagent`, `read_file`), and the other way round
-  f  the reference documents of docs/reference/: the nine documents
-     (REFERENCE_DOCUMENTS) exist, the file of the old one-file flow does not stand
+  f  the reference documents of docs/reference/: the eight documents
+     (REFERENCE_DOCUMENTS) exist, the documents of the retired phases do not, the file of the old one-file flow does not stand
      at the root, and no file of the tree outside openspec/ and CHANGELOG.md names it;
-     the list of the five phases and their 26 stages in docs/reference/README.md matches the
+     the list of the four phases and their 23 stages in docs/reference/README.md matches the
      stage table (PHASES), no document holds a `<details>` element, each blockquote is a
      GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
      fewer than 19,166 words together; each phase document that exists
@@ -39,15 +39,16 @@ rules, and seven more checks:
      of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
      row that starts with `Only when` for a stage of ONLY_WHEN and with
      `Always` for every other stage, and a numbered list; the stage
-     `Test design` of explore.md and propose.md holds one `**Open:**` note on
+     `Test design` of idea.md holds one `**Open:**` note on
      the `test strategy`; before its first stage section each phase document
      holds one stage list, a numbered list with one link per stage section, in
      order, each with the text `Stage <n>: <name>` and the heading of that
      section as its target, and a link to the list of the overview
      (`README.md#the-phases-and-their-stages`)
-  g  the five parts of the flow are called phases: no line of README.md,
+  g  the four parts of the flow are called phases: no line of README.md,
      profiles/TEMPLATE.md, workflow.html, a document of docs/reference/ or a
-     file of diagrams/ holds `five steps`, `five-step`, `five workflow steps`
+     file of diagrams/ holds `five steps`, `five-step`, `five workflow steps`,
+     `four steps`, `four-step`
      (each also with a capital first letter) or `Step <n>:` with a number from
      1 to 5; each is matched as whole words, so the page id
      `2-the-path-five-steps-from-an-idea-to-main` is no hit
@@ -87,8 +88,10 @@ SKILLS = [
     "grilling", "inbox", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
 ]
 
-# The four step commands. Each one is a skill folder whose `name:` is the folder name.
-COMMANDS = ["build", "explore", "propose", "verify"]
+# The three step commands. Each one is a skill folder whose `name:` is the folder name. The folder
+# of `idea` also holds `WRITE.md`, the write stage; no other command folder holds a second file.
+COMMANDS = ["build", "idea", "verify"]
+STEP_FILES = {"idea": ["SKILL.md", "WRITE.md"]}
 
 # The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
 # no step command: it has no run folder, so check 10 does not read it, and check 1 reads it.
@@ -133,10 +136,11 @@ P = {
                   "block (recommended), or a stop. For the new commit, remove the cause first, "
                   "then run the same command with `--allow-empty`. The wrong commit stays, "
                   "because the flow never amends.",
-    "FIRST-COMMIT": "The first commit that this build makes carries every file of the change "
-                    "folder that is not committed yet, `gates.json` included. On a resume, that "
-                    "is the next commit that this build makes. The build makes no commit that "
-                    "holds only `gates.json`.",
+    "FIRST-COMMIT": "The plan commits hold the change folder already. When Before the first "
+                    "slice ran `claim update`, the first commit that this build makes also "
+                    "carries `questions.yaml` and `questions.yaml.sha256`. That commit carries "
+                    "a glossary, ADR or decision-record file that the write stage wrote only "
+                    "when the owner chose that in Before the first slice.",
     "STUB": "A stub never returns a value: it raises the language's \"not implemented\" error, "
             "so a test that asserts a value cannot pass on a stub. Wiring that a test needs to "
             "reach the Seam (an export line, a registration) belongs to the stub. It may stand "
@@ -168,8 +172,8 @@ P = {
              "instruction to load a skill then uses the full name, `idea-to-code:<skill>`. "
              "Claude Code ships a skill of its own named `code-review`, so the short name "
              "`code-review` loads that skill and not the plugin's.",
-    "CMD-NAMES": "The four step commands and the setup command ship in the plugin: "
-                 "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
+    "CMD-NAMES": "The three step commands and the setup command ship in the plugin: "
+                 "`/idea-to-code:idea`, `/idea-to-code:build`, "
                  "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command "
                  "file. A step command is always written in full, because Claude Code has a "
                  "command of its own named `verify`.",
@@ -177,7 +181,7 @@ P = {
                "picks the repo, and then starts the plugin's step command there. Where only a "
                "person can start a step command, the routing command names it, and the owner "
                "types it.",
-    "COUNT": "fourteen method skills, four step commands and the setup command",
+    "COUNT": "fourteen method skills, three step commands and the setup command",
     "the setup command": "`/idea-to-code:setup`",
     "the file `i2c.yaml`": "`i2c.yaml`",
     "VERIFY-LINE": "A verify run on an OpenSpec change also applies `openspec/verify.md`, "
@@ -268,7 +272,7 @@ P = {
     "RUN-LAYOUT-CAPTURES": "captures/",
     "RUN-LAYOUT-SCRATCH": "scratch/<name>/",
     "RUN-LAYOUT-RESEARCH": "research/<project>/<name>/",
-    "RUN-STEP": "step: explore # explore | propose | build | verify",
+    "RUN-STEP": "step: idea # idea | build | verify",
     "RUN-EVENT": "event: started # started | ended | stopped",
     "RUN-NOTE": "note: null # for stopped: what the run waits for",
     "RUN-ASK": "go on, or stop",
@@ -293,21 +297,23 @@ P = {
     "SIDE-SCRATCH": "scratch/",
     "SIDE-UI-WORKTREE": "`mktemp -d`",
     # A kept side step writes into the `evidence/` of the folder that holds the ledger, word
-    # for word from the side-steps spec: the run folder until propose has moved the ledger,
-    # also when the change folder exists already. Propose moves that folder with the ledger.
-    "SIDE-KEPT-RUN": "the run folder until propose has moved the ledger",
+    # for word from the side-steps spec: the run folder until the write stage has moved the
+    # ledger, also when the change folder exists already. The write stage moves that folder
+    # with the ledger.
+    "SIDE-KEPT-RUN": "the run folder until the write stage has moved the ledger",
     "SIDE-KEPT-CHANGE": "the change folder after that",
     "SIDE-KEPT-MOVE": "each folder of the run folder's `evidence/`",
     # The capture rule, word for word from the design of the captures: a term or a decision
-    # record of a run waits in `captures/` until propose writes it into its target.
+    # record of a run waits in `captures/` until the write stage writes it into its target.
     "CAPTURE": "A capture in `captures/` is one Markdown file. Its first line is "
                "`Target: <path of the repo file>`, or `Target: ADR folder` for a decision record",
-    # The build still asks about the files that propose wrote from the captures.
+    # The build still asks about the files that the write stage wrote from the captures.
     "CAPTURE-ASK": "asking whether the build's first commit carries it",
-    # A capture waits only while propose can still write it, word for word from the run-folder
-    # spec: a capture of propose waits until propose has written the captures, and after that
-    # step, in build and in verify, and outside a run, the text goes into the repo's file at once.
-    "CAPTURE-WAIT": "until propose has written the captures",
+    # A capture waits only while the write stage can still write it, word for word from the
+    # run-folder spec: a capture waits until the write stage has written the captures, and after
+    # that step, in build and in verify, and outside a run, the text goes into the repo's file
+    # at once.
+    "CAPTURE-WAIT": "until the write stage has written the captures",
     "CAPTURE-AT-ONCE": "in build and in verify, and outside a run",
     # The one wording of "inside a run", in each skill that asks whether its session is in a
     # run. The phrase starts after the article, so that it also fits "no step command ...".
@@ -353,7 +359,7 @@ P = {
     "SWITCH-SIDE-STEPS": "`parts.side_steps` is `off`",
     "SWITCH-CAPTURES": "`parts.glossary_and_decision_records` is `off`",
     "SWITCH-CHECKS": "`parts.check_scripts` is `off`",
-    # Explore with the enhancement store off asks no track question for a store (scenario The
+    # Idea with the enhancement store off asks no track question for a store (scenario The
     # enhancement store is off), and reads the words of the track question from
     # `rules.tracking`, not from the repo guide.
     "STORE-OFF": "no track question for a store",
@@ -378,8 +384,8 @@ P = {
     # The start of a step command, word for word from the spec of the project config and the
     # design (The start of a step command): before its first other write, each of the four
     # step commands looks for an old place, then stops with no `i2c.yaml`, then runs the
-    # check script and stops when it fails. START_FIRST below checks the order. Explore and
-    # propose convert an old place as `CONVERT.md` of the setup skill says; build and verify
+    # check script and stops when it fails. START_FIRST below checks the order. Idea
+    # converts an old place as `CONVERT.md` of the setup skill says; build and verify
     # do not convert, and stop. Each stop names the setup command.
     "START-OLD": "look for an old place",
     "START-FILE": "no `i2c.yaml` at the root of the repo",
@@ -390,13 +396,13 @@ P = {
     "NO-CONVERT": "do not convert",
     # What an old place is has one home: the section What an old place is of
     # `skills/setup/CONVERT.md` (`maintainer/designs/writing-pass.md`, One home: one meaning
-    # stands in one place). Each of the four step commands and of the four skills that read a
+    # stands in one place). Each of the three step commands and of the four skills that read a
     # rule looks for an old place and points at that section, and holds no item of the list.
     # ONE_HOME below fails a file under `skills/` other than the home that holds one.
     "OLD-POINTER": "what an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill",
     "OLD-HOME": "## What an old place is",
-    # The three items of the list, word for word from the spec of the project config (Explore,
-    # propose and setup convert the old places): a rules section of the six, the `Rules file:`
+    # The three items of the list, word for word from the spec of the project config (Idea
+    # and setup convert the old places): a rules section of the six, the `Rules file:`
     # line (below, with the strings of `CONVERT.md`), and a command line or a gate line.
     "OLD-SECTIONS": "a rules section of the six",
     "OLD-LINES": "a command line or a gate line",
@@ -404,10 +410,10 @@ P = {
     # is a command line. Build points at the list, so the list names that line.
     "OLD-CONTEXT": "in the `context:` block of `openspec/config.yaml` or in the repo guide",
     "the label `Tests:`": "`Tests:`",
-    # A method skill that reads a rule makes the first check only: outside the four step
+    # A method skill that reads a rule makes the first check only: outside the three step
     # commands it stops at an old place, and with no file and no old place it goes on with
     # its defaults (scenario A method skill runs alone).
-    "OUTSIDE-STEP": "outside the four step commands",
+    "OUTSIDE-STEP": "outside the three step commands",
     "METHOD-NO-FILE": "no `i2c.yaml` and no old place",
     "METHOD-DEFAULTS": "go on with the defaults of this skill",
     # Strings of `skills/setup/CONVERT.md`, word for word from the spec of the project config
@@ -481,7 +487,7 @@ P = {
     "the line `@AGENTS.md`": "`@AGENTS.md`",
     "the file `.claude/settings.json`": "`.claude/settings.json`",
     "the harness `agy`": "`agy`",
-    "the command `/idea-to-code:explore`": "`/idea-to-code:explore`",
+    "the command `/idea-to-code:idea`": "`/idea-to-code:idea`",
     "the file `CONVERT.md`": "`CONVERT.md`",
     # Strings of check 1 that are not fixed phrases.
     "the test command placeholder": "its test command, `<command>`",
@@ -501,7 +507,7 @@ P = {
 # heading) holds these phrases. The part reads its sections from the `rules` block of
 # `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
 # repo guide. The part also makes the first check of the start of a step command: outside the
-# four step commands, a repo with an old place stops and names the setup command, and a repo
+# three step commands, a repo with an old place stops and names the setup command, and a repo
 # with no `i2c.yaml` and no old place goes on with the defaults. The part looks for an old
 # place and points at the list of them in `CONVERT.md` of the setup skill.
 RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT", "OUTSIDE-STEP",
@@ -546,7 +552,7 @@ CHECK1 = [
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
       "the skill `idea-to-code:domain-modeling`", "the key `workspace.plannotator`", "WS-FILE",
       "CFG-WS-WINS", "CFG-WS-SOURCE"]),
-    # The conversion of the old places, which explore, propose and setup load. It is the one
+    # The conversion of the old places, which idea and setup load. It is the one
     # home of the list of the old places: the heading and the three items of the list.
     ("skills/setup/CONVERT.md",
      ["OLD-HOME", "OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES", "OLD-CONTEXT",
@@ -586,7 +592,7 @@ CHECK1 = [
       "the skill `idea-to-code:grilling`", "SETUP-RECOMMENDED", "SETUP-WRITE-ASKED",
       "TEXT-RULES", "the point `Attribution:`", "SETUP-CHECK-EACH", "CHECK-CALL", "SETUP-SHOW",
       "SETUP-AGAIN", "SETUP-ONLY-NAMED", "SETUP-FILES", "NO-COMMIT", "SETUP-NO-RUN",
-      "the command `/idea-to-code:explore`", "SETUP-NOTICE", "SETUP-KEEP-CONVERTED"]),
+      "the command `/idea-to-code:idea`", "SETUP-NOTICE", "SETUP-KEEP-CONVERTED"]),
 ]
 
 # Check 1, strings that a file never holds, in any letter case. The setup command makes no
@@ -611,9 +617,9 @@ ONE_HOME = [
 # phrase. Every other entry is the string itself. Check 1 and check 10 report a phrase that
 # is absent, so this list reports only a string that stands before it.
 SWITCH_FIRST = [
-    ("skills/explore/SKILL.md", "SWITCH-STORE", ["the key `rules.tracking`"]),
-    ("skills/explore/SKILL.md", "SWITCH-TRACKER", ["the key `rules.tracking`"]),
-    ("skills/propose/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
+    ("skills/idea/SKILL.md", "SWITCH-STORE", ["the key `rules.tracking`"]),
+    ("skills/idea/SKILL.md", "SWITCH-TRACKER", ["the key `rules.tracking`"]),
+    ("skills/idea/WRITE.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
     ("skills/verify/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
     ("skills/slice-build/SKILL.md", "SWITCH-CHECKS",
      ["`commands.slice_check`", "`commands.test_check`"]),
@@ -734,6 +740,9 @@ RETIRED_TREE = ["/opsx:", "verify block", "verify-block", "Verify follows `opens
                 "method skills and four step commands",
                 "The four step commands ship in the plugin"]
 
+# Check 10, the names of the two old step commands, which no file under `skills/` holds.
+OLD_COMMAND = re.compile(r"idea-to-code:(?:explore|propose)\b")
+
 # Check 10, the strings. An entry that is a key of P stands for that phrase. Every
 # other entry is the string itself.
 # Each step command points at the run folder (`RUN`) and names its three events.
@@ -742,24 +751,27 @@ RUN_EVENTS = ["RUN", "`started`", "`ended`", "`stopped`"]
 # and its stops name the setup command. For the first check it points at the list of the
 # old places in `CONVERT.md` of the setup skill (ONE_HOME: it holds no item of that list).
 START = ["START-OLD", "OLD-POINTER", "START-FILE", "CHECK-CALL", "CHECK-FAIL", "STOP-SETUP"]
-# Explore and propose convert an old place; build and verify do not, and stop.
+# Idea converts an old place; build and verify do not, and stop.
 CONVERTS = ["CONVERT-POINTER"]
 STOPS = ["NO-CONVERT"]
 
 CHECK10 = {
-    "explore": ["openspec-explore", "idea-to-code:grilling", "/idea-to-code:propose",
-                "SWITCH-STORE", "SWITCH-TRACKER", "STORE-OFF", "TRACKER-OFF",
-                "the key `rules.tracking`"] + RUN_EVENTS + START + CONVERTS,
-    "propose": ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
-                "/idea-to-code:explore", "/idea-to-code:explore <name>",
-                "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE",
-                "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"] + RUN_EVENTS + START
-               + CONVERTS,
+    "idea": ["openspec-explore", "idea-to-code:grilling", "WRITE.md",
+             "SWITCH-STORE", "SWITCH-TRACKER", "STORE-OFF", "TRACKER-OFF",
+             "the key `rules.tracking`"] + RUN_EVENTS + START + CONVERTS,
     "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS + START + STOPS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
                "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "SWITCH-CHECKS", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
                "Verify rules: none, by hand"] + START + STOPS,
+}
+
+# Check 10, the strings of a file beside `SKILL.md` in the folder of a step command: the write
+# stage of the Idea phase.
+CHECK10_FILES = {
+    ("idea", "WRITE.md"): ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
+                           "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE",
+                           "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"],
 }
 
 PREFIX = "idea-to-code:"
@@ -1510,7 +1522,7 @@ def check_9(run):
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-one folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)
@@ -1522,7 +1534,8 @@ def check_10(run):
         folder = "skills/%s/" % command
         rel = folder + "SKILL.md"
         for other in sorted(run.tree):
-            if other.startswith(folder) and other != rel:
+            if other.startswith(folder) and other[len(folder):] not in STEP_FILES.get(
+                    command, ["SKILL.md"]):
                 run.fail(other, 0,
                          "the folder of a step command holds a file other than `SKILL.md`")
         on_disk = run.skills_dir / command
@@ -1583,6 +1596,24 @@ def check_10(run):
                     run.fail(doc, line, "%s is absent; %s" % (name, note))
             elif name not in doc.norm:
                 run.fail(doc, 1, "`%s` is absent" % name)
+        for (owner, beside), names in CHECK10_FILES.items():
+            if owner != command:
+                continue
+            doc = run.need(folder + beside)
+            if doc is None:
+                continue
+            for name in names:
+                if name in P:
+                    if not find_all(doc.norm, P[name]):
+                        line, note = nearest(doc, P[name])
+                        run.fail(doc, line, "%s is absent; %s" % (name, note))
+                elif name not in doc.norm:
+                    run.fail(doc, 1, "`%s` is absent" % name)
+    # No file under `skills/` names a command that the plugin no longer ships.
+    for doc in run.under("skills/"):
+        for match in OLD_COMMAND.finditer(doc.norm):
+            run.fail(doc, doc.line_at(match.start()),
+                     "`%s` stands here: the plugin ships no such command" % match.group(0))
 
 
 # ---------------------------------------------------------------------------
@@ -1829,22 +1860,23 @@ REFERENCE = "docs/reference/"
 OVERVIEW = REFERENCE + "README.md"
 STAGES_HEADING = "## The phases and their stages"
 
-# THE STAGE TABLE. The five phases and their 26 stages, in order. This is the one
+# THE STAGE TABLE. The four phases and their 23 stages, in order. This is the one
 # place that holds the names: the overview's list is checked against it.
 PHASES = (
-    ("Explore", ("Intake", "Facts", "Decisions", "Test design", "Side work",
-                 "Record and hand-off")),
-    ("Propose", ("Intake", "Test design", "Change design", "Open points and records",
-                 "Checks and gate")),
+    ("Idea", ("Intake", "Facts", "Decisions", "Test design", "Side work", "Change design",
+              "Open points and records", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
-    ("Pull request and archive", ("Archive", "Pull request", "Merge")),
+    ("Ship", ("Archive", "Pull request", "Merge")),
 )
 
 # The phase documents, one per phase of PHASES, in the same order.
-PHASE_DOCUMENTS = ("explore.md", "propose.md", "build.md", "verify.md",
-                   "pull-request-and-archive.md")
+PHASE_DOCUMENTS = ("idea.md", "build.md", "verify.md", "ship.md")
+
+# The documents of the retired phases. None of them may stand in the tree.
+STAGE_MAP = re.compile(r"diagrams/([^/]+)-stages\.svg")
+RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 
 # The form of a phase document. Before its first stage section the document holds a
 # link to the list of the overview (OVERVIEW_LIST) and one stage list: a numbered
@@ -1854,18 +1886,18 @@ PHASE_DOCUMENTS = ("explore.md", "propose.md", "build.md", "verify.md",
 # Each stage section opens with a frame, a table with these rows in this order. The
 # `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
 # condition; the `Runs` row of every other stage starts with `Always`. The stage
-# `Test design` of Explore and of Propose holds one note that starts with
+# `Test design` of Idea, the one such stage of idea.md, holds one note that starts with
 # `**Open:**` and holds the words `test strategy`.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
-ONLY_WHEN = {("Explore", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
-TEST_STRATEGY = {("Explore", "Test design"), ("Propose", "Test design")}
+ONLY_WHEN = {("Idea", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
+TEST_STRATEGY = {("Idea", "Test design")}
 STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
 OVERVIEW_LIST = "README.md#" + slug(STAGES_HEADING.lstrip("# "))
 STAGE_LINK_TEXT = re.compile(r"Stage \d+: \S")
 LIST_ITEM = re.compile(r" {0,3}\d+[.)]\s+(.*)")
 INLINE_LINK = re.compile(r"\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 
-# The nine reference documents. The file of the old flow is gone, and no file outside
+# The eight reference documents. The file of the old flow is gone, and no file outside
 # `openspec/` names it (OLD_FLOW matches its name).
 REFERENCE_DOCUMENTS = ("README.md",) + PHASE_DOCUMENTS + (
     "other-roads.md", "optional-parts.md", "setup.md")
@@ -2137,12 +2169,24 @@ def check_phase_document(run, doc, phase, stages):
 
 
 def check_set(run):
-    """The nine reference documents exist, and the file of the old flow neither stands
+    """The eight reference documents exist, the documents of the retired phases do not,
+    no stage map of `diagrams/` is of a retired phase,
+    and the file of the old flow neither stands
     in the tree nor is named by a file outside `openspec/`. `CHANGELOG.md` may name it:
     release-please writes it from the titles of past commits."""
     for name in REFERENCE_DOCUMENTS:
         run.need(REFERENCE + name)
+    for name in RETIRED_DOCUMENTS:
+        if REFERENCE + name in run.tree:
+            run.fail(run.tree[REFERENCE + name], 0, "the document of a retired phase stands "
+                     "in the tree; Explore and Propose are the Idea phase (`idea.md`), and "
+                     "Pull request and archive is Ship (`ship.md`)")
+    phases = [name[:-3] for name in PHASE_DOCUMENTS]
     for rel, doc in sorted(run.tree.items()):
+        stage_map = STAGE_MAP.fullmatch(rel)
+        if stage_map and stage_map.group(1) not in phases:
+            run.fail(doc, 0, "the stage map `%s` is not one of the four phases (%s); the "
+                     "stage maps are `diagrams/<phase>-stages.svg`" % (rel, ", ".join(phases)))
         if OLD_FLOW.fullmatch(rel):
             run.fail(rel, 0, "the file of the old flow stands in the tree; the flow is in "
                      "the documents of `%s`" % REFERENCE)
@@ -2155,6 +2199,38 @@ def check_set(run):
                          "documents of `%s`" % (match.group(0), REFERENCE))
 
 
+# What ship.md says. Ship opens no pull request, and marks the draft ready for review.
+SHIP_DOCUMENT = REFERENCE + "ship.md"
+SHIP_OPENS = re.compile(r"\bShip\s+opens\s+(?:a|the)\s+(?:draft\s+)?pull\s+request\b",
+                        re.IGNORECASE)
+GLOSSARY_TERMS = ("Idea", "Parked change", "Refine", "Ship")
+
+
+def check_ship(run):
+    """ship.md holds `ready for review` and does not say that Ship opens a pull request."""
+    doc = run.tree.get(SHIP_DOCUMENT)
+    if doc is None:
+        return
+    if "ready for review" not in " ".join(doc.text.split()):
+        run.fail(doc, 1, "the Ship document does not hold the words `ready for review`")
+    for number, line in enumerate(doc.lines, 1):
+        if SHIP_OPENS.search(line):
+            run.fail(doc, number, "the Ship document says that Ship opens a pull request; the "
+                     "draft was opened after the plan gate, and Ship marks it ready for review")
+
+
+def check_glossary(run):
+    """GLOSSARY.md defines Idea, Parked change, Refine and Ship."""
+    doc = run.tree.get("GLOSSARY.md")
+    if doc is None:
+        return
+    for term in GLOSSARY_TERMS:
+        heads = [index for index, line in enumerate(doc.lines) if line.strip() == "**%s**:" % term]
+        after = doc.lines[heads[0] + 1] if heads and heads[0] + 1 < len(doc.lines) else ""
+        if not heads or not after.strip() or after.startswith("_Avoid_"):
+            run.fail(doc, 1, "no entry `**%s**:` with a definition stands in the glossary" % term)
+
+
 def check_f(run):
     """The reference documents."""
     check_set(run)
@@ -2163,6 +2239,8 @@ def check_f(run):
         doc = run.tree.get(REFERENCE + name)
         if doc is not None:
             check_phase_document(run, doc, phase, stages)
+    check_ship(run)
+    check_glossary(run)
     docs = run.under(REFERENCE, ".md")
     words = 0
     for doc in docs:
@@ -2181,23 +2259,24 @@ def check_f(run):
                  "than 19,166" % words)
 
 
-# Check g. The five parts of the flow are phases. The files that the rule reads, and
+# Check g. The four parts of the flow are phases. The files that the rule reads, and
 # the words that call a phase a step. `step command` and `side step` stay.
 PHASE_WORDING_FILES = ("README.md", "profiles/TEMPLATE.md", "workflow.html")
 PHASE_WORDING_FOLDERS = (REFERENCE, "diagrams/")
 STEP_FOR_PHASE = re.compile(
-    r"\b[Ff]ive steps\b|\b[Ff]ive-step\b|\b[Ff]ive workflow steps\b|\bStep [1-5]:")
+    r"\b[Ff]ive steps\b|\b[Ff]ive-step\b|\b[Ff]ive workflow steps\b"
+    r"|\b[Ff]our steps\b|\b[Ff]our-step\b|\bStep [1-5]:")
 
 
 def check_g(run):
-    """The five parts are called phases."""
+    """The four parts are called phases."""
     docs = [run.tree[rel] for rel in PHASE_WORDING_FILES if rel in run.tree]
     for folder in PHASE_WORDING_FOLDERS:
         docs += run.under(folder)
     for doc in docs:
         for number, line in enumerate(doc.lines, 1):
             for match in STEP_FOR_PHASE.finditer(line):
-                run.fail(doc, number, "`%s` calls a phase a step; call the five parts of the "
+                run.fail(doc, number, "`%s` calls a phase a step; call the four parts of the "
                          "flow phases" % match.group(0))
 
 

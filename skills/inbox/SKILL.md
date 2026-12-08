@@ -41,14 +41,15 @@ The one home of the rules on Plannotator. Every other skill points here where it
 ## The thread
 
 - The thread of a run is named `<project>/<run>`, where `<project>` is the folder name of the main checkout, and the run folder and the Board card take the same run name.
-- Explore starts the thread and a Board card with a link to it.
+- The Idea phase starts the thread and a Board card with a link to it.
 - When the owner started the thread, the session names it `<project>/<run>` on its first reply.
 - When the name does not hold, the session renames the thread with `rename_thread`.
-- When propose renames the run folder, the session renames the thread and the card with it, so that the three names stay one.
+- When the write stage renames the run folder, the session renames the thread and the card with it, so that the three names stay one.
 
 ## The Board
 
 - One Board card per run, linked to the thread; the run card goes to In review with a "You:" line while a gate waits.
+- The card of a parked run leaves In review and names its draft pull request.
 - Each background side step gets a card that the session makes when the side step starts and closes when it reports.
 - A side step whose finding needs a decision of the owner puts its card in In review, with a "You:" line.
 - Work that runs in parallel stays read-only: research and runnable checks.
@@ -63,8 +64,20 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 With the switch `on` these messages go to the thread of the run, and with it `off` to the chat; each is short.
 
-- One message when a slice closes, with the slice and its commit.
+- One message when a slice closes, with the slice, its commit and the progress line.
 - One message when a side step finishes, with its finding and its folder.
-- A hand-over when a step command ends.
+- A hand-over when a step command ends, which names what follows: the next command, a park (the branch, the draft pull request and `/idea-to-code:build <change>` for any session), or the end of the run.
 - One message when the run waits for the owner, with what it waits for.
-- One message when the run ends, with the pull request.
+- One message when the run ends, with the pull request. A run at `run` ends when the draft pull request is marked ready for review, and the card of the run names the pull request at its end.
+
+### The checklist of a build
+
+With the switch `on`, the checklist of the run holds one step per slice of the build, named `Build: S<n>`.
+- A step is `todo` until its slice starts, `doing` from the first tests commit of the slice, and `done` at its code commit.
+- The note of a step `done` holds the hash of the code commit.
+- A fix slice that the build adds gets its own step, and the total of the progress line grows by one.
+- When the slice steps and the other steps of the checklist pass twelve, one step `Build` takes the place of the slice steps, `doing` during the build and `done` after the last code commit.
+- The note of the one step `Build` holds the progress line.
+- The progress line in the message of a closed slice has the form `S<n> of <total> done · <done>/<all> tasks`, as in `S2 of 4 done · 7/16 tasks`.
+- `<n>` and `<total>` come from the slices of the change, and `<done>` and `<all>` from the CLI.
+- With the switch `off`, the progress line goes to the chat in the message of the closed slice.

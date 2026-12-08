@@ -1,0 +1,1136 @@
+"""Tests for slice S2 of merge-explore-propose: the Idea skill.
+
+The seam is the skill text of skills/idea/ (SKILL.md and WRITE.md) and of the skills that name
+the step commands, read by unit tests, plus maintainer/check_tree.py, run on the repo and on
+scratch copies of the tree with one planted fault. No test runs a session. The trial in headless
+sessions is slice S7.
+
+The contract (the writer of the skill text and of check_tree.py follows it):
+
+- A rule stands in one sentence. A sentence ends at a full stop, at a question or exclamation
+  mark, or at the end of a line (a list item or a table row is a sentence of its own). A test
+  looks for one sentence that holds every key pattern of its rule, case ignored. Removing that
+  sentence turns the test red. A missing skills/idea/SKILL.md or skills/idea/WRITE.md fails each
+  test that reads it, on an assertion.
+- skills/idea/SKILL.md holds the start, the run, the facts and claims, the design stop, the grill,
+  a changed claim that opens a grill entry, and the read of `WRITE.md` when the grill ends.
+  skills/idea/WRITE.md holds the write stage. "The idea skill" below means both files.
+- An order rule compares the first place of two strings in the body of one file (the front
+  matter is not read). So WRITE.md names `ledger.py settled` and `claims check` before the first
+  place where it names the repo's `openspec-propose` skill.
+- The old step names `explore` and `propose` may stand in RUN.md and LEDGER.md only in backticks
+  or in a code block: a resumed run of the old steps is named that way.
+- No file under skills/ names `idea-to-code:explore` or `idea-to-code:propose`, with or without
+  the leading `/`. No file under skills/ holds the words `fast path`.
+- check_tree.py: `COMMANDS` holds build, idea and verify, and the tree check passes on the repo.
+  A copy of the tree fails with a new FAIL line when it holds `skills/explore/` or
+  `skills/propose/`, when it lacks `skills/idea/`, when a file under skills/ names
+  `/idea-to-code:explore` or `/idea-to-code:propose`, when skills/idea/SKILL.md lacks the stop
+  that names the setup command, the pointer at `CONVERT.md` or the switch of the enhancement
+  store, and when skills/idea/WRITE.md lacks the switch of the check scripts.
+- Slice S3 adds the idea-phase scenarios The run starts on the default branch, The build picks
+  up the branch, The plan gate waits and The plan gate has its outcome. WRITE.md creates or
+  switches to the change's own branch before it loads `openspec-propose`, and commits the change
+  folder as the plan commit before it loads `idea-to-code:owner-gate`. The working branch of
+  skills/build/ and skills/slice-build/ is the change's own branch, and no sentence of
+  skills/slice-build/SKILL.md says that the first commit of the build carries the change folder.
+  The owner gate pushes the branch and opens a draft pull request after the plan gate's outcome;
+  the `pr` skill opens it with `--draft`. The park question, the push check and Ship are tested
+  in maintainer/test_owner_gate_skill.py and maintainer/test_autonomy_rule.py.
+- Slice S4 adds the refine of a written change: the idea-phase scenario A parked change is
+  refined, and the question-ledger scenarios of The idea command refines a written change.
+  skills/idea/SKILL.md states the refine: `/idea-to-code:idea <change>` on a written change
+  reads `openspec/changes/<change>/questions.yaml`, runs `claims check` on the change folder,
+  reopens the grill only for what changed, and the change files are rewritten, committed on the
+  change's own branch, and the plan gate applies again (these three may stand in SKILL.md or
+  WRITE.md). `<name>` stands for `<change>` in each path. The claim check of the build is tested
+  in maintainer/test_pick_up.py. Slice S4 of build-apply-lessons removes the end of the refine at
+  the first tests commit (the scenario The build has started): the refine of a part-built change
+  is tested in maintainer/test_design_flaw.py.
+- The fix round after verify (the owner's answers at verify):
+  - The plan commit holds the change folder and the files that the write stage wrote from
+    captures (step 8 of WRITE.md: the glossary, a decision record). One sentence of WRITE.md names
+    the plan commit, the change folder and the captures, after the first place of `captures/`.
+    skills/pr/SKILL.md says in one sentence that the draft holds only the change folder and the
+    files written from captures (the word `captures` stands in it); skills/owner-gate/SKILL.md
+    points at it (the writing review, C4: the rule stands in the pr skill only). No sentence of
+    these three files still says "only the change folder" or "the change folder and nothing else"
+    without naming the captures, and no sentence says that a file of step 8, or a file written
+    from a capture, stays out of the plan commit.
+  - The grill of a refine writes the ledger of the change, `openspec/changes/<change>/questions.yaml`,
+    and no other file of the checkout: one sentence of SKILL.md says so (a guard: the text holds it).
+  - A run folder that exists already gets one question first, resume that run or take a new name,
+    and that sentence stands before the one that appends the `started` event of `--step idea`
+    (a guard: the text holds it).
+"""
+
+import importlib.util
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SKILLS = REPO_ROOT / "skills"
+IDEA = SKILLS / "idea" / "SKILL.md"
+WRITE = SKILLS / "idea" / "WRITE.md"
+RUN_MD = SKILLS / "grilling" / "RUN.md"
+LEDGER_MD = SKILLS / "grilling" / "LEDGER.md"
+BUILD = SKILLS / "build" / "SKILL.md"
+SLICE_BUILD = SKILLS / "slice-build" / "SKILL.md"
+OWNER_GATE = SKILLS / "owner-gate" / "SKILL.md"
+PR = SKILLS / "pr" / "SKILL.md"
+CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
+
+OLD_COMMAND = re.compile(r"idea-to-code:(explore|propose)\b")
+EXIT_1 = r"exits? 1\b|exit code 1|on exit 1"
+EXIT_0 = r"exits? 0\b|exit code 0|on exit 0"
+
+# The fixed phrases of the start of a step command, word for word from check_tree.py.
+RUN_POINTER = ("Read the `RUN.md` of the `idea-to-code:grilling` skill, and find the run folder "
+               "with the command it gives")
+START_OLD = "look for an old place"
+OLD_POINTER = "what an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill"
+CONVERT_POINTER = "the `CONVERT.md` of the `idea-to-code:setup` skill"
+START_FILE = "no `i2c.yaml` at the root of the repo"
+CHECK_CALL = "python3 <folder of the setup skill>/check_config.py --root <root of the repo>"
+CHECK_FAIL = "show the messages of the script and stop"
+STOP_SETUP = "stop and name `/idea-to-code:setup`"
+SWITCH_STORE = "`parts.enhancement_store` is `off`"
+SWITCH_CHECKS = "`parts.check_scripts` is `off`"
+SWITCH_SIDE_STEPS = "`parts.side_steps` is `off`"
+STORE_OFF = "no track question for a store"
+SIDE_KEPT_MOVE = "each folder of the run folder's `evidence/`"
+
+
+def read(path):
+    path = Path(path)
+    assert path.is_file(), f"{path.relative_to(REPO_ROOT)} does not exist"
+    return path.read_text(encoding="utf-8")
+
+
+def read_or_empty(path):
+    path = Path(path)
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def flat(text):
+    return re.sub(r"\s+", " ", text)
+
+
+def sentences(text):
+    out = []
+    for line in text.splitlines():
+        for part in re.split(r"(?<=[.!?])\s+", line.strip()):
+            if part:
+                out.append(part)
+    return out
+
+
+def has_sentence(text, *patterns):
+    pats = [re.compile(p, re.I) for p in patterns]
+    return any(all(p.search(s) for p in pats) for s in sentences(text))
+
+
+def first_sentence_pos(text, *patterns):
+    """The place in text of the first sentence that holds every pattern, or -1."""
+    pats = [re.compile(p, re.I) for p in patterns]
+    for s in sentences(text):
+        if all(p.search(s) for p in pats):
+            return text.find(s)
+    return -1
+
+
+def without_code(text):
+    """The text with its fenced code blocks and its code spans taken out."""
+    text = re.sub(r"(?ms)^```.*?^```", "", text)
+    return re.sub(r"`[^`\n]*`", "", text)
+
+
+class TextCase(unittest.TestCase):
+    """A test case that reads the idea skill lazily, so a missing file fails the test itself."""
+
+    def idea(self):
+        return read(IDEA)
+
+    def write(self):
+        return read(WRITE)
+
+    def both(self):
+        return read(IDEA) + "\n" + read(WRITE)
+
+    def assertRule(self, text, name, *patterns):
+        self.assertTrue(has_sentence(text, *patterns),
+                        f"no sentence of {name} holds all of {patterns}")
+
+    def assertBefore(self, text, name, first, later):
+        text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+        self.assertIn(first, text, f"{name} does not hold {first!r}")
+        self.assertIn(later, text, f"{name} does not hold {later!r}")
+        self.assertLess(text.index(first), text.index(later),
+                        f"in {name}, {first!r} does not stand before {later!r}")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: One step command takes an idea to a reviewed change
+# ---------------------------------------------------------------------------
+
+
+class TheOwnerStartsWithAnIdea(TextCase):
+    """Scenario: The owner starts with an idea."""
+
+    def test_front_matter_names_the_command_idea(self):
+        text = self.idea()
+        self.assertRegex(text, r"\A---\n(?:(?!---).*\n)*?name: idea\n")
+        self.assertRegex(text, r"\A---\n(?:(?!---).*\n)*?description: ")
+        self.assertRegex(text, r"\A---\n(?:(?!---).*\n)*?argument-hint: ")
+
+    def test_the_input_is_an_idea_a_topic_or_the_name_of_a_run(self):
+        # The writing review (B1, C13) moves the inputs into a router table or list: one block of
+        # that form that names an idea, a topic and a run holds the rule as well as one sentence.
+        text = self.idea()
+        pats = (r"\bidea\b", r"\btopic\b", r"\brun\b")
+        head = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+        ends = [m.start() for m in (re.search(re.escape(START_OLD), head, re.I),
+                                    re.search(r"(?m)^## |^1\. ", head)) if m]
+        head = head[:min(ends, default=len(head))]
+        blocks = re.findall(r"(?m)(?:^[ \t]*(?:\||[-*] |\d+\. ).*\n?)+", head)
+        in_block = any(all(re.search(p, block, re.I) for p in pats) for block in blocks)
+        self.assertTrue(in_block or has_sentence(text, r"\binput\b", *pats),
+                        "neither one sentence nor the router of skills/idea/SKILL.md names an "
+                        "idea, a topic and a run as the input")
+
+    def test_the_session_starts_a_run_in_the_run_folder(self):
+        self.assertIn(RUN_POINTER, flat(self.idea()))
+
+    def test_the_run_starts_with_a_started_event_of_the_step_idea(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"ledger\.py event", r"`started`", r"--step idea")
+
+    def test_the_session_runs_the_grill(self):
+        self.assertIn("idea-to-code:grilling", self.idea())
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"run the grill")
+
+
+class NoOldCommandIsLeft(unittest.TestCase):
+    """Scenario: No old command is left (read directly; the tree check is tested below)."""
+
+    def test_no_folder_explore_or_propose_under_skills(self):
+        for name in ("explore", "propose"):
+            with self.subTest(folder=name):
+                self.assertFalse((SKILLS / name).exists(), f"skills/{name}/ still exists")
+
+    def test_no_file_under_skills_names_an_old_command(self):
+        hits = []
+        for path in sorted(SKILLS.rglob("*")):
+            if not path.is_file():
+                continue
+            try:
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except UnicodeDecodeError:
+                continue
+            for number, line in enumerate(lines, 1):
+                if OLD_COMMAND.search(line):
+                    hits.append(f"{path.relative_to(REPO_ROOT)}:{number}")
+        self.assertEqual(hits, [], "files under skills/ name an old command:\n" + "\n".join(hits))
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The grill comes before the write
+# ---------------------------------------------------------------------------
+
+
+class TheGrillWritesNoFileOfTheCheckout(TextCase):
+    """Scenario: The grill writes no file of the checkout (run-folder: A grill in a checkout)."""
+
+    def test_while_the_grill_runs_the_session_writes_only_the_run_folder(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bgrill\b", r"run folder",
+                        r"\bonly\b|no file of the checkout|nothing in the checkout")
+
+
+class ADesignQuestionStopsBeforeTheGrill(TextCase):
+    """Scenario: A design question stops before the grill."""
+
+    def test_a_design_question_is_named(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"design question")
+
+    def test_the_session_shows_the_design_its_recommendation_and_one_next_step(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"recommendation", r"open questions", r"next step")
+
+    def test_no_change_folder_before_the_owner_approves_the_design(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"approves? the design", r"no change folder")
+
+    def test_no_grill_question_before_the_owner_approves_the_design(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"grill question", r"approves? the design")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The write stage waits for a settled ledger
+# question-ledger: The write stage starts only when no entry is open
+# ---------------------------------------------------------------------------
+
+
+class AnOpenEntryHoldsTheWriteBack(TextCase):
+    """Scenarios: An open entry holds the write back; An open entry holds the write stage back."""
+
+    def test_the_write_stage_runs_settled_on_the_run_folder(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"ledger\.py settled", r"--run")
+
+    def test_settled_runs_before_the_openspec_propose_skill(self):
+        self.assertBefore(self.write(), "skills/idea/WRITE.md", "ledger.py settled", "openspec-propose")
+
+    def test_on_exit_1_the_write_stage_writes_no_change_file(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        EXIT_1, r"no change file|writes? nothing|no file of the change")
+
+    def test_on_exit_1_the_session_goes_back_to_the_grill(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", EXIT_1, r"\bgrill\b")
+
+
+class ASettledLedgerStartsTheWrite(TextCase):
+    """Scenarios: A settled ledger starts the write; All entries are settled."""
+
+    def test_the_skill_reads_write_md_when_the_grill_ends(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"WRITE\.md", r"\bgrill\b", r"\bends?\b|\bended\b|stop rule")
+
+    def test_the_write_stage_runs_in_the_same_session(self):
+        self.assertRule(self.both(), "the idea skill",
+                        r"same session", r"WRITE\.md|write stage")
+
+    def test_on_exit_0_the_write_starts_with_no_question_to_the_owner(self):
+        self.assertRule(self.both(), "the idea skill", EXIT_0, r"no question")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The plan gate is the only stop after the grill
+# ---------------------------------------------------------------------------
+
+
+class TheGrillEndsAtStep(TextCase):
+    """Scenario: The grill ends at step."""
+
+    def test_the_plan_gate_is_the_only_stop_after_the_grill(self):
+        self.assertRule(self.both(), "the idea skill", r"plan gate", r"only stop")
+
+    def test_the_write_stage_applies_the_plan_gate(self):
+        self.assertIn("idea-to-code:owner-gate", self.write())
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"plan gate")
+
+    def test_no_question_on_whether_to_write_the_change(self):
+        text = self.both()
+        bad = [s for s in sentences(text)
+               if re.search(r"\bask", s, re.I) and re.search(r"\bwhether\b", s, re.I)
+               and re.search(r"write (the )?change|to write", s, re.I)]
+        self.assertEqual(bad, [], "the idea skill asks whether to write the change")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: A decided change has a grill with no question
+# ---------------------------------------------------------------------------
+
+
+class ASmallDecidedChange(TextCase):
+    """Scenario: A small decided change (run-folder: A decided change starts a run)."""
+
+    def test_a_decided_change_gets_a_grill_with_no_question(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bgrill\b", r"no question", r"decided|no open decision|small change")
+
+    def test_the_session_still_writes_the_claims_and_asks_each_open_seam(self):
+        self.assertRule(self.both(), "the idea skill", r"\bstill\b", r"\bclaims?\b", r"\bseams?\b")
+
+    def test_no_file_under_skills_holds_a_fast_path(self):
+        hits = [str(path.relative_to(REPO_ROOT)) for path in sorted(SKILLS.rglob("*.md"))
+                if "fast path" in path.read_text(encoding="utf-8").lower()]
+        self.assertEqual(hits, [], "files under skills/ still hold a fast path: %s" % hits)
+
+    def test_the_run_folder_comes_before_the_first_ledger_entry(self):
+        self.assertBefore(flat(self.idea()), "skills/idea/SKILL.md", RUN_POINTER, "ledger.py init")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The write stage works on the change's own branch (slice S3)
+# ---------------------------------------------------------------------------
+
+OWN_BRANCH = r"change's own branch|branch named after the change|branch of the change|change's branch"
+
+
+class TheRunStartsOnTheDefaultBranch(TextCase):
+    """Scenario: The run starts on the default branch."""
+
+    def test_the_write_stage_creates_or_switches_to_the_branch_named_after_the_change(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"create or switch", r"\bbranch\b", r"named after the change|change's own branch")
+
+    def test_the_apply_guidance_may_name_another_form_of_the_branch(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"apply guidance", r"another form|other form", r"\bbranch\b|\bunless\b")
+
+    def test_the_branch_comes_before_the_change_folder_is_written(self):
+        text = self.write()
+        pos = first_sentence_pos(text, r"create or switch", r"\bbranch\b")
+        self.assertGreaterEqual(pos, 0, "skills/idea/WRITE.md creates no branch")
+        self.assertIn("openspec-propose", text)
+        self.assertLess(pos, text.index("openspec-propose"),
+                        "skills/idea/WRITE.md creates the branch after it loads openspec-propose")
+
+    def test_the_write_stage_never_commits_on_the_default_branch(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"\b(never|no|not)\b", r"\bcommit", r"default branch")
+
+
+class TheBuildPicksUpTheBranch(TextCase):
+    """Scenario: The build picks up the branch (skills/build/ and skills/slice-build/)."""
+
+    def build_text(self):
+        return read(BUILD) + "\n" + read(SLICE_BUILD)
+
+    def test_the_working_branch_of_the_build_is_the_change_s_own_branch(self):
+        self.assertRule(self.build_text(), "skills/build/ or skills/slice-build/ SKILL.md",
+                        r"working branch", OWN_BRANCH)
+
+    def test_the_build_creates_no_other_branch(self):
+        self.assertRule(self.build_text(), "skills/build/ or skills/slice-build/ SKILL.md",
+                        r"no other branch|creates? no (new |other )?branch")
+
+    def test_the_first_build_commit_no_longer_carries_the_change_folder(self):
+        bad = [s for s in sentences(read(SLICE_BUILD))
+               if re.search(r"first commit", s, re.I) and re.search(r"\bcarr", s, re.I)
+               and re.search(r"change folder", s, re.I)]
+        self.assertEqual(bad, [], "skills/slice-build/SKILL.md still says that the first commit "
+                         "of the build carries the change folder")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The plan commit and the draft pull request (slice S3)
+# ---------------------------------------------------------------------------
+
+
+class ThePlanGateWaits(TextCase):
+    """Scenario: The plan gate waits (the branch holds the plan commit, nothing is pushed)."""
+
+    def test_the_write_stage_commits_the_change_folder_as_the_plan_commit(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"plan commit", r"change folder", r"\bcommit")
+
+    def test_the_plan_commit_comes_before_the_plan_gate(self):
+        text = self.write()
+        pos = first_sentence_pos(text, r"plan commit", r"change folder")
+        self.assertGreaterEqual(pos, 0, "skills/idea/WRITE.md makes no plan commit")
+        self.assertIn("idea-to-code:owner-gate", text)
+        self.assertLess(pos, text.index("idea-to-code:owner-gate"),
+                        "skills/idea/WRITE.md makes the plan commit after it loads the owner gate")
+
+    def test_the_write_stage_no_longer_leaves_the_change_folder_uncommitted(self):
+        bad = [s for s in sentences(self.write())
+               if re.search(r"uncommitted", s, re.I) and re.search(r"change folder", s, re.I)]
+        bad += [s for s in sentences(self.write())
+                if re.search(r"make no commit", s, re.I) and not re.search(r"default branch", s, re.I)]
+        self.assertEqual(bad, [], "skills/idea/WRITE.md still makes no commit of the change folder")
+
+    def test_nothing_is_pushed_while_the_plan_gate_waits(self):
+        text = read(OWNER_GATE) + "\n" + self.write()
+        self.assertRule(text, "skills/owner-gate/SKILL.md or skills/idea/WRITE.md",
+                        r"\bpush", r"\b(nothing|no|not|never)\b", r"plan gate",
+                        r"\bwaits?\b|before (the plan gate|it|the gate) has")
+
+
+CAPTURES = r"\bcaptures?\b"
+ONLY_CHANGE_FOLDER = r"\bonly the change folder\b|change folder and nothing else"
+
+
+def stale_only_change_folder(text):
+    """The sentences that still keep the plan commit or the draft to the change folder alone."""
+    bad = [s for s in sentences(text)
+           if re.search(ONLY_CHANGE_FOLDER, s, re.I) and not re.search(CAPTURES, s, re.I)]
+    bad += [s for s in sentences(text)
+            if re.search(r"\bstays? out\b|\bkept out\b|\bleft out\b", s, re.I)
+            and re.search(r"step 8|" + CAPTURES, s, re.I)]
+    return bad
+
+
+class AParkedChangeKeepsItsCaptures(TextCase):
+    """Scenario: A parked change keeps its captures (the plan commit holds the files that the
+    write stage wrote from captures, so the pushed branch of a parked change carries them)."""
+
+    def test_the_plan_commit_holds_the_change_folder_and_the_files_written_from_captures(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"plan commit", r"change folder", CAPTURES)
+
+    def test_no_file_written_from_a_capture_stays_out_of_the_plan_commit(self):
+        self.assertEqual(stale_only_change_folder(self.write()), [],
+                         "skills/idea/WRITE.md still keeps the files written from captures out of "
+                         "the plan commit")
+
+    def test_the_plan_commit_comes_after_the_captures_are_written(self):
+        text = self.write()
+        captures = text.find("`captures/`")
+        commit = first_sentence_pos(text, r"plan commit", r"change folder", CAPTURES)
+        self.assertGreaterEqual(captures, 0, "skills/idea/WRITE.md names no `captures/`")
+        self.assertGreaterEqual(commit, 0,
+                                "skills/idea/WRITE.md puts no file written from captures in the "
+                                "plan commit")
+        self.assertLess(captures, commit,
+                        "skills/idea/WRITE.md makes the plan commit before it writes the captures")
+
+
+class ThePlanGateHasItsOutcome(TextCase):
+    """Scenario: The plan gate has its outcome (push, then a draft whose diff holds only the
+    change folder and the files that the write stage wrote from captures)."""
+
+    def test_after_the_outcome_the_session_pushes_the_branch_and_opens_a_draft(self):
+        self.assertRule(read(OWNER_GATE), "skills/owner-gate/SKILL.md",
+                        r"plan gate", r"outcome", r"\bpush", r"draft pull request")
+
+    def test_the_pr_draft_holds_the_change_folder_and_the_files_written_from_captures(self):
+        self.assertRule(read(PR), "skills/pr/SKILL.md",
+                        r"\bdraft\b", r"\bonly\b", r"change folder", CAPTURES)
+
+    def test_no_sentence_keeps_the_draft_to_the_change_folder_alone(self):
+        for path in (OWNER_GATE, PR):
+            with self.subTest(path=path.relative_to(REPO_ROOT)):
+                self.assertEqual(stale_only_change_folder(read(path)), [],
+                                 f"{path.relative_to(REPO_ROOT)} still says the draft holds only "
+                                 "the change folder")
+
+    def test_the_pr_skill_opens_the_draft_after_the_plan_gate(self):
+        self.assertRule(read(PR), "skills/pr/SKILL.md",
+                        r"\bdraft\b", r"plan gate", r"\b(open|create)s?\b")
+
+    def test_the_pr_skill_creates_the_pull_request_as_a_draft(self):
+        self.assertRegex(read(PR), r"--draft", "skills/pr/SKILL.md names no `--draft`")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: Runs from before the merge resume in the Idea phase
+# run-folder: A run of the two old phases resumes in the Idea phase
+# ---------------------------------------------------------------------------
+
+
+class ARunThatStoppedInExplore(TextCase):
+    """Scenarios: A run that stopped in explore; An old run is resumed."""
+
+    def test_a_run_with_explore_or_propose_events_resumes_from_its_ledger(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"`explore`", r"`propose`", r"\bledger\b")
+
+    def test_a_resume_asks_no_settled_entry_again(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bsettled\b", r"\bagain\b", r"\bno question\b|asks? no\b")
+
+    def test_guard_an_existing_run_folder_gets_the_resume_question_first(self):
+        # The owner picks resume when the session asks to resume that run or take a new name.
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"run folder exists|exists already", r"\bask", r"\bfirst\b",
+                        r"\bresume\b", r"new name")
+
+    def test_guard_the_resume_question_comes_before_the_started_event_of_idea(self):
+        text = self.idea()
+        ask = first_sentence_pos(text, r"run folder exists|exists already", r"\bask",
+                                 r"\bresume\b", r"new name")
+        started = first_sentence_pos(text, r"`started`", r"--step idea")
+        self.assertGreaterEqual(ask, 0, "skills/idea/SKILL.md asks no resume question first")
+        self.assertGreaterEqual(started, 0,
+                                "skills/idea/SKILL.md appends no `started` event of `--step idea`")
+        self.assertLess(ask, started, "skills/idea/SKILL.md appends the `started` event before "
+                        "it asks to resume the run or take a new name")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: A written change can be refined (slice S4)
+# question-ledger: The idea command refines a written change
+# ---------------------------------------------------------------------------
+
+CHANGE_LEDGER = r"openspec/changes/<(change|name)>/questions\.yaml"
+REFINE = r"\brefine"
+
+
+class AParkedChangeIsRefined(TextCase):
+    """Scenario: A parked change is refined (idea-phase); A refine after a changed claim
+    (question-ledger)."""
+
+    def test_the_idea_command_on_a_written_change_refines_it(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"/idea-to-code:idea <(change|name)>|written change", REFINE)
+
+    def test_the_refine_reads_the_ledger_in_the_change_folder(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", CHANGE_LEDGER)
+
+    def test_guard_the_grill_of_a_refine_writes_the_ledger_of_the_change_and_no_other_file(self):
+        # Scenario: The grill of a refine writes the ledger of the change (idea-phase, The grill
+        # comes before the write).
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bgrill\b", REFINE, CHANGE_LEDGER, r"\bwrites?\b",
+                        r"\bone file of the checkout\b|no other file|only file of the checkout")
+
+    def test_the_refine_checks_the_claims_of_the_ledger_in_the_change_folder(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"claims check", r"change folder|openspec/changes/<(change|name)>")
+
+    def test_the_refine_asks_only_what_changed(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\breopen|\bonly\b", r"\bgrill\b", r"what changed")
+
+    def test_a_claim_whose_mark_changed_is_an_open_entry_of_the_refine(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\brefine|change folder", r"\bclaim\b", r"\bmark\b", r"\bentry\b")
+
+    def test_the_refine_rewrites_the_change_files(self):
+        self.assertRule(self.both(), "the idea skill",
+                        r"\brewrit\w*\b", r"change files|change folder")
+
+    def test_the_refine_commits_on_the_change_s_own_branch(self):
+        self.assertRule(self.both(), "the idea skill",
+                        REFINE + r"|\brewrit", r"\bcommit", OWN_BRANCH)
+
+    def test_the_refine_applies_the_plan_gate_again(self):
+        self.assertRule(self.both(), "the idea skill", r"plan gate", r"\bagain\b")
+
+
+# ---------------------------------------------------------------------------
+# question-ledger
+# ---------------------------------------------------------------------------
+
+
+class TheLedgerHoldsTheCheckedClaims(TextCase):
+    """Scenarios: A claim checked in the code; A claim settled by a side step."""
+
+    def test_the_first_answer_starts_with_the_checked_claims(self):
+        self.assertIn("`Checked claims:`", self.idea())
+
+    def test_each_claim_goes_into_the_ledger_before_the_first_question(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bclaims?\b", r"\bledger\b", r"before the first question")
+
+    def test_ledger_md_says_the_idea_phase_writes_the_claims(self):
+        self.assertRule(read(LEDGER_MD), "skills/grilling/LEDGER.md",
+                        r"Idea phase", r"`Checked claims:`", r"`claim add`", r"before the first question")
+
+    def test_guard_a_claim_names_a_file_and_a_line_or_the_folder_of_a_side_step(self):
+        # Guard: LEDGER.md holds the form of the source; it stays as it is.
+        self.assertIn("# a file and a line, or the folder of a side step", flat(read(LEDGER_MD)))
+
+
+class ThePathHoldsAfterTheMove(TextCase):
+    """Scenario: The path holds after the move."""
+
+    def test_ledger_md_says_the_path_stays_true_after_the_write_stage_moves_the_ledger(self):
+        self.assertRule(read(LEDGER_MD), "skills/grilling/LEDGER.md",
+                        r"\bpath\b", r"stays true|resolves", r"write stage")
+
+    def test_the_write_stage_moves_the_evidence_under_its_own_name(self):
+        self.assertIn(SIDE_KEPT_MOVE, flat(self.write()))
+
+
+class AClaimWhoseSourceChanged(TextCase):
+    """Scenarios: The source did not change; The source changed and the claim holds; The mark
+    changed (in the Idea phase)."""
+
+    def test_a_resume_runs_claims_check(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"claims check", r"resume")
+
+    def test_the_write_stage_runs_claims_check_before_it_writes(self):
+        self.assertBefore(self.write(), "skills/idea/WRITE.md", "claims check", "openspec-propose")
+
+    def test_a_changed_mark_opens_one_entry_in_the_grill(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bmark\b", r"\bchanged?\b", r"\bone (new )?(open )?entry\b", r"\bgrill\b")
+
+    def test_a_changed_mark_at_the_write_stage_goes_back_to_the_grill(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"\bmark\b", r"\bchanged?\b", r"\bgrill\b")
+
+    def test_a_changed_mark_does_not_stop_the_step(self):
+        text = self.both()
+        bad = [s for s in sentences(text)
+               if re.search(r"\bmark\b.*\bchang|\bchang\w*\b.*\bmark\b", s, re.I)
+               and re.search(r"`stopped`|\band stop\b|, stop\b|\bthen stop\b", s, re.I)]
+        self.assertEqual(bad, [], "a changed mark still stops the idea skill")
+
+    def test_guard_ledger_md_says_how_a_claim_is_looked_up_again(self):
+        # Guard: Check the claims again in LEDGER.md stays as it is.
+        self.assertRule(read(LEDGER_MD), "skills/grilling/LEDGER.md",
+                        r"look a claim up again", r"`claim update`")
+
+
+class AQuestionHoldsItsBackground(unittest.TestCase):
+    """Scenarios: A question with its background; An entry from before the fields."""
+
+    def test_guard_ask_refuses_a_question_with_no_background(self):
+        self.assertTrue(has_sentence(read(LEDGER_MD), r"refuses a question with no background",
+                                     r"no pro or no con"))
+
+    def test_guard_an_entry_from_before_the_fields_holds_none_of_them(self):
+        self.assertIn("An entry from before these fields holds none of them.", read(LEDGER_MD))
+
+
+class TheLedgerStartsInTheRunFolderOfTheGrill(TextCase):
+    """Scenarios: The first question of the grill; The write stage moves the ledger; No skill
+    names the old path (see also the tree check below)."""
+
+    def test_every_question_of_the_grill_goes_through_ask(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"ledger\.py ask", r"every question")
+
+    def test_ledger_md_says_the_write_stage_moves_the_ledger(self):
+        self.assertRule(read(LEDGER_MD), "skills/grilling/LEDGER.md",
+                        r"write stage", r"\bmoves?\b", r"change folder")
+
+    def test_ledger_md_form_takes_the_phase_idea(self):
+        self.assertRegex(read(LEDGER_MD), r"phase: idea\b")
+
+    def test_the_write_stage_moves_the_hash_file_with_the_ledger(self):
+        self.assertIn("questions.yaml.sha256", self.write())
+
+    def test_the_move_comes_before_the_check_of_the_change_folder(self):
+        # `ledger.py lint` runs in the check of the change folder, after `openspec validate`.
+        self.assertBefore(self.write(), "skills/idea/WRITE.md", "questions.yaml.sha256", "ledger.py lint")
+
+    def test_the_run_folder_holds_no_ledger_after_the_move(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"run folder holds no `questions\.yaml`")
+
+    def test_guard_no_skill_names_the_old_path(self):
+        hits = [str(path.relative_to(REPO_ROOT)) for path in sorted(SKILLS.rglob("*.md"))
+                if "openspec/explore/" in path.read_text(encoding="utf-8")]
+        self.assertEqual(hits, [])
+
+
+class TheWriteStageReadsTheLedgerInAnySession(TextCase):
+    """Scenarios: The write stage in a new session; Several runs wait for the write stage."""
+
+    def test_the_write_stage_reads_the_decisions_from_the_ledger_in_any_session(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"\bdecisions\b", r"(another|any|a new|other) session")
+
+    def test_several_runs_get_one_question_that_lists_them(self):
+        self.assertRule(self.both(), "the idea skill", r"\bseveral\b", r"which one|which run")
+
+
+class TheIdeaCommandOnAnExistingRun(TextCase):
+    """Scenarios: The owner resumes; The owner takes a new name."""
+
+    def test_one_question_resume_or_a_new_name(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"\bresume\b", r"new name")
+
+    def test_a_new_name_changes_no_file_of_the_other_run(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"new name", r"no file|changes? no\b")
+
+    def test_a_resume_goes_on_from_the_open_entries(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"`open`", r"\bentr(y|ies)\b")
+
+
+class OnlyTheLedgerToolWritesTheLedger(TextCase):
+    """Scenarios: The grill asks a question; A hand edit."""
+
+    def test_the_idea_skill_names_the_ledger_tool(self):
+        for path in (IDEA, WRITE):
+            with self.subTest(file=path.name):
+                text = read(path)
+                self.assertTrue("ledger.py" in text or "idea-to-code:ledger" in text,
+                                f"{path.relative_to(REPO_ROOT)} does not name the ledger tool")
+
+    def test_guard_no_one_edits_the_ledger_by_hand(self):
+        self.assertIn("No one edits the file by hand.", read(LEDGER_MD))
+
+
+class AClaimForEachModifiedRequirement(TextCase):
+    """Scenario: A claim for a modified requirement."""
+
+    def test_the_write_stage_adds_one_claim_per_modified_requirement_with_its_spec_file(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"\bclaim\b", r"\bmodif", r"\brequirement\b", r"spec file|`openspec/specs/")
+
+
+# ---------------------------------------------------------------------------
+# run-folder
+# ---------------------------------------------------------------------------
+
+
+class TheRunFolderCarriesTheNameOfTheChange(TextCase):
+    """Scenario: The change gets another name than the idea."""
+
+    def test_the_write_stage_renames_the_run_folder(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"\brenames?\b", r"run folder")
+
+    def test_run_md_says_the_write_stage_renames_the_run_folder(self):
+        self.assertRule(read(RUN_MD), "skills/grilling/RUN.md",
+                        r"write stage", r"\brenames?\b", r"run folder", r"change name")
+
+
+class ARunKeepsItsStateAsStepEvents(TextCase):
+    """Scenarios: The Idea phase ends; The Idea phase waits at the plan gate (the park is S3)."""
+
+    def test_the_idea_phase_ends_with_an_ended_event_of_idea(self):
+        self.assertIn("--step idea --event ended", self.write())
+
+    def test_the_idea_phase_waits_at_the_plan_gate_with_a_stopped_event(self):
+        self.assertRegex(self.write(), r'--step idea --event stopped --note "plan gate"')
+
+    def test_run_md_names_the_three_step_commands(self):
+        self.assertRule(read(RUN_MD), "skills/grilling/RUN.md",
+                        r"three step commands", r"\bidea\b", r"\bbuild\b", r"\bverify\b")
+
+    def test_run_yaml_form_takes_the_step_idea(self):
+        text = read(RUN_MD)
+        self.assertRegex(text, r"step: idea\b")
+        self.assertRegex(text, r"#\s*idea \| build \| verify")
+
+    def test_run_md_and_ledger_md_name_the_old_steps_only_as_values(self):
+        for path in (RUN_MD, LEDGER_MD):
+            with self.subTest(file=path.name):
+                hits = [s for s in sentences(without_code(read(path)))
+                        if re.search(r"\b(explore|propose)\b", s, re.I)]
+                self.assertEqual(hits, [], f"{path.relative_to(REPO_ROOT)} names an old step "
+                                 "outside a code span")
+
+
+class CapturesOfTheIdeaPhase(TextCase):
+    """Scenarios: A term is captured in the grill; The write stage writes the captures; A change is
+    parked before it is built; A term is captured in build or verify; A term is captured outside
+    a run."""
+
+    def test_domain_modeling_says_a_capture_waits_until_the_write_stage_writes_it(self):
+        self.assertRule(read(SKILLS / "domain-modeling" / "SKILL.md"),
+                        "skills/domain-modeling/SKILL.md",
+                        r"write stage", r"\bcaptures?\b", r"\bwaits?\b")
+
+    def test_the_write_stage_writes_a_decision_record_under_the_next_free_number(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"ADR folder", r"next free number")
+
+    def test_the_write_stage_empties_captures(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"`captures/`", r"holds no file|\bempty\b")
+
+    def test_the_captures_are_written_before_the_plan_gate(self):
+        self.assertBefore(self.write(), "skills/idea/WRITE.md", "`captures/`", "idea-to-code:owner-gate")
+
+    def test_guard_a_capture_in_build_or_verify_or_outside_a_run_goes_into_the_repo_at_once(self):
+        self.assertIn("in build and in verify, and outside a run",
+                      flat(read(SKILLS / "domain-modeling" / "SKILL.md")))
+
+
+# ---------------------------------------------------------------------------
+# side-steps
+# ---------------------------------------------------------------------------
+
+
+class TheIdeaPhaseRunsSideSteps(TextCase):
+    """Scenarios: An assumption shows up in the write stage; A finding overturns a settled
+    entry."""
+
+    def test_the_write_stage_settles_an_assumption_with_a_side_step_and_goes_on(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"idea-to-code:prototype", r"idea-to-code:research", r"\bfinding\b")
+
+    def test_the_write_stage_reads_the_switch_of_the_side_steps(self):
+        self.assertIn(SWITCH_SIDE_STEPS, self.write())
+
+    def test_a_finding_that_contradicts_a_settled_entry_writes_a_replacing_entry(self):
+        self.assertRule(self.both(), "the idea skill",
+                        r"\bfinding\b", r"contradicts|overturns", r"\breplaces?\b|`replace`")
+
+    def test_an_owner_decision_is_asked_before_the_change_is_written(self):
+        self.assertRule(self.both(), "the idea skill",
+                        r"owner decision", r"\bbefore\b", r"write the change|writes the change")
+
+    def test_the_prototype_skill_runs_when_the_idea_phase_meets_an_open_assumption(self):
+        self.assertRule(read(SKILLS / "prototype" / "SKILL.md"), "skills/prototype/SKILL.md",
+                        r"Idea phase", r"open assumption")
+
+
+class ASideStepThatIsCitedIsKept(TextCase):
+    """Scenarios: A side step of the grill; A side step before the write stage has moved the
+    ledger; A side step after the write stage has moved the ledger."""
+
+    def test_run_md_keeps_the_evidence_in_the_run_folder_until_the_write_stage_moved_the_ledger(self):
+        self.assertRule(read(RUN_MD), "skills/grilling/RUN.md",
+                        r"evidence/<nn>-<name>/",
+                        r"the run folder until the write stage has moved the ledger",
+                        r"the change folder after that")
+
+
+class ASideStepThatNothingCitesIsTemporary(TextCase):
+    """Scenarios: Background reading in the grill; A temporary note is cited later; Research with
+    no run."""
+
+    def test_guard_a_temporary_side_step_writes_into_scratch(self):
+        self.assertTrue(has_sentence(read(RUN_MD), r"Temporary", r"`scratch/<name>/`"))
+
+    def test_guard_a_scratch_folder_that_is_cited_later_moves_into_evidence(self):
+        self.assertTrue(has_sentence(read(RUN_MD), r"cites a folder under `scratch/`",
+                                     r"`evidence/`", r"next free number"))
+
+    def test_guard_research_with_no_run_stands_in_the_research_folder(self):
+        self.assertIn(".i2c/research/", read(SKILLS / "research" / "SKILL.md"))
+
+    def test_run_md_says_the_write_stage_moves_only_evidence(self):
+        self.assertRule(read(RUN_MD), "skills/grilling/RUN.md",
+                        r"`scratch/`", r"write stage", r"only `evidence/`")
+
+
+class TheWriteStageMovesTheEvidence(TextCase):
+    """Scenario: Evidence of the grill reaches the change."""
+
+    def test_scratch_stays_in_the_run_folder(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"`scratch/`", r"run folder", r"\bleave\b|\bstays?\b")
+
+    def test_design_md_points_at_each_evidence_folder(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"design\.md", r"\bpoint")
+
+
+# ---------------------------------------------------------------------------
+# project-config
+# ---------------------------------------------------------------------------
+
+
+class IdeaAndSetupConvertTheOldPlaces(TextCase):
+    """Scenarios: Idea finds a rules file; Idea in a repo with no config file; A step command
+    meets a broken file."""
+
+    def test_the_start_looks_for_an_old_place_and_points_at_convert_md(self):
+        text = flat(self.idea()).lower()
+        for phrase in (START_OLD, OLD_POINTER, CONVERT_POINTER):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), text)
+
+    def test_with_no_config_file_the_start_stops_and_names_setup(self):
+        text = flat(self.idea()).lower()
+        for phrase in (START_FILE, STOP_SETUP):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), text)
+
+    def test_a_broken_config_file_stops_the_start(self):
+        text = flat(self.idea())
+        self.assertIn(CHECK_CALL, text)
+        self.assertIn(CHECK_FAIL, text)
+
+    def test_the_three_checks_of_the_start_come_in_order_before_the_run_folder(self):
+        low = flat(self.idea()).lower()
+        order = [START_OLD, START_FILE, CHECK_CALL, RUN_POINTER]
+        for first, later in zip(order, order[1:]):
+            with self.subTest(first=first):
+                self.assertBefore(low, "skills/idea/SKILL.md", first.lower(), later.lower())
+
+    def test_convert_md_says_idea_and_setup_load_it(self):
+        self.assertRule(read(SKILLS / "setup" / "CONVERT.md"), "skills/setup/CONVERT.md",
+                        r"\bIdea\b", r"\bsetup\b", r"\bload")
+
+
+class AMethodSkillRunsAlone(unittest.TestCase):
+    """Scenario: A method skill runs alone."""
+
+    FILES = ("commit", "pr", "code-review", "domain-modeling")
+
+    def test_each_method_skill_that_reads_a_rule_names_the_three_step_commands(self):
+        for name in self.FILES:
+            with self.subTest(skill=name):
+                text = flat(read(SKILLS / name / "SKILL.md")).lower()
+                self.assertIn("outside the three step commands", text)
+                self.assertNotIn("four step commands", text)
+
+
+class TheSwitchesOfTheIdeaPhase(TextCase):
+    """Scenarios: The enhancement store is off; A switch disagrees with a value."""
+
+    def test_the_store_switch_stands_before_the_words_of_rules_tracking(self):
+        self.assertIn(STORE_OFF, self.idea())
+        self.assertBefore(self.idea(), "skills/idea/SKILL.md", SWITCH_STORE, "`rules.tracking`")
+
+    def test_the_check_scripts_switch_stands_before_the_slice_check_script(self):
+        self.assertBefore(self.write(), "skills/idea/WRITE.md", SWITCH_CHECKS, "`commands.slice_check`")
+
+
+class GuardsOfTheProjectConfig(unittest.TestCase):
+    """Scenarios that stay as they are: Verify runs the test command; A gate is off; Build finds
+    old places."""
+
+    def test_guard_verify_runs_the_test_command_once(self):
+        self.assertIn("The test command (`commands.test` in `i2c.yaml`), once.",
+                      flat(read(SKILLS / "verify" / "SKILL.md")))
+
+    def test_guard_a_gate_that_is_off_has_the_outcome_off_and_names_the_config_file(self):
+        text = flat(read(SKILLS / "owner-gate" / "SKILL.md"))
+        self.assertIn("A gate whose key is `off` has the outcome `off`", text)
+        self.assertIn("the source is `i2c.yaml`", text)
+
+    def test_guard_build_does_not_convert_and_names_setup(self):
+        text = flat(read(SKILLS / "build" / "SKILL.md"))
+        self.assertIn("do not convert", text)
+        self.assertIn(STOP_SETUP, text)
+
+
+# ---------------------------------------------------------------------------
+# setup-command and harness-support
+# ---------------------------------------------------------------------------
+
+
+class TheCommandThatStartsARun(unittest.TestCase):
+    """Scenarios: A fresh repo (setup-command); A person on agy follows the README
+    (harness-support)."""
+
+    def test_setup_names_the_idea_command_as_the_start_of_a_run(self):
+        self.assertIn("`/idea-to-code:idea`", read(SKILLS / "setup" / "SKILL.md"))
+
+    def test_the_readme_and_the_setup_reference_name_the_idea_command_and_no_old_one(self):
+        for rel in ("README.md", "docs/reference/setup.md"):
+            with self.subTest(file=rel):
+                text = read(REPO_ROOT / rel)
+                self.assertIn("/idea-to-code:idea", text)
+                self.assertIsNone(OLD_COMMAND.search(text), f"{rel} names an old command")
+
+
+# ---------------------------------------------------------------------------
+# The tree check (Done when, and No old command is left)
+# ---------------------------------------------------------------------------
+
+
+def load_check_tree():
+    spec = importlib.util.spec_from_file_location("check_tree_of_s2", CHECK_TREE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def copy_tree(dest):
+    tree = Path(dest) / "tree"
+    shutil.copytree(REPO_ROOT, tree, symlinks=True,
+                    ignore=shutil.ignore_patterns(".git", "__pycache__", ".i2c", "maintainer"))
+    return tree
+
+
+def run_check_tree(tree=None):
+    args = [sys.executable, "-I", "-B", str(CHECK_TREE)]
+    if tree is not None:
+        args += ["--tree", str(tree)]
+    return subprocess.run(args, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+
+
+def fail_lines(output):
+    return {line for line in output.splitlines() if line.startswith("FAIL")}
+
+
+def scrub(path, phrase, other="words that are no fixed phrase"):
+    """Replace each copy of a phrase in a file, in any letter case and line wrap."""
+    if not path.is_file():
+        return
+    pattern = r"\s+".join(re.escape(word) for word in phrase.split(" "))
+    path.write_text(re.sub(pattern, other, path.read_text(encoding="utf-8"), flags=re.I),
+                    encoding="utf-8")
+
+
+def append(path, line):
+    path.write_text(path.read_text(encoding="utf-8") + "\n" + line + "\n", encoding="utf-8")
+
+
+def plant_folder(tree, name):
+    """Plant a step command folder of an old name, when the copy holds none."""
+    folder = tree / "skills" / name
+    if folder.exists():
+        return
+    folder.mkdir()
+    build = (tree / "skills" / "build" / "SKILL.md").read_text(encoding="utf-8")
+    (folder / "SKILL.md").write_text(build.replace("name: build", "name: %s" % name, 1),
+                                     encoding="utf-8")
+
+
+class TheTreeCheck(unittest.TestCase):
+    """Done when: the tree check passes with `COMMANDS` holding build, idea and verify."""
+
+    def test_commands_hold_build_idea_and_verify(self):
+        self.assertEqual(sorted(load_check_tree().COMMANDS), ["build", "idea", "verify"])
+
+    def test_guard_the_tree_check_passes_on_the_repo(self):
+        res = run_check_tree()
+        self.assertEqual(sorted(fail_lines(res.stdout)), [])
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+
+class TheTreeCheckOnAPlantedFault(unittest.TestCase):
+    """Scenario No old command is left, and the start and the switches of the idea skill, as the
+    tree check reads them: each planted fault gives a FAIL line that the clean copy does not
+    give."""
+
+    clean = None
+
+    def setUp(self):
+        # The FAIL lines of a clean copy, read once for the class.
+        if TheTreeCheckOnAPlantedFault.clean is None:
+            with tempfile.TemporaryDirectory() as tmp:
+                TheTreeCheckOnAPlantedFault.clean = fail_lines(run_check_tree(copy_tree(tmp)).stdout)
+
+    def new_failures(self, plant):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = copy_tree(tmp)
+            plant(tree)
+            return sorted(fail_lines(run_check_tree(tree).stdout) - self.clean)
+
+    def assertNewFailure(self, plant, words):
+        new = self.new_failures(plant)
+        self.assertTrue([line for line in new if words in line],
+                        "no new FAIL line holds %r; new FAIL lines:\n%s" % (words, "\n".join(new)))
+
+    def test_a_skill_that_names_the_explore_command_fails(self):
+        self.assertNewFailure(
+            lambda tree: append(tree / "skills" / "tdd" / "SKILL.md",
+                                "Start with `/idea-to-code:explore`."),
+            "skills/tdd/SKILL.md")
+
+    def test_a_skill_that_names_the_propose_command_fails(self):
+        self.assertNewFailure(
+            lambda tree: append(tree / "skills" / "grilling" / "SEAM.md",
+                                "Then run `/idea-to-code:propose`."),
+            "skills/grilling/SEAM.md")
+
+    def test_a_folder_skills_explore_fails(self):
+        self.assertNewFailure(lambda tree: plant_folder(tree, "explore"), "explore")
+
+    def test_a_folder_skills_propose_fails(self):
+        self.assertNewFailure(lambda tree: plant_folder(tree, "propose"), "propose")
+
+    def test_a_tree_without_skills_idea_fails(self):
+        self.assertNewFailure(
+            lambda tree: shutil.rmtree(tree / "skills" / "idea", ignore_errors=True), "idea")
+
+    def test_guard_a_skill_that_names_the_old_path_fails(self):
+        # Guard of the scenario No skill names the old path: check 4 already retires the string.
+        self.assertNewFailure(
+            lambda tree: append(tree / "skills" / "tdd" / "SKILL.md",
+                                "The ledger lives in `openspec/explore/`."),
+            "skills/tdd/SKILL.md")
+
+    def test_idea_without_the_stop_that_names_setup_fails(self):
+        # Scenario: Idea in a repo with no config file.
+        self.assertNewFailure(
+            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", STOP_SETUP),
+            "skills/idea/SKILL.md")
+
+    def test_idea_without_the_pointer_at_convert_md_fails(self):
+        # Scenario: Idea finds a rules file.
+        self.assertNewFailure(
+            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", CONVERT_POINTER),
+            "skills/idea/SKILL.md")
+
+    def test_idea_without_the_switch_of_the_enhancement_store_fails(self):
+        # Scenario: The enhancement store is off.
+        self.assertNewFailure(
+            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", SWITCH_STORE),
+            "skills/idea/SKILL.md")
+
+    def test_the_write_stage_without_the_switch_of_the_check_scripts_fails(self):
+        # Scenario: A switch disagrees with a value.
+        self.assertNewFailure(
+            lambda tree: scrub(tree / "skills" / "idea" / "WRITE.md", SWITCH_CHECKS),
+            "skills/idea/WRITE.md")
+
+
+if __name__ == "__main__":
+    unittest.main()

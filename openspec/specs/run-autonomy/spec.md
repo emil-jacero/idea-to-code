@@ -6,35 +6,12 @@ Defines the autonomy of a run of the flow: how much of a run the session drives 
 
 ## Requirements
 
-### Requirement: The autonomy has three values
-The autonomy SHALL be `step`, `run` or `chief`. The value of one run SHALL be `step` or `run`. At `step`, a step command SHALL end by naming the next command, and SHALL start no other step command.
-
-#### Scenario: Explore ends at step
-- **WHEN** explore ends in a run whose autonomy is `step`
-- **THEN** the session names the propose command and starts no propose
-
-### Requirement: At run the session goes on to the open pull request
-At `run`, when a step command ends, the session SHALL start the next step command by itself: from explore into propose, from the plan gate into the build, from the build into verify, and after verify has passed and the result gate has its outcome, through the archive of the change, the push of the working branch and the open pull request. It SHALL stop at each owner gate that waits for the owner and at each decision of the owner.
-
-#### Scenario: Explore ends at run
-- **WHEN** explore ends in a run whose autonomy is `run`
-- **THEN** the session starts propose with no word of the owner
-- **AND** it stops at the plan gate when the gate waits for the owner
-
-#### Scenario: The plan gate ends at run
-- **WHEN** the plan gate gets its outcome in a run whose autonomy is `run`
-- **THEN** the session starts the build with no word of the owner
-
-#### Scenario: Verify passes at run
-- **WHEN** verify has passed and the result gate has its outcome in a run whose autonomy is `run`
-- **THEN** the session archives the change, pushes the working branch and opens the pull request, with no word of the owner between them
-
 ### Requirement: At chief the chief of staff starts the runs
 At `chief`, the chief of staff SHALL start one worker session per run, and the run of each worker SHALL be at `run`. A run that a session other than a worker starts in a repo at `chief` SHALL be at `run` too. In `agy`, and with Plannotator off, `chief` SHALL act as `run`.
 
 #### Scenario: A run in a repo at chief
-- **WHEN** the owner starts explore by hand in a repo whose `i2c.yaml` holds `agents.autonomy: chief`
-- **THEN** the first answer of explore names `run` and says that it comes from `chief` in `i2c.yaml`
+- **WHEN** the owner starts the Idea phase by hand in a repo whose `i2c.yaml` holds `agents.autonomy: chief`
+- **THEN** the first answer of the Idea phase names `run` and says that it comes from `chief` in `i2c.yaml`
 
 ### Requirement: Where the value of a run comes from
 The value of a run SHALL be, in this order: the value that its run file holds, written from the owner's words; else `run`, written into the run file when the owner started the run as a new Inbox thread; else the default of the project, `agents.autonomy` in `i2c.yaml`, with `chief` read as `run`; else `step`.
@@ -74,9 +51,9 @@ The ledger tool SHALL hold one command that writes the value of a run and its so
 When the owner names a value for a run in words, at the start of a step command or later, the session SHALL write that value into the run file before its next act. Each step command SHALL name, in its first answer, the autonomy that holds for the run and the place it came from.
 
 #### Scenario: The owner names a value at the start
-- **WHEN** the owner starts explore with an idea and the words "go on to the pull request"
+- **WHEN** the owner starts the Idea phase with an idea and the words "go on to the pull request"
 - **THEN** the run file holds `run` with the source `owner`
-- **AND** the first answer of explore names `run` and the owner's words
+- **AND** the first answer of the Idea phase names `run` and the owner's words
 
 #### Scenario: A later session of the same run
 - **WHEN** a second session starts the build of a run whose run file holds `run`
@@ -86,19 +63,8 @@ When the owner names a value for a run in words, at the start of a step command 
 - **WHEN** the owner writes "go on step by step" during a build whose autonomy is `run`
 - **THEN** the run file holds `step`, and the build ends by naming the verify command
 
-### Requirement: One run in write work per session
-A session SHALL hold at most one run in write work: propose, build or verify. It MAY take more threads for explore and for reading. A new run in write work SHALL go to another session, which the session names to the owner, or at `chief` to a new worker.
-
-#### Scenario: An explore beside a build
-- **WHEN** a session builds one run and the owner starts a second thread to it that asks to explore an idea
-- **THEN** the session explores the idea in that thread, and writes no file of the repo for it
-
-#### Scenario: A second run in write work
-- **WHEN** a session builds one run and the owner asks it to propose a second change
-- **THEN** the session writes no change folder for it, and names the propose command for another session
-
 ### Requirement: The decisions of the owner stay with the owner
-At every autonomy, a decision of the owner SHALL stop the run until the owner has answered: a choice of scope, a public contract, a breaking change, a security trade-off or a new dependency. The session SHALL never give an outcome to an owner gate in place of the owner. Nothing SHALL be pushed before the result gate has its outcome. The merge of the pull request SHALL follow the merge rule of the repo.
+At every autonomy, a decision of the owner SHALL stop the run until the owner has answered: scope, a public contract, a breaking change, a security trade-off or a new dependency. The session SHALL never give an outcome to an owner gate in place of the owner. Before the result gate has its outcome, nothing but the plan commits SHALL be pushed, and the draft pull request SHALL NOT be marked ready. The merge of the pull request SHALL follow the merge rule of the repo.
 
 #### Scenario: A writer hands back a new dependency at run
 - **WHEN** a writer of the build hands back the choice of a new dependency in a run whose autonomy is `run`
@@ -106,22 +72,22 @@ At every autonomy, a decision of the owner SHALL stop the run until the owner ha
 
 #### Scenario: A criterion of the result gate holds at run
 - **WHEN** verify needed a fix round in a run whose autonomy is `run`
-- **THEN** the session shows the result to the owner at the result gate, and pushes nothing before the owner's answer
+- **THEN** the session shows the result to the owner at the result gate, and pushes no code of the build and marks the pull request ready for review before the owner's answer
 
 #### Scenario: The merge rule says that the owner merges
-- **WHEN** the session has opened the pull request in a run whose autonomy is `run`, in a repo whose merge rule says that the owner merges
+- **WHEN** the session has marked the pull request ready for review in a run whose autonomy is `run`, in a repo whose merge rule says that the owner merges
 - **THEN** the session merges nothing
 
 ### Requirement: At run the owner sees the plan
 In a run whose autonomy is `run`, a plan gate that is on SHALL show the plan to the owner also when none of its criteria holds, and its record SHALL name the autonomy as what set the outcome. A plan gate that is off SHALL stay off.
 
 #### Scenario: A plain change at run
-- **WHEN** propose has written a change that rests on no assumption and touches no public contract, in a run whose autonomy is `run`, with `gates.plan` on
-- **THEN** the plan gate shows the plan to the owner, and the build starts only after the owner's answer
+- **WHEN** the write stage of the Idea phase has written a change that rests on no assumption and touches no public contract, in a run whose autonomy is `run`, with `gates.plan` on
+- **THEN** the plan gate shows the plan to the owner with the question approve and build or approve and park, and the build starts only after the owner's answer, or when the question stays unanswered
 - **AND** the record of the plan gate holds the outcome `reviewed` and the source `autonomy`
 
 #### Scenario: The same change at step
-- **WHEN** propose has written the same change in a run whose autonomy is `step`, with `gates.plan` on
+- **WHEN** the write stage of the Idea phase has written the same change in a run whose autonomy is `step`, with `gates.plan` on
 - **THEN** the plan gate has the outcome `passed`, as today
 
 #### Scenario: The plan gate is off at run
@@ -161,3 +127,81 @@ At `step`, the build SHALL name the verify command for a fresh session and SHALL
 #### Scenario: The build ends at step
 - **WHEN** a build ends in a run whose autonomy is `step`
 - **THEN** the session names the verify command for a fresh session and starts no verify
+
+### Requirement: The three values of the autonomy
+The autonomy SHALL be `step`, `run` or `chief`. The value of one run SHALL be `step` or `run`. At `step`, a step command SHALL end by naming the next command, and SHALL start no other step command. At `step`, the Idea phase SHALL end by naming `/idea-to-code:build <change>` and SHALL start no build.
+
+#### Scenario: Idea ends at step
+- **WHEN** the Idea phase ends at its plan gate in a run whose autonomy is `step`
+- **THEN** the session names `/idea-to-code:build <change>` and starts no build
+- **AND** the change waits until the owner starts the build
+
+### Requirement: At run the session walks the run to the ready pull request
+At `run`, the session SHALL start the next phase by itself: from the plan gate into the build, unless the owner parked the change, from the build into verify, and after verify has passed and the result gate has its outcome, into Ship: the archive, the push and the mark of the draft as ready for review. The run SHALL end when the pull request is marked ready for review. The session SHALL stop at each owner gate that waits for the owner and at each decision of the owner.
+
+#### Scenario: The plan gate ends at run
+- **WHEN** the plan gate gets its outcome in a run whose autonomy is `run`, and the owner did not park the change
+- **THEN** the session starts the build with no word of the owner
+
+#### Scenario: The build ends at run
+- **WHEN** the build ends in a run whose autonomy is `run`
+- **THEN** the session starts verify with no word of the owner
+
+#### Scenario: Verify passes at run
+- **WHEN** verify has passed and the result gate has its outcome in a run whose autonomy is `run`
+- **THEN** the session archives the change, pushes the working branch and marks the draft pull request ready for review, with no word of the owner between them
+- **AND** the run ends
+
+### Requirement: The plan gate answer is approve and build or approve and park
+At `run`, when the owner looks at the plan gate, the gate SHALL ask one question with two answers: approve and build, or approve and park. An unanswered question SHALL count as approve and build. At every autonomy, approve and park SHALL end the walk: the session starts no build. A plan gate that is off at `run` SHALL start the build.
+
+#### Scenario: The owner answers approve and park at run
+- **WHEN** the owner answers the plan gate with approve and park in a run whose autonomy is `run`
+- **THEN** the session starts no build and the walk ends
+- **AND** the change stays committed on its pushed branch with its draft pull request
+
+#### Scenario: The owner does not answer the question
+- **WHEN** the owner approves the plan gate in a run whose autonomy is `run` and does not answer the build-or-park question
+- **THEN** the session starts the build
+
+#### Scenario: The owner parks at step
+- **WHEN** the owner answers the plan gate with approve and park in a run whose autonomy is `step`
+- **THEN** the session starts no build, as it would not at `step` anyway, and the change waits for any session to pick it up
+
+### Requirement: After the plan gate the branch is pushed and a draft pull request is opened
+After the plan gate has its outcome (approve, approve with changes, passed, off or skipped), the session SHALL push the change's branch and open a draft pull request, at every autonomy. The pull request SHALL stay a draft until Ship marks it ready for review. After the plan gate of a refine on a part-built change, the session SHALL push nothing and open no second pull request: the draft of the first plan gate stays, the build resumes, and Ship pushes the branch after the result gate.
+
+#### Scenario: The plan gate ends at step
+- **WHEN** the plan gate gets its outcome in a run whose autonomy is `step`
+- **THEN** the session pushes the branch and opens a draft pull request, and starts no build
+
+#### Scenario: The plan gate is off
+- **WHEN** `gates.plan` is `off`
+- **THEN** the session pushes the branch and opens a draft pull request after the plan gate has the outcome `off`
+
+#### Scenario: The plan gate of a refine on a part-built change
+- **WHEN** the plan gate of a refine has its outcome, and the branch holds a tests commit or a code commit
+- **THEN** the session pushes nothing and opens no pull request, and the build resumes
+- **AND** the remote branch still holds only the plan commits of the first plan gate
+
+### Requirement: One run in write work: the write stage, build or verify
+A session SHALL hold at most one run in write work: the write stage of the Idea phase, build or verify. A grill SHALL write only the run folder, so a session MAY hold more grills beside its write work, and MAY take more threads for reading. A new run in write work SHALL go to another session, which the session names to the owner, or at `chief` to a new worker.
+
+#### Scenario: A grill beside a build
+- **WHEN** a session builds one run and the owner starts a second thread to it that asks to grill an idea
+- **THEN** the session grills the idea in that thread, and writes only the run folder of that run
+
+#### Scenario: A second run in write work
+- **WHEN** a session builds one run and the owner asks it to write a plan for a second change
+- **THEN** the session writes no change folder for it, and names the idea command for another session
+
+### Requirement: At run a design-flaw stop goes back to Idea by itself
+At the autonomy `run`, when the build stops on a design flaw, the session SHALL start the refine of the change by itself, with no word of the owner. The grill of the refine SHALL still put each question to the owner, and the plan gate SHALL still wait for the owner. When the plan gate has its outcome and the owner did not park the change, the session SHALL resume the build by itself. At `step`, the session SHALL name `/idea-to-code:idea <change>` and stop.
+
+#### Scenario: A flaw at run
+- **WHEN** the build stops on a design flaw in a run whose autonomy is `run`
+- **THEN** the session starts the refine with no word of the owner, and asks the owner about the flaw
+
+#### Scenario: A flaw at step
+- **WHEN** the build stops on a design flaw in a run whose autonomy is `step`
+- **THEN** the session names `/idea-to-code:idea <change>` and starts nothing

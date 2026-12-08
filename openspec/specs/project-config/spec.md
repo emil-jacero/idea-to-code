@@ -40,7 +40,7 @@ The `commands` block SHALL hold the check command, the test command, the test-fi
 - **THEN** verify runs that command once
 
 #### Scenario: A gate is off
-- **WHEN** `gates.plan` is `off` and propose has written a change folder
+- **WHEN** `gates.plan` is `off` and the write stage of the Idea phase has written a change folder
 - **THEN** the plan gate has the outcome `off`
 - **AND** its record names the config file as the source
 
@@ -53,8 +53,8 @@ A skill SHALL read the switch of a part before any other key of that part. A par
 - **AND** the check script reports the key and passes
 
 #### Scenario: The enhancement store is off
-- **WHEN** `parts.enhancement_store` is `off` and explore reaches its track question
-- **THEN** explore asks no track question for a store
+- **WHEN** `parts.enhancement_store` is `off` and the grill of the Idea phase reaches its track question
+- **THEN** the grill asks no track question for a store
 
 ### Requirement: An absent key keeps its default
 A key of the `commands` block, of the `rules` block or of the `agents` block that `i2c.yaml` does not state SHALL keep the default of the skill that reads it.
@@ -68,7 +68,7 @@ A key of the `commands` block, of the `rules` block or of the `agents` block tha
 - **THEN** a medium sub-agent runs on the default model of the table
 
 ### Requirement: A check script checks the config file
-The plugin SHALL hold a check script that a skill runs as a command on a repo. The script SHALL fail and name the key when the file holds an unknown key, a value of the wrong kind or no value for a required key. It SHALL need only `python3` and a YAML parser. Setup SHALL run it after each write of the file. Each of the four step commands SHALL run it before its first other write, and SHALL stop when it fails.
+The plugin SHALL hold a check script that a skill runs as a command on a repo. The script SHALL fail and name the key when the file holds an unknown key, a value of the wrong kind or no value for a required key. It SHALL need only `python3` and a YAML parser. Setup SHALL run it after each write of the file. Each of the three step commands SHALL run it before its first other write, and SHALL stop when it fails.
 
 #### Scenario: A key with a typing error
 - **WHEN** `i2c.yaml` holds `rules.pull_request.wordcap`
@@ -82,27 +82,8 @@ The plugin SHALL hold a check script that a skill runs as a command on a repo. T
 - **WHEN** a step command starts in a repo whose `i2c.yaml` fails the check script
 - **THEN** the step command writes nothing else and shows the messages of the script
 
-### Requirement: A step command needs the config file
-Explore, propose, build and verify SHALL stop in a repo that holds no `i2c.yaml` and no rule in an old place. The stop SHALL name `/idea-to-code:setup`, and SHALL come before any other write. A method skill that runs outside the four step commands SHALL go on with its defaults in such a repo.
-
-#### Scenario: Explore in a repo with no config file
-- **WHEN** a person starts explore in a repo that holds no `i2c.yaml` and no rule in an old place
-- **THEN** explore writes no run folder and names `/idea-to-code:setup`
-
-#### Scenario: A method skill runs alone
-- **WHEN** a person asks for a commit in a repo that holds no `i2c.yaml`, outside the four step commands
-- **THEN** the commit skill writes the commit with its defaults
-
-### Requirement: Explore, propose and setup convert the old places
-An old place is a rules section of the six in the repo guide or in a rules file, the `Rules file:` line, or a command line or a gate line outside `i2c.yaml`. Explore, propose and setup SHALL convert a repo that holds one: they SHALL move each old value into `i2c.yaml` in its own words, remove the old line, make no commit, and tell the owner each file that changed.
-
-#### Scenario: Explore finds a rules file
-- **WHEN** explore starts in a repo whose rules file holds `## Commit rules` and whose repo guide holds a `Rules file:` line
-- **THEN** `i2c.yaml` holds those rules under `rules.commit`, and the heading and the `Rules file:` line are gone
-- **AND** explore names each file that changed and makes no commit
-
 ### Requirement: Build, verify and a method skill alone stop at an old place
-Build, verify and a method skill that reads a rule (commit, pull request, code review, domain modeling) and runs outside the four step commands SHALL NOT convert. In a repo that holds an old place, each SHALL stop before any write and name `/idea-to-code:setup`.
+Build, verify and a method skill that reads a rule (commit, pull request, code review, domain modeling) and runs outside the three step commands SHALL NOT convert. In a repo that holds an old place, each SHALL stop before any write and name `/idea-to-code:setup`.
 
 #### Scenario: Build finds old places
 - **WHEN** build starts in a repo whose OpenSpec config still holds a `Tests:` line in its `context:` block
@@ -221,3 +202,30 @@ The `parts` block SHALL accept one more switch, `compaction_hooks`, `on` or `off
 #### Scenario: The switch of the compaction hooks holds another value
 - **WHEN** `i2c.yaml` holds `parts.compaction_hooks: sometimes`
 - **THEN** the check script fails and names `parts.compaction_hooks`
+
+### Requirement: Idea and setup convert the old places
+An old place is a rules section of the six in the repo guide or in a rules file, the `Rules file:` line, or a command line or a gate line outside `i2c.yaml`. Idea and setup SHALL convert a repo that holds one: they SHALL move each old value into `i2c.yaml` in its own words, remove the old line, make no commit, and tell the owner each file that changed.
+
+#### Scenario: Idea finds a rules file
+- **WHEN** the Idea phase starts in a repo whose rules file holds `## Commit rules` and whose repo guide holds a `Rules file:` line
+- **THEN** `i2c.yaml` holds those rules under `rules.commit`, and the heading and the `Rules file:` line are gone
+- **AND** the Idea phase names each file that changed and makes no commit
+
+### Requirement: Idea, build and verify need the config file
+Idea, build and verify SHALL stop in a repo that holds no `i2c.yaml` and no rule in an old place. The stop SHALL name `/idea-to-code:setup`, and SHALL come before any other write. A method skill that runs outside the three step commands SHALL go on with its defaults in such a repo.
+
+#### Scenario: Idea in a repo with no config file
+- **WHEN** a person starts the Idea phase in a repo that holds no `i2c.yaml` and no rule in an old place
+- **THEN** the Idea phase writes no run folder and names `/idea-to-code:setup`
+
+#### Scenario: A method skill runs alone
+- **WHEN** a person asks for a commit in a repo that holds no `i2c.yaml`, outside the three step commands
+- **THEN** the commit skill writes the commit with its defaults
+
+### Requirement: The check script warns of an unused OpenSpec skill
+When the repo holds the folder of one of the seven OpenSpec skills that setup deletes, the check script SHALL print a warning that names each such folder and `/idea-to-code:setup`, and SHALL still exit 0 when the config file passes.
+
+#### Scenario: An update brought apply back
+- **WHEN** `.claude/skills/openspec-apply-change` exists and `i2c.yaml` is valid
+- **THEN** the check script prints a warning that names that folder and `/idea-to-code:setup`
+- **AND** it exits 0

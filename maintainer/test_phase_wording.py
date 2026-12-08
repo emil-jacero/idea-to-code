@@ -1,4 +1,4 @@
-"""Tests for the rule that the five parts of the flow are called phases.
+"""Tests for the rule that the four parts of the flow are called phases.
 
 The tests run maintainer/check_tree.py on copies of the repo with one planted fault each,
 and read the files of the real repo that the rule covers: README.md, profiles/TEMPLATE.md,
@@ -16,10 +16,11 @@ from maintainer.test_reference_docs import (
     run_check_tree,
 )
 
-# The words that the rule forbids (spec, "The five parts are called phases"). `five-step`
-# ends at a word boundary, so the page id `2-the-path-five-steps-from-an-idea-to-main`,
-# which the page keeps, is no hit.
-FORBIDDEN = re.compile(r"\bfive steps\b|\bfive-step\b|\bfive workflow steps\b|\bStep [1-5]:")
+# The words that the rule forbids (spec of merge-explore-propose, "The four parts are
+# called phases"). `five-step` ends at a word boundary, so the page id
+# `2-the-path-five-steps-from-an-idea-to-main`, which the page keeps, is no hit.
+FORBIDDEN = re.compile(r"\bfive steps\b|\bfive-step\b|\bfive workflow steps\b"
+                       r"|\bfour steps\b|\bfour-step\b|\bStep [1-5]:")
 
 
 def covered_files():
@@ -70,12 +71,25 @@ class TestWordingFaultsFailCheckTree(unittest.TestCase):
         res = run_check_tree(copy.root)
         self.assertFailNames(res, "workflow.html:%d" % (index + 1))
 
+    def test_document_that_tells_of_four_steps_fails(self):
+        """Requirement: The four parts are called phases (`four steps` and `four-step`
+        fail check_tree.py)."""
+        for words in ("The flow has four steps.", "The four-step flow ends at main."):
+            with self.subTest(words=words):
+                copy = TreeCopy(self)
+                path = copy.path(REFERENCE / "README.md")
+                lines = path.read_text(encoding="utf-8").splitlines()
+                lines.append(words)
+                path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                res = run_check_tree(copy.root)
+                self.assertFailNames(res, "docs/reference/README.md:%d" % len(lines))
+
 
 class TestRealRepoNamesThePhases(unittest.TestCase):
-    """Scenario: The repo names the five parts as phases; and the Done when line of S5."""
+    """Scenario: The repo names the four parts as phases."""
 
     def test_check_tree_passes_and_setup_keeps_step_command(self):
-        """Scenario: The repo names the five parts as phases (check_tree.py side)."""
+        """Scenario: The repo names the four parts as phases (check_tree.py side)."""
         res = run_check_tree()
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
         self.assertIn("0 failed, 0 failures", res.stdout)
@@ -83,7 +97,7 @@ class TestRealRepoNamesThePhases(unittest.TestCase):
         self.assertIn("step command", setup)
 
     def test_no_covered_file_calls_the_five_parts_steps(self):
-        """Scenario: The repo names the five parts as phases (the files hold no forbidden word)."""
+        """Scenario: The repo names the four parts as phases (the files hold no forbidden word)."""
         hits = []
         for path in covered_files():
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -92,10 +106,12 @@ class TestRealRepoNamesThePhases(unittest.TestCase):
                                                m.group(0)))
         self.assertEqual(hits, [], "\n".join(hits))
 
-    def test_page_diagrams_and_readme_call_the_five_parts_phases(self):
-        """Done when: the page, the diagrams and README.md call the five parts phases."""
+    def test_page_diagrams_and_readme_call_the_four_parts_phases(self):
+        """Requirement: The four parts are called phases: the page, the diagrams and README.md
+        call the four parts phases, and the page no longer tells of five."""
         page = (REPO_ROOT / "workflow.html").read_text(encoding="utf-8")
-        self.assertTrue("five phases" in page, "workflow.html does not tell of five phases")
+        self.assertIn("four phases", page, "workflow.html does not tell of four phases")
+        self.assertNotIn("five phases", page, "workflow.html still tells of five phases")
         for name in ("the-path.svg", "the-path-overview.svg"):
             words = svg_title_and_desc(REPO_ROOT / "diagrams" / name)
             self.assertIn("phase", words.lower(),
@@ -105,7 +121,7 @@ class TestRealRepoNamesThePhases(unittest.TestCase):
         self.assertIn("phases", opening, "the opening of README.md does not name the phases")
 
     def test_template_links_name_no_step_by_number(self):
-        """Done when: the link texts of profiles/TEMPLATE.md call the five parts phases."""
+        """Done when: the link texts of profiles/TEMPLATE.md call the four parts phases."""
         text = (REPO_ROOT / "profiles" / "TEMPLATE.md").read_text(encoding="utf-8")
         texts = re.findall(r"\[([^\]]+)\]\(", text)
         steps = sorted({t for t in texts if re.match(r"Step [1-5]\b", t)})
