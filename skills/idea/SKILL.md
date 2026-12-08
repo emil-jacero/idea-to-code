@@ -11,7 +11,7 @@ The input of this command is the text that the owner typed after the command, if
 | The input | The route |
 | --- | --- |
 | An idea in the owner's words, or a topic | The facts and the grill: steps 1, 2, 4 and 5 below. |
-| A design question ("how could we make X possible?") | The design-question step, step 3 below. It loads the repo's `openspec-explore` skill and stops for the owner. |
+| A design question ("how could we make X possible?") | Steps 1 and 2, then the design-question step, step 3 below. It loads the repo's `openspec-explore` skill and stops for the owner. |
 | The name of a run | The run resumes: Start the run below. |
 | The name of a written change | A refine: A written change at the end of this file. |
 | No input | The run is picked, as the next paragraph says. |

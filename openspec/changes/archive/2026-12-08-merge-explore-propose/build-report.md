@@ -152,3 +152,26 @@ The test lock holds against `3cda920`. The full test command passes under the ve
 
 Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, passed
+
+## Fix round
+
+The fourth verify found 7 problems:
+
+- **The `skills/pr/SKILL.md` splice.** `7a1af59` pasted the second half of the file in twice, under a broken heading. Two tests of `PrSkillShipCase` had passed only on the old copy. The fix removes the copy, and the Ship sentences now name the body update and the mark ready.
+- **The design-question route.** In the router it skipped steps 1 and 2: the fresh base, the facts and the claims, which the question-ledger spec needs. The route now runs them first.
+- **`docs/reference/build.md`.** It put the claim check after the baseline run. The doc now follows the skill.
+- **The draft title and body rule** had no spec. The idea-phase delta gains "The draft takes the title of the change".
+- **The bare `@name` copies** went with the splice.
+- **Two past commits.** Both answers were keep.
+
+The edits were a removal of the duplicate and a few sentences, so this session made them itself, with no writer. Commit: `94f8c5d` fix(skills): remove the doubled pr text and route design via facts.
+
+The test lock holds against `3cda920`. The full test command passes under the venv with no skip, and the check command and the page check pass.
+
+### Answers
+
+- Answer: past | aff0a31a0655f919baa184c964a6dccf4736b099 | keep | title of 79 characters | 2026-12-08T11:07Z
+- Answer: past | 6e8a76921e59d792683471c679e98fe67df839e3 | keep | merge commit in the git merge form with a body | 2026-12-08T11:07Z
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed

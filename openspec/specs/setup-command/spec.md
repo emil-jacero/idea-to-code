@@ -12,7 +12,7 @@ The plugin SHALL ship the command `/idea-to-code:setup`. In a repo that is not s
 #### Scenario: A fresh repo
 - **WHEN** the owner runs `/idea-to-code:setup` in a git repo that holds no `openspec/` folder, and answers its questions
 - **THEN** the check script passes on the `i2c.yaml` of the repo
-- **AND** `/idea-to-code:explore` starts a run in that repo
+- **AND** `/idea-to-code:idea` starts a run in that repo
 
 ### Requirement: Setup asks each choice and writes the answer
 Setup SHALL put each choice of the project to the owner as one question per message, in the form of the `idea-to-code:grilling` skill, with the default of the skills as the recommended option. It SHALL write each key that it asked about, also when the answer equals the default. It SHALL run the check script after each write of `i2c.yaml`.

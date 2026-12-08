@@ -63,7 +63,7 @@ The stages follow; the overview lists all phases
 3. After a passed verify and the archive, the agent pushes the working branch on its own with a
    lease push (`--force-with-lease`, never `--force` or `-f`, never to main). This holds only for a
    change built through the flow; any other push needs the owner's ask.
-4. The agent updates the draft: `pr` rewrites the body for the built result under the project's
+4. The agent updates the draft: `pr` updates the body for the built result under the project's
    text rules. The body says only what the diff and the title cannot, and links the archived
    change folder. The title uses the repo's commit-title form.
 5. If the title has `!` (a *breaking pull request*): `pr` ends the body with a fenced
