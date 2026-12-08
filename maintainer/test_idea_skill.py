@@ -52,11 +52,12 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   - The plan commit holds the change folder and the files that the write stage wrote from
     captures (step 8 of WRITE.md: the glossary, a decision record). One sentence of WRITE.md names
     the plan commit, the change folder and the captures, after the first place of `captures/`.
-    skills/owner-gate/SKILL.md and skills/pr/SKILL.md each say in one sentence that the draft
-    holds only the change folder and the files written from captures (the word `captures` stands
-    in it). No sentence of these three files still says "only the change folder" or "the change
-    folder and nothing else" without naming the captures, and no sentence says that a file of
-    step 8, or a file written from a capture, stays out of the plan commit.
+    skills/pr/SKILL.md says in one sentence that the draft holds only the change folder and the
+    files written from captures (the word `captures` stands in it); skills/owner-gate/SKILL.md
+    points at it (the writing review, C4: the rule stands in the pr skill only). No sentence of
+    these three files still says "only the change folder" or "the change folder and nothing else"
+    without naming the captures, and no sentence says that a file of step 8, or a file written
+    from a capture, stays out of the plan commit.
   - The grill of a refine writes the ledger of the change, `openspec/changes/<change>/questions.yaml`,
     and no other file of the checkout: one sentence of SKILL.md says so (a guard: the text holds it).
   - A run folder that exists already gets one question first, resume that run or take a new name,
@@ -189,8 +190,19 @@ class TheOwnerStartsWithAnIdea(TextCase):
         self.assertRegex(text, r"\A---\n(?:(?!---).*\n)*?argument-hint: ")
 
     def test_the_input_is_an_idea_a_topic_or_the_name_of_a_run(self):
-        self.assertRule(self.idea(), "skills/idea/SKILL.md",
-                        r"\binput\b", r"\bidea\b", r"\btopic\b", r"\brun\b")
+        # The writing review (B1, C13) moves the inputs into a router table or list: one block of
+        # that form that names an idea, a topic and a run holds the rule as well as one sentence.
+        text = self.idea()
+        pats = (r"\bidea\b", r"\btopic\b", r"\brun\b")
+        head = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+        ends = [m.start() for m in (re.search(re.escape(START_OLD), head, re.I),
+                                    re.search(r"(?m)^## |^1\. ", head)) if m]
+        head = head[:min(ends, default=len(head))]
+        blocks = re.findall(r"(?m)(?:^[ \t]*(?:\||[-*] |\d+\. ).*\n?)+", head)
+        in_block = any(all(re.search(p, block, re.I) for p in pats) for block in blocks)
+        self.assertTrue(in_block or has_sentence(text, r"\binput\b", *pats),
+                        "neither one sentence nor the router of skills/idea/SKILL.md names an "
+                        "idea, a topic and a run as the input")
 
     def test_the_session_starts_a_run_in_the_run_folder(self):
         self.assertIn(RUN_POINTER, flat(self.idea()))
@@ -478,10 +490,6 @@ class ThePlanGateHasItsOutcome(TextCase):
     def test_after_the_outcome_the_session_pushes_the_branch_and_opens_a_draft(self):
         self.assertRule(read(OWNER_GATE), "skills/owner-gate/SKILL.md",
                         r"plan gate", r"outcome", r"\bpush", r"draft pull request")
-
-    def test_the_owner_gate_draft_holds_the_change_folder_and_the_files_written_from_captures(self):
-        self.assertRule(read(OWNER_GATE), "skills/owner-gate/SKILL.md",
-                        r"\bdraft\b", r"\bonly\b", r"change folder", CAPTURES)
 
     def test_the_pr_draft_holds_the_change_folder_and_the_files_written_from_captures(self):
         self.assertRule(read(PR), "skills/pr/SKILL.md",
