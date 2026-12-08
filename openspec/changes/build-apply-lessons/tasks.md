@@ -36,6 +36,6 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 6. The trial
 
-- [ ] 6.1 Extend `maintainer/test_trial_record.py` to read `evidence/trial.md` of this change, with one verdict line per part of the trial: The five kept skills, The warning after an update, The flaw stops the build, The refine keeps S1, The resumed build writes S2's tests again, The CLI confirms the ticks and The checklist per slice
-- [ ] 6.2 In a scratch repo with a local bare remote and the plugin of this branch, run setup, check the five kept skills, run `openspec update` and check the warning; record each in `evidence/trial.md`
-- [ ] 6.3 In the same repo, run one small change with three slices through idea, build and verify in headless sessions, with a design flaw planted in S2; check the stop, the refine that keeps S1, the resumed build, the CLI tick check and the checklist steps on an Inbox thread; record each in `evidence/trial.md`, and verify with the test of 6.1
+- [x] 6.1 Extend `maintainer/test_trial_record.py` to read `evidence/trial.md` of this change, with one verdict line per part of the trial: The five kept skills, The warning after an update, The flaw stops the build, The refine keeps S1, The resumed build writes S2's tests again, The CLI confirms the ticks and The checklist per slice
+- [x] 6.2 In a scratch repo with a local bare remote and the plugin of this branch, run setup, check the five kept skills, run `openspec update` and check the warning; record each in `evidence/trial.md`
+- [x] 6.3 In the same repo, run one small change with three slices through idea, build and verify in headless sessions, with a design flaw planted in S2; check the stop, the refine that keeps S1, the resumed build, the CLI tick check and the checklist steps on an Inbox thread; record each in `evidence/trial.md`, and verify with the test of 6.1
