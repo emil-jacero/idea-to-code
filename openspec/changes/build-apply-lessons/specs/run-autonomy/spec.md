@@ -27,6 +27,6 @@ After the plan gate has its outcome (approve, approve with changes, passed, off 
 - **THEN** the session pushes the branch and opens a draft pull request after the plan gate has the outcome `off`
 
 #### Scenario: The plan gate of a refine on a part-built change
-- **WHEN** the plan gate of a refine has its outcome, and the branch holds the code commit of a closed slice
+- **WHEN** the plan gate of a refine has its outcome, and the branch holds a tests commit or a code commit
 - **THEN** the session pushes nothing and opens no pull request, and the build resumes
 - **AND** the remote branch still holds only the plan commits of the first plan gate

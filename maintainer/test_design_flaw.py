@@ -519,33 +519,90 @@ BUILD_RESUMES = r"\bthe build\b[^.:;]*\bresum|\bresum\w* the build\b"
 REFINE_GATE_CUE = "|".join((PART_BUILT, PUSH_NOTHING, NO_PR, SHIP_AFTER, DRAFT_STAYS))
 
 
+IDEA_DOC = REPO_ROOT / "docs" / "reference" / "idea.md"
+SHIP_DOC = REPO_ROOT / "docs" / "reference" / "ship.md"
+CODE_COMMIT = r"\bcode commits?\b"
+OWNER_GATE = r"owner-gate"
+PUSH_AND_DRAFT = r"\bPush and draft\b|#push-and-draft\b"
+# A sentence about the refine of a part-built change, or the plan gate of a refine.
+REFINE_CUE = r"\bpart-built\b|\brefine"
+# The narrow condition that the owner's answer removed.
+CLOSED_SLICE_CONDITION = r"\bcode commits? of (a|the|each|one) closed slices?\b"
+NO_PUSH_RULE = "|".join((PUSH_NOTHING, NO_PR, r"\bpart-built\b"))
+
+
+def blocks(text):
+    """Each paragraph or list item of a Markdown text, its wrapped lines joined by a space."""
+    out = []
+    joinable = False
+    for line in text.splitlines():
+        bare = line.strip()
+        if not bare or bare.startswith(("#", "|", "```")):
+            joinable = False
+            if bare:
+                out.append(bare)
+            continue
+        new_item = re.match(r"(?:[-*+]|\d+\.)\s", bare) or bare.startswith(">")
+        if joinable and not new_item:
+            out[-1] += " " + bare
+        else:
+            out.append(bare)
+        joinable = True
+    return out
+
+
 class ThePlanGateOfARefineOnAPartBuiltChange(TextCase):
     """Scenario The plan gate of a refine on a part-built change (run-autonomy, MODIFIED
     requirement After the plan gate the branch is pushed and a draft pull request is opened):
-    WHEN the plan gate of a refine has its outcome, and the branch holds the code commit of a
-    closed slice, THEN the session pushes nothing and opens no pull request, and the build
-    resumes, AND the remote branch still holds only the plan commits of the first plan gate:
-    the draft of the first plan gate stays, and Ship pushes the branch after the result gate.
+    WHEN the plan gate of a refine has its outcome, and the branch holds a tests commit or a code
+    commit, THEN the session pushes nothing and opens no pull request, and the build resumes, AND
+    the remote branch still holds only the plan commits of the first plan gate.
 
-    The rule stands in skills/owner-gate/SKILL.md (the sections Push and draft and The push
-    check), in the idea text (the section A written change of skills/idea/SKILL.md, or
-    skills/idea/WRITE.md) and in the section After the plan gate of skills/grilling/AUTONOMY.md.
-    A sentence of the rule names the part-built change (part-built, a closed slice or a code
-    commit). In skills/owner-gate/SKILL.md, a sentence with "push nothing" and "result gate"
-    also names the plan commits, or the push check test of maintainer/test_owner_gate_skill.py
-    turns red."""
+    One home (the owner's answer to the verify finding): the rule stands once, in the section
+    Push and draft of skills/owner-gate/SKILL.md, and its condition is the broad one, a tests
+    commit or a code commit on the branch. A sentence of the rule names the part-built change (or
+    a closed slice, or a code commit); a sentence of Push and draft with "push nothing" names a
+    tests commit, or names the part-built change while another sentence of Push and draft defines
+    it by a tests commit and a code commit. In skills/owner-gate/SKILL.md, a sentence with "push
+    nothing" and "result gate" also names the plan commits, or the push check test of
+    maintainer/test_owner_gate_skill.py turns red.
+
+    The four other texts point to that section instead of restating the rule: the section A
+    written change of skills/idea/SKILL.md (The road or the part-built bullet), the section After
+    the plan gate of skills/grilling/AUTONOMY.md, docs/reference/idea.md and docs/reference/ship.md.
+    A pointer is one sentence that names the part-built change or the refine (its plan gate) and
+    Push and draft (the words, or the anchor #push-and-draft of a link), in a paragraph or list
+    item that names owner-gate (the skill `idea-to-code:owner-gate`, or a link to
+    skills/owner-gate/SKILL.md). Wrapped lines of a paragraph or a list item join into one line
+    before the split into sentences. None of the five texts holds "code commit of a closed slice"
+    in a sentence of the no-push rule."""
 
     def setUp(self):
         gate = read(GATE)
-        self.gate = (section(gate, r"^Push and draft$") + "\n"
-                     + section(gate, r"^The push check$"))
-        self.idea = section(read(IDEA), r"^A written change$") + "\n" + read(WRITE)
+        self.push_and_draft = section(gate, r"^Push and draft$")
+        self.gate = self.push_and_draft + "\n" + section(gate, r"^The push check$")
 
     GATE_NAME = "Push and draft or The push check of skills/owner-gate/SKILL.md"
-    IDEA_NAME = "A written change of skills/idea/SKILL.md or skills/idea/WRITE.md"
     LEFT_TO_SHIP_CUE = "|".join((PART_BUILT, REFINE, DRAFT_STAYS))
 
-    # The owner gate
+    def assertBroadCondition(self, commit, label):
+        text = self.push_and_draft
+        stated = has_sentence(text, PUSH_NOTHING, commit)
+        defined = (has_sentence(text, PUSH_NOTHING, r"\bpart-built\b")
+                   and has_sentence(text, r"\bpart-built\b", TESTS_COMMIT, CODE_COMMIT))
+        self.assertTrue(stated or defined,
+                        "no sentence of Push and draft of skills/owner-gate/SKILL.md holds the "
+                        f"no-push rule for a branch with {label}, and no sentence there defines "
+                        "the part-built change by a tests commit and a code commit")
+
+    def assertPointer(self, text, name):
+        found = any(re.search(OWNER_GATE, block, re.I) and has_sentence(block, REFINE_CUE,
+                                                                          PUSH_AND_DRAFT)
+                    for block in blocks(text))
+        self.assertTrue(found, f"no sentence of {name} names the part-built refine and Push and "
+                        "draft of the idea-to-code:owner-gate skill")
+
+    # The owner gate: the one home of the rule
 
     def test_the_owner_gate_pushes_nothing_after_the_plan_gate_of_a_part_built_refine(self):
         self.assertRule(self.gate, self.GATE_NAME, PART_BUILT, PUSH_NOTHING)
@@ -559,28 +616,43 @@ class ThePlanGateOfARefineOnAPartBuiltChange(TextCase):
     def test_the_owner_gate_leaves_the_push_of_a_part_built_refine_to_ship(self):
         self.assertRule(self.gate, self.GATE_NAME, self.LEFT_TO_SHIP_CUE, SHIP_AFTER, r"\bpush")
 
-    # The idea text
+    def test_the_owner_gate_pushes_nothing_when_the_branch_holds_a_tests_commit(self):
+        # A flaw handed back after the tests commit of S1, with no closed slice, pushes nothing.
+        self.assertBroadCondition(TESTS_COMMIT, "a tests commit")
 
-    def test_the_idea_text_pushes_nothing_after_the_plan_gate_of_a_part_built_refine(self):
-        self.assertRule(self.idea, self.IDEA_NAME, PART_BUILT, PUSH_NOTHING)
+    def test_guard_the_owner_gate_pushes_nothing_when_the_branch_holds_a_code_commit(self):
+        self.assertBroadCondition(CODE_COMMIT, "a code commit")
 
-    def test_the_idea_text_opens_no_pull_request_after_the_plan_gate_of_a_part_built_refine(self):
-        self.assertRule(self.idea, self.IDEA_NAME, PART_BUILT, NO_PR)
+    # The pointers to Push and draft
 
-    def test_the_idea_text_resumes_the_build_with_no_push(self):
-        # "The plan gate applies again, and the build then resumes at the first open slice"
-        # stands before the fix; the rule ties the resume to the push that does not happen.
-        self.assertRule(self.idea, self.IDEA_NAME, BUILD_RESUMES, REFINE_GATE_CUE)
+    def test_the_idea_text_points_to_push_and_draft_for_a_part_built_refine(self):
+        self.assertPointer(section(read(IDEA), r"^A written change$"),
+                           "A written change of skills/idea/SKILL.md")
 
-    def test_the_idea_text_leaves_the_push_of_a_part_built_refine_to_ship(self):
-        self.assertRule(self.idea, self.IDEA_NAME, self.LEFT_TO_SHIP_CUE, SHIP_AFTER, r"\bpush")
+    def test_the_autonomy_points_to_push_and_draft_for_a_part_built_refine(self):
+        self.assertPointer(section(read(AUTONOMY), r"^After the plan gate$"),
+                           "After the plan gate of skills/grilling/AUTONOMY.md")
 
-    # The autonomy
+    def test_the_idea_reference_points_to_push_and_draft_for_a_part_built_refine(self):
+        self.assertPointer(read(IDEA_DOC), "docs/reference/idea.md")
 
-    def test_after_the_plan_gate_of_a_part_built_refine_the_autonomy_pushes_nothing(self):
-        after = section(read(AUTONOMY), r"^After the plan gate$")
-        self.assertRule(after, "After the plan gate of skills/grilling/AUTONOMY.md",
-                        PART_BUILT, PUSH_NOTHING)
+    def test_the_ship_reference_points_to_push_and_draft_for_a_part_built_refine(self):
+        self.assertPointer(read(SHIP_DOC), "docs/reference/ship.md")
+
+    # The narrow condition is gone
+
+    def test_no_text_conditions_the_no_push_rule_on_the_code_commit_of_a_closed_slice(self):
+        texts = (("skills/owner-gate/SKILL.md", read(GATE)), ("skills/idea/SKILL.md", read(IDEA)),
+                 ("skills/grilling/AUTONOMY.md", read(AUTONOMY)),
+                 ("docs/reference/idea.md", read(IDEA_DOC)),
+                 ("docs/reference/ship.md", read(SHIP_DOC)))
+        for name, text in texts:
+            with self.subTest(text=name):
+                bad = [s for block in blocks(text) for s in sentences(block)
+                       if re.search(CLOSED_SLICE_CONDITION, s, re.I)
+                       and re.search(NO_PUSH_RULE, s, re.I)]
+                self.assertEqual(bad, [], f"{name} still makes the code commit of a closed "
+                                 "slice the condition of the no-push rule")
 
 
 # ---------------------------------------------------------------------------
