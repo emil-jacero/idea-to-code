@@ -106,3 +106,24 @@ Leads:
 
 Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, passed
+
+## Fix round
+
+The second verify left 6 findings. Each went to the owner as a question, and the owner's answers set the route:
+
+- `skills/domain-modeling/SKILL.md` and the domain-modeling row of `skills/CREDITS.md` said that the build carries the capture files. Answer: reword both. The plan commit carries the captures, and the build keeps its question for a file that the plan commit missed.
+- The run-folder delta lacked the refine exception. Answer: add it.
+- "level" for Autonomy on the page, and "lands" in `proposal.md` and `design.md`. Answer: fix all three.
+- The doubled phrase in `skills/owner-gate/SKILL.md` (a lead): fixed in the same commit.
+- Past commit `2ce7066` has a title of 72 characters. Answer: keep.
+
+The edits were five sentences and one spec line, so this session made them itself, with no writer. Commit: `d238e18` fix: correct the capture texts and the avoided words.
+
+The test lock holds against `e6925ce`. The full test command passes under the venv with no skip, and the check command and the page check pass.
+
+### Answers
+
+- Answer: past | 2ce70667782b5e3dba63cba9a56cae58eb0e7313 | keep | title of 72 characters | 2026-12-08T08:56Z
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed
