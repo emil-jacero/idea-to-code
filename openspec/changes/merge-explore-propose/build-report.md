@@ -1,0 +1,68 @@
+# Build report: merge-explore-propose
+
+Base: main
+
+## Slices and commits
+
+| Slice | Tests commits | Code commit |
+| --- | --- | --- |
+| S1: The ledger tool | `1a61fc9` test(ledger): cover the settled command and the step idea | `0374602` feat(ledger): add the settled command and the step idea |
+| S2: The Idea skill | `d63df55` test(skills): cover the idea skill and its write stage | `a0f0b23` feat(idea)!: merge explore and propose into the idea skill |
+| S3: The branch, the plan commit, the draft and the park | `05a892c` test(skills): cover the plan commit, the draft and the park | `c5adbd9` feat(owner-gate)!: push the plan as a draft and offer a park |
+| S4: Pick-up and refine | `d948b8d` test(skills): cover the claim check at pick-up and the refine | `43f300d` feat(build): check the claims at pick-up and refine a change |
+| S5: The reference in four phases | `dbbc8aa` test(workflow-docs): cover the reference in four phases; `5e8c639` test(workflow-docs): read the stage maps of the four phases (correction after a dispute) | `0cb0c6e` docs(workflow-docs): tell the flow in four phases |
+| S6: The diagrams, the walkthrough and the site | `e5c5567` test(workflow-docs): cover the four phase screens, maps and pages | `d0505a9` docs(workflow-docs): show four phases on the page and in the diagrams |
+| S7: Trial in headless sessions | none (a trial slice, run by hand) | `188d7aa` test(idea): record the trial of the idea phase in headless sessions |
+
+The first tests commit, `1a61fc9`, carries the change folder with `gates.json`.
+
+Docs commit: `ce6e1bc` docs: name the idea phase and ship in the remaining docs.
+
+## Assumptions of the writers
+
+- S1: a refused old phase exits 2, as argparse refuses a wrong choice. `settled` prints `<id>: open (<phase>) <question>` per open entry. `examples/questions.yaml` uses the phase `idea`. (What does the list of open entries look like? Should the example keep old values?)
+- S2: the record of decisions and the rule of no ledger id stand in the report step of `WRITE.md`, as the grill no longer ends with its own record. The several-runs question stands in the no-input branch of `SKILL.md`. `check_tree.py` reads `WRITE.md` as a file of a step command (`STEP_FILES`, `CHECK10_FILES`). New fixed phrases: "the run folder until the write stage has moved the ledger" and "until the write stage has written the captures".
+- S3: glossary and decision-record files that the write stage writes stay out of the plan commit, so the draft holds only the change folder. The plan record `gates.json` is a plan commit before the push. The owner-gate session opens the draft with the `pr` skill. At `step` the owner parks in words; the park question shows only at `run`.
+- S4 (decided by the session): on a claim whose mark changed, the build runs no `claim update`, writes no test, names the claim and `/idea-to-code:idea <change>`, and stops; the refine records the new mark. A claim that holds gets `claim update`, and the first build commit carries that ledger edit. During a refine the grill writes `openspec/changes/<change>/questions.yaml` as the one file of the checkout. A tests commit is found by its `Tests-For` trailer. The refine path of `WRITE.md` is one paragraph that names the steps it overrides.
+- S5: the Open note "who starts the archive" is dropped, because Ship sets the order. "One split is tentative" moves to `idea.md`. `ship.md` keeps `## After main` last. The track question sits in the Decisions stage of `idea.md`. `ship.md` links `skills/pr/SKILL.md` with no anchor (see Leads).
+- S6: the ship stage map draws a loop from Merge back to Pull request for an open finding. In the overview, the owner chip of Idea and of Ship is solid. A planted old stage map fails `check_tree.py`; a planted retired screen fails `check_page.py`.
+- Docs pass: `docs/design/capture-system.md` and `maintainer/README.md` are live docs; `maintainer/designs/*.md` is history.
+
+## Bugs, fix slices and leads
+
+No bug was fixed in code and no fix slice was added. Leads:
+
+- **The plan of the slices.** S5 removed documents that the page and a test of S6 still read, so S5 could not close green alone. A fresh code writer drew the two new stage maps and repointed the page links in S5, and the dispute round below moved part of task 6.1 into S5.
+- **The site build was red behind a skip.** `maintainer/test_build_site.py` skips when `markdown_it` is not installed. Run in a scratch venv with `maintainer/requirements-site.txt` and PyYAML, it showed that S5 broke the site build (`build_site.py` still listed `explore.md`). S6 fixed the page list. The build ran the site tests in that venv from S6 on.
+- **Captures of a parked change.** The plan commit holds only the change folder, so a glossary term or a decision record that the grill captured stays uncommitted on one computer. A parked change picked up elsewhere loses them. A likely fix: the plan commit carries the captures too. That changes one sentence of the idea-phase spec.
+- **A refine's grill writes one file of the checkout.** The idea-phase spec says the grill writes only the run folder; during a refine the ledger lives in the change folder. The skill states the exception; the spec lacks it.
+- **A repo with no forge.** The trial's session ran `gh pr create --draft --dry-run`, failed, and said only that no draft exists. The `pr` and owner-gate skills have no rule for a repo with no forge.
+- **Resume, spec against skill.** The idea-phase scenario "A run that stopped in explore" says the session goes on with the open entries; the skill first asks "resume or new name" when the run folder exists, as the question-ledger requirement on an existing run says. One text should change.
+- **Two stage maps and two path diagrams were drawn with no renderer.** `diagrams/idea-stages.svg`, `diagrams/ship-stages.svg`, `diagrams/the-path.svg` and `diagrams/the-path-overview.svg` pass the tests, but nobody has looked at them drawn.
+- **Check c reads a 4-backtick fence wrong.** The anchor reader of `check_tree.py` miscounts the fence in `skills/pr/SKILL.md`, so `#draft-and-ship` reads as missing. Code from before this change.
+- **The trial reached the write after a resume only in part.** The resumed run was stopped mid-grill.
+
+## Disputed tests
+
+- S5, `maintainer/test_stage_maps.py`: `test_each_phase_document_shows_its_stage_map`, `test_a_stage_map_names_every_stage_in_order`, `test_only_the_conditional_stages_are_dashed` read the removed documents. Ruling by the spec (workflow-docs, "Eight reference documents under docs/reference" and "Each phase document shows its stage map"): the spec backs the code writer. Correction commit: `5e8c639`.
+
+## Guard tests
+
+- S1: a duplicate id is named on an old-phase ledger; an old ledger with the phases explore and propose passes check; a phase outside the values still fails; the fixtures with old phases pass check or fail only for their own fault.
+- S2: 15 guards, among them: a claim names a file and a line or a side-step folder; no skill names the old path; a capture in build, verify or outside a run goes into the repo at once; the linked worktree and two-checkout run folder rules; the setup and config refusals.
+- S3: a plan gate that is off at `run` starts the build; at `run` the build goes on into verify; a worker holds no go-on rule of its own.
+- S4: `claims check` exits 1 when it lists a claim.
+- S5: the setup document's three-step-commands sentence; a setup document that names four step commands fails; the link to the profile template; the phase wording scan.
+- S6: a stage map draws a loop; a stage map uses the colour tokens; the existing page-check refusals on the four-phase sample.
+
+## Failed checks
+
+- S5, round 1: the full test command and the check command failed at the code commit (check c: two missing stage maps; the page linked three removed documents; 9 errors in `test_stage_maps.py`). A fresh code writer fixed the first two; the third was disputed (above). No restore was needed.
+- No red check, test lock, or check command failed in any other slice.
+
+## Stops
+
+None. The build ran from the first slice to the last in one run.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed at every code commit
