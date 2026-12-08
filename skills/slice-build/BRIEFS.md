@@ -10,7 +10,8 @@ You write the tests for `<slice S<n>, or the verify findings below>` of the Open
 
 Inputs:
 
-- The change folder `openspec/changes/<change>/`: proposal, delta specs, design, tasks. Why: the spec is the source of every expected value.
+- The project context, the `context` text of the apply instructions: `<context>`. Why: it holds the rules and the setting of the repo that your tests follow.
+- The paths of `contextFiles`: `<paths of contextFiles>`, the proposal, delta specs, design and tasks of the change. Why: the spec is the source of every expected value.
 - The repo at HEAD, with its root at `<repo root>`. Why: your tests follow its test layout and conventions, and build against the code that exists now; run every command from the root.
 - The repo's test command, `<command>`, and its test-file patterns, `<test-file patterns>`. Why: you run the new tests with the command, and only a file that matches a pattern counts as a test file, in the tests commit and in the test lock.
 - The slice block: `<Delivers, Seam and Done when of S<n>>`. Why: Delivers bounds what you test, Seam is where every test goes, and the Done when line needs a test too.
@@ -45,7 +46,8 @@ You write the production code for `<slice S<n>, or the verify findings below>` o
 
 Inputs:
 
-- The change folder `openspec/changes/<change>/`. Why: it says what the code must do.
+- The project context, the `context` text of the apply instructions: `<context>`. Why: it holds the rules and the setting of the repo that your code follows.
+- The paths of `contextFiles`: `<paths of contextFiles>`. Why: they say what the code must do.
 - The tests commit `<hash>` (the slice's newest; in the fix round, the commit you start from) and the test paths: `<paths>`. Why: the slice's tests are committed there, red until your code exists; these files are locked, and when you finish, a check compares them with that commit.
 - The repo, with its root at `<repo root>`, and its test command, `<command>`. Why: the whole suite must pass, not only the new tests; run every command from the root.
 - The repo's glossary, `<glossary file>`. Why: name new code with the glossary's words; a term this change needs was written before the build.
@@ -81,7 +83,8 @@ You correct the docs after the last code commit of the OpenSpec change `<change>
 
 Inputs:
 
-- The change folder `openspec/changes/<change>/`. Why: it says what the change does and why.
+- The project context, the `context` text of the apply instructions: `<context>`. Why: it holds the rules and the setting of the repo that the docs follow.
+- The paths of `contextFiles`: `<paths of contextFiles>`. Why: they say what the change does and why.
 - The diff command of the build, `<diff command>`, from the default branch to `HEAD`. Why: the whole diff shows each behaviour, command, flag, key and file that the change added, changed or removed.
 - The repo, with its root at `<repo root>`. Why: the docs are files of the repo; run every command from the root.
 - In a second pass, the failure of the test command or of the check command: `<failure>`. Why: the docs commit of the first pass left it red.

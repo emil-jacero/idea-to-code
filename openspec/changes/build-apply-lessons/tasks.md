@@ -11,9 +11,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 2. The writers get the context of the CLI
 
-- [ ] 2.1 Add tests under `maintainer/` for the slice-build scenario The brief of a writer: both briefs of `skills/slice-build/BRIEFS.md` take `context` and `contextFiles`, the session keeps `operationGuidance`, and `examples/openspec-config.yaml` holds no line addressed to OpenSpec's apply skill
-- [ ] 2.2 In `skills/build/SKILL.md` and `skills/slice-build/SKILL.md` (The input), keep `context`, `contextFiles` and `operationGuidance` from the apply instructions of step 2, and give the first two to each writer; in `skills/slice-build/BRIEFS.md`, take them as inputs in place of the fixed paths of the change folder; verify with the tests of 2.1
-- [ ] 2.3 In `examples/openspec-config.yaml` and `openspec/config.yaml`, rewrite the apply guidance as guidance for the build; verify with the tests of 2.1
+- [x] 2.1 Add tests under `maintainer/` for the slice-build scenario The brief of a writer: both briefs of `skills/slice-build/BRIEFS.md` take `context` and `contextFiles`, the session keeps `operationGuidance`, and `examples/openspec-config.yaml` holds no line addressed to OpenSpec's apply skill
+- [x] 2.2 In `skills/build/SKILL.md` and `skills/slice-build/SKILL.md` (The input), keep `context`, `contextFiles` and `operationGuidance` from the apply instructions of step 2, and give the first two to each writer; in `skills/slice-build/BRIEFS.md`, take them as inputs in place of the fixed paths of the change folder; verify with the tests of 2.1
+- [x] 2.3 In `examples/openspec-config.yaml` and `openspec/config.yaml`, rewrite the apply guidance as guidance for the build; verify with the tests of 2.1
 
 ## 3. Ticks the CLI confirms, and no silent narrowing
 
