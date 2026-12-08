@@ -17,9 +17,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 3. Ticks the CLI confirms, and no silent narrowing
 
-- [ ] 3.1 Add tests under `maintainer/` for the slice-build scenarios A task with no place in the report, The second miss and The CLI cannot read a tick
-- [ ] 3.2 In the code-writer brief of `skills/slice-build/BRIEFS.md`, forbid dropping, narrowing or deferring a task or a specified behaviour, as a scope hand-back; in step (g) of `skills/slice-build/SKILL.md`, tick only a task whose place the report gives; in `skills/slice-build/FAILURES.md`, add the one retry and the stop; verify with the tests of 3.1
-- [ ] 3.3 In step (g) of `skills/slice-build/SKILL.md`, after the ticks and before the code commit, run the CLI check of the ticks in a shell call of its own, correct a box at its `sourcePath` and `line` once, and stop with a question when a task still does not read `done`; verify with the tests of 3.1
+- [x] 3.1 Add tests under `maintainer/` for the slice-build scenarios A task with no place in the report, The second miss and The CLI cannot read a tick
+- [x] 3.2 In the code-writer brief of `skills/slice-build/BRIEFS.md`, forbid dropping, narrowing or deferring a task or a specified behaviour, as a scope hand-back; in step (g) of `skills/slice-build/SKILL.md`, tick only a task whose place the report gives; in `skills/slice-build/FAILURES.md`, add the one retry and the stop; verify with the tests of 3.1
+- [x] 3.3 In step (g) of `skills/slice-build/SKILL.md`, after the ticks and before the code commit, run the CLI check of the ticks in a shell call of its own, correct a box at its `sourcePath` and `line` once, and stop with a question when a task still does not read `done`; verify with the tests of 3.1
 
 ## 4. A design flaw goes back to the Idea phase
 

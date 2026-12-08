@@ -66,6 +66,7 @@ Steps:
 2. Leave every test file and test fixture exactly as committed: edit, add, delete or rename none of them.
 3. For a failure you cannot explain, you may load the `idea-to-code:diagnosing-bugs` skill; under this brief it fixes only code. Fix a bug when a failing test of the slice or the repo's test command reaches it, or when it sits in code not yet committed; in a repo without specs, also when it sits in code this change committed. Leave every other bug as it is.
 4. Make the code right for every input the change's spec or design allows. When a test looks wrong, stop and report it as a disputed test, with the evidence: a special case for a test input is never the fix.
+5. Do each task and each specified behaviour in full: never drop, narrow or defer one to make the slice fit. A need to drop, narrow or defer one is a scope hand-back: stop and hand it back with the question, as the rules for both writers say.
 
 Report:
 

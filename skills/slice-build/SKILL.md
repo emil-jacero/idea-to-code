@@ -109,7 +109,7 @@ Done when no test file differs.
 
 ### (g) Code commit
 
-Run the repo's full test command; it passes. A base failure that the owner answered with Keep it out does not count (When a step fails). Tick every box of the slice's `tasks.md` section. Load the `idea-to-code:commit` skill and commit the code and `tasks.md`. That skill runs the check command before the commit. Do not run it yourself. When this is the first commit that this build makes (a resume at (e)), it also carries the file that (d) names for that commit. This commit closes the slice.
+Run the repo's full test command; it passes. A base failure that the owner answered with Keep it out does not count (When a step fails). Tick only a task whose place the report of the code writer gives, and tick no box of the slice while one task has no place in that report (When a step fails). Then run `openspec instructions apply --change <change> --json` in a shell call of its own, and read each task of the slice: each must read `done`. When a task does not, correct its box once at the `sourcePath` and `line` that the CLI gives, and run the CLI check again. When a task still does not read `done`, stop with one question in the form of the `idea-to-code:grilling` skill, and make no code commit. Load the `idea-to-code:commit` skill and commit the code and `tasks.md`. That skill runs the check command before the commit. Do not run it yourself. When this is the first commit that this build makes (a resume at (e)), it also carries the file that (d) names for that commit. This commit closes the slice.
 
 Done when the commit exists and no file this slice changed is left uncommitted. Then go to the next slice.
 
@@ -120,6 +120,7 @@ The default for each failure is in [FAILURES.md](FAILURES.md). Read that file be
 - the red check, the test-lock check, the full test command or the check command fails;
 - the tests of a slice fail after the code writer;
 - a report of a test writer leaves a scenario or the Done when line without a test;
+- the report of a code writer gives no place for a task of the slice;
 - a report of a code writer lists a bug under Bugs fixed or under Bugs left, or reports disputed tests.
 
 Then act as the point for that case says.
