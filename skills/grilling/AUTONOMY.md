@@ -26,13 +26,16 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 - At `run`, when the plan gate has its outcome and the owner did not park the change, the session starts the build by itself, with no word of the owner.
 - At `run`, when the build ends, the session starts verify by itself, with no word of the owner, as Verify after a build says.
+- At `run`, when the build stops on a design flaw, the session starts the refine of the change by itself, with `/idea-to-code:idea <change>` and no word of the owner. The grill of the refine still asks the owner each question.
+- At `run`, when the plan gate of the refine has its outcome and the owner did not park the change, the session resumes the build by itself, with no word of the owner.
+- At `step`, when the build stops on a design flaw, the session names `/idea-to-code:idea <change>` and stops: it starts no refine and no build.
 - When verify has passed and the result gate has its outcome, the session runs Ship: it archives the change, pushes the working branch and marks the draft pull request ready for review, with no word of the owner between them.
 - The run ends when the draft pull request is marked ready for review.
 - The session stops at each owner gate that waits for the owner and at each decision of the owner.
 
 ## After the plan gate
 
-- After the plan gate has its outcome, at every value, the session pushes the branch and opens a draft pull request.
+- After the plan gate has its outcome, at every value, the session pushes the branch and opens a draft pull request. The exception is the plan gate of a part-built refine, which Push and draft of the `idea-to-code:owner-gate` skill rules.
 - A park is the owner's answer approve and park at the plan gate, or the owner's word to park at `step`.
 - A park ends the walk at every value: it starts no build.
 - A parked change stays on its pushed branch with its draft pull request.

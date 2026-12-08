@@ -221,3 +221,11 @@ Idea, build and verify SHALL stop in a repo that holds no `i2c.yaml` and no rule
 #### Scenario: A method skill runs alone
 - **WHEN** a person asks for a commit in a repo that holds no `i2c.yaml`, outside the three step commands
 - **THEN** the commit skill writes the commit with its defaults
+
+### Requirement: The check script warns of an unused OpenSpec skill
+When the repo holds the folder of one of the seven OpenSpec skills that setup deletes, the check script SHALL print a warning that names each such folder and `/idea-to-code:setup`, and SHALL still exit 0 when the config file passes.
+
+#### Scenario: An update brought apply back
+- **WHEN** `.claude/skills/openspec-apply-change` exists and `i2c.yaml` is valid
+- **THEN** the check script prints a warning that names that folder and `/idea-to-code:setup`
+- **AND** it exits 0

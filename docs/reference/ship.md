@@ -57,7 +57,10 @@ The stages follow; the overview lists all phases
 
 1. Nothing but the plan commits is pushed while verify has not passed and its result gate has no
    outcome. So a finding still open after the second verify
-   ([The fix round](verify.md#the-fix-round)) blocks the push, and the draft stays a draft.
+   ([The fix round](verify.md#the-fix-round)) blocks the push, and the draft stays a draft. For the
+   plan gate of a part-built refine, see
+   [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the `idea-to-code:owner-gate`
+   skill.
 2. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), nothing built is
    pushed before the result gate ends.
 3. After a passed verify and the archive, the agent pushes the working branch on its own with a

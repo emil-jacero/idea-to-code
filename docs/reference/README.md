@@ -136,12 +136,15 @@ Sub-agent sizes: `small`, `medium`, `large` ([`MODELS.md`](../../skills/grilling
 A sub-agent, or a run with nobody to answer, never asks the owner. For an owner decision, it hands
 the question back, drafted in the question form
 ([How the agent asks a question](#how-the-agent-asks-a-question)). The session asks the owner,
-and a fresh sub-agent of that role goes on with it. Every other choice the sub-agent
+and a fresh sub-agent of that role goes on with it. A writer of a build also hands back a design
+flaw in the plan: it is no owner decision and never an assumption, and the build stops for a
+refine. Every other choice the sub-agent
 makes itself, and lists as an assumption with the question it answered. It invents no owner
 answer.
 
 ![An owner decision goes from the sub-agent back to the session, which asks the owner, and every
-other choice the sub-agent makes itself and lists as an assumption.](../../diagrams/owner-decision.svg)
+other choice the sub-agent makes itself and lists as an assumption, apart from a design flaw, which it
+hands back too.](../../diagrams/owner-decision.svg)
 
 *Figure:* A sub-agent hands back an owner decision, and makes every other choice itself.
 

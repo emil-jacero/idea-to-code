@@ -76,8 +76,10 @@ the flow counts that grill as the grill of this phase.
 ### Refine a written change
 
 `/idea-to-code:idea <change>` on a written change is a *refine*: a new pass of this phase on a
-change that waits, parked or not. It holds only while the change's branch has no tests commit; after
-the build's first tests commit, the fix round is the road ([The fix round](verify.md#the-fix-round)).
+change that waits, parked or not, or on a part-built change after a build stopped on a design flaw.
+It keeps each closed slice, rewrites the open ones, and puts the trailer `Refine-Of: S<n>` on its
+plan commit; the resumed build treats the tests commits of open slices below it as void. A finding
+of verify is no refine: the fix round is its road ([The fix round](verify.md#the-fix-round)).
 The refine appends `started` to the run folder named after the change, reads the ledger in the
 change folder, checks each claim again, and opens one grill
 entry for a claim whose mark changed ([The ledger](README.md#the-ledger)). It reopens the grill
@@ -457,7 +459,9 @@ nothing else. The slice's code commit ticks its boxes
    branch and opens a *draft pull request* that holds only the change folder and the files
    written from captures
    ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)). The push is the exception
-   to the rule that nothing is pushed before the result gate has its outcome.
+   to the rule that nothing is pushed before the result gate has its outcome. For the plan gate of a
+   part-built refine, see [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the
+   `idea-to-code:owner-gate` skill.
 7. At `run`, the gate carries one question beside its review: build now, or park. An unanswered
    question counts as build now. A *parked change* stays on its pushed branch with its draft pull
    request, starts no build, and waits for any session to pick it up

@@ -15,7 +15,7 @@ The test writer runs at the size `large` and the code writer at the size `medium
 
 ## The input
 
-The change folder, `openspec/changes/<change>/`:
+The apply instructions of the CLI, `openspec instructions apply --change <change> --json`, give the input of the writers. The `context` text and the `contextFiles` paths of the apply instructions go into the brief of each writer. You keep `operationGuidance` for the session: it is about the branch, the commits and the push, which only you do. `contextFiles` maps each artifact id to a list of paths, and the change folder, `openspec/changes/<change>/`, holds them:
 
 - `design.md` has a `## Slices` section with one block `### S<n>: <name>` per slice, each with the fields Delivers, Seam, Depends on and Done when.
 - `tasks.md` has one `## <n>.` section per slice: S<n> is the section `## <n>.`.
@@ -28,7 +28,7 @@ The config of the repo, `i2c.yaml` at its root, holds the switches of the build 
 - When `parts.specs` is `off`, the build runs as in a repo without specs (below).
 - When `parts.many_repos` is `off`, the work is in the current repo, and step 1 of Before the first slice asks no question on the repo.
 
-It names the commands of the build in its `commands` block: the test command (`commands.test` in `i2c.yaml`), the check command (`commands.check` in `i2c.yaml`), and the repo's test-file patterns (`commands.test_files` in `i2c.yaml`, else the patterns of the repo's language and test runner). When the config does not name a command this build runs, then before the first slice put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with the command you found in the repo's build files as the recommended option. The `idea-to-code:commit` skill runs the check command before every commit that is not a tests commit. Do not run it a second time yourself. A repo with no `commands.check` has no check command: ask nothing for it, except in a repo without specs. Fill the placeholders of both briefs with the repo root, the test command and the test-file patterns. For the code-writer brief, also find the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) and the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the `idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` where it exists). The repo guide is `AGENTS.md`, else `CLAUDE.md`.
+It names the commands of the build in its `commands` block: the test command (`commands.test` in `i2c.yaml`), the check command (`commands.check` in `i2c.yaml`), and the repo's test-file patterns (`commands.test_files` in `i2c.yaml`, else the patterns of the repo's language and test runner). When the config does not name a command this build runs, then before the first slice put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with the command you found in the repo's build files as the recommended option. The `idea-to-code:commit` skill runs the check command before every commit that is not a tests commit. Do not run it a second time yourself. A repo with no `commands.check` has no check command: ask nothing for it, except in a repo without specs. Fill the placeholders of both briefs with the `context` text, the `contextFiles` paths, the repo root, the test command and the test-file patterns. For the code-writer brief, also find the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) and the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the `idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` where it exists). The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
 A repo without specs builds without the test steps. When `parts.specs` is `off`, or the schema named in `openspec/config.yaml` has no `specs` artifact, read [NO-SPECS.md](NO-SPECS.md) before the first slice: it says which steps fall away and what takes their place.
 
@@ -37,7 +37,7 @@ A repo without specs builds without the test steps. When `parts.specs` is `off`,
 1. First resolve the repo the work is about, and run every git and file command from its root. In a lone clone, that is the current repo.
 2. Run `git status`. When the tree holds a change unrelated to this build, put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The plan commits hold the change folder already. An uncommitted glossary, ADR or decision-record file that the write stage wrote for this change is part of this build too: put it to the owner the same way, in one question, asking whether the build's first commit carries it.
 3. Commit only on the working branch: the change's own branch, the branch that the write stage of the `idea-to-code:idea` command made and committed the plan on, never the default branch. Find the default branch as [CHECKS.md](CHECKS.md), Default branch, gives it, once, and run the lines of Fresh base in the same shell call, and act on the result as that section says. Keep the name in your notes: it is `<default branch>` in every text of this skill, and the build report names it. When the checkout is on another branch, switch to the change's own branch. The build creates no other branch. Use the form of the branch that the repo's apply guidance in `openspec/config.yaml` names, when it names one.
-4. Read that apply guidance. When it contradicts these steps (for example "Section 1 is a spike" or "one commit per section"), put the clash to the owner as one question in the form of the `idea-to-code:grilling` skill, naming it, before the first slice.
+4. Read that apply guidance, the `operationGuidance` of the apply instructions. When it contradicts these steps (for example "Section 1 is a spike" or "one commit per section"), put the clash to the owner as one question in the form of the `idea-to-code:grilling` skill, naming it, before the first slice.
 5. Load the `idea-to-code:owner-gate` skill and run its build check. When this check applies the plan gate, the `idea-to-code:owner-gate` skill commits the plan record on the working branch, and no commit of this build carries it.
 6. Read the tests commits of the working branch, with the command of [CHECKS.md](CHECKS.md), Resume. Act as that section says: build from (a), resume one slice at (e), or stop.
 7. When the build starts at the first slice, check the claims of the change before any writer starts: run `ledger.py claims check --run openspec/changes/<change>/`, the change folder, where the ledger lives after the write stage (a resume skips this step). Exit 2 (no ledger): no claim to check, go on. When it exits 0 and lists no claim, go on. When it exits 1, look each listed claim up again, as Check the claims again in the `LEDGER.md` of the `idea-to-code:grilling` skill says, and compare the new mark with the old one before you run `claim update` for that claim.
@@ -53,7 +53,7 @@ Start (a) of the first slice only when Before the first slice is done. Run steps
 
 Skip a slice whose `tasks.md` boxes are all ticked: it is built.
 
-Run each check on its own. Run the test command, the test-lock check (f) and the check command alone, one shell call each, and read the exit status of each before you go on. Only then, in a separate shell call, tick the boxes and run `git commit`. Never chain a check and a commit in one call (`<check> && echo ok; git commit ...`, `<check>; git commit ...` or `set -e; ...; git commit ...`): the commit could run after a failed check.
+Run each check on its own. Run the test command, the test-lock check (f) and the check command alone, one shell call each, and read the exit status of each before you go on. Only then tick the boxes, run the CLI check of (g) and `git commit`, each in a shell call of its own. Never chain a check and a commit in one call: the commit could run after a failed check.
 
 
 ### (a) Gate
@@ -93,6 +93,8 @@ Make the tests commit with plain git, and write no message file: `git commit -m 
 
 After the commit, read the trailer block as git reads it: `git log -1 --format='%(trailers)'`. Its first line must be `Tests-For: <slice name>`, and its last line must be the attribution line where the repo has one. When it is not so, stop and make no further commit. Put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The question offers two options: a new tests commit with the right trailer block (recommended), or a stop. For the new commit, remove the cause first, then run the same command with `--allow-empty`. The wrong commit stays, because the flow never amends. When the trailer read of the wrong commit does not give `Tests-For` the value `<slice name>` alone, the background of the question says that the test lock at verify will report the wrong commit, and that only the owner's answer at verify clears it. Check the new commit the same way, and stop when it fails too. Keep the commit hash in your own notes, never in a file a sub-agent writes.
 
+With Plannotator on, the first tests commit of a slice sets its checklist step `Build: S<n>` to `doing`.
+
 Done when the commit exists, its trailer block passed that check, and no test file is left uncommitted.
 
 ### (e) Code writer
@@ -109,7 +111,7 @@ Done when no test file differs.
 
 ### (g) Code commit
 
-Run the repo's full test command; it passes. A base failure that the owner answered with Keep it out does not count (When a step fails). Tick every box of the slice's `tasks.md` section. Load the `idea-to-code:commit` skill and commit the code and `tasks.md`. That skill runs the check command before the commit. Do not run it yourself. When this is the first commit that this build makes (a resume at (e)), it also carries the file that (d) names for that commit. This commit closes the slice.
+Run the repo's full test command; it passes. A base failure that the owner answered with Keep it out does not count (When a step fails). Tick only a task whose place the report of the code writer gives, and tick no box of the slice while one task has no place in that report (When a step fails). Then run `openspec instructions apply --change <change> --json` in a shell call of its own, and read each task of the slice: each must read `done`. When a task does not, correct its box once at the `sourcePath` and `line` that the CLI gives, and run the CLI check again. When a task still does not read `done`, stop with one question in the form of the `idea-to-code:grilling` skill, and make no code commit. Load the `idea-to-code:commit` skill and commit the code and `tasks.md`. That skill runs the check command before the commit. Do not run it yourself. When this is the first commit that this build makes (a resume at (e)), it also carries the file that (d) names for that commit. This commit closes the slice. With Plannotator on, set its step `Build: S<n>` to `done` with the commit hash in the note, and take the counts of the progress line from the CLI (`progress.complete`, `progress.total`).
 
 Done when the commit exists and no file this slice changed is left uncommitted. Then go to the next slice.
 
@@ -120,7 +122,9 @@ The default for each failure is in [FAILURES.md](FAILURES.md). Read that file be
 - the red check, the test-lock check, the full test command or the check command fails;
 - the tests of a slice fail after the code writer;
 - a report of a test writer leaves a scenario or the Done when line without a test;
-- a report of a code writer lists a bug under Bugs fixed or under Bugs left, or reports disputed tests.
+- the report of a code writer gives no place for a task of the slice;
+- a report of a code writer lists a bug under Bugs fixed or under Bugs left, or reports disputed tests;
+- a report of a writer hands back a design flaw.
 
 Then act as the point for that case says.
 
@@ -128,7 +132,7 @@ Then act as the point for that case says.
 
 Before the first question of a build or of a fix round, load the `idea-to-code:grilling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`), also when a text of this skill already named its form. Every question to the owner is then one chat message in that form.
 
-Apart from a disputed test (When a step fails), a writer stops and hands back only for a decision of the five owner kinds ([BRIEFS.md](BRIEFS.md), Rules for both writers). You then put that one question to the owner in the form of the `idea-to-code:grilling` skill, and a fresh sub-agent of the same role continues with the answer. A writer never asks the owner anything itself: it decides every other open choice and lists it as an assumption in its report. Collect all assumptions for the final report.
+Apart from a disputed test (When a step fails), a writer stops and hands back only for a decision of the five owner kinds or for a design flaw ([BRIEFS.md](BRIEFS.md), Rules for both writers). A design flaw stops the build, as [FAILURES.md](FAILURES.md) says; the other five kinds go to the owner as one question. For one of the five kinds, you then put that one question to the owner in the form of the `idea-to-code:grilling` skill, and a fresh sub-agent of the same role continues with the answer. A writer never asks the owner anything itself: it decides every other open choice and lists it as an assumption in its report. Collect all assumptions for the final report.
 
 When an owner's answer makes you edit the spec, the design or the tasks of the change, read After the plan in the `LEDGER.md` of the `idea-to-code:grilling` skill, and write the entry that it asks for.
 

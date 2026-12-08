@@ -212,7 +212,8 @@ The round runs five parts in order:
 2. One fresh code writer fixes every Fix and Test first finding across every matching place in the
    diff, with test files locked at the starting commit.
 3. The test-lock check runs against that commit.
-4. The test command passes; the session ticks completed task boxes and commits the fix.
+4. The test command passes; the session ticks each task box whose place the code writer's report
+   gives, and commits the fix.
 5. The session appends the round's report (findings, commits, questions, leads, `Project rules:`,
    `Check command:`, and any `lock`/`past`/`base` answers) to `build-report.md`, commits it alone,
    and runs verify once more.

@@ -142,18 +142,6 @@ Before its first slice, the build SHALL run the claims check on the ledger in th
 - **THEN** the build writes no test
 - **AND** it names the claim and `/idea-to-code:idea <change>` to the owner
 
-### Requirement: The idea command refines a written change
-`/idea-to-code:idea <change>` on a written change SHALL refine it, until the first tests of the change are committed. It SHALL read the ledger in the change folder, reopen the grill for what changed, rewrite the change files and apply the plan gate again. After the first tests commit, the fix round SHALL be the road, and the command SHALL NOT refine the change.
-
-#### Scenario: A refine after a changed claim
-- **WHEN** the owner starts `/idea-to-code:idea <change>` for a change with no committed tests, after the build named a claim whose mark changed
-- **THEN** the grill holds an open entry for that claim, read from the ledger in the change folder
-- **AND** when the entry is settled, the change files are rewritten and the plan gate applies again
-
-#### Scenario: A change with committed tests
-- **WHEN** the first tests of the change are committed and the owner starts `/idea-to-code:idea <change>`
-- **THEN** the Idea phase does not refine the change, and names the fix round
-
 ### Requirement: The change files and the record of the idea are in plain English
 The write stage SHALL run `ledger lint` on the change folder in its check step, and SHALL correct each hit. The change files SHALL NOT name a ledger id, an option letter or a step number. Each decision in `design.md` SHALL stand under a title, with a plain explanation of what it is, why, and what was not chosen. The record of the idea for the owner SHALL name no ledger id.
 
@@ -182,3 +170,15 @@ The write stage SHALL add one claim for each requirement that the change MODIFIE
 #### Scenario: A claim for a modified requirement
 - **WHEN** the write stage writes a change that MODIFIES two requirements of `openspec/specs/run-folder/spec.md`
 - **THEN** the ledger holds one claim for each of the two requirements, and the source of each is `openspec/specs/run-folder/spec.md`
+
+### Requirement: The idea command refines a written or part-built change
+`/idea-to-code:idea <change>` on a written change SHALL refine it, also after tests of the change are committed. It SHALL read the ledger in the change folder, reopen the grill for what changed, rewrite the change files and apply the plan gate again. The fix round SHALL stay the road for a finding of verify.
+
+#### Scenario: A refine after a changed claim
+- **WHEN** the owner starts `/idea-to-code:idea <change>` for a change with no committed tests, after the build named a claim whose mark changed
+- **THEN** the grill holds an open entry for that claim, read from the ledger in the change folder
+- **AND** when the entry is settled, the change files are rewritten and the plan gate applies again
+
+#### Scenario: A refine after a design-flaw stop
+- **WHEN** the build stopped on a design flaw after its first tests commit, and the owner starts `/idea-to-code:idea <change>`
+- **THEN** the grill holds an open entry for the flaw, read from the ledger in the change folder

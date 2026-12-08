@@ -283,7 +283,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:build</code>, then wait. It stops only for a question that it may not answer itself.</p>
+    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:build</code>, then wait. It stops only for a question that it may not answer itself, or for a design flaw in the plan, which goes back to a refine.</p>
     <details data-what-if><summary>What if something goes wrong?</summary>
       <ul>
         <li>A part keeps failing: fresh agents retry. After the last retry the build stops and asks you, with the evidence.</li>
@@ -445,7 +445,7 @@ details li + li { margin-top: 6px; }
   <p>Run <code>/idea-to-code:setup</code> once per repo: it writes the choices of the project to <code>i2c.yaml</code>.</p>
   <p><a class="go" href="README.md#set-up">Install the plugin and set up a repo</a></p>
   <h3>Who decides</h3>
-  <p>You decide; the agent finds the facts and does the work. It never asks you a fact that it can look up. A sub-agent stops only for an owner decision: scope, a public contract, a breaking change, a security trade-off or a new dependency.</p>
+  <p>You decide; the agent finds the facts and does the work. It never asks you a fact that it can look up. A sub-agent stops only for an owner decision (scope, a public contract, a breaking change, a security trade-off or a new dependency) or for a design flaw in the plan, which sends the change back to a refine.</p>
   <h3>Read the rules</h3>
   <p>This page leaves out detail. Every rule lives in the reference:</p>
   <ul class="refs">

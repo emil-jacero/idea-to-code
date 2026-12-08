@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 408" width="420" height="510" role="img" aria-labelledby="owner-decision-title owner-decision-desc">
 <title id="owner-decision-title">An owner decision or a sub-agent's choice</title>
-<desc id="owner-decision-desc">An owner decision goes from the sub-agent back to the session, which asks the owner, and every other choice the sub-agent makes itself and lists as an assumption.</desc>
+<desc id="owner-decision-desc">An owner decision goes from the sub-agent back to the session, which asks the owner, and every other choice the sub-agent makes itself and lists as an assumption, apart from a design flaw, which it hands back too.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;

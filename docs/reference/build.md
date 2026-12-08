@@ -82,7 +82,7 @@ The session sets up once, before the first slice
 4. The session switches to the *working branch*: the change's own branch, which the write stage of
    the Idea phase made and committed the plan on ([Stage 6: Change design of
    idea](idea.md#stage-6-change-design)). It never commits on the default branch.
-5. The session reads `operations.apply` guidance in `openspec/config.yaml`.
+5. The session reads `operations.apply` guidance in `openspec/config.yaml` (`operationGuidance` of the CLI), and keeps `context` and `contextFiles` of the apply instructions for the briefs of the writers.
 6. When the build starts at the first slice, the session checks the claims of the change. A claim
    whose mark changed stops the build before any test: it names the claim and
    `/idea-to-code:idea <change>`, and the change goes to a refine
@@ -116,7 +116,7 @@ The session sets up once, before the first slice
 | Who acts | The agent: the session runs the gate, the checks and the commit; a fresh test writer writes the tests. |
 | Checks | The gate; the red check (or the break check of a tests-only slice). |
 | Comes out | The slice's tests commit, with the trailer `Tests-For: <slice name>`. |
-| Stops for the owner | A blocked gate; a failed or unwritable tests commit trailer block; a writer hands back an owner decision. |
+| Stops for the owner | A blocked gate; a failed or unwritable tests commit trailer block; a writer hands back an owner decision or a design flaw. |
 
 One `slice-build` run builds every slice in order, never in parallel. A slice runs seven parts,
 (a) to (g): this stage holds parts (a) to (d), and the stage Code holds parts (e) to (g). Each part
@@ -178,7 +178,8 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > **Stops for the owner when:**
 > - the gate is blocked;
 > - the tests commit trailer block is wrong, or git cannot write it;
-> - a writer hands back an owner decision ([Who does what](README.md#who-does-what)).
+> - a writer hands back an owner decision ([Who does what](README.md#who-does-what));
+> - a writer hands back a design flaw, which stops the build (Stage 4: Code).
 
 ## Stage 4: Code
 
@@ -187,9 +188,9 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 | Runs | Always |
 | Goes in | The slice's tests commit and its task section. |
 | Who acts | The agent: a fresh code writer writes the code; the session runs the checks and the commit. |
-| Checks | The test-lock check; the test command; the check command, which `commit` runs. |
+| Checks | The test-lock check; the test command; the CLI check of the ticks; the check command, which `commit` runs. |
 | Comes out | The slice's code commit, with every box of its task section ticked: the slice is closed. |
-| Stops for the owner | A writer hands back an owner decision. |
+| Stops for the owner | A writer hands back an owner decision; a task with no place in the report after one retry; a task that still does not read `done` after the CLI check. |
 
 1. **(e) Code writer.** A second fresh sub-agent replaces each stub and writes production code
    until the tests pass, doing every task of the section and nothing beyond. It may not edit, add,
@@ -201,15 +202,30 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    newest tests commit, committed or not, fails the *test-lock check* (details in
    [`skills/slice-build/CHECKS.md#test-lock`](../../skills/slice-build/CHECKS.md#test-lock)). No
    hook blocks edits: this check is the guard.
-3. **(g) Code commit.** Once the test command passes, the session ticks every box of the slice's
-   task section and commits the code and `tasks.md` via `commit` (which runs the check command).
+3. **(g) Code commit.** Once the test command passes, the session ticks a task only when the
+   code writer's report says where it is done, then runs `openspec instructions apply --json` to
+   confirm that each task of the slice reads `done`. It corrects a box once; a task that still
+   does not read `done` stops the build with a question. It then commits the code and `tasks.md` via `commit` (which runs the check command).
    This *code commit* closes the slice.
 4. If slices are left: the next slice starts at (a), in the stage Tests first. After the last
    slice, the build goes to [Stage 6: Report and hand-off](#stage-6-report-and-hand-off).
 
 > [!IMPORTANT]
 > **Stops for the owner when** a writer hands back an owner decision
-> ([Who does what](README.md#who-does-what)).
+> ([Who does what](README.md#who-does-what)), a task has no place in the report after one retry,
+> or a task still does not read `done` after the CLI check of step (g).
+
+> [!IMPORTANT]
+> **A design flaw stops the build.** A writer hands back a *design flaw* (a seam that does not
+> exist or cannot hold its tests, two requirements or scenarios that contradict, a task that needs a
+> requirement changed, a slice that needs later code) as a hand-back of its own,
+> beside the five owner kinds. The session starts no further writer or slice, writes an open ledger entry and
+> appends `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
+> session starts the refine, and the build resumes after its plan gate.
+
+> [!NOTE]
+> With Plannotator on, the run's checklist holds one step `Build: S<n>` per slice, and the
+> message of each closed slice carries a progress line such as `S2 of 4 done · 7/16 tasks`.
 
 > [!NOTE]
 > **Example:** The owner asks in words to build, loading `/idea-to-code:build`. The session sets

@@ -111,4 +111,4 @@ Stop when the frontier is empty: no open decision remains that the work needs. D
 
 ## No owner in the conversation
 
-When nobody can answer (a sub-agent, an unattended run), never ask the owner yourself. A decision of the five kinds above stops your work: hand it back with the question drafted in this form, so the session that talks to the owner asks it and a fresh agent continues with the answer. Decide every other open choice yourself and list it as an assumption in your report, with the question it answered. Never invent an owner answer.
+When nobody can answer (a sub-agent, an unattended run), never ask the owner yourself. A decision of the five kinds above stops your work: hand it back with the question drafted in this form, so the session that talks to the owner asks it and a fresh agent continues with the answer. A writer of a build also hands back a design flaw in the plan, as its brief says: a design flaw is no owner decision and never an assumption. Decide every other open choice yourself and list it as an assumption in your report, with the question it answered. Never invent an owner answer.

@@ -37,17 +37,16 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   The owner gate pushes the branch and opens a draft pull request after the plan gate's outcome;
   the `pr` skill opens it with `--draft`. The park question, the push check and Ship are tested
   in maintainer/test_owner_gate_skill.py and maintainer/test_autonomy_rule.py.
-- Slice S4 adds the refine of a written change: the idea-phase scenarios A parked change is
-  refined and The build has started, and the question-ledger scenarios of The idea command
-  refines a written change. skills/idea/SKILL.md states the refine: `/idea-to-code:idea <change>`
-  on a written change whose branch holds no tests commit reads
-  `openspec/changes/<change>/questions.yaml`, runs `claims check` on the change folder, reopens
-  the grill only for what changed, and the change files are rewritten, committed on the change's
-  own branch, and the plan gate applies again (these three may stand in SKILL.md or WRITE.md).
-  On a branch with a tests commit (found by its `Tests-For` trailer, or by Resume in the
-  `CHECKS.md` of skills/slice-build/), the session writes nothing, does not refine, and names the
-  fix round. `<name>` stands for `<change>` in each path. The claim check of the build is tested
-  in maintainer/test_pick_up.py.
+- Slice S4 adds the refine of a written change: the idea-phase scenario A parked change is
+  refined, and the question-ledger scenarios of The idea command refines a written change.
+  skills/idea/SKILL.md states the refine: `/idea-to-code:idea <change>` on a written change
+  reads `openspec/changes/<change>/questions.yaml`, runs `claims check` on the change folder,
+  reopens the grill only for what changed, and the change files are rewritten, committed on the
+  change's own branch, and the plan gate applies again (these three may stand in SKILL.md or
+  WRITE.md). `<name>` stands for `<change>` in each path. The claim check of the build is tested
+  in maintainer/test_pick_up.py. Slice S4 of build-apply-lessons removes the end of the refine at
+  the first tests commit (the scenario The build has started): the refine of a part-built change
+  is tested in maintainer/test_design_flaw.py.
 - The fix round after verify (the owner's answers at verify):
   - The plan commit holds the change folder and the files that the write stage wrote from
     captures (step 8 of WRITE.md: the glossary, a decision record). One sentence of WRITE.md names
@@ -551,7 +550,6 @@ class ARunThatStoppedInExplore(TextCase):
 # ---------------------------------------------------------------------------
 
 CHANGE_LEDGER = r"openspec/changes/<(change|name)>/questions\.yaml"
-TESTS_COMMIT = r"tests commit|committed tests"
 REFINE = r"\brefine"
 
 
@@ -562,11 +560,6 @@ class AParkedChangeIsRefined(TextCase):
     def test_the_idea_command_on_a_written_change_refines_it(self):
         self.assertRule(self.idea(), "skills/idea/SKILL.md",
                         r"/idea-to-code:idea <(change|name)>|written change", REFINE)
-
-    def test_the_refine_holds_only_while_the_branch_has_no_tests_commit(self):
-        # Done when: the refine that ends at the first tests commit.
-        self.assertRule(self.idea(), "skills/idea/SKILL.md",
-                        REFINE, TESTS_COMMIT, r"\b(no|until|before|first)\b")
 
     def test_the_refine_reads_the_ledger_in_the_change_folder(self):
         self.assertRule(self.idea(), "skills/idea/SKILL.md", CHANGE_LEDGER)
@@ -600,25 +593,6 @@ class AParkedChangeIsRefined(TextCase):
 
     def test_the_refine_applies_the_plan_gate_again(self):
         self.assertRule(self.both(), "the idea skill", r"plan gate", r"\bagain\b")
-
-
-class TheBuildHasStarted(TextCase):
-    """Scenario: The build has started (idea-phase); A change with committed tests
-    (question-ledger)."""
-
-    def test_on_a_tests_commit_the_session_writes_nothing_and_names_the_fix_round(self):
-        self.assertRule(self.idea(), "skills/idea/SKILL.md",
-                        TESTS_COMMIT, r"\bwrites? nothing\b", r"fix round")
-
-    def test_on_a_tests_commit_the_idea_phase_does_not_refine(self):
-        self.assertRule(self.idea(), "skills/idea/SKILL.md",
-                        TESTS_COMMIT, REFINE, r"\b(no|not|never|nothing)\b", r"fix round")
-
-    def test_a_tests_commit_is_found_by_its_trailer(self):
-        # A tests commit is a commit whose message carries a `Tests-For` trailer (slice-build);
-        # the idea skill finds it that way or by the Resume command of CHECKS.md.
-        self.assertRule(self.idea(), "skills/idea/SKILL.md",
-                        TESTS_COMMIT, r"`Tests-For`|\bResume\b")
 
 
 # ---------------------------------------------------------------------------

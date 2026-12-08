@@ -1,0 +1,220 @@
+"""Tests for slice S2 of the change build-apply-lessons: the writers get the context of the CLI.
+
+The expected values come from the slice-build delta spec of the change (requirement The
+writers get the context of the CLI, scenario The brief of a writer), the design decision The
+writers get the context of the CLI; the guidance stays with the session, and the Done when
+line of S2: the text tests find `context` and `contextFiles` among the inputs of both briefs,
+`operationGuidance` with the session, and no line addressed to OpenSpec's apply skill in the
+example config.
+
+The seam is the text of skills/slice-build/BRIEFS.md (the briefs `## Test writer` and
+`## Code writer`, and the bullet list under "Inputs:" of each), skills/slice-build/SKILL.md
+(The input), skills/build/SKILL.md (its numbered steps) and examples/openspec-config.yaml.
+No test runs a session.
+
+The contract (the writer of the skill text follows it):
+
+- `context` and `contextFiles` are the keys that `openspec instructions apply --change <change>
+  --json` returns; the text names each of them in a code span. An input of a brief may name the
+  context as `context` or as the project context.
+- A rule stands in one sentence. A sentence ends at a full stop, a question or exclamation mark,
+  or at the end of a line. A test looks for one sentence that holds every key pattern of its
+  rule, case ignored. A missing file reads as empty text, so each test fails on its assertion.
+- A test whose name starts with `test_guard_` holds before the change by design.
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BRIEFS = REPO_ROOT / "skills" / "slice-build" / "BRIEFS.md"
+SLICE_BUILD = REPO_ROOT / "skills" / "slice-build" / "SKILL.md"
+BUILD = REPO_ROOT / "skills" / "build" / "SKILL.md"
+EXAMPLE = REPO_ROOT / "examples" / "openspec-config.yaml"
+
+CONTEXT = r"`context`|\bproject context\b"
+CONTEXT_FILES = r"`contextFiles`"
+GUIDANCE = r"`operationGuidance`"
+# The fixed path of the change folder that the briefs named before this change.
+CHANGE_FOLDER = r"openspec/changes/<(change|name)>"
+APPLY_INSTRUCTIONS = r"openspec instructions apply|\bapply instructions\b"
+
+
+def read(path):
+    path = Path(path)
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def section(text, heading_pattern):
+    """The text from the first heading that matches to the next heading of the same or higher level."""
+    lines = text.splitlines()
+    start = level = None
+    for i, line in enumerate(lines):
+        m = re.match(r"(#+)\s+(.*)", line)
+        if start is None:
+            if m and re.search(heading_pattern, m.group(2), re.I):
+                start, level = i, len(m.group(1))
+        elif m and len(m.group(1)) <= level:
+            return "\n".join(lines[start:i])
+    return "\n".join(lines[start:]) if start is not None else ""
+
+
+def inputs(brief):
+    """The bullets of the list under the line "Inputs:" of a brief, each with its continuation."""
+    lines = brief.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.strip() == "Inputs:"), None)
+    if start is None:
+        return []
+    bullets = []
+    for line in lines[start + 1:]:
+        if line.startswith("- "):
+            bullets.append(line)
+        elif line.startswith("  ") and bullets:
+            bullets[-1] += " " + line.strip()
+        elif line.strip() and bullets:
+            break
+    return bullets
+
+
+def sentences(text):
+    out = []
+    for line in text.splitlines():
+        for part in re.split(r"(?<=[.!?])\s+", line.strip()):
+            if part:
+                out.append(part)
+    return out
+
+
+def has_sentence(text, *patterns):
+    pats = [re.compile(p, re.I) for p in patterns]
+    return any(all(p.search(s) for p in pats) for s in sentences(text))
+
+
+def numbered_steps(text):
+    """Each numbered step of a Markdown list, with its continuation lines."""
+    return [m.group(0) for m in re.finditer(r"(?m)^\d+\. .*(?:\n(?!\d+\. |\n).*)*", text)]
+
+
+class BriefCase(unittest.TestCase):
+    BRIEF = None  # the heading of the brief
+
+    def setUp(self):
+        self.inputs = inputs(section(read(BRIEFS), r"^%s$" % self.BRIEF))
+
+    def assertInput(self, pattern, what):
+        self.assertTrue(any(re.search(pattern, b, re.I) for b in self.inputs),
+                        "no input of the brief %s names %s" % (self.BRIEF, what))
+
+
+class TestTheBriefOfTheTestWriter(BriefCase):
+    """Scenario The brief of a writer: when the session starts a test writer for a slice, the
+    brief holds the project context of `openspec/config.yaml` and each path of
+    `contextFiles`."""
+
+    BRIEF = "Test writer"
+
+    def test_an_input_holds_the_project_context(self):
+        self.assertInput(CONTEXT, "the project context (`context`)")
+
+    def test_an_input_holds_the_paths_of_context_files(self):
+        self.assertInput(CONTEXT_FILES, "`contextFiles`")
+
+    def test_no_input_names_the_fixed_path_of_the_change_folder(self):
+        # Requirement: the context of the CLI comes in place of fixed paths of the change folder.
+        fixed = [b for b in self.inputs if re.search(CHANGE_FOLDER, b)]
+        self.assertEqual(fixed, [], "an input of the test-writer brief still names the fixed "
+                                    "path of the change folder")
+
+    def test_guard_no_input_holds_the_operation_guidance(self):
+        # Guard (requirement: the `operationGuidance` stays with the session). No brief holds
+        # it before the change, and none may after.
+        self.assertTrue(self.inputs, "the test-writer brief has no inputs")
+        self.assertFalse(any(re.search(r"operationGuidance", b) for b in self.inputs),
+                         "an input of the test-writer brief holds the operation guidance")
+
+
+class TestTheBriefOfTheCodeWriter(BriefCase):
+    """Requirement The writers get the context of the CLI: each writer, the code writer too,
+    gets the `context` text and the `contextFiles` paths."""
+
+    BRIEF = "Code writer"
+
+    def test_an_input_holds_the_project_context(self):
+        self.assertInput(CONTEXT, "the project context (`context`)")
+
+    def test_an_input_holds_the_paths_of_context_files(self):
+        self.assertInput(CONTEXT_FILES, "`contextFiles`")
+
+    def test_no_input_names_the_fixed_path_of_the_change_folder(self):
+        fixed = [b for b in self.inputs if re.search(CHANGE_FOLDER, b)]
+        self.assertEqual(fixed, [], "an input of the code-writer brief still names the fixed "
+                                    "path of the change folder")
+
+    def test_guard_no_input_holds_the_operation_guidance(self):
+        # Guard (requirement: the `operationGuidance` stays with the session).
+        self.assertTrue(self.inputs, "the code-writer brief has no inputs")
+        self.assertFalse(any(re.search(r"operationGuidance", b) for b in self.inputs),
+                         "an input of the code-writer brief holds the operation guidance")
+
+
+class TestTheSessionKeepsTheApplyInstructions(unittest.TestCase):
+    """Done when: `context` and `contextFiles` go to the writers, `operationGuidance` stays
+    with the session (skills/slice-build/SKILL.md, The input; skills/build/SKILL.md)."""
+
+    def setUp(self):
+        self.input = section(read(SLICE_BUILD), r"^The input$")
+
+    def test_the_input_names_the_apply_instructions_of_the_cli(self):
+        self.assertTrue(has_sentence(self.input, APPLY_INSTRUCTIONS, CONTEXT_FILES),
+                        "no sentence of The input names `contextFiles` of the apply "
+                        "instructions of the CLI")
+
+    def test_the_input_gives_context_and_context_files_to_the_writers(self):
+        self.assertTrue(has_sentence(self.input, r"`context`", CONTEXT_FILES,
+                                     r"\bbriefs?\b|\bwriters?\b"),
+                        "no sentence of The input gives `context` and `contextFiles` to the "
+                        "writers")
+
+    def test_the_input_keeps_the_operation_guidance_with_the_session(self):
+        self.assertTrue(has_sentence(self.input, GUIDANCE,
+                                     r"\bkeeps?\b|\bkept\b|\bstays?\b|\bsession\b|\byou\b"),
+                        "no sentence of The input keeps `operationGuidance` with the session")
+
+    def test_a_step_of_the_build_command_keeps_the_three_keys(self):
+        steps = numbered_steps(read(BUILD))
+        hits = [s for s in steps
+                if re.search(r"`context`", s) and re.search(CONTEXT_FILES, s)
+                and re.search(GUIDANCE, s)]
+        self.assertTrue(hits, "no step of skills/build/SKILL.md keeps `context`, "
+                              "`contextFiles` and `operationGuidance`")
+
+
+class TestTheExampleConfigSpeaksToTheBuild(unittest.TestCase):
+    """Done when: no line addressed to OpenSpec's apply skill in the example config."""
+
+    def setUp(self):
+        self.text = read(EXAMPLE)
+
+    def test_no_line_is_addressed_to_the_apply_skill_of_openspec(self):
+        flat = re.sub(r"\s+", " ", self.text)
+        hits = re.findall(r"[^.\"]*\bapply skill\b[^.\"]*", flat, re.I)
+        self.assertTrue(self.text, "examples/openspec-config.yaml is missing")
+        self.assertEqual(hits, [], "examples/openspec-config.yaml still speaks to OpenSpec's "
+                                   "apply skill")
+
+    def test_guard_the_build_line_stays_in_the_apply_guidance(self):
+        # Guard: the line that sends a request in words to the build command stays, as the
+        # owner's backup; the design keeps the guard line of the build.
+        guidance = (yaml.safe_load(self.text) or {}).get("operations", {}) \
+            .get("apply", {}).get("guidance", [])
+        hits = [g for g in guidance
+                if "idea-to-code:build" in g and "openspec-apply-change" in g]
+        self.assertTrue(hits, "the apply guidance of examples/openspec-config.yaml lost the "
+                              "build line")
+
+
+if __name__ == "__main__":
+    unittest.main()

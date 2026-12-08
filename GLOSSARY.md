@@ -25,7 +25,7 @@ A change whose plan is written, approved and pushed on its own branch with a dra
 _Avoid_: Shelved change, backlog item
 
 **Refine**:
-A new pass of the Idea phase on a written change, started with `/idea-to-code:idea <change>`. It holds until the first tests commit of the build.
+A new pass of the Idea phase on a written or part-built change, started with `/idea-to-code:idea <change>`. It keeps each closed slice and rewrites the open ones.
 _Avoid_: Re-propose, replan
 
 **Ship**:

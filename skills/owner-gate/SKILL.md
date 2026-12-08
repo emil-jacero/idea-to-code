@@ -54,7 +54,7 @@ The `idea-to-code:inbox` skill says where a gate goes and in what form.
    At the plan gate, you make each change in the change folder and validate the change again as the write stage did. Each change is a further commit on the change's own branch, made with the `idea-to-code:commit` skill, and the next review shows the diff of the plan commits from the default branch. At the result gate, a change to code or tests is a finding: run it through After verify of the `idea-to-code:slice-build` skill, where fresh writers make it and verify runs once more, and the session applies the verdict of the result gate. A comment that needs a decision is one question in the form of the `idea-to-code:grilling` skill.
 5. **Record the outcome** (The record), and name it in your report to the owner: the gate, the outcome and each criterion that held. At the plan gate, then go on with Push and draft.
 
-Done when `gates.json` holds an outcome for the gate and, at the plan gate, Push and draft has opened the draft pull request.
+Done when `gates.json` holds an outcome for the gate and, at the plan gate, Push and draft has opened the draft pull request, or, on a refine of a part-built change, the draft of the first plan gate stands.
 
 ## Push and draft
 
@@ -62,7 +62,8 @@ When the plan gate has its outcome, at every outcome (`off` and `skipped` includ
 
 1. Commit `gates.json` with the `idea-to-code:commit` skill, on the change's own branch. The plan record is a plan commit too, made before the push so that the pushed branch carries the record.
 2. Push the branch as the `idea-to-code:pr` skill says, and open the draft pull request with that skill: it holds what the draft carries and how it is titled.
-3. Then hand on as the After the plan gate and At run sections of the `AUTONOMY.md` of the `idea-to-code:grilling` skill say: a park ends the walk at every value; at `step` the Idea phase names `/idea-to-code:build <change>`.
+3. On a refine of a part-built change (a change with a tests commit or a code commit on its branch), item 2 of this list does not apply: the session pushes nothing and opens no second pull request. The draft of the first plan gate stays, the build resumes at the first open slice, and Ship pushes the branch after the result gate.
+4. Then hand on as the After the plan gate and At run sections of the `AUTONOMY.md` of the `idea-to-code:grilling` skill say: a park ends the walk at every value; at `step` the Idea phase names `/idea-to-code:build <change>`.
 
 ## The record
 
