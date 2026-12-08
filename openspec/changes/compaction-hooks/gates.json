@@ -7,5 +7,23 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-07T22:18:51Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "open-finding"],
+    "reason": "Verify needed a fix round: its first pass found research notes that said the plugin ships no hooks. The verify reports still hold leads with no written rule behind them. The build report names no disputed test, no bug and no stop, so the report criterion does not hold.",
+    "result": "approve-with-changes",
+    "comments": [
+      {
+        "comment": "Fix the three cheap leads first, then verify again.",
+        "change": "A second fix round: a guard test of the mode post on an input that is no JSON, one shared time budget for the calls of git with its rule in the spec and the design, and the paragraph of the README wrapped again. Verify passed a third time, and the owner approved the review of the three new commits."
+      },
+      {
+        "comment": "Open the pull request as it is, and put the lead on the switch in flow style first on the Board card of the leads.",
+        "change": "No change of the code. The lead stands first on a Board card with the other leads."
+      }
+    ],
+    "datetime": "2026-12-08T00:45:05Z"
   }
 }
