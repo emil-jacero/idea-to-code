@@ -58,7 +58,7 @@ PHASES = (
      ("The tests and the checks run.",
       "The code review and the verdict."),
      "What you do: read the verdict."),
-    ("ship", "Ship: land it",
+    ("ship", "Ship: merge it",
      ("The archive commit, the push, and the draft marked ready for review.",
       "The squash merge on main."),
      "What you do: merge the pull request."),

@@ -1537,35 +1537,35 @@ class TestEventSession(LedgerCase):
     def test_an_event_holds_the_id_of_its_session(self):
         # Scenario: An event names its session
         self.session = SESSION
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         self.assertEqual(
             self.data()["events"],
-            [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION}],
+            [{"at": LATER, "step": "idea", "event": "started", "note": None, "session": SESSION}],
         )
 
     def test_the_session_is_the_last_key_of_the_event_in_double_quotes(self):
         # Scenario: An event names its session (the form of design.md)
         self.session = SESSION
-        self.assertEqual(self.event("explore", "started")[0], 0)
+        self.assertEqual(self.event("idea", "started")[0], 0)
         lines = self.run_yaml.read_text().splitlines()
         self.assertEqual(lines[-1], '    session: "%s"' % SESSION)
         self.assertEqual(lines[-2], "    note: null")
 
     def test_with_no_session_variable_the_event_holds_session_null(self):
         # Scenario: No session is known (the variable is not set)
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         self.assertEqual(
             self.data()["events"],
-            [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": None}],
+            [{"at": LATER, "step": "idea", "event": "started", "note": None, "session": None}],
         )
         self.assertEqual(self.run_yaml.read_text().splitlines()[-1], "    session: null")
 
     def test_an_empty_session_variable_gives_session_null(self):
         # Scenario: No session is known (the variable is empty)
         self.session = ""
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         event = self.data()["events"][-1]
         self.assertIn("session", event)
@@ -1575,14 +1575,14 @@ class TestEventSession(LedgerCase):
         # Scenario: A run file from before the session field
         self.old_run()
         self.session = SESSION
-        code, out = self.event("explore", "started")
+        code, out = self.event("idea", "started")
         self.assertEqual(code, 0, out)
         self.assertTrue(self.run_yaml.read_text().startswith(OLD_RUN))
         data = self.data()
         self.assertEqual(data["events"][:2], OLD_EVENTS)
         self.assertEqual(
             data["events"][2],
-            {"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION},
+            {"at": LATER, "step": "idea", "event": "started", "note": None, "session": SESSION},
         )
         self.assertEqual(len(data["events"]), 3)
 
@@ -1610,7 +1610,7 @@ class TestEventSession(LedgerCase):
         # Scenario: A run file from before the session field (the file after the new event)
         self.old_run()
         self.session = SESSION
-        self.assertEqual(self.event("explore", "started")[0], 0)
+        self.assertEqual(self.event("idea", "started")[0], 0)
         code, out = self.tool("rename", "--run", str(self.run_dir), "--name", "retries")
         self.assertEqual(code, 0, out)
         code, out = self.tool(
@@ -1623,7 +1623,7 @@ class TestEventSession(LedgerCase):
         self.assertEqual(
             data["events"],
             OLD_EVENTS
-            + [{"at": LATER, "step": "explore", "event": "started", "note": None, "session": SESSION}],
+            + [{"at": LATER, "step": "idea", "event": "started", "note": None, "session": SESSION}],
         )
 
 
@@ -2570,7 +2570,7 @@ class TestEventsOfTheStepIdea(LedgerCase):
         self.assertEqual(
             self.data(),
             {"name": "run", "created": NOW,
-             "events": [{"at": NOW, "step": "idea", "event": "started", "note": None}]},
+             "events": [{"at": NOW, "step": "idea", "event": "started", "note": None, "session": None}]},
         )
 
     def test_idea_stopped_with_no_note_exits_1_and_leaves_run_yaml_byte_for_byte(self):
@@ -2593,7 +2593,7 @@ class TestEventsOfTheStepIdea(LedgerCase):
         self.assertEqual(code, 0, out)
         events = self.data()["events"]
         self.assertEqual(events[0], first)
-        self.assertEqual(events[-1], {"at": LATER, "step": "idea", "event": "started", "note": None})
+        self.assertEqual(events[-1], {"at": LATER, "step": "idea", "event": "started", "note": None, "session": None})
         self.assertEqual(len(events), 2)
         self.assertTrue(self.run_yaml.read_bytes().startswith(first_bytes))
 
@@ -2628,7 +2628,7 @@ class TestEventsOfTheStepIdea(LedgerCase):
         self.assertEqual(data["name"], "upload-retries")
         self.assertEqual(data["events"][:-1], OLD_RUN_EVENTS)
         self.assertEqual(
-            data["events"][-1], {"at": LATER, "step": "idea", "event": "started", "note": None}
+            data["events"][-1], {"at": LATER, "step": "idea", "event": "started", "note": None, "session": None}
         )
         self.assertTrue(self.run_yaml.read_bytes().startswith(before))
 
