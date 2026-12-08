@@ -69,7 +69,7 @@ The folder of the side step that settled an entry is named relative to the folde
 
 The calling step says when to check. Run `claims check`. For each file that git tracks, it runs `git diff --quiet <read_at> -- <file>` and lists the claim when the file changed since `read_at`. It lists a claim whose `read_at` the repo does not hold. Where git does not track the file, git cannot show that it is unchanged, so the claim is looked up again at every check. A claim whose source is the folder of a side step keeps its mark.
 
-To look a claim up again, read the file as it is now, then run `claim update` with the new mark and the new source. Report each claim whose mark changed, with its old and its new mark: `claim update` prints both. The calling step says what a changed mark does. Done when `claims check` lists no claim, or each claim it listed was looked up again in this check.
+To look a claim up again, read the file as it is now and compare the new mark with the old one in `questions.yaml`; then run `claim update` with the new mark and the new source, as the calling step says. Report each claim whose mark changed, with its old and its new mark: `claim update` prints both. The calling step says what a changed mark does. Done when `claims check` lists no claim, or each claim it listed was looked up again in this check.
 
 ## The scopes
 
@@ -104,6 +104,6 @@ No entry is deleted, and no answer is overwritten. When an answer replaces an ea
 
 ## After the plan
 
-The build and the fix round write to the ledger in one case: an answer of the owner there changes what an entry settled. The owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
+The build writes to the ledger in two cases: `claim update` at the claim check of Before the first slice, and an answer of the owner in the build or the fix round that changes what an entry settled. In the second case the owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
 
 Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. The commit that carries the edit of the change's files carries the ledger too. Every other answer of the build and of the fix round stays in `build-report.md`.
