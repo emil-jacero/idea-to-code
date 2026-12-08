@@ -501,6 +501,89 @@ class AFlawAtStep(TextCase):
 
 
 # ---------------------------------------------------------------------------
+# run-autonomy (MODIFIED): After the plan gate the branch is pushed and a draft pull request is
+# opened; scenario The plan gate of a refine on a part-built change (fix round after verify)
+# ---------------------------------------------------------------------------
+
+GATE = REPO_ROOT / "skills" / "owner-gate" / "SKILL.md"
+PART_BUILT = r"\bpart-built\b|\bclosed slices?\b|\bcode commits?\b"
+PUSH_NOTHING = (r"\bpush(es)? nothing\b|\bnothing is pushed\b|\bno push\b|\b(does|do) not push\b"
+                r"|\bnot pushed\b|\bpushes no\b")
+NO_PR = (r"\bno (second |new |other |further )?(draft )?pull request\b|\b(does|do) not open\b"
+         r"|\bopens? no\b")
+SHIP_AFTER = r"\bShip\b|\bresult gate\b"
+DRAFT_STAYS = r"\bexisting draft\b|\bdraft\b.*\b(stays|waits)\b|\bfirst plan gate\b"
+# The build resumes; not the section Resume of CHECKS.md.
+BUILD_RESUMES = r"\bthe build\b[^.:;]*\bresum|\bresum\w* the build\b"
+# A sentence that belongs to the rule of the refine's plan gate, beside its own key pattern.
+REFINE_GATE_CUE = "|".join((PART_BUILT, PUSH_NOTHING, NO_PR, SHIP_AFTER, DRAFT_STAYS))
+
+
+class ThePlanGateOfARefineOnAPartBuiltChange(TextCase):
+    """Scenario The plan gate of a refine on a part-built change (run-autonomy, MODIFIED
+    requirement After the plan gate the branch is pushed and a draft pull request is opened):
+    WHEN the plan gate of a refine has its outcome, and the branch holds the code commit of a
+    closed slice, THEN the session pushes nothing and opens no pull request, and the build
+    resumes, AND the remote branch still holds only the plan commits of the first plan gate:
+    the draft of the first plan gate stays, and Ship pushes the branch after the result gate.
+
+    The rule stands in skills/owner-gate/SKILL.md (the sections Push and draft and The push
+    check), in the idea text (the section A written change of skills/idea/SKILL.md, or
+    skills/idea/WRITE.md) and in the section After the plan gate of skills/grilling/AUTONOMY.md.
+    A sentence of the rule names the part-built change (part-built, a closed slice or a code
+    commit). In skills/owner-gate/SKILL.md, a sentence with "push nothing" and "result gate"
+    also names the plan commits, or the push check test of maintainer/test_owner_gate_skill.py
+    turns red."""
+
+    def setUp(self):
+        gate = read(GATE)
+        self.gate = (section(gate, r"^Push and draft$") + "\n"
+                     + section(gate, r"^The push check$"))
+        self.idea = section(read(IDEA), r"^A written change$") + "\n" + read(WRITE)
+
+    GATE_NAME = "Push and draft or The push check of skills/owner-gate/SKILL.md"
+    IDEA_NAME = "A written change of skills/idea/SKILL.md or skills/idea/WRITE.md"
+    LEFT_TO_SHIP_CUE = "|".join((PART_BUILT, REFINE, DRAFT_STAYS))
+
+    # The owner gate
+
+    def test_the_owner_gate_pushes_nothing_after_the_plan_gate_of_a_part_built_refine(self):
+        self.assertRule(self.gate, self.GATE_NAME, PART_BUILT, PUSH_NOTHING)
+
+    def test_the_owner_gate_opens_no_pull_request_after_the_plan_gate_of_a_part_built_refine(self):
+        self.assertRule(self.gate, self.GATE_NAME, PART_BUILT, NO_PR)
+
+    def test_the_owner_gate_resumes_the_build_after_the_plan_gate_of_a_part_built_refine(self):
+        self.assertRule(self.gate, self.GATE_NAME, BUILD_RESUMES, REFINE_GATE_CUE)
+
+    def test_the_owner_gate_leaves_the_push_of_a_part_built_refine_to_ship(self):
+        self.assertRule(self.gate, self.GATE_NAME, self.LEFT_TO_SHIP_CUE, SHIP_AFTER, r"\bpush")
+
+    # The idea text
+
+    def test_the_idea_text_pushes_nothing_after_the_plan_gate_of_a_part_built_refine(self):
+        self.assertRule(self.idea, self.IDEA_NAME, PART_BUILT, PUSH_NOTHING)
+
+    def test_the_idea_text_opens_no_pull_request_after_the_plan_gate_of_a_part_built_refine(self):
+        self.assertRule(self.idea, self.IDEA_NAME, PART_BUILT, NO_PR)
+
+    def test_the_idea_text_resumes_the_build_with_no_push(self):
+        # "The plan gate applies again, and the build then resumes at the first open slice"
+        # stands before the fix; the rule ties the resume to the push that does not happen.
+        self.assertRule(self.idea, self.IDEA_NAME, BUILD_RESUMES, REFINE_GATE_CUE)
+
+    def test_the_idea_text_leaves_the_push_of_a_part_built_refine_to_ship(self):
+        self.assertRule(self.idea, self.IDEA_NAME, self.LEFT_TO_SHIP_CUE, SHIP_AFTER, r"\bpush")
+
+    # The autonomy
+
+    def test_after_the_plan_gate_of_a_part_built_refine_the_autonomy_pushes_nothing(self):
+        after = section(read(AUTONOMY), r"^After the plan gate$")
+        self.assertRule(after, "After the plan gate of skills/grilling/AUTONOMY.md",
+                        PART_BUILT, PUSH_NOTHING)
+
+
+# ---------------------------------------------------------------------------
 # GLOSSARY.md: Refine (task 4.5)
 # ---------------------------------------------------------------------------
 

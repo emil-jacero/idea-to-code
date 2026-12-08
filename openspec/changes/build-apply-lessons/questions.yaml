@@ -71,6 +71,11 @@ claims:
     mark: true
     source: "openspec/specs/setup-command/spec.md:43"
     read_at: "aff0a31"
+  - id: "c15"
+    claim: "The requirement After the plan gate the branch is pushed and a draft pull request is opened pushes the branch after every plan gate outcome"
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:171"
+    read_at: "234d846"
 entries:
   - id: "q1"
     type: "decision"
