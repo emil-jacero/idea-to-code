@@ -31,8 +31,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 5. Progress on the checklist
 
-- [ ] 5.1 Add tests under `maintainer/` for the slice-build scenario The second of four slices closes, and the plannotator-inbox scenarios A change with four slices and A change with too many slices
-- [ ] 5.2 In `skills/inbox/SKILL.md` (The messages of a run), add the checklist step `Build: S<n>` with its states and its hash, the fallback to one `Build` step past twelve steps, and the progress line in the message of a closed slice; in `skills/slice-build/SKILL.md`, update the step at the first tests commit and at the code commit, and count the progress line from the CLI; verify with the tests of 5.1
+- [x] 5.1 Add tests under `maintainer/` for the slice-build scenario The second of four slices closes, and the plannotator-inbox scenarios A change with four slices and A change with too many slices
+- [x] 5.2 In `skills/inbox/SKILL.md` (The messages of a run), add the checklist step `Build: S<n>` with its states and its hash, the fallback to one `Build` step past twelve steps, and the progress line in the message of a closed slice; in `skills/slice-build/SKILL.md`, update the step at the first tests commit and at the code commit, and count the progress line from the CLI; verify with the tests of 5.1
 
 ## 6. The trial
 
