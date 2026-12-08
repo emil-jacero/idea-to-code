@@ -39,7 +39,7 @@ rules, and seven more checks:
      of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
      row that starts with `Only when` for a stage of ONLY_WHEN and with
      `Always` for every other stage, and a numbered list; the stage
-     `Test design` of explore.md and propose.md holds one `**Open:**` note on
+     `Test design` of idea.md holds one `**Open:**` note on
      the `test strategy`; before its first stage section each phase document
      holds one stage list, a numbered list with one link per stage section, in
      order, each with the text `Stage <n>: <name>` and the heading of that

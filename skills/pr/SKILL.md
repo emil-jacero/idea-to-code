@@ -108,7 +108,7 @@ Clients rename the field in each request; nothing else changes.
 
 ## Draft and Ship
 
-The `idea-to-code:owner-gate` skill opens the draft pull request after the plan gate, with this skill: create it with `gh pr create --draft`, and write its title and body as the rules above say. The draft holds only the change folder, because its diff is the plan commits. The pull request stays a draft until Ship.
+The `idea-to-code:owner-gate` skill opens the draft pull request after the plan gate, with this skill: create it with `gh pr create --draft`, and write its title and body as the rules above say. The draft holds only the change folder and the files that the write stage wrote from captures, because its diff is the plan commits. The pull request stays a draft until Ship.
 
 Ship is the last phase: it archives the change, pushes the working branch and marks the draft ready. At Ship, update the body for the built result, then mark the draft ready for review with `gh pr ready`. The push at Ship is a lease push, and the push check has passed first. Marking ready is the last act of a run, and before the result gate has its outcome no pull request is marked ready.
 

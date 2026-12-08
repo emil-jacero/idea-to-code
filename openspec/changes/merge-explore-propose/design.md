@@ -100,7 +100,7 @@ The last phase is named Ship. It archives the change, pushes the branch and mark
 
 - [An agent writes the change before the grill ends] → `ledger.py settled` refuses while an entry is open, and the trial runs a real session through the grill.
 - [A parked branch ages behind main] → the build checks the claims at pick-up, and one claim per modified requirement catches a spec that changed under it.
-- [The draft pull request is visible before the plan is built] → it is a draft, its diff holds only the change folder, and the owner reviewed it at the plan gate.
+- [The draft pull request is visible before the plan is built] → it is a draft, its diff holds only the change folder and the files written from captures, and the owner reviewed it at the plan gate.
 - [The breadth: 13 specs, about 30 skill files, 29 maintainer files, the docs and the page] → seven slices, each with its own seam; the slices of the skills come before the slices of the docs.
 - [`runbook-road` names explore and propose in its deltas] → it is refreshed when it is picked up; its claims show the change.
 - [The word count cap of the reference, 19,166 words] → `idea.md` replaces two documents and drops their repeats.

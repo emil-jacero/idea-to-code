@@ -175,7 +175,7 @@ details li + li { margin-top: 6px; }
     <li><p><a href="#idea">Idea</a> <span>settles the idea with you, by asking, then writes the plan in thin slices.</span></p></li>
     <li><p><a href="#build">Build</a> <span>writes the tests first, then the code, one slice at a time.</span></p></li>
     <li><p><a href="#verify">Verify</a> <span>checks the whole change in a fresh session.</span></p></li>
-    <li><p><a href="#ship">Ship</a> <span>marks the draft pull request ready and lands it on main.</span></p></li>
+    <li><p><a href="#ship">Ship</a> <span>marks the draft pull request ready and merges it into main.</span></p></li>
   </ol>
   <p>The walkthrough follows one made-up change in a small upload service: refuse an upload with an empty file name.</p>
   <p><a class="go" href="#idea">Walk through a change</a></p>
@@ -202,9 +202,9 @@ details li + li { margin-top: 6px; }
         <div class="state"><code>Q3 Where do the tests go?</code><code class="you">you: A, at POST /files: the 400, and no stored file</code></div></li>
       <li data-step id="idea-5"><p class="cap"><b>The write stage.</b> The ledger is settled, so the same session writes the change folder on its own branch: what must be true, and thin slices.</p>
         <div class="state"><code class="ok">ledger: settled</code><code>branch refuse-empty-file-name</code><code>+ openspec/changes/refuse-empty-file-name/proposal.md</code><code>+ specs/upload/spec.md   Scenario: Empty file name</code><code>+ design.md   S1 Refuse an empty file name   S2 A name of only spaces</code><code>+ tasks.md   ## 1. two tasks   ## 2. one task</code></div></li>
-      <li data-step id="idea-6"><p class="cap"><b>Checks and the plan commit.</b> The folder passes its checks. One commit holds the change folder and nothing else.</p>
+      <li data-step id="idea-6"><p class="cap"><b>Checks and the plan commit.</b> The folder passes its checks. One commit holds the change folder and the files written from captures.</p>
         <div class="state"><code class="ok">OpenSpec validate: passed</code><code class="ok">slice check: passed</code><code class="commit">docs(upload): plan the refusal of an empty file name</code></div></li>
-      <li data-step id="idea-7"><p class="cap"><b>The plan gate, the draft, and the park.</b> After the gate the branch is pushed and a draft pull request opens, holding only the change folder. At the autonomy level <code>run</code> you also choose: build now, or park.</p>
+      <li data-step id="idea-7"><p class="cap"><b>The plan gate, the draft, and the park.</b> After the gate the branch is pushed and a draft pull request opens, holding only the change folder and the files written from captures. At the autonomy level <code>run</code> you also choose: build now, or park.</p>
         <div class="state"><code class="you">you: reviewed the plan commit, build now</code><code>$ git push origin refuse-empty-file-name</code><code>draft pull request: docs(upload): plan the refusal of an empty file name</code><code>next: /idea-to-code:build</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
@@ -269,7 +269,7 @@ details li + li { margin-top: 6px; }
         <div class="state"><code>+ tests/test_upload.py</code><code>+ def test_empty_file_name_is_refused():</code></div></li>
       <li data-step id="build-4"><p class="cap"><b>(c) Red check.</b> Each new test must fail before the code exists, for the right reason.</p>
         <div class="state"><code>$ pytest tests/test_upload.py</code><code class="bad">FAILED   expected 400, got 201</code></div></li>
-      <li data-step id="build-5"><p class="cap"><b>(d) Tests commit.</b> The tests land before any code, with the change folder.</p>
+      <li data-step id="build-5"><p class="cap"><b>(d) Tests commit.</b> The tests are committed before any code; the change folder is in the plan commit already.</p>
         <div class="state"><code class="commit">test(upload): cover the empty file name refusal</code><code>  Tests-For: S1</code></div></li>
       <li data-step id="build-6"><p class="cap"><b>(e) Code writer.</b> A second fresh agent writes code until the tests pass. It may not touch a test file.</p>
         <div class="state"><code>~ upload/handler.py</code><code>+ if not name: return error(400, "filename must not be empty")</code></div></li>
@@ -389,8 +389,8 @@ details li + li { margin-top: 6px; }
 <section data-screen id="ship" class="phase" aria-labelledby="h-ship">
   <div class="story">
     <p class="kicker">Phase 4 of 4</p>
-    <h2 id="h-ship">Ship: land it</h2>
-    <p class="promise">The change folder goes to the archive, the agent pushes the branch and marks the draft pull request ready, and a squash merge lands it on main.</p>
+    <h2 id="h-ship">Ship: merge it</h2>
+    <p class="promise">The change folder goes to the archive, the agent pushes the branch and marks the draft pull request ready, and a squash merge puts it on main.</p>
     <div class="io"><div>Goes in<strong>A verified change, and its draft pull request</strong></div><span aria-hidden="true">&rarr;</span><div>Comes out<strong>One squash commit on main, and the spec updated</strong></div></div>
   </div>
   <div class="repo" aria-label="The repo in the example">

@@ -284,9 +284,8 @@ is only one track (one change in one repo), so the agent skips the question.
 > ([An enhancement store](optional-parts.md#an-enhancement-store) and
 > [A tracker issue for several repos](optional-parts.md#a-tracker-issue-for-several-repos)).
 >
-> The plan commit holds the change folder and nothing else, so the term or decision record that
-> the write stage wrote stays uncommitted until the build's first commit carries it on the owner's
-> yes ([Stage 2: Set-up of build](build.md#stage-2-set-up)). When the phase ends with no change,
+> The plan commit holds the change folder and the files that the write stage wrote from captures,
+> so a term or decision record that the grill captured is on the pushed branch of a parked change. When the phase ends with no change,
 > captures stay in the run folder.
 
 ## Stage 6: Change design
@@ -444,12 +443,13 @@ nothing else. The slice's code commit ticks its boxes
    or decision number either, and each decision in `design.md` stands under a `###` title with a
    plain explanation of what it is, why, and what was not chosen.
 4. The agent commits the change folder on the change's own branch. This *plan commit* holds the
-   change folder and nothing else.
+   change folder and the files that the write stage wrote from captures.
 5. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), the plan gate
    reviews the diff of the plan commit, and may stop for the owner. A change that the owner asks
    for there is a further commit.
 6. When the plan gate has its outcome, at every outcome and every autonomy, the session pushes the
-   branch and opens a *draft pull request* that holds only the change folder
+   branch and opens a *draft pull request* that holds only the change folder and the files
+   written from captures
    ([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)). The push is the exception
    to the rule that nothing is pushed before the result gate has its outcome.
 7. At `run`, the gate carries one question beside its review: build now, or park. An unanswered

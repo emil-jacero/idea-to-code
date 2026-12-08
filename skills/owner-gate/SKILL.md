@@ -60,8 +60,8 @@ Done when `gates.json` holds an outcome for the gate.
 
 When the plan gate has its outcome, at every outcome (`off` and `skipped` included), the session pushes the branch and opens a draft pull request:
 
-1. Commit `gates.json` with the `idea-to-code:commit` skill, on the change's own branch. The plan record is a plan commit too, made before the push, because the build commits no file of the change folder.
-2. Push the branch as the `idea-to-code:pr` skill says, and open the draft pull request with that skill. The draft holds only the change folder: its diff is the plan commits.
+1. Commit `gates.json` with the `idea-to-code:commit` skill, on the change's own branch. The plan record is a plan commit too, made before the push, made before the push so that the pushed branch carries the record.
+2. Push the branch as the `idea-to-code:pr` skill says, and open the draft pull request with that skill. The draft holds only the change folder and the files that the write stage wrote from captures: its diff is the plan commits.
 3. Then apply the answer of the owner: approve and build goes on into the build, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says, and approve and park ends the walk with the change parked on its pushed branch and its draft pull request.
 
 Nothing is pushed while the plan gate waits for the owner. The push and the draft follow every outcome of the plan gate, `off` and `skipped` included, and the draft stays a draft until Ship.
