@@ -166,7 +166,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 
 > [!NOTE]
 > **Optional:** Check scripts in place of checks by hand. With `parts.check_scripts` on in
-> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run after propose,
+> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run in the write stage of the Idea phase,
 > at verify, and as each slice's gate) and a test check script (`commands.test_check`, run as each
 > slice's red check and test-lock check). Verify and its fix round do not run the test check
 > script (verify uses its own whole-branch test-lock check, and the fix round checks by hand).

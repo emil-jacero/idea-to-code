@@ -97,7 +97,7 @@ It runs in every phase (owner).
 | Idea | Answers to the grill, terms, checked facts, comments at the plan gate | The question ledger and the gate record, as today |
 | Build | The owner's words between slices, a stop for trouble, the reason of a fix round | New: a record per message |
 | Verify | Findings, the owner's comments at the result gate, an accepted risk | New: a record per finding and per comment |
-| Pull request and archive | The owner's last changes | New: a record per change asked for |
+| Ship | The owner's last changes | New: a record per change asked for |
 
 - **Asked inputs** are captured by skill text: the skill writes the record before it shows the
   question, as the ledger does today.

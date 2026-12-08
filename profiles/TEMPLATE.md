@@ -182,7 +182,7 @@ Configures [The kit in every repo](https://github.com/emil-jacero/idea-to-code/b
 
 Answer:
 
-**The plugin holds the skills, the four step commands and the setup command. Which parts of the kit stay as files in each repo?**
+**The plugin holds the skills, the three step commands and the setup command. Which parts of the kit stay as files in each repo?**
 Configures [The kit](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/setup.md#the-kit).
 
 Answer:

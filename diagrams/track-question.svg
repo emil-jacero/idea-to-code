@@ -75,7 +75,7 @@
 
 <!-- Text. Who answers sits under the start. A condition beside the spine names the part that
      adds the questions below it. -->
-<text class="d-label" x="52" y="29">At the end of explore</text>
+<text class="d-label" x="52" y="29">At the end of the grill</text>
 <text class="d-text" x="52" y="47">the owner answers</text>
 
 <text class="d-cond" x="52" y="84">WITH AN ENHANCEMENT STORE</text>
