@@ -197,3 +197,23 @@ The test lock found no change to a test file. The full suite passed (1262 tests,
 ### Answers
 
 None.
+
+## Fix round
+
+The seventh verify run (`Base: build/merge-explore-propose`) gave one finding; it went to the owner, who answered Fix, with an eighth verify whose docs check reads only the fix commits since the sixth verify, and said this is the last round.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1: step 12 of `skills/idea/WRITE.md` reported that a draft pull request holds the change folder after the plan gate, which is false after a part-built refine | Fix | The sentence says the rewritten folder stays local until Ship, and points to Push and draft of owner-gate. |
+
+The session wrote this round's fix itself, and read the changed line before the commit.
+
+Lead for the flow, from rounds one to seven: the docs check of verify has no bound. Each fresh pass read the texts from a new angle and found the next sentence about the part-built refine (findings per pass: 5, 4, 3, 1, 1, 1, 1). A sweep of the docs per changed behaviour at the docs pass, or a docs check scoped to the commits since the last pass, would end the loop sooner. Other leads added: no step command shows the exit-0 warning of the check script to the owner; the seven skill names stand in four places; a refine of a fully built change with no design-flaw stop is not described; Stage 5 of `docs/reference/build.md` does not list the two new stops.
+
+Commit: `771cf80` fix(idea): say where a part-built refine's plan commit stays.
+
+The test lock found no change to a test file. The full suite passed (1262 tests, 8 skips) and the check command passed. Questions to the owner: one.
+
+### Answers
+
+None.
