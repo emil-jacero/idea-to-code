@@ -187,7 +187,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 | Runs | Always |
 | Goes in | The slice's tests commit and its task section. |
 | Who acts | The agent: a fresh code writer writes the code; the session runs the checks and the commit. |
-| Checks | The test-lock check; the test command; the check command, which `commit` runs. |
+| Checks | The test-lock check; the test command; the CLI check of the ticks; the check command, which `commit` runs. |
 | Comes out | The slice's code commit, with every box of its task section ticked: the slice is closed. |
 | Stops for the owner | A writer hands back an owner decision; a task with no place in the report after one retry; a task that still does not read `done` after the CLI check. |
 
