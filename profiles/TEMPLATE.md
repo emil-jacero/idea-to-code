@@ -86,22 +86,22 @@ Answer:
 ### Small parts at their phases
 
 **Does the project use the side step and its evidence folder (`parts.side_steps`), and why?**
-Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/explore.md#phase-1-explore).
+Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:
 
 **Does the project keep a glossary and decision records (`parts.glossary_and_decision_records`), and why?**
-Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/explore.md#phase-1-explore).
+Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:
 
 **Does each proposal carry user stories, and why?**
-Configures [Phase 2: Propose](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/propose.md#phase-2-propose).
+Configures [Stage 6: Change design](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#stage-6-change-design).
 
 Answer:
 
 **Does the project run check scripts, or the checks by hand (`parts.check_scripts`), and why?**
-Configures [Phase 3: Build](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/build.md#phase-3-build).
+Configures [Phase 2: Build](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/build.md#phase-2-build).
 
 Answer:
 
@@ -155,7 +155,7 @@ The commands that start each phase and check each repo, and how the skills reach
 
 ### Commands
 
-**Which commands of its own does the project keep beside the plugin's step commands (`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, `/idea-to-code:verify`), such as a root command that picks the repo: what are they called, and where do they live?**
+**Which commands of its own does the project keep beside the plugin's step commands (`/idea-to-code:idea`, `/idea-to-code:build`, `/idea-to-code:verify`), such as a root command that picks the repo: what are they called, and where do they live?**
 Configures [What a repo needs](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/setup.md#what-a-repo-needs-before-its-first-change).
 
 Answer:
@@ -210,17 +210,17 @@ Configures [The verify rules file](https://github.com/emil-jacero/idea-to-code/b
 Answer:
 
 **Which file is the glossary (the kit skills read `GLOSSARY.md`, or the file that the repo guide names)?**
-Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/explore.md#phase-1-explore).
+Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:
 
 **Where do decision records go: an ADR folder (the kit skills use `adr/`, or the folder of `rules.decision_records.adr_folder`), or the decision home of `rules.decision_records.decision_home`?**
-Configures [The grill](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/explore.md#the-grill).
+Configures [The grill](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#the-grill).
 
 Answer:
 
 **Must a new term reach main in the same pull request as the spec or code that backs it (`rules.decision_records.term_backing`)?**
-Configures [Phase 1: Explore](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/explore.md#phase-1-explore).
+Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:
 
@@ -244,7 +244,7 @@ Answer:
 ### Verify and checks
 
 **Which repos have a verify rules file (the verify command reads `openspec/verify.md`), and does each of their repo guides hold the verify line?**
-Configures [Phase 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-4-verify).
+Configures [Phase 3: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-3-verify).
 
 Answer:
 
@@ -258,22 +258,22 @@ Answer:
 Who merges, what may be pushed, and who starts the archive.
 
 **What is the merge rule: does the default hold (the owner merges, and the agent merges no pull request), or does `rules.merge` in `i2c.yaml` say who merges, and when?**
-Configures [Stage 3: Merge](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#stage-3-merge).
+Configures [Stage 3: Merge](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-3-merge).
 
 Answer:
 
 **Which pushes does the owner allow outside the flow?**
-Configures [Phase 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#phase-5-pull-request-and-archive).
+Configures [Phase 4: Ship](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#phase-4-ship).
 
 Answer:
 
 **Which merge settings does the host enforce, such as squash only and branch protection?**
-Configures [Phase 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#phase-5-pull-request-and-archive).
+Configures [Phase 4: Ship](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#phase-4-ship).
 
 Answer:
 
-**Who starts the archive, when (before or after the pull request opens), and how?**
-Configures [Phase 5: Pull request and archive](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#phase-5-pull-request-and-archive).
+**Who starts the archive, and how (Ship archives first, then pushes the branch and marks the draft ready for review)?**
+Configures [Phase 4: Ship](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#phase-4-ship).
 
 Answer:
 
@@ -294,7 +294,7 @@ Configures [The rules of every phase](https://github.com/emil-jacero/idea-to-cod
 Answer:
 
 **What is the word cap (`rules.pull_request.word_cap`) and the language of a pull request body, where the project changes the defaults of the `pr` skill?**
-Configures [Stage 2: Pull request](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#stage-2-pull-request).
+Configures [Stage 2: Pull request](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-2-pull-request).
 
 Answer:
 
@@ -309,12 +309,12 @@ How releases are cut once a change is on main. `rules.release` of `i2c.yaml` hol
 and `rules.merge` says who merges.
 
 **Which release tool cuts releases (`rules.release.release_tool`)?**
-Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#after-main).
+Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#after-main).
 
 Answer:
 
 **May a tag be moved, deleted or re-created (`rules.release.tags`)?**
-Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#after-main).
+Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#after-main).
 
 Answer:
 
@@ -334,7 +334,7 @@ Configures [Release rules tied to commit types](https://github.com/emil-jacero/i
 Answer:
 
 **Who merges a release pull request?**
-Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/pull-request-and-archive.md#after-main).
+Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#after-main).
 
 Answer:
 
@@ -377,17 +377,17 @@ can change.
 ### On the path
 
 **How does the project split the work between OpenSpec's generated skills and the kit skills?**
-Configures [Phase 2: Propose](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/propose.md#phase-2-propose).
+Configures [Stage 6: Change design](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#stage-6-change-design).
 
 Answer:
 
 **Which repos have a verify rules file that does not call the code review?**
-Configures [Phase 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-4-verify).
+Configures [Phase 3: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-3-verify).
 
 Answer:
 
 **A listed lead does not keep verify from passing (the default). Does a repo guide say that a listed lead is an open finding?**
-Configures [Phase 4: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-4-verify).
+Configures [Phase 3: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-3-verify).
 
 Answer:
 

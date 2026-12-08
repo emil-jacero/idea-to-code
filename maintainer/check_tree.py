@@ -28,10 +28,10 @@ rules, and seven more checks:
   e  a line of skills/ that names a Claude Code tool (`AskUserQuestion`, the
      Agent tool, the Skill tool) names the matching agy tool (`ask_question`,
      `invoke_subagent`, `read_file`), and the other way round
-  f  the reference documents of docs/reference/: the nine documents
-     (REFERENCE_DOCUMENTS) exist, the file of the old one-file flow does not stand
+  f  the reference documents of docs/reference/: the eight documents
+     (REFERENCE_DOCUMENTS) exist, the documents of the retired phases do not, the file of the old one-file flow does not stand
      at the root, and no file of the tree outside openspec/ and CHANGELOG.md names it;
-     the list of the five phases and their 26 stages in docs/reference/README.md matches the
+     the list of the four phases and their 23 stages in docs/reference/README.md matches the
      stage table (PHASES), no document holds a `<details>` element, each blockquote is a
      GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
      fewer than 19,166 words together; each phase document that exists
@@ -45,9 +45,10 @@ rules, and seven more checks:
      order, each with the text `Stage <n>: <name>` and the heading of that
      section as its target, and a link to the list of the overview
      (`README.md#the-phases-and-their-stages`)
-  g  the five parts of the flow are called phases: no line of README.md,
+  g  the four parts of the flow are called phases: no line of README.md,
      profiles/TEMPLATE.md, workflow.html, a document of docs/reference/ or a
-     file of diagrams/ holds `five steps`, `five-step`, `five workflow steps`
+     file of diagrams/ holds `five steps`, `five-step`, `five workflow steps`,
+     `four steps`, `four-step`
      (each also with a capital first letter) or `Step <n>:` with a number from
      1 to 5; each is matched as whole words, so the page id
      `2-the-path-five-steps-from-an-idea-to-main` is no hit
@@ -1858,22 +1859,22 @@ REFERENCE = "docs/reference/"
 OVERVIEW = REFERENCE + "README.md"
 STAGES_HEADING = "## The phases and their stages"
 
-# THE STAGE TABLE. The five phases and their 26 stages, in order. This is the one
+# THE STAGE TABLE. The four phases and their 23 stages, in order. This is the one
 # place that holds the names: the overview's list is checked against it.
 PHASES = (
-    ("Explore", ("Intake", "Facts", "Decisions", "Test design", "Side work",
-                 "Record and hand-off")),
-    ("Propose", ("Intake", "Test design", "Change design", "Open points and records",
-                 "Checks and gate")),
+    ("Idea", ("Intake", "Facts", "Decisions", "Test design", "Side work", "Change design",
+              "Open points and records", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
-    ("Pull request and archive", ("Archive", "Pull request", "Merge")),
+    ("Ship", ("Archive", "Pull request", "Merge")),
 )
 
 # The phase documents, one per phase of PHASES, in the same order.
-PHASE_DOCUMENTS = ("explore.md", "propose.md", "build.md", "verify.md",
-                   "pull-request-and-archive.md")
+PHASE_DOCUMENTS = ("idea.md", "build.md", "verify.md", "ship.md")
+
+# The documents of the retired phases. None of them may stand in the tree.
+RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 
 # The form of a phase document. Before its first stage section the document holds a
 # link to the list of the overview (OVERVIEW_LIST) and one stage list: a numbered
@@ -1883,18 +1884,18 @@ PHASE_DOCUMENTS = ("explore.md", "propose.md", "build.md", "verify.md",
 # Each stage section opens with a frame, a table with these rows in this order. The
 # `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
 # condition; the `Runs` row of every other stage starts with `Always`. The stage
-# `Test design` of Explore and of Propose holds one note that starts with
+# `Test design` of Idea, the one such stage of idea.md, holds one note that starts with
 # `**Open:**` and holds the words `test strategy`.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
-ONLY_WHEN = {("Explore", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
-TEST_STRATEGY = {("Explore", "Test design"), ("Propose", "Test design")}
+ONLY_WHEN = {("Idea", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
+TEST_STRATEGY = {("Idea", "Test design")}
 STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
 OVERVIEW_LIST = "README.md#" + slug(STAGES_HEADING.lstrip("# "))
 STAGE_LINK_TEXT = re.compile(r"Stage \d+: \S")
 LIST_ITEM = re.compile(r" {0,3}\d+[.)]\s+(.*)")
 INLINE_LINK = re.compile(r"\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 
-# The nine reference documents. The file of the old flow is gone, and no file outside
+# The eight reference documents. The file of the old flow is gone, and no file outside
 # `openspec/` names it (OLD_FLOW matches its name).
 REFERENCE_DOCUMENTS = ("README.md",) + PHASE_DOCUMENTS + (
     "other-roads.md", "optional-parts.md", "setup.md")
@@ -2166,11 +2167,17 @@ def check_phase_document(run, doc, phase, stages):
 
 
 def check_set(run):
-    """The nine reference documents exist, and the file of the old flow neither stands
+    """The eight reference documents exist, the documents of the retired phases do not,
+    and the file of the old flow neither stands
     in the tree nor is named by a file outside `openspec/`. `CHANGELOG.md` may name it:
     release-please writes it from the titles of past commits."""
     for name in REFERENCE_DOCUMENTS:
         run.need(REFERENCE + name)
+    for name in RETIRED_DOCUMENTS:
+        if REFERENCE + name in run.tree:
+            run.fail(run.tree[REFERENCE + name], 0, "the document of a retired phase stands "
+                     "in the tree; Explore and Propose are the Idea phase (`idea.md`), and "
+                     "Pull request and archive is Ship (`ship.md`)")
     for rel, doc in sorted(run.tree.items()):
         if OLD_FLOW.fullmatch(rel):
             run.fail(rel, 0, "the file of the old flow stands in the tree; the flow is in "
@@ -2184,6 +2191,38 @@ def check_set(run):
                          "documents of `%s`" % (match.group(0), REFERENCE))
 
 
+# What ship.md says. Ship opens no pull request, and marks the draft ready for review.
+SHIP_DOCUMENT = REFERENCE + "ship.md"
+SHIP_OPENS = re.compile(r"\bShip\s+opens\s+(?:a|the)\s+(?:draft\s+)?pull\s+request\b",
+                        re.IGNORECASE)
+GLOSSARY_TERMS = ("Idea", "Parked change", "Refine", "Ship")
+
+
+def check_ship(run):
+    """ship.md holds `ready for review` and does not say that Ship opens a pull request."""
+    doc = run.tree.get(SHIP_DOCUMENT)
+    if doc is None:
+        return
+    if "ready for review" not in " ".join(doc.text.split()):
+        run.fail(doc, 1, "the Ship document does not hold the words `ready for review`")
+    for number, line in enumerate(doc.lines, 1):
+        if SHIP_OPENS.search(line):
+            run.fail(doc, number, "the Ship document says that Ship opens a pull request; the "
+                     "draft was opened after the plan gate, and Ship marks it ready for review")
+
+
+def check_glossary(run):
+    """GLOSSARY.md defines Idea, Parked change, Refine and Ship."""
+    doc = run.tree.get("GLOSSARY.md")
+    if doc is None:
+        return
+    for term in GLOSSARY_TERMS:
+        heads = [index for index, line in enumerate(doc.lines) if line.strip() == "**%s**:" % term]
+        after = doc.lines[heads[0] + 1] if heads and heads[0] + 1 < len(doc.lines) else ""
+        if not heads or not after.strip() or after.startswith("_Avoid_"):
+            run.fail(doc, 1, "no entry `**%s**:` with a definition stands in the glossary" % term)
+
+
 def check_f(run):
     """The reference documents."""
     check_set(run)
@@ -2192,6 +2231,8 @@ def check_f(run):
         doc = run.tree.get(REFERENCE + name)
         if doc is not None:
             check_phase_document(run, doc, phase, stages)
+    check_ship(run)
+    check_glossary(run)
     docs = run.under(REFERENCE, ".md")
     words = 0
     for doc in docs:
@@ -2210,23 +2251,24 @@ def check_f(run):
                  "than 19,166" % words)
 
 
-# Check g. The five parts of the flow are phases. The files that the rule reads, and
+# Check g. The four parts of the flow are phases. The files that the rule reads, and
 # the words that call a phase a step. `step command` and `side step` stay.
 PHASE_WORDING_FILES = ("README.md", "profiles/TEMPLATE.md", "workflow.html")
 PHASE_WORDING_FOLDERS = (REFERENCE, "diagrams/")
 STEP_FOR_PHASE = re.compile(
-    r"\b[Ff]ive steps\b|\b[Ff]ive-step\b|\b[Ff]ive workflow steps\b|\bStep [1-5]:")
+    r"\b[Ff]ive steps\b|\b[Ff]ive-step\b|\b[Ff]ive workflow steps\b"
+    r"|\b[Ff]our steps\b|\b[Ff]our-step\b|\bStep [1-5]:")
 
 
 def check_g(run):
-    """The five parts are called phases."""
+    """The four parts are called phases."""
     docs = [run.tree[rel] for rel in PHASE_WORDING_FILES if rel in run.tree]
     for folder in PHASE_WORDING_FOLDERS:
         docs += run.under(folder)
     for doc in docs:
         for number, line in enumerate(doc.lines, 1):
             for match in STEP_FOR_PHASE.finditer(line):
-                run.fail(doc, number, "`%s` calls a phase a step; call the five parts of the "
+                run.fail(doc, number, "`%s` calls a phase a step; call the four parts of the "
                          "flow phases" % match.group(0))
 
 

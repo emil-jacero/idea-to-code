@@ -1,10 +1,10 @@
 # Idea to Code
 
-Idea to Code takes an idea to merged code with a coding agent in five phases. The flow, its
+Idea to Code takes an idea to merged code with a coding agent in four phases. The flow, its
 fourteen method skills, three step commands and the setup command ship as one plugin,
 `idea-to-code`, for Claude Code and for the Google Antigravity CLI (`agy`).
 
-![The five-phase path from an idea to main](diagrams/the-path-overview.svg)
+![The four-phase path from an idea to main](diagrams/the-path-overview.svg)
 
 *Solid `OWNER` chips mark routine owner phases; dashed `OWNER` chips mark conditional involvement (gates when criteria trigger, phase start, or exception stops).*
 
@@ -16,8 +16,8 @@ fourteen method skills, three step commands and the setup command ship as one pl
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
 - **Fresh-session verify.** Verify runs without the context that wrote the code: in a fresh sub-agent at `run` and in a fresh session at `step`.
-  It checks the spec, tests, test lock and code review, and allows one fix round before the
-  pull request.
+  It checks the spec, tests, test lock and code review, and allows one fix round before
+  Ship.
 
 **Read the flow.**
 
@@ -342,7 +342,7 @@ The repo's own rules stay in the repo too, in the `rules` block of its `i2c.yaml
 then does an update install it. Each release is listed in `CHANGELOG.md` and on the
 [releases](https://github.com/emil-jacero/idea-to-code/releases) page of GitHub; `stable` moves
 to the newest release. The flow is new. It was tried only in toy repos: a toy trial ran
-explore to verify, end to end, on 2026-11-24. No real change has gone through it yet.
+the flow from the first question to verify, end to end, on 2026-11-24. No real change has gone through it yet.
 [The overview of the flow](docs/reference/README.md) has an "as of" line that says how far it was used.
 
 **Words used here.**
@@ -360,11 +360,11 @@ explore to verify, end to end, on 2026-11-24. No real change has gone through it
 
 | File | What it is |
 | --- | --- |
-| `docs/reference/` | The flow, in full, in nine documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
-| `workflow.html` | The page: a walkthrough of one change through the five phases, written by hand. |
+| `docs/reference/` | The flow, in full, in eight documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
+| `workflow.html` | The page: a walkthrough of one change through the four phases, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
 | `skills/` | The skills, the three step commands and the setup command that run the flow, with their credits and licence. |
-| `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in explore and propose: a repo copies nothing from it. |
+| `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in the Idea phase: a repo copies nothing from it. |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
 | `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |
 | `.antigravity-plugin/` | The `agy` plugin manifest. Its shared fields equal those of the Claude Code manifest. |

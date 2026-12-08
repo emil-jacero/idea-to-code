@@ -20,7 +20,7 @@ A step command stops in a repo with no `i2c.yaml`, and names the setup command. 
 
 A repo set up before `i2c.yaml` holds rules, commands and gate lines in the *old places*: rules
 sections in the repo guide or in a rules file, and lines in the `context:` of
-`openspec/config.yaml`. Setup, explore and propose convert such a repo
+`openspec/config.yaml`. Setup and the idea command convert such a repo
 ([`skills/setup/CONVERT.md`](../../skills/setup/CONVERT.md)): they move each value into `i2c.yaml`,
 remove the old lines, make no commit, and name each changed file. Build, verify and a method
 skill that runs outside a step command stop there, and name the setup command.
@@ -89,7 +89,7 @@ OpenSpec's default `core` profile writes only six skills (it leaves out `openspe
 ### Steering the build
 
 `/idea-to-code:build <change>` (typed, or loaded on a request in words or a go-ahead) runs the
-choice of the change, the plan gate and the branch set-up before `slice-build`. No step command is
+choice of the change, the plan gate and the branch pick-up before `slice-build`. No step command is
 locked. Because OpenSpec's `openspec-apply-change` runs a task loop without tests first, the repo
 guide holds this fixed guard line (mirrored in `operations.apply`):
 
@@ -119,13 +119,13 @@ The repo also carries:
 - a *check command* (`commands.check`, run by `commit` before every commit that is not a tests
   commit) and a test command (`commands.test`);
 - where used, a glossary and an ADR folder or a decision home
-  ([Glossary and decision records](explore.md#glossary-and-decision-records)).
+  ([Glossary and decision records](idea.md#glossary-and-decision-records)).
 
 ### The kit
 
 The *kit* is what a repo carries or names so that the whole flow runs in a lone clone:
 
-- the kit skills ([The skills](#the-skills)), the four step commands and the setup command,
+- the kit skills ([The skills](#the-skills)), the three step commands and the setup command,
   installed through the `idea-to-code` plugin
   ([Install, repo setup and update](#install-repo-setup-and-update));
 - `openspec/verify.md` with the verify guard line ([Steering verify](#steering-verify)), and the
@@ -148,24 +148,24 @@ installed from
 
 | Skill | Job | Phase | Origin |
 | --- | --- | --- | --- |
-| `grilling` | Runs the grill; holds the question form. | explore, every stop | adapted |
-| `research` | Settles a fact from primary sources, in a cited note. | explore, propose, side step | adapted |
-| `prototype` | Settles a design question with throwaway code. | explore, propose, side step | adapted |
-| `domain-modeling` | Writes a term or a decision record, on the owner's yes. | explore | adapted |
-| `codebase-design` | A reference: the words for deep modules and seams. | explore, build | adapted |
+| `grilling` | Runs the grill; holds the question form. | idea, every stop | adapted |
+| `research` | Settles a fact from primary sources, in a cited note. | idea, side step | adapted |
+| `prototype` | Settles a design question with throwaway code. | idea, side step | adapted |
+| `domain-modeling` | Writes a term or a decision record, on the owner's yes. | idea | adapted |
+| `codebase-design` | A reference: the words for deep modules and seams. | idea, build | adapted |
 | `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | build, verify | own |
 | `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |
 | `diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. | build, a bug | adapted |
 | `commit` | The rules for every commit. | every commit | own |
 | `code-review` | Reviews the diff against written standards and smells. | verify, outside a change | adapted |
-| `pr` | Writes the pull request body and the breaking footer. | pull request and archive | adapted |
-| `owner-gate` | Applies the two owner gates, and records the outcome. | propose to pull request, with owner gates | own |
-| `improve-codebase-architecture` | Finds modules to deepen. | before propose | upstream, not shipped |
-| The four step commands | Start explore, propose, build and verify. | explore to verify | own |
-| `worker` | Rules of a worker session. | explore to verify | own |
-| `chief-of-staff` | Starts a worker session for each request it hands out. | before explore | own |
-| The setup command | Sets up a repo, and writes the choices of the project to `i2c.yaml`. | before explore | own |
-| OpenSpec's generated skills | Explore; write, check and archive the change files. | explore, propose, verify, archive | OpenSpec |
+| `pr` | Writes the pull request body and the breaking footer. | ship | adapted |
+| `owner-gate` | Applies the two owner gates, and records the outcome. | idea to ship, with owner gates | own |
+| `improve-codebase-architecture` | Finds modules to deepen. | before idea | upstream, not shipped |
+| The three step commands | Start idea, build and verify. | idea to verify | own |
+| `worker` | Rules of a worker session. | idea to verify | own |
+| `chief-of-staff` | Starts a worker session for each request it hands out. | before idea | own |
+| The setup command | Sets up a repo, and writes the choices of the project to `i2c.yaml`. | before idea | own |
+| OpenSpec's generated skills | Explore; write, check and archive the change files. | idea, verify, ship | OpenSpec |
 
 OpenSpec's generated skills on the path are `openspec-explore`, `openspec-propose`,
 `openspec-new-change`, `openspec-continue-change`, `openspec-update-change`,

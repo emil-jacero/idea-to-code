@@ -2,9 +2,9 @@
 
 Each part below says when a project needs it, where it joins the path, and how the flow reads
 without it. Four smaller optional parts sit in Optional callouts at their stages: the side step
-and the evidence folder ([The side step](explore.md#the-side-step)), the glossary and decision
-records ([Glossary and decision records](explore.md#glossary-and-decision-records)), user stories
-([The change folder](propose.md#the-change-folder)), and check scripts
+and the evidence folder ([The side step](idea.md#the-side-step)), the glossary and decision
+records ([Glossary and decision records](idea.md#glossary-and-decision-records)), user stories
+([The change folder](idea.md#the-change-folder)), and check scripts
 ([Stage 3: Tests first](build.md#stage-3-tests-first)).
 
 ## An enhancement store
@@ -17,9 +17,9 @@ An *enhancement* is a major cross-repo feature designed in the *store* (an OpenS
 one *entry* (an OpenSpec change).
 
 **Where it joins the path.** Questions 1 and 2 of [the track
-question](explore.md#the-track-question); the entry line in the proposal ([The change
-folder](propose.md#the-change-folder)) and in the pull request body ([Stage 2: Pull
-request](pull-request-and-archive.md#stage-2-pull-request)); and the tracker repo lists and store
+question](idea.md#the-track-question); the entry line in the proposal ([The change
+folder](idea.md#the-change-folder)) and in the pull request body ([Stage 2: Pull
+request](ship.md#stage-2-pull-request)); and the tracker repo lists and store
 corrections ([Opening the issue](#opening-the-issue), [Closing the issue](#closing-the-issue)).
 
 **Without it.** The track question drops its first two questions; proposals name no entry line;
@@ -53,7 +53,7 @@ commands for creating or updating entries.
 > [!NOTE]
 > **Open:** Whether the track question's test of what makes work an enhancement needs more than
 > feature size is not decided, and nothing on the store's side verifies delivery of a live entry
-> line. Until decided, the track question of explore stands and the profile says how delivery is
+> line. Until decided, the track question of the Idea phase stands and the profile says how delivery is
 > checked.
 
 ### Corrections
@@ -67,11 +67,11 @@ carries no new behaviour and cites only merged changes.
 work when there is no store). Each repo runs an ordinary change, and one *tracker issue* in an
 issue-hosting repo ties them together, so that no repo is forgotten.
 
-**Where it joins the path.** The open tracker listing at the start of explore
-([Stage 1: Intake of explore](explore.md#stage-1-intake)), question 3 of
-[the track question](explore.md#the-track-question) and the repo list
+**Where it joins the path.** The open tracker listing at the start of the Idea phase
+([Stage 1: Intake of idea](idea.md#stage-1-intake)), question 3 of
+[the track question](idea.md#the-track-question) and the repo list
 ([Opening the issue](#opening-the-issue)), `Part of` in the pull request
-([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-request)), the links, ticks and
+([Stage 2: Pull request](ship.md#stage-2-pull-request)), the links, ticks and
 close in the last phase ([While the changes run](#while-the-changes-run),
 [Closing the issue](#closing-the-issue)), and any [store correction](#corrections).
 
@@ -86,7 +86,7 @@ each yes leads to.
 
 ### Opening the issue
 
-At the end of explore, the agent presents the *repo list* (every affected repo, and every
+At the end of the grill, the agent presents the *repo list* (every affected repo, and every
 unaffected repo with a reason), drawn from the project's or the store's repo list.
 
 > [!IMPORTANT]
@@ -116,8 +116,8 @@ after the last code pull request merges; the issue closes once the correction sh
 the flow, while each repo still works in a lone clone
 ([What a repo needs before its first change](setup.md#what-a-repo-needs-before-its-first-change)).
 
-**Where it joins the path.** Naming the target repo before explore
-([Stage 1: Intake of explore](explore.md#stage-1-intake)), resolving the repo root in build
+**Where it joins the path.** Naming the target repo before the Idea phase
+([Stage 1: Intake of idea](idea.md#stage-1-intake)), resolving the repo root in build
 ([Stage 2: Set-up](build.md#stage-2-set-up)), and optional root routing commands
 ([The kit](setup.md#the-kit)).
 
@@ -151,8 +151,8 @@ own.
 
 **When a project needs it.** A release tool versions from squash-merged pull request titles.
 
-**Where it joins the path.** [Stage 3: Merge](pull-request-and-archive.md#stage-3-merge) and
-[After main](pull-request-and-archive.md#after-main).
+**Where it joins the path.** [Stage 3: Merge](ship.md#stage-3-merge) and
+[After main](ship.md#after-main).
 
 **Without it.** One merge rule covers every pull request, and commit types carry no release
 meaning; the rules for a breaking pull request still hold.
@@ -160,7 +160,7 @@ meaning; the rules for a breaking pull request still hold.
 The title type decides whether a pull request cuts a release (`feat` and `fix` do; `chore` and
 `test` do not; `rules.release` in `i2c.yaml` holds the full list). With `parts.commit_type_releases`
 off, the type carries no release meaning. Where `rules.merge` allows it, the agent merges a pull
-request that cuts no release as [Stage 3: Merge](pull-request-and-archive.md#stage-3-merge) says.
+request that cuts no release as [Stage 3: Merge](ship.md#stage-3-merge) says.
 
 > [!IMPORTANT]
 > **Owner:** A pull request whose title cuts a release waits for the owner's approval. The owner
@@ -171,7 +171,7 @@ request that cuts no release as [Stage 3: Merge](pull-request-and-archive.md#sta
 **When a project needs it.** A repo whose OpenSpec schema has no specs artifact (for example a
 docs, config or content repo): a *repo without specs*.
 
-**Where it joins the path.** Propose, build, verify, and pull request and archive, detected
+**Where it joins the path.** The write stage of the Idea phase, build, verify and Ship, detected
 automatically (the full rules are in
 [`skills/slice-build/NO-SPECS.md`](../../skills/slice-build/NO-SPECS.md)).
 
@@ -180,7 +180,7 @@ automatically (the full rules are in
 Each slice skips four parts (the test writer, the red check, the tests commit and the test-lock
 check) and runs the gate, the code writer and one closing commit:
 
-- **Propose:** no delta specs; the Done when lines cover any user stories.
+- **Idea (write stage):** no delta specs; the Done when lines cover any user stories.
 - **Build:** one fresh code writer builds from `Delivers` and `Done when` and reports how it
   verified each Done when line; the check command must pass; one commit closes the slice (it
   carries uncommitted change files, never `Tests-For`). By default, bugs in this change's code are
@@ -189,7 +189,7 @@ check) and runs the gate, the code writer and one closing commit:
   configured), and skips the red check and the test lock; user-story checks read the Done when
   lines; the fix round skips the test-writer parts and writes the owner's spec or behaviour edits
   into `design.md` (routed to Fix).
-- **Pull request and archive:** the archive only moves the change folder.
+- **Ship:** the archive only moves the change folder.
 
 ![The seven parts of a slice in a repo without specs: the gate, the code writer and one commit
 run, and the other four parts are skipped.](../../diagrams/slice-without-specs.svg)
@@ -210,13 +210,13 @@ run, and the other four parts are skipped.](../../diagrams/slice-without-specs.s
 ## Owner gates
 
 **When a project needs it.** The owner wants to review the plan before the build, or the verified
-change before the pull request, only when criteria show that a look matters.
+change before Ship, only when criteria show that a look matters.
 
-**Where it joins the path.** Propose (the *plan gate*,
-[Stage 5: Checks and gate](propose.md#stage-5-checks-and-gate)), build
+**Where it joins the path.** Idea (the *plan gate*,
+[Stage 8: Checks and gate](idea.md#stage-8-checks-and-gate)), build
 ([Stage 2: Set-up](build.md#stage-2-set-up)), verify (the *result gate*,
-[Stage 6: Result gate and hand-off](verify.md#stage-6-result-gate-and-hand-off)), and the pull
-request ([Stage 2: Pull request](pull-request-and-archive.md#stage-2-pull-request)).
+[Stage 6: Result gate and hand-off](verify.md#stage-6-result-gate-and-hand-off)), and Ship
+([Stage 2: Pull request](ship.md#stage-2-pull-request)).
 
 **Without it.** No owner gate runs; the owner still decides at every stop on the path.
 
@@ -242,10 +242,14 @@ in the Inbox and the agent waits; with it off, the agent shows a summary with on
 > on; code or test changes run one more fix round and verify); or send feedback (a new guided review). The agent
 > never approves for the owner; while the owner is away, the work waits.
 
+At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered
+question counts as build now. A parked change waits on its pushed branch with its draft pull
+request ([Stage 8: Checks and gate](idea.md#stage-8-checks-and-gate)).
+
 The agent records each gate's outcome in `gates.json` inside the change folder (accepted by
 OpenSpec validate and archive on OpenSpec 2.1.1, and archived with the change). Build reads it
-before the first slice and does not start while an enabled plan gate lacks an outcome. Build's
-first commit carries `gates.json` (never alone), and after the result gate the agent commits
+before the first slice and does not start while an enabled plan gate lacks an outcome. The plan
+record is committed before the plan push, and after the result gate the agent commits
 `gates.json` alone as the gate's commit. The exact JSON fields and allowed values are in
 [`skills/owner-gate/SKILL.md#the-record`](../../skills/owner-gate/SKILL.md#the-record).
 

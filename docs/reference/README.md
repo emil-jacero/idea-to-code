@@ -9,26 +9,26 @@ from Matt Pocock's AI Hero skills. Credit and licence duties:
 [setup document](setup.md#credit-and-licence-duties).
 
 > [!NOTE]
-> **Status:** As of 2026-11-24, a toy trial ran the flow from explore to verify, end to end. No
+> **Status:** As of 2026-11-24, a toy trial ran the flow from the first question to verify, end to end. No
 > real change has gone through the flow yet. A project's profile says which parts it has built.
 
 ## What the flow is
 
-The flow takes one change from an idea to main in five phases:
+The flow takes one change from an idea to main in four phases:
 [The phases and their stages](#the-phases-and-their-stages) lists them.
 
 A *change* is one piece of work in one repo, kept as an OpenSpec change: a folder of files that
 says what must be true. A *slice* is a thin, working piece of a change, built and closed on its
 own. *Main* is the repo's main branch. A *road* is a way from an idea to main. The *path* is the
-main road: five phases for one change in one repo with specs. The five phase documents tell the
+main road: four phases for one change in one repo with specs. The four phase documents tell the
 path, the other roads are in [`other-roads.md`](other-roads.md), and the optional parts are in
 [`optional-parts.md`](optional-parts.md)
 ([The reading map](#the-reading-map)).
 
-![The five phases of the path from an idea to main, who acts at each, the side step that
-explore may pause for, and the loops of build and verify.](../../diagrams/the-path.svg)
+![The four phases of the path from an idea to main, who acts at each, the side step that
+the Idea phase may pause for, and the loops of build and verify.](../../diagrams/the-path.svg)
 
-*Figure:* The path from an idea to main: five phases, the side step that explore may pause for,
+*Figure:* The path from an idea to main: four phases, the side step that the Idea phase may pause for,
 and the two loops.
 
 In a repo with OpenSpec, feature work is always delivered as a change: never as a plan alone, and
@@ -47,8 +47,8 @@ never as direct code. A bug fix or a chore may be work outside a change
 
 The flow has three levels:
 
-- A *phase* is one of the five large parts of the flow: Explore, Propose, Build, Verify, and Pull
-  request and archive. Each phase has a document of its own.
+- A *phase* is one of the four large parts of the flow: Idea, Build, Verify and Ship. Each phase
+  has a document of its own.
 - A *stage* is a part of a phase with one focus, for example the stage Tests first of the build.
   A phase document holds one section per stage, in order.
 - A *step* is one action of a stage. A stage lists its steps as a numbered list.
@@ -63,21 +63,18 @@ profile](setup.md#the-projects-profile)).
 
 ## The phases and their stages
 
-1. Explore: an idea goes in; decisions come out.
+1. Idea: an idea goes in; a written change comes out, committed on its own branch, with a draft
+   pull request.
    1. Intake
    2. Facts
    3. Decisions
    4. Test design
    5. Side work (only when an open assumption needs a side step, the grill settles a new term or
       an architectural decision, or a reported bug needs a diagnosis loop)
-   6. Record and hand-off
-2. Propose: the decisions go in; a change folder comes out.
-   1. Intake
-   2. Test design
-   3. Change design
-   4. Open points and records
-   5. Checks and gate
-3. Build: the change folder goes in; every slice comes out closed, with its commits, and nothing
+   6. Change design
+   7. Open points and records
+   8. Checks and gate
+2. Build: the change folder goes in; every slice comes out closed, with its commits, and nothing
    is pushed.
    1. Intake
    2. Set-up
@@ -85,7 +82,7 @@ profile](setup.md#the-projects-profile)).
    4. Code
    5. Trouble (only when a part fails, a test is disputed or a bug is found)
    6. Report and hand-off
-4. Verify: the built change goes in; a verified change comes out.
+3. Verify: the built change goes in; a verified change comes out.
    1. Intake
    2. Repo checks
    3. Review
@@ -93,13 +90,14 @@ profile](setup.md#the-projects-profile)).
    5. Fix round (only when verify reports an open finding, or the owner asks for a round at the
       result gate)
    6. Result gate and hand-off
-5. Pull request and archive: the verified change goes in; it comes out squash-merged to main.
+4. Ship: the verified change goes in; the draft pull request comes out marked ready, to be
+   squash-merged to main.
    1. Archive
    2. Pull request
    3. Merge
 
-Every other stage always runs. Explore and propose may run a side step, which settles an open
-assumption. The side step is not a sixth phase. The build loops while slices are left. Verify
+Every other stage always runs. The Idea phase may run a side step, which settles an open
+assumption. The side step is not a fifth phase. The build loops while slices are left. Verify
 loops once, for the fix round.
 
 ## Who does what
@@ -107,13 +105,13 @@ loops once, for the fix round.
 The owner decides. The agent finds the facts and does the work.
 
 The *autonomy* of a run is `step` (the owner starts each step), `run` (the agent goes on to the
-pull request) or `chief` (a worker runs each run). It comes from the owner's words, a new Inbox
+draft pull request marked ready) or `chief` (a worker runs each run). It comes from the owner's words, a new Inbox
 thread, `agents.autonomy` in `i2c.yaml`, or `step`:
 [`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md).
 
 The *owner* is the person who decides: the owner answers every question, and approves what the
 flow leaves to the owner. The *agent* is the coding agent that does the work. In the path figure,
-a solid `OWNER` chip marks a routine owner phase (Explore, Pull request and archive); a dashed
+a solid `OWNER` chip marks a routine owner phase (Idea, Ship); a dashed
 `OWNER` chip marks conditional involvement (gates when criteria hold, phase start, or exception
 stops).
 
@@ -150,7 +148,7 @@ other choice the sub-agent makes itself and lists as an assumption.](../../diagr
 A sub-agent commits nothing, ticks no task box and starts no other agent.
 
 At `run`, apart from the moments that stop for the owner, the agent works alone: it writes the
-change folder, builds, verifies, pushes the working branch, opens the pull request, and merges when
+change folder, pushes the plan, builds, verifies, ships (archives, pushes the working branch and marks the draft ready), and merges when
 the merge rule lets it.
 
 ## How the agent asks a question
@@ -160,8 +158,8 @@ message per round ([inbox skill](../../skills/inbox/SKILL.md)). It holds a numbe
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
 and a `Next:` prompt. Offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.
-[`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In explore
-and propose, each question goes to the *question ledger* first
+[`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md) holds the exact template. In the Idea phase,
+each question goes to the *question ledger* first
 ([The ledger](#the-ledger)).
 
 > [!NOTE]
@@ -217,23 +215,23 @@ These rules hold in every phase:
   a repo, it reads the repo guide, the files that it names and the repo's OpenSpec config, and it
   applies the strictest combination of their rules. It checks the branch before it edits.
 - **Defaults.** A rule that these documents call a default holds until the owner sets another.
-- **The ledger and the run folder.** Every phase from explore to verify keeps its working files
-  in the run folder, and explore and propose write each question to the ledger
+- **The ledger and the run folder.** Every phase from Idea to verify keeps its working files
+  in the run folder, and the Idea phase writes each question to the ledger
   ([The ledger](#the-ledger), [The run folder](#the-run-folder)).
 
 ### The ledger
 
 The *question ledger* (`questions.yaml`) is one YAML file per piece of work holding every question
-explore and propose put to the owner and every agent choice reflected in the change's files. The
+the Idea phase puts to the owner and every agent choice reflected in the change's files. The
 build and fix round append an entry only when an owner's answer replaces an earlier settlement.
 
-- **Location:** explore starts it in the run folder ([The run folder](#the-run-folder)) as
-  `questions.yaml`; propose moves it into the change folder (or starts it on the fast path,
-  [The fast path](other-roads.md#the-fast-path)), and archive preserves it.
-- **Claims:** explore records each fact the design rests on before the first question (claim, mark
-  `true`, `false` or `open`, source, and commit read at). Propose, and explore when resuming a
-  run, re-check a claim when its source file changed since that commit, or every time if untracked
-  by git; a changed mark stops propose and sends the owner back to explore.
+- **Location:** the grill starts it in the run folder ([The run folder](#the-run-folder)) as
+  `questions.yaml`; the write stage moves it into the change folder, and archive preserves it.
+- **Claims:** the grill records each fact the design rests on before the first question (claim,
+  mark `true`, `false` or `open`, source, and commit read at). The write stage, a resumed run, a
+  refine and the build re-check a claim when its source file changed since that commit, or every
+  time if untracked by git. A changed mark opens one grill entry in the Idea phase; in the build
+  it sends the change to a refine ([Refine a written change](idea.md#refine-a-written-change)).
 - **Evidence:** an entry that a side step settled names that side step's folder.
 - **Before and after asking:** the agent writes the entry first (options, recommendation,
   predicted answer and observable predicted outcome) and asks from it so the two never drift;
@@ -247,15 +245,15 @@ schema and field rules, and the [ledger skill](../../skills/ledger/SKILL.md) wri
 
 ### The run folder
 
-A *run* is one piece of work on its way from explore to verify. Each run has a *run folder*,
+A *run* is one piece of work on its way from the idea to verify. Each run has a *run folder*,
 `<home>/.i2c/runs/<project>/<name>/`. It holds the working files of the run that no commit
 carries, and `run.yaml`, the state of the run. No other run writes into it, so several runs can go
 on in one repo side by side, and a run can stop after a phase and go on in a new session.
 
 - **Where:** in the home folder of the person, outside the repo. `<project>` is the full path of
   the main checkout with each `/` turned into `-`, so every linked worktree finds one folder and
-  two checkouts with one folder name get two. `<name>` is the short name of the idea, and propose
-  renames the folder to the change name. A folder that an earlier version kept at
+  two checkouts with one folder name get two. `<name>` is the short name of the idea, and the write
+  stage renames the folder to the change name. A folder that an earlier version kept at
   `.i2c/runs/<name>/` under the main checkout is brought over by the next step command of the run.
 - **Its state:** `run.yaml` is a list of step events (a step there is a phase). Each step command
   appends `started` when it starts, `ended` when its last step is done, and `stopped`, with what
@@ -272,16 +270,15 @@ The `grilling` skill holds the command that finds the folder, the layout, the fo
 
 ## The reading map
 
-The reference has nine documents, all in this folder:
+The reference has eight documents, all in this folder:
 
 | Document | Holds |
 | --- | --- |
 | `README.md` | This overview: what the flow is, the three levels, the phases and their stages, who does what, how the agent asks, and the rules of every phase |
-| [`explore.md`](explore.md) | Phase 1, Explore, in six stages |
-| [`propose.md`](propose.md) | Phase 2, Propose, in five stages |
-| [`build.md`](build.md) | Phase 3, Build, in six stages |
-| [`verify.md`](verify.md) | Phase 4, Verify, in six stages |
-| [`pull-request-and-archive.md`](pull-request-and-archive.md) | Phase 5, Pull request and archive, in three stages, then what happens after main |
+| [`idea.md`](idea.md) | Phase 1, Idea, in eight stages |
+| [`build.md`](build.md) | Phase 2, Build, in six stages |
+| [`verify.md`](verify.md) | Phase 3, Verify, in six stages |
+| [`ship.md`](ship.md) | Phase 4, Ship, in three stages, then what happens after main |
 | [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change |
 | [`optional-parts.md`](optional-parts.md) | The seven optional parts |
 | [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |

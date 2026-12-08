@@ -18,31 +18,31 @@ the map.
 | `#idea-to-code` | Idea to Code | `README.md#idea-to-code` |
 | `#1-start-here` | 1. Start here | `README.md#what-the-flow-is`, `README.md#who-does-what`, `README.md#how-the-agent-asks-a-question`, `README.md#the-rules-of-every-phase` |
 | `#2-the-path-five-steps-from-an-idea-to-main` | 2. The path: five steps from an idea to main | `README.md#the-phases-and-their-stages` |
-| `#step-1-explore` | Step 1: Explore | `explore.md#phase-1-explore` |
-| `#the-explore-command` | The explore command | `explore.md#the-explore-command` |
-| `#the-grill` | The grill | `explore.md#the-grill` |
+| `#step-1-explore` | Step 1: Explore | `idea.md#phase-1-idea` |
+| `#the-explore-command` | The explore command | `idea.md#the-idea-command` |
+| `#the-grill` | The grill | `idea.md#the-grill` |
 | `#the-ledger` | The ledger | `README.md#the-ledger` |
 | `#the-run-folder` | The run folder | `README.md#the-run-folder` |
-| `#the-track-question` | The track question | `explore.md#the-track-question` |
-| `#step-2-propose` | Step 2: Propose | `propose.md#phase-2-propose` |
-| `#the-change-folder` | The change folder | `propose.md#the-change-folder` |
-| `#the-slices-section` | The Slices section | `propose.md#the-slices-section` |
-| `#the-task-sections` | The task sections | `propose.md#the-task-sections` |
-| `#step-3-build` | Step 3: Build | `build.md#phase-3-build` |
+| `#the-track-question` | The track question | `idea.md#the-track-question` |
+| `#step-2-propose` | Step 2: Propose | `idea.md#stage-6-change-design` |
+| `#the-change-folder` | The change folder | `idea.md#the-change-folder` |
+| `#the-slices-section` | The Slices section | `idea.md#the-slices-section` |
+| `#the-task-sections` | The task sections | `idea.md#the-task-sections` |
+| `#step-3-build` | Step 3: Build | `build.md#phase-2-build` |
 | `#before-the-first-slice` | Before the first slice | `build.md#stage-2-set-up` |
 | `#per-slice` | Per slice | `build.md#stage-3-tests-first`, `build.md#stage-4-code` |
 | `#when-a-part-fails` | When a part fails | `build.md#when-a-part-fails` |
 | `#a-disputed-test` | A disputed test | `build.md#a-disputed-test` |
 | `#a-bug-found-during-the-build` | A bug found during the build | `build.md#a-bug-found-during-the-build` |
 | `#the-final-report` | The final report | `build.md#the-final-report` |
-| `#step-4-verify` | Step 4: Verify | `verify.md#phase-4-verify` |
+| `#step-4-verify` | Step 4: Verify | `verify.md#phase-3-verify` |
 | `#the-verify-rules-file` | The verify rules file | `verify.md#the-verify-rules-file` |
 | `#the-fix-round` | The fix round | `verify.md#the-fix-round` |
-| `#step-5-pull-request-and-archive` | Step 5: Pull request and archive | `pull-request-and-archive.md#phase-5-pull-request-and-archive` |
-| `#the-pull-request` | The pull request | `pull-request-and-archive.md#stage-2-pull-request` |
-| `#the-archive` | The archive | `pull-request-and-archive.md#stage-1-archive` |
-| `#the-merge` | The merge | `pull-request-and-archive.md#stage-3-merge` |
-| `#after-main` | After main | `pull-request-and-archive.md#after-main` |
+| `#step-5-pull-request-and-archive` | Step 5: Pull request and archive | `ship.md#phase-4-ship` |
+| `#the-pull-request` | The pull request | `ship.md#stage-2-pull-request` |
+| `#the-archive` | The archive | `ship.md#stage-1-archive` |
+| `#the-merge` | The merge | `ship.md#stage-3-merge` |
+| `#after-main` | After main | `ship.md#after-main` |
 | `#3-other-roads` | 3. Other roads | `other-roads.md#other-roads` |
 | `#a-small-change` | A small change | `other-roads.md#a-small-change` |
 | `#the-fast-path` | The fast path | `other-roads.md#the-fast-path` |

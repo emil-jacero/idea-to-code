@@ -5,7 +5,7 @@ The words of the Idea to Code flow: one piece of work that goes from an idea to 
 ## Language
 
 **Autonomy**:
-How much of the flow a session drives by itself. It is one of `step`, `run` and `chief`: the owner starts each step command; the session walks a run to the open pull request; or the chief of staff takes the owner's ideas and starts one worker per run.
+How much of the flow a session drives by itself. It is one of `step`, `run` and `chief`: the owner starts each step command; the session walks a run to the draft pull request marked ready for review; or the chief of staff takes the owner's ideas and starts one worker per run.
 _Avoid_: Level, agentic level, slider, handover
 
 **Size**:
@@ -15,3 +15,19 @@ _Avoid_: Tier, model tier
 **Docs pass**:
 The one pass at the end of a build in which a docs writer corrects each doc that the change made false or incomplete.
 _Avoid_: Docs step, docs slice
+
+**Idea**:
+The first phase of the flow. It asks the grill of an idea, then writes the change in the same session, commits it as the plan commit and applies the plan gate. One command starts it, `/idea-to-code:idea`.
+_Avoid_: Explore, propose
+
+**Parked change**:
+A change whose plan is written, approved and pushed on its own branch with a draft pull request, and whose build has not started. Any session may pick it up.
+_Avoid_: Shelved change, backlog item
+
+**Refine**:
+A new pass of the Idea phase on a written change, started with `/idea-to-code:idea <change>`. It holds until the first tests commit of the build.
+_Avoid_: Re-propose, replan
+
+**Ship**:
+The last phase of the flow. It archives the change, pushes the branch and marks the draft pull request ready for review. No step command starts it.
+_Avoid_: Publish, land

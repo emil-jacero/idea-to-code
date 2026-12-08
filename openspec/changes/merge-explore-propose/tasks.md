@@ -29,10 +29,10 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 5. The reference in four phases
 
-- [ ] 5.1 In `maintainer/test_phase_documents.py`, `test_reference_docs.py`, `test_reference_set.py`, `test_reference_tree.py` and a new glossary test, add or change tests that run `maintainer/check_tree.py` on the repo and on copies of the tree with one planted fault, for the workflow-docs scenarios on the reference documents, the phase documents, their stage lists, the Test design note, the Ship document, the fixed sentences and the glossary
-- [ ] 5.2 In `maintainer/check_tree.py`, set `PHASES`, `PHASE_DOCUMENTS`, `ONLY_WHEN`, `TEST_STRATEGY`, `REFERENCE_DOCUMENTS`, the phase wording and the glossary terms to the four phases and eight documents. Verify with the tests of 5.1
-- [ ] 5.3 Write `docs/reference/idea.md` from `explore.md` and `propose.md`, with the merged stage list and one Test design stage, and `docs/reference/ship.md` from `pull-request-and-archive.md`, with archive, push and ready; remove the three old documents; update `README.md`, `build.md`, `verify.md`, `other-roads.md`, `optional-parts.md` and `setup.md` of `docs/reference/`, `docs/design/capture-system.md`, `profiles/TEMPLATE.md` and the root `README.md`. Verify that the tree check passes and the word count stays under the cap
-- [ ] 5.4 In `GLOSSARY.md`, define Idea, Parked change, Refine and Ship. Verify that the tree check and `python3 -m unittest` pass
+- [x] 5.1 In `maintainer/test_phase_documents.py`, `test_reference_docs.py`, `test_reference_set.py`, `test_reference_tree.py` and a new glossary test, add or change tests that run `maintainer/check_tree.py` on the repo and on copies of the tree with one planted fault, for the workflow-docs scenarios on the reference documents, the phase documents, their stage lists, the Test design note, the Ship document, the fixed sentences and the glossary
+- [x] 5.2 In `maintainer/check_tree.py`, set `PHASES`, `PHASE_DOCUMENTS`, `ONLY_WHEN`, `TEST_STRATEGY`, `REFERENCE_DOCUMENTS`, the phase wording and the glossary terms to the four phases and eight documents. Verify with the tests of 5.1
+- [x] 5.3 Write `docs/reference/idea.md` from `explore.md` and `propose.md`, with the merged stage list and one Test design stage, and `docs/reference/ship.md` from `pull-request-and-archive.md`, with archive, push and ready; remove the three old documents; update `README.md`, `build.md`, `verify.md`, `other-roads.md`, `optional-parts.md` and `setup.md` of `docs/reference/`, `docs/design/capture-system.md`, `profiles/TEMPLATE.md` and the root `README.md`. Verify that the tree check passes and the word count stays under the cap
+- [x] 5.4 In `GLOSSARY.md`, define Idea, Parked change, Refine and Ship. Verify that the tree check and `python3 -m unittest` pass
 
 ## 6. The diagrams, the walkthrough and the site
 
