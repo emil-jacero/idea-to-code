@@ -261,7 +261,7 @@ The strongest arguments against dropping diff review.
 
 ### 7.2 Where it is weak
 
-1. **The test lock detects after the fact.** No hook blocks an edit. The plugin ships no hooks and defines no named subagents, the lock trusts the orchestrating session that makes all commits, and it covers test paths only, not runner, lint or CI configuration.
+1. **The test lock detects after the fact.** No hook blocks an edit. The plugin ships no hooks and defines no named subagents (note of 2026-12-08: since the change `compaction-hooks` the plugin ships three hooks for Claude Code, all for a compaction, in `hooks/compaction.py`, and none of them blocks an edit or a command), the lock trusts the orchestrating session that makes all commits, and it covers test paths only, not runner, lint or CI configuration.
 2. **Nothing attacks the code after the tests go green.** The break check attacks tests, but runs before the code exists. No mutation or property check runs on ordinary tests.
 3. **Spec compliance at verify is an LLM read of the diff.** There is no per-scenario table of verdict, method and evidence. The test writer's table is lost after the build.
 4. **Judge inputs can be edited by the change.** Verify rules, the gate-off lines, the standards sections and the test and check commands are read from the change's own working tree. Claude Code Review and Approvals read from the default branch.

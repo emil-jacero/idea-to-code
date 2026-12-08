@@ -1,0 +1,41 @@
+temp folder: <tmp>/plugin-hooks-variants.08aDcd
+=== A: hooks.json at the plugin root, the place agy reads
+--- claude plugin validate --strict
+✔ Validation passed
+exit 0
+--- agy plugin validate --strict
+  ✗ hooks.json: invalid hook "hooks": SessionStart[0]: command hook must specify 'command'. The loader skips this whole file
+  ⚠ AGENTS.md: never loaded: plugins load rules only from rules/. Move it to rules/AGENTS.md
+  skills 21 · agents 0 · rules 0 · hooks 0 · mcpServers 0 · sidecars 0
+Error: validation failed: 1 error, 1 warning
+=== B: .claude-plugin/hooks.json, named by "hooks" in .claude-plugin/plugin.json
+--- claude plugin validate --strict
+  ❯ hooks: PreCompact command "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py\" pre"
+  ❯ hooks: PostCompact command "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py\" post"
+  ❯ hooks: SessionStart compact command "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py\" start"
+✔ Validation passed
+exit 0
+--- agy plugin validate --strict
+  ⚠ AGENTS.md: never loaded: plugins load rules only from rules/. Move it to rules/AGENTS.md
+  skills 21 · agents 0 · rules 0 · hooks 0 · mcpServers 0 · sidecars 0
+Error: validation failed in strict mode: 1 warning
+--- B turn 1
+Warning: no stdin data received in 3s, proceeding without it. If piping from a slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.
+OK
+[exit 0]
+--- B turn 2: /compact
+Warning: no stdin data received in 3s, proceeding without it. If piping from a slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.
+
+[exit 0]
+--- B hooks that ran from the plugin copy
+PreCompact:manual [python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" pre] completed with status 0
+Hooks: SessionStart:compact [python3 "<tmp>/plugin-hooks-variants.08aDcd/v/hooks/compaction.py" start] (plugin idea-to-code, inline) finished with status 0 (26ms)
+PostCompact:manual [python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" post] completed with status 0
+--- B first line of the summary
+CHECK-PRE-OK
+--- B turn 3
+Warning: no stdin data received in 3s, proceeding without it. If piping from a slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.
+NONE
+
+The closest match is a line that begins with `SessionStart:compact hook success: CHECK-START-OK: this line comes from the hook of the plugin, after a compaction.` It does not start with `CHECK-START-OK`.
+[exit 0]

@@ -129,7 +129,7 @@ The limits that shape the design:
 
 What is portable: the `SKILL.md` text, the role briefs inside it, a fresh subagent that takes one prompt and returns one message, and files on disk as state. What needs a shim per harness: agent definition files, tool names, worktree isolation, hooks and manifests.
 
-This repo today supports Claude Code and `agy`, over one `skills/` tree, with no `agents/`, `hooks/` or `workflows/` folder. Its skills already assume depth one ("If you are already a sub-agent ... start no other agent") and already carry briefs with a "why" line per input, a report shape, and the rule that a sub-agent hands an owner decision back and never asks the owner itself.
+This repo today supports Claude Code and `agy`, over one `skills/` tree, with no `agents/`, `hooks/` or `workflows/` folder (note of 2026-12-08: since the change `compaction-hooks` the plugin ships three hooks for Claude Code, all for a compaction, in `hooks/compaction.py`, and none of them blocks an edit or a command). Its skills already assume depth one ("If you are already a sub-agent ... start no other agent") and already carry briefs with a "why" line per input, a report shape, and the rule that a sub-agent hands an owner decision back and never asks the owner itself.
 
 ## 5. What Plannotator already gives
 

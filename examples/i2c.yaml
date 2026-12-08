@@ -2,7 +2,8 @@
 # repo, and a commit carries it.
 #
 # This file shows every key with its default. The `parts` block and the `gates` block are
-# required, with each of their keys. Every key of `commands`, `rules` and `agents` is optional: delete
+# required, with each of their keys, except `parts.compaction_hooks`, which may be absent and
+# then means `on`. Every key of `commands`, `rules` and `agents` is optional: delete
 # a key that equals its default, because an absent key keeps the default of the skill that
 # reads it. Write `on` and `off` as those two words.
 #
@@ -18,6 +19,7 @@ parts:
   glossary_and_decision_records: on
   check_scripts: off
   plannotator: on
+  compaction_hooks: on
 
 gates:
   plan: on

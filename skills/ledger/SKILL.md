@@ -61,7 +61,7 @@ python3 ledger.py autonomy show --run "<run folder>"
 - `drop`: set an open entry to dropped when an answer makes it pointless. A settled entry exits 1.
 - `settled`: list each open entry and exit 1 when one is open. Exit 0 when none is open. It exits 2 when the run folder holds no `questions.yaml`. It writes nothing.
 - `check`: confirm that the ledger parses, holds no broken link and matches its hash. Run it before a step ends, and before the write stage moves the ledger.
-- `event`: append `started`, `ended` or `stopped` of a step (`idea`, `build` or `verify`) to `run.yaml`. `stopped` needs `--note` that says what the run waits for. The first event creates `run.yaml`; `--name` sets its name.
+- `event`: append `started`, `ended` or `stopped` of a step (`idea`, `build` or `verify`) to `run.yaml`. `stopped` needs `--note` that says what the run waits for. It writes `session` as the last key of the event: the value of `CLAUDE_CODE_SESSION_ID`, or `null`. The first event creates `run.yaml`; `--name` sets its name.
 
 ## The phases
 

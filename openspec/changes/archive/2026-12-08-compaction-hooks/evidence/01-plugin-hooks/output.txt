@@ -1,0 +1,57 @@
+temp folder: <tmp>/plugin-hooks-check.MOQzES
+--- claude plugin validate --strict (tree as committed)
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+✔ Validation passed
+exit 0
+--- agy plugin validate --strict (tree as committed)
+Validating idea-to-code (<tmp>/plugin-hooks-check.MOQzES/tree/.antigravity-plugin/plugin.json)
+
+  ⚠ AGENTS.md: never loaded: plugins load rules only from rules/. Move it to rules/AGENTS.md
+  · .antigravity-plugin/plugin.json: no logo: the plugin shows a generic icon. Add "logo": "assets/logo.svg" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)
+
+  skills 21 · agents 0 · rules 0 · hooks 0 · mcpServers 0 · sidecars 0
+
+Error: validation failed in strict mode: 1 warning
+exit 1
+--- claude plugin validate --strict (tree with hooks/)
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+✔ Validation passed
+exit 0
+--- agy plugin validate --strict (tree with hooks/)
+
+  ⚠ AGENTS.md: never loaded: plugins load rules only from rules/. Move it to rules/AGENTS.md
+  ⚠ hooks/hooks.json: never loaded: plugin hooks are read only from hooks.json at the plugin root
+  · .antigravity-plugin/plugin.json: no logo: the plugin shows a generic icon. Add "logo": "assets/logo.svg" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)
+
+  skills 21 · agents 0 · rules 0 · hooks 0 · mcpServers 0 · sidecars 0
+
+Error: validation failed in strict mode: 2 warnings
+exit 1
+--- turn 1
+OK
+[exit 0]
+--- turn 2: /compact
+
+[exit 0]
+--- hooks that ran from the plugin copy
+PreCompact:manual [python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" pre] completed with status 0
+Hooks: SessionStart:compact [python3 "<tmp>/plugin-hooks-check.MOQzES/tree/hooks/compaction.py" start] (plugin idea-to-code, inline) finished with status 0 (28ms)
+PostCompact:manual [python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" post] completed with status 0
+--- CLAUDE_PLUGIN_ROOT seen by the hook
+<tmp>/plugin-hooks-check.MOQzES/tree
+--- first lines of the summary
+CHECK-PRE-OK
+(the rest of the summary is left out)
+--- turn 3
+CHECK-START-OK: this line comes from the hook of the plugin, after a compaction.
+
+It appears in the SessionStart:compact hook output, after the `SessionStart:compact hook success:` prefix.
+[exit 0]

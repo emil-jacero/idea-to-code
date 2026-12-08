@@ -1,0 +1,29 @@
+--- turn 1
+OK
+[exit 0]
+--- turn 2
+OK
+[exit 0]
+automatic compaction seen in turn 2
+--- hook lines of the debug logs
+autocompact: tokens=[REDACTED] level=warn effectiveWindow=80000
+autocompact: tokens=[REDACTED] level=compact effectiveWindow=80000
+autocompact: routing through reactive (thresholdSource=env)
+PreCompact:auto [python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" pre] completed with status 0
+--- first line of the summary
+(no summary saved)
+--- last turn
+SessionStart:compact hook success: CHECK-START-OK: this line comes from the hook of the plugin, after a compaction.
+[exit 0]
+
+--- read by hand after the run: the debug log of the last turn
+autocompact: tokens=[REDACTED] level=compact effectiveWindow=80000
+autocompact: routing through reactive (thresholdSource=env)
+PreCompact:auto [python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" pre] completed with status 0
+Forked agent [reactive-compact] finished: 2 messages
+Hooks: SessionStart:compact [python3 "<tmp>/auto-trigger-check.kpcj1Y/v/hooks/compaction.py" start] (plugin idea-to-code, inline) finished with status 0 (28ms)
+PostCompact:auto [python3 "${CLAUDE_PLUGIN_ROOT}/hooks/compaction.py" post] completed with status 0
+--- read by hand after the run: the first line of the saved summary
+CHECK-PRE-OK
+--- read by hand after the run: the session file
+system | compact_boundary | auto

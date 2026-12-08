@@ -52,13 +52,14 @@ The lines do not touch `.i2c/.gitignore` of an earlier version. The owner remove
     evidence/<nn>-<name>/   until the write stage moves it
     captures/           until the write stage writes them
     inbox/<thread id>.json   the full read of a thread, saved at each pull
+    compactions/        one file per compaction, from the hook after a compaction
     scratch/<name>/
   research/<project>/<name>/
 ```
 
 `<home>` is the home folder of the person, and `<project>` is `P` of Find the run folder. The folder stands outside every repo, so no repo needs a `.gitignore` line for it.
 
-This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The folder of a side step). Each other entry has its rules in the file of the step or the skill that writes it.
+This file holds the rules of `run.yaml`, and of `evidence/` and `scratch/` (The folder of a side step). Each other entry has its rules in the file of the step or the skill that writes it. The hook after a compaction writes `compactions/`, and nothing removes its files.
 
 ## run.yaml
 
@@ -73,9 +74,10 @@ events:
     step: idea           # idea | build | verify
     event: started       # started | ended | stopped
     note: null           # for stopped: what the run waits for
+    session: "3f2b8c1e-7a4d-4e2b-9c1f-0d5e6a7b8c9d"   # id of the session that wrote the event, or null
 ```
 
-`created` is a fixed fact, and `name` changes only at The rename at the write stage. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock, and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
+`created` is a fixed fact, and `name` changes only at The rename at the write stage. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock and the `session` from `CLAUDE_CODE_SESSION_ID` (`null` when it is not set), and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
 
 - `started`: the step command starts, after the check of A run in work.
 - `ended`: the last step of the step command is done.

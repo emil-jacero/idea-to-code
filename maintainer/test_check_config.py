@@ -181,6 +181,72 @@ class TestSwitches(CheckConfigTestCase):
         self.assertNotIn("commands.slice_check", output)
 
 
+class TestCompactionHooksSwitch(CheckConfigTestCase):
+    """Slice S2 of the change compaction-hooks: the optional switch `parts.compaction_hooks`.
+
+    Requirement The switch of the compaction hooks is optional: `on` or `off`, not required,
+    and an absent key means `on`. Each fixture `compaction_hooks_*` is fixture `valid`, or
+    fixture `switch_missing` or `plannotator_missing`, with one `compaction_hooks` line added
+    to its `parts` block.
+    """
+
+    KEY = "parts.compaction_hooks"
+
+    def line_naming(self, output, key):
+        """The one finding line that names `key`, or an empty text."""
+        return next((l for l in output.splitlines() if key in l), "")
+
+    def test_the_switch_absent_passes(self):
+        # Scenario The switch of the compaction hooks is absent: each required key of the
+        # `parts` block and no `parts.compaction_hooks`.
+        text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("compaction_hooks", text)
+        self.assert_passes("valid")
+
+    def test_the_switch_stated_off_passes(self):
+        # Scenario The switch of the compaction hooks is stated: `parts.compaction_hooks: off`.
+        output = self.assert_passes("compaction_hooks_off")
+        self.assertNotIn(self.KEY, output)
+
+    def test_the_switch_stated_on_passes(self):
+        # Done when line of slice S2: the check script passes on a file with `on`.
+        output = self.assert_passes("compaction_hooks_on")
+        self.assertNotIn(self.KEY, output)
+
+    def test_the_switch_with_another_value_fails_and_names_the_key(self):
+        # Scenario The switch of the compaction hooks holds another value: `sometimes`.
+        # The finding names the key and what it accepts, `on` or `off`; the key is known.
+        output = self.assert_fails_naming(FIXTURES / "compaction_hooks_sometimes", self.KEY)
+        line = self.line_naming(output, self.KEY)
+        self.assertNotIn("not a known key", line, output)
+        self.assertRegex(line, r"\bon\b", output)
+        self.assertRegex(line, r"\boff\b", output)
+
+    def test_a_missing_side_steps_still_fails_with_the_switch_stated(self):
+        # Done when line of slice S2, and scenario A switch is missing: the file holds
+        # `parts.compaction_hooks: on` and no `parts.side_steps`. Only the missing key is named.
+        output = self.assert_fails_naming(FIXTURES / "compaction_hooks_side_steps_missing",
+                                          "parts.side_steps")
+        self.assertNotIn(self.KEY, output)
+
+    def test_a_missing_plannotator_still_fails_with_the_switch_stated(self):
+        # Done when line of slice S2, and scenario The switch of Plannotator is missing: the
+        # file holds `parts.compaction_hooks: on` and no `parts.plannotator`.
+        output = self.assert_fails_naming(FIXTURES / "compaction_hooks_plannotator_missing",
+                                          "parts.plannotator")
+        self.assertNotIn(self.KEY, output)
+
+    def test_the_example_file_states_the_switch_on_and_passes(self):
+        # Done when line of slice S2 and task 2.3: examples/i2c.yaml shows every key with its
+        # default, so its `parts` block holds `compaction_hooks: on`, and the script passes on it.
+        example = REPO_ROOT / "examples" / "i2c.yaml"
+        parts = re.search(r"(?ms)^parts:\n(.*?)^\S", example.read_text(encoding="utf-8"))
+        self.assertIsNotNone(parts, "no parts block in %s" % example)
+        self.assertRegex(parts.group(1), r"(?m)^  compaction_hooks: on\s*(#.*)?$")
+        code, output = run_check(example.parent)
+        self.assertEqual(code, 0, output)
+
+
 class TestRunLadderKeys(CheckConfigTestCase):
     """Slice S1 of the change run-ladder: parts.plannotator, the old keys and the agents block."""
 

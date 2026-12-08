@@ -1,0 +1,3 @@
+id given to the session: equal to the hook's session_id: yes
+id given to the session: equal to the shell's CLAUDE_CODE_SESSION_ID: yes
+hook's session_id equal to the shell's CLAUDE_CODE_SESSION_ID: yes
