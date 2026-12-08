@@ -2,6 +2,13 @@
 
 The write stage of the Idea phase turns the settled ledger into a written, validated change. `SKILL.md` runs it when the grill's stop rule has ended the questions. It runs in the same session, and the plan gate is the only stop after the grill, apart from an owner decision that it finds open and a seam that is still open. Write no project code and start no build. The one commit of this stage is the plan commit of step 9.
 
+On a refine (A written change in `SKILL.md`), the change exists and its ledger lives in the change folder already. The write stage then differs in five points:
+- It reads the decisions from `openspec/changes/<change>/questions.yaml`, and every ledger command that names the ledger takes `--run` on the change folder.
+- The existing change is the one to rewrite, so step 6 asks no question on a change of the same name.
+- Step 7 moves no ledger, no hash file and no evidence, and renames no run folder: the ledger is in the change folder, and the run folder is named after the change already.
+- `ledger.py event` keeps its `--run` on the run folder named after the change, which holds `run.yaml`.
+- Step 9 commits the rewritten files on the change's own branch before the plan gate of step 10, which applies again.
+
 The ledger of the run, `questions.yaml` in its run folder, holds the decisions. Read the decisions from that file, not from memory of a conversation, also when the grill ran in another session.
 
 1. Run `python3 <ledger skill folder>/ledger.py settled --run <run folder>`. On exit 1, write no change file: it lists each open entry, so go back to the grill and settle each one. On exit 0, the write stage goes on with no question to the owner. Then run `ledger.py claims check` as Check the claims again in the `LEDGER.md` of the `idea-to-code:grilling` skill says. When a mark changed, the decisions that rest on the claim may no longer hold: open one entry in the grill for what the changed fact means, write no change file, and go back to the grill.

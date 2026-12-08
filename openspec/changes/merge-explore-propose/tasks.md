@@ -24,8 +24,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 4. Pick-up and refine
 
-- [ ] 4.1 Add text tests, in `maintainer/test_idea_skill.py` and a new `maintainer/test_pick_up.py`, for the idea-phase scenarios A parked change is refined and The build has started, and for the question-ledger scenarios of the claim check by the build
-- [ ] 4.2 In `skills/slice-build/SKILL.md` and `skills/build/SKILL.md`, run `claims check` on the ledger of the change before the first slice, and on a changed mark write no test and name `/idea-to-code:idea <change>`; in `skills/idea/SKILL.md`, refine a written change until its first tests commit, and name the fix round after it. Verify with the tests of 4.1
+- [x] 4.1 Add text tests, in `maintainer/test_idea_skill.py` and a new `maintainer/test_pick_up.py`, for the idea-phase scenarios A parked change is refined and The build has started, and for the question-ledger scenarios of the claim check by the build
+- [x] 4.2 In `skills/slice-build/SKILL.md` and `skills/build/SKILL.md`, run `claims check` on the ledger of the change before the first slice, and on a changed mark write no test and name `/idea-to-code:idea <change>`; in `skills/idea/SKILL.md`, refine a written change until its first tests commit, and name the fix round after it. Verify with the tests of 4.1
 
 ## 5. The reference in four phases
 
