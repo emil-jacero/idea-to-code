@@ -4,10 +4,10 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 1. Setup deletes the unused OpenSpec skills
 
-- [ ] 1.1 Add tests under `maintainer/` for the setup-command scenarios A fresh repo and Other repos stay as they are (the text of `skills/setup/`), and for the project-config scenario An update brought apply back (`skills/setup/check_config.py` run on a temporary repo)
-- [ ] 1.2 In `skills/setup/SKILL.md`, after `openspec init` and after `openspec update`, delete the seven unused OpenSpec skill folders from `.agents/skills/` and `.claude/skills/`, keep the five, leave the global workflow list and the guard line, and list the deleted folders at the end; verify with the tests of 1.1
-- [ ] 1.3 In `skills/setup/check_config.py`, print a warning that names each of the seven folders found in the repo and `/idea-to-code:setup`, with the exit status unchanged; verify with the tests of 1.1
-- [ ] 1.4 Delete the seven unused OpenSpec skill folders of this repo from `.agents/skills/` and `.claude/skills/`, and verify that `check_config.py` prints no warning on this repo
+- [x] 1.1 Add tests under `maintainer/` for the setup-command scenarios A fresh repo and Other repos stay as they are (the text of `skills/setup/`), and for the project-config scenario An update brought apply back (`skills/setup/check_config.py` run on a temporary repo)
+- [x] 1.2 In `skills/setup/SKILL.md`, after `openspec init` and after `openspec update`, delete the seven unused OpenSpec skill folders from `.agents/skills/` and `.claude/skills/`, keep the five, leave the global workflow list and the guard line, and list the deleted folders at the end; verify with the tests of 1.1
+- [x] 1.3 In `skills/setup/check_config.py`, print a warning that names each of the seven folders found in the repo and `/idea-to-code:setup`, with the exit status unchanged; verify with the tests of 1.1
+- [x] 1.4 Delete the seven unused OpenSpec skill folders of this repo from `.agents/skills/` and `.claude/skills/`, and verify that `check_config.py` prints no warning on this repo
 
 ## 2. The writers get the context of the CLI
 

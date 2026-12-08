@@ -11,8 +11,9 @@ checkout itself, so the folder is the one above the root. The script reads
 the `.git` file of the worktree and the config of the shared git folder for
 this, and does not call git.
 
-Exit 0: the file is well formed. One line for each key of a part that is off, and one for
-`agents.autonomy: chief` while `parts.plannotator` is off.
+Exit 0: the file is well formed. One line for each key of a part that is off, one for
+`agents.autonomy: chief` while `parts.plannotator` is off, and one warning for each folder or
+link of the seven unused OpenSpec skills that the repo holds (`/idea-to-code:setup` deletes them).
 Exit 1: one line per finding, with the file, the key and what it accepts.
 Exit 2: the root holds no i2c.yaml.
 """
@@ -124,6 +125,18 @@ OFF_KEYS = [
 ]
 
 SWITCH_WORDS = "on or off"
+# The generated OpenSpec skills that the flow never loads; setup deletes them from the repo.
+UNUSED_SKILLS = [
+    "openspec-apply-change",
+    "openspec-ff-change",
+    "openspec-onboard",
+    "openspec-bulk-archive-change",
+    "openspec-new-change",
+    "openspec-continue-change",
+    "openspec-update-change",
+]
+SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
+
 READ_WORDS = "a pointer line with `file` (a path inside the repo) and `before` (the task)"
 
 
@@ -415,6 +428,19 @@ class Checker:
                                         % (file, dotted, names, verb))
 
 
+def unused_skill_warnings(root):
+    """One warning for each unused OpenSpec skill folder or link that the repo holds."""
+    warnings = []
+    for folder in SKILL_FOLDERS:
+        for name in UNUSED_SKILLS:
+            path = root / folder / name
+            # A link that points nowhere still counts: exists() would miss it.
+            if path.exists() or path.is_symlink():
+                warnings.append("warning: %s/%s: an OpenSpec skill that the flow never loads is "
+                                "back; run /idea-to-code:setup to delete it" % (folder, name))
+    return warnings
+
+
 def load(yaml, loader, path, checker):
     """Parse one file; return its data, or record a finding and return None."""
     try:
@@ -530,6 +556,8 @@ def run(argv=None):
             print(line)
         return 1
     for line in checker.reports:
+        print(line)
+    for line in unused_skill_warnings(root):
         print(line)
     return 0
 
