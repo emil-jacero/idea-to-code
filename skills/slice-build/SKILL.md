@@ -121,7 +121,8 @@ The default for each failure is in [FAILURES.md](FAILURES.md). Read that file be
 - the tests of a slice fail after the code writer;
 - a report of a test writer leaves a scenario or the Done when line without a test;
 - the report of a code writer gives no place for a task of the slice;
-- a report of a code writer lists a bug under Bugs fixed or under Bugs left, or reports disputed tests.
+- a report of a code writer lists a bug under Bugs fixed or under Bugs left, or reports disputed tests;
+- a report of a writer hands back a design flaw.
 
 Then act as the point for that case says.
 
@@ -129,7 +130,7 @@ Then act as the point for that case says.
 
 Before the first question of a build or of a fix round, load the `idea-to-code:grilling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`), also when a text of this skill already named its form. Every question to the owner is then one chat message in that form.
 
-Apart from a disputed test (When a step fails), a writer stops and hands back only for a decision of the five owner kinds ([BRIEFS.md](BRIEFS.md), Rules for both writers). You then put that one question to the owner in the form of the `idea-to-code:grilling` skill, and a fresh sub-agent of the same role continues with the answer. A writer never asks the owner anything itself: it decides every other open choice and lists it as an assumption in its report. Collect all assumptions for the final report.
+Apart from a disputed test (When a step fails), a writer stops and hands back only for a decision of the five owner kinds or for a design flaw ([BRIEFS.md](BRIEFS.md), Rules for both writers). A design flaw stops the build, as [FAILURES.md](FAILURES.md) says; the other five kinds go to the owner as one question. For one of the five kinds, you then put that one question to the owner in the form of the `idea-to-code:grilling` skill, and a fresh sub-agent of the same role continues with the answer. A writer never asks the owner anything itself: it decides every other open choice and lists it as an assumption in its report. Collect all assumptions for the final report.
 
 When an owner's answer makes you edit the spec, the design or the tasks of the change, read After the plan in the `LEDGER.md` of the `idea-to-code:grilling` skill, and write the entry that it asks for.
 

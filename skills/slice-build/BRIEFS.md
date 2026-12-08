@@ -1,6 +1,6 @@
 # Briefs
 
-The two briefs you send in a slice build and in its fix round after verify, one per writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Rules for both writers](#rules-for-both-writers). Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
+The two briefs you send in a slice build and in its fix round after verify, one per writer. Send each one as the fresh sub-agent's whole prompt: fill every `<placeholder>`, leave out each input line and paragraph that does not fit the repo or the round (a repeat-round line in a first round, the tests commit in a repo without specs, the glossary or the ADR folder in a repo that has none), and append [Four cases of a design flaw](#four-cases-of-a-design-flaw) and [Rules for both writers](#rules-for-both-writers). Each input carries a "why" line: with the reason in hand, the writer can handle a case the brief did not foresee.
 
 The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
@@ -19,6 +19,7 @@ Inputs:
 - In a repeat round, the evidence of the failed red check: `<each failing test and its output, or each item left without a test>`. Why: it names each test that passed or was red for a wrong reason, and each scenario left without a test.
 - In a dispute round, the disputed tests and the code writer's evidence: `<test file and test name, for each>`, `<evidence>`. Why: you rule on each of these tests from the spec alone; the code writer's code is set aside, so you judge each test by what the spec says, not by what the code does.
 - In the fix round after verify, the findings that need a test changed or added, each with the slice block it falls in: `<finding, what it cites, slice block>`. Why: write or change only the tests these findings need, at that slice's Seam.
+- For a slice that a refine voided (a `Refine-Of` commit stands above its tests commit), the old test paths of the slice: `<paths>`. Why: the old tests are void; replace or delete each one that the rewritten slice no longer needs, so no old test stays beside the new ones.
 - After a hand-back, the question, the owner's answer and the files the last writer left in the tree: `<question>`, `<answer>`, `<paths>`. Why: the answer settles the decision that stopped the last writer; build on its files or replace them.
 
 In a small change (no `design.md`, or one with no `## Slices` section), the slice block is the text of the `tasks.md` section `## <n>.`, and the slice delivers the scenarios whose behaviour its tasks add.
@@ -103,9 +104,21 @@ Report:
 - Each doc you corrected, and the sentence or section that you changed.
 - Your assumptions, each with the question it answered.
 
+## Four cases of a design flaw
+
+A design flaw is a fault of the plan that no choice of a writer can mend. It is a hand-back of the sixth kind, in one of four cases:
+
+- The Seam of the slice does not exist, or cannot hold its tests.
+- Two requirements or scenarios of the change contradict each other.
+- A task cannot be done without a change of a requirement.
+- The slice needs code that a later slice delivers.
+
+When a writer finds a design flaw, it stops, writes no further test and no further code, and hands the flaw back with the question drafted in its report. Its report lists no assumption for the flaw.
+
 ## Rules for both writers
 
-Append this text to each brief, the brief of the docs writer too.
+Append the section Four cases of a design flaw and this text to each brief, the brief of the docs writer too.
 
-- Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these five kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
+- Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these six kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency, a design flaw. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
+- A design flaw is never an assumption. Hand it back as the Four cases of a design flaw says, and write no further test and no further code for it.
 - You commit nothing, tick no task box, and start no other agent.

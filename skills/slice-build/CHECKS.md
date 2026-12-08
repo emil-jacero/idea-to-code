@@ -49,6 +49,14 @@ Each line is one commit, newest first: its hash and its trailer value, or the ha
 
 When the tests commits that the working branch ends in carry different values, or their value is not the name of a slice of `tasks.md` whose boxes are not all ticked, stop and put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The value `verify` names no slice, so it stops the build the same way: the findings of the fix round are not in the repo. A tests commit can also stand lower on the working branch, below a commit without the trailer (a merge of the default branch, or a commit made by hand). When such a tests commit names a slice whose boxes are not all ticked, and that slice is not the one the branch ends in, stop and put it to the owner the same way. A start at (a) would run a second test writer over red tests that are already committed.
 
+A refine can void tests commits. Read its trailers the same way, never from the message text:
+
+```bash
+git log --format='%h %(trailers:key=Refine-Of,valueonly,separator=%x2C)' <default branch>..HEAD
+```
+
+The newest line with a `Refine-Of` value is the newest `Refine-Of` commit. A tests commit of an open slice below the newest `Refine-Of` commit is void: it no longer counts as a tests commit of the slice, and the slice starts at (a). Its old test paths go to the test writer to replace or delete. A closed slice keeps its commits.
+
 ## Gate
 
 1. In `design.md`, find the block `### S<n>:` and read its Depends on line: "none", or slice names such as "S1, S2".

@@ -1,6 +1,6 @@
 ---
 name: idea
-description: "Take an idea to a reviewed OpenSpec change in the current repo. Use it to start work on an idea or a topic, to resume a run, or to refine a written change before its build, in place of the repo's openspec-explore and openspec-propose skills."
+description: "Take an idea to a reviewed OpenSpec change in the current repo. Use it to start work on an idea or a topic, to resume a run, or to refine a written or part-built change, in place of the repo's openspec-explore and openspec-propose skills."
 argument-hint: "[idea, topic, run name or change name]"
 ---
 
@@ -65,7 +65,7 @@ On a resume or a refine, run `claims check` (on a refine, on the ledger in the c
 
 The Idea command on a written change is a refine. A written change is a folder `openspec/changes/<name>/` that the write stage made, and the input of this command names it: `/idea-to-code:idea <change>`. A refine runs these stages in order, with the checks of the start before them:
 
-- **The road.** Find the tests commits of the change's branch by their `Tests-For` trailer, with the command of Resume in the `CHECKS.md` of the `idea-to-code:slice-build` skill, and read that section only. A tests commit is a commit whose message carries a `Tests-For` trailer. The refine holds only while the branch has no tests commit: the build's first tests commit ends it. On a tests commit, the session writes nothing, does not refine, and names the fix round of the build as the road: `/idea-to-code:verify <change>` starts it, or the owner's answer at the result gate.
+- **The road.** A refine also runs on a part-built change: a change with tests commits or code commits on its branch, after a build stopped on a design flaw. A closed slice is a slice whose code commit exists. Find the closed slices with the command of Resume in the `CHECKS.md` of the `idea-to-code:slice-build` skill, and read that section only. A finding of verify is not a refine: the fix round of the build is its road, and `/idea-to-code:verify <change>` starts it, or the owner's answer at the result gate.
 - **The run.** A refine finds the run folder named `<change>`, checks A run in work as `RUN.md` says, and runs `ledger.py event` for `started`, with `--step idea` and `--run` on that run folder, which holds `run.yaml`. It asks no question on resuming a run.
 - **The ledger.** The ledger of a written change lives in the change folder, so a refine reads `openspec/changes/<change>/questions.yaml`, and every ledger command that names the ledger takes `--run` on the change folder.
 - **The claims.** Run the claim check of Start the run on that ledger.
@@ -74,3 +74,4 @@ The Idea command on a written change is a refine. A written change is a folder `
   - The change of that name is the one to rewrite, so the existing name is no question (step 6).
   - Step 7 moves no ledger, no hash file and no evidence, and renames no run folder: the ledger is in the change folder, and the run folder is named after the change already.
   - Step 10 commits the rewritten files on the change's own branch, and the plan gate of step 11 applies again.
+- **The part-built change.** The refine keeps the block, the tasks and the commits of each closed slice as they are. It rewrites the open slices: their blocks and their tasks. The open entry of the flaw stands in the ledger in the change folder: the build wrote it at its stop, with `ledger.py ask`, and the grill settles it. When the answer to the flaw changes behaviour that a closed slice delivered, the refine adds a fix slice for that change, at the next free number, and the closed slice keeps its block and its tasks. The refine's plan commit carries the trailer `Refine-Of: S<n>`, where `S<n>` is the slice where the flaw stopped the build. The plan gate applies again, and the build then resumes at the first open slice.
