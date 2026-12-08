@@ -66,3 +66,43 @@ None. The build ran from the first slice to the last in one run.
 
 Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, passed at every code commit
+
+## Fix round
+
+Verify reported 11 findings and leads. Each finding, its route and its outcome:
+
+- The question-ledger delta named the old ledger path: Owner. Answer: correct it. The spec now says `<run folder>/questions.yaml`. No code change was needed.
+- A refine's grill writes the ledger of the change: Owner. Answer: add the exception to the spec. A new scenario was added, with a guard test.
+- Resume, spec against skill: Owner. Answer: ask first. The idea-phase scenario now picks resume after the question, with two guard tests.
+- Captures of a parked change: Owner. Answer: fix it in this change. Route Test first. The plan commit now carries the files written from captures, with 7 new tests.
+- The avoided word "land" named Ship on the page: Fix.
+- Tasks 2.1 and 6.1 said how a test fails: Fix.
+- The Done when of S7 had no test: Test first. `maintainer/test_trial_record.py` adds two guards.
+- `skills/owner-gate/SKILL.md` gave a false reason for the plan record: Fix.
+- `workflow.html` step (d) put the change folder in the tests commit: Fix.
+- The docstring of check f named explore.md and propose.md: Fix.
+- Seven commits with a body or a breaking footer: Past commit. Answer: keep, for all seven.
+
+Commits: `e6925ce` test(idea): cover the captures in the plan commit and the trial record (with the spec edits), `2ce7066` fix(idea): carry the captures in the plan commit and correct stale texts.
+
+The test lock holds against `e6925ce`. The full test command passes under the venv with no skip.
+
+No ledger entry changed: no answer overturned a settled entry.
+
+Leads:
+
+- `skills/slice-build/SKILL.md` (Before the first slice, step 2, and the commit rule) and `docs/reference/build.md` still ask the owner whether the build's first commit carries an uncommitted glossary or decision-record file of the write stage. With captures in the plan commit, that case arises only when the plan commit missed a file. The text is a harmless fallback; removing it would change the build.
+- The verify leads stand: duplicated test helpers, fixed counts edited across many files, no entry in `docs/decisions.md`, no rule for a repo with no forge, four SVGs not looked at drawn, and the check-c fence bug.
+
+### Answers
+
+- Answer: past | a0f0b234da0df56350648d9a4ac219f2d2d25193 | keep | breaking footer in a commit body | 2026-12-08T08:33Z
+- Answer: past | c5adbd9fe3153f001f412766f860158c38786089 | keep | breaking footer in a commit body | 2026-12-08T08:33Z
+- Answer: past | 0374602be083f40267778157ca3033cdcd782067 | keep | body restates the diff | 2026-12-08T08:33Z
+- Answer: past | 43f300dc561459caf9f6304f40ac6b58b3ae8a68 | keep | body restates the diff | 2026-12-08T08:33Z
+- Answer: past | 0cb0c6eaa1d1f7db56662a077c95faef65809b53 | keep | body restates the diff | 2026-12-08T08:33Z
+- Answer: past | d0505a9bc6764b6299613d20fcd9869c22ba1990 | keep | body restates the diff | 2026-12-08T08:33Z
+- Answer: past | 188d7aa560739826fcce3b0da8c87101db4c8348 | keep | body restates the diff | 2026-12-08T08:33Z
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed
