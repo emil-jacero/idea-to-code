@@ -1,11 +1,13 @@
 """Tests for the full set of reference documents under docs/reference/.
 
-The tests read the nine reference documents of the real repo and run
-maintainer/check_tree.py and maintainer/check_page.py on it. The five phase documents
-hold their 26 stages in the form and list them before the first stage, the three
+The tests read the eight reference documents of the real repo and run
+maintainer/check_tree.py and maintainer/check_page.py on it. The four phase documents
+hold their 23 stages in the form and list them before the first stage, the three
 conditional stages say when they run, the documents link to the owning skill files and
-stay under the word baseline, and the nine documents hold the seven figures and the six
-Open notes of the old WORKFLOW.md.
+stay under the word baseline, and the eight documents hold the seven figures and five of
+the six Open notes of the old WORKFLOW.md (the sixth, on who starts the archive and
+whether it runs before or after the pull request opens, is settled by Ship: archive
+first, then push, then ready for review).
 """
 
 import re
@@ -28,9 +30,10 @@ from maintainer.test_reference_docs import (
     run_check_tree,
 )
 
-# The nine documents (spec, "The workflow reference is nine documents").
-NINE = ("README.md", "explore.md", "propose.md", "build.md", "verify.md",
-        "pull-request-and-archive.md", "other-roads.md", "optional-parts.md", "setup.md")
+# The eight documents (spec of merge-explore-propose, "Eight reference documents under
+# docs/reference").
+EIGHT = ("README.md", "idea.md", "build.md", "verify.md", "ship.md", "other-roads.md",
+         "optional-parts.md", "setup.md")
 
 # The seven figures of WORKFLOW.md (`diagrams/<name>.svg`), each in the document that the
 # tasks give it (tasks 1, 3.2, 3.3, 4.4).
@@ -44,13 +47,13 @@ FIGURES = {
     "slice-without-specs": "optional-parts.md",
 }
 
-# The six Open notes of WORKFLOW.md, each by a phrase of its own words, and the document
-# whose source section holds it (Step 2 -> propose, Step 4 -> verify, Step 5 ->
-# pull-request-and-archive, chapter 4 -> optional-parts, chapter 5 -> setup).
+# Five Open notes of WORKFLOW.md, each by a phrase of its own words, and the document
+# whose source section holds it (Step 2 -> propose, now idea; Step 4 -> verify; chapter 4
+# -> optional-parts; chapter 5 -> setup). The note of Step 5 on the archive is settled by
+# Ship (design.md of merge-explore-propose, "Ship marks the draft ready").
 OPEN_NOTES = (
-    ("One split is tentative", "propose.md"),
+    ("One split is tentative", "idea.md"),
     ("code review", "verify.md"),
-    ("archive", "pull-request-and-archive.md"),
     ("track question", "optional-parts.md"),
     ("Done when", "optional-parts.md"),
     ("workflow list", "setup.md"),
@@ -97,11 +100,12 @@ def run_check_page():
 
 
 class TestPhaseDocumentsOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
-    """The five real phase documents; check_tree.py passes on the real repo."""
+    """The four real phase documents; check_tree.py passes on the real repo."""
 
     def test_each_phase_document_holds_its_stages_in_order(self):
-        """Scenario: Each phase document holds its stages in order (all five)."""
-        self.assertEqual(sum(len(stages) for _, stages in PHASES), 26)
+        """Scenario: Each phase document holds its stages in order (all four)."""
+        self.assertEqual(len(PHASES), 4)
+        self.assertEqual(sum(len(stages) for _, stages in PHASES), 23)
         for phase, _ in PHASES:
             with self.subTest(phase=phase):
                 self.assertPhaseInForm(phase)
@@ -123,7 +127,7 @@ class TestPhaseDocumentsOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
     def test_the_conditional_stages_name_their_condition(self):
         """Scenario: The conditional stages name their condition.
 
-        Over the 26 stages of the five phase documents, the `Runs` rows that start with
+        Over the 23 stages of the four phase documents, the `Runs` rows that start with
         `Only when` are exactly those of Side work, Trouble and Fix round; each other
         `Runs` row starts with `Always`.
         """
@@ -144,15 +148,15 @@ class TestPhaseDocumentsOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
 
 
 class TestReferenceSetOnRealRepo(unittest.TestCase):
-    """The nine real reference documents together."""
+    """The eight real reference documents together."""
 
     def texts(self):
-        return {name: read(name) for name in NINE}
+        return {name: read(name) for name in EIGHT}
 
     def test_the_reference_documents_link_to_the_owning_skill_files(self):
         """Scenario: The reference documents link to the owning skill files.
 
-        Over the nine documents: links to at least four files under `skills/` in at least
+        Over the eight documents: links to at least four files under `skills/` in at least
         three skill folders, fewer than 19,166 words together, and check_tree.py passes.
         """
         texts = self.texts()
@@ -170,8 +174,8 @@ class TestReferenceSetOnRealRepo(unittest.TestCase):
         res = run_check_tree()
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
 
-    def test_the_nine_documents_hold_the_seven_figures(self):
-        """Done when of S4: the nine documents hold all seven figures of WORKFLOW.md."""
+    def test_the_eight_documents_hold_the_seven_figures(self):
+        """Done when of S4: the eight documents hold all seven figures of WORKFLOW.md."""
         texts = self.texts()
         for name, document in FIGURES.items():
             with self.subTest(figure=name):
@@ -181,13 +185,14 @@ class TestReferenceSetOnRealRepo(unittest.TestCase):
                     "%s has no figure `../../diagrams/%s.svg` with a caption"
                     % (document, name))
 
-    def test_the_nine_documents_hold_the_six_open_notes(self):
-        """Done when of S4: the nine documents hold all six Open notes of WORKFLOW.md."""
+    def test_the_eight_documents_hold_the_five_open_notes(self):
+        """Done when of S4: the eight documents hold the Open notes of WORKFLOW.md that
+        the flow has not settled."""
         texts = self.texts()
         notes = {name: open_notes(text) for name, text in texts.items()}
         carried = [note for found in notes.values() for note in found
                    if "test strategy" not in note]
-        self.assertGreaterEqual(len(carried), 6,
+        self.assertGreaterEqual(len(carried), 5,
                                 "Open notes besides the test strategy: %r" % carried)
         for phrase, document in OPEN_NOTES:
             with self.subTest(note=phrase):
@@ -195,11 +200,12 @@ class TestReferenceSetOnRealRepo(unittest.TestCase):
                                 "%s holds no Open note on `%s`; its notes: %r"
                                 % (document, phrase, notes[document]))
 
-    def test_pull_request_and_archive_closes_with_after_main(self):
-        """Done when of S4 (After main): pull-request-and-archive.md closes with it."""
-        headings = [line.strip() for line in read("pull-request-and-archive.md").splitlines()
+    def test_ship_closes_with_after_main(self):
+        """Done when of S4 (After main): ship.md, written from pull-request-and-archive.md,
+        closes with it."""
+        headings = [line.strip() for line in read("ship.md").splitlines()
                     if line.startswith("## ")]
-        self.assertTrue(headings, "pull-request-and-archive.md has no `## ` heading")
+        self.assertTrue(headings, "ship.md has no `## ` heading")
         self.assertEqual(headings[-1], "## After main")
 
     def test_each_topic_section_has_a_place(self):
@@ -213,9 +219,9 @@ class TestReferenceSetOnRealRepo(unittest.TestCase):
                                     "%s has no heading on `%s`; headings: %r"
                                     % (document, section, headings))
 
-    def test_check_tree_and_check_page_pass_on_the_nine_documents(self):
-        """Done when of S4: the nine documents exist, check_tree.py and check_page.py pass."""
-        missing = [name for name in NINE if not (REPO_ROOT / REFERENCE / name).is_file()]
+    def test_check_tree_and_check_page_pass_on_the_eight_documents(self):
+        """Done when of S4: the eight documents exist, check_tree.py and check_page.py pass."""
+        missing = [name for name in EIGHT if not (REPO_ROOT / REFERENCE / name).is_file()]
         self.assertEqual(missing, [], "absent reference documents")
         res = run_check_tree()
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
