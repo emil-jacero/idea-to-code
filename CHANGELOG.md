@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/emil-jacero/idea-to-code/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **idea:** /idea-to-code:explore and /idea-to-code:propose are removed. Use /idea-to-code:idea.
+
+### Features
+
+* **hooks:** keep the state of a session across a compaction ([#41](https://github.com/emil-jacero/idea-to-code/issues/41)) ([8af5774](https://github.com/emil-jacero/idea-to-code/commit/8af57745a584feb0f4a1388f744d3ea641c3b580))
+* **idea:** merge explore and propose into one idea phase ([#43](https://github.com/emil-jacero/idea-to-code/issues/43)) ([456779d](https://github.com/emil-jacero/idea-to-code/commit/456779de09acc0f95d64029143dd5b89d772212a))
+
 ## [0.6.0](https://github.com/emil-jacero/idea-to-code/compare/v0.5.0...v0.6.0) (2026-12-07)
 
 
