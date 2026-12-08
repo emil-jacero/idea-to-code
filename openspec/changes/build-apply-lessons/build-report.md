@@ -73,3 +73,25 @@ Project rules: Conventional Commits with a scope, title only, under 72 character
 Check command: `python3 -I -B maintainer/check_tree.py`, run before each code commit and the docs commit; it passed each time.
 
 The full test suite (`python3 -m unittest`) passed at each code commit with 8 skips (`maintainer/test_build_site.py` skips without `markdown_it`). After the docs commit, the site tests ran in a scratch venv with `maintainer/requirements-site.txt`: 37 tests, OK.
+
+## Fix round
+
+Verify (`Base: build/merge-explore-propose`) gave five findings. Before the round, the build merged the moved base in as `234d846` (the archive of `merge-explore-propose`; one conflict in the set-up steps of `docs/reference/build.md`, resolved with the base's order).
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F1: after the plan gate of a refine on a part-built change, the texts lead to a push of closed slices' code before the result gate | Owner, then Test first | The owner answered: push nothing, open no second pull request, the first draft stays, the build resumes, Ship pushes after the result gate. The answer is the MODIFIED requirement "After the plan gate the branch is pushed and a draft pull request is opened" of the `run-autonomy` delta, with a new scenario. Tests `2f36ee3`; fixed in `skills/owner-gate/SKILL.md`, `skills/idea/SKILL.md`, `skills/grilling/AUTONOMY.md`, `docs/reference/idea.md` and `ship.md`. |
+| F2: `slice-build/SKILL.md` ticked and committed in one shell call | Fix | Tick, CLI check and commit each in a shell call of its own. |
+| F3: `tdd/SKILL.md` let a test writer pick the nearest seam as an assumption when the seam does not exist | Fix | Inside a build, a Seam that does not exist or cannot hold the tests is a design flaw to hand back. |
+| F4: the code-writer brief said every box is ticked | Fix | A task is ticked only when the report gives its place. |
+| F5: the Stage 4 stops of `docs/reference/build.md` lacked the two new stops | Fix | The row and the callout name both. |
+
+Leads fixed in the same commit: L1 (Resume applies the `Refine-Of` void rule first), L2 (five owner-decision kinds, and a design flaw as a hand-back of its own; the spec's "sixth kind of hand-back" still holds), L6 (the callout lists all four cases). Leads left: L3 (no text passes the check script's warning on at exit 0), L4 (the docs commit `76014e3` has no scope; the commit skill allows none for a repo-wide change), L5 (the new test files repeat four small helpers, as 14 files already do), L7 (parts the trial did not run).
+
+Commits: `2f36ee3` test(owner-gate): cover no push after a part-built refine (`Tests-For: verify`); `d4782c6` fix(skills): hold the push of a part-built refine, fix stale texts.
+
+The test lock found no change to a test file after `2f36ee3`. The full suite passed (1260 tests, 8 skips) and the check command passed. `skills/slice-build/SKILL.md` is 24,089 bytes. Questions to the owner: one (F1).
+
+### Answers
+
+None.
