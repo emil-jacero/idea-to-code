@@ -196,6 +196,15 @@ is only one track (one change in one repo), so the agent skips the question.
 > **Owner:** Where an optional part adds tracks, the owner answers the track question in the
 > question form, with the agent's recommended track.
 
+> [!NOTE]
+> **Example:** The owner's idea: "An upload with an empty file name should be refused." In Stage 2:
+> Facts the agent looks up two facts: the handler stores such a file and answers 201, and existing
+> errors name their field. In Stage 3: Product design it asks two questions, one per message: the
+> refusal text (A: 400 with `filename must not be empty`) and whether whitespace counts as empty
+> (A: yes). In Stage 6: Slices and tests it asks the test seam (A: `POST /files`). With no optional
+> tracks, the work is one change in `upload-service`, and the three entries stand in the question
+> ledger.
+
 ### Side work
 
 Side work is a branch from the level that needs it, and no stage: a side step, a record of a term or
@@ -388,10 +397,11 @@ The *change folder* sits at `openspec/changes/<name>/` and holds:
 ### The Slices section
 
 The `## Slices` section of `design.md` holds one *slice block* per slice, headed
-`### S<n>: <name>`, with four fields:
+`### S<n>: <name>`, with five fields:
 
 - `Delivers`: what the slice delivers, such as the scenarios it makes true.
 - `Seam`: the public interface where the slice's tests go, agreed with the owner.
+- `May affect`: the paths of the existing test files that the slice may break, or "none".
 - `Depends on`: the slices it needs first, or "none".
 - `Done when`: when the slice is done. This *Done when line* needs a test too unless it only
   restates that the delivered scenarios pass.
@@ -408,6 +418,36 @@ nothing else. The slice's code commit ticks its boxes
 > that task (OpenSpec 2.1.0). OpenSpec's validate warns, and with `--strict` fails, when a task id
 > does not match its section number or when ids repeat (built-in schema `spec-driven`, OpenSpec
 > 1.17.0 and 2.1.0).
+
+> [!NOTE]
+> **Example:** Stage 7: Write creates the branch `refuse-empty-file-name` and writes
+> `openspec/changes/refuse-empty-file-name/` (no evidence folder) with one slice and its task
+> section; the slice check script passes. The change folder also holds `questions.yaml` and
+> `decisions.md`. The delta spec, slice block and task section:
+>
+> ```text
+> // specs/upload/spec.md
+> ### Requirement: Refuse an empty file name
+> The service SHALL refuse an upload whose file name is empty or holds only spaces.
+>
+> #### Scenario: Empty file name
+> - WHEN a client uploads a file with the file name ""
+> - THEN the service answers 400 with an error that names `filename`
+> - AND it stores no file
+>
+> // design.md, section ## Slices
+> ### S1: Refuse an empty file name
+> Delivers: scenario Empty file name
+> Seam: the upload API, POST /files
+> May affect: none
+> Depends on: none
+> Done when: scenario Empty file name passes
+>
+> // tasks.md
+> ## 1. Refuse an empty file name
+> - [ ] 1.1 Check the file name in the upload handler
+> - [ ] 1.2 Answer 400 with an error that names `filename`
+> ```
 
 ## Stage 8: Checks and gate
 

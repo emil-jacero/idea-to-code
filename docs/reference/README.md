@@ -240,6 +240,10 @@ build and fix round append an entry only when an owner's answer replaces an earl
   after the answer, it records what was decided, what it learned, and any newly opened questions.
 - **Agent choices and append-only history:** agent choices record the options weighed and any
   governing rule file; replacing an earlier decision appends a new entry without deleting the old.
+- **Opened by, second look and doubts:** every new entry names the entry whose answer opened it
+  (`--opened-by`), and a choice names a `--con` for each option not picked. When an answer replaces
+  another, each entry that the old one opened gets a second look: `keep` with a reason, or replace.
+  The least sure choices get a `doubt`, and `decisions` prints `decisions.md` from the ledger.
 
 The `observed` field stays empty for later review so decisions can be judged against predicted
 outcomes. [`skills/grilling/LEDGER.md`](../../skills/grilling/LEDGER.md) holds the exact YAML
