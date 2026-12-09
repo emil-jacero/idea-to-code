@@ -17,7 +17,7 @@ The test writer runs at the size `large` and the code writer at the size `medium
 
 The apply instructions of the CLI, `openspec instructions apply --change <change> --json`, give the input of the writers. The `context` text and the `contextFiles` paths of the apply instructions go into the brief of each writer. You keep `operationGuidance` for the session: it is about the branch, the commits and the push, which only you do. `contextFiles` maps each artifact id to a list of paths, and the change folder, `openspec/changes/<change>/`, holds them:
 
-- `design.md` has a `## Slices` section with one block `### S<n>: <name>` per slice, each with the fields Delivers, Seam, Depends on and Done when.
+- `design.md` has a `## Slices` section with one block `### S<n>: <name>` per slice, each with the fields Delivers, Seam, Depends on and Done when. A block may also hold the field `May affect`, a line after `Seam` with the paths of existing test files that the slice may break, or `none`.
 - `tasks.md` has one `## <n>.` section per slice: S<n> is the section `## <n>.`.
 
 A small change is exempt: with no `design.md`, or a `design.md` with no `## Slices` section, each `## <n>.` section of `tasks.md` is a slice, built in order, and each depends on the section before it. Its sections have no Done when line, except a fix slice's section, which carries all four fields and depends only on the slice its Depends on line names (When a step fails). A section may hold a `Seam:` line directly under its heading: the seam that the owner agreed, which the write stage wrote there. A section without that line has no Seam.

@@ -52,8 +52,9 @@ rules:
   design:
     # Flow: the Slices section. The build reads it, slice by slice.
     - "End the design with a `## Slices` section. It holds one block per slice, headed
-      `### S<n>: <name>`, with exactly four fields, one per line: `Delivers:` (the scenarios the
-      slice makes true), `Seam:` (the public interface where its tests go), `Depends on:` (the
+      `### S<n>: <name>`, with exactly five fields, one per line: `Delivers:` (the scenarios the
+      slice makes true), `Seam:` (the public interface where its tests go), `May affect:` (the
+      paths of the existing test files that the slice may break, or `none`), `Depends on:` (the
       slices it needs first, or `none`) and `Done when:` (one checkable sentence, which gets a
       test too)."
     - "Every slice is a real slice that leaves the tests green. None is a try-out or a spike:

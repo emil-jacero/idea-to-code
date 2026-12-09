@@ -14,7 +14,7 @@ Inputs:
 - The paths of `contextFiles`: `<paths of contextFiles>`, the proposal, delta specs, design and tasks of the change. Why: the spec is the source of every expected value.
 - The repo at HEAD, with its root at `<repo root>`. Why: your tests follow its test layout and conventions, and build against the code that exists now; run every command from the root.
 - The repo's test command, `<command>`, and its test-file patterns, `<test-file patterns>`. Why: you run the new tests with the command, and only a file that matches a pattern counts as a test file, in the tests commit and in the test lock.
-- The slice block: `<Delivers, Seam and Done when of S<n>>`. Why: Delivers bounds what you test, Seam is where every test goes, and the Done when line needs a test too.
+- The slice block: `<Delivers, Seam, May affect and Done when of S<n>>`. Put the `May affect` line in only where the slice block holds it; a block of four fields gives no `May affect` line. Why: Delivers bounds what you test, Seam is where every test goes, `May affect` names the existing tests that the slice may break, and the Done when line needs a test too.
 - The scenarios the slice delivers: `<the full text of each>`. Why: each one needs at least one test.
 - In a repeat round, the evidence of the failed red check: `<each failing test and its output, or each item left without a test>`. Why: it names each test that passed or was red for a wrong reason, and each scenario left without a test.
 - In a dispute round, the disputed tests and the code writer's evidence: `<test file and test name, for each>`, `<evidence>`. Why: you rule on each of these tests from the spec alone; the code writer's code is set aside, so you judge each test by what the spec says, not by what the code does.

@@ -14,7 +14,7 @@ The design of a change is settled in four levels, from the most abstract to the 
 - Ask the open decisions of a level only when no decision of a level above it is open. Among the questions that the frontier of the grill allows, the level that stands highest in the table goes first.
 - A level with no decision that needs the owner makes no stop. Settle its own choices yourself with `ledger.py choice`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
 - Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only when it has two real options and no written rule settles it: the guide of the repo, a decision record, the glossary or a spec. Otherwise decide it yourself, and run `choice`.
-- In Slices and tests, ask the seams. A seam is the public interface where tests go. Read the `SEAM.md` of the `idea-to-code:grilling` skill, and ask each seam as it says: it has the scope `slices`.
+- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one entry of the scope `slices`, with `--opened-by` the entry whose answer opened it. Then ask each seam, with the cut as its parent: run `ledger.py ask` with `--opened-by` the id of the entry of the cut. A seam is the public interface where tests go. Read the `SEAM.md` of the same skill, and ask each seam as it says: it has the scope `slices`.
 
 ## The entries of a level
 
