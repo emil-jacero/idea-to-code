@@ -177,3 +177,61 @@ Read and found correct: the root `README.md`, `GLOSSARY.md`, the other reference
 No docs writer found a skill sentence that the change made false. Neither read every skill file line by line: the second one searched the skills for the old stage names, the old scopes and the word limit.
 
 The reference documents hold 19,491 words. After the docs pass the whole test command ran 1,455 tests with no failure and 8 skipped, and the check command passed.
+
+## Fix round
+
+The round after the first verify pass. Base: main.
+
+Project rules: i2c.yaml rules.release, rules.pull_request, rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| The item of the scope `program-design` in `skills/grilling/LEDGER.md` still names the seam, which the change gives the scope `slices` | Test first | Fixed in `1a134c6`: the item names the file, the type, the signature and the call path, and the seam stands under `slices` only. No other sentence of the change put a seam under `program-design` |
+| The block S11 of `design.md` held `May affect` after `Depends on`; the rule of the repo puts it after `Seam` | Fix | Corrected by the session in the tests commit of the round. The block is a plan edit that the session wrote in the build, so no code writer changed it |
+| A replacement that keeps the letter of the picked option and changes its text marked nothing | Test first | Fixed in `1a134c6`: the tool compares the letter of the pick and the text of the picked option, so another text is another answer |
+| A decision replaced twice left the entries below its first entry with no mark | Owner, then Test first | The owner chose to close the gap in this change. Fixed in `1a134c6`: the mark reaches each settled entry whose parent is the replaced entry or an entry that it replaced, back through every earlier replacement. The text that tells which entries get a mark says so now: `skills/grilling/LEDGER.md`, `skills/ledger/SKILL.md`, `skills/idea/LEVELS.md`, `docs/reference/README.md` and `docs/reference/idea.md` |
+| `choice` refuses a `--con` for the picked option, which no requirement asked for | Owner | The owner kept the refusal. The spec holds it now, with the scenario "A reason against the picked option" and a guard test |
+| `choice` refuses two `--con` for one option, which no requirement asked for | Owner | The owner kept the refusal. The spec holds it now, with the scenario "Two reasons against one option" and a guard test |
+| `decisions` refuses an archived change folder, which no requirement asked for | Owner | The owner kept the refusal. The spec holds it now, as the requirement "The decisions command refuses an archived change" with its scenario and a guard test |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+### Questions to the owner
+
+Four, in one message, each answered with the recommended option:
+
+- "A decision is replaced twice. Do the decisions below the first entry still get a second look?" Answer: "Close the gap in this change: the mark also reaches what an earlier entry of the same chain opened". The ledger holds the answer as one entry of the phase verify, which replaces the choice of the plan on the mark.
+- "Does `choice` refuse a reason against the option that it picked?" Answer: "Keep the refusal, and write it into the spec".
+- "Does `choice` refuse two reasons against the same option?" Answer: "Keep the refusal, and write it into the spec".
+- "Does `decisions` refuse to print into an archived change?" Answer: "Keep the refusal, and write it into the spec".
+
+### Commits of the round
+
+- `7b1c505` test(ledger): cover the marks of a chain and the kept refusals (Tests-For: verify). It carries the edits of the spec and the design from the four answers, the corrected block S11 and the ledger.
+- `1a134c6` fix(ledger): mark a second look across a chain of replacements
+
+### Tests of the round
+
+Eight new tests, none of an existing test changed. Red before the fix: the text test of the scopes, two tests of the same letter with another option text, and two tests of a decision replaced twice. Guards: the three refusals that the owner kept.
+
+After the fix the whole test command ran 1,463 tests with no failure and 8 skipped, and the check command passed. The test files stand as the tests commit of the round left them.
+
+### Assumptions of the writers
+
+- Test writer: the case of the same letter follows the repro of verify (what setup?). After the first replacement with the same answer the test asserts that nothing is marked (does the first step need a check?). The archived ledger is a checked ledger copied into an archive folder under the temporary folder (how is it built?). The text test fails on the word seam in the item of `program-design` (how strict is it?). "The output names the letter" is checked as the existing tests check it, which is weak for the letter `a` (how is it checked?).
+- Code writer: the answer of the replacing entry is compared with the answer of the entry that it replaces directly, and the marks go to what any earlier entry of the chain opened (which entry is compared?). The text of an option is compared with its white space collapsed, as the text of `other` was compared (how are the words compared?). An entry with no option text compares as empty.
+
+### Leads
+
+From the first verify pass, none of them changed by this round unless it says so:
+
+- `skills/slice-build/FAILURES.md` and `docs/reference/other-roads.md` describe a fix slice block with four fields, and the rule of this repo asks for five.
+- Possible duplicated code in `skills/ledger/ledger.py`: the set of the entry ids is built in two functions, and `replaced_entry` repeats the lookup of `find_entry`.
+- The commit `a7e4cb9` has the type `docs` and also changes `maintainer/check_tree.py`.
+- `openspec/verify.md` is still the template of the kit with its comments, and its section of the rules of the repo is empty.
+- Open points of the spec that the test writer of this round named: the same words under another letter, and which id the mark holds after several replacements that each give another answer.
+- Two leads of the first pass are corrected by this round: the point on the ledger in `docs/reference/README.md` says now that only another answer marks, and the two sentences of the Context of `design.md` that S11 made stale are corrected.
