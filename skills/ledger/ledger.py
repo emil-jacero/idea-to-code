@@ -47,7 +47,7 @@ ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
     "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
     "holds_up", "predicted_answer", "predicted_outcome",
-    "answer", "thoughts", "evidence", "leads_to", "observed",
+    "answer", "thoughts", "evidence", "leads_to", "second_look", "kept", "observed",
 )
 ASKED_IN_ORDER = ("via", "message", "key")
 ANSWER_ORDER = ("choice", "text", "why", "by", "rule", "at")
@@ -705,7 +705,9 @@ def cmd_pull(args):
         with Locked(args.run):
             data = load(args.run)
             for entry_id, answer, at in plan:
-                settle(find_entry(data, entry_id), answer, at)
+                entry = find_entry(data, entry_id)
+                settle(entry, answer, at)
+                mark_second_look(data, entry)
             write_ledger(args.run, data)
     for entry_id, answer, _ in plan:
         print("%s: settled %s" % (entry_id, answer.choice))
@@ -784,6 +786,46 @@ def settle(entry, args, at=None):
     }
 
 
+def replaced_entry(data, entry):
+    """The entry that `entry` replaces, or None when it replaces none."""
+    replaces = entry.get("replaces")
+    if replaces is None:
+        return None
+    return next((e for e in data.get("entries") or [] if isinstance(e, dict) and e.get("id") == replaces), None)
+
+
+def answer_words(answer):
+    """The choice and the words of an answer: what a second answer is compared on (the why is not)."""
+    words = " ".join(str(answer.get("text") or "").split())
+    return answer.get("choice"), words if answer.get("choice") == "other" else ""
+
+
+def check_owner_replacement(data, entry, args):
+    """An entry that replaces an answer of the owner is settled only by the owner or as delegated."""
+    old = replaced_entry(data, entry)
+    old_answer = old.get("answer") if old else None
+    if isinstance(old_answer, dict) and old_answer.get("by") == "owner" and args.by in ("agent", "rule"):
+        raise Refusal(
+            "entry %s replaces an answer of the owner: only the owner (--by owner) or a delegation "
+            "(--by delegated) settles it, not --by %s" % (entry.get("id"), args.by)
+        )
+
+
+def mark_second_look(data, entry):
+    """After `entry` was settled: when it replaces an entry and its answer differs, write its id to
+    `second_look` of each settled entry that the replaced entry opened. Status and answer stay."""
+    old = replaced_entry(data, entry)
+    if old is None or not isinstance(old.get("answer"), dict) or not isinstance(entry.get("answer"), dict):
+        return
+    if answer_words(old["answer"]) == answer_words(entry["answer"]):
+        return
+    for below in data.get("entries") or []:
+        if (isinstance(below, dict) and below.get("status") == "settled"
+                and below.get("opened_by") == old.get("id") and below is not entry):
+            below["second_look"] = entry["id"]
+            below.pop("kept", None)
+
+
 def cmd_answer(args):
     refuse_archive(args.run)
     check_answer_args(args)
@@ -791,8 +833,11 @@ def cmd_answer(args):
     with Locked(args.run):
         data = load(args.run)
         entry = find_entry(data, args.id)
+        if entry.get("status") == "open":
+            check_owner_replacement(data, entry, args)
         settle(entry, args)
         apply_fields(entry, args)
+        mark_second_look(data, entry)
         write_ledger(args.run, data)
     print("answered %s: %s" % (args.id, args.choice))
     return 0
@@ -814,10 +859,13 @@ def cmd_replace(args):
             raise Refusal("entry %s is %s: only a settled entry is replaced" % (args.id, old.get("status")))
         entry = make_question(data, args, args.id)
         if args.choice is not None:
+            check_owner_replacement(data, entry, args)
             settle(entry, args)
             apply_fields(entry, args)
         old["status"] = "replaced"
         data["entries"] = list(data.get("entries") or []) + [entry]
+        if args.choice is not None:
+            mark_second_look(data, entry)
         write_ledger(args.run, data)
     print("replaced %s with %s" % (args.id, entry["id"]))
     return 0
@@ -833,6 +881,28 @@ def cmd_drop(args):
         entry["status"] = "dropped"
         write_ledger(args.run, data)
     print("dropped %s: %s" % (args.id, "dropped"))
+    return 0
+
+
+def cmd_keep(args):
+    refuse_archive(args.run)
+    if not (args.why or "").strip():
+        raise Refusal("keep needs --why: one sentence on why the choice still stands")
+    with Locked(args.run):
+        data = load(args.run)
+        entry = find_entry(data, args.id)
+        after = entry.get("second_look")
+        if entry.get("status") != "settled" or not after:
+            raise Refusal("entry %s waits for no second look: keep takes the mark off a marked entry only" % args.id)
+        if (entry.get("answer") or {}).get("by") == "owner":
+            raise Refusal(
+                "entry %s holds an answer of the owner: the owner answers it again; "
+                "run replace with the same options and the earlier answer as the recommendation" % args.id
+            )
+        entry.pop("second_look")
+        entry["kept"] = {"after": str(after), "why": args.why.strip(), "at": now()}
+        write_ledger(args.run, data)
+    print("kept %s after %s" % (args.id, after))
     return 0
 
 
@@ -933,10 +1003,19 @@ def change_files(folder):
 
 def cmd_settled(args):
     data = load(args.run)
-    open_entries = [e for e in (data.get("entries") or []) if isinstance(e, dict) and e.get("status") == "open"]
-    for entry in open_entries:
-        print("%s: open (%s) %s" % (entry.get("id"), entry.get("phase"), " ".join(str(entry.get("question") or "").split())))
-    return 1 if open_entries else 0
+    listed = 0
+    for entry in data.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        text = " ".join(str(entry.get("question") or "").split())
+        if entry.get("status") == "open":
+            print("%s: open (%s) %s" % (entry.get("id"), entry.get("phase"), text))
+        elif entry.get("status") == "settled" and entry.get("second_look"):
+            print("%s: second look after %s (%s) %s" % (entry.get("id"), entry.get("second_look"), entry.get("phase"), text))
+        else:
+            continue
+        listed += 1
+    return 1 if listed else 0
 
 
 def cmd_lint(args):
@@ -1262,7 +1341,8 @@ def build_parser():
     sub.add_argument("--choice", required=True, help="a letter of the options, or other")
     sub.add_argument("--text", help="the words of the owner, for the choice other")
     sub.add_argument("--why", help="why the answer was given")
-    sub.add_argument("--by", required=True, choices=BYS)
+    sub.add_argument("--by", required=True, choices=BYS,
+                     help="who answered; an entry that replaces an answer of the owner takes owner or delegated only")
     sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
     field_options(sub)
     sub.add_argument("--no-note", action="store_true",
@@ -1273,7 +1353,9 @@ def build_parser():
     run_option(sub)
     sub.set_defaults(func=cmd_pull)
 
-    sub = commands.add_parser("replace", help="replace the answer of a settled entry with a new entry")
+    sub = commands.add_parser(
+        "replace", help="replace the answer of a settled entry with a new entry; an answer that differs "
+        "marks the settled entries that the old entry opened")
     run_option(sub)
     sub.add_argument("--id", required=True, help="the id of the settled entry to replace")
     entry_options(sub)
@@ -1297,7 +1379,15 @@ def build_parser():
     sub.add_argument("--id", required=True, help="the id of the open entry")
     sub.set_defaults(func=cmd_drop)
 
-    sub = commands.add_parser("settled", help="list the open entries; exit 1 when one is open, 2 with no questions.yaml; writes nothing")
+    sub = commands.add_parser("keep", help="keep a marked choice after a second look, with a reason")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the settled entry that holds a second_look")
+    sub.add_argument("--why", help="one sentence on why the choice still stands; needed")
+    sub.set_defaults(func=cmd_keep)
+
+    sub = commands.add_parser(
+        "settled", help="list each open entry and each settled entry that waits for a second look; "
+        "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
     run_option(sub)
     sub.set_defaults(func=cmd_settled)
 
