@@ -31,7 +31,7 @@ PHASES = ("idea", "build", "verify")  # the phase or step of a new write
 # `check` and `run.yaml` also read the values of a run made before the Idea phase existed.
 OLD_PHASES = ("explore", "propose")
 READ_PHASES = OLD_PHASES + PHASES
-SCOPES = ("product", "architecture", "program-design", "flow")
+SCOPES = ("product", "architecture", "program-design", "flow", "slices")
 KINDS = ("question", "choice")
 STATUSES = ("open", "settled", "dropped", "replaced")
 TYPES = ("decision",)
@@ -47,7 +47,7 @@ ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
     "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
     "holds_up", "predicted_answer", "predicted_outcome",
-    "answer", "thoughts", "evidence", "leads_to", "second_look", "kept", "observed",
+    "answer", "thoughts", "evidence", "leads_to", "doubt", "second_look", "kept", "observed",
 )
 ASKED_IN_ORDER = ("via", "message", "key")
 ANSWER_ORDER = ("choice", "text", "why", "by", "rule", "at")
@@ -357,6 +357,28 @@ def parse_per_option(items, options, name):
     return {k: found[k] for k in options}
 
 
+def parse_cons_not_picked(items, options, pick):
+    """`--con` of a choice as {letter: text}: one for each option that is not picked, in the order of
+    `options`. A choice of one option needs none."""
+    found = {}
+    for item in items or []:
+        letter, sep, text = item.partition("=")
+        if not sep or letter not in options or not text.strip():
+            raise Refusal("con %r is not <letter>=<text> with a letter of the options (%s) and a text"
+                          % (item, ", ".join(options)))
+        if letter == pick:
+            raise Refusal("con %s names the picked option: a con is for an option that was not picked" % letter)
+        if letter in found:
+            raise Refusal("con %s is given twice" % letter)
+        found[letter] = text
+    if len(options) > 1:
+        missing = [k for k in options if k != pick and k not in found]
+        if missing:
+            raise Refusal("a choice needs a con for each option not picked: none for option %s"
+                          % ", ".join(missing))
+    return {k: found[k] for k in options if k in found} or None
+
+
 def need_letter(options, letter, what):
     if letter not in options:
         raise Refusal("%s %r is not one of the options: %s" % (what, letter, ", ".join(options)))
@@ -400,6 +422,7 @@ def new_entry(data, args, kind):
         "thoughts": None,
         "evidence": None,
         "leads_to": "none",
+        "doubt": None,
         "observed": None,
     }
 
@@ -741,6 +764,7 @@ def cmd_choice(args):
         entry = new_entry(data, args, "choice")
         entry["opened_by"] = parent_of(data, args.opened_by)
         need_letter(entry["options"], args.pick, "pick")
+        entry["cons"] = parse_cons_not_picked(args.con, entry["options"], args.pick)
         entry["status"] = "settled"
         entry["recommended"] = args.pick
         entry["predicted_outcome"] = args.predicted_outcome
@@ -752,6 +776,23 @@ def cmd_choice(args):
         data["entries"] = list(data.get("entries") or []) + [entry]
         write_ledger(args.run, data)
     print("recorded choice %s: %s" % (entry["id"], args.pick))
+    return 0
+
+
+def cmd_doubt(args):
+    refuse_archive(args.run)
+    text = (args.text or "").strip()
+    if not text:
+        raise Refusal("doubt needs --text: one sentence on what could make the choice wrong")
+    with Locked(args.run):
+        data = load(args.run)
+        entry = find_entry(data, args.id)
+        answer = entry.get("answer")
+        if entry.get("status") != "settled" or not isinstance(answer, dict) or answer.get("by") != "agent":
+            raise Refusal("entry %s is not a settled choice of the agent: only that takes a doubt" % args.id)
+        entry["doubt"] = text
+        write_ledger(args.run, data)
+    print("doubt on %s: %s" % (args.id, text))
     return 0
 
 
@@ -1293,7 +1334,7 @@ def build_parser():
         sub.add_argument("--reason", required=True, help="the reason of the recommendation or the pick")
         sub.add_argument("--background", help="one to three sentences that a reader who has seen nothing needs; ask needs it")
         sub.add_argument("--pro", action="append", metavar="LETTER=TEXT", help="a pro of an option; repeat it, one per option; ask needs one for each")
-        sub.add_argument("--con", action="append", metavar="LETTER=TEXT", help="a con of an option; repeat it, one per option; ask needs one for each")
+        sub.add_argument("--con", action="append", metavar="LETTER=TEXT", help="a con of an option; repeat it, one per option; ask needs one for each; choice needs one for each option not picked")
         sub.add_argument("--stakes", help="what hangs on the question; --stopped and --holds-up need it")
         sub.add_argument("--stopped", help="what the question stops")
         sub.add_argument("--holds-up", help="what the question holds up")
@@ -1324,7 +1365,7 @@ def build_parser():
     sub.add_argument("--key", required=True, help="the question key that the send returned")
     sub.set_defaults(func=cmd_place)
 
-    sub = commands.add_parser("choice", help="write a settled choice of the agent or of a rule")
+    sub = commands.add_parser("choice", help="write a settled choice of the agent or of a rule; a --con for each option not picked")
     run_option(sub)
     entry_options(sub)
     sub.add_argument("--pick", required=True, help="the letter of the picked option")
@@ -1334,6 +1375,12 @@ def build_parser():
     sub.add_argument("--by", choices=("agent", "rule"), default="agent")
     sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
     sub.set_defaults(func=cmd_choice)
+
+    sub = commands.add_parser("doubt", help="mark a settled choice of the agent with what could make it wrong")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the settled choice of the agent")
+    sub.add_argument("--text", required=True, help="one sentence on what could make the choice wrong")
+    sub.set_defaults(func=cmd_doubt)
 
     sub = commands.add_parser("answer", help="settle an open entry with an answer")
     run_option(sub)

@@ -16,9 +16,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 3. A choice with its reasons and its doubt
 
-- [ ] 3.1 In `maintainer/test_ledger.py`, add tests at the command line for the scenarios "A choice with its reasons", "A choice with no reason for an option not picked", "A choice of one option by a rule", "A doubt on a choice of the agent", "A doubt on an answer of the owner", "A doubt on a choice by a rule", "A seam with the scope of the slices", "An unknown scope" and "A choice of the agent"; give each call of `choice` with more than one option in the test files of the ledger a `--con` for each option that is not picked. Verify that the new tests run
-- [ ] 3.2 In `skills/ledger/ledger.py`, write `cons` on a choice and refuse a choice of more than one option that lacks one, add the field `doubt` and the command `doubt`, and add the scope `slices`. Verify with the tests of 3.1
-- [ ] 3.3 In `skills/ledger/SKILL.md`, `skills/grilling/LEDGER.md` and `examples/questions.yaml`, describe the reason of an option that was not picked, the command `doubt` and the scope `slices`, with the example lines changed to match; update `maintainer/test_ledger_skill.py`. Verify that `python3 -m unittest` and the tree check pass
+- [x] 3.1 In `maintainer/test_ledger.py`, add tests at the command line for the scenarios "A choice with its reasons", "A choice with no reason for an option not picked", "A choice of one option by a rule", "A doubt on a choice of the agent", "A doubt on an answer of the owner", "A doubt on a choice by a rule", "A seam with the scope of the slices", "An unknown scope" and "A choice of the agent"; give each call of `choice` with more than one option in the test files of the ledger a `--con` for each option that is not picked. Verify that the new tests run
+- [x] 3.2 In `skills/ledger/ledger.py`, write `cons` on a choice and refuse a choice of more than one option that lacks one, add the field `doubt` and the command `doubt`, and add the scope `slices`. Verify with the tests of 3.1
+- [x] 3.3 In `skills/ledger/SKILL.md`, `skills/grilling/LEDGER.md` and `examples/questions.yaml`, describe the reason of an option that was not picked, the command `doubt` and the scope `slices`, with the example lines changed to match; update `maintainer/test_ledger_skill.py`. Verify that `python3 -m unittest` and the tree check pass
 
 ## 4. The printed decisions file
 

@@ -21,7 +21,7 @@ claims:
 entries:
   - id: q3
     phase: idea                 # idea | build | verify
-    scope: program-design       # product | architecture | program-design | flow
+    scope: program-design       # product | architecture | program-design | flow | slices
     kind: question              # question (put to the owner) | choice (your own)
     status: settled             # open | settled | dropped | replaced
     opened_by: q1               # the entry whose answer opened this one, or idea; null only in an entry from before
@@ -35,7 +35,7 @@ entries:
     pros:                       # a pro and a con for each option
       a: "The count changes with no new release"
       b: "One place less to read"
-    cons:
+    cons:                       # for a choice of the agent: a con for each option not picked
       a: "A new key that every deploy must set"
       b: "Each change of the count is a release"
     recommended: a
@@ -54,6 +54,7 @@ entries:
     thoughts: "The owner wants no new config key before the service has users."
     evidence: "evidence/01-retry-backoff"   # the folder of the side step that settled it, or null
     leads_to: none              # adr | glossary | guide | idea | none
+    doubt: null                 # only a choice of the agent: what could make it wrong, or null
     second_look: null           # the id of the entry whose other answer replaced this entry's parent; absent or null: no mark
     kept: null                  # after keep: after (the id of that entry), why and at
     observed: null              # leave null: a later review of the change fills it
@@ -79,6 +80,7 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 - `architecture`: the parts and how they talk: a service, a flow, an endpoint, a stored format, a public contract, a dependency.
 - `program-design`: how the code is laid out: the file or package that holds a part, a type and its fields, a function signature, the call path, the seam where the tests go.
 - `flow`: a question about the work itself, such as a track question, a capture offer or a gate.
+- `slices`: how the work is cut into slices and where the tests of each slice go, such as a seam.
 
 ## A question
 
@@ -96,8 +98,9 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 
 A choice that you make yourself gets an entry when the files of the change will state it: a choice that the owner would meet as an assumption, or a point of program design.
 
-- Run `choice`, with the options you weighed, your pick as `--pick`, and `--predicted-outcome` as for a question. It writes `kind: choice`, `by: agent` and no `predicted_answer`.
-- When a written rule settles the choice (a rules file of the repo, a decision record, the glossary, a spec), run it with `--by rule --rule <file>`, the file that holds the rule. One option is then enough.
+- Run `choice`, with the options you weighed, your pick as `--pick`, a `--con` for each option you did not pick (why it lost), and `--predicted-outcome` as for a question. It writes `kind: choice`, `by: agent`, the reasons in `cons` and no `predicted_answer`. A call with a missing `--con` exits 1.
+- Run `doubt --id <id> --text <text>` on a choice of the agent to write what could make the choice wrong, in one sentence, to `doubt`. A choice with no doubt holds `doubt: null`. `doubt` exits 1 for an answer of the owner, a choice by a rule and any entry that is not a settled choice of the agent.
+- When a written rule settles the choice (a rules file of the repo, a decision record, the glossary, a spec), run it with `--by rule --rule <file>`, the file that holds the rule. One option is then enough, and it needs no `--con`.
 - A choice rests on facts as a question does: look them up before you write the entry (A question, step 1). When a fact has no source, the choice is an assumption: say so in `reason`, with what settles it.
 
 ## Nothing is deleted
