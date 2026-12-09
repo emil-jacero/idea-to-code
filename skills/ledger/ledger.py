@@ -216,6 +216,14 @@ def write_ledger(run, data):
     yaml.safe_load(ledger.read_text(encoding="utf-8"))
     digest = hashlib.sha256(ledger.read_bytes()).hexdigest()
     hash_file.write_text(digest + "\n", encoding="utf-8")
+    reprint_decisions(run)
+
+
+def reprint_decisions(run):
+    """Print decisions.md again when one stands beside the ledger; a missing doubt is no refusal here."""
+    target = Path(run) / DECISIONS_NAME
+    if target.is_file():
+        write_atomic(target, render_decisions(load(run), need_doubt=False))
 
 
 def refuse_archive(run):
@@ -1019,6 +1027,16 @@ def cmd_check(args):
         if "evidence" not in entry:
             warnings.append("entry %s: the evidence key is missing" % eid)
 
+    decisions = Path(args.run) / DECISIONS_NAME
+    if decisions.is_file():
+        try:
+            printed = render_decisions(data, need_doubt=False)
+        except Exception as err:
+            failures.append("%s: the print from the ledger failed: %s" % (DECISIONS_NAME, err))
+        else:
+            if decisions.read_bytes().decode("utf-8", "replace") != printed:
+                failures.append("%s differs from the print of the ledger: run decisions to print it again, and never edit it" % DECISIONS_NAME)
+
     for warning in warnings:
         print("warning: %s" % warning)
     if failures:
@@ -1033,11 +1051,12 @@ def cmd_check(args):
 # The lint of a change folder
 
 CHANGE_FILES = ("proposal.md", "design.md", "tasks.md")
+DECISIONS_NAME = "decisions.md"
 
 
 def change_files(folder):
-    """The files a lint reads: the three change files and each spec, in a stable order."""
-    files = [folder / name for name in CHANGE_FILES]
+    """The files a lint reads: the three change files, decisions.md when it stands there, and each spec."""
+    files = [folder / name for name in CHANGE_FILES + (DECISIONS_NAME,)]
     files += sorted((folder / "specs").glob("**/spec.md"))
     return [f for f in files if f.is_file()]
 
@@ -1079,7 +1098,6 @@ def cmd_lint(args):
 # ---------------------------------------------------------------------------
 # The decisions file (decisions.md)
 
-DECISIONS_NAME = "decisions.md"
 LEVELS = (
     ("product", "Product design"),
     ("architecture", "Architecture design"),
@@ -1143,6 +1161,8 @@ def least_confident_section(printed):
     lines = ["## Least confident", ""]
     if not choices:
         return lines + ["The agent made no choice of its own."]
+    if not any(one_line(e.get("doubt")) for e in choices):
+        return lines + ["No choice of the agent holds a doubt."]
     for entry in (e for e in choices if one_line(e.get("doubt"))):
         lines += ["### %s" % one_line(entry["question"]), "",
                   "> %s" % decided_text(entry), "",
@@ -1193,11 +1213,11 @@ def level_section(printed, scope, title):
     return lines
 
 
-def render_decisions(data):
-    """The text of decisions.md from the ledger; refuses when the agent made choices and none holds a doubt."""
+def render_decisions(data, need_doubt=True):
+    """The text of decisions.md from the ledger; with need_doubt it refuses when the agent made choices and none holds a doubt."""
     printed = printed_entries(data)
     choices = [e for e in printed if is_agent_choice(e)]
-    if choices and not any(one_line(e.get("doubt")) for e in choices):
+    if need_doubt and choices and not any(one_line(e.get("doubt")) for e in choices):
         raise Refusal("no choice of the agent holds a doubt: run doubt on the choices that are least sure")
     sections = [least_confident_section(printed), changed_section(data, printed)]
     sections += [level_section(printed, scope, title) for scope, title in LEVELS]
@@ -1582,7 +1602,7 @@ def build_parser():
 
     sub = commands.add_parser(
         "decisions", help="print decisions.md beside the ledger from its settled decisions; "
-        "exit 1 and write nothing when choices of the agent hold no doubt")
+        "exit 1 and write nothing when choices of the agent hold no doubt (a write prints it with no such refusal)")
     run_option(sub)
     sub.set_defaults(func=cmd_decisions)
 

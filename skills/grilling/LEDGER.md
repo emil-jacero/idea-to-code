@@ -105,11 +105,11 @@ A choice that you make yourself gets an entry when the files of the change will 
 
 ## The decisions file
 
-`decisions --run <folder>` prints `decisions.md` beside the ledger, from the settled entries of the scopes `product`, `architecture`, `program-design` and `slices`, in the order of the ledger. It prints no `flow` entry, no entry that is open, dropped or replaced, and no entry that a settled entry replaces, and it names no id. The first lines say that the tool printed the file from the ledger. No one edits it.
+`decisions --run <folder>` prints `decisions.md` beside the ledger, from the settled entries of the scopes `product`, `architecture`, `program-design` and `slices`, in the order of the ledger. It prints no `flow` entry, no entry that is open, dropped or replaced, and no entry that a settled entry replaces, and it names no id. The first lines say that the tool printed the file from the ledger. No one edits it. When a `decisions.md` stands beside the ledger, each command that writes the ledger prints it again in the same call, with no refusal for a missing doubt: when the agent made choices and none holds a doubt, `## Least confident` says that no choice holds a doubt. A ledger with no `decisions.md` gets none from a write. `check` fails when the file differs from the print of the ledger, so a hand edit fails it, and `lint` reads `decisions.md` as it reads the change files.
 
 The sections stand in this order: `## Least confident`, `## Changed in the build`, `## Product design`, `## Architecture design`, `## Program design`, `## Slices and tests`.
 
-- `## Least confident`: each choice of the agent that holds a `doubt`, with its question, what was decided and the doubt. A ledger with no choice of the agent says that the agent made no choice of its own. `decisions` exits 1 and writes nothing when the agent made choices at the four scopes and none holds a doubt.
+- `## Least confident`: each choice of the agent that holds a `doubt`, with its question, what was decided and the doubt. A ledger with no choice of the agent says that the agent made no choice of its own. The command `decisions` exits 1 and writes nothing when the agent made choices at the four scopes and none holds a doubt.
 - `## Changed in the build`: stands only when a settled entry of the phase `build` or `verify` replaces an entry. It names the question, the decision before, the decision now and who decided.
 - A level section opens with the table `| Decision | Decided | By |`, one row for each decision, and holds a line that says so when the level has no decision. Below the table each decision stands under a `###` title of its question, with `---` between two decisions:
 

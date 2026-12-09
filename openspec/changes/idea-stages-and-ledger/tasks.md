@@ -28,9 +28,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 5. The decisions file follows the ledger
 
-- [ ] 5.1 In `maintainer/test_ledger.py`, add tests at the command line for the scenarios "A write prints the file again", "A write that leaves no doubt", "A hand edit of the decisions file", "A ledger with no decisions file" and "An id in the decisions file", and one test that `check` exits 0 on a folder right after `decisions` has printed its file. Verify that the new tests run
-- [ ] 5.2 In `skills/ledger/ledger.py`, print the file again at each write of a ledger that has one beside it, with no refusal for a missing doubt, let `check` fail on a file that differs from the print, and let `lint` read `decisions.md`. Verify with the tests of 5.1
-- [ ] 5.3 In `skills/ledger/SKILL.md` and `skills/grilling/LEDGER.md`, describe the print at each write and the two new checks. Verify that `python3 -m unittest` and the tree check pass
+- [x] 5.1 In `maintainer/test_ledger.py`, add tests at the command line for the scenarios "A write prints the file again", "A write that leaves no doubt", "A hand edit of the decisions file", "A ledger with no decisions file" and "An id in the decisions file", and one test that `check` exits 0 on a folder right after `decisions` has printed its file. Verify that the new tests run
+- [x] 5.2 In `skills/ledger/ledger.py`, print the file again at each write of a ledger that has one beside it, with no refusal for a missing doubt, let `check` fail on a file that differs from the print, and let `lint` read `decisions.md`. Verify with the tests of 5.1
+- [x] 5.3 In `skills/ledger/SKILL.md` and `skills/grilling/LEDGER.md`, describe the print at each write and the two new checks. Verify that `python3 -m unittest` and the tree check pass
 
 ## 6. The eight stages of the Idea phase
 
