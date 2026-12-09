@@ -100,6 +100,24 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   - The section `## A written change` of SKILL.md: the refine replaces the decision that the flaw
     names, its grill goes on at the level of that decision, asks no question of a level above it,
     and gives each marked decision its second look.
+- Slice S8 of idea-stages-and-ledger (the cut and the tests that a slice may affect). The seam is
+  the text of skills/grilling/CUT.md, skills/idea/LEVELS.md and skills/idea/WRITE.md (the config
+  and the briefs are tested in maintainer/test_openspec_config_example.py and
+  maintainer/test_writer_context.py). A missing CUT.md reads as an empty text, so each test of
+  it fails on an assertion.
+  - CUT.md: the first slice (or slice 1) is the tracer bullet; it is one scenario that crosses
+    every layer that the change touches, with the least behaviour, on real code, and depends on
+    no slice. Each later slice adds one capability and names a scenario that no earlier slice
+    made true. A change of one slice, a slice that only adds tests and a refactor that changes no
+    behaviour have no tracer bullet: the three kinds and the words "no tracer bullet" (or "the
+    rule of the cut does not apply") stand in one passage, a sentence or a lead line with the
+    list right under it. A change of one slice is cut nothing.
+  - LEVELS.md: the stage Slices and tests reads CUT.md, records the cut as an entry of the scope
+    `slices` before it asks the seams, and asks each seam with the cut as its parent.
+    SEAM.md keeps one question per distinct seam (a guard).
+  - WRITE.md writes a line `May affect:` after the `Seam` of each slice block where the rule of
+    the repo names the field, with paths of existing test files or `none`, and writes none where
+    the rule names no such field.
 """
 
 import importlib.util
@@ -1589,6 +1607,184 @@ class ADesignFlawAtTheLevelArchitectureDesign(TextCase):
     def test_the_refine_gives_each_marked_decision_its_second_look(self):
         self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
                         LOOK_AGAIN)
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S8: the cut and the tests that a slice may affect
+# ---------------------------------------------------------------------------
+
+CUT_MD = SKILLS / "grilling" / "CUT.md"
+FIRST_SLICE = r"\bfirst slice\b|\bslice 1\b|\bS1\b"
+LATER_SLICE = (r"\b(each|every) later slice\b|\b(each|every) slice after the first\b"
+               r"|\blater slices?\b")
+TRACER = r"\btracer bullet\b"
+NO_TRACER = r"\bno tracer bullet\b|rule of the cut (does not|doesn't|never) appl"
+CUT = r"\bcut\b"
+MAY_AFFECT = r"`?May affect:?`?"
+
+
+def passages(text):
+    """Each sentence of text, and each list together with the lead line right above it (one
+    blank line may stand between them)."""
+    out = list(sentences(text))
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        if re.match(r"[ \t]*(?:[-*] |\d+\. )", lines[i]):
+            j = i
+            while j < len(lines) and (re.match(r"[ \t]*(?:[-*] |\d+\. )", lines[j])
+                                      or (lines[j].startswith("  ") and lines[j].strip())):
+                j += 1
+            k = i - 1
+            if k >= 0 and not lines[k].strip():
+                k -= 1
+            lead = lines[k] if k >= 0 and not re.match(r"[ \t]*(?:[-*] |\d+\. |#)", lines[k]) else ""
+            out.append(lead + "\n" + "\n".join(lines[i:j]))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def has_passage(text, *patterns):
+    pats = [re.compile(p, re.I) for p in patterns]
+    return any(all(p.search(s) for p in pats) for s in passages(text))
+
+
+class CutCase(TextCase):
+    def cut(self):
+        return read_or_empty(CUT_MD)
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+
+class TheFirstSliceCrossesEveryLayer(CutCase):
+    """Scenario: The first slice crosses every layer (idea-phase, requirement The cut starts with
+    a tracer bullet)."""
+
+    def test_the_first_slice_is_the_tracer_bullet(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md", FIRST_SLICE, TRACER)
+
+    def test_the_tracer_bullet_crosses_every_layer_that_the_change_touches(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        r"\b(every|each|all( the)?) layers?\b", r"\btouch")
+
+    def test_the_tracer_bullet_is_one_scenario_with_the_least_behaviour(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        r"\bone scenario\b|\ba single scenario\b|\bleast behaviou?r\b"
+                        r"|\bthinnest\b", FIRST_SLICE + "|" + TRACER)
+
+    def test_the_tracer_bullet_runs_on_real_code(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md", r"\breal code\b")
+
+    def test_the_first_slice_depends_on_no_slice(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        FIRST_SLICE + "|" + TRACER, r"\bdepends?\b|`Depends on`|Depends on:",
+                        r"\bno (other )?slice\b|\bnothing\b|`none`|\bnone\b")
+
+
+class ASliceMakesANewScenarioTrue(CutCase):
+    """Scenario: A slice makes a new scenario true (idea-phase, requirement The cut starts with a
+    tracer bullet)."""
+
+    def test_each_later_slice_adds_one_capability(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        LATER_SLICE, r"\bone capability\b")
+
+    def test_each_later_slice_names_a_scenario_that_no_earlier_slice_made_true(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        LATER_SLICE + r"|\b(each|every) slice\b", r"\bscenario\b",
+                        r"\bno (earlier )?slice before it\b|\bno earlier slice\b")
+
+
+class AChangeOfOneSlice(CutCase):
+    """Scenario: A change of one slice (idea-phase, requirement Some changes have no tracer
+    bullet)."""
+
+    def test_a_change_of_one_slice_has_no_tracer_bullet(self):
+        self.assertTrue(has_passage(self.cut(), r"\b(one|a single) slice\b", NO_TRACER),
+                        "no passage of skills/grilling/CUT.md says that a change of one slice "
+                        "has no tracer bullet")
+
+    def test_a_change_of_one_slice_is_cut_nothing(self):
+        self.assertTrue(has_passage(self.cut(), r"\b(one|a single) slice\b",
+                                    r"\bcuts? nothing\b|\bno cut\b|\bnothing (is|to) cut\b"
+                                    r"|\bnot cut\b|" + NO_TRACER),
+                        "no passage of skills/grilling/CUT.md says that a change of one slice is "
+                        "cut nothing")
+
+    def test_the_three_kinds_with_no_tracer_bullet_stand_together(self):
+        self.assertTrue(has_passage(self.cut(), NO_TRACER, r"\b(one|a single) slice\b",
+                                    r"only adds tests|`Tests only:`|tests only",
+                                    r"\brefactor"),
+                        "no passage of skills/grilling/CUT.md names the change of one slice, the "
+                        "slice that only adds tests and the refactor as the kinds with no tracer "
+                        "bullet")
+
+
+class TheCutThenTheSeams(CutCase):
+    """Scenario: The cut, then the seams (idea-phase, requirement The cut comes before the
+    seams)."""
+
+    RECORD_CUT = (CUT, r"\bscope\b|--scope", r"`slices`")
+    ASK_SEAM = (r"\bask", r"\bseams?\b")
+
+    def test_the_stage_slices_and_tests_reads_cut_md(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md", r"CUT\.md")
+
+    def test_the_cut_is_an_entry_of_the_scope_slices(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md", *self.RECORD_CUT)
+
+    def test_the_cut_is_recorded_before_the_seams_are_asked(self):
+        text = body(self.levels())
+        cut = first_sentence_pos(text, *self.RECORD_CUT)
+        seam = first_sentence_pos(text, *self.ASK_SEAM)
+        self.assertNotEqual(cut, -1, "skills/idea/LEVELS.md records no cut with the scope `slices`")
+        self.assertNotEqual(seam, -1, "skills/idea/LEVELS.md asks no seam")
+        if cut == seam:
+            self.assertRule(text, "skills/idea/LEVELS.md", *self.RECORD_CUT, *self.ASK_SEAM,
+                            r"\bafter\b|\bthen\b")
+        else:
+            self.assertLess(cut, seam, "skills/idea/LEVELS.md asks a seam before it records the cut")
+
+    def test_each_seam_is_asked_with_the_cut_as_its_parent(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bseams?\b", r"--opened-by|\bparent\b", CUT)
+
+    def test_guard_one_question_per_distinct_seam(self):
+        # Guard: SEAM.md asks one question per distinct seam before the change, and still must.
+        self.assertRule(read(SEAM_MD), "skills/grilling/SEAM.md",
+                        r"\bone question\b", r"\bdistinct seam\b")
+
+
+class ARepoWhoseRuleNamesTheField(TextCase):
+    """Scenario: A repo whose rule names the field (idea-phase, requirement A slice names the
+    tests it may affect)."""
+
+    def test_the_write_stage_writes_may_affect_where_the_rule_names_it(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT, r"\brules?\b", r"\bnames?\b|\bholds?\b")
+
+    def test_may_affect_holds_paths_of_existing_test_files_or_none(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT, r"\btest files?\b", r"\bexists?\b|\bexisting\b")
+        self.assertRule(self.write(), "skills/idea/WRITE.md", MAY_AFFECT, r"`none`")
+
+    def test_may_affect_stands_after_the_seam(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT, r"\bafter\b", r"`?Seam:?`?")
+
+
+class ARepoWithTheOlderRule(TextCase):
+    """Scenario: A repo with the older rule (idea-phase, requirement A slice names the tests it
+    may affect)."""
+
+    def test_the_write_stage_writes_no_may_affect_where_the_rule_names_no_such_field(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT,
+                        r"names? no\b|does not name|no such field|four fields|older rule"
+                        r"|nowhere else|only where|no line|writes? none|leaves? (it )?out")
 
 
 if __name__ == "__main__":
