@@ -391,6 +391,39 @@ class TestLedgerScenarios(SkillRunCase):
         self.assertEqual(entry.get("doubt"), text)
         self.assertEqual(entry["answer"]["by"], "agent")
 
+    def test_the_example_lines_print_the_decisions_file(self):
+        """Task 4.3 of idea-stages-and-ledger (slice S4): the example lines hold one `decisions` line
+        with `--run`, that exits 0 in the order of the lines. After the lines run, `decisions.md`
+        stands beside the ledger and holds the four levels."""
+        lines = [(l, e) for l, e in self.lines() if command_of(l) == "decisions"]
+        self.assertTrue(lines, "no example line of decisions")
+        line, expect = lines[0]
+        self.assertEqual(expect, 0, line)
+        self.assertIn("--run", shlex.split(line.replace("<", "_").replace(">", "_")), line)
+        self.run_all()
+        printed = self.run_dir / "decisions.md"
+        self.assertTrue(printed.is_file(), "no decisions.md after the example lines")
+        heads = [l.strip() for l in read(printed).splitlines()]
+        for heading in ("## Product design", "## Architecture design", "## Program design", "## Slices and tests"):
+            self.assertIn(heading, heads)
+
+
+class TestDecisionsFileInTheText(unittest.TestCase):
+    """Task 4.3 of idea-stages-and-ledger (slice S4): the ledger skill names the command `decisions`
+    and the form in LEDGER.md names the file and its sections."""
+
+    def test_the_ledger_skill_names_the_command_decisions_and_the_file(self):
+        text = skill_text()
+        self.assertIn("`decisions`", text)
+        self.assertIn("decisions.md", text)
+
+    def test_the_form_names_the_decisions_file_and_its_sections(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertIn("decisions.md", form)
+        for name in ("Least confident", "Changed in the build", "Product design", "Architecture design",
+                     "Program design", "Slices and tests"):
+            self.assertIn(name, form)
+
 
 class TestSlicesScopeInTheText(unittest.TestCase):
     """Task 3.3 of idea-stages-and-ledger (slice S3): the form names the scope `slices` and the

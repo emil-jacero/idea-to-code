@@ -197,6 +197,30 @@ and in TestPullMarksTheEntriesBelow of maintainer/test_ledger_inbox.py:
   `by: owner`).
 - The scenarios "The owner answers again" and "The owner delegates the answer" pass before the
   code by design (they say what still works after the refusal of the agent); they are guards.
+Slice S4 of idea-stages-and-ledger (the printed decisions file) assumptions; the tests are in
+TestDecisionsFileHoldsTheSettledDecisions, TestEachLevelOpensWithATable, TestADecisionShowsItsAnswer,
+TestTheLeastConfidentChoicesStandFirst and TestADecisionChangedInTheBuild:
+
+- `decisions --run <folder>` writes `<folder>/decisions.md` and exits 0. A refusal exits 1 and
+  writes no `decisions.md`.
+- A section is a line that starts with `## ` and its exact heading text (`## Least confident`,
+  `## Changed in the build`, `## Product design`, `## Architecture design`, `## Program design`,
+  `## Slices and tests`), up to the next line that starts with `## `.
+- The first five lines of the file hold the words `ledger` and `print` (case ignored).
+- What was decided is the text of the picked option (or the words of `other`). It stands on a
+  line that starts with `>`.
+- The `**Why:**` line holds `answer.why` for an answer, and `reason` for a choice of the agent
+  (whose `answer.why` is null).
+- The `**Not chosen:**` line is followed by a list: one line that starts with `- ` for each option
+  that was not picked, which holds the text of the option and its con (from `cons`) on that line.
+- The table of a level: its first line that is not empty is the header row
+  `| Decision | Decided | By |`, then the separator row, then one row per decision in the order of
+  the ledger, with the value of `answer.by` in the last cell. No text of these tests holds a `|`.
+- A level with no decision holds one line that is not empty, which holds the words `no decision`.
+- The section `## Least confident` of a ledger with no choice of the agent holds the words `agent`
+  and `no choice`. The refusal for choices with no doubt holds the word `doubt`.
+- The tests build most ledgers by hand (PhaseLedgerCase.write_ledger) with texts that name no id,
+  and run the tool for `ask --replaces`, `replace` and `keep` where the scenario names them.
 """
 
 
@@ -3308,6 +3332,491 @@ class TestTheScopeOfTheSlices(ChoiceReasonCase):
         self.assertIn("tests", out)
         self.assertEqual(self.entries(), [])
         self.assertEqual(self.files(), before)
+
+
+LEVELS = ("## Product design", "## Architecture design", "## Program design", "## Slices and tests")
+
+
+def owner_decision(entry_id, scope, question, options, pick, why, cons, phase="idea", status="settled", **over):
+    """A question of the owner in the form of the tool: one con per option, answered with `pick`."""
+    fields = dict(scope=scope, question=question, options=options, recommended=pick,
+                  reason="The recommendation rests on the plan.", opened_by="idea",
+                  background="The plan needs this answer.", cons=cons)
+    fields.update(over)
+    entry = ledger_entry(entry_id, phase, status, **fields)
+    if status in ("settled", "replaced"):
+        entry["answer"] = owner_answer(pick, why=why)
+    return entry
+
+
+def agent_decision(entry_id, scope, question, options, pick, reason, cons, doubt=None, **over):
+    """A settled choice of the agent: `reason` is its why, `cons` holds the options not picked."""
+    fields = dict(kind="choice", scope=scope, question=question, options=options, recommended=pick,
+                  reason=reason, predicted_answer=None, opened_by="idea", cons=cons,
+                  answer=agent_answer(choice=pick, why=None), doubt=doubt)
+    fields.update(over)
+    return ledger_entry(entry_id, "idea", "settled", **fields)
+
+
+class DecisionsFileCase(ChoiceReasonCase):
+    """Slice S4 of idea-stages-and-ledger: `decisions` prints `decisions.md` beside the ledger."""
+
+    @property
+    def decisions_file(self):
+        return self.run_dir / "decisions.md"
+
+    def write_checked(self, *entries):
+        """Write a ledger by hand and make sure the tool of today takes it as sound."""
+        self.write_ledger(*entries)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def decisions(self):
+        return self.tool("decisions", "--run", str(self.run_dir))
+
+    def printed(self):
+        """Run `decisions`, which must exit 0 and write the file; return the text of the file."""
+        code, out = self.decisions()
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.decisions_file.is_file(), "no decisions.md beside the ledger:\n" + out)
+        return self.decisions_file.read_text(encoding="utf-8")
+
+    def section(self, text, heading):
+        """The lines of the section `heading`, up to the next `## ` heading."""
+        lines = text.splitlines()
+        starts = [i for i, l in enumerate(lines) if l.strip() == heading]
+        self.assertEqual(len(starts), 1, "%s stands %d times:\n%s" % (heading, len(starts), text))
+        body = []
+        for line in lines[starts[0] + 1:]:
+            if line.startswith("## "):
+                break
+            body.append(line)
+        return body
+
+    def heading_index(self, text, heading):
+        lines = [l.strip() for l in text.splitlines()]
+        self.assertIn(heading, lines, text)
+        return lines.index(heading)
+
+    def titles(self, lines, question):
+        return [l for l in lines if l.startswith("### ") and question in l]
+
+    def block(self, lines, question):
+        """The lines of the decision under the `###` title of `question`, up to the next title or `---`."""
+        starts = [i for i, l in enumerate(lines) if l.startswith("### ") and question in l]
+        self.assertEqual(len(starts), 1, "the title of %r stands %d times:\n%s" % (question, len(starts), "\n".join(lines)))
+        body = []
+        for line in lines[starts[0] + 1:]:
+            if line.startswith("### ") or line.strip() == "---":
+                break
+            body.append(line)
+        return body
+
+    def quoted(self, block):
+        return [l for l in block if l.lstrip().startswith(">")]
+
+    def why_lines(self, block):
+        return [l for l in block if l.lstrip().startswith("**Why:**")]
+
+    def not_chosen(self, block):
+        """The items of the list under the `**Not chosen:**` line."""
+        starts = [i for i, l in enumerate(block) if l.lstrip().startswith("**Not chosen:**")]
+        self.assertEqual(len(starts), 1, "\n".join(block))
+        items = []
+        for line in block[starts[0] + 1:]:
+            if not line.strip():
+                if items:
+                    break
+                continue
+            if not line.lstrip().startswith("- "):
+                break
+            items.append(line)
+        return items
+
+    def table(self, lines):
+        """The rows of the table that opens a section, as lists of cells."""
+        filled = [l.strip() for l in lines if l.strip()]
+        self.assertTrue(filled and filled[0].startswith("|"), "the section opens with no table:\n" + "\n".join(lines))
+        rows = []
+        for line in filled:
+            if not line.startswith("|"):
+                break
+            rows.append([c.strip() for c in line.strip("|").split("|")])
+        return rows
+
+
+class TestDecisionsFileHoldsTheSettledDecisions(DecisionsFileCase):
+    def every_kind_of_entry(self):
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            owner_decision("q2", "flow", "Which name does the run take?",
+                           {"a": "upload-retries", "b": "retries-run"}, "a",
+                           "The run name tells the reader what it is for.",
+                           {"a": "A longer name", "b": "A name that hides the purpose"}),
+            owner_decision("q3", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.",
+                           {"a": "The record grows", "b": "A join on each retry"}),
+            owner_decision("q4", "product", "Does a user see the retry count?",
+                           {"a": "Shown on the status page", "b": "Kept internal"}, "a",
+                           "Users asked why uploads hang.",
+                           {"a": "One more number to explain", "b": "Users keep asking"}),
+            owner_decision("q5", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+            owner_decision("q6", "slices", "Which seam tests the retry?",
+                           {"a": "The command line of the worker", "b": "The queue client"}, "a",
+                           "The command line reaches the whole retry.",
+                           {"a": "A slower test", "b": "Misses the worker loop"}),
+            owner_decision("q7", "architecture", "Which queue carries the jobs?",
+                           {"a": "A Redis list", "b": "A Kafka topic"}, "a",
+                           "Redis already runs beside the service.",
+                           {"a": "No replay of old jobs", "b": "A new cluster to run"}, status="replaced"),
+            owner_decision("q8", "architecture", "Which queue carries the upload jobs from now on?",
+                           {"a": "A Postgres table", "b": "A cloud queue"}, "a",
+                           "The database already holds the jobs.",
+                           {"a": "Polling load on the database", "b": "A vendor to pay"}, replaces="q7"),
+            owner_decision("q9", "product", "Do retries pause at night?",
+                           {"a": "They pause from midnight", "b": "They never pause"}, "a",
+                           "Nobody watches at night.",
+                           {"a": "Uploads wait until morning", "b": "Silent failures at night"}, status="dropped",
+                           answer=None),
+        )
+
+    def test_each_settled_decision_of_the_four_scopes_stands_once_in_the_order_of_the_ledger(self):
+        # Scenario: Every settled decision stands in the file
+        self.every_kind_of_entry()
+        text = self.printed()
+        lines = text.splitlines()
+        for question in ("Who may change the retry count?", "Where does the retry state live?",
+                         "Does a user see the retry count?", "Which module holds the backoff?",
+                         "Which seam tests the retry?", "Which queue carries the upload jobs from now on?"):
+            self.assertEqual(len(self.titles(lines, question)), 1, "%r:\n%s" % (question, text))
+        first = text.index("### Who may change the retry count?")
+        second = text.index("### Does a user see the retry count?")
+        self.assertLess(first, second, "two product decisions out of the order of the ledger")
+        state = text.index("### Where does the retry state live?")
+        queue = text.index("### Which queue carries the upload jobs from now on?")
+        self.assertLess(state, queue, "two architecture decisions out of the order of the ledger")
+
+    def test_no_line_of_the_flow_the_dropped_or_the_replaced_entry_stands_in_the_file(self):
+        # Scenario: Every settled decision stands in the file (AND: no line of the three)
+        self.every_kind_of_entry()
+        text = self.printed()
+        for gone in ("Which name does the run take?", "upload-retries", "The run name tells the reader",
+                     "Which queue carries the jobs?", "A Redis list", "Redis already runs beside",
+                     "Do retries pause at night?", "They pause from midnight", "Nobody watches at night"):
+            self.assertNotIn(gone, text)
+
+    def test_a_choice_of_the_agent_at_the_scope_flow_needs_no_doubt_and_stays_out(self):
+        # Requirement: the refusal for no doubt counts the choices "at one of the four scopes"; flow is not printed
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            agent_decision("q2", "flow", "Which name does the run take?",
+                           {"a": "upload-retries", "b": "retries-run"}, "a",
+                           "The run name tells the reader what it is for.", {"b": "A name that hides the purpose"}),
+        )
+        text = self.printed()
+        self.assertNotIn("Which name does the run take?", text)
+
+    def test_the_file_names_no_id_of_an_entry_or_of_a_claim(self):
+        # Scenario: The file names no id
+        self.every_kind_of_entry()
+        data = yaml.safe_load(self.ledger.read_text())
+        data["claims"] = [{"id": "c1", "claim": "The worker retries three times", "mark": True,
+                           "source": "worker.py:12", "read_at": "abc1234"}]
+        self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+        self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+        self.assertEqual(self.check()[0], 0)
+        text = self.printed()
+        for entry_id in ["q%d" % n for n in range(1, 10)] + ["c1"]:
+            self.assertNotRegex(text, r"(?<!\w)%s(?!\w)" % entry_id)
+
+    def test_the_first_lines_say_that_the_tool_printed_the_file_from_the_ledger(self):
+        # Requirement: the file SHALL say in its first lines that the tool printed it from the ledger
+        self.every_kind_of_entry()
+        head = "\n".join(self.printed().splitlines()[:5]).lower()
+        self.assertIn("ledger", head)
+        self.assertIn("print", head)
+
+    def test_a_question_asked_again_shows_the_new_decision_and_not_the_one_it_replaces(self):
+        # Scenario: A decision that was asked again (ask --replaces leaves the old entry settled)
+        old = self.asked_id(scope="product")
+        code, out = self.answer(old, choice="b", why="No new key before the service has users")
+        self.assertEqual(code, 0, out)
+        new_options = {"a": "A key in the service config", "b": "An environment variable"}
+        new = self.asked_id(
+            scope="product", replaces=old, opened_by=None, option=new_options,
+            pro={"a": "Read with the rest of the config", "b": "Set per host"},
+            con={"a": "Each deploy sets the key", "b": "Hidden from the config review"})
+        code, out = self.answer(new, choice="a", why="The service has users now")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(old)["status"], "settled")
+        text = self.printed()
+        product = self.section(text, "## Product design")
+        block = self.block(product, self.QUESTION)
+        self.assertTrue(any("A key in the service config" in l for l in self.quoted(block)), "\n".join(block))
+        self.assertIn("The service has users now", text)
+        self.assertNotIn(self.OPT_B, text)
+        self.assertNotIn("No new key before the service has users", text)
+
+
+class TestEachLevelOpensWithATable(DecisionsFileCase):
+    def two_product_decisions(self):
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            agent_decision("q2", "product", "Does a user see the retry count?",
+                           {"a": "Shown on the status page", "b": "Kept internal"}, "a",
+                           "Users asked why uploads hang.", {"b": "Users keep asking"},
+                           doubt="Users may read the count as a fault."),
+        )
+
+    def test_the_product_section_opens_with_a_table_of_a_row_for_each_decision(self):
+        # Scenario: A level opens with its table
+        self.two_product_decisions()
+        rows = self.table(self.section(self.printed(), "## Product design"))
+        self.assertEqual(rows[0], ["Decision", "Decided", "By"])
+        data = [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]
+        self.assertEqual(len(data), 2, rows)
+        self.assertEqual([r[-1] for r in data], ["owner", "agent"])
+
+    def test_a_line_of_three_dashes_stands_between_two_decisions_of_a_level(self):
+        # Requirement: a `---` line SHALL stand between two decisions of a level
+        self.two_product_decisions()
+        product = self.section(self.printed(), "## Product design")
+        first = next(i for i, l in enumerate(product) if l.startswith("### ") and "Who may change" in l)
+        second = next(i for i, l in enumerate(product) if l.startswith("### ") and "Does a user see" in l)
+        self.assertIn("---", [l.strip() for l in product[first + 1:second]])
+
+    def test_the_four_levels_stand_in_order_and_each_opens_with_its_table(self):
+        # Requirement: the four sections in that order, each opening with a table of Decision, Decided, By
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            owner_decision("q2", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.",
+                           {"a": "The record grows", "b": "A join on each retry"}),
+            owner_decision("q3", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+            owner_decision("q4", "slices", "Which seam tests the retry?",
+                           {"a": "The command line of the worker", "b": "The queue client"}, "a",
+                           "The command line reaches the whole retry.",
+                           {"a": "A slower test", "b": "Misses the worker loop"}),
+        )
+        text = self.printed()
+        places = [self.heading_index(text, h) for h in LEVELS]
+        self.assertEqual(places, sorted(places))
+        for heading, question in zip(LEVELS, ("Who may change", "Where does the retry state", "Which module holds",
+                                              "Which seam tests")):
+            with self.subTest(level=heading):
+                lines = self.section(text, heading)
+                self.assertEqual(self.table(lines)[0], ["Decision", "Decided", "By"])
+                self.assertEqual(len(self.titles(lines, question)), 1, "\n".join(lines))
+
+    def test_a_seam_stands_under_slices_and_tests_after_program_design(self):
+        # Scenario: A seam stands under Slices and tests
+        self.write_checked(
+            owner_decision("q1", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+            owner_decision("q2", "slices", "Which seam tests the retry?",
+                           {"a": "The command line of the worker", "b": "The queue client"}, "a",
+                           "The command line reaches the whole retry.",
+                           {"a": "A slower test", "b": "Misses the worker loop"}),
+        )
+        text = self.printed()
+        self.assertLess(self.heading_index(text, "## Program design"), self.heading_index(text, "## Slices and tests"))
+        self.assertEqual(len(self.titles(self.section(text, "## Slices and tests"), "Which seam tests the retry?")), 1)
+        self.assertEqual(self.titles(self.section(text, "## Program design"), "Which seam tests the retry?"), [])
+
+    def test_a_level_with_no_decision_holds_its_heading_and_one_line(self):
+        # Scenario: A level with no decision
+        self.write_checked(
+            owner_decision("q1", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+        )
+        filled = [l for l in self.section(self.printed(), "## Slices and tests") if l.strip()]
+        self.assertEqual(len(filled), 1, filled)
+        self.assertIn("no decision", filled[0].lower())
+
+
+class TestADecisionShowsItsAnswer(DecisionsFileCase):
+    THREE = {"a": "A key in the service config", "b": "A constant in the code", "c": "A flag of the command line"}
+    PROS3 = {"a": "No release to change it", "b": "One place to read", "c": "Set per run"}
+    CONS3 = {"a": "Each deploy must set the key", "b": "Each change is a release", "c": "Easy to forget on a run"}
+    WHY = "The count must change with no release."
+
+    def test_an_owner_answer_shows_the_decision_the_why_and_the_two_options_not_chosen(self):
+        # Scenario: A decision shows what was not chosen
+        entry_id = self.asked_id(scope="product", option=self.THREE, pro=self.PROS3, con=self.CONS3)
+        code, out = self.answer(entry_id, choice="a", why=self.WHY)
+        self.assertEqual(code, 0, out)
+        block = self.block(self.section(self.printed(), "## Product design"), self.QUESTION)
+        self.assertTrue(any(self.THREE["a"] in l for l in self.quoted(block)), "\n".join(block))
+        self.assertTrue(any(self.WHY in l for l in self.why_lines(block)), "\n".join(block))
+        items = self.not_chosen(block)
+        self.assertEqual(len(items), 2, items)
+        for letter in ("b", "c"):
+            self.assertTrue(any(self.THREE[letter] in l and self.CONS3[letter] in l for l in items), items)
+        self.assertFalse(any(self.THREE["a"] in l for l in items), items)
+
+    def test_a_choice_of_the_agent_shows_its_reason_and_the_option_not_picked_with_its_con(self):
+        # Scenario: A choice of the agent shows its reasons
+        entry_id = self.chosen_id()
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        block = self.block(self.section(self.printed(), "## Program design"), "Which file holds the parser?")
+        self.assertTrue(any("One concern per file." in l for l in self.why_lines(block)), "\n".join(block))
+        items = self.not_chosen(block)
+        self.assertEqual(len(items), 1, items)
+        self.assertIn("util.py", items[0])
+        self.assertIn("util.py mixes the parser with the helpers.", items[0])
+
+    def test_a_kept_decision_shows_the_reason_of_the_keep(self):
+        # Scenario: A kept decision shows why it was kept
+        self.write_checked(
+            owner_decision("q1", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.",
+                           {"a": "The record grows", "b": "A join on each retry"}, status="replaced"),
+            agent_decision("q2", "program-design", "Which file holds the parser?",
+                           {"a": "parse.py", "b": "util.py"}, "a", "One concern per file.",
+                           {"b": "util.py mixes the parser with the helpers."}, doubt=self.DOUBT,
+                           opened_by="q1", second_look="q3"),
+            owner_decision("q3", "architecture", "Where does the retry state live now?",
+                           {"a": "In the job record", "b": "In a side table"}, "b",
+                           "The record grew too large.",
+                           {"a": "The record grows", "b": "A join on each retry"}, replaces="q1"),
+        )
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        block = self.block(self.section(self.printed(), "## Program design"), "Which file holds the parser?")
+        self.assertIn(self.KEEP_WHY, "\n".join(block))
+
+
+class TestTheLeastConfidentChoicesStandFirst(DecisionsFileCase):
+    def test_the_least_confident_section_stands_first_with_the_one_choice_that_holds_a_doubt(self):
+        # Scenario: The least-confident choices come first
+        doubt = "The status page may not have room for one more number."
+        self.write_checked(
+            agent_decision("q1", "product", "Does a user see the retry count?",
+                           {"a": "Shown on the status page", "b": "Kept internal"}, "a",
+                           "Users asked why uploads hang.", {"b": "Users keep asking"}, doubt=doubt),
+            agent_decision("q2", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.", {"b": "A join on each retry"}),
+            agent_decision("q3", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.", {"a": "A copy in each job"}),
+        )
+        text = self.printed()
+        self.assertLess(self.heading_index(text, "## Least confident"), self.heading_index(text, "## Product design"))
+        least = "\n".join(self.section(text, "## Least confident"))
+        self.assertIn("Does a user see the retry count?", least)
+        self.assertIn("Shown on the status page", least)
+        self.assertIn(doubt, least)
+        self.assertNotIn("Where does the retry state live?", least)
+        self.assertNotIn("Which module holds the backoff?", least)
+
+    def test_choices_of_the_agent_with_no_doubt_are_refused_and_no_file_is_written(self):
+        # Scenario: Choices with no doubt
+        self.write_checked(
+            agent_decision("q1", "program-design", "Which file holds the parser?",
+                           {"a": "parse.py", "b": "util.py"}, "a", "One concern per file.",
+                           {"b": "util.py mixes the parser with the helpers."}),
+            agent_decision("q2", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.", {"a": "A copy in each job"}),
+        )
+        code, out = self.decisions()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("doubt", out.lower())
+        self.assertFalse(self.decisions_file.exists())
+
+    def test_a_ledger_of_owner_answers_only_says_that_the_agent_made_no_choice(self):
+        # Scenario: A ledger with no choice of the agent
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            owner_decision("q2", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+        )
+        code, out = self.decisions()
+        self.assertEqual(code, 0, out)
+        least = "\n".join(self.section(self.decisions_file.read_text(encoding="utf-8"), "## Least confident")).lower()
+        self.assertIn("agent", least)
+        self.assertIn("no choice", least)
+
+
+class TestADecisionChangedInTheBuild(DecisionsFileCase):
+    OPTIONS = {"a": "Only the service owner", "b": "Each operator"}
+    CONS = {"a": "One person waits on another", "b": "Too many hands on one value"}
+    QUESTION_P = "Who may change the retry count?"
+
+    def test_a_product_decision_replaced_in_the_build_stands_in_its_own_section(self):
+        # Scenario: A decision changed in the build
+        self.write_checked(
+            owner_decision("q1", "product", self.QUESTION_P, self.OPTIONS, "a",
+                           "Operators change too much at night.", self.CONS),
+        )
+        code, out = self.replace("q1", phase="build", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS, choice="b", by="owner",
+                                 why="The night shift needs to change it now.")
+        self.assertEqual(code, 0, out)
+        text = self.printed()
+        least = self.heading_index(text, "## Least confident")
+        changed_at = self.heading_index(text, "## Changed in the build")
+        self.assertLess(least, changed_at)
+        changed = "\n".join(self.section(text, "## Changed in the build"))
+        self.assertIn(self.QUESTION_P, changed)
+        self.assertIn(self.OPTIONS["a"], changed)
+        self.assertIn(self.OPTIONS["b"], changed)
+        self.assertIn("owner", changed)
+        product = self.section(text, "## Product design")
+        block = self.block(product, self.QUESTION_P)
+        quoted = self.quoted(block)
+        self.assertTrue(any(self.OPTIONS["b"] in l for l in quoted), "\n".join(block))
+        self.assertFalse(any(self.OPTIONS["a"] in l for l in quoted), "\n".join(block))
+        self.assertNotIn("Operators change too much at night.", "\n".join(product))
+
+    def test_a_plan_of_the_phase_idea_holds_no_section_for_the_build(self):
+        # Scenario: No section for the build in a plan (an idea-phase replacement included)
+        self.write_checked(
+            owner_decision("q1", "product", self.QUESTION_P, self.OPTIONS, "a",
+                           "Operators change too much at night.", self.CONS),
+        )
+        code, out = self.replace("q1", phase="idea", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS, choice="b", by="owner",
+                                 why="The night shift needs to change it now.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(all(e["phase"] == "idea" for e in self.entries()))
+        text = self.printed()
+        self.assertNotIn("## Changed in the build", [l.strip() for l in text.splitlines()])
+        self.assertIn("## Product design", [l.strip() for l in text.splitlines()])
 
 
 if __name__ == "__main__":
