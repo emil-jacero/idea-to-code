@@ -122,7 +122,7 @@ An entry that replaces an entry whose answer is `by: owner` SHALL be settled onl
 - **THEN** the entry is settled
 
 ### Requirement: The agent marks a choice with a doubt
-`doubt --run <run folder> --id <id> --text <text>` SHALL write the text to the field `doubt` of a settled entry of `kind: choice` whose answer is `by: agent`. It SHALL exit 1 and write nothing for another entry and for an empty text. An entry with no doubt SHALL hold `doubt: null`.
+`doubt --run <run folder> --id <id> --text <text>` SHALL write the text to the field `doubt` of a choice of the agent: a settled entry whose answer is `by: agent`, written by `choice` or by `replace`. It SHALL exit 1 and write nothing for another entry and for an empty text. An entry with no doubt SHALL hold `doubt: null`.
 
 #### Scenario: A doubt on a choice of the agent
 - **WHEN** a session runs `doubt` with a text on a settled choice of the agent
@@ -221,11 +221,15 @@ When a settled entry of the phase `build` or `verify` replaces an entry, the fil
 - **THEN** the file holds no section `## Changed in the build`
 
 ### Requirement: The decisions file follows the ledger
-When a `decisions.md` stands beside the ledger, each command that writes the ledger SHALL print the file again in the same call. `check` SHALL fail when a `decisions.md` beside the ledger differs from what the tool prints from the ledger, and SHALL pass on a ledger with no `decisions.md` beside it.
+When a `decisions.md` stands beside the ledger, each command that writes the ledger SHALL print the file again in the same call. The print at a write SHALL NOT refuse for a missing doubt. `check` SHALL fail when a `decisions.md` beside the ledger differs from what the tool prints from the ledger, and SHALL pass on a ledger with no `decisions.md` beside it.
 
 #### Scenario: A write prints the file again
 - **WHEN** a folder holds a ledger and its `decisions.md`, and a session runs `replace` with an answer on a product decision
 - **THEN** `decisions.md` holds the new decision after the call
+
+#### Scenario: A write that leaves no doubt
+- **WHEN** a folder holds a ledger and its `decisions.md`, and a session replaces the one choice that holds a doubt with a choice that holds none
+- **THEN** the exit code is 0, and `decisions.md` holds the new decision and a section `## Least confident` that says that no choice holds a doubt
 
 #### Scenario: A hand edit of the decisions file
 - **WHEN** a person changes one word of `decisions.md` with an editor and `check` runs

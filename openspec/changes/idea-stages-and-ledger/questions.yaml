@@ -1489,7 +1489,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: null
     replaces: null
     asked: "2026-12-09T14:54:34Z"
@@ -1775,6 +1775,101 @@ entries:
       by: "agent"
       rule: null
       at: "2026-12-09T15:10:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q37"
+    asked: "2026-12-09T15:14:35Z"
+    question: "How is the work cut into slices?"
+    background: null
+    options:
+      a: "By capability, in ten slices: five of the ledger tool (a parent for each entry, the second look, the reasons and the doubt of a choice, the printed decisions file, the file that follows the ledger), four of the skill text (the eight stages, the second look with the doubts and the refine, the cut with the May affect field, the write stage with the plan gate and the briefs) and one of the reference documents with the stage map"
+      b: "By capability, in eight slices: the print of the decisions file and its checks in one slice, and every rule of the levels in one slice"
+      c: "In three slices, one for each test seam"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "Each slice adds one capability and makes its own scenarios true at one seam. Not chosen, eight slices: the slice of the decisions file held nineteen scenarios and the slice of the stages twenty, each with several capabilities in one tests commit. Not chosen, three slices: about fifty scenarios of the ledger tool would stand in one tests commit."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "No slice holds more than fourteen scenarios, and each tests commit covers one capability"
+    answer:
+      choice: "a"
+      text: null
+      why: "The cut in eight slices broke its own rule of one capability for each slice, in two slices."
+      by: "agent"
+      rule: null
+      at: "2026-12-09T15:14:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T15:14:35Z"
+    question: "What does the tool do when a write of the ledger leaves no choice with a doubt, and the decisions file is printed again?"
+    options:
+      a: "The write goes through, and the list of the least-confident choices says that no choice holds a doubt"
+      b: "The write is refused until a choice holds a doubt"
+    recommended: "a"
+    reason: "An answer of the owner in the build is never lost to a missing doubt: only the decisions command, which the write stage runs, refuses. Not chosen, a refused write: a session of the build would have to invent a doubt before it can record an answer."
+    predicted_answer: null
+    predicted_outcome: "One scenario more in the slice of the file that follows the ledger"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T15:14:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T15:14:35Z"
+    question: "Which entries count as a choice of the agent, for the doubt and for the list of the least-confident choices?"
+    options:
+      a: "Each settled entry that the agent answered: one written by the choice command, and a replacing entry that the agent settled"
+      b: "Only an entry written by the choice command"
+    recommended: "a"
+    reason: "The agent replaces its own choice with the replace command after a second look, and that new decision is as much its own. Not chosen, only the choice command: a replaced choice of the agent would leave the list, and could take no doubt."
+    predicted_answer: null
+    predicted_outcome: "The doubt command takes a replacing entry that the agent settled"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T15:14:35Z"
     thoughts: null
     evidence: null
     leads_to: "none"

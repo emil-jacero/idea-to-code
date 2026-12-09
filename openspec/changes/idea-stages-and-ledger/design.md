@@ -109,7 +109,7 @@ The way back is a question that replaces the answer, with the same options and t
 
 ### A doubt marks a least-confident choice
 
-A new command, `doubt`, writes one sentence on a settled choice of the agent: what could make the choice wrong. A choice with a doubt is on the list. The command stands apart from `choice` because the list is a ranking over all choices, which the agent can make only at the end of Program design, and because a refine of an older change must be able to name its doubts. `decisions` refuses to print when the agent made choices and none holds a doubt: among several choices one is always the least sure, so an empty list means that the ranking was skipped. The text of the stage caps the list at five. Not chosen: a level, low or high, and a rank from 1 to 5, which say that the agent is unsure and not what to challenge.
+A new command, `doubt`, writes one sentence on a settled choice of the agent: what could make the choice wrong. A choice with a doubt is on the list. The command stands apart from `choice` because the list is a ranking over all choices, which the agent can make only at the end of Program design, and because a refine of an older change must be able to name its doubts. `decisions` refuses to print when the agent made choices and none holds a doubt: among several choices one is always the least sure, so an empty list means that the ranking was skipped. The print at a later write of the ledger does not refuse, so that an answer in the build is never lost to a missing doubt: the list then says that no choice holds one. A replacing entry that the agent settles counts as a choice of the agent, and takes a doubt too. The text of the stage caps the list at five. Not chosen: a level, low or high, and a rank from 1 to 5, which say that the agent is unsure and not what to challenge.
 
 ### A scope for the level Slices and tests
 
@@ -161,9 +161,9 @@ The build gives the entry of a design flaw its parent: the decision of the plan 
 - **The reference documents: the tree check, run on a copy of the repo tree.** The owner chose it: the specs of the documents state every scenario so. Not chosen: the documents read by a test, which misses that the check before a commit fails on a wrong tree.
 - **The stage map: the map file, parsed by a test** and compared with its document. The owner chose it: the 7 tests of the stage maps stand there, and one of them changes. Not chosen: a tree check that is taught to parse drawings.
 
-### Eight slices, by capability
+### Ten slices, by capability
 
-Four slices of the ledger tool, three of the skill text and one of the reference documents. Each makes its own scenarios true at one seam and leaves the tests green. The tool comes first because the text of the skills names its commands, and the documents come last because a spec holds the stage names and the tree check compares the documents with one table. Not chosen: a cut by file, which leaves the example lines of the ledger skill failing between two slices because a test runs them, and three slices, one for each seam, which puts about fifteen scenarios into one tests commit.
+Five slices of the ledger tool, four of the skill text and one of the reference documents. Each makes its own scenarios true at one seam and leaves the tests green. The tool comes first because the text of the skills names its commands, and the documents come last because a spec holds the stage names and the tree check compares the documents with one table. Not chosen: a cut by file, which leaves the example lines of the ledger skill failing between two slices because a test runs them, three slices, one for each seam, which puts about fifty scenarios of the ledger tool into one tests commit; and eight slices, with the print and its checks in one slice and every rule of the levels in another, which gave two slices of about twenty scenarios each.
 
 ## Risks / Trade-offs
 
@@ -181,7 +181,7 @@ Four slices of the ledger tool, three of the skill text and one of the reference
 
 ### S1: Every new entry names its parent
 
-Delivers: the ledger-tool scenarios A question with no parent is refused, A first question names the idea, A choice names its parent, A choice with no parent is refused, A parent that is no entry, A replace with no parent named, A replace with a parent of its own, A ledger from before still passes the check, A ledger whose first entry names the idea, A parent that no entry holds, A question asked again takes the parent, A question with both predictions.
+Delivers: the ledger-tool scenarios A question with no parent is refused, A first question names the idea, A choice names its parent, A choice with no parent is refused, A parent that is no entry, A replace with no parent named, A replace with a parent of its own, A question asked again takes the parent, A ledger from before still passes the check, A ledger whose first entry names the idea, A parent that no entry holds, A question with both predictions.
 Seam: the command line of `skills/ledger/ledger.py`, run on a temporary run folder
 Depends on: none
 Done when: the twelve scenarios pass, and the example lines of `skills/ledger/SKILL.md` run in order with a parent on each new entry
@@ -195,42 +195,56 @@ Done when: the twelve scenarios pass, and `settled` exits 0 again after each mar
 
 ### S3: A choice with its reasons and its doubt
 
-Delivers: the ledger-tool scenarios A choice with its reasons, A choice with no reason for an option not picked, A choice of one option by a rule, A doubt on a choice of the agent, A doubt on an answer of the owner, A doubt on a choice by a rule, A seam with the scope of the slices, An unknown scope, A choice of the agent.
+Delivers: the ledger-tool scenarios A choice with its reasons, A choice with no reason for an option not picked, A choice of one option by a rule, A choice of the agent, A doubt on a choice of the agent, A doubt on an answer of the owner, A doubt on a choice by a rule, A seam with the scope of the slices, An unknown scope.
 Seam: the command line of `skills/ledger/ledger.py`, run on a temporary run folder
 Depends on: S1
 Done when: the nine scenarios pass
 
 ### S4: The printed decisions file
 
-Delivers: the ledger-tool scenarios Every settled decision stands in the file, The file names no id, A decision that was asked again, A level opens with its table, A seam stands under Slices and tests, A level with no decision, A decision shows what was not chosen, A choice of the agent shows its reasons, A kept decision shows why it was kept, The least-confident choices come first, Choices with no doubt, A ledger with no choice of the agent, A decision changed in the build, No section for the build in a plan, A write prints the file again, A hand edit of the decisions file, A ledger with no decisions file, An id in the decisions file.
+Delivers: the ledger-tool scenarios Every settled decision stands in the file, The file names no id, A decision that was asked again, A level opens with its table, A seam stands under Slices and tests, A level with no decision, A decision shows what was not chosen, A choice of the agent shows its reasons, A kept decision shows why it was kept, The least-confident choices come first, Choices with no doubt, A ledger with no choice of the agent, A decision changed in the build, No section for the build in a plan.
 Seam: the command line of `skills/ledger/ledger.py`, run on a temporary run folder
 Depends on: S2, S3
-Done when: the eighteen scenarios pass, and `check` exits 0 on a folder right after `decisions` has printed its file
+Done when: the fourteen scenarios pass
 
-### S5: The eight stages of the Idea phase
+### S5: The decisions file follows the ledger
 
-Delivers: the idea-phase scenarios The skill names the eight stages, The levels in order, A level with no open decision makes no stop, A lower level finds an upper decision wrong, Research from the level Architecture, The name is taken by an active change, The name is free, The write stage asks no name question, A marked entry holds the write back, The agent made choices of its own, Every decision was the owner's, A design flaw at the level Architecture; the question-ledger scenarios A question that an answer opened, A seam has the scope of the slices, A choice of the agent is kept, A marked choice holds the write back, An answer of the owner goes back to the owner, The same answer ends the second look; and the slice-build scenarios A flaw in a decision of the plan, A flaw that names no decision.
-Seam: the text of `skills/idea/SKILL.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md`, `skills/grilling/SEAM.md` and `skills/slice-build/FAILURES.md`, read by a test
-Depends on: S2, S3
-Done when: the twenty scenarios pass, and the tree check passes on the repo
+Delivers: the ledger-tool scenarios A write prints the file again, A write that leaves no doubt, A hand edit of the decisions file, A ledger with no decisions file, An id in the decisions file.
+Seam: the command line of `skills/ledger/ledger.py`, run on a temporary run folder
+Depends on: S4
+Done when: the five scenarios pass, and `check` exits 0 on a folder right after `decisions` has printed its file
 
-### S6: The cut and the tests that a slice may affect
+### S6: The eight stages of the Idea phase
+
+Delivers: the idea-phase scenarios The skill names the eight stages, The levels in order, A level with no open decision makes no stop, Research from the level Architecture, The name is taken by an active change, The name is free, The write stage asks no name question; and the question-ledger scenarios A question that an answer opened, A seam has the scope of the slices.
+Seam: the text of `skills/idea/SKILL.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md` and `skills/grilling/SEAM.md`, read by a test
+Depends on: S1, S3
+Done when: the nine scenarios pass, and the tree check passes on the repo
+
+### S7: The second look, the doubts and the refine
+
+Delivers: the idea-phase scenarios A lower level finds an upper decision wrong, A marked entry holds the write back, The agent made choices of its own, Every decision was the owner's, A design flaw at the level Architecture; the question-ledger scenarios A choice of the agent is kept, A marked choice holds the write back, An answer of the owner goes back to the owner, The same answer ends the second look; and the slice-build scenarios A flaw in a decision of the plan, A flaw that names no decision.
+Seam: the text of `skills/idea/SKILL.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md` and `skills/slice-build/FAILURES.md`, read by a test
+Depends on: S2, S3, S6
+Done when: the eleven scenarios pass, and the tree check passes on the repo
+
+### S8: The cut and the tests that a slice may affect
 
 Delivers: the idea-phase scenarios The first slice crosses every layer, A slice makes a new scenario true, A change of one slice, The cut, then the seams, A repo whose rule names the field, A repo with the older rule, The example config names the field; and the slice-build scenarios A slice with the field, A slice without the field.
 Seam: the text of `skills/grilling/CUT.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md`, `skills/slice-build/SKILL.md`, `skills/slice-build/BRIEFS.md`, `examples/openspec-config.yaml` and `openspec/config.yaml`, read by a test
-Depends on: S5
+Depends on: S6
 Done when: the nine scenarios pass, and the tree check passes on the repo
 
-### S7: The write stage, the plan gate and the briefs
+### S9: The write stage, the plan gate and the briefs
 
 Delivers: the question-ledger scenarios The plan commit holds the decisions file, An answer in the build changes the file, The design names the decisions file; the idea-phase scenarios A guided review of a plan, A summary in the chat; and the slice-build scenarios A change folder with a decisions file, A change folder from before.
 Seam: the text of `skills/idea/WRITE.md`, `skills/owner-gate/SKILL.md`, `skills/slice-build/SKILL.md`, `skills/slice-build/BRIEFS.md` and `skills/grilling/LEDGER.md`, read by a test
-Depends on: S4, S5
+Depends on: S5, S6
 Done when: the seven scenarios pass, and the tree check passes on the repo
 
-### S8: The reference documents and the stage map
+### S10: The reference documents and the stage map
 
 Delivers: the workflow-docs scenarios Each phase document holds its stages in order, A stage list out of order fails check_tree.py, The conditional stages name their condition, Only the conditional stages are dashed, A stage map names every stage in order, The stage Slices and tests holds the Open note, A stage Slices and tests without the Open note fails check_tree.py.
 Seam: `maintainer/check_tree.py`, run on a copy of the repo tree; and for the stage map, `diagrams/idea-stages.svg`, parsed by a test and compared with `docs/reference/idea.md`
-Depends on: S5, S6, S7
+Depends on: S7, S8, S9
 Done when: the seven scenarios pass, the tree check passes on the repo, and the reference documents hold fewer than 19,166 words together
