@@ -30,7 +30,7 @@ The design of a change is settled in four levels, from the most abstract to the 
 
 ## The second look
 
-- Each decision that the replaced one opened gets a second look: when the replacement is settled with another answer, the tool marks each settled entry that the replaced entry opened with `second_look`, and `ledger.py settled` lists it as waiting.
+- Each decision that the replaced one opened gets a second look: when the replacement is settled with another answer, the tool marks each settled entry that the replaced decision opened, through each earlier replacement of it, with `second_look`, and `ledger.py settled` lists it as waiting.
 - The second look comes before another choice or question of the lower level: run `ledger.py settled`, and give each marked entry its look first.
 - Keep a marked choice with `ledger.py keep --id <id> --why "<one sentence>"`, or replace it with `ledger.py replace`: keep it when it still stands on the new answer, and replace it when it does not.
 - A kept choice asks the owner nothing.

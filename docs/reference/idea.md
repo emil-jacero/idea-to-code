@@ -169,7 +169,7 @@ the owner only when the replaced decision was an owner decision. The grill goes 
 asks no question of a level above it.
 
 *The second look.* When a replacement settles with another answer, each settled entry that the
-replaced one opened is marked, and the ledger is not settled until each marked entry is kept
+replaced decision opened is marked, and the ledger is not settled until each marked entry is kept
 (`ledger.py keep`, with a reason) or replaced. A marked answer of the owner is asked again, as a
 question that replaces it, and the session never keeps it.
 

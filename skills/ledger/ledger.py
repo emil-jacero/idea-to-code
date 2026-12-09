@@ -843,10 +843,13 @@ def replaced_entry(data, entry):
     return next((e for e in data.get("entries") or [] if isinstance(e, dict) and e.get("id") == replaces), None)
 
 
-def answer_words(answer):
-    """The choice and the words of an answer: what a second answer is compared on (the why is not)."""
-    words = " ".join(str(answer.get("text") or "").split())
-    return answer.get("choice"), words if answer.get("choice") == "other" else ""
+def answer_words(entry):
+    """The pick of an answer and its words: what a second answer is compared on (the why is not).
+    The words are the text of the picked option, or the text of the owner for `other`."""
+    answer = entry["answer"]
+    choice = answer.get("choice")
+    source = answer.get("text") if choice == "other" else (entry.get("options") or {}).get(choice)
+    return choice, " ".join(str(source or "").split())
 
 
 def check_owner_replacement(data, entry, args):
@@ -860,17 +863,29 @@ def check_owner_replacement(data, entry, args):
         )
 
 
+def decision_ids(data, entry):
+    """The ids of `entry` and of each entry that it replaced, back through every earlier replacement."""
+    ids, seen = [], set()
+    while entry is not None and entry.get("id") not in seen:
+        seen.add(entry.get("id"))
+        ids.append(entry.get("id"))
+        entry = replaced_entry(data, entry)
+    return ids
+
+
 def mark_second_look(data, entry):
-    """After `entry` was settled: when it replaces an entry and its answer differs, write its id to
-    `second_look` of each settled entry that the replaced entry opened. Status and answer stay."""
+    """After `entry` was settled: when it replaces an entry and its answer differs (another pick, or
+    another text of the picked option), write its id to `second_look` of each settled entry that the
+    replaced entry, or an entry that it replaced in turn, opened. Status and answer stay."""
     old = replaced_entry(data, entry)
     if old is None or not isinstance(old.get("answer"), dict) or not isinstance(entry.get("answer"), dict):
         return
-    if answer_words(old["answer"]) == answer_words(entry["answer"]):
+    if answer_words(old) == answer_words(entry):
         return
+    opened = set(decision_ids(data, old))
     for below in data.get("entries") or []:
         if (isinstance(below, dict) and below.get("status") == "settled"
-                and below.get("opened_by") == old.get("id") and below is not entry):
+                and below.get("opened_by") in opened and below is not entry):
             below["second_look"] = entry["id"]
             below.pop("kept", None)
 

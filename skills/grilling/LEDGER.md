@@ -78,7 +78,7 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 
 - `product`: what the work does for its user, and how anyone can tell that it works. No technical detail.
 - `architecture`: the parts and how they talk: a service, a flow, an endpoint, a stored format, a public contract, a dependency.
-- `program-design`: how the code is laid out: the file or package that holds a part, a type and its fields, a function signature, the call path, the seam where the tests go.
+- `program-design`: how the code is laid out: the file or package that holds a part, a type and its fields, a function signature, the call path.
 - `flow`: a question about the work itself, such as a track question, a capture offer or a gate.
 - `slices`: how the work is cut into slices and where the tests of each slice go, such as a seam.
 
@@ -133,7 +133,7 @@ No entry is deleted, and no answer is overwritten. When an answer replaces an ea
 
 ## A second look
 
-When an entry that replaces another entry is settled with another answer than the old one held (another letter, or `other` with other words), the tool writes the id of the replacing entry to `second_look` on each settled entry whose `opened_by` is the old entry. The call that settles the replacing entry writes it: `replace` with an answer, `answer` or `pull`. The status and the answer of a marked entry stay. The same answer marks nothing, and `replace` with no answer marks nothing yet. A mark reaches only the entries that the old entry opened, not those below them.
+When an entry that replaces another entry is settled with another answer than the old one held (another letter, the same letter with another text of the option, or `other` with other words), the tool writes the id of the replacing entry to `second_look` on each settled entry whose `opened_by` is the old entry, or an entry that the old entry replaced, back through every earlier replacement of the decision. The call that settles the replacing entry writes it: `replace` with an answer, `answer` or `pull`. The status and the answer of a marked entry stay. The same answer marks nothing, and `replace` with no answer marks nothing yet. A mark reaches only the entries that the decision opened, not those below them.
 
 - `settled` lists a marked entry as waiting for a second look, and exits 1 until each one is kept or replaced.
 - `keep --id <id> --why <text>` takes the mark off and writes `kept`: the id of the replacing entry (`after`), the reason (`why`) and the time (`at`). The answer stays. A marked choice of the agent, of a rule or a delegated one is kept this way, or replaced.
