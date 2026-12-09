@@ -45,6 +45,8 @@ The `idea-to-code:inbox` skill says where a gate goes and in what form.
    - While a gate waits, the card of the run stands in In review with a "You:" line that names the gate, as the `idea-to-code:inbox` skill says, then end your turn and wait for the verdict.
    - With the switch `off`, or with no Inbox in the session, show the summary and ask the one question below in the chat.
 
+   At the plan gate, the overview of the guide opens with the section `## Least confident` of `decisions.md` in the change folder, before any other part of the plan. At the plan gate, the summary in the chat opens with the section `## Least confident` of `decisions.md`, before it says what the change does. A change folder with no `decisions.md` has no such section.
+
    The summary says what the change does, the criteria that held and where the files are. The one question has the form of the `idea-to-code:grilling` skill, with the three answers of step 4 as its options.
 4. **Follow the owner's answer,** the verdict of the guided review, or the choice in the chat:
    - **Approve:** the result is `approve`.

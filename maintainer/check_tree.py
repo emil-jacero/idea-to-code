@@ -138,7 +138,7 @@ P = {
                   "because the flow never amends.",
     "FIRST-COMMIT": "The plan commits hold the change folder already. When Before the first "
                     "slice ran `claim update`, the first commit that this build makes also "
-                    "carries `questions.yaml` and `questions.yaml.sha256`. That commit carries "
+                    "carries `questions.yaml`, `questions.yaml.sha256` and `decisions.md`. That commit carries "
                     "a glossary, ADR or decision-record file that the write stage wrote only "
                     "when the owner chose that in Before the first slice.",
     "STUB": "A stub never returns a value: it raises the language's \"not implemented\" error, "
