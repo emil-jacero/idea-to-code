@@ -21,6 +21,33 @@ The design of a change is settled in four levels, from the most abstract to the 
 - Each entry names the entry whose answer opened it: run `ledger.py ask` and `ledger.py choice` with `--opened-by <id>` of that entry. An entry that no answer opened names `idea`, with `--opened-by idea`.
 - Each entry takes the scope of its level, the level that it is asked at: `--scope product`, `--scope architecture`, `--scope program-design` or `--scope slices`.
 
+## A wrong decision of a level above
+
+- A level that finds a decision of a level above it wrong replaces that decision at its own level, never at the level where the flaw showed: run `ledger.py replace` on the settled entry, and ask the owner only when the replaced decision was an owner decision.
+- The replacing entry takes the scope of the replaced decision, so a wrong decision of Architecture design that Program design finds gets a replacing entry with `--scope architecture`.
+- The replacing entry takes the parent of the replaced entry, and `--opened-by` changes it only when another entry opened the new decision.
+- The grill goes on at the level of the replaced decision: settle that level again, and ask no question of a level above it.
+
+## The second look
+
+- Each decision that the replaced one opened gets a second look: when the replacement is settled with another answer, the tool marks each settled entry that the replaced entry opened with `second_look`, and `ledger.py settled` lists it as waiting.
+- The second look comes before another choice or question of the lower level: run `ledger.py settled`, and give each marked entry its look first.
+- Keep a marked choice with `ledger.py keep --id <id> --why "<one sentence>"`, or replace it with `ledger.py replace`: keep it when it still stands on the new answer, and replace it when it does not.
+- A kept choice asks the owner nothing.
+- A marked choice by a rule or a delegated one is kept in the same way: with `keep`, or replaced.
+- A marked answer of the owner is asked again as a question that replaces it: run `ledger.py replace` with the same options and the earlier answer as the recommendation.
+- The session never keeps an answer of the owner by itself, and `keep` refuses it.
+- The write stage starts only when the owner has answered each marked answer of the owner.
+- When the owner gives the same answer again, the replacement marks nothing and no entry waits for a second look.
+- Keep or replace each marked choice before the write stage starts.
+
+## The doubts
+
+- At the end of Program design, run `ledger.py doubt --id <id> --text "<one sentence>"` on the choices of your own that you are least sure of: at least one and at most five.
+- Each doubt is one sentence on what could make the choice wrong.
+- A replacing entry that the agent settles is a choice of the agent, and it can take a doubt.
+- With no choice of the agent, because every decision was the owner's, the session marks nothing and writes no doubt.
+
 ## Side work
 
 A prototype, a research run, a record of a term or of a decision, and a diagnosis of a bug are side work. Side work is a branch from the level that needs it, and it is no stage. Run it as the `idea-to-code:grilling` skill says, and go on at that level with the finding.
