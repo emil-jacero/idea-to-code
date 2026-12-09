@@ -17,8 +17,6 @@ CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 REFERENCE = Path("docs") / "reference"
 OVERVIEW = REFERENCE / "README.md"
 
-BASELINE_WORD_COUNT = 19166
-
 # The four phases and their 23 stages, in order (spec of idea-stages-and-ledger, "Each
 # phase document holds its stages in order").
 PHASES = (
@@ -211,23 +209,50 @@ class TestReferenceFaultsFailCheckTree(unittest.TestCase):
         res = run_check_tree(copy.root)
         self.assertFailNames(res, "docs/reference/README.md:%d" % line, target)
 
-    def test_reference_documents_at_the_baseline_size_fail(self):
-        """Scenario: Reference documents at the baseline size fail check_tree.py."""
+
+# The size of the old one-file flow, the word limit that the reference documents had before
+# the owner took it out (spec of idea-stages-and-ledger, "Reference documents of any size
+# pass check_tree.py").
+OLD_LIMIT_WORDS = 19166
+
+# A plain sentence of ten words, planted to grow a reference document.
+PLAIN_SENTENCE = "The flow keeps its rules in plain words for readers."
+
+
+def reference_words(root: Path) -> int:
+    """The words of the documents under docs/reference/ of a tree, split on white space."""
+    return sum(len(path.read_text(encoding="utf-8").split())
+               for path in sorted((root / REFERENCE).rglob("*.md")))
+
+
+class TestReferenceSizePassesCheckTree(unittest.TestCase):
+    """Scenario: Reference documents of any size pass check_tree.py."""
+
+    def test_reference_documents_of_any_size_pass(self):
+        """Scenario: Reference documents of any size pass check_tree.py; and the Done when
+        part `check_tree.py` counts no words of the reference documents."""
         copy = TreeCopy(self)
-        reference = copy.path(REFERENCE)
-        if reference.exists():
-            shutil.rmtree(reference)
-        reference.mkdir(parents=True)
-        words = ["word"] * BASELINE_WORD_COUNT
-        body = "\n".join(" ".join(words[i:i + 20]) for i in range(0, len(words), 20))
-        (reference / "README.md").write_text(body + "\n", encoding="utf-8")
+        path = copy.path(REFERENCE / "other-roads.md")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        # The plain paragraph goes into the last section, before its closing alert, so the
+        # headings, the links and the alert of the document keep their form.
+        alert = max(i for i, line in enumerate(lines) if line.strip() == "> [!IMPORTANT]")
+        missing = OLD_LIMIT_WORDS - reference_words(copy.root)
+        count = max(missing, 0) // 10 + 50
+        paragraph = [PLAIN_SENTENCE] * count
+        lines[alert:alert] = paragraph + [""]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        total = reference_words(copy.root)
+        self.assertGreaterEqual(total, OLD_LIMIT_WORDS,
+                                "the copy holds %d words, not 19,166 or more" % total)
         res = run_check_tree(copy.root)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = fail_lines(res.stdout)
-        self.assertTrue(
-            any("19166" in line or "19,166" in line for line in fails),
-            "no FAIL line names the word count 19166; FAIL lines:\n%s" % "\n".join(fails),
-        )
+        output = res.stdout + res.stderr
+        self.assertEqual(fail_lines(res.stdout), [], msg=output)
+        self.assertEqual(res.returncode, 0, msg=output)
+        for number in (str(total), "{:,}".format(total), "19166", "19,166"):
+            self.assertNotIn(number, output, "the output names a word count")
+        self.assertIsNone(re.search(r"\d[\d,]* words", output),
+                          "the output names a word count:\n" + output)
 
 
 if __name__ == "__main__":

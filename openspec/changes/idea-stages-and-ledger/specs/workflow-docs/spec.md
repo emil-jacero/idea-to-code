@@ -14,6 +14,28 @@ The stage `Slices and tests` of `docs/reference/idea.md` SHALL tell what the flo
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `docs/reference/idea.md` and the stage, and exits non-zero
 
+### Requirement: The reference documents link to the skills and have no word limit
+The documents under `docs/reference/` SHALL keep the rules of the flow and its optional parts, and SHALL give exact shell check lines, git trailer syntax and JSON fields by a relative link to the owning file under `skills/`. `maintainer/check_tree.py` SHALL check every relative link of every reference document. The reference documents SHALL have no word limit: `maintainer/check_tree.py` SHALL NOT fail on the number of words that they hold.
+
+#### Scenario: The reference documents link to the owning skill files
+- **WHEN** `maintainer/check_tree.py` runs on the repo tree
+- **THEN** it passes, and the reference documents link to at least four files under `skills/` in at least three skill folders
+
+#### Scenario: A link to a missing skill file fails check_tree.py
+- **GIVEN** a copy of the repo tree where `docs/reference/build.md` links to `../../skills/slice-build/MISSING.md`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/build.md`, the line and the link, and exits non-zero
+
+#### Scenario: A link to a missing heading fails check_tree.py
+- **GIVEN** a copy of the repo tree where `docs/reference/README.md` links to `build.md#no-such-heading`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/README.md`, the line and the link, and exits non-zero
+
+#### Scenario: Reference documents of any size pass check_tree.py
+- **GIVEN** a copy of the repo tree where the documents under `docs/reference/` hold 19,166 words or more together
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check passes and names no word count
+
 ## MODIFIED Requirements
 
 ### Requirement: Phase documents tell their stages
@@ -108,3 +130,7 @@ Each stage map SHALL be valid XML and use the light and dark colour tokens of th
 ### Requirement: The Test design stage marks the missing test strategy
 **Reason**: The Idea phase has no stage `Test design` any more. The test work of the phase is a part of the stage `Slices and tests`.
 **Migration**: The note on the missing test strategy moves to the stage `Slices and tests`, under the requirement "The stage Slices and tests marks the missing test strategy". It stays open until the test strategy is built.
+
+### Requirement: Skill mechanics stay in the skills
+**Reason**: The requirement held a word limit for the reference documents, 19,166 words together, and the tree check failed at it. The owner decided in the build of this change that the reference documents have no word limit.
+**Migration**: The rules on the links to the files under `skills/` stand unchanged under the requirement "The reference documents link to the skills and have no word limit". The scenario "Reference documents at the baseline size fail check_tree.py" is gone, and "Reference documents of any size pass check_tree.py" takes its place.

@@ -1916,3 +1916,48 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q51"
+    type: "decision"
+    phase: "build"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q33"
+    asked: "2026-12-09T20:28:27Z"
+    question: "What happens to the word limit of the reference documents?"
+    background: "With both examples back and one new point on the ledger commands, the reference documents hold 19,434 words. The tree check fails at 19,166 words, a number that an earlier change took over from the size of the old one-file guide, and the plan of this change kept it. The docs writer trimmed three sentences that repeated others and found no more text to trim without dropping content."
+    options:
+      a: "Keep the limit of 19,166 words, and cut about 270 words of content"
+      b: "Raise the limit to 20,000 words"
+      c: "Take the word limit out of the tree check and the spec"
+    pros:
+      a: "The plan stays as you approved it, with no change to the spec, a test or the tree check"
+      b: "Both examples and the new point stay, and a number still guards against growth"
+      c: "It follows your note, and no writer cuts content for a number again"
+    cons:
+      a: "Content goes: the new point on the ledger commands and parts of the two examples, against your note"
+      b: "It is still a hard limit, and the second change of the Idea phase adds documentation that can meet it again"
+      c: "Only your review at the result gate guards the size of the documents"
+    recommended: "c"
+    reason: "Your note says that the word count is not a hard limit for documentation, and a raised limit is still a hard limit. My judgement, not researched."
+    stakes: "The docs commit, the build report and verify wait, because the tree check fails on the word count."
+    stopped: "The docs cannot be committed while the tree check fails on the word count"
+    holds_up: "the build report; verify"
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "c"
+      text: null
+      why: "There should not be a word limit on reference documentation but there should still be for skills"
+      by: "owner"
+      rule: null
+      at: "2026-12-09T20:38:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9E7X51A23VP8M67AMN8ZET8"
+      key: "q-e4c0ac20"

@@ -20,6 +20,7 @@ The owner reviewed the four phases and decided how the Idea phase should run. Th
 - The plan gate shows the least-confident choices first.
 - The briefs of the test writer and the code writer name `decisions.md`, because OpenSpec hands a writer only the proposal, the specs, the design and the tasks.
 - The reference document of the Idea phase, the overview, the stage map and the table of the tree check take the eight stages.
+- The reference documents lose their word limit: the tree check counts no words of them. The owner decided this in the build, when the documents with their examples did not fit under the limit of 19,166 words.
 
 Out of scope, and planned for the second change of the Idea phase: critical marks, the seam map, the topics of Program design, the interface sheet, the libraries and the library check, an answer that becomes a rule, and the four lists for docs. Out of scope too: the test list that the build makes from the `May affect` field, which belongs to the change of the Build phase, and a conversion of the slice rule in older repos, which the owner decided against.
 
@@ -45,7 +46,7 @@ None.
 - `question-ledger`: the decisions of a change stand in the printed file and no longer in the design file; a marked answer of the owner goes back to the owner.
 - `idea-phase`: the eight stages, side work as a branch, the name check at Intake, the rule of the cut, the `May affect` field, the least-confident marks and the plan gate that shows them first.
 - `slice-build`: the briefs of the writers name the decisions file, the brief of the test writer hands on the `May affect` field, and the entry of a design flaw names its parent.
-- `workflow-docs`: the stage names of the Idea document, the conditional stages, the dashed boxes of the stage map, and the open note on the test strategy in its new stage.
+- `workflow-docs`: the stage names of the Idea document, the conditional stages, the dashed boxes of the stage map, the open note on the test strategy in its new stage, and the reference documents with no word limit.
 
 ## Impact
 

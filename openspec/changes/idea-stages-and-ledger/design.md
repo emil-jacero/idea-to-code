@@ -144,9 +144,9 @@ A session reads each file when its stage starts. Not chosen: one file with all e
 
 Before the run folder is made, the session checks the name against the active change folders and the branches. A clash is one question: refine that change, or take a new name. Today the question is asked in the write stage, after the branch is made. Not chosen: the question in the write stage, moved before the branch, which still finds a clash after the whole grill.
 
-### The reference documents take the eight stages, and the word cap stays
+### The reference documents take the eight stages, and their word limit goes
 
-`docs/reference/idea.md` gets the stages of the skill, with Side work as a part of the text and no stage. The open note on the test strategy moves to the stage Slices and tests and stays open, because the test strategy comes with the second change. The table of the tree check, the overview, the stage map and the links to the renamed sections follow. The new text takes the place of the text of the old stages. Not chosen: a raised word cap.
+`docs/reference/idea.md` gets the stages of the skill, with Side work as a part of the text and no stage. The open note on the test strategy moves to the stage Slices and tests and stays open, because the test strategy comes with the second change. The table of the tree check, the overview, the stage map and the links to the renamed sections follow. The plan first kept the limit of 19,166 words that the tree check held for the reference documents. In the build, the documents with both of their examples did not fit under it, and the owner decided: the reference documents have no word limit. So the tree check counts no words of them, and the limit goes out of the spec. A skill keeps its size limit: the plugin validator refuses a `SKILL.md` whose body holds more than 24,000 bytes. Not chosen: the limit kept, with content cut from the documents; a raised limit of 20,000 words, which is still a hard limit.
 
 ### A refine goes on at the level of the replaced decision
 
@@ -165,13 +165,13 @@ The build gives the entry of a design flaw its parent: the decision of the plan 
 - **The reference documents: the tree check, run on a copy of the repo tree.** The owner chose it: the specs of the documents state every scenario so. Not chosen: the documents read by a test, which misses that the check before a commit fails on a wrong tree.
 - **The stage map: the map file, parsed by a test** and compared with its document. The owner chose it: the 7 tests of the stage maps stand there, and one of them changes. Not chosen: a tree check that is taught to parse drawings.
 
-### Ten slices, by capability
+### Eleven slices, by capability
 
-Five slices of the ledger tool, four of the skill text and one of the reference documents. Each makes its own scenarios true at one seam and leaves the tests green. The tool comes first because the text of the skills names its commands, and the documents come last because a spec holds the stage names and the tree check compares the documents with one table. Not chosen: a cut by file, which leaves the example lines of the ledger skill failing between two slices because a test runs them, three slices, one for each seam, which puts about fifty scenarios of the ledger tool into one tests commit; and eight slices, with the print and its checks in one slice and every rule of the levels in another, which gave two slices of about twenty scenarios each.
+Five slices of the ledger tool, four of the skill text and one of the reference documents, as the owner approved the plan. An eleventh came in the build, from an answer of the owner: it takes the word limit of the reference documents out of the tree check. Each makes its own scenarios true at one seam and leaves the tests green. The tool comes first because the text of the skills names its commands, and the documents come last because a spec holds the stage names and the tree check compares the documents with one table. Not chosen: a cut by file, which leaves the example lines of the ledger skill failing between two slices because a test runs them, three slices, one for each seam, which puts about fifty scenarios of the ledger tool into one tests commit; and eight slices, with the print and its checks in one slice and every rule of the levels in another, which gave two slices of about twenty scenarios each.
 
 ## Risks / Trade-offs
 
-- [The word cap of the reference documents is 39 words away] → The slice of the documents replaces the text of the old stages and adds none. When the text cannot fit, the writer hands it back, and the cap is a question to the owner.
+- [No check guards the size of the reference documents] → The owner reads the documents at the result gate, and a writer of documents is told to add no text that repeats. A skill keeps its limit.
 - [A second look reaches only the entries that the replaced entry opened directly] → An entry can rest in substance on an entry two levels up, and the ledger holds one parent for each entry. The step by step marks find such an entry only when the entry between them is replaced too. The plan gate shows this choice among the least sure.
 - [A forced doubt can be an empty phrase] → A small change with two plain choices must still name a doubt. The text of the stage asks for what could make the choice wrong, and the plan gate shows the result.
 - [The tests of the ledger call `ask` and `choice` with no parent, most of them through two helpers] → The tests commit of the first slice gives the helpers and each direct call a parent. The code commit then makes them pass again.
@@ -251,4 +251,12 @@ Done when: the seven scenarios pass, and the tree check passes on the repo
 Delivers: the workflow-docs scenarios Each phase document holds its stages in order, A stage list out of order fails check_tree.py, The conditional stages name their condition, Only the conditional stages are dashed, A stage map names every stage in order, The stage Slices and tests holds the Open note, A stage Slices and tests without the Open note fails check_tree.py.
 Seam: `maintainer/check_tree.py`, run on a copy of the repo tree; and for the stage map, `diagrams/idea-stages.svg`, parsed by a test and compared with `docs/reference/idea.md`
 Depends on: S7, S8, S9
-Done when: the seven scenarios pass, the tree check passes on the repo, and the reference documents hold fewer than 19,166 words together
+Done when: the seven scenarios pass, and the tree check passes on the repo
+
+### S11: The reference documents have no word limit
+
+Delivers: the workflow-docs scenarios The reference documents link to the owning skill files, A link to a missing skill file fails check_tree.py, A link to a missing heading fails check_tree.py, Reference documents of any size pass check_tree.py.
+Seam: `maintainer/check_tree.py`, run on a copy of the repo tree
+Depends on: S10
+May affect: `maintainer/test_reference_docs.py` (the test of the documents at the baseline size) and `maintainer/test_reference_set.py` (the count of the words of the real documents)
+Done when: the four scenarios pass, the tree check passes on the repo, and `maintainer/check_tree.py` counts no words of the reference documents
