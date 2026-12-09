@@ -425,6 +425,47 @@ class TestDecisionsFileInTheText(unittest.TestCase):
             self.assertIn(name, form)
 
 
+EACH_WRITE = re.compile(r"\b(each|every) (command that writes|write)\b", re.IGNORECASE)
+
+
+def sentences(text):
+    """The sentences of a text, its white space made single: a sentence ends at `. ` or at a line end."""
+    flat = re.sub(r"[ \t]+", " ", text)
+    return [s.strip() for s in re.split(r"(?<=\.)\s+|\n", flat) if s.strip()]
+
+
+class TestDecisionsFileFollowsTheLedgerInTheText(unittest.TestCase):
+    """Task 5.3 of idea-stages-and-ledger (slice S5): the ledger skill and the form in LEDGER.md say
+    that each write prints `decisions.md` again, that `check` fails on a file that differs from the
+    print, and that `lint` reads `decisions.md`."""
+
+    def bullet(self, text, command):
+        """The bullet of the command list that opens with the command in backticks."""
+        lines = [l for l in text.splitlines() if re.match(r"- `%s[` ]" % re.escape(command), l)]
+        self.assertEqual(len(lines), 1, "no single bullet of `%s`" % command)
+        return lines[0]
+
+    def assert_print_at_each_write(self, text, where):
+        hits = [s for s in sentences(text) if "decisions.md" in s and EACH_WRITE.search(s)]
+        self.assertTrue(hits, "%s says in no sentence that each write prints decisions.md again" % where)
+
+    def test_the_ledger_skill_says_each_write_prints_the_decisions_file_again(self):
+        self.assert_print_at_each_write(skill_text(), "skills/ledger/SKILL.md")
+
+    def test_the_check_and_lint_bullets_of_the_ledger_skill_name_the_decisions_file(self):
+        text = skill_text()
+        self.assertIn("decisions.md", self.bullet(text, "check"))
+        self.assertIn("decisions.md", self.bullet(text, "lint"))
+
+    def test_the_decisions_section_of_the_form_names_the_print_at_each_write_and_both_checks(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertIn("## The decisions file", form)
+        section = form.split("## The decisions file", 1)[1].split("\n## ", 1)[0]
+        self.assert_print_at_each_write(section, "the section The decisions file of LEDGER.md")
+        self.assertIn("`check`", section)
+        self.assertIn("`lint`", section)
+
+
 class TestSlicesScopeInTheText(unittest.TestCase):
     """Task 3.3 of idea-stages-and-ledger (slice S3): the form names the scope `slices` and the
     field `doubt`."""

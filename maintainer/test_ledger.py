@@ -221,6 +221,18 @@ TestTheLeastConfidentChoicesStandFirst and TestADecisionChangedInTheBuild:
   and `no choice`. The refusal for choices with no doubt holds the word `doubt`.
 - The tests build most ledgers by hand (PhaseLedgerCase.write_ledger) with texts that name no id,
   and run the tool for `ask --replaces`, `replace` and `keep` where the scenario names them.
+
+Slice S5 of idea-stages-and-ledger (the decisions file follows the ledger) assumptions; the tests
+are in TestTheDecisionsFileFollowsTheLedger and TestAnIdInTheDecisionsFile:
+
+- A write that prints the file again exits 0 as it did before; the printed file then matches what
+  `decisions` prints, so `check` exits 0 right after the write.
+- When the agent made choices and none holds a doubt (allowed at a write only), the section
+  `## Least confident` holds the words `no choice` and `doubt` (case ignored).
+- `check` on a folder whose `decisions.md` differs from the print exits 1 and names
+  `decisions.md` in its output; it changes no file.
+- `lint` lists a hit in `decisions.md` as `decisions.md:<line>`, as it does for the other change
+  files.
 """
 
 
@@ -3817,6 +3829,165 @@ class TestADecisionChangedInTheBuild(DecisionsFileCase):
         text = self.printed()
         self.assertNotIn("## Changed in the build", [l.strip() for l in text.splitlines()])
         self.assertIn("## Product design", [l.strip() for l in text.splitlines()])
+
+
+class TestTheDecisionsFileFollowsTheLedger(DecisionsFileCase):
+    """Slice S5 of idea-stages-and-ledger: each write prints decisions.md again, and check reads it."""
+
+    QUESTION_P = "Who may change the retry count?"
+    OPTIONS_P = {"a": "Only the service owner", "b": "Each operator"}
+    CONS_P = {"a": "One person waits on another", "b": "Too many hands on one value"}
+    QUESTION_D = "Which file holds the parser?"
+    OPTIONS_D = {"a": "parse.py", "b": "util.py"}
+    QUESTION_E = "Which module holds the backoff?"
+
+    def product_decision(self):
+        return owner_decision("q1", "product", self.QUESTION_P, self.OPTIONS_P, "a",
+                              "Operators change too much at night.", self.CONS_P)
+
+    def quoted_of(self, text, heading, question):
+        return self.quoted(self.block(self.section(text, heading), question))
+
+    def test_a_replace_with_an_answer_on_a_product_decision_prints_the_file_again(self):
+        # Scenario: A write prints the file again
+        self.write_checked(self.product_decision())
+        before = self.printed()
+        self.assertTrue(any(self.OPTIONS_P["a"] in l for l in self.quoted_of(before, "## Product design", self.QUESTION_P)))
+        code, out = self.replace("q1", phase="idea", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS_P, choice="b", by="owner",
+                                 why="The night shift needs to change it now.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        quoted = self.quoted_of(text, "## Product design", self.QUESTION_P)
+        self.assertTrue(any(self.OPTIONS_P["b"] in l for l in quoted), text)
+        self.assertFalse(any(self.OPTIONS_P["a"] in l for l in quoted), text)
+        self.assertIn("The night shift needs to change it now.", text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_replace_of_the_one_choice_with_a_doubt_prints_and_says_no_choice_holds_a_doubt(self):
+        # Scenario: A write that leaves no doubt
+        self.write_checked(
+            agent_decision("q1", "program-design", self.QUESTION_D, self.OPTIONS_D, "a",
+                           "One concern per file.", {"b": "util.py mixes the parser with the helpers."},
+                           doubt=self.DOUBT),
+            agent_decision("q2", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.", {"b": "A join on each retry"}),
+        )
+        self.assertIn(self.DOUBT, "\n".join(self.section(self.printed(), "## Least confident")))
+        code, out = self.replace("q1", phase="idea", scope="program-design", question=self.QUESTION_D,
+                                 option=self.OPTIONS_D, choice="b", by="agent",
+                                 why="The helpers already parse the other files.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        quoted = self.quoted_of(text, "## Program design", self.QUESTION_D)
+        self.assertTrue(any(self.OPTIONS_D["b"] in l for l in quoted), text)
+        self.assertFalse(any(self.OPTIONS_D["a"] in l for l in quoted), text)
+        least = "\n".join(self.section(text, "## Least confident"))
+        self.assertNotIn(self.DOUBT, least)
+        self.assertIn("no choice", least.lower())
+        self.assertIn("doubt", least.lower())
+
+    def test_each_write_command_prints_the_file_again(self):
+        # Requirement: each command that writes the ledger prints the file again in the same call
+        self.write_checked(self.product_decision())
+        self.printed()
+        steps = [
+            ("ask", lambda: self.ask(scope="architecture", question="Where does the retry state live?",
+                                     option={"a": "In the job record", "b": "In a side table"})),
+            ("answer", lambda: self.answer("q2", choice="b", by="owner", why="The record grew too large.")),
+            ("choice", lambda: self.choice(scope="program-design", question=self.QUESTION_E,
+                                           option={"a": "The upload worker", "b": "A shared helper module"},
+                                           pick="b", con={"a": "A copy in each job"})),
+            ("doubt", lambda: self.doubt("q3")),
+        ]
+        for name, run in steps:
+            with self.subTest(command=name):
+                code, out = run()
+                self.assertEqual(code, 0, out)
+                code, out = self.check()
+                self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        architecture = self.block(self.section(text, "## Architecture design"), "Where does the retry state live?")
+        self.assertTrue(any("In a side table" in l for l in self.quoted(architecture)), text)
+        program = self.block(self.section(text, "## Program design"), self.QUESTION_E)
+        self.assertTrue(any("A shared helper module" in l for l in self.quoted(program)), text)
+        self.assertIn(self.DOUBT, "\n".join(self.section(text, "## Least confident")))
+
+    def test_a_hand_edit_of_one_word_of_the_decisions_file_fails_check_and_names_it(self):
+        # Scenario: A hand edit of the decisions file
+        self.write_checked(self.product_decision())
+        text = self.printed()
+        self.assertIn("Operators change too much at night.", text)
+        self.decisions_file.write_text(text.replace("Operators change too much at night.",
+                                                    "Operators change too much at noon."), encoding="utf-8")
+        edited = self.decisions_file.read_bytes()
+        before = self.files()
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("decisions.md", out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.decisions_file.read_bytes(), edited)
+
+    def test_check_on_a_sound_ledger_with_no_decisions_file_exits_0_and_writes_none(self):
+        # Scenario: A ledger with no decisions file (guard: check passes and writes no file today)
+        self.write_ledger(self.product_decision())
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertFalse(self.decisions_file.exists())
+
+    def test_a_write_on_a_ledger_with_no_decisions_file_writes_none(self):
+        # Requirement: the print follows a write only "when a decisions.md stands beside the ledger"
+        # (guard: no write prints the file today)
+        self.write_ledger(self.product_decision())
+        code, out = self.replace("q1", phase="idea", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS_P, choice="b", by="owner",
+                                 why="The night shift needs to change it now.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(self.decisions_file.exists())
+        self.assertEqual(self.check()[0], 0)
+
+    def test_check_exits_0_right_after_decisions_has_printed_the_file(self):
+        # Done when: `check` exits 0 on a folder right after `decisions` has printed its file
+        # (guard: check does not read the file today)
+        self.write_checked(
+            self.product_decision(),
+            agent_decision("q2", "program-design", self.QUESTION_D, self.OPTIONS_D, "a",
+                           "One concern per file.", {"b": "util.py mixes the parser with the helpers."},
+                           doubt=self.DOUBT, opened_by="q1"),
+        )
+        self.printed()
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestAnIdInTheDecisionsFile(DecisionsFileCase, LintCase):
+    def test_lint_names_the_decisions_file_and_the_line_of_an_id_in_a_reason(self):
+        # Scenario: An id in the decisions file
+        reason = "It follows the answer of q1 on who may change the count."
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            agent_decision("q2", "program-design", "Which file holds the parser?",
+                           {"a": "parse.py", "b": "util.py"}, "a", reason,
+                           {"b": "util.py mixes the parser with the helpers."}, doubt=self.DOUBT,
+                           opened_by="q1"),
+        )
+        lines = self.printed().splitlines()
+        hits = [n for n, l in enumerate(lines, 1) if re.search(r"(?<!\w)q1(?!\w)", l)]
+        self.assertEqual(len(hits), 1, "\n".join(lines))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"decisions\.md:%d\b" % hits[0])
+        self.assertIn("q1", out)
 
 
 if __name__ == "__main__":
