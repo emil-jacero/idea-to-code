@@ -34,10 +34,10 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 6. The eight stages of the Idea phase
 
-- [ ] 6.1 In `maintainer/test_idea_skill.py`, add tests that read `skills/idea/SKILL.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md` and `skills/grilling/SEAM.md` for the scenarios "The skill names the eight stages", "The levels in order", "A level with no open decision makes no stop", "Research from the level Architecture design", "The name is taken by an active change", "The name is free", "The write stage asks no name question", "A question that an answer opened" and "A seam has the scope of the slices". Verify that the new tests run
-- [ ] 6.2 Rewrite `skills/idea/SKILL.md`: the eight stages by name, Intake with the check of the name before the run folder is made, Facts, and a pointer to `LEVELS.md` for the four levels and to `WRITE.md` for the last two stages. Verify with the tests of 6.1 that read this file
-- [ ] 6.3 Write `skills/idea/LEVELS.md`: the four levels in order with no stop between them where no decision is open, the parent and the scope of each entry, and side work as a branch from a level. Verify with the tests of 6.1 that read this file
-- [ ] 6.4 In `skills/idea/WRITE.md`, take the question on the name of a change out of the questions of the write stage, and name the stages Write, and Checks and gate; in `skills/grilling/SEAM.md`, give a seam the scope `slices`. Verify that `python3 -m unittest` and the tree check pass
+- [x] 6.1 In `maintainer/test_idea_skill.py`, add tests that read `skills/idea/SKILL.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md` and `skills/grilling/SEAM.md` for the scenarios "The skill names the eight stages", "The levels in order", "A level with no open decision makes no stop", "Research from the level Architecture design", "The name is taken by an active change", "The name is free", "The write stage asks no name question", "A question that an answer opened" and "A seam has the scope of the slices". Verify that the new tests run
+- [x] 6.2 Rewrite `skills/idea/SKILL.md`: the eight stages by name, Intake with the check of the name before the run folder is made, Facts, and a pointer to `LEVELS.md` for the four levels and to `WRITE.md` for the last two stages. Verify with the tests of 6.1 that read this file
+- [x] 6.3 Write `skills/idea/LEVELS.md`: the four levels in order with no stop between them where no decision is open, the parent and the scope of each entry, and side work as a branch from a level. Verify with the tests of 6.1 that read this file
+- [x] 6.4 In `skills/idea/WRITE.md`, take the question on the name of a change out of the questions of the write stage, and name the stages Write, and Checks and gate; in `skills/grilling/SEAM.md`, give a seam the scope `slices`. Verify that `python3 -m unittest` and the tree check pass
 
 ## 7. The second look, the doubts and the refine
 

@@ -89,9 +89,9 @@ SKILLS = [
 ]
 
 # The three step commands. Each one is a skill folder whose `name:` is the folder name. The folder
-# of `idea` also holds `WRITE.md`, the write stage; no other command folder holds a second file.
+# of `idea` also holds `LEVELS.md`, the four levels, and `WRITE.md`, the write stage; no other command folder holds a second file.
 COMMANDS = ["build", "idea", "verify"]
-STEP_FILES = {"idea": ["SKILL.md", "WRITE.md"]}
+STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md"]}
 
 # The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
 # no step command: it has no run folder, so check 10 does not read it, and check 1 reads it.
