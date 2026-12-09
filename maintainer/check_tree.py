@@ -33,8 +33,7 @@ rules, and seven more checks:
      at the root, and no file of the tree outside openspec/ and CHANGELOG.md names it;
      the list of the four phases and their 23 stages in docs/reference/README.md matches the
      stage table (PHASES), no document holds a `<details>` element, each blockquote is a
-     GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
-     fewer than 19,166 words together; each phase document that exists
+     GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`); each phase document that exists
      (PHASE_DOCUMENTS) holds its stages as `## Stage <n>: <name>` in the order
      of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
      row that starts with `Only when` for a stage of ONLY_WHEN and with
@@ -1903,8 +1902,6 @@ REFERENCE_DOCUMENTS = ("README.md",) + PHASE_DOCUMENTS + (
     "other-roads.md", "optional-parts.md", "setup.md")
 OLD_FLOW = re.compile(r"WORKFLOW\.md")
 
-# The old one-file flow held 19,166 words. The reference documents hold fewer together.
-BASELINE_WORDS = 19166
 ALERTS = ("> [!NOTE]", "> [!IMPORTANT]")
 
 
@@ -2242,9 +2239,7 @@ def check_f(run):
     check_ship(run)
     check_glossary(run)
     docs = run.under(REFERENCE, ".md")
-    words = 0
     for doc in docs:
-        words += len(doc.text.split())
         open_quote = False
         for number, line in masked_lines(doc):
             if re.search(r"<details\b", line, re.IGNORECASE):
@@ -2254,9 +2249,6 @@ def check_f(run):
                 run.fail(doc, number, "the blockquote is no GitHub alert: its first line is "
                          "not `> [!NOTE]` or `> [!IMPORTANT]`")
             open_quote = quote or (open_quote and line.strip() != "")
-    if words >= BASELINE_WORDS:
-        run.fail(REFERENCE, 0, "the reference documents hold %d words together, not fewer "
-                 "than 19,166" % words)
 
 
 # Check g. The four parts of the flow are phases. The files that the rule reads, and

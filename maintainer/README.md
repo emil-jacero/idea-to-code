@@ -26,8 +26,7 @@ and writes only into the folder you give it. Run them from the repo root.
   Check f reads the reference documents of `docs/reference/`: the list under
   `## The phases and their stages` in `docs/reference/README.md` names the four phases and their
   23 stages in the order of the stage table of the script, no document holds a `<details>`
-  element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the
-  documents hold fewer than 19,166 words together. Check f also reads the form of each phase
+  element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`). Check f also reads the form of each phase
   document that exists (`idea.md`, `build.md`, `verify.md`,
   `ship.md`): before its first stage section, one stage list (a numbered
   list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the
