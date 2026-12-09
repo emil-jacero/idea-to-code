@@ -82,6 +82,24 @@ The contract (the writer of the skill text and of check_tree.py follows it):
     before any write, and asks no question when the name is free.
   - WRITE.md asks no question on the name of a change (no case of a change of the same name).
   - SEAM.md gives a seam the scope `slices`, and no sentence of it gives a seam `program-design`.
+- Slice S7 of idea-stages-and-ledger (the second look, the doubts and the refine). The seam is
+  the text of skills/idea/LEVELS.md, skills/idea/WRITE.md and skills/idea/SKILL.md (the slice-build
+  scenarios of S7 are in maintainer/test_design_flaw.py).
+  - LEVELS.md replaces a wrong decision of a level above at its own level, with the scope of
+    that decision, and gives each decision that it opened a second look before it goes on at the
+    lower level. A marked choice of the agent, of a rule or a delegated one is kept with one
+    sentence why (`keep`), or replaced, and a kept choice asks the owner nothing. A marked answer
+    of the owner goes back to the owner as a question that replaces it, with the same options and
+    the earlier answer as the recommended choice; the session never keeps it by itself, and the
+    write stage waits until the owner has answered it. The same answer given again leaves no
+    entry waiting. At the end of Program design the agent marks with `doubt` the own choices it
+    is least sure of, at least one and at most five, each doubt one sentence on what could make
+    the choice wrong; with no choice of the agent it marks nothing.
+  - WRITE.md: the step that runs `ledger.py settled` names an entry that waits for a second look,
+    writes no change file on exit 1, and a marked choice is kept or replaced before the write.
+  - The section `## A written change` of SKILL.md: the refine replaces the decision that the flaw
+    names, its grill goes on at the level of that decision, asks no question of a level above it,
+    and gives each marked decision its second look.
 """
 
 import importlib.util
@@ -1361,6 +1379,216 @@ class ASeamHasTheScopeOfTheSlices(TextCase):
                if re.search(r"\bscope\b", s, re.I) and "`program-design`" in s]
         self.assertEqual(bad, [], "skills/grilling/SEAM.md still gives a seam the scope "
                          "`program-design`")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S7: the second look, the doubts and the refine
+# ---------------------------------------------------------------------------
+
+SECOND_LOOK = r"\bsecond look\b"
+LOOK_AGAIN = SECOND_LOOK + r"|\blooks? again\b"
+REPLACE = r"\breplac\w*|`replace`"
+KEEP_CMD = r"`keep`|ledger\.py keep|\bkeeps?\b|\bkept\b"
+DOUBT = r"`doubt`|ledger\.py doubt|\bdoubts?\b"
+ABOVE = r"\babove\b|upper level|higher level"
+NO_CHANGE_FILE = r"no change file|writes? nothing|no file of the change"
+
+
+def section_of(text, heading):
+    """The `##` section of text whose heading is the given words, up to the next `##` heading."""
+    m = re.search(r"(?ms)^## %s\s*\n(.*?)(?=^## |\Z)" % re.escape(heading), text)
+    return m.group(1) if m else ""
+
+
+class ALowerLevelFindsAnUpperDecisionWrong(TextCase):
+    """Scenario: A lower level finds an upper decision wrong (idea-phase, requirement A wrong
+    decision is replaced at its own level)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_a_wrong_decision_of_a_level_above_is_replaced_at_its_own_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        REPLACE, ABOVE + r"|upper decision",
+                        r"\bown level\b|\bat its level\b|\bat the level of (that|the) decision\b")
+
+    def test_the_replacing_entry_takes_the_scope_of_the_replaced_decision(self):
+        # The spec: Program design replaces a decision of Architecture design with an entry of
+        # the scope `architecture`, not of the level where the flaw was found.
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        REPLACE, r"\bscope\b",
+                        r"replaced (decision|entry)|of that decision|its own level|the level of "
+                        r"(that|the) decision|level (that|where) it (was|is) (asked|settled)")
+
+    def test_each_decision_that_the_replaced_one_opened_gets_a_second_look(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        LOOK_AGAIN, r"\bopened\b|`second_look`|\bmarked\b|\bmarks?\b")
+
+    def test_the_second_look_comes_before_another_choice_of_the_lower_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        LOOK_AGAIN, r"\bbefore\b",
+                        r"lower level|level below|another (choice|question)|next (choice|question)"
+                        r"|go(es)? on")
+
+
+class AMarkedEntryHoldsTheWriteBack(TextCase):
+    """Scenario: A marked entry holds the write back (idea-phase, requirement The write stage
+    waits for a settled ledger)."""
+
+    def test_settled_lists_each_entry_that_waits_for_a_second_look(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"ledger\.py settled|\blists?\b", SECOND_LOOK)
+
+    def test_on_exit_1_with_a_marked_entry_the_write_stage_writes_no_change_file(self):
+        text = self.write()
+        step = first_sentence_pos(text, r"ledger\.py settled", r"--run")
+        self.assertGreaterEqual(step, 0, "skills/idea/WRITE.md runs no `ledger.py settled`")
+        # Step 1 of WRITE.md: the run of `settled`, up to the next numbered step.
+        rest = text[step:]
+        end = re.search(r"(?m)^\d+\. ", rest[1:])
+        step_text = rest[:end.start() + 1] if end else rest
+        self.assertRegex(step_text, re.compile(EXIT_1, re.I))
+        self.assertRegex(step_text, re.compile(NO_CHANGE_FILE, re.I))
+        self.assertRegex(step_text, re.compile(SECOND_LOOK, re.I),
+                         "the step of WRITE.md that runs `ledger.py settled` names no entry that "
+                         "waits for a second look")
+
+    def test_the_write_starts_only_when_no_entry_is_open_and_none_waits(self):
+        self.assertRule(self.both(), "the idea skill",
+                        r"\bopen\b", SECOND_LOOK, r"\b(no|none|nothing)\b")
+
+
+class AMarkedChoiceHoldsTheWriteBack(TextCase):
+    """Scenario: A marked choice holds the write back (question-ledger, requirement A marked
+    decision gets a second look before the write)."""
+
+    def test_a_marked_choice_is_kept_or_replaced_before_the_change_is_written(self):
+        text = self.write() + "\n" + read_or_empty(LEVELS)
+        self.assertRule(text, "skills/idea/WRITE.md or skills/idea/LEVELS.md",
+                        SECOND_LOOK + r"|\bmarked\b", KEEP_CMD, REPLACE,
+                        NO_CHANGE_FILE + r"|write stage|\bbefore (the|you) write|\bthe write\b")
+
+
+class AChoiceOfTheAgentIsKept(TextCase):
+    """Scenario: A choice of the agent is kept (question-ledger)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_a_marked_choice_is_kept_with_one_sentence_why_or_replaced(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        KEEP_CMD, r"one sentence|--why|\bwhy\b", REPLACE)
+
+    def test_a_kept_choice_asks_the_owner_nothing(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        KEEP_CMD, r"\bchoices?\b|\bmarked\b|" + SECOND_LOOK,
+                        r"asks? (the owner )?nothing|no question|without a question|asks? no\b")
+
+    def test_a_marked_choice_of_a_rule_or_a_delegated_one_is_kept_the_same_way(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        KEEP_CMD, r"\brule\b", r"\bdelegated\b")
+
+
+class AnAnswerOfTheOwnerGoesBackToTheOwner(TextCase):
+    """Scenario: An answer of the owner goes back to the owner (question-ledger, requirement A
+    marked answer of the owner goes back to the owner)."""
+
+    OWNER = r"answer of the owner|owner's (earlier )?answer|answered by the owner"
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_a_marked_answer_of_the_owner_is_asked_again_as_a_replacing_question(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        self.OWNER, r"\bquestion\b|\basks?\b|\bagain\b", REPLACE)
+
+    def test_the_question_has_the_same_options_and_the_earlier_answer_recommended(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"same options", r"earlier answer|answer (it|that) (held|had)|"
+                        r"previous answer|first answer", r"\brecommend")
+
+    def test_the_session_never_keeps_an_answer_of_the_owner_by_itself(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        self.OWNER + r"|\bowner\b", r"\b(never|not|no)\b", KEEP_CMD)
+
+    def test_the_write_stage_starts_only_when_the_owner_has_answered_it(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bowner\b", r"\banswer", r"write stage|\bthe write\b|change file",
+                        r"\bonly\b|\buntil\b|\bbefore\b|\bwaits?\b|\bholds?\b")
+
+
+class TheSameAnswerEndsTheSecondLook(TextCase):
+    """Scenario: The same answer ends the second look (question-ledger)."""
+
+    def test_the_earlier_answer_given_again_leaves_no_entry_waiting(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"same answer|earlier answer again|answer again|same choice",
+                        r"no (entry|mark|second look)|marks? nothing|nothing (below )?waits|"
+                        r"none waits|waits? no\b")
+
+
+class TheAgentMadeChoicesOfItsOwn(TextCase):
+    """Scenario: The agent made choices of its own (idea-phase, requirement The agent marks its
+    least-confident choices)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_at_the_end_of_program_design_the_agent_marks_its_least_sure_choices(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"end of (the level )?Program design|Program design ends|"
+                        r"close of Program design")
+
+    def test_the_doubts_fall_on_the_agent_s_own_choices_it_is_least_sure_of(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"own choices?|choices? of the agent|its own|your own",
+                        r"least (sure|confident)")
+
+    def test_at_least_one_and_at_most_five(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"at least one|one or more|between one",
+                        r"at most five|up to five|no more than five|and five\b")
+
+    def test_a_doubt_says_in_one_sentence_what_could_make_the_choice_wrong(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"one sentence", r"\bwrong\b")
+
+
+class EveryDecisionWasTheOwners(TextCase):
+    """Scenario: Every decision was the owner's (idea-phase)."""
+
+    def test_with_no_choice_of_the_agent_the_session_marks_nothing(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"no choice of (its|your|the agent's) own|no choice of the agent|"
+                        r"made no choice|every decision (was|is) the owner",
+                        r"marks? nothing|no doubt|marks? no\b|writes? no doubt")
+
+
+class ADesignFlawAtTheLevelArchitectureDesign(TextCase):
+    """Scenario: A design flaw at the level Architecture design (idea-phase, requirement A refine
+    goes on at the level of the replaced decision). The rule stands in the section
+    `## A written change` of skills/idea/SKILL.md."""
+
+    def refine(self):
+        return section_of(self.idea(), "A written change")
+
+    def test_the_refine_replaces_the_decision_that_the_flaw_names(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        REPLACE, r"\bdecision\b", r"\bflaw\b|\brefine\b")
+
+    def test_the_grill_of_the_refine_goes_on_at_the_level_of_that_decision(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        r"\blevel\b", r"replaced decision|that decision|the decision (that|which) "
+                        r"(the flaw|it) (names|replaces|puts)|level of the (replaced )?decision",
+                        r"go(es)? on|\bgrill\b|\bstarts?\b")
+
+    def test_the_refine_asks_no_question_of_a_level_above_it(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        r"no (product )?question|asks? nothing|asks? no\b", ABOVE)
+
+    def test_the_refine_gives_each_marked_decision_its_second_look(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        LOOK_AGAIN)
 
 
 if __name__ == "__main__":
