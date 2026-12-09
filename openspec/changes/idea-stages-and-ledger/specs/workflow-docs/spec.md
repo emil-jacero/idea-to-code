@@ -21,7 +21,7 @@ Each of the four phase documents SHALL hold one section per stage of its phase, 
 
 #### Scenario: Each phase document holds its stages in order
 - **WHEN** the four phase documents are inspected and `maintainer/check_tree.py` runs on the repo tree
-- **THEN** `idea.md` holds the stages Intake, Facts, Product, Architecture, Program design, Slices and tests, Write, Checks and gate, in that order, with no stage `Test design`, no stage `Side work` and no second `Intake`
+- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order, with no stage `Test design`, no stage `Side work` and no second `Intake`
 - **AND** `build.md` holds the stages Intake, Set-up, Tests first, Code, Trouble, Report and hand-off
 - **AND** `verify.md` holds the stages Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off
 - **AND** `ship.md` holds the stages Archive, Pull request, Merge
@@ -63,7 +63,7 @@ Each phase document SHALL hold a stage list before its first stage section: a nu
 - **THEN** the check fails, names `docs/reference/verify.md` and the stage, and exits non-zero
 
 #### Scenario: A stage list out of order fails check_tree.py
-- **GIVEN** a copy of the repo tree where the stage list of `docs/reference/idea.md` holds the item of `Product` before the item of `Facts`
+- **GIVEN** a copy of the repo tree where the stage list of `docs/reference/idea.md` holds the item of `Product design` before the item of `Facts`
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `docs/reference/idea.md` and the stage list, and exits non-zero
 

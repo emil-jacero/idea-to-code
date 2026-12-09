@@ -164,11 +164,11 @@ An entry that replaces an entry whose answer is `by: owner` SHALL be settled onl
 - **THEN** `decisions.md` holds the new decision, and not the decision that it replaces
 
 ### Requirement: Each level of the decisions file opens with a table
-The file SHALL hold the sections `## Product`, `## Architecture`, `## Program design` and `## Slices and tests`, in that order, and each decision SHALL stand in the section of its scope. Each section SHALL open with a table of the columns Decision, Decided and By. A section with no decision SHALL hold its heading and one line that says so.
+The file SHALL hold the sections `## Product design`, `## Architecture design`, `## Program design` and `## Slices and tests`, in that order, for the scopes `product`, `architecture`, `program-design` and `slices`, and each decision SHALL stand in the section of its scope. Each section SHALL open with a table of the columns Decision, Decided and By. A section with no decision SHALL hold its heading and one line that says so.
 
 #### Scenario: A level opens with its table
 - **WHEN** `decisions` runs on a ledger with two settled product decisions, one by the owner and one by the agent
-- **THEN** the section `## Product` holds a table with the header Decision, Decided, By and one row for each decision, with `owner` and `agent` in the last column
+- **THEN** the section `## Product design` holds a table with the header Decision, Decided, By and one row for each decision, with `owner` and `agent` in the last column
 
 #### Scenario: A seam stands under Slices and tests
 - **WHEN** `decisions` runs on a ledger with a settled entry of the scope `slices`
@@ -198,7 +198,7 @@ Before the sections of the levels, the file SHALL hold a section `## Least confi
 
 #### Scenario: The least-confident choices come first
 - **WHEN** `decisions` runs on a ledger in which one of three choices of the agent holds a doubt
-- **THEN** the section `## Least confident` stands before `## Product` and holds that choice with its doubt, and neither of the other two choices
+- **THEN** the section `## Least confident` stands before `## Product design` and holds that choice with its doubt, and neither of the other two choices
 
 #### Scenario: Choices with no doubt
 - **WHEN** `decisions` runs on a ledger with two settled choices of the agent at the scope `program-design` and no doubt
@@ -214,7 +214,7 @@ When a settled entry of the phase `build` or `verify` replaces an entry, the fil
 #### Scenario: A decision changed in the build
 - **WHEN** `decisions` runs on a ledger in which a settled entry of the phase `build` replaces a product decision
 - **THEN** the section `## Changed in the build` names the question, the decision before and the decision now
-- **AND** the section `## Product` holds the new decision and not the replaced one
+- **AND** the section `## Product design` holds the new decision and not the replaced one
 
 #### Scenario: No section for the build in a plan
 - **WHEN** `decisions` runs on a ledger whose entries all hold the phase `idea`

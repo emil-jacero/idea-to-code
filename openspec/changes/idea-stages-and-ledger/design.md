@@ -31,7 +31,11 @@ See `proposal.md` for the why. This file holds what shapes the how.
 
 ### The Idea phase goes from the most abstract level to the most concrete
 
-The phase works through a design in four levels: Product, Architecture, Program design, then the slices. The owner stated it as a requirement of the review: each level builds on a settled level above it. Not chosen: the one grill of today, in which the levels are mixed and no file says which level a decision belongs to.
+The phase works through a design in four levels: Product design, Architecture design, Program design, then the slices. The owner stated it as a requirement of the review: each level builds on a settled level above it. Not chosen: the one grill of today, in which the levels are mixed and no file says which level a decision belongs to.
+
+### The levels are called Product design, Architecture design and Program design
+
+The stages of the phase and the sections of `decisions.md` carry these three names, with Slices and tests as the fourth level. The owner chose the names at the plan gate. The scopes of the ledger stay `product`, `architecture` and `program-design`, because every ledger of today holds those values, and the tool prints each scope under the section of its level. Not chosen: the short names Product and Architecture, which the first plan used.
 
 ### Two changes for the Idea phase, and this is the first
 
@@ -55,7 +59,7 @@ Each entry names what it rests on, the tool marks what rests on a replaced entry
 
 ### One file for the decisions, with a section for each level
 
-The change folder gets `decisions.md`, with the sections Product, Architecture, Program design, and Slices and tests. The owner proposed the file. One file read from top to bottom is the hierarchy. Not chosen: level headings in `design.md` and `proposal.md`, a level line on each decision of the flat list, and a grouping at the plan gate only.
+The change folder gets `decisions.md`, with the sections Product design, Architecture design, Program design, and Slices and tests. The owner proposed the file. One file read from top to bottom is the hierarchy. Not chosen: level headings in `design.md` and `proposal.md`, a level line on each decision of the flat list, and a grouping at the plan gate only.
 
 ### The ledger tool prints the file
 
@@ -125,7 +129,7 @@ Once `decisions.md` stands beside the ledger, each command that writes the ledge
 
 ### Both briefs name the decisions file
 
-Where the change folder holds `decisions.md`, the brief of the test writer and the brief of the code writer hold its path, and the brief of the test writer hands on the `May affect` line. OpenSpec hands a writer four kinds of file and no other. Without the path, a code writer would not see the decisions of Architecture and Program design between this release and the change of the Build phase. Not chosen: leaving the briefs as they are until that change.
+Where the change folder holds `decisions.md`, the brief of the test writer and the brief of the code writer hold its path, and the brief of the test writer hands on the `May affect` line. OpenSpec hands a writer four kinds of file and no other. Without the path, a code writer would not see the decisions of Architecture design and Program design between this release and the change of the Build phase. Not chosen: leaving the briefs as they are until that change.
 
 ### Where the text of the stages lives
 
@@ -216,14 +220,14 @@ Done when: the five scenarios pass, and `check` exits 0 on a folder right after 
 
 ### S6: The eight stages of the Idea phase
 
-Delivers: the idea-phase scenarios The skill names the eight stages, The levels in order, A level with no open decision makes no stop, Research from the level Architecture, The name is taken by an active change, The name is free, The write stage asks no name question; and the question-ledger scenarios A question that an answer opened, A seam has the scope of the slices.
+Delivers: the idea-phase scenarios The skill names the eight stages, The levels in order, A level with no open decision makes no stop, Research from the level Architecture design, The name is taken by an active change, The name is free, The write stage asks no name question; and the question-ledger scenarios A question that an answer opened, A seam has the scope of the slices.
 Seam: the text of `skills/idea/SKILL.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md` and `skills/grilling/SEAM.md`, read by a test
 Depends on: S1, S3
 Done when: the nine scenarios pass, and the tree check passes on the repo
 
 ### S7: The second look, the doubts and the refine
 
-Delivers: the idea-phase scenarios A lower level finds an upper decision wrong, A marked entry holds the write back, The agent made choices of its own, Every decision was the owner's, A design flaw at the level Architecture; the question-ledger scenarios A choice of the agent is kept, A marked choice holds the write back, An answer of the owner goes back to the owner, The same answer ends the second look; and the slice-build scenarios A flaw in a decision of the plan, A flaw that names no decision.
+Delivers: the idea-phase scenarios A lower level finds an upper decision wrong, A marked entry holds the write back, The agent made choices of its own, Every decision was the owner's, A design flaw at the level Architecture design; the question-ledger scenarios A choice of the agent is kept, A marked choice holds the write back, An answer of the owner goes back to the owner, The same answer ends the second look; and the slice-build scenarios A flaw in a decision of the plan, A flaw that names no decision.
 Seam: the text of `skills/idea/SKILL.md`, `skills/idea/LEVELS.md`, `skills/idea/WRITE.md` and `skills/slice-build/FAILURES.md`, read by a test
 Depends on: S2, S3, S6
 Done when: the eleven scenarios pass, and the tree check passes on the repo

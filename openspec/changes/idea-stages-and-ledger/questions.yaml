@@ -1874,3 +1874,45 @@ entries:
     evidence: null
     leads_to: "none"
     observed: null
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T15:35:53Z"
+    question: "What are the three upper levels of a design called?"
+    background: "The plan names the levels of a design as stages of the Idea phase and as sections of the decisions file. The first plan called them Product, Architecture and Program design."
+    options:
+      a: "Product design, Architecture design, Program design"
+      b: "Product, Architecture, Program design"
+    pros:
+      a: "The three names have one form, and each says that it is a level of the design"
+      b: "Shorter headings"
+    cons:
+      a: "Two words more in each heading of the reference documents, which are 39 words under their cap"
+      b: "Two names of one word beside one of two words, and Product alone can read as the product itself"
+    recommended: "b"
+    reason: "The first plan used the short names, as the review thread did."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "Product, Architecture, Program design: Write it as Product design, Architecture design, Program design"
+      by: "owner"
+      rule: null
+      at: "2026-12-09T15:35:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

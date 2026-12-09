@@ -8,7 +8,7 @@ The owner reviewed the four phases and decided how the Idea phase should run. Th
 
 ## What Changes
 
-- The Idea phase runs in eight stages: Intake, Facts, Product, Architecture, Program design, Slices and tests, Write, Checks and gate. The four middle stages are the levels of a design, worked through from the most abstract to the most concrete. The phase stops for the owner only where a decision is open, and once at the plan gate.
+- The Idea phase runs in eight stages: Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate. The four middle stages are the levels of a design, worked through from the most abstract to the most concrete. The phase stops for the owner only where a decision is open, and once at the plan gate.
 - Side work (a prototype, research, a record, a diagnosis) is a branch from any level. It is no stage.
 - **BREAKING** The ledger tool refuses a new entry with no parent. A question, a choice and a replacing entry each name the entry whose answer opened them, or the word `idea` for an entry that the idea itself opened. A ledger from before stays valid.
 - When a decision is replaced by another answer, the tool marks each decision that the replaced one opened. A marked decision waits for a second look: the agent keeps or replaces its own choice with one sentence why, and an answer of the owner goes back to the owner as a question, with the earlier answer as the recommended choice. The write stage waits until no decision is marked.
@@ -31,7 +31,7 @@ Out of scope, and planned for the second change of the Idea phase: critical mark
 - As an owner, I want an answer of mine to come back to me when the decision above it is replaced, so that the agent never carries it over alone.
 - As an owner, I want the first slice of a plan to cross every layer, so that a wrong design is found by the first code commit.
 - As an agent that runs the grill, I want the tool to refuse an entry with no parent, so that the tree of the decisions is complete when one of them is replaced.
-- As a writer of a build, I want the decisions file named in my brief, so that I see the decisions of Architecture and Program design.
+- As a writer of a build, I want the decisions file named in my brief, so that I see the decisions of Architecture design and Program design.
 
 ## Capabilities
 

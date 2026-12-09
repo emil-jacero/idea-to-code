@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: The Idea phase runs in eight stages
-The Idea phase SHALL run in eight stages, in this order: Intake, Facts, Product, Architecture, Program design, Slices and tests, Write, Checks and gate. The stages Product, Architecture, Program design and Slices and tests SHALL be the levels of the design, from the most abstract to the most concrete.
+The Idea phase SHALL run in eight stages, in this order: Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate. The stages Product design, Architecture design, Program design and Slices and tests SHALL be the levels of the design, from the most abstract to the most concrete.
 
 #### Scenario: The skill names the eight stages
 - **WHEN** the text of the Idea skill is read
@@ -17,22 +17,22 @@ The session SHALL ask the open decisions of a level only when no decision of a l
 - **THEN** the session asks the product decision first, and asks the point of architecture when no product decision is open
 
 #### Scenario: A level with no open decision makes no stop
-- **WHEN** the level Architecture of a run holds no decision that needs the owner
+- **WHEN** the level Architecture design of a run holds no decision that needs the owner
 - **THEN** the session settles its own choices of that level and goes on to Program design with no question and no request for approval
 
 ### Requirement: A wrong decision is replaced at its own level
 When a level finds that a decision of a level above it cannot hold, the session SHALL replace that decision at its own level. It SHALL give each decision that then waits for a second look that look before it goes on at the lower level.
 
 #### Scenario: A lower level finds an upper decision wrong
-- **WHEN** the session finds at Program design that a decision of Architecture cannot hold
+- **WHEN** the session finds at Program design that a decision of Architecture design cannot hold
 - **THEN** it replaces that decision with an entry of the scope `architecture`, and looks again at each decision that the replaced one opened, before it makes another choice of Program design
 
 ### Requirement: Side work is a branch from a level
 A prototype, a research run, a record of a term or of a decision, and a diagnosis of a bug SHALL run as side work from the level that needs it, and the session SHALL go on at that level with the finding. No text of the Idea phase SHALL name side work as a stage.
 
-#### Scenario: Research from the level Architecture
+#### Scenario: Research from the level Architecture design
 - **WHEN** a point of architecture rests on a fact that only a wider search settles
-- **THEN** the session starts a research run in its own folder, asks the other open points of the level meanwhile, and settles the point at the level Architecture when the finding is back
+- **THEN** the session starts a research run in its own folder, asks the other open points of the level meanwhile, and settles the point at the level Architecture design when the finding is back
 
 ### Requirement: The name of a change is checked when the run takes it
 Before it creates the run folder, the Idea phase SHALL check the name of the run against the active changes and the branches of the repo. When one holds the name and the input did not name that change, it SHALL ask the owner one question before any write: refine that change, or take a new name. A name that changes later SHALL be checked in the same way. The write stage SHALL ask no question on the name.
@@ -117,8 +117,8 @@ The plan gate SHALL show the section `## Least confident` of `decisions.md` befo
 ### Requirement: A refine goes on at the level of the replaced decision
 When a refine replaces a decision of a written change, the grill of the refine SHALL go on at the level of that decision. It SHALL ask no question of a level above it, and SHALL give each decision that waits for a second look that look.
 
-#### Scenario: A design flaw at the level Architecture
-- **WHEN** a build stops on a design flaw that replaces a decision of Architecture, and the refine starts
+#### Scenario: A design flaw at the level Architecture design
+- **WHEN** a build stops on a design flaw that replaces a decision of Architecture design, and the refine starts
 - **THEN** the grill replaces that decision, looks again at each decision that it opened, and asks no product question
 
 ## MODIFIED Requirements
