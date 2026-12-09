@@ -316,6 +316,21 @@ class TestLedgerScenarios(SkillRunCase):
         self.assertIn("open", out)
         self.assertIn("true", out)
 
+    def test_the_example_lines_give_each_new_entry_a_parent(self):
+        """Done when of idea-stages-and-ledger S1: the example lines run in order with a parent on
+        each new entry. Each `choice` line, and each `ask` line with no `--replaces`, names
+        `--opened-by`; after the lines run, every entry of the ledger holds a parent."""
+        new_lines = [l for l, _ in self.lines()
+                     if command_of(l) == "choice" or (command_of(l) == "ask" and "--replaces" not in l)]
+        self.assertTrue(new_lines)
+        for line in new_lines:
+            self.assertIn("--opened-by", shlex.split(line.replace("<", "_").replace(">", "_")), line)
+        self.run_all()
+        entries = self.ledger()["entries"]
+        self.assertTrue(entries)
+        for entry in entries:
+            self.assertIsNotNone(entry.get("opened_by"), entry["id"])
+
 
 class TestRunYamlScenarios(SkillRunCase):
     def run_yaml(self):

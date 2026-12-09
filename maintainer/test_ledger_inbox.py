@@ -229,7 +229,7 @@ class TestSendWithFake(InboxCase):
             phase="idea", scope="program-design", question=self.QUESTION,
             option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
             predicted_answer="a", predicted_outcome=self.OUTCOME,
-            background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
+            background=self.BACKGROUND, pro=self.PROS, con=self.CONS, opened_by="idea",
         )
         out = self.args("ask", defaults, **over)
         if run is not None:
@@ -367,7 +367,7 @@ class TestRealScratchInbox(RealScratchCase):
                         option={"a": option_a, "b": option_b}, recommended="a", reason=self.REASON,
                         predicted_answer="a", predicted_outcome=self.OUTCOME, via="inbox",
                         thread="scratch-s6", project=str(project),
-                        background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
+                        background=self.BACKGROUND, pro=self.PROS, con=self.CONS, opened_by="idea",
                     )),
                 env=self.env(), cwd=self.tmp, capture_output=True, text=True, timeout=120,
             )
@@ -900,7 +900,7 @@ class RealPullCase(RealScratchCase):
                     option={"a": option_a, "b": option_b}, recommended="a", reason=self.REASON,
                     predicted_answer="a", predicted_outcome=self.OUTCOME, via="inbox",
                     thread="scratch-s7", project=str(project),
-                    background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
+                    background=self.BACKGROUND, pro=self.PROS, con=self.CONS, opened_by="idea",
                 )),
             env=self.env(), cwd=self.tmp, capture_output=True, text=True, timeout=120,
         )

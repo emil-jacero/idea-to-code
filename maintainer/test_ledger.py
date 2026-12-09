@@ -159,6 +159,20 @@ TestEventsOfTheStepIdea:
   names the value, and no file changes. `check` still takes `explore` and `propose` in a ledger.
 - `event` appends to a `run.yaml` that holds events of `explore` and `propose` as to any other.
 - The earlier tests that wrote the phase or the step `explore` or `propose` now write `idea`.
+Slice S1 of idea-stages-and-ledger (every new entry names its parent) assumptions; the tests are in
+TestEveryNewEntryNamesItsParent, TestAReplacingEntryTakesTheParent and TestCheckOfTheParent:
+
+- `choice` takes `--opened-by <id|idea>` as `ask` and `replace` do. A missing `--opened-by` on
+  `choice`, or on `ask` with no `--replaces`, is a refusal (exit 1, not an argparse exit 2), and the
+  output names `--opened-by`. An unknown id is a refusal too (exit 1, the output names the id), and a
+  refusal leaves questions.yaml and its hash file byte for byte the same.
+- The word `idea` is stored as the text `idea` in `opened_by`. An entry that replaces another and
+  names no parent takes the `opened_by` of the old entry, null included.
+- The helpers `ask` and `choice` of DecisionCase, and each direct `ask` call of
+  maintainer/test_ledger_inbox.py, pass `--opened-by idea`; a test that wants no parent passes
+  `opened_by=None`. The helpers `replace` pass none, as `replace` does not need it.
+- "Hold no `opened_by`" in the scenario of a ledger from before is tested both ways: the key is
+  absent, and the key holds null.
 """
 
 
@@ -587,7 +601,7 @@ class DecisionCase(LedgerCase):
             phase="idea", scope="program-design", question=self.QUESTION,
             option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
             predicted_answer="a", predicted_outcome=self.OUTCOME,
-            background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
+            background=self.BACKGROUND, pro=self.PROS, con=self.CONS, opened_by="idea",
         )
         return self.tool(*self.args("ask", defaults, **over))
 
@@ -595,7 +609,7 @@ class DecisionCase(LedgerCase):
         defaults = dict(
             phase="idea", scope="program-design", question="Which file holds the parser?",
             option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
-            predicted_outcome="One new test file",
+            predicted_outcome="One new test file", opened_by="idea",
         )
         return self.tool(*self.args("choice", defaults, **over))
 
@@ -709,6 +723,7 @@ class TestAsk(DecisionCase):
         self.assertEqual(entry["reason"], self.REASON)
         self.assertEqual(entry["predicted_answer"], "a")
         self.assertEqual(entry["predicted_outcome"], self.OUTCOME)
+        self.assertEqual(entry["opened_by"], "idea")  # its parent (idea-stages-and-ledger S1)
         self.assertEqual(entry["asked"], self.T_ASK)
         self.assertIsNone(entry.get("answer"))
         self.assertEqual(self.check()[0], 0)
@@ -2631,6 +2646,164 @@ class TestEventsOfTheStepIdea(LedgerCase):
             data["events"][-1], {"at": LATER, "step": "idea", "event": "started", "note": None, "session": None}
         )
         self.assertTrue(self.run_yaml.read_bytes().startswith(before))
+
+
+class ParentCase(DecisionCase, PhaseLedgerCase):
+    """Slice S1 of idea-stages-and-ledger: every new entry names its parent (`opened_by`).
+
+    The ledgers that a test starts from are written by the test (PhaseLedgerCase.write_ledger), so
+    that a red test fails on the parent and not on an earlier command of the tool.
+    """
+
+    def entry(self, entry_id):
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="build", scope="program-design", question="Is it still fine?",
+            option={"a": "Yes", "b": "No"}, recommended="a", reason="It is simple.",
+            choice="a", by="owner", why="The owner moved the count into the config",
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def parent_and_child(self):
+        """q1 settled with no parent, q2 settled and opened by q1, q3 settled with no parent."""
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled"),
+        )
+
+
+class TestEveryNewEntryNamesItsParent(ParentCase):
+    def test_a_question_with_no_parent_is_refused_and_writes_nothing(self):
+        # Scenario: A question with no parent is refused
+        before = self.files()
+        code, out = self.ask(opened_by=None)
+        self.assertEqual(code, 1, out)
+        self.assertIn("--opened-by", out)
+        self.assertEqual(self.files(), before)
+
+    def test_a_first_question_names_the_idea(self):
+        # Scenario: A first question names the idea
+        self.assertEqual(self.entries(), [])
+        code, out = self.ask(opened_by="idea")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["opened_by"], "idea")
+        self.assertIn("opened_by: idea", self.ledger.read_text().replace('"', ""))
+
+    def test_a_choice_names_its_parent(self):
+        # Scenario: A choice names its parent
+        self.write_ledger(ledger_entry("q1", "idea", "settled"))
+        code, out = self.choice(opened_by="q1")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["kind"], "choice")
+        self.assertEqual(new["opened_by"], "q1")
+
+    def test_a_choice_with_no_parent_is_refused_and_writes_no_entry(self):
+        # Scenario: A choice with no parent is refused
+        self.write_ledger(ledger_entry("q1", "idea", "settled"))
+        before = self.files()
+        code, out = self.choice(opened_by=None)
+        self.assertEqual(code, 1, out)
+        self.assertEqual([e["id"] for e in self.entries()], ["q1"])
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_whose_parent_is_no_entry_is_refused_and_names_the_id(self):
+        # Scenario: A parent that is no entry
+        self.write_ledger(ledger_entry("q1", "idea", "settled"))
+        before = self.files()
+        code, out = self.choice(opened_by="q9")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?<!\w)q9(?!\w)")
+        self.assertEqual(self.files(), before)
+
+
+class TestAReplacingEntryTakesTheParent(ParentCase):
+    def test_a_replace_with_no_parent_named_takes_the_parent_of_the_old_entry(self):
+        # Scenario: A replace with no parent named
+        self.parent_and_child()
+        code, out = self.replace("q2")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q2")
+        self.assertEqual(new["opened_by"], "q1")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_replace_with_a_parent_of_its_own_holds_that_parent(self):
+        # Scenario: A replace with a parent of its own
+        self.parent_and_child()
+        code, out = self.replace("q2", opened_by="q3")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q2")
+        self.assertEqual(new["opened_by"], "q3")
+
+    def test_a_question_asked_again_in_build_takes_the_parent(self):
+        # Scenario: A question asked again takes the parent
+        self.parent_and_child()
+        code, out = self.ask(
+            phase="build", replaces="q2", opened_by=None, predicted_answer=None, predicted_outcome=None,
+        )
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q2")
+        self.assertEqual(new["opened_by"], "q1")
+
+    def test_a_replace_of_an_entry_with_no_parent_writes_no_parent(self):
+        # Requirement: the replacing entry takes the parent "also when that entry holds none"
+        self.parent_and_child()
+        code, out = self.replace("q1")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q1")
+        self.assertIsNone(new["opened_by"])
+
+    def test_a_question_asked_again_of_an_entry_with_no_parent_is_not_refused(self):
+        # Requirement: `ask` with --replaces needs no --opened-by, also when the old entry holds none
+        self.parent_and_child()
+        code, out = self.ask(
+            phase="build", replaces="q1", opened_by=None, predicted_answer=None, predicted_outcome=None,
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(self.entries()[-1]["opened_by"])
+
+
+class TestCheckOfTheParent(ParentCase):
+    def test_a_ledger_from_before_with_no_parent_key_passes_the_check(self):
+        # Scenario: A ledger from before still passes the check (the key stands nowhere)
+        first, second = ledger_entry("q1", "idea", "settled"), ledger_entry("q2", "idea", "settled")
+        del first["opened_by"], second["opened_by"]
+        self.write_ledger(first, second)
+        self.assertNotIn("opened_by", self.ledger.read_text())
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_ledger_from_before_with_null_parents_passes_the_check(self):
+        # Scenario: A ledger from before still passes the check (the key holds null)
+        self.write_ledger(ledger_entry("q1", "idea", "settled"), ledger_entry("q2", "idea", "settled"))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_ledger_whose_first_entry_names_the_idea_passes_the_check(self):
+        # Scenario: A ledger whose first entry names the idea
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_parent_that_no_entry_holds_fails_the_check_and_names_the_entry(self):
+        # Scenario: A parent that no entry holds
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q7"),
+        )
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?<!\w)q2(?!\w)")
 
 
 if __name__ == "__main__":
