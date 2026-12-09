@@ -53,7 +53,7 @@
 - **THEN** the exit code is 0
 
 ### Requirement: A replaced decision marks what it opened
-When an entry that replaces another entry is settled with another answer than the replaced entry held, the tool SHALL write the id of the replacing entry to the field `second_look` of each settled entry whose `opened_by` names the replaced entry. It SHALL NOT change the status or the answer of a marked entry.
+When an entry that replaces another entry is settled with another answer than the replaced entry held, the tool SHALL write the id of the replacing entry to the field `second_look` of each settled entry whose `opened_by` names the replaced entry, or names an entry that the replaced entry itself replaced, back through every earlier replacement of the same decision. It SHALL NOT change the status or the answer of a marked entry.
 
 #### Scenario: Another answer marks the entries below
 - **WHEN** a settled entry has opened two settled entries, and a session replaces it with an entry that is settled with another answer
@@ -63,6 +63,10 @@ When an entry that replaces another entry is settled with another answer than th
 #### Scenario: Only the entries that the replaced entry opened are marked
 - **WHEN** a settled entry is replaced by another answer, and a third entry names one of its marked children in `opened_by`
 - **THEN** the third entry holds no `second_look`
+
+#### Scenario: A decision replaced twice marks what its first entry opened
+- **WHEN** a settled entry has opened one settled entry, a session replaces it with an entry that is settled with the same answer, and then replaces that entry with an entry that is settled with another answer
+- **THEN** the entry that the first entry opened holds `second_look` with the id of the last replacing entry
 
 ### Requirement: The same answer marks nothing
 When the replacing entry is settled with the same choice in the same words as the replaced entry held, the tool SHALL mark no entry. The tool SHALL write the marks in the call that settles the replacing entry: `replace` with an answer, `answer` or `pull`.
@@ -107,7 +111,7 @@ An entry that replaces an entry whose answer is `by: owner` SHALL be settled onl
 - **THEN** the replacing entry is settled
 
 ### Requirement: A choice holds the reason for each option not picked
-`choice` SHALL take the option `--con <letter>=<text>` for an option, and SHALL write each to the field `cons` of the entry. A `choice` with more than one option SHALL exit 1 and write nothing when an option that was not picked holds no `--con`. A `choice` with one option SHALL need no `--con`.
+`choice` SHALL take the option `--con <letter>=<text>` for an option, and SHALL write each to the field `cons` of the entry. A `choice` with more than one option SHALL exit 1 and write nothing when an option that was not picked holds no `--con`. A `choice` with one option SHALL need no `--con`. `choice` SHALL exit 1 and write nothing for a `--con` that names the picked option, and for two `--con` that name the same option.
 
 #### Scenario: A choice with its reasons
 - **WHEN** a session runs `choice` with three options, a pick, and a `--con` for each of the two options that were not picked
@@ -120,6 +124,14 @@ An entry that replaces an entry whose answer is `by: owner` SHALL be settled onl
 #### Scenario: A choice of one option by a rule
 - **WHEN** a session runs `choice --by rule` with one option, its rule file and no `--con`
 - **THEN** the entry is settled
+
+#### Scenario: A reason against the picked option
+- **WHEN** a session runs `choice` with two options, a pick, a `--con` for the option that was not picked and a `--con` for the picked option
+- **THEN** the exit code is 1, the output names the letter of the picked option, and the ledger holds no new entry
+
+#### Scenario: Two reasons against one option
+- **WHEN** a session runs `choice` with two options, a pick and two `--con` for the option that was not picked
+- **THEN** the exit code is 1, the output names the letter of that option, and the ledger holds no new entry
 
 ### Requirement: The agent marks a choice with a doubt
 `doubt --run <run folder> --id <id> --text <text>` SHALL write the text to the field `doubt` of a choice of the agent: a settled entry whose answer is `by: agent`, written by `choice` or by `replace`. It SHALL exit 1 and write nothing for another entry and for an empty text. An entry with no doubt SHALL hold `doubt: null`.
@@ -162,6 +174,13 @@ An entry that replaces an entry whose answer is `by: owner` SHALL be settled onl
 #### Scenario: A decision that was asked again
 - **WHEN** `decisions` runs on a ledger in which a settled entry, written by `ask` with `--replaces`, names a settled entry
 - **THEN** `decisions.md` holds the new decision, and not the decision that it replaces
+
+### Requirement: The decisions command refuses an archived change
+`decisions` SHALL exit 1 and write nothing for a change folder inside `openspec/changes/archive/`.
+
+#### Scenario: An archived change folder
+- **WHEN** `decisions` runs on a ledger inside `openspec/changes/archive/`
+- **THEN** the exit code is 1, and the folder holds no `decisions.md`
 
 ### Requirement: Each level of the decisions file opens with a table
 The file SHALL hold the sections `## Product design`, `## Architecture design`, `## Program design` and `## Slices and tests`, in that order, for the scopes `product`, `architecture`, `program-design` and `slices`, and each decision SHALL stand in the section of its scope. Each section SHALL open with a table of the columns Decision, Decided and By. A section with no decision SHALL hold its heading and one line that says so.

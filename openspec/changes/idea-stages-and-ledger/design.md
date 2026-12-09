@@ -8,8 +8,8 @@ See `proposal.md` for the why. This file holds what shapes the how.
 - **The ledger today.** An entry holds `opened_by`, and `ask` and `replace` take it as an option that may be left out. `choice` cannot take it. `replace` sets the old entry to `replaced` and touches no other entry. A choice holds no reason for an option that was not picked: none of the 79 choices in the six newest archived ledgers holds one. The tool writes no Markdown file. Its scopes are `product`, `architecture`, `program-design` and `flow`.
 - **The plan today.** A slice block holds exactly four fields by the rule of `openspec/config.yaml`, which setup copies into each repo from `examples/openspec-config.yaml`. No script parses a slice block. The decisions stand in `design.md`, picked and merged by the agent.
 - **What OpenSpec does with a new file.** `openspec validate --strict` passes on a change folder that holds `decisions.md`, and `openspec instructions apply` hands the writers of a build the proposal, the specs, the design and the tasks, and no other file. Both were run on OpenSpec 2.1.1; the findings are in `evidence/01-apply-context-files/` and `evidence/02-validate-with-decisions-file/`.
-- **The limits.** The reference documents may hold fewer than 19,166 words together and hold 19,127. The planned change `runbook-road` edits `skills/ledger/ledger.py`, `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md` and `maintainer/check_tree.py`.
-- **This plan is in the old form.** The flow of today plans this change, so its slice blocks hold four fields and its decisions stand below, in this file. The first change that is planned after the release gets `decisions.md`.
+- **The limits.** When this plan was written, the reference documents had a limit of 19,166 words together and held 19,127; the limit went in the build, by the decision on the reference documents below. The planned change `runbook-road` edits `skills/ledger/ledger.py`, `skills/grilling/LEDGER.md`, `skills/grilling/RUN.md` and `maintainer/check_tree.py`.
+- **This plan is in the old form.** The flow of today plans this change, so its slice blocks hold four fields and its decisions stand below, in this file. The block S11 came in the build, after the rule of the repo had changed, and holds the five fields. The first change that is planned after the release gets `decisions.md`.
 
 ## Goals / Non-Goals
 
@@ -63,7 +63,7 @@ The change folder gets `decisions.md`, with the sections Product design, Archite
 
 ### The ledger tool prints the file
 
-The tool prints every settled decision under its level, in the words of the ledger. The owner chose it: the file cannot drift from the ledger. Its price is the length, about 400 lines for a change the size of the last one. Not chosen: the agent as the writer, under which a decision goes missing or lands under another level (17 of 29 decisions of the last change were written out), and a frame by the tool with text by the agent, which needs a lint to hold two writers together.
+The tool prints every settled decision under its level, in the words of the ledger. It prints nothing into an archived change folder, by the rule that the tool has for an archived ledger; the owner kept this refusal after verify. The owner chose it: the file cannot drift from the ledger. Its price is the length, about 400 lines for a change the size of the last one. Not chosen: the agent as the writer, under which a decision goes missing or lands under another level (17 of 29 decisions of the last change were written out), and a frame by the tool with text by the agent, which needs a lint to hold two writers together.
 
 ### The file leaves out a decision that was asked again
 
@@ -95,7 +95,7 @@ The example config of the kit and the config of this repo get the rule with five
 
 ### A mark on the entries that the replaced entry opened directly
 
-The tool writes the id of the replacing entry to the field `second_look` of each settled entry whose parent is the replaced entry. `settled` lists a marked entry until it is kept or replaced. An entry that is kept did not change, so what rests on it needs no look; an entry that is replaced by another answer marks its own children by the same rule. Not chosen: a mark at once on every entry below, at any depth, which asks for a look at entries whose parent stayed as it was; and a status back to `open`, which would take an answer away, and the spec of the tool says that no command changes the answer of a settled entry. A dropped entry gets no mark: it holds no decision.
+The tool writes the id of the replacing entry to the field `second_look` of each settled entry whose parent is the replaced entry. A decision that is replaced more than once is one decision: the mark also reaches each entry whose parent is an earlier entry of the same chain of replacements. The owner decided this after verify, which found that a replacement with the same answer, followed by one with another answer, left the entries below the first entry with no mark. `settled` lists a marked entry until it is kept or replaced. An entry that is kept did not change, so what rests on it needs no look; an entry that is replaced by another answer marks its own children by the same rule. Not chosen: a mark at once on every entry below, at any depth, which asks for a look at entries whose parent stayed as it was; and a status back to `open`, which would take an answer away, and the spec of the tool says that no command changes the answer of a settled entry. A dropped entry gets no mark: it holds no decision.
 
 ### A mark only when the answer changes
 
@@ -109,7 +109,7 @@ The way back is a question that replaces the answer, with the same options and t
 
 ### A reason for each option that was not picked
 
-`choice` takes `--con` for an option and refuses a call with more than one option when an option that was not picked has none. The printed file shows for each decision what was not chosen and why, and a choice holds no such reason today. A choice that a written rule settles has one option and needs none. Not chosen: a file that prints the other options with no reason.
+`choice` takes `--con` for an option and refuses a call with more than one option when an option that was not picked has none. It also refuses a `--con` for the picked option, because a worry about the pick is a doubt and has its own command, and two `--con` for one option, because a record should lose no text silently. The owner kept both refusals after verify. The printed file shows for each decision what was not chosen and why, and a choice holds no such reason today. A choice that a written rule settles has one option and needs none. Not chosen: a file that prints the other options with no reason.
 
 ### A doubt marks a least-confident choice
 
@@ -257,6 +257,6 @@ Done when: the seven scenarios pass, and the tree check passes on the repo
 
 Delivers: the workflow-docs scenarios The reference documents link to the owning skill files, A link to a missing skill file fails check_tree.py, A link to a missing heading fails check_tree.py, Reference documents of any size pass check_tree.py.
 Seam: `maintainer/check_tree.py`, run on a copy of the repo tree
-Depends on: S10
 May affect: `maintainer/test_reference_docs.py` (the test of the documents at the baseline size) and `maintainer/test_reference_set.py` (the count of the words of the real documents)
+Depends on: S10
 Done when: the four scenarios pass, the tree check passes on the repo, and `maintainer/check_tree.py` counts no words of the reference documents

@@ -3990,5 +3990,141 @@ class TestAnIdInTheDecisionsFile(DecisionsFileCase, LintCase):
         self.assertIn("q1", out)
 
 
+class TestTheSameLetterWithOtherWordsMarks(SecondLookCase):
+    """Fix round after verify of idea-stages-and-ledger, finding 2: the tool compares the words of
+    the picked option, not only its letter."""
+
+    def stored_ledger(self):
+        """q1 picked a=Postgres; q2 is settled and opened by q1."""
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea", question="Store?",
+                         options={"a": "Postgres", "b": "MySQL"}, answer=owner_answer("a")),
+            ledger_entry("q2", "idea", "settled", opened_by="q1", question="Driver?"),
+        )
+
+    def replace_with_sqlite(self):
+        code, out = self.replace("q1", question="Store?", option={"a": "SQLite", "b": "MySQL"},
+                                 choice="a", by="owner", why="The owner wants one file and no server.")
+        self.assertEqual(code, 0, out)
+        return self.entries()[-1]["id"]
+
+    def test_the_same_letter_with_another_option_text_marks_the_entry_below(self):
+        # Requirement: A replaced decision marks what it opened ("settled with another answer than
+        # the replaced entry held"); Requirement: The same answer marks nothing (only "the same
+        # choice in the same words")
+        self.stored_ledger()
+        new = self.replace_with_sqlite()
+        self.assertEqual(self.entry(new)["replaces"], "q1")
+        self.assertEqual(self.look("q2"), new)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_settled_lists_the_entry_below_after_the_same_letter_with_other_words(self):
+        # Requirement: A replaced decision marks what it opened; a marked entry waits for a second look
+        self.stored_ledger()
+        self.replace_with_sqlite()
+        code, out = self.settled()
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q2"))
+
+
+class TestADecisionReplacedTwice(SecondLookCase):
+    """Fix round after verify of idea-stages-and-ledger, finding 3."""
+
+    def replace_twice(self):
+        """q1 is replaced with the same answer, and that entry with another answer; return its id."""
+        code, out = self.replace("q1", choice="b", by="owner", why="The owner keeps the answer.")
+        self.assertEqual(code, 0, out)
+        second = self.entries()[-1]["id"]
+        self.assertIsNone(self.look("q2"))
+        code, out = self.replace(second, choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        last = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(last)["replaces"], second)
+        return last
+
+    def test_a_decision_replaced_twice_marks_what_its_first_entry_opened(self):
+        # Scenario: A decision replaced twice marks what its first entry opened
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+        last = self.replace_twice()
+        self.assertEqual(self.look("q2"), last)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+        code, out = self.settled()
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q2"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_after_two_replacements_an_entry_below_a_marked_child_holds_no_mark(self):
+        # Scenario: Only the entries that the replaced entry opened are marked (still true when the
+        # decision was replaced twice)
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", opened_by="q2"),
+        )
+        last = self.replace_twice()
+        self.assertEqual(self.look("q2"), last)
+        self.assertIsNone(self.look("q3"))
+
+
+class TestRefusalsOfAChoiceWithCons(ChoiceReasonCase):
+    """Fix round after verify of idea-stages-and-ledger, point 4: guards of refusals that exist."""
+
+    def test_a_reason_against_the_picked_option_is_refused_and_names_its_letter(self):
+        # Scenario: A reason against the picked option (guard)
+        before = self.files()
+        code, out = self.choice(option={"a": "parse.py", "b": "util.py"}, pick="a",
+                                con={"b": "util.py mixes the parser with the helpers.",
+                                     "a": "parse.py is one more file."})
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])a(?![\w-])")
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
+
+    def test_two_reasons_against_one_option_are_refused_and_name_its_letter(self):
+        # Scenario: Two reasons against one option (guard)
+        before = self.files()
+        argv = self.args("choice", dict(
+            phase="idea", scope="program-design", question="Which file holds the parser?",
+            option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
+            predicted_outcome="One new test file", opened_by="idea",
+        ))
+        argv += ["--con", "b=util.py mixes the parser with the helpers.",
+                 "--con", "b=util.py is read by every module."]
+        code, out = self.tool(*argv)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])b(?![\w-])")
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
+
+
+class TestTheDecisionsCommandRefusesAnArchivedChange(DecisionsFileCase):
+    """Fix round after verify of idea-stages-and-ledger, point 4: a guard of a refusal that exists."""
+
+    def test_decisions_on_an_archived_change_folder_exits_1_and_writes_no_file(self):
+        # Scenario: An archived change folder (guard)
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+        )
+        folder = self.tmp / "openspec" / "changes" / "archive" / "2026-01-01-old-change"
+        folder.mkdir(parents=True)
+        shutil.copy(self.ledger, folder / "questions.yaml")
+        shutil.copy(self.hash_file, folder / "questions.yaml.sha256")
+        before = self.snapshot(folder)
+        code, out = self.tool("decisions", "--run", str(folder))
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertFalse((folder / "decisions.md").exists())
+        self.assertEqual(self.snapshot(folder), before)
+
+
 if __name__ == "__main__":
     unittest.main()

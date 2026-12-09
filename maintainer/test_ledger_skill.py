@@ -482,6 +482,17 @@ class TestSlicesScopeInTheText(unittest.TestCase):
         section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
         self.assertRegex(section, r"(?m)^- `slices`:")
 
+    def test_the_scope_program_design_names_no_seam_and_the_scope_slices_names_it(self):
+        # Finding of the docs check after verify: a seam has the scope of the slices, under one scope only
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
+        items = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^- `([\w-]+)`:(.*)$", section)}
+        self.assertIn("program-design", items, section)
+        self.assertIn("slices", items, section)
+        self.assertNotRegex(items["program-design"], r"(?i)\bseams?\b",
+                            "the scope program-design still names a seam: " + items["program-design"])
+        self.assertRegex(items["slices"], r"(?i)\bseams?\b", items["slices"])
+
     def test_the_form_holds_the_field_doubt(self):
         form = read(SKILLS / "grilling" / "LEDGER.md")
         self.assertIsNotNone(re.search(r"(?m)^\s*doubt:", form), "the form in LEDGER.md holds no doubt: line")

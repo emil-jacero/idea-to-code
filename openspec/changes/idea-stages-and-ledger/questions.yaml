@@ -1961,3 +1961,48 @@ entries:
       via: "inbox"
       message: "msg_01M9E7X51A23VP8M67AMN8ZET8"
       key: "q-e4c0ac20"
+  - id: "q52"
+    type: "decision"
+    phase: "verify"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q24"
+    asked: "2026-12-09T21:34:17Z"
+    question: "A decision is replaced twice. Do the decisions below the first entry still get a second look?"
+    background: "When a decision is replaced with another answer, the ledger tool marks each decision that it opened, so that each gets a second look. Verify found a gap and reproduced it: a decision is replaced and the answer stays the same, then that new entry is replaced with another answer, and the decisions that the first entry opened get no mark. The flow makes such chains itself, because a marked answer of yours is asked again as a replacement."
+    options:
+      a: "Close the gap in this change: the mark also reaches what an earlier entry of the same chain opened"
+      b: "Leave the gap, and name it as a known limit in the design"
+      c: "Leave the gap now, and close it in the second change of the Idea phase"
+    pros:
+      a: "The promise of this change holds: no decision that rested on a replaced one stays unseen"
+      b: "No more work on the tool now"
+      c: "This change goes out sooner by a few minutes"
+    cons:
+      a: "One more scenario, its test and a small change of the tool, in the fix round that runs anyway"
+      b: "A second look can miss decisions with no sign, which is the fault that this change is meant to end"
+      c: "The release in between has the gap, and the plan gate of the second change is planned with it"
+    recommended: "a"
+    reason: "The second look is the centre of this change, and the fix is small: the tool already walks from an entry to the entry it replaces. My judgement, from the verify report."
+    stakes: "The fix round of verify waits, because the code writer starts only when each question of the round has your answer."
+    stopped: "The fix round cannot start its writers before your answer"
+    holds_up: "the second verify; your review of the result"
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The second look is the centre of this change, and the fix is small: the tool already walks from an entry to the entry it replaces. My judgement, from the verify report."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T21:59:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9EBNTXNSY82G505ZFDJ4TVQ"
+      key: "q-c8f2b10f"
