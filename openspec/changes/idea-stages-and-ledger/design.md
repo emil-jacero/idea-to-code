@@ -39,7 +39,7 @@ This change holds the stages and the ledger. The second holds the test strategy,
 
 ### A stop only where a decision is open
 
-The owner stops the phase where a decision needs the owner, and once at the plan gate. A level with no open decision passes with no question. Not chosen: an approval after every level, which trains rubber-stamping, and a stop to show the cut before the files are written, which adds a stop to every run also when one cut exists.
+The phase stops for the owner where a decision needs the owner, and once at the plan gate. The owner chose it. A level with no open decision passes with no question. Not chosen: an approval after every level, which trains rubber-stamping, and a stop to show the cut before the files are written, which adds a stop to every run also when one cut exists.
 
 ### The test work is a part of the stage Slices and tests
 
