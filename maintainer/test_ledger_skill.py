@@ -349,6 +349,74 @@ class TestLedgerScenarios(SkillRunCase):
         self.assertIsInstance(entry.get("kept"), dict, entry)
         self.assertIn(why, list(entry["kept"].values()))
 
+    def test_the_choice_example_line_gives_a_con_for_each_option_not_picked(self):
+        """Task 3.3 of idea-stages-and-ledger (slice S3): each `choice` line of more than one option
+        gives a `--con` for each option that it does not pick; after the lines run, the entry of the
+        first such line holds those texts in `cons`."""
+        choices = [l for l, _ in self.lines() if command_of(l) == "choice"]
+        self.assertTrue(choices, "no example line of choice")
+        checked = 0
+        for line in choices:
+            argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+            letters = [argv[i + 1].partition("=")[0] for i, a in enumerate(argv) if a == "--option"]
+            if len(letters) < 2:
+                continue
+            pick = argv[argv.index("--pick") + 1]
+            cons = dict(argv[i + 1].partition("=")[::2] for i, a in enumerate(argv) if a == "--con")
+            self.assertEqual(sorted(cons), sorted(l for l in letters if l != pick), line)
+            checked += 1
+        self.assertTrue(checked, "no example line of choice with more than one option")
+        line = next(l for l in choices if l.count("--option") > 1)
+        argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+        cons = dict(argv[i + 1].partition("=")[::2] for i, a in enumerate(argv) if a == "--con")
+        question = argv[argv.index("--question") + 1]
+        self.run_all()
+        entry = next(e for e in self.ledger()["entries"] if e["question"] == question and e["kind"] == "choice")
+        self.assertEqual(entry.get("cons"), cons)
+
+    def test_the_example_lines_mark_a_choice_of_the_agent_with_a_doubt(self):
+        """Task 3.3 of idea-stages-and-ledger (slice S3): the example lines hold one `doubt` line with
+        `--id` and `--text`, that exits 0 in the order of the lines. After the lines run, the entry
+        that it names holds the text in `doubt`."""
+        doubts = [(l, e) for l, e in self.lines() if command_of(l) == "doubt"]
+        self.assertTrue(doubts, "no example line of doubt")
+        line, expect = doubts[0]
+        self.assertEqual(expect, 0, line)
+        argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+        self.assertIn("--id", argv, line)
+        self.assertIn("--text", argv, line)
+        entry_id, text = argv[argv.index("--id") + 1], argv[argv.index("--text") + 1]
+        self.run_all()
+        entry = next(e for e in self.ledger()["entries"] if e["id"] == entry_id)
+        self.assertEqual(entry.get("doubt"), text)
+        self.assertEqual(entry["answer"]["by"], "agent")
+
+
+class TestSlicesScopeInTheText(unittest.TestCase):
+    """Task 3.3 of idea-stages-and-ledger (slice S3): the form names the scope `slices` and the
+    field `doubt`."""
+
+    def test_the_scope_line_of_the_form_names_slices_beside_the_four(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        scope_lines = [l for l in form.splitlines() if re.match(r"\s*scope:", l)]
+        self.assertTrue(scope_lines, "the form in skills/grilling/LEDGER.md holds no scope line")
+        for scope in ("product", "architecture", "program-design", "flow", "slices"):
+            self.assertRegex(scope_lines[0], r"(?<![\w-])%s(?![\w-])" % re.escape(scope), scope_lines[0])
+
+    def test_the_scopes_section_holds_slices(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
+        self.assertRegex(section, r"(?m)^- `slices`:")
+
+    def test_the_form_holds_the_field_doubt(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertIsNotNone(re.search(r"(?m)^\s*doubt:", form), "the form in LEDGER.md holds no doubt: line")
+
+    def test_the_ledger_skill_names_the_command_doubt_and_the_scope_slices(self):
+        text = skill_text()
+        self.assertTrue("`doubt`" in text, "skills/ledger/SKILL.md does not name the command `doubt`")
+        self.assertTrue("slices" in text, "skills/ledger/SKILL.md does not name the scope slices")
+
 
 class TestRunYamlScenarios(SkillRunCase):
     def run_yaml(self):

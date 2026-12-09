@@ -634,6 +634,7 @@ class DecisionCase(LedgerCase):
             phase="idea", scope="program-design", question="Which file holds the parser?",
             option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
             predicted_outcome="One new test file", opened_by="idea",
+            con={"b": "util.py mixes the parser with the helpers."},
         )
         return self.tool(*self.args("choice", defaults, **over))
 
@@ -991,7 +992,7 @@ class TestChoice(DecisionCase):
 
     def test_a_choice_by_rule_with_a_rule_file_holds_the_file(self):
         # Requirement: with --by rule the tool requires the file that holds the rule
-        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"})
+        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"}, con=None)
         self.assertEqual(code, 0, out)
         entry = self.entries()[-1]
         self.assertEqual(entry["answer"]["by"], "rule")
@@ -3122,6 +3123,191 @@ class TestSettledAfterEachSecondLook(SecondLookCase):
         code, out = self.tool("settled", "--run", str(self.run_dir))
         self.assertEqual(code, 0, out)
         self.assertEqual(self.check()[0], 0)
+
+
+class ChoiceReasonCase(SecondLookCase):
+    """Slice S3 of idea-stages-and-ledger: a choice with its reasons and its doubt.
+
+    The `choice` helper of DecisionCase gives a `--con` for the option b that it does not pick.
+    """
+
+    DOUBT = "The parser may need a second file once the config grows."
+
+    def doubt(self, entry_id, text=DOUBT):
+        argv = ["doubt", "--run", str(self.run_dir), "--id", entry_id]
+        if text is not None:
+            argv += ["--text", text]
+        return self.tool(*argv)
+
+    def chosen_id(self, **over):
+        code, out = self.choice(**over)
+        self.assertEqual(code, 0, out)
+        return self.entries()[-1]["id"]
+
+
+class TestAChoiceHoldsTheReasonForEachOptionNotPicked(ChoiceReasonCase):
+    THREE = {"a": "parse.py", "b": "util.py", "c": "A new package"}
+    CON_A = "parse.py would hold the config reader too."
+    CON_C = "A package is too much for one parser."
+
+    def test_a_choice_with_its_reasons_holds_the_two_cons_under_their_letters(self):
+        # Scenario: A choice with its reasons
+        code, out = self.choice(option=self.THREE, pick="b", con={"a": self.CON_A, "c": self.CON_C})
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], "b")
+        self.assertEqual(entry.get("cons"), {"a": self.CON_A, "c": self.CON_C})
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_choice_with_no_reason_for_the_option_not_picked_is_refused_and_names_it(self):
+        # Scenario: A choice with no reason for an option not picked
+        before = self.files()
+        code, out = self.choice(option={"a": "parse.py", "b": "util.py"}, pick="a", con=None)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])b(?![\w-])")
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_of_three_with_one_con_missing_is_refused_and_names_the_missing_letter(self):
+        # Requirement: refused when "an option that was not picked holds no --con"
+        before = self.files()
+        code, out = self.choice(option=self.THREE, pick="b", con={"a": self.CON_A})
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])c(?![\w-])")
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_of_one_option_by_a_rule_needs_no_con(self):
+        # Scenario: A choice of one option by a rule (guard: settles before the change and stays)
+        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"}, pick="a", con=None)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["by"], "rule")
+
+    def test_a_choice_of_the_agent_is_settled_with_no_predicted_answer_and_holds_its_con(self):
+        # Scenario: A choice of the agent (with its parent, two options, a pick, a con, an outcome)
+        self.write_ledger(ledger_entry("q1", "idea", "settled", opened_by="idea"))
+        code, out = self.choice(
+            opened_by="q1", option={"a": "parse.py", "b": "util.py"}, pick="a",
+            con={"b": "util.py mixes the parser with the helpers."}, predicted_outcome="One new test file",
+        )
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "choice")
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["by"], "agent")
+        self.assertIn("predicted_answer", entry)
+        self.assertIsNone(entry["predicted_answer"])
+        self.assertEqual(entry.get("cons"), {"b": "util.py mixes the parser with the helpers."})
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestTheAgentMarksAChoiceWithADoubt(ChoiceReasonCase):
+    def test_a_doubt_on_a_choice_of_the_agent_is_written_and_the_answer_stays(self):
+        # Scenario: A doubt on a choice of the agent
+        entry_id = self.chosen_id()
+        answer = self.entry(entry_id)["answer"]
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry.get("doubt"), self.DOUBT)
+        self.assertEqual(entry["answer"], answer)
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_doubt_on_a_choice_of_the_agent_written_by_replace_is_written(self):
+        # Requirement: a choice of the agent is "written by choice or by replace"
+        self.write_ledger(ledger_entry("q1", "idea", "settled", kind="choice", opened_by="idea",
+                                       predicted_answer=None, answer=agent_answer()))
+        code, out = self.replace("q1", choice="b", by="agent", why="The agent looked again.")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        code, out = self.doubt(new)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(new).get("doubt"), self.DOUBT)
+        self.assertEqual(self.entry(new)["answer"]["choice"], "b")
+
+    def test_a_choice_with_no_doubt_holds_doubt_null(self):
+        # Requirement: an entry with no doubt SHALL hold `doubt: null`
+        entry_id = self.chosen_id()
+        entry = self.entry(entry_id)
+        self.assertIn("doubt", entry)
+        self.assertIsNone(entry["doubt"])
+
+    def test_a_doubt_on_an_answer_of_the_owner_is_refused_and_changes_nothing(self):
+        # Scenario: A doubt on an answer of the owner
+        self.write_ledger(ledger_entry("q1", "idea", "settled", opened_by="idea"))
+        before = self.files()
+        code, out = self.doubt("q1")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_doubt_on_a_choice_by_a_rule_is_refused_and_changes_nothing(self):
+        # Scenario: A doubt on a choice by a rule
+        self.write_ledger(ledger_entry("q1", "idea", "settled", kind="choice", opened_by="idea",
+                                       predicted_answer=None, answer=agent_answer(by="rule", rule="AGENTS.md")))
+        before = self.files()
+        code, out = self.doubt("q1")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_doubt_on_another_entry_is_refused_and_changes_nothing(self):
+        # Requirement: doubt exits 1 and writes nothing "for another entry": open, delegated
+        cases = {
+            "open": ledger_entry("q1", "idea", "open", opened_by="idea"),
+            "delegated": ledger_entry("q1", "idea", "settled", opened_by="idea",
+                                      answer=dict(agent_answer(), by="delegated")),
+        }
+        for name, entry in cases.items():
+            with self.subTest(entry=name):
+                self.write_ledger(entry)
+                before = self.files()
+                code, out = self.doubt("q1")
+                self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_doubt_with_an_empty_text_is_refused_and_changes_nothing(self):
+        # Requirement: doubt exits 1 and writes nothing for an empty text
+        entry_id = self.chosen_id()
+        before = self.files()
+        for text in ("", "   "):
+            with self.subTest(text=text):
+                code, out = self.doubt(entry_id, text=text)
+                self.assert_unchanged_refusal(code, out, before)
+
+
+class TestTheScopeOfTheSlices(ChoiceReasonCase):
+    def test_a_seam_with_the_scope_of_the_slices_is_written_and_checked(self):
+        # Scenario: A seam with the scope of the slices
+        code, out = self.ask(scope="slices")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["scope"], "slices")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_choice_and_replace_take_the_scope_of_the_slices(self):
+        # Requirement: ask, choice and replace SHALL take `slices` as a value of --scope
+        entry_id = self.chosen_id(scope="slices")
+        self.assertEqual(self.entry(entry_id)["scope"], "slices")
+        code, out = self.replace(entry_id, scope="slices", choice="b", by="agent", why="The agent looked again.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["scope"], "slices")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_check_accepts_an_entry_of_the_scope_of_the_slices(self):
+        # Requirement: check SHALL accept an entry with the scope `slices`
+        self.write_ledger(ledger_entry("q1", "idea", "settled", opened_by="idea", scope="slices"))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_an_unknown_scope_exits_2_and_writes_no_entry(self):
+        # Scenario: An unknown scope (guard: argparse refuses it before the change and still does)
+        before = self.files()
+        code, out = self.ask(scope="tests")
+        self.assertEqual(code, 2, out)
+        self.assertIn("tests", out)
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
 
 
 if __name__ == "__main__":
