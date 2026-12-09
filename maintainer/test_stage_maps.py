@@ -14,7 +14,7 @@ from maintainer.test_diagrams import (
     parse_svg,
     parse_tokens,
 )
-from maintainer.test_reference_docs import TreeCopy, fail_lines, run_check_tree
+from maintainer.test_reference_docs import PHASES, TreeCopy, fail_lines, run_check_tree
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs" / "reference"
@@ -24,10 +24,10 @@ DIAGRAMS_DIR = REPO_ROOT / "diagrams"
 # under docs/reference/, each showing diagrams/<phase>-stages.svg.
 PHASE_DOCUMENTS = ("idea", "build", "verify", "ship")
 
-# Spec: only these stages are dashed, as (phase, stage name): Side work of Idea, Trouble of
-# Build and Fix round of Verify.
+# Spec (idea-stages-and-ledger, "Only the conditional stages are dashed"): only these stages
+# are dashed, as (phase, stage name): Trouble of Build and Fix round of Verify. No stage of
+# Idea is dashed.
 CONDITIONAL_STAGES = {
-    ("idea", "Side work"),
     ("build", "Trouble"),
     ("verify", "Fix round"),
 }
@@ -151,11 +151,16 @@ class TestStageMaps(unittest.TestCase):
                 )
 
     def test_a_stage_map_names_every_stage_in_order(self):
+        """Scenario: A stage map names every stage in order. The stage sections of each
+        document are the stages of its phase in the spec (idea.md: the eight stages)."""
+        spec_stages = {phase.lower(): list(stages) for phase, stages in PHASES}
         for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
                 root = load_map(self, phase)
                 expected = [name for name, _ in read_stage_sections(phase)]
                 self.assertTrue(expected, "no stage sections found in the document")
+                self.assertEqual(expected, spec_stages[phase],
+                                 "the stage sections of %s.md" % phase)
                 boxes = read_stage_boxes(root)
                 for box in boxes:
                     self.assertEqual(box["rects"], 1, "a stage box holds one rect")
@@ -165,6 +170,7 @@ class TestStageMaps(unittest.TestCase):
                 self.assertEqual(len(set(ys)), len(ys), "two stage boxes share a y")
 
     def test_only_the_conditional_stages_are_dashed(self):
+        """Scenario: Only the conditional stages are dashed (Trouble and Fix round)."""
         for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
                 root = load_map(self, phase)

@@ -19,11 +19,11 @@ OVERVIEW = REFERENCE / "README.md"
 
 BASELINE_WORD_COUNT = 19166
 
-# The four phases and their 23 stages, in order (spec of merge-explore-propose, "Each
+# The four phases and their 23 stages, in order (spec of idea-stages-and-ledger, "Each
 # phase document holds its stages in order").
 PHASES = (
-    ("Idea", ("Intake", "Facts", "Decisions", "Test design", "Side work", "Change design",
-              "Open points and records", "Checks and gate")),
+    ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
+              "Slices and tests", "Write", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),

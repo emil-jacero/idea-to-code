@@ -2,7 +2,7 @@
 
 The tests read the eight reference documents of the real repo and run
 maintainer/check_tree.py and maintainer/check_page.py on it. The four phase documents
-hold their 23 stages in the form and list them before the first stage, the three
+hold their 23 stages in the form and list them before the first stage, the two
 conditional stages say when they run, the documents link to the owning skill files and
 stay under the word baseline, and the eight documents hold the seven figures and five of
 the six Open notes of the old WORKFLOW.md (the sixth, on who starts the archive and
@@ -128,8 +128,8 @@ class TestPhaseDocumentsOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
         """Scenario: The conditional stages name their condition.
 
         Over the 23 stages of the four phase documents, the `Runs` rows that start with
-        `Only when` are exactly those of Side work, Trouble and Fix round; each other
-        `Runs` row starts with `Always`.
+        `Only when` are exactly those of Trouble and Fix round; each other `Runs` row,
+        each row of idea.md among them, starts with `Always`.
         """
         conditional, other = set(), {}
         for phase, _ in PHASES:
