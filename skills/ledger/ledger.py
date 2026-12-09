@@ -36,6 +36,7 @@ KINDS = ("question", "choice")
 STATUSES = ("open", "settled", "dropped", "replaced")
 TYPES = ("decision",)
 LEADS_TO = ("adr", "glossary", "guide", "idea", "none")
+IDEA_PARENT = "idea"  # the parent of an entry that the idea itself opened
 BYS = ("owner", "delegated", "agent", "rule")
 
 # The key order of the form (skills/grilling/LEDGER.md), with `type` after `id` and `why`
@@ -448,6 +449,21 @@ def render_inbox(entry):
     return "\n".join(lines)
 
 
+def parent_of(data, opened_by, replaces=None):
+    """The parent of a new entry: the id of an entry or the word `idea`.
+
+    A replacing entry that names none takes the parent of the entry it replaces, which may hold
+    none. Any other entry that names none is refused."""
+    if opened_by is None:
+        if replaces is None:
+            raise Refusal("--opened-by is needed: the id of the entry whose answer opened this one, or idea")
+        return find_entry(data, replaces).get("opened_by")
+    known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
+    if opened_by != IDEA_PARENT and opened_by not in known:
+        raise Refusal("--opened-by names %s, which is no entry and not the word idea" % opened_by)
+    return opened_by
+
+
 def need_predictions(args, late_replacement):
     for value, name in ((args.predicted_answer, "predicted answer"), (args.predicted_outcome, "predicted outcome")):
         if not (value or "").strip() and not late_replacement:
@@ -462,9 +478,9 @@ def make_question(data, args, replaces):
     if (args.predicted_answer or "").strip():
         need_letter(options, args.predicted_answer, "predicted answer")
     known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
-    for flag, value in (("--replaces", replaces), ("--opened-by", args.opened_by)):
-        if value is not None and value not in known:
-            raise Refusal("%s names %s, which is no entry" % (flag, value))
+    if replaces is not None and replaces not in known:
+        raise Refusal("--replaces names %s, which is no entry" % replaces)
+    parent = parent_of(data, args.opened_by, replaces)
     background, stakes = (args.background or "").strip(), (args.stakes or "").strip()
     stopped, holds_up = (args.stopped or "").strip(), (args.holds_up or "").strip()
     if args.command == "ask":
@@ -482,7 +498,7 @@ def make_question(data, args, replaces):
     entry["stakes"], entry["stopped"], entry["holds_up"] = stakes or None, stopped or None, holds_up or None
     entry["recommended"] = args.recommended
     entry["replaces"] = replaces
-    entry["opened_by"] = args.opened_by
+    entry["opened_by"] = parent
     entry["predicted_answer"] = (args.predicted_answer or "").strip() or None
     entry["predicted_outcome"] = (args.predicted_outcome or "").strip() or None
     entry["asked_in"] = {"via": "chat", "message": None, "key": None}
@@ -721,6 +737,7 @@ def cmd_choice(args):
     with Locked(args.run):
         data = load(args.run)
         entry = new_entry(data, args, "choice")
+        entry["opened_by"] = parent_of(data, args.opened_by)
         need_letter(entry["options"], args.pick, "pick")
         entry["status"] = "settled"
         entry["recommended"] = args.pick
@@ -862,7 +879,8 @@ def cmd_check(args):
             )
         enum(entry, "leads_to", LEADS_TO)
         for key in ("opened_by", "replaces"):
-            if entry.get(key) is not None and entry[key] not in seen:
+            if entry.get(key) is not None and entry[key] not in seen and not (
+                    key == "opened_by" and entry[key] == IDEA_PARENT):
                 failures.append("entry %s: %s names %s, which is no entry" % (eid, key, entry[key]))
         status, answer = entry.get("status"), entry.get("answer")
         if status == "replaced" and eid not in replaced_by:
@@ -1208,7 +1226,7 @@ def build_parser():
     sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
     sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
     sub.add_argument("--replaces", help="the entry that this one replaces")
-    sub.add_argument("--opened-by", help="the entry whose answer opened this one")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one, or idea; needed unless --replaces is given")
     sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="the printed form")
     sub.add_argument("--via", choices=("chat", "inbox"), default="chat",
                      help="where the question is asked; inbox sends it with plannotator")
@@ -1231,6 +1249,7 @@ def build_parser():
     run_option(sub)
     entry_options(sub)
     sub.add_argument("--pick", required=True, help="the letter of the picked option")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one, or idea; needed")
     sub.add_argument("--predicted-outcome", help="what the pick causes, or none")
     field_options(sub)
     sub.add_argument("--by", choices=("agent", "rule"), default="agent")
@@ -1261,7 +1280,7 @@ def build_parser():
     sub.add_argument("--recommended", required=True, help="the letter of the recommended option")
     sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
     sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
-    sub.add_argument("--opened-by", help="the entry whose answer opened this one")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one, or idea; default: the parent of the replaced entry")
     sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="unused: replace prints the new id")
     sub.add_argument("--choice", help="the answer to the new entry: a letter of the options, or other")
     sub.add_argument("--text", help="the words of the owner, for the choice other")

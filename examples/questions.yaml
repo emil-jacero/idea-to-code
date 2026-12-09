@@ -18,7 +18,7 @@ entries:
     scope: product
     kind: question
     status: settled
-    opened_by: null
+    opened_by: idea
     replaces: null
     asked: 2026-11-23T08:01:00Z
     question: "What does the refusal tell the uploader?"

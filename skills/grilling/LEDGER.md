@@ -24,7 +24,7 @@ entries:
     scope: program-design       # product | architecture | program-design | flow
     kind: question              # question (put to the owner) | choice (your own)
     status: settled             # open | settled | dropped | replaced
-    opened_by: q1               # the entry whose answer opened this one, or null
+    opened_by: q1               # the entry whose answer opened this one, or idea; null only in an entry from before
     replaces: null              # the entry that this one replaces, or null
     asked: 2026-11-27T09:58:00Z
     question: "Where does the retry count of the upload job live?"
@@ -83,7 +83,7 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 1. Check the facts of the entry first (SKILL.md, Facts are yours, decisions are the owner's): each fact that an option, the reason or a prediction rests on has a source that you read. Then run `ask`, with the `--background`, the options with a `--pro` and a `--con` for each, `--recommended`, `--reason` and both predictions. It writes the entry with `status: open` and then prints the question. A prediction counts only when it is written before the answer, so `ask` refuses a call without both.
 2. Show the question that `ask` printed, in the form of The question (SKILL.md): the same options in the same order, and the same recommendation. The entry and the question never differ.
 3. After the owner answers, run `answer`. It sets `status: settled`. "You decide" gives `--by delegated`, with your choice. An answer in words that picks no letter gives `--choice other`, with the owner's words in `--text`. An owner answer needs a why: the `idea-to-code:ledger` skill says how to get it.
-4. Run `ask` with `--opened-by` for each question that the answer opens. Run `drop` on each open entry that the answer makes pointless.
+4. Run `ask` with `--opened-by <id>` for each question that the answer opens, and `--opened-by idea` for a question that the idea itself opens. Run `drop` on each open entry that the answer makes pointless.
 
 - `predicted_answer` is the letter you expect the owner to pick. It may differ from `recommended`.
 - `predicted_outcome` is what the choice you recommend causes, as something that a test, a check, the verify step or a later change can see: "one slice", "no spec delta", "the upload test passes with no network". When no such thing exists, write `none`. Never write a hope, such as "easier to maintain".
@@ -100,10 +100,10 @@ A choice that you make yourself gets an entry when the files of the change will 
 
 ## Nothing is deleted
 
-No entry is deleted, and no answer is overwritten. When an answer replaces an earlier one, run `replace`: it writes a new entry with `replaces`, and sets `status: replaced` on the old entry. A question that is asked again with a new option is a new entry too. `drop` retires an open entry.
+No entry is deleted, and no answer is overwritten. When an answer replaces an earlier one, run `replace`: it writes a new entry with `replaces`, and sets `status: replaced` on the old entry. A question that is asked again with a new option is a new entry too. Every new entry of `ask` and `choice` names its parent with `--opened-by`: the id of the entry whose answer opened it, or the word `idea`, which stands for an entry that the idea itself opened. An entry written before `--opened-by` was needed holds none (`null`), and `check` accepts it. `drop` retires an open entry.
 
 ## After the plan
 
 The build writes to the ledger in two cases: `claim update` at the claim check of Before the first slice, and an answer of the owner in the build or the fix round that changes what an entry settled. In the second case the owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
 
-Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. The commit that carries the edit of the change's files carries the ledger too. Every other answer of the build and of the fix round stays in `build-report.md`.
+Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. An entry that replaces a decision takes the parent of that entry when no `--opened-by` is given. The commit that carries the edit of the change's files carries the ledger too. Every other answer of the build and of the fix round stays in `build-report.md`.
