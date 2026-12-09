@@ -24,7 +24,7 @@ entries:
     scope: program-design       # product | architecture | program-design | flow | slices
     kind: question              # question (put to the owner) | choice (your own)
     status: settled             # open | settled | dropped | replaced
-    opened_by: q1               # the entry whose answer opened this one, or idea; null only in an entry from before
+    opened_by: q1               # the entry whose answer opened this one, or the word idea; null only in an entry from before
     replaces: null              # the entry that this one replaces, or null
     asked: 2026-11-27T09:58:00Z
     question: "Where does the retry count of the upload job live?"
