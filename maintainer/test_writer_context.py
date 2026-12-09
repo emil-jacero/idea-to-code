@@ -26,6 +26,11 @@ Slice S8 of idea-stages-and-ledger adds the slice-build scenarios A slice with t
 slice without the field: the input of the slice block of the test-writer brief names `May affect`
 beside Delivers, Seam and Done when, and says that the line goes in only where the block holds
 it; The input of skills/slice-build/SKILL.md names `May affect` as a field that a block may hold.
+
+Slice S9 of idea-stages-and-ledger adds the slice-build scenarios A change folder with a decisions
+file and A change folder from before: an input of each brief names the path of `decisions.md`
+beside the paths of `contextFiles`, only where the change folder holds the file, and one sentence
+of skills/slice-build/SKILL.md names `decisions.md` for the briefs.
 """
 
 import re
@@ -276,6 +281,64 @@ class TheInputNamesTheMayAffectField(unittest.TestCase):
                                      r"|\boptional\b|\bwhere\b|\bwhen\b|\bfifth\b"),
                         "no sentence of The input of skills/slice-build/SKILL.md names `May "
                         "affect` as a field that a slice block may hold")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S9: the briefs of the writers name the decisions file
+# ---------------------------------------------------------------------------
+
+DECISIONS_FILE = r"decisions\.md"
+ONLY_WHERE = (r"\b(where|when|if)\b.*\b(holds?|has|exists?)\b|\bonly\b|\bleave (it )?out\b"
+              r"|\bno such file\b|\bnames? none\b")
+
+
+class BriefNamesTheDecisionsFile:
+    """Scenarios A change folder with a decisions file and A change folder from before
+    (slice-build, requirement The briefs of the writers name the decisions file). An input of the
+    brief names the path of `decisions.md`, in the bullet of `contextFiles` or in the bullet next
+    to it, and says that the path goes in only where the change folder holds the file."""
+
+    def decisions_inputs(self):
+        return [b for b in self.inputs if re.search(DECISIONS_FILE, b)]
+
+    def test_an_input_names_the_path_of_the_decisions_file(self):
+        # Scenario: A change folder with a decisions file.
+        self.assertInput(DECISIONS_FILE, "the path of `decisions.md`")
+
+    def test_the_decisions_file_stands_beside_the_paths_of_context_files(self):
+        # Scenario: A change folder with a decisions file: beside the paths of `contextFiles`.
+        files = [i for i, b in enumerate(self.inputs) if re.search(CONTEXT_FILES, b)]
+        decisions = [i for i, b in enumerate(self.inputs) if re.search(DECISIONS_FILE, b)]
+        self.assertTrue(files, "no input of the brief %s names `contextFiles`" % self.BRIEF)
+        self.assertTrue(any(abs(i - j) <= 1 for i in files for j in decisions),
+                        "the brief %s names `decisions.md` in no input beside the paths of "
+                        "`contextFiles`" % self.BRIEF)
+
+    def test_the_path_goes_in_only_where_the_change_folder_holds_the_file(self):
+        # Scenario: A change folder from before: the brief names no decisions file.
+        hits = [b for b in self.decisions_inputs() if re.search(ONLY_WHERE, b, re.I)]
+        self.assertTrue(hits, "no input of the brief %s says that the path of `decisions.md` goes "
+                              "in only where the change folder holds the file" % self.BRIEF)
+
+
+class TheTestWriterBriefNamesTheDecisionsFile(BriefNamesTheDecisionsFile, BriefCase):
+    BRIEF = "Test writer"
+
+
+class TheCodeWriterBriefNamesTheDecisionsFile(BriefNamesTheDecisionsFile, BriefCase):
+    BRIEF = "Code writer"
+
+
+class TheSliceBuildNamesTheDecisionsFileForTheBriefs(unittest.TestCase):
+    """Task 9.3 for scenario A change folder with a decisions file: one sentence of
+    skills/slice-build/SKILL.md names `decisions.md` beside the briefs or their placeholders. A
+    short form is enough, since the body of that file stands near the size limit of check d."""
+
+    def test_a_sentence_names_the_decisions_file_for_the_briefs(self):
+        self.assertTrue(has_sentence(read(SLICE_BUILD), DECISIONS_FILE,
+                                     r"\bbriefs?\b|\bplaceholders?\b|\bwriters?\b"),
+                        "no sentence of skills/slice-build/SKILL.md names `decisions.md` for the "
+                        "briefs of the writers")
 
 
 if __name__ == "__main__":

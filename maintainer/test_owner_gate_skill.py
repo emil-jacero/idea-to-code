@@ -25,6 +25,11 @@ The contract (the writer of the skill text follows it):
 - An assumption of this slice: the plan record of `gates.json` is a plan commit too, made before
   the push, since the build no longer commits the change folder. No sentence says "do not commit
   the plan record".
+
+Slice S9 of idea-stages-and-ledger adds the idea-phase scenarios A guided review of a plan and A
+summary in the chat: the section `## Apply a gate` names the `## Least confident` section of
+`decisions.md`, and opens the overview of the guide and the summary in the chat with it, before
+the summary says what the change does.
 """
 
 import re
@@ -177,6 +182,58 @@ class ThePushCheckHasOneException(GateCase):
                and not re.search(r"plan commit", s, re.I)]
         self.assertEqual(bad, [], "skills/owner-gate/SKILL.md still pushes nothing before the "
                          "result gate, with no exception for the plan commits")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S9: the plan gate shows the least-confident choices first
+# ---------------------------------------------------------------------------
+
+LEAST = r"Least confident|least-confident"
+OPENS = r"\bopens?\b|\bfirst\b|\btop\b|\bstarts?\b|\bbefore\b"
+WHAT_IT_DOES = r"what the change does"
+
+
+class ThePlanGateShowsTheLeastConfidentChoicesFirst(GateCase):
+    """Scenarios A guided review of a plan and A summary in the chat (idea-phase, requirement The
+    plan gate shows the least-confident choices first). The step Show the work of Apply a gate
+    opens the overview of the guide, and the summary in the chat, with the section
+    `## Least confident` of `decisions.md`. A short form is enough: one sentence may hold both."""
+
+    def apply(self):
+        body = section(self.text(), "Apply a gate")
+        self.assertTrue(body, "skills/owner-gate/SKILL.md has no section `## Apply a gate`")
+        return body
+
+    def test_the_gate_shows_the_least_confident_section_of_the_decisions_file(self):
+        self.assertRule(r"decisions\.md", LEAST, text=self.apply())
+
+    def test_the_overview_of_the_guided_review_opens_with_the_least_confident_choices(self):
+        # Scenario: A guided review of a plan.
+        self.assertRule(LEAST, r"\boverview\b|\bguide\b", OPENS, text=self.apply())
+
+    def test_the_summary_in_the_chat_opens_with_the_least_confident_choices(self):
+        # Scenario: A summary in the chat.
+        self.assertRule(LEAST, r"\bsummary\b", OPENS, text=self.apply())
+
+    def test_the_least_confident_choices_stand_before_what_the_change_does(self):
+        # Scenario: A summary in the chat: the choices come before what the change does.
+        text = self.apply()
+        least = what = -1
+        for s in sentences(text):
+            if not re.search(r"\bsummary\b", s, re.I):
+                continue
+            pos = text.find(s)
+            m = re.search(LEAST, s, re.I)
+            if m and least < 0:
+                least = pos + m.start()
+            m = re.search(WHAT_IT_DOES, s, re.I)
+            if m and what < 0:
+                what = pos + m.start()
+        self.assertGreaterEqual(least, 0, "no sentence of the summary names the least-confident "
+                                          "choices")
+        self.assertGreaterEqual(what, 0, "no sentence of the summary says what the change does")
+        self.assertLess(least, what, "the summary says what the change does before it names the "
+                                     "least-confident choices")
 
 
 if __name__ == "__main__":

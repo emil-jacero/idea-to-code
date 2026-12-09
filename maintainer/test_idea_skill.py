@@ -118,6 +118,18 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   - WRITE.md writes a line `May affect:` after the `Seam` of each slice block where the rule of
     the repo names the field, with paths of existing test files or `none`, and writes none where
     the rule names no such field.
+- Slice S9 of idea-stages-and-ledger (the write stage prints the decisions file). The seam is the
+  text of skills/idea/WRITE.md, skills/grilling/LEDGER.md and skills/slice-build/SKILL.md (the
+  plan gate is tested in maintainer/test_owner_gate_skill.py, the briefs in
+  maintainer/test_writer_context.py).
+  - WRITE.md runs the `decisions` command of the ledger tool on the change folder after the ledger
+    is moved there, and one sentence puts `decisions.md` into the plan commit.
+  - WRITE.md writes one line under the `## Decisions` heading of `design.md` that names
+    `decisions.md`, says that the design holds no decision of its own, and no longer says that
+    each decision in `design.md` stands under a `###` title.
+  - After the plan in LEDGER.md and one sentence of skills/slice-build/SKILL.md let the commit
+    that carries the ledger carry `decisions.md` too. A short form is enough: one sentence with
+    the commit, the ledger (or `questions.yaml`) and `decisions.md`.
 """
 
 import importlib.util
@@ -1785,6 +1797,88 @@ class ARepoWithTheOlderRule(TextCase):
                         MAY_AFFECT,
                         r"names? no\b|does not name|no such field|four fields|older rule"
                         r"|nowhere else|only where|no line|writes? none|leaves? (it )?out")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S9: the write stage prints the decisions file
+# ---------------------------------------------------------------------------
+
+DECISIONS_FILE = r"decisions\.md"
+DECISIONS_RUN = r"ledger\.py decisions\b|`decisions`"
+CHANGE_FOLDER_RE = r"change folder|openspec/changes/<(name|change)>"
+LEDGER_RE = r"\bledger\b|questions\.yaml"
+
+
+class ThePlanCommitHoldsTheDecisionsFile(TextCase):
+    """Scenario: The plan commit holds the decisions file (question-ledger, requirement The write
+    stage prints the decisions file)."""
+
+    def test_the_write_stage_runs_decisions_on_the_change_folder(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", DECISIONS_RUN, CHANGE_FOLDER_RE)
+
+    def test_decisions_runs_after_the_ledger_is_moved_into_the_change_folder(self):
+        text = self.write()
+        move = re.compile(r"\bmove\b", re.I)
+        run = re.compile(DECISIONS_RUN, re.I)
+        moved = first_sentence_pos(text, r"\bmove\b", r"questions\.yaml", r"change folder")
+        self.assertGreaterEqual(moved, 0, "skills/idea/WRITE.md moves no ledger into the change "
+                                          "folder")
+        after = False
+        for s in sentences(text):
+            if not (run.search(s) and re.search(CHANGE_FOLDER_RE, s, re.I)):
+                continue
+            pos = text.find(s)
+            if pos > moved:
+                after = True
+            elif pos == moved and run.search(s).start() > move.search(s).start():
+                after = True
+        self.assertTrue(after, "skills/idea/WRITE.md runs `decisions` on the change folder in no "
+                               "sentence after the move of the ledger")
+
+    def test_the_plan_commit_holds_the_decisions_file(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"plan commit", DECISIONS_FILE)
+
+
+class TheDesignNamesTheDecisionsFile(TextCase):
+    """Scenario: The design names the decisions file (question-ledger, requirement The design
+    file holds no decision of its own)."""
+
+    def test_the_decisions_heading_of_the_design_holds_one_line_that_names_the_file(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"## Decisions", r"design\.md", DECISIONS_FILE, r"\bline\b")
+
+    def test_the_design_holds_no_decision_of_its_own(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"design\.md", DECISIONS_FILE,
+                        r"\bno decisions?\b|\bno `?###`?|\bof its own\b|\bnothing else\b"
+                        r"|\bno other\b")
+
+    def test_no_sentence_keeps_each_decision_under_a_title_in_the_design(self):
+        bad = [s for s in sentences(self.write())
+               if re.search(r"\beach decision\b", s, re.I) and "###" in s]
+        self.assertEqual(bad, [], "skills/idea/WRITE.md still says that each decision in "
+                                  "`design.md` stands under a `###` title")
+
+
+class AnAnswerInTheBuildChangesTheFile(TextCase):
+    """Scenario: An answer in the build changes the file (question-ledger, requirement The write
+    stage prints the decisions file): the commit that carries the ledger after the plan carries
+    `decisions.md` too, and the file holds `## Changed in the build`."""
+
+    def test_after_the_plan_the_commit_of_the_ledger_carries_the_decisions_file(self):
+        text = section_of(read(LEDGER_MD), "After the plan")
+        self.assertTrue(text, "skills/grilling/LEDGER.md has no section `## After the plan`")
+        self.assertRule(text, "the section After the plan of skills/grilling/LEDGER.md",
+                        r"\bcommit", LEDGER_RE, DECISIONS_FILE)
+
+    def test_the_slice_build_commits_the_decisions_file_with_questions_yaml(self):
+        self.assertRule(read(SLICE_BUILD), "skills/slice-build/SKILL.md",
+                        r"\bcommit", r"questions\.yaml", DECISIONS_FILE)
+
+    def test_guard_the_file_holds_changed_in_the_build_after_a_replacement_in_the_build(self):
+        # Guard (S6): the section stands when an entry of the build or verify replaces an entry.
+        self.assertRule(read(LEDGER_MD), "skills/grilling/LEDGER.md",
+                        r"## Changed in the build", r"`build`|\bbuild\b", r"\breplaces?\b")
 
 
 if __name__ == "__main__":
