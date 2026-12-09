@@ -1,0 +1,2 @@
+Change 'share-file-by-link' is valid
+validate exit: 0

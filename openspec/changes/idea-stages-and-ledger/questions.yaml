@@ -1,0 +1,1781 @@
+idea: "The Idea phase runs as a hierarchy of stages (Product, Architecture, Program design, Slices and tests), the ledger links each entry to the entry that opened it, and the ledger tool prints decisions.md, which the plan gate shows with the least-confident choices first"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The Idea skill names two stages, the grill and the write stage, and no stage for a level of the design"
+    mark: true
+    source: "skills/idea/SKILL.md:7"
+    read_at: "2d11299"
+  - id: "c2"
+    claim: "The reference document of the Idea phase holds eight stages: Intake, Facts, Decisions, Test design, Side work, Change design, Open points and records, Checks and gate"
+    mark: true
+    source: "docs/reference/idea.md:30"
+    read_at: "2d11299"
+  - id: "c3"
+    claim: "The tree check holds the stage names of every phase in one table, with Side work of Idea as a stage that runs only when, and Test design of Idea as the stage of the open note on the test strategy"
+    mark: true
+    source: "maintainer/check_tree.py:1865"
+    read_at: "2d11299"
+  - id: "c4"
+    claim: "A spec names the eight stages of the Idea document, a dashed box for Side work in the stage map and an Open note on the test strategy in the stage Test design"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:59"
+    read_at: "2d11299"
+  - id: "c5"
+    claim: "The reference documents may hold fewer than 19,166 words together by a spec, and hold 19,127 today"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:135"
+    read_at: "2d11299"
+  - id: "c6"
+    claim: "An entry of the ledger holds the field opened_by; ask and replace take it as an option that may be left out, and choice does not take it"
+    mark: true
+    source: "skills/ledger/ledger.py:1211"
+    read_at: "2d11299"
+  - id: "c7"
+    claim: "The replace command sets the old entry to replaced and touches no entry that names the old entry in opened_by"
+    mark: true
+    source: "skills/ledger/ledger.py:802"
+    read_at: "2d11299"
+  - id: "c8"
+    claim: "A choice entry holds no background, no pro and no con; none of the 79 choices in the six newest archived ledgers holds a con"
+    mark: true
+    source: "skills/ledger/ledger.py:714"
+    read_at: "2d11299"
+  - id: "c9"
+    claim: "The ledger tool has no command that writes a Markdown file from the ledger"
+    mark: true
+    source: "skills/ledger/ledger.py:1144"
+    read_at: "2d11299"
+  - id: "c10"
+    claim: "The scopes of the ledger are product, architecture, program-design and flow; no scope stands for the slices, and no field says how sure the agent is"
+    mark: true
+    source: "skills/ledger/ledger.py:34"
+    read_at: "2d11299"
+  - id: "c11"
+    claim: "The lint of the ledger reads proposal.md, design.md, tasks.md and the specs of a change folder, and no other file"
+    mark: true
+    source: "skills/ledger/ledger.py:906"
+    read_at: "2d11299"
+  - id: "c12"
+    claim: "In the last archived change, 1 of 37 entries names the entry that opened it"
+    mark: true
+    source: "openspec/changes/archive/2026-12-08-merge-explore-propose/questions.yaml:1"
+    read_at: "2d11299"
+  - id: "c13"
+    claim: "The question on a change of the same name is asked in step 6 of the write stage, after step 4 has created the branch"
+    mark: true
+    source: "skills/idea/WRITE.md:20"
+    read_at: "2d11299"
+  - id: "c14"
+    claim: "A slice block holds exactly four fields (Delivers, Seam, Depends on, Done when), and no line names the existing tests that a slice may break"
+    mark: true
+    source: "openspec/config.yaml:28"
+    read_at: "2d11299"
+  - id: "c15"
+    claim: "No script of the kit parses a slice block; the build reads the block as text"
+    mark: true
+    source: "skills/slice-build/CHECKS.md:62"
+    read_at: "2d11299"
+  - id: "c16"
+    claim: "OpenSpec hands the writers of a build four kinds of file (proposal, specs, design, tasks) and no other file of the change folder"
+    mark: true
+    source: "evidence/01-apply-context-files"
+    read_at: "2d11299"
+  - id: "c17"
+    claim: "OpenSpec's strict validation passes on a change folder that holds a decisions.md, and ignores the file"
+    mark: true
+    source: "evidence/02-validate-with-decisions-file"
+    read_at: "2d11299"
+  - id: "c18"
+    claim: "The plan gate shows the diff of the plan commits as a guided review, and its rules name no list of the agent's own choices"
+    mark: true
+    source: "skills/owner-gate/SKILL.md:41"
+    read_at: "2d11299"
+  - id: "c19"
+    claim: "The word tracer bullet stands once in the kit, in the tdd skill, where it names every slice"
+    mark: true
+    source: "skills/tdd/SKILL.md:33"
+    read_at: "2d11299"
+  - id: "c20"
+    claim: "An active change, the runbook road, is planned and not built, and it changes the ledger tool, two files of the grilling skill and the tree check"
+    mark: true
+    source: "openspec/changes/runbook-road/tasks.md:3"
+    read_at: "2d11299"
+  - id: "c21"
+    claim: "In the archived ledgers, none of the 21 replacing entries is an answer of the agent or of a rule that replaces an answer of the owner"
+    mark: true
+    source: "openspec/changes/archive/2026-12-07-run-ladder/questions.yaml:1"
+    read_at: "2d11299"
+  - id: "c22"
+    claim: "The spec ledger-tool holds the requirement \"The settled command finds the open entries\", which the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:412"
+    read_at: "2d11299"
+  - id: "c23"
+    claim: "The spec ledger-tool holds the requirement \"The check finds a broken ledger\", which the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:178"
+    read_at: "2d11299"
+  - id: "c24"
+    claim: "The spec ledger-tool holds the requirement \"A lint finds ledger ids in change files\", which the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:312"
+    read_at: "2d11299"
+  - id: "c25"
+    claim: "The spec ledger-tool holds the requirement \"A question is written before it is shown, with both predictions\", which the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:46"
+    read_at: "2d11299"
+  - id: "c26"
+    claim: "The spec ledger-tool holds the requirement \"A choice of the agent is an entry\", which the change modifies"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:100"
+    read_at: "2d11299"
+  - id: "c27"
+    claim: "The spec question-ledger holds the requirement \"The change files and the record of the idea are in plain English\", which the change modifies"
+    mark: true
+    source: "openspec/specs/question-ledger/spec.md:145"
+    read_at: "2d11299"
+  - id: "c28"
+    claim: "The spec idea-phase holds the requirement \"The write stage waits for a settled ledger\", which the change modifies"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:42"
+    read_at: "2d11299"
+  - id: "c29"
+    claim: "The spec slice-build holds the requirement \"The writers get the context of the CLI\", which the change modifies"
+    mark: true
+    source: "openspec/specs/slice-build/spec.md:53"
+    read_at: "2d11299"
+  - id: "c30"
+    claim: "The spec workflow-docs holds the requirement \"Phase documents tell their stages\", which the change modifies"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:53"
+    read_at: "2d11299"
+  - id: "c31"
+    claim: "The spec workflow-docs holds the requirement \"Phase documents list their stages\", which the change modifies"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:79"
+    read_at: "2d11299"
+  - id: "c32"
+    claim: "The spec workflow-docs holds the requirement \"A stage says when it runs\", which the change modifies"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:109"
+    read_at: "2d11299"
+  - id: "c33"
+    claim: "The spec workflow-docs holds the requirement \"A stage map draws the stages and loops of its phase\", which the change modifies"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:289"
+    read_at: "2d11299"
+  - id: "c34"
+    claim: "The spec workflow-docs holds the requirement \"The Test design stage marks the missing test strategy\", which the change removes"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:362"
+    read_at: "2d11299"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:44:41Z"
+    question: "In what order does the Idea phase work through a design?"
+    background: "Today the Idea phase asks its questions in one grill, in the order product, architecture, program design, and the reference lists eight stages that no skill text follows. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "As today: one grill, then the write stage"
+      b: "As a hierarchy, from the most abstract level to the most concrete: Product, Architecture, Program design, then the slices"
+    pros:
+      a: "No text of a skill changes"
+      b: "Each level builds on a settled level above it"
+    cons:
+      a: "The levels are mixed in the files, and nothing says which level a decision belongs to"
+      b: "The skill of the Idea phase and its reference are rewritten"
+    recommended: "b"
+    reason: "The owner stated it as a requirement of the review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The Idea skill and the reference document name the same eight stages, with Product, Architecture, Program design and Slices and tests as stages 3 to 6"
+    answer:
+      choice: "b"
+      text: null
+      why: "Generally i want the IDEA phase to be hierarchical, from most abstract to most concrete. It is a natural flow when designing something in my opinion. Start from Product design related questions, then moving on to Architectural design questions, then Program design questions, and lastly the vertical slices or how to structure the implementation."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-09T14:44:41Z"
+    question: "Which part of the new Idea phase does this change hold?"
+    background: "The review decided more for the Idea phase than one change of a readable size holds. The plan of the changes, sent on 2026-12-09, cuts the phase in two."
+    options:
+      a: "The stages and the ledger: the levels as stages, the linked ledger, the printed decisions file, the cut with the tracer bullet, and the plan gate"
+      b: "The whole new Idea phase in one change, with the test strategy, Program design and the lists for docs"
+    pros:
+      a: "The part that every later change rests on is released and tried first"
+      b: "One plan and one review for the phase"
+    cons:
+      a: "Two plans, two builds and two reviews for one phase"
+      b: "About 12 slices in one result, the size of the largest change so far"
+    recommended: "a"
+    reason: "The first half is what every later change rests on, and two smaller results are two reviews that can be read. The plan of the changes, 2026-12-09."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The change files name no critical mark, no seam map, no interface sheet, no library check and no list for docs"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The first half is what every later change rests on, and two smaller results are two reviews that can be read. The plan of the changes, 2026-12-09."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-09T14:44:41Z"
+    question: "When does the owner stop the Idea phase?"
+    background: "Today the grill stops only for a question with a real decision, and the plan gate reviews the written change once. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "After every level: the owner approves the output of each level before the next starts"
+      b: "Only where a decision is open, with one plan gate at the end"
+      c: "As today, plus the slice plan: the owner sees the cut once before the change is written"
+    pros:
+      a: "The owner sees each level before the next is built on it"
+      b: "The owner is asked only what needs an owner"
+      c: "The cut is seen before the files are written"
+    cons:
+      a: "Approval at every step trains rubber-stamping"
+      b: "A level with no open decision passes with no look before the plan gate"
+      c: "One more stop in every run, also when only one cut exists"
+    recommended: "b"
+    reason: "The research report finds that approval at every step trains rubber-stamping. The cut becomes a question only when two real cuts exist, and the plan gate still shows it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The Idea skill holds no stop between two levels, and the spec of the Idea phase names the plan gate as the only stop after the levels"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The research report finds that approval at every step trains rubber-stamping. The cut becomes a question only when two real cuts exist, and the plan gate still shows it."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-09T14:44:41Z"
+    question: "Where does the test work of the Idea phase go?"
+    background: "The test work is the seam and the test scope of each slice. The reference showed it as a stage of its own, Test design, which no skill text ran as a stage. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "An own stage before the slices: seams are agreed first, and slices are cut to fit them"
+      b: "Inside the slices: one stage, Slices and tests, with the cut, then the seam and the scope of each slice"
+      c: "An own stage after the slices: seam and scope per slice, with a loop back when no seam fits a slice"
+    pros:
+      a: "The seams are known before the cut"
+      b: "The cut and the seam are one decision, and both land in the same slice block"
+      c: "The cut is finished before the seams are asked"
+    cons:
+      a: "A seam is chosen for a slice that does not exist yet"
+      b: "The stage does three things"
+      c: "A slice that no seam can test is found a stage late"
+    recommended: "b"
+    reason: "The cut and the seam are one decision, and both land in the same slice block."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The reference document of the Idea phase holds one stage Slices and tests and no stage Test design"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The cut and the seam are one decision, and both land in the same slice block."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:41Z"
+    thoughts: "The owner first asked for a dedicated test stage, then asked whether the test work fits better inside the slices, and chose that."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-09T14:44:42Z"
+    question: "What rule does the stage Slices and tests follow when it cuts?"
+    background: "The flow has no rule for the cut today. A tracer bullet is a first slice that runs through every layer of the system on real code. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "No rule: the agent cuts as it judges best"
+      b: "Thin real slice first: slice 1 is the thinnest behaviour that runs end to end on real code, and each later slice adds one capability"
+      c: "Mocked tracer first: slice 1 wires mocked parts end to end, and slice 2 makes them real"
+    pros:
+      a: "Nothing to learn"
+      b: "The wiring is proven by the first code commit"
+      c: "The first slice is fast to build"
+    cons:
+      a: "A cut by layer leaves no scenario true before the last slice"
+      b: "A change of one slice, a tests-only slice and a refactor need an exemption"
+      c: "Slice 1 gets tests that slice 2 must replace"
+    recommended: "b"
+    reason: "A mocked slice 1 gets tests that slice 2 must replace, and the flow already says that every slice is real and a try-out is side work."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A file of the grilling skill holds the rule of the cut, and names the tracer bullet as slice 1"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A mocked slice 1 gets tests that slice 2 must replace, and the flow already says that every slice is real and a try-out is side work."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:42Z"
+    thoughts: "The owner asked how a tracer works and how it reads as a prompt, saw a draft of the rule, and answered: Lets include the tracer."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-09T14:44:42Z"
+    question: "When an upper decision is replaced, how are the levels below it re-checked?"
+    background: "Example: Program design shows that an Architecture decision cannot hold. The ledger records what an entry replaces, but not which entries rest on it. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "The agent judges: it opens one entry on what the change means for the levels below"
+      b: "The agent walks every lower level: a written rule to confirm or replace each entry below, with no tool check"
+      c: "The ledger links entries: each entry names what it rests on, the tool reopens everything that rests on a replaced entry, and the write stage waits until each is confirmed"
+    pros:
+      a: "No change of the tool"
+      b: "No change of the tool"
+      c: "A tool check holds where a written rule gets skipped"
+    cons:
+      a: "A stale decision below is found only if the agent thinks of it"
+      b: "A written rule gets skipped"
+      c: "A new ledger field and a change of the ledger tool"
+    recommended: "c"
+    reason: "The grill already knows the link when it asks, and a tool check holds where a written rule gets skipped."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "A test at the command line of the ledger tool shows that the settled command lists an entry whose parent was replaced"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: The grill already knows the link when it asks, and a tool check holds where a written rule gets skipped."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-09T14:44:42Z"
+    question: "How should the files show which level a decision belongs to?"
+    background: "Today all decisions stand in one flat list in the design file of a change, with the levels mixed. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "Only at the plan gate: the files stay as they are, and the gate groups the decisions by level from the ledger"
+      b: "A level line on each decision in the flat list"
+      c: "Level headings in the design file, and the proposal stays as it is"
+      d: "Level headings across the files: product decisions move to the proposal, and the design file keeps Architecture and Program design"
+    pros:
+      a: "No file changes its form"
+      b: "A small change of the form"
+      c: "One file holds the three design levels"
+      d: "A reader who wants only what changes and why stops after the proposal"
+    cons:
+      a: "A reader of the files after the gate cannot tell the levels apart"
+      b: "The list stays mixed, and a reader must sort it"
+      c: "A product decision stands in the design file"
+      d: "The levels are spread over two files"
+    recommended: "d"
+    reason: "A reader who wants only what changes and why reads the proposal and the specs, and stops."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "d"
+    predicted_outcome: "The change folder holds a file decisions.md with one section for each level"
+    answer:
+      choice: "other"
+      text: "How about a new file called decisions.md with separate sections?"
+      why: "The owner gave the answer as a proposal and no reason with it: How about a new file called decisions.md with separate sections? The agent agreed, for two reasons that the owner let stand: one file read from top to bottom is the hierarchy, and the ledger can fill it, so no decision is lost."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-09T14:44:42Z"
+    question: "Who writes decisions.md?"
+    background: "The ledger holds, for every question, the options with a pro and a con each, the answer and the reason. In the last change the ledger held 29 settled design decisions, and the design file showed 17. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "The agent writes it, as it writes the design file today"
+      b: "The ledger tool prints it: every settled decision under its level, in the words of the ledger"
+      c: "The tool prints the frame, and the agent writes the text of each decision"
+    pros:
+      a: "Shorter and easier to read"
+      b: "It cannot drift from the ledger"
+      c: "No decision goes missing, and the text reads well"
+    cons:
+      a: "A decision can go missing or land under another level"
+      b: "It is long: about 400 lines for a change the size of the last one"
+      c: "Two writers of one file, and a lint to hold them together"
+    recommended: "b"
+    reason: "It cannot drift from the ledger, and the printed example reads well enough."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The ledger tool has a command that writes decisions.md, and a test shows that every settled entry of a design level stands in the file"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: It cannot drift from the ledger, and the printed example reads well enough."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-09T14:44:43Z"
+    question: "Which form should decisions.md have?"
+    background: "Two printed forms of the same 13 decisions were shown side by side. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "Lines only: each decision with its lines, and a rule between two decisions"
+      b: "Overview first: a table for each level, then each decision with its answer as a quoted line"
+    pros:
+      a: "The shortest file"
+      b: "The table shows a whole level at a glance, and its last column points at the agent's own choices"
+    cons:
+      a: "No way to check a whole level at a glance"
+      b: "Each decision stands twice, once in the table and once below it"
+    recommended: "b"
+    reason: "The table lets the owner check a whole level at a glance."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The printed file holds, under each level, a table with the columns Decision, Decided and By"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The table lets the owner check a whole level at a glance."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-09T14:44:43Z"
+    question: "What does the level Program design write down?"
+    background: "Today the agent decides most points of program design itself and logs each as a choice in the ledger. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "As today: choices in the ledger, decisions in the design file"
+      b: "A least-confident list: the agent's own choices that it most wants challenged, shown first at the plan gate"
+      c: "The list and an outline: also the files touched, signatures without bodies and the call path"
+    pros:
+      a: "No change"
+      b: "The owner's attention goes where the agent is least sure"
+      c: "The layout is seen before the build"
+    cons:
+      a: "The owner cannot tell which of many choices deserve a look"
+      b: "The agent must rank its own choices honestly"
+      c: "A plan fixes internal layout that the build finds out better"
+    recommended: "b"
+    reason: "The locked tests at an agreed seam already fix the public signatures, and an outline would add internal layout."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The printed decisions file opens with a section Least confident, and the rules of the plan gate name that section first"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The locked tests at an agreed seam already fix the public signatures, and an outline would add internal layout."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-09T14:44:43Z"
+    question: "Does the plan say, for each slice, which existing tests the slice may break?"
+    background: "Today a slice names the scenarios it delivers and the seam of its new tests. Nothing names the tests that exist already and that the slice can break, so every slice runs the whole suite. Asked in the review of the four phases, in the Inbox thread Phases review, on 2026-12-08."
+    options:
+      a: "Yes: each slice names them in its block"
+      b: "No: the build finds them by running the whole suite"
+    pros:
+      a: "The build and verify can run the tests of a slice, and the whole suite less often"
+      b: "Nothing to plan"
+    cons:
+      a: "The plan can miss a test, so the whole suite must still run at fixed points"
+      b: "Every slice pays for the whole suite"
+    recommended: "a"
+    reason: "The owner stated it as a requirement of the review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each slice block of a new change holds a line May affect"
+    answer:
+      choice: "a"
+      text: null
+      why: "Missing test strategy: Defining slices. What tests to run for that specific slice or related tests that may be affected by this slice. It can be benefitial to define the test scope in this phase so that when the build and verify phases run they can run these tests and OPTIONALLY run the whole suite."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:44:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-09T14:46:40Z"
+    question: "How does a repo that already uses the kit get the new May affect line of a slice?"
+    background: "This change adds one line to each slice of a plan: May affect, the existing tests that the slice can break. The form of a slice is a rule in each repo's own OpenSpec config, which setup copied there, and that rule says: exactly four fields. A repo that was set up before this release keeps the rule of four fields."
+    options:
+      a: "The repo's own rule decides: the example config of the kit gets the rule with the new line, and an older repo keeps four fields until its owner copies the new rule, as the release notes say"
+      b: "The kit converts the rule: the form moves into the build skill, and a step command replaces the old rule of four fields at its start, as it already converts other old lines of that file"
+      c: "The line is written in every repo, whatever its rule says"
+    pros:
+      a: "The smallest change, and no step command writes a repo's OpenSpec config. A slice with no line runs the whole suite, as today"
+      b: "Every repo gets the new line at its next run, and a later change of the form needs no edit of a repo"
+      c: "Every repo gets the line at once, with no conversion"
+    cons:
+      a: "An older repo gets no May affect line until its owner edits one rule"
+      b: "A step command rewrites a rule in a repo's OpenSpec config, and the conversion with its tests is about one slice more"
+      c: "The plan then breaks a rule that the repo holds, and an agent that reads both must guess which one wins"
+    recommended: "a"
+    reason: "The topic Rules as structured data, which comes after the four changes, moves this rule again, so a conversion built now is built twice. A slice with no line behaves as today. My judgement, from the rule in the config and the text of setup."
+    stakes: "How other repos get the new form of a plan, and about one slice of work"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The example config holds the rule with the new line, and no file of the setup skill changes"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-09T14:46:40Z"
+    question: "After a decision is replaced, who looks again at your own answers that rested on it?"
+    background: "You decided that the ledger links its entries, and that the tool reopens what rests on a replaced decision. Example: you answer that a share link lives from 1 hour to 30 days. Later the decision above it, anyone with the link can open the file, is replaced by only a signed-in user. Your answer on the lifetime rested on the old decision, so the tool marks it for a second look."
+    options:
+      a: "The agent looks at all of them: it keeps or replaces each marked entry itself, writes one sentence why, and the decisions file shows that sentence"
+      b: "Your own answers come back to you: each marked answer of yours is asked again, with your old answer as the recommended choice, and the agent looks at its own choices itself"
+      c: "Everything comes back to you: also the agent's own choices that rested on the replaced decision"
+    pros:
+      a: "No extra stop for you"
+      b: "An answer of yours is never carried over by the agent alone"
+      c: "You see every decision that the replacement touches"
+    cons:
+      a: "The agent keeps an answer of yours alive under a decision that you did not give it for"
+      b: "More questions after a replacement, most of them one click"
+      c: "Many questions on points that you left to the agent the first time"
+    recommended: "b"
+    reason: "It is the line that the flow draws today: your answers bind, and the agent's own choices are the agent's. My judgement, not researched."
+    stakes: "How often a replaced decision stops you"
+    stopped: null
+    holds_up: "The design of the ledger commands"
+    predicted_answer: "b"
+    predicted_outcome: "A test at the command line of the ledger tool shows that an owner's answer that waits for a second look is closed only by an answer of the owner"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-09T14:46:40Z"
+    question: "Test seam of the ledger tool: where do the tests of the new ledger rules go?"
+    background: "The change teaches the ledger tool four things: a parent for each entry, a second look at what rests on a replaced decision, a reason for each option that was not chosen, and the printed decisions file. The build writes the tests at this seam before the code, and then locks them. Today all 264 tests of the tool run it at its command line, in a scratch folder."
+    options:
+      a: "The command line of the tool: a test runs `ledger.py replace` and then `ledger.py settled` in a scratch folder, and reads the exit code, the printed lines and the files"
+      b: "The functions inside the tool: a test imports the tool and calls the function that marks the entries"
+    pros:
+      a: "Catches: the exit code, the printed lines and the written files, as a session meets them"
+      b: "Catches: each rule in a fast test, with the place of a fault"
+    cons:
+      a: "Misses: which function inside the tool went wrong"
+      b: "Misses: the parsing of the options, the exit codes and the written file"
+    recommended: "a"
+    reason: "A session meets the tool only at its command line, and the 264 tests there are the pattern of the repo."
+    stakes: "Where the build writes and locks the tests of the ledger slices"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The new tests of the tool stand in the test files of the ledger and run the tool as a command"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-09T14:46:41Z"
+    question: "Test seam of the skill text: where do the tests of the new stage rules go?"
+    background: "Most of this change is text that an agent reads: the stages in the Idea skill, the rule of the cut, the briefs of the writers and the rules of the plan gate. The build writes the tests at this seam before the text, and then locks them. Today such text is tested by reading the file: 136 tests look for rule sentences in the Idea skill."
+    options:
+      a: "The text of each skill file: a test reads the file and checks that one sentence holds the words of a rule, and that one rule stands before another, such as the same-name question before the branch"
+      b: "A run of an agent on a sample repo: a test starts the Idea phase on a small fixture and reads the files that the agent writes"
+    pros:
+      a: "Catches: a rule that is missing, stands in the wrong file or stands in the wrong order"
+      b: "Catches: what an agent really does with the text"
+    cons:
+      a: "Misses: whether an agent that reads the text does what it says"
+      b: "Misses: a fixed result. The run costs tokens, takes minutes and differs from run to run, and the repo holds no such test today"
+    recommended: "a"
+    reason: "No test of the repo runs an agent, and a first one is a change of its own. The weakness of the text tests is real: they prove that a rule is written, not that it is followed."
+    stakes: "Where the build writes and locks the tests of the text slices"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The new tests of the text read the skill files and run no agent"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-09T14:46:41Z"
+    question: "Test seam of the reference documents: where do the tests of the new stage names go?"
+    background: "The change renames four of the eight stages of the Idea phase and drops Side work as a stage. The names stand in the reference document, in the overview, in the stage map and in a table of the tree check, which the repo runs before every commit. The build writes the tests at this seam before the documents change, and then locks them."
+    options:
+      a: "The tree check, run on a copy of the repo: a test copies the repo, removes the stage Slices and tests from the overview, runs the tree check and expects it to fail and to name the stage"
+      b: "The documents, read by a test: a test reads the reference document and checks the sentences of each stage"
+    pros:
+      a: "Catches: a document, an overview or a stage map that disagrees with the table of stages"
+      b: "Catches: the wording of a stage"
+    cons:
+      a: "Misses: whether the text of a stage says the right thing"
+      b: "Misses: that the check before a commit itself fails on a wrong tree"
+    recommended: "a"
+    reason: "The specs of the reference documents state every scenario as a run of the tree check on a copy of the repo."
+    stakes: "Where the build writes and locks the tests of the reference slice"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The new tests of the stage names run the tree check on a copy of the repo tree"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-09T14:47:19Z"
+    question: "How does a repo that already uses the kit get the new May affect line of a slice?"
+    background: "This change adds one line to each slice of a plan: May affect, the existing tests that the slice can break. The form of a slice is a rule in each repo's own OpenSpec config, which setup copied there, and that rule says: exactly four fields. A repo that was set up before this release keeps that rule. In every case the example config of the kit gets the rule with the new line, and the release notes say how to copy it."
+    options:
+      a: "The repo's own rule decides, and an older repo keeps four fields until its owner copies the new rule"
+      b: "The kit converts the old rule of four fields at the start of a step command"
+      c: "The line is written in every repo, whatever its rule says"
+    pros:
+      a: "The smallest change, and no step command writes a repo's OpenSpec config. A slice with no line runs the whole suite, as today"
+      b: "Every repo gets the new line at its next run, the way old command lines of that file are converted today"
+      c: "Every repo gets the line at once, with no conversion"
+    cons:
+      a: "An older repo gets no May affect line until its owner edits one rule"
+      b: "A step command rewrites a rule in a repo's OpenSpec config, and the conversion with its tests is about one slice more"
+      c: "The plan then breaks a rule that the repo holds, and an agent that reads both must guess which one wins"
+    recommended: "a"
+    reason: "The topic Rules as structured data, which comes after the four changes, moves this rule again, so a conversion built now is built twice. A slice with no line behaves as today. My judgement, from the rule in the config and the text of setup."
+    stakes: "How other repos get the new form of a plan, and about one slice of work"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The example config holds the rule with the new line, and no file of the setup skill changes"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The topic Rules as structured data, which comes after the four changes, moves this rule again, so a conversion built now is built twice. A slice with no line behaves as today. My judgement, from the rule in the config and the text of setup."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:51:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9DMCS7DQ7E7QWP72NF1GJ1C"
+      key: "q-06d41f02"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-09T14:47:20Z"
+    question: "After a decision is replaced, who looks again at your own answers that rested on it?"
+    background: "You decided that the ledger links its entries, and that the tool reopens what rests on a replaced decision. Example: you answer that a share link lives from 1 hour to 30 days. Later the decision above it, anyone with the link can open the file, is replaced by only a signed-in user. Your answer on the lifetime rested on the old decision, so the tool marks it for a second look. An answer that comes back to you is asked again, with your old answer as the recommended choice."
+    options:
+      a: "The agent looks at all of them, and writes one sentence why for each"
+      b: "Your own answers come back to you, and the agent looks at its own choices"
+      c: "Everything comes back to you, also the agent's own choices"
+    pros:
+      a: "No extra stop for you"
+      b: "An answer of yours is never carried over by the agent alone"
+      c: "You see every decision that the replacement touches"
+    cons:
+      a: "The agent keeps an answer of yours alive under a decision that you did not give it for"
+      b: "More questions after a replacement, most of them one click"
+      c: "Many questions on points that you left to the agent the first time"
+    recommended: "b"
+    reason: "It is the line that the flow draws today: your answers bind, and the agent's own choices are the agent's. My judgement, not researched."
+    stakes: "How often a replaced decision stops you"
+    stopped: null
+    holds_up: "The design of the ledger commands"
+    predicted_answer: "b"
+    predicted_outcome: "A test at the command line of the ledger tool shows that an owner's answer that waits for a second look is closed only by an answer of the owner"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: It is the line that the flow draws today: your answers bind, and the agent's own choices are the agent's. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:51:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9DMCS7DQ7E7QWP72NF1GJ1C"
+      key: "q-c1645009"
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-09T14:47:20Z"
+    question: "Test seam of the ledger tool: where do the tests of the new ledger rules go?"
+    background: "The change teaches the ledger tool four things: a parent for each entry, a second look at what rests on a replaced decision, a reason for each option that was not chosen, and the printed decisions file. The build writes the tests at this seam before the code, and then locks them. Today all 264 tests of the tool run it at its command line, in a scratch folder."
+    options:
+      a: "The command line of the tool"
+      b: "The functions inside the tool"
+    pros:
+      a: "Catches: the exit code, the printed lines and the written files of a call such as `ledger.py replace`, as a session meets them"
+      b: "Catches: each rule in a fast test that imports the tool, with the place of a fault"
+    cons:
+      a: "Misses: which function inside the tool went wrong"
+      b: "Misses: the parsing of the options, the exit codes and the written file"
+    recommended: "a"
+    reason: "A session meets the tool only at its command line, and the 264 tests there are the pattern of the repo."
+    stakes: "Where the build writes and locks the tests of the ledger slices"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The new tests of the tool stand in the test files of the ledger and run the tool as a command"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A session meets the tool only at its command line, and the 264 tests there are the pattern of the repo."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:52:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9DMCS7DQ7E7QWP72NF1GJ1C"
+      key: "q-d48a56b0"
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-09T14:47:20Z"
+    question: "Test seam of the skill text: where do the tests of the new stage rules go?"
+    background: "Most of this change is text that an agent reads: the stages in the Idea skill, the rule of the cut, the briefs of the writers and the rules of the plan gate. The build writes the tests at this seam before the text, and then locks them. Today such text is tested by reading the file: 136 tests look for rule sentences in the Idea skill."
+    options:
+      a: "The text of each skill file, read by a test"
+      b: "A run of an agent on a sample repo"
+    pros:
+      a: "Catches: a rule that is missing, stands in the wrong file or stands in the wrong order, such as the same-name question after the branch"
+      b: "Catches: what an agent really does with the text, in the files that it writes for a small fixture"
+    cons:
+      a: "Misses: whether an agent that reads the text does what it says"
+      b: "Misses: a fixed result. The run costs tokens, takes minutes and differs from run to run, and the repo holds no such test today"
+    recommended: "a"
+    reason: "No test of the repo runs an agent, and a first one is a change of its own. The weakness of the text tests is real: they prove that a rule is written, not that it is followed."
+    stakes: "Where the build writes and locks the tests of the text slices"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The new tests of the text read the skill files and run no agent"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: No test of the repo runs an agent, and a first one is a change of its own. The weakness of the text tests is real: they prove that a rule is written, not that it is followed."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:52:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9DMCS7DQ7E7QWP72NF1GJ1C"
+      key: "q-fa5e17fa"
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-09T14:47:20Z"
+    question: "Test seam of the reference documents: where do the tests of the new stage names go?"
+    background: "The change renames four of the eight stages of the Idea phase and drops Side work as a stage. The names stand in the reference document, in the overview, in the stage map and in a table of the tree check, which the repo runs before every commit. The build writes the tests at this seam before the documents change, and then locks them."
+    options:
+      a: "The tree check, run on a copy of the repo"
+      b: "The reference documents, read by a test"
+    pros:
+      a: "Catches: a document, an overview or a stage map that disagrees with the table of stages. Example: a copy whose overview lacks the stage Slices and tests must fail"
+      b: "Catches: the wording of a stage"
+    cons:
+      a: "Misses: whether the text of a stage says the right thing"
+      b: "Misses: that the check before a commit itself fails on a wrong tree"
+    recommended: "a"
+    reason: "The specs of the reference documents state every scenario as a run of the tree check on a copy of the repo."
+    stakes: "Where the build writes and locks the tests of the reference slice"
+    stopped: null
+    holds_up: "The cut of this change into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The new tests of the stage names run the tree check on a copy of the repo tree"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The specs of the reference documents state every scenario as a run of the tree check on a copy of the repo."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T14:52:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9DMCS7DQ7E7QWP72NF1GJ1C"
+      key: "q-f409ab32"
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:22Z"
+    question: "What names the parent of a first question, which no entry opened?"
+    options:
+      a: "The word idea, for an entry that the idea itself opened"
+      b: "Nothing: a first question may leave the parent out"
+    recommended: "a"
+    reason: "The owner decided that the tool refuses an entry with no parent. A word for the root keeps that rule with no exception, and shows that the parent was thought about. Leaving it out would bring back the case that is hardly filled in today: 1 of 37 entries of the last change names a parent."
+    predicted_answer: null
+    predicted_outcome: "A test at the command line shows that ask with no parent exits 1, and that a parent of idea is accepted"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:22Z"
+    question: "Which entries need a parent, and what happens to a ledger from before?"
+    options:
+      a: "Every new entry needs one: a question, a choice and a replacing entry. An entry written before keeps its empty field, and the check accepts it"
+      b: "Only a question needs one"
+      c: "The check fails on every entry with no parent, also an old one"
+    recommended: "a"
+    reason: "Choices are 79 of the 166 entries of the six newest ledgers, so a link on questions only leaves about half of the tree unlinked. Archived ledgers and runs under way hold entries with no parent, so a check that fails on them would break every old ledger. A replacing entry takes the parent of the entry it replaces, unless another is named."
+    predicted_answer: null
+    predicted_outcome: "The check passes on the archived ledgers of the repo, and choice with no parent exits 1"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:22Z"
+    question: "How does the tool mark what rests on a replaced decision?"
+    options:
+      a: "A mark on each entry that the replaced entry opened directly. The settled command lists a marked entry until it is kept or replaced, and replacing a marked entry marks its own children in turn"
+      b: "A mark at once on every entry below the replaced one, at any depth"
+      c: "The status of each entry below goes back to open"
+    recommended: "a"
+    reason: "An entry that is kept did not change, so what rests on it needs no second look, and an entry that is replaced marks its children by the same rule. A mark at every depth asks for a second look at entries whose parent stayed as it was. A status back to open would need the answer to be taken away, and the spec of the tool says that no command changes the answer of a settled entry."
+    predicted_answer: null
+    predicted_outcome: "A test shows that after the replace of a parent the settled command exits 1 and lists the child, and that it exits 0 after the child is kept"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:22Z"
+    thoughts: "Least sure of this one: an entry can rest in substance on an entry two levels up, and the ledger holds one parent for each entry. The step by step marking finds such an entry only when the entry between them is replaced too."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:23Z"
+    question: "What does the tool need from a choice of the agent, so that the decisions file can print it?"
+    options:
+      a: "A reason for each option that was not picked, and a doubt where the agent is unsure"
+      b: "Nothing new: the file prints the options that were not picked with no reason"
+    recommended: "a"
+    reason: "The owner chose a file that shows for each decision what was not chosen and why. A choice holds no such reason today: none of the 79 choices of the six newest ledgers holds a con. A choice that a written rule settles has one option and needs no reason."
+    predicted_answer: null
+    predicted_outcome: "A test shows that choice with two options and no reason for the option that was not picked exits 1"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:23Z"
+    question: "How does the agent mark a choice for the least-confident list?"
+    options:
+      a: "With a doubt: one sentence on what could make the choice wrong. A choice with a doubt is on the list, and the tool refuses to print the file when the agent made choices and none holds a doubt"
+      b: "With a level, low or high, and the list shows the low ones"
+      c: "With a rank from 1 to 5"
+    recommended: "a"
+    reason: "The list is there for the owner to challenge a choice, and a doubt says what to challenge. A level or a rank says only that the agent is unsure. The owner asked for the choices that the agent is least sure of, and among several choices one is always the least sure, so an empty list means that the ranking was skipped. The text of the stage caps the list at five."
+    predicted_answer: null
+    predicted_outcome: "The printed file lists under Least confident each settled choice of the agent that holds a doubt, with the doubt as its text"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:23Z"
+    thoughts: "Least sure of the refusal: a small change with two plain choices must still name a doubt, and a forced doubt can be an empty phrase."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:23Z"
+    question: "Which scope does the ledger give to the level Slices and tests?"
+    options:
+      a: "A new scope, slices, for the cut and for each agreed seam"
+      b: "The scope program-design, which a seam has today"
+    recommended: "a"
+    reason: "The printed file has one section for each level, and the tool sorts an entry by its scope. With no scope of its own, the cut and the seams would print under Program design, and the section Slices and tests of the file that the owner chose would stay empty."
+    predicted_answer: null
+    predicted_outcome: "The tool accepts the scope slices, and the printed file holds an entry of that scope under Slices and tests"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:23Z"
+    question: "How does decisions.md stay equal to the ledger?"
+    options:
+      a: "A command of the tool writes the file beside the ledger, and the check of the ledger fails when a decisions file beside it differs from what the tool prints"
+      b: "The command writes the file, and a rule of the skills says to run it after each write of the ledger"
+    recommended: "a"
+    reason: "The build writes the ledger too, when an answer of the owner replaces a decision, so the file can go stale after the plan. The owner chose a tool check over a written rule for the link of the entries, for the reason that a written rule gets skipped. The same holds here."
+    predicted_answer: null
+    predicted_outcome: "A test shows that the check exits 1 after a hand edit of decisions.md, and exits 0 on a ledger with no decisions file beside it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:24Z"
+    question: "What does the design file hold of the decisions, once decisions.md exists?"
+    options:
+      a: "One line under its Decisions heading, which names decisions.md"
+      b: "The decisions as today, and decisions.md beside them"
+      c: "No Decisions heading"
+    recommended: "a"
+    reason: "Each decision then has one home. With the decisions in both files, one of the two goes stale, and the last change showed 17 of 29 decisions in its design file. OpenSpec's own template writes a Decisions heading, so a line under it departs least from it. The agent named this detail to the owner in the review, and the owner let it stand."
+    predicted_answer: null
+    predicted_outcome: "The rules of the write stage name one line under the Decisions heading of the design file, and the lint of the ledger reads decisions.md for no id"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:24Z"
+    question: "How do the writers of a build reach decisions.md?"
+    options:
+      a: "Both briefs name the file where the change folder holds one, and the brief of the test writer hands on the May affect line of the slice"
+      b: "Nothing changes: the writers read what OpenSpec hands them"
+    recommended: "a"
+    reason: "OpenSpec hands the writers four kinds of file and no other file of the change folder. With the decisions out of the design file, a code writer would not see the decisions of Architecture and Program design between this release and the change of the Build phase."
+    predicted_answer: null
+    predicted_outcome: "The briefs of the test writer and of the code writer name decisions.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:24Z"
+    thoughts: null
+    evidence: "evidence/01-apply-context-files"
+    leads_to: "none"
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:24Z"
+    question: "Where does the text of the stages live?"
+    options:
+      a: "The Idea skill holds Intake and Facts and names the eight stages. A new file beside it holds the four levels. The file of the write stage holds the stages Write, and Checks and gate. A new file beside the seam file holds the rule of the cut"
+      b: "The Idea skill holds all eight stages in one file"
+    recommended: "a"
+    reason: "A session reads the levels when the facts are checked, and the write stage when the ledger is settled, so each file is read when its stage starts. The writing-for-agents skill of the repo says to split a run of steps where the later steps tempt the agent to rush the one in front of it. One file with all eight stages would hold the write stage in view during the grill."
+    predicted_answer: null
+    predicted_outcome: "The folder of the Idea skill holds one more file, and the folder of the grilling skill holds a file for the cut"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:24Z"
+    question: "Where is the name of a change checked against the changes that exist?"
+    options:
+      a: "At Intake, before the run folder is made: an active change folder or a branch of that name is one question to the owner, refine it or take a new name. The write stage looks again only when the name changed after Intake"
+      b: "In the write stage as today, moved before the step that makes the branch"
+    recommended: "a"
+    reason: "The plan that the owner approved puts the check at Intake. Today the question is asked in step 6 of the write stage, after step 4 has made the branch, so a clash is found after the grill and after a write."
+    predicted_answer: null
+    predicted_outcome: "A test of the text shows that the question on a taken name stands in the Idea skill before the run folder is made, and no longer among the questions of the write stage"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:25Z"
+    question: "How do the reference documents take the new stages?"
+    options:
+      a: "The Idea document gets the eight stages of the skill, Side work becomes a part of the text and no stage, the open note on the test strategy moves to the stage Slices and tests, and the word cap stays"
+      b: "As the first option, with a raised word cap"
+    recommended: "a"
+    reason: "A spec holds the stage names, the dashed box of Side work and the open note, so each gets a delta, with the table of the tree check and the stage map. The test strategy comes with the second change of the Idea phase, so the note stays open until then. The new text of the stages takes the place of the text of the old ones."
+    predicted_answer: null
+    predicted_outcome: "The tree check passes with the new stage names, and the reference documents hold fewer than 19,166 words"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:25Z"
+    thoughts: "Least sure of the cap: the documents hold 19,127 of 19,166 words, and the new text describes a ledger link, a printed file and a cut rule that the old text did not hold. The docs writer may need the cap raised."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:25Z"
+    question: "What form does the May affect line take?"
+    options:
+      a: "A fifth field of the slice block, after Seam: the paths of existing test files, or none"
+      b: "A part of a Tests line, after the new test files of the slice"
+    recommended: "a"
+    reason: "The build knows the new tests of a slice from its tests commit, so the plan names only the tests that exist. A line of its own that holds paths or the word none can be read by a script, and the change of the Build phase reads it to make the test list of a slice."
+    predicted_answer: null
+    predicted_outcome: "Each slice block of a new plan holds a line May affect with paths of test files, or none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:25Z"
+    question: "Where does a refine enter the Idea phase after a design flaw?"
+    options:
+      a: "At the level of the decision that the flaw replaces, and the tool marks what rests on it"
+      b: "At the start of the grill, as today"
+    recommended: "a"
+    reason: "The path that the review decided says that a refine enters Idea at the level the flaw names. With the entries linked, the replace of that decision marks what must be looked at again, so the refine asks nothing above that level."
+    predicted_answer: null
+    predicted_outcome: "The text of the refine names the level of the replaced decision as the place where the grill goes on"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:49:25Z"
+    question: "Is the release of this change marked as breaking?"
+    options:
+      a: "Yes"
+      b: "No"
+    recommended: "a"
+    reason: "After the change, ask and choice refuse a call with no parent, and choice refuses a call with no reason for an option that was not picked. The file form of a change folder changes too: a new file, a design file without its decisions and a fifth field in the slice block. The owner-gate skill counts a command flag and a file format as a public contract."
+    predicted_answer: null
+    predicted_outcome: "The title of the change carries the mark of a breaking change, and the plan gate names the criterion contract"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:49:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:54:34Z"
+    question: "How is the work cut into slices?"
+    options:
+      a: "By capability, in eight slices: four of the ledger tool (a parent for each entry; a second look after a replacement; a choice with its reasons and its doubt; the printed decisions file), three of the skill text (the eight stages with the name check at Intake; the cut with the May affect line; the write stage and the plan gate with the briefs), and one of the reference documents"
+      b: "By file: the tool first, then each skill file, then the documents"
+      c: "In three slices, one for each test seam"
+    recommended: "a"
+    reason: "Each slice makes its own scenarios true at one agreed seam and leaves the tests green, so a fault is found in the slice that made it. A cut by file would leave the example lines of the ledger skill failing between two slices, because a test runs them. Three slices would put about fifteen scenarios into one tests commit."
+    predicted_answer: null
+    predicted_outcome: "The design holds eight slice blocks, and each names one of the three agreed seams"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:54:34Z"
+    thoughts: "The tool slices come first because the text of the skills names their commands. The slice of the reference documents comes last because a spec holds the stage names and the tree check compares the documents with one table."
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-09T14:57:44Z"
+    question: "Test seam of the stage map: where do the tests of the changed stage map go?"
+    background: "One sentence of my last seam question was wrong. I wrote that the tree check catches a stage map that disagrees with the table of stages. It does not: the tree check reads the documents and the overview, and only checks that the four map files exist. The stage map of the Idea phase, a drawing with one box for each stage, is compared with its document by 7 tests that parse the drawing. This change redraws that map: four boxes get new names, and the dashed box Side work goes. The build writes the tests at this seam before the drawing changes, and then locks them."
+    options:
+      a: "The map file, parsed by a test and compared with its document"
+      b: "The tree check, taught to parse the map"
+    pros:
+      a: "Catches: a box that is missing, out of order or dashed when it should not be, as the 7 tests of today do"
+      b: "Catches: the same faults, also before every commit"
+    cons:
+      a: "Misses: how the map looks when it is drawn"
+      b: "Misses: how the map looks, too. It adds code that parses drawings to the tree check"
+    recommended: "a"
+    reason: "The 7 tests exist at this seam, and one of them changes: the dashed boxes. Your answer on the documents stands as you gave it."
+    stakes: "Where the build writes and locks the tests of the stage map"
+    stopped: null
+    holds_up: "The slice of the reference documents"
+    predicted_answer: "a"
+    predicted_outcome: "The changed test of the dashed boxes stands in the test file of the stage maps and parses the map file"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The 7 tests exist at this seam, and one of them changes: the dashed boxes. Your answer on the documents stands as you gave it."
+      by: "owner"
+      rule: null
+      at: "2026-12-09T15:01:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9DMZJ8QPF9VJRDJ8QB1YK0F"
+      key: "q-91dd8749"
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:58:35Z"
+    question: "How does an answer of the owner come back to the owner after a replacement?"
+    options:
+      a: "As a question that replaces it, with the earlier answer as the recommended choice. The tool refuses to keep an answer of the owner, and settles the entry that replaces it only by the owner or by a choice that the owner delegated"
+      b: "By a command that keeps the answer on the owner's word, which the session passes on"
+    recommended: "a"
+    reason: "The owner decided that the owner's own answers come back to the owner. A question that replaces the answer goes through the cards and the pull of the Inbox as every question does, so the answer on the card settles it. A keep command on the owner's word would need a new way to ask and to pull. No archived ledger holds a replacement of an owner's answer by the agent, so the refusal breaks no use of today."
+    predicted_answer: null
+    predicted_outcome: "A test shows that keep exits 1 on a marked answer of the owner, and that the entry that replaces it is settled only by the owner or as delegated"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:58:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:58:35Z"
+    question: "When does a replacement mark the entries that the replaced entry opened?"
+    options:
+      a: "Only when the new entry is settled with another answer than the old one held"
+      b: "At every replacement"
+    recommended: "a"
+    reason: "An answer of the owner that comes back and is given again in the same words changed nothing, so what rests on it needs no second look. A mark at every replacement would send each answer below it back to the owner too, one level after the other."
+    predicted_answer: null
+    predicted_outcome: "A test shows that a replacing entry with the same answer marks nothing, and that one with another answer marks each settled entry that the old entry opened"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:58:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:58:35Z"
+    question: "How is the doubt of a choice written?"
+    options:
+      a: "By a command of its own, on a settled choice of the agent"
+      b: "By an option of the choice command, at the time of the choice"
+    recommended: "a"
+    reason: "The owner asked for the choices that the agent is least sure of, and that is a ranking over all choices, which the agent can make only at the end of Program design. A command of its own also lets a refine of an older change name its doubts, where the choices are settled already."
+    predicted_answer: null
+    predicted_outcome: "A test shows that the doubt command writes the doubt on a settled choice of the agent and exits 1 on an answer of the owner"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:58:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T14:58:36Z"
+    question: "When is decisions.md printed again?"
+    options:
+      a: "At each write of the ledger, once the file stands beside it"
+      b: "Only by its own command, with a rule of the skills to run it after a write"
+    recommended: "a"
+    reason: "The build writes the ledger too. A print at each write leaves no time in which the file is stale, and the skills of the build need no new rule. The check still fails on a file that was edited by hand."
+    predicted_answer: null
+    predicted_outcome: "A test shows that a replace in a folder that holds decisions.md changes the file in the same call"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T14:58:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T15:10:43Z"
+    question: "How does a question that is asked again in the build take its parent?"
+    options:
+      a: "It takes the parent of the entry that it replaces, whichever command writes it: replace, or ask with the replaces option"
+      b: "An ask with the replaces option needs a parent of its own, as every other ask does"
+    recommended: "a"
+    reason: "The parent of a replacing entry is the parent of the entry that it replaces in nearly every case, and the tool can look it up. Not chosen, a parent of its own: a session of the build would look up the parent of the old entry by hand for no gain, and the scenario of the tool spec on a replacing entry in the build would become false."
+    predicted_answer: null
+    predicted_outcome: "One scenario more in the first slice of the ledger tool, and no change to how the build asks a replacing question"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T15:10:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T15:10:43Z"
+    question: "Which decision does the decisions file print when a question was asked again with ask, which leaves the old entry settled?"
+    options:
+      a: "The new one: the file leaves out each entry that a settled entry replaces"
+      b: "The tool sets the old entry to replaced when the new entry is settled, and the file prints by status alone"
+    recommended: "a"
+    reason: "A rule of the print changes no status rule of the tool, and a ledger written before the change prints right too. Not chosen, a new status rule: it changes what the answer command does to another entry, and an old ledger in which the old entry stayed settled would still print both decisions."
+    predicted_answer: null
+    predicted_outcome: "One scenario more in the slice of the decisions file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T15:10:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T15:10:43Z"
+    question: "Which parent does the build give the entry of a design flaw?"
+    options:
+      a: "The decision of the plan that the flaw puts in question, or the idea when the flaw names no decision"
+      b: "Always the idea"
+    recommended: "a"
+    reason: "The refine goes on at the level of the decision that the flaw replaces, and the parent of the entry of the flaw names that decision. Not chosen, always the idea: the refine would have to find the decision again from the text of the flaw."
+    predicted_answer: null
+    predicted_outcome: "One sentence more in the failure rules of the build skill, read by a test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T15:10:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T15:10:44Z"
+    question: "Does the config of this repo take the slice rule with five fields in this change?"
+    options:
+      a: "Yes, with the example config of the kit"
+      b: "No, the config of this repo keeps four fields until its owner copies the new rule"
+    recommended: "a"
+    reason: "The repo that builds the kit plans its next change with the newest rule of the kit, so the field is tried here first. Not chosen, four fields for now: the next change of this repo would be planned without the field that this change adds."
+    predicted_answer: null
+    predicted_outcome: "The plan of the next change of this repo holds a May affect line in each slice block"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-09T15:10:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
