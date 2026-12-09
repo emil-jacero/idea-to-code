@@ -62,6 +62,26 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   - A run folder that exists already gets one question first, resume that run or take a new name,
     and that sentence stands before the one that appends the `started` event of `--step idea`
     (a guard: the text holds it).
+- Slice S6 of idea-stages-and-ledger (the eight stages of the Idea phase). The seam is the text
+  of skills/idea/SKILL.md, skills/idea/LEVELS.md, skills/idea/WRITE.md and skills/grilling/SEAM.md.
+  A missing LEVELS.md reads as an empty text, so each test of it fails on an assertion.
+  - SKILL.md names the eight stages in order in one sentence, one list or one table: Intake,
+    Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks
+    and gate (the long names of the levels). That place names no side work. No sentence of the
+    Idea skill (SKILL.md, LEVELS.md, WRITE.md) says that the phase has two stages.
+  - LEVELS.md names the four levels in order; asks the open decisions of a level only when no
+    decision of a level above it is open; makes no stop and asks no approval between two levels
+    when no decision is open, and settles the agent's own choices with `choice`; runs side work
+    (research among it) as a branch from a level, in its own folder, asks the other open points
+    of the level meanwhile and settles the point at that level with the finding; gives each
+    entry the entry whose answer opened it (`--opened-by`), or `idea`, and the scope of the level
+    that it is asked at, naming the four scopes `product`, `architecture`, `program-design` and
+    `slices`.
+  - SKILL.md checks the name of the run against the active change folders and the branches
+    before `ledger.py init`, asks one question on a clash (refine that change or take a new name)
+    before any write, and asks no question when the name is free.
+  - WRITE.md asks no question on the name of a change (no case of a change of the same name).
+  - SEAM.md gives a seam the scope `slices`, and no sentence of it gives a seam `program-design`.
 """
 
 import importlib.util
@@ -1130,6 +1150,217 @@ class TheTreeCheckOnAPlantedFault(unittest.TestCase):
         self.assertNewFailure(
             lambda tree: scrub(tree / "skills" / "idea" / "WRITE.md", SWITCH_CHECKS),
             "skills/idea/WRITE.md")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S6: the eight stages of the Idea phase
+# ---------------------------------------------------------------------------
+
+LEVELS = SKILLS / "idea" / "LEVELS.md"
+SEAM_MD = SKILLS / "grilling" / "SEAM.md"
+
+# The eight stages, in order. `Write` is a whole word with a capital, so "Rewrite" or "write"
+# in a sentence does not count for it.
+EIGHT_STAGES = re.compile(
+    r"\bIntake\b.*?\bFacts\b.*?\bProduct design\b.*?\bArchitecture design\b.*?\bProgram design\b"
+    r".*?\bSlices and tests\b.*?\bWrite\b.*?\bChecks and gate\b", re.S)
+SIDE_WORK = re.compile(r"\bside (work|steps?)\b", re.I)
+
+
+def body(text):
+    """The text without its front matter."""
+    return re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+
+
+def blocks(text):
+    """The lists and tables of text: each run of lines that start with `|`, `-`, `*` or `1.`."""
+    return re.findall(r"(?m)(?:^[ \t]*(?:\||[-*] |\d+\. ).*\n?)+", text)
+
+
+def stage_places(text):
+    """Each sentence, list or table of text that names the eight stages in order."""
+    return [part for part in sentences(text) + blocks(text) if EIGHT_STAGES.search(part)]
+
+
+class TheSkillNamesTheEightStages(TextCase):
+    """Scenario: The skill names the eight stages."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_the_skill_names_the_eight_stages_in_order(self):
+        self.assertTrue(stage_places(body(self.idea())),
+                        "no sentence, list or table of skills/idea/SKILL.md names the eight stages "
+                        "in order: Intake, Facts, Product design, Architecture design, Program "
+                        "design, Slices and tests, Write, Checks and gate")
+
+    def test_the_list_of_the_stages_names_no_side_work(self):
+        places = stage_places(body(self.idea()))
+        self.assertTrue(places, "skills/idea/SKILL.md names the eight stages nowhere")
+        bad = [p for p in places if SIDE_WORK.search(p)]
+        self.assertEqual(bad, [], "the list of the stages of skills/idea/SKILL.md names side work")
+
+    def test_no_sentence_says_that_the_phase_has_two_stages(self):
+        bad = []
+        for name, text in (("skills/idea/SKILL.md", self.idea()), ("skills/idea/WRITE.md", self.write()),
+                           ("skills/idea/LEVELS.md", self.levels())):
+            bad += ["%s: %s" % (name, s) for s in sentences(text)
+                    if re.search(r"\btwo stages\b", s, re.I)]
+        self.assertEqual(bad, [], "the Idea skill still says that the phase has two stages")
+
+    def test_the_skill_points_at_levels_md(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"LEVELS\.md", r"\blevels?\b")
+
+
+class TheLevelsInOrder(TextCase):
+    """Scenario: The levels in order."""
+
+    def test_levels_md_names_the_four_levels_in_order(self):
+        text = read_or_empty(LEVELS)
+        names = ("Product design", "Architecture design", "Program design", "Slices and tests")
+        places = [text.find(n) for n in names]
+        self.assertNotIn(-1, places, "skills/idea/LEVELS.md does not name each of %s" % (names,))
+        self.assertEqual(places, sorted(places),
+                         "skills/idea/LEVELS.md does not name the four levels in order")
+
+    def test_a_level_is_asked_only_when_no_decision_above_it_is_open(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"\bask", r"\bopen\b", r"\bonly\b|\bno\b",
+                        r"levels? above|above it|upper level|higher level")
+
+
+class ALevelWithNoOpenDecisionMakesNoStop(TextCase):
+    """Scenario: A level with no open decision makes no stop."""
+
+    def test_no_stop_and_no_question_between_two_levels_with_no_open_decision(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"\blevels?\b", r"no (open )?decision|no decision is open|nothing is open",
+                        r"no stop|not stop|does not stop|no question|asks? nothing")
+
+    def test_no_request_for_approval_after_a_level(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"\blevels?\b", r"\bapprov", r"\b(no|not|never)\b")
+
+    def test_the_session_settles_its_own_choices_of_a_level(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"`choice`|ledger\.py choice", r"\bown\b|yourself|itself")
+
+
+class ResearchFromTheLevelArchitectureDesign(TextCase):
+    """Scenario: Research from the level Architecture design (requirement Side work is a branch
+    from a level)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_side_work_is_a_branch_from_a_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        SIDE_WORK.pattern, r"\bbranch\b|from the level")
+
+    def test_research_runs_in_its_own_folder(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bresearch\b", r"own folder|folder of a side step|in a folder")
+
+    def test_the_other_open_points_of_the_level_are_asked_meanwhile(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bmeanwhile\b|in the meantime|\bwhile\b", r"\bask",
+                        r"\bopen\b", r"\bother\b")
+
+    def test_the_finding_settles_the_point_at_its_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bfinding\b", r"\blevel\b", r"\bsettles?\b|go(es)? on")
+
+
+class TheNameIsTakenByAnActiveChange(TextCase):
+    """Scenario: The name is taken by an active change."""
+
+    CHECK = (r"\bname\b", r"active change|change folder", r"\bbranch(es)?\b")
+    QUESTION = (r"\brefine\b", r"new name", r"\bask|\bquestion\b")
+
+    def test_the_name_is_checked_against_the_active_changes_and_the_branches(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", *self.CHECK)
+
+    def test_the_check_of_the_name_comes_before_the_run_folder_is_made(self):
+        text = self.idea()
+        pos = first_sentence_pos(text, *self.CHECK)
+        self.assertGreaterEqual(pos, 0, "skills/idea/SKILL.md checks the name of the run nowhere")
+        self.assertIn("ledger.py init", text)
+        self.assertLess(pos, text.index("ledger.py init"),
+                        "skills/idea/SKILL.md checks the name after the run folder is made")
+
+    def test_a_clash_asks_one_question_refine_that_change_or_take_a_new_name(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", *self.QUESTION)
+
+    def test_the_question_on_the_name_comes_before_any_write_of_the_run(self):
+        # The writes of a run start with the `started` event (run.yaml) and `ledger.py init`.
+        text = self.idea()
+        ask = first_sentence_pos(text, *self.QUESTION)
+        self.assertGreaterEqual(ask, 0, "skills/idea/SKILL.md asks no question on a name that "
+                                "an active change holds")
+        started = first_sentence_pos(text, r"ledger\.py event", r"`started`", r"--step idea")
+        self.assertGreaterEqual(started, 0, "skills/idea/SKILL.md appends no `started` event")
+        self.assertIn("ledger.py init", text)
+        self.assertLess(ask, min(started, text.index("ledger.py init")),
+                        "skills/idea/SKILL.md asks on the name after the first write of the run")
+
+
+class TheNameIsFree(TextCase):
+    """Scenario: The name is free."""
+
+    def test_a_free_name_makes_the_run_folder_with_no_question(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bno (active )?change( folder)?\b|\bfree\b|\bneither\b|\bno clash\b",
+                        r"\bname\b", r"no question|asks? nothing|with no question|without a question")
+
+
+class TheWriteStageAsksNoNameQuestion(TextCase):
+    """Scenario: The write stage asks no name question."""
+
+    def test_the_write_stage_asks_no_question_on_the_name_of_the_change(self):
+        bad = [s for s in sentences(self.write())
+               if re.search(r"\bask|\bquestion\b", s, re.I)
+               and re.search(r"same name|of (that|the) name exists|name (is )?taken|new name", s, re.I)]
+        self.assertEqual(bad, [], "skills/idea/WRITE.md still asks the owner on the name of the change")
+
+
+class AQuestionThatAnAnswerOpened(TextCase):
+    """Scenario: A question that an answer opened (question-ledger: Each entry of the grill names
+    its parent)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_each_entry_names_the_entry_whose_answer_opened_it(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"--opened-by|\bparent\b", r"\banswer\b", r"\bopened\b")
+
+    def test_an_entry_that_no_answer_opened_names_the_idea(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"--opened-by|\bparent\b", r"`idea`")
+
+    def test_an_entry_takes_the_scope_of_its_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bscope\b", r"\blevel\b", r"asked at|its level|of the level|that level")
+
+    def test_levels_md_names_the_scope_of_each_level(self):
+        text = self.levels()
+        missing = [s for s in ("`product`", "`architecture`", "`program-design`", "`slices`")
+                   if s not in text]
+        self.assertEqual(missing, [], "skills/idea/LEVELS.md names no scope %s" % missing)
+
+
+class ASeamHasTheScopeOfTheSlices(TextCase):
+    """Scenario: A seam has the scope of the slices."""
+
+    def test_a_seam_has_the_scope_slices(self):
+        self.assertRule(read(SEAM_MD), "skills/grilling/SEAM.md",
+                        r"\bseam\b", r"\bscope\b", r"`slices`")
+
+    def test_no_sentence_gives_a_seam_the_scope_program_design(self):
+        bad = [s for s in sentences(read(SEAM_MD))
+               if re.search(r"\bscope\b", s, re.I) and "`program-design`" in s]
+        self.assertEqual(bad, [], "skills/grilling/SEAM.md still gives a seam the scope "
+                         "`program-design`")
 
 
 if __name__ == "__main__":
