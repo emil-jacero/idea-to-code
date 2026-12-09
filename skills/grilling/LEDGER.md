@@ -103,6 +103,30 @@ A choice that you make yourself gets an entry when the files of the change will 
 - When a written rule settles the choice (a rules file of the repo, a decision record, the glossary, a spec), run it with `--by rule --rule <file>`, the file that holds the rule. One option is then enough, and it needs no `--con`.
 - A choice rests on facts as a question does: look them up before you write the entry (A question, step 1). When a fact has no source, the choice is an assumption: say so in `reason`, with what settles it.
 
+## The decisions file
+
+`decisions --run <folder>` prints `decisions.md` beside the ledger, from the settled entries of the scopes `product`, `architecture`, `program-design` and `slices`, in the order of the ledger. It prints no `flow` entry, no entry that is open, dropped or replaced, and no entry that a settled entry replaces, and it names no id. The first lines say that the tool printed the file from the ledger. No one edits it.
+
+The sections stand in this order: `## Least confident`, `## Changed in the build`, `## Product design`, `## Architecture design`, `## Program design`, `## Slices and tests`.
+
+- `## Least confident`: each choice of the agent that holds a `doubt`, with its question, what was decided and the doubt. A ledger with no choice of the agent says that the agent made no choice of its own. `decisions` exits 1 and writes nothing when the agent made choices at the four scopes and none holds a doubt.
+- `## Changed in the build`: stands only when a settled entry of the phase `build` or `verify` replaces an entry. It names the question, the decision before, the decision now and who decided.
+- A level section opens with the table `| Decision | Decided | By |`, one row for each decision, and holds a line that says so when the level has no decision. Below the table each decision stands under a `###` title of its question, with `---` between two decisions:
+
+```markdown
+### Where does the retry count of the upload job live?
+
+> A constant in the code
+
+**Why:** No new config key before the service has users.
+
+**Not chosen:**
+
+- A key in the service config, `upload.retries`: A new key that every deploy must set
+```
+
+The `**Why:**` line holds the why of the answer, or the reason of a choice of the agent. A decision kept after a second look holds a `**Kept:**` line with the reason of the keep.
+
 ## Nothing is deleted
 
 No entry is deleted, and no answer is overwritten. When an answer replaces an earlier one, run `replace`: it writes a new entry with `replaces`, and sets `status: replaced` on the old entry. A question that is asked again with a new option is a new entry too. Every new entry of `ask` and `choice` names its parent with `--opened-by`: the id of the entry whose answer opened it, or the word `idea`, which stands for an entry that the idea itself opened. An entry written before `--opened-by` was needed holds none (`null`), and `check` accepts it. `drop` retires an open entry.

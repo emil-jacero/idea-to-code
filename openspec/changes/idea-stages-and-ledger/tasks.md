@@ -22,9 +22,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 4. The printed decisions file
 
-- [ ] 4.1 In `maintainer/test_ledger.py`, add tests at the command line for the scenarios "Every settled decision stands in the file", "The file names no id", "A decision that was asked again", "A level opens with its table", "A seam stands under Slices and tests", "A level with no decision", "A decision shows what was not chosen", "A choice of the agent shows its reasons", "A kept decision shows why it was kept", "The least-confident choices come first", "Choices with no doubt", "A ledger with no choice of the agent", "A decision changed in the build" and "No section for the build in a plan". Verify that the new tests run
-- [ ] 4.2 In `skills/ledger/ledger.py`, add the command `decisions`, which prints `decisions.md` beside the ledger: the section of the least-confident choices, the section of the decisions changed in the build, and one section for each level with its table and its decisions. Verify with the tests of 4.1
-- [ ] 4.3 In `skills/ledger/SKILL.md` and `skills/grilling/LEDGER.md`, describe the command `decisions` and the form of the file, with one example line; update `maintainer/test_ledger_skill.py`. Verify that `python3 -m unittest` and the tree check pass
+- [x] 4.1 In `maintainer/test_ledger.py`, add tests at the command line for the scenarios "Every settled decision stands in the file", "The file names no id", "A decision that was asked again", "A level opens with its table", "A seam stands under Slices and tests", "A level with no decision", "A decision shows what was not chosen", "A choice of the agent shows its reasons", "A kept decision shows why it was kept", "The least-confident choices come first", "Choices with no doubt", "A ledger with no choice of the agent", "A decision changed in the build" and "No section for the build in a plan". Verify that the new tests run
+- [x] 4.2 In `skills/ledger/ledger.py`, add the command `decisions`, which prints `decisions.md` beside the ledger: the section of the least-confident choices, the section of the decisions changed in the build, and one section for each level with its table and its decisions. Verify with the tests of 4.1
+- [x] 4.3 In `skills/ledger/SKILL.md` and `skills/grilling/LEDGER.md`, describe the command `decisions` and the form of the file, with one example line; update `maintainer/test_ledger_skill.py`. Verify that `python3 -m unittest` and the tree check pass
 
 ## 5. The decisions file follows the ledger
 

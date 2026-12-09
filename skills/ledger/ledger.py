@@ -1077,6 +1077,148 @@ def cmd_lint(args):
 
 
 # ---------------------------------------------------------------------------
+# The decisions file (decisions.md)
+
+DECISIONS_NAME = "decisions.md"
+LEVELS = (
+    ("product", "Product design"),
+    ("architecture", "Architecture design"),
+    ("program-design", "Program design"),
+    ("slices", "Slices and tests"),
+)
+
+
+def one_line(text):
+    return " ".join(str(text or "").split())
+
+
+def cell(text):
+    return one_line(text).replace("|", "\\|")
+
+
+def decided_text(entry):
+    """The words of what an answer decided: the picked option, or the words of `other`."""
+    answer = entry.get("answer") or {}
+    if answer.get("choice") == "other":
+        return one_line(answer.get("text"))
+    return one_line((entry.get("options") or {}).get(answer.get("choice")))
+
+
+def why_text(entry):
+    """The why of an answer; a choice of the agent has none of its own: its reason is the why."""
+    answer = entry.get("answer") or {}
+    return one_line(answer.get("why") or entry.get("reason"))
+
+
+def not_chosen(entry):
+    """One line for each option that the answer did not pick, with its con."""
+    picked = (entry.get("answer") or {}).get("choice")
+    cons = entry.get("cons") or {}
+    items = []
+    for letter, text in (entry.get("options") or {}).items():
+        if letter == picked:
+            continue
+        item = "- %s" % one_line(text)
+        if one_line(cons.get(letter)):
+            item += ": %s" % one_line(cons[letter])
+        items.append(item)
+    return items
+
+
+def printed_entries(data):
+    """The settled entries of the four levels that no settled entry replaces, in the order of the ledger."""
+    entries = [e for e in data.get("entries") or [] if isinstance(e, dict)]
+    superseded = {e.get("replaces") for e in entries if e.get("status") == "settled" and e.get("replaces")}
+    scopes = [scope for scope, _ in LEVELS]
+    return [e for e in entries if e.get("status") == "settled" and e.get("scope") in scopes
+            and isinstance(e.get("answer"), dict) and e.get("id") not in superseded]
+
+
+def is_agent_choice(entry):
+    return entry["answer"].get("by") == "agent"
+
+
+def least_confident_section(printed):
+    choices = [e for e in printed if is_agent_choice(e)]
+    lines = ["## Least confident", ""]
+    if not choices:
+        return lines + ["The agent made no choice of its own."]
+    for entry in (e for e in choices if one_line(e.get("doubt"))):
+        lines += ["### %s" % one_line(entry["question"]), "",
+                  "> %s" % decided_text(entry), "",
+                  "**Doubt:** %s" % one_line(entry["doubt"]), ""]
+    return lines[:-1]
+
+
+def changed_section(data, printed):
+    """The settled entries of the phase build or verify that replace an entry: before, now and by whom."""
+    by_id = {e.get("id"): e for e in data.get("entries") or [] if isinstance(e, dict)}
+    lines = []
+    for entry in printed:
+        old = by_id.get(entry.get("replaces"))
+        if entry.get("phase") not in ("build", "verify") or not isinstance(old, dict):
+            continue
+        before = decided_text(old) if isinstance(old.get("answer"), dict) else ""
+        if one_line(old.get("question")) != one_line(entry["question"]):
+            before = "%s: %s" % (one_line(old.get("question")), before)
+        lines += ["### %s" % one_line(entry["question"]), "",
+                  "- **Before:** %s" % before,
+                  "- **Now:** %s" % decided_text(entry),
+                  "- **Decided by:** %s" % entry["answer"].get("by"), ""]
+    return ["## Changed in the build", ""] + lines[:-1] if lines else []
+
+
+def decision_block(entry):
+    lines = ["### %s" % one_line(entry["question"]), "", "> %s" % decided_text(entry), "",
+             "**Why:** %s" % why_text(entry)]
+    kept = entry.get("kept")
+    if isinstance(kept, dict) and one_line(kept.get("why")):
+        lines += ["", "**Kept:** %s" % one_line(kept["why"])]
+    items = not_chosen(entry)
+    if items:
+        lines += ["", "**Not chosen:**", ""] + items
+    return lines
+
+
+def level_section(printed, scope, title):
+    entries = [e for e in printed if e["scope"] == scope]
+    lines = ["## %s" % title, ""]
+    if not entries:
+        return lines + ["This level holds no decision."]
+    lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
+    for entry in entries:
+        lines.append("| %s | %s | %s |" % (cell(entry["question"]), cell(decided_text(entry)), entry["answer"].get("by")))
+    for number, entry in enumerate(entries):
+        lines += [""] + (["---", ""] if number else []) + decision_block(entry)
+    return lines
+
+
+def render_decisions(data):
+    """The text of decisions.md from the ledger; refuses when the agent made choices and none holds a doubt."""
+    printed = printed_entries(data)
+    choices = [e for e in printed if is_agent_choice(e)]
+    if choices and not any(one_line(e.get("doubt")) for e in choices):
+        raise Refusal("no choice of the agent holds a doubt: run doubt on the choices that are least sure")
+    sections = [least_confident_section(printed), changed_section(data, printed)]
+    sections += [level_section(printed, scope, title) for scope, title in LEVELS]
+    lines = ["# Decisions", "",
+             "The ledger tool printed this file from %s. Do not edit it: the next print writes it again." % LEDGER_NAME]
+    for section in sections:
+        if section:
+            lines += [""] + section
+    return "\n".join(lines) + "\n"
+
+
+def cmd_decisions(args):
+    refuse_archive(args.run)
+    with Locked(args.run):
+        text = render_decisions(load(args.run))
+        write_atomic(Path(args.run) / DECISIONS_NAME, text)
+    print("printed %s" % DECISIONS_NAME)
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # The events of a run (run.yaml)
 
 RUN_NAME = "run.yaml"
@@ -1437,6 +1579,12 @@ def build_parser():
         "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
     run_option(sub)
     sub.set_defaults(func=cmd_settled)
+
+    sub = commands.add_parser(
+        "decisions", help="print decisions.md beside the ledger from its settled decisions; "
+        "exit 1 and write nothing when choices of the agent hold no doubt")
+    run_option(sub)
+    sub.set_defaults(func=cmd_decisions)
 
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)
