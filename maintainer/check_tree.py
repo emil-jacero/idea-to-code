@@ -39,7 +39,7 @@ rules, and seven more checks:
      of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
      row that starts with `Only when` for a stage of ONLY_WHEN and with
      `Always` for every other stage, and a numbered list; the stage
-     `Test design` of idea.md holds one `**Open:**` note on
+     `Slices and tests` of idea.md holds one `**Open:**` note on
      the `test strategy`; before its first stage section each phase document
      holds one stage list, a numbered list with one link per stage section, in
      order, each with the text `Stage <n>: <name>` and the heading of that
@@ -1863,8 +1863,8 @@ STAGES_HEADING = "## The phases and their stages"
 # THE STAGE TABLE. The four phases and their 23 stages, in order. This is the one
 # place that holds the names: the overview's list is checked against it.
 PHASES = (
-    ("Idea", ("Intake", "Facts", "Decisions", "Test design", "Side work", "Change design",
-              "Open points and records", "Checks and gate")),
+    ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
+              "Slices and tests", "Write", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
@@ -1886,11 +1886,11 @@ RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 # Each stage section opens with a frame, a table with these rows in this order. The
 # `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
 # condition; the `Runs` row of every other stage starts with `Always`. The stage
-# `Test design` of Idea, the one such stage of idea.md, holds one note that starts with
+# `Slices and tests` of Idea, the one such stage of idea.md, holds one note that starts with
 # `**Open:**` and holds the words `test strategy`.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
-ONLY_WHEN = {("Idea", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
-TEST_STRATEGY = {("Idea", "Test design")}
+ONLY_WHEN = {("Build", "Trouble"), ("Verify", "Fix round")}
+TEST_STRATEGY = {("Idea", "Slices and tests")}
 STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
 OVERVIEW_LIST = "README.md#" + slug(STAGES_HEADING.lstrip("# "))
 STAGE_LINK_TEXT = re.compile(r"Stage \d+: \S")

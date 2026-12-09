@@ -96,7 +96,7 @@ Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main
 Answer:
 
 **Does each proposal carry user stories, and why?**
-Configures [Stage 6: Change design](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#stage-6-change-design).
+Configures [Stage 7: Write](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#stage-7-write).
 
 Answer:
 
@@ -377,7 +377,7 @@ can change.
 ### On the path
 
 **How does the project split the work between OpenSpec's generated skills and the kit skills?**
-Configures [Stage 6: Change design](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#stage-6-change-design).
+Configures [Stage 7: Write](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#stage-7-write).
 
 Answer:
 

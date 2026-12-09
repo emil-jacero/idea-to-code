@@ -67,12 +67,11 @@ profile](setup.md#the-projects-profile)).
    pull request.
    1. Intake
    2. Facts
-   3. Decisions
-   4. Test design
-   5. Side work (only when an open assumption needs a side step, the grill settles a new term or
-      an architectural decision, or a reported bug needs a diagnosis loop)
-   6. Change design
-   7. Open points and records
+   3. Product design
+   4. Architecture design
+   5. Program design
+   6. Slices and tests
+   7. Write
    8. Checks and gate
 2. Build: the change folder goes in; every slice comes out closed, with its commits, and nothing
    is pushed.
@@ -96,8 +95,8 @@ profile](setup.md#the-projects-profile)).
    2. Pull request
    3. Merge
 
-Every other stage always runs. The Idea phase may run a side step, which settles an open
-assumption. The side step is not a fifth phase. The build loops while slices are left. Verify
+Every other stage always runs. The Idea phase may run side work, which settles an open
+assumption. Side work is a branch from a level, no stage and no fifth phase. The build loops while slices are left. Verify
 loops once, for the fix round.
 
 ## Who does what

@@ -14,7 +14,7 @@ build and verify.
 A small change that is decided has no road of its own. The owner starts the idea command,
 `/idea-to-code:idea` ([Stage 1: Intake of idea](idea.md#stage-1-intake)), and its grill asks no
 question: the facts and the claims are still looked up and written, and each open seam is still
-asked ([Stage 4: Test design of idea](idea.md#stage-4-test-design)). The write stage then follows
+asked ([Stage 6: Slices and tests of idea](idea.md#stage-6-slices-and-tests)). The write stage then follows
 in the same session, and an open assumption is settled in a side step
 ([The side step](idea.md#the-side-step)).
 

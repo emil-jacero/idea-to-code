@@ -24,7 +24,7 @@ the map.
 | `#the-ledger` | The ledger | `README.md#the-ledger` |
 | `#the-run-folder` | The run folder | `README.md#the-run-folder` |
 | `#the-track-question` | The track question | `idea.md#the-track-question` |
-| `#step-2-propose` | Step 2: Propose | `idea.md#stage-6-change-design` |
+| `#step-2-propose` | Step 2: Propose | `idea.md#stage-7-write` |
 | `#the-change-folder` | The change folder | `idea.md#the-change-folder` |
 | `#the-slices-section` | The Slices section | `idea.md#the-slices-section` |
 | `#the-task-sections` | The task sections | `idea.md#the-task-sections` |
