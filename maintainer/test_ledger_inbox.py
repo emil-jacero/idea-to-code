@@ -581,6 +581,35 @@ class TestPullWithFake(PullCase):
         self.assertEqual(self.entries()[-1]["status"], "settled")
 
 
+class TestPullMarksTheEntriesBelow(PullCase):
+    def test_a_pull_that_settles_a_replacing_entry_with_another_answer_marks_the_entries_below(self):
+        # Requirement of idea-stages-and-ledger S2: the marks are written in the call that settles
+        # the replacing entry, `pull` included. q1 holds the owner's a; q3 replaces it, asked in the
+        # Inbox, and the pull settles it with b.
+        self.use_fake(read="pick-b-note")
+        first = self.asked_id()
+        code, out = self.answer(first, choice="a", by="owner", why="The count may change.")
+        self.assertEqual(code, 0, out)
+        code, out = self.choice(opened_by=first)
+        self.assertEqual(code, 0, out)
+        below = self.entries()[-1]["id"]
+        code, out = self.ask_inbox(phase="build", replaces=first, opened_by=None,
+                                   predicted_answer=None, predicted_outcome=None)
+        self.assertEqual(code, 0, out)
+        replacing = self.entries()[-1]["id"]
+        self.assertEqual(self.entries()[-1]["asked_in"]["via"], "inbox")
+        self.assertIsNone(next(e for e in self.entries() if e["id"] == below).get("second_look"))
+        self.now = self.T_ANSWER
+        code, out = self.pull()
+        self.assertEqual(code, 0, out)
+        entries = {e["id"]: e for e in self.entries()}
+        self.assertEqual(entries[replacing]["status"], "settled")
+        self.assertEqual(entries[replacing]["answer"]["choice"], "b")
+        self.assertEqual(entries[below].get("second_look"), replacing)
+        self.assertEqual(entries[below]["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+
 class TestPullFails(PullCase):
     def test_a_reply_with_none_of_the_fields_that_pull_reads_exits_1_names_the_field_and_changes_nothing(self):
         # Scenario: The schema of the Inbox changed; Done when: names the missing field

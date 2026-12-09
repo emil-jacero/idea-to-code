@@ -173,6 +173,30 @@ TestEveryNewEntryNamesItsParent, TestAReplacingEntryTakesTheParent and TestCheck
   `opened_by=None`. The helpers `replace` pass none, as `replace` does not need it.
 - "Hold no `opened_by`" in the scenario of a ledger from before is tested both ways: the key is
   absent, and the key holds null.
+Slice S2 of idea-stages-and-ledger (a second look after a replacement) assumptions; the tests are in
+TestAReplacedDecisionMarksWhatItOpened, TestTheSameAnswerMarksNothing, TestKeep,
+TestOwnerAnswerReplacedOnlyByOwner, TestSettledFindsASecondLook and TestSettledAfterEachSecondLook,
+and in TestPullMarksTheEntriesBelow of maintainer/test_ledger_inbox.py:
+
+- `second_look` holds the id of the replacing entry as text. "Holds no `second_look`" means the
+  key is absent or null; the tests accept both, so the code writer may write `second_look: null`
+  on every entry.
+- "Another answer" compares the answer of the replacing entry with the answer of the replaced
+  entry: another letter, or `other` with other words in `text`. The why is not part of the answer
+  that is compared. The tests change only the letter.
+- `keep --run <folder> --id <id> --why <text>`. `--why` is not an argparse-required option: a call
+  with no `--why` exits 1 (not 2). `kept` is a mapping that holds the id of the replacing entry,
+  the reason and the time of the clock (LEDGER_NOW) among its values; the tests read the values,
+  not the keys. Suggested keys: `kept: {after: <id>, why: <text>, at: <time>}`.
+- A refused `keep`, `replace` or `answer` leaves questions.yaml and its hash file byte for byte
+  the same, and prints no Python traceback.
+- The refusal of `keep` on an answer of the owner holds the words `owner` and `again`.
+- `settled` prints one line for each listed entry, that names its id; the line of an open entry
+  holds the word `open`, and the line of a marked entry holds the words `second look`.
+- A marked entry whose answer is `by: delegated` can be kept (the requirement refuses only
+  `by: owner`).
+- The scenarios "The owner answers again" and "The owner delegates the answer" pass before the
+  code by design (they say what still works after the refusal of the agent); they are guards.
 """
 
 
@@ -2804,6 +2828,300 @@ class TestCheckOfTheParent(ParentCase):
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?<!\w)q2(?!\w)")
+
+
+def agent_answer(**over):
+    answer = {"choice": "a", "text": None, "why": "One concern per file.", "by": "agent", "rule": None,
+              "at": "2026-11-27T10:00:00Z"}
+    answer.update(over)
+    return answer
+
+
+def owner_answer(choice, why="The owner changed the plan."):
+    return {"choice": choice, "text": None, "why": why, "by": "owner", "rule": None, "at": "2026-11-27T10:10:00Z"}
+
+
+class SecondLookCase(ParentCase):
+    """Slice S2 of idea-stages-and-ledger: a second look after a replacement.
+
+    The ledgers that a test starts from are written by the test. Every entry of `ledger_entry` holds
+    the options a=Yes, b=No and, when settled, the owner's answer b; the `replace` helper of
+    ParentCase offers the same options.
+    """
+
+    KEEP_WHY = "The parser still stands alone after the change of the config."
+
+    def keep(self, entry_id, why=KEEP_WHY):
+        argv = ["keep", "--run", str(self.run_dir), "--id", entry_id]
+        if why is not None:
+            argv += ["--why", why]
+        return self.tool(*argv)
+
+    def look(self, entry_id):
+        return self.entry(entry_id).get("second_look")
+
+    def assert_unchanged_refusal(self, code, out, before):
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(self.files(), before)
+
+    def marked_ledger(self, by="agent", *more):
+        """q1 replaced by q3 with another answer; q2, opened by q1, waits for a second look after q3."""
+        if by == "owner":
+            child = ledger_entry("q2", "idea", "settled", opened_by="q1", second_look="q3")
+        else:
+            child = ledger_entry("q2", "idea", "settled", kind="choice", opened_by="q1", second_look="q3",
+                                 predicted_answer=None, answer=agent_answer(by=by))
+        self.write_ledger(
+            ledger_entry("q1", "idea", "replaced", opened_by="idea"),
+            child,
+            ledger_entry("q3", "idea", "settled", opened_by="idea", replaces="q1", answer=owner_answer("a")),
+            *more,
+        )
+
+    def line_of(self, out, entry_id):
+        lines = [l for l in out.splitlines() if re.search(r"(?<!\w)%s(?!\w)" % re.escape(entry_id), l)]
+        self.assertTrue(lines, "no line names %s:\n%s" % (entry_id, out))
+        return lines[0].lower()
+
+
+class TestAReplacedDecisionMarksWhatItOpened(SecondLookCase):
+    def test_another_answer_marks_the_two_entries_below_and_changes_neither(self):
+        # Scenario: Another answer marks the entries below
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", kind="choice", opened_by="q1", predicted_answer=None,
+                         answer=agent_answer()),
+            ledger_entry("q4", "idea", "settled", opened_by="idea"),
+        )
+        below = {i: (self.entry(i)["status"], self.entry(i)["answer"]) for i in ("q2", "q3")}
+        code, out = self.replace("q1", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(new)["replaces"], "q1")
+        for entry_id in ("q2", "q3"):
+            self.assertEqual(self.look(entry_id), new, entry_id)
+            self.assertEqual((self.entry(entry_id)["status"], self.entry(entry_id)["answer"]), below[entry_id])
+        self.assertIsNone(self.look("q4"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_only_the_entries_that_the_replaced_entry_opened_are_marked(self):
+        # Scenario: Only the entries that the replaced entry opened are marked
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", opened_by="q2"),
+        )
+        code, out = self.replace("q1", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.look("q2"), new)
+        self.assertIsNone(self.look("q3"))
+
+    def test_an_open_or_dropped_entry_below_is_not_marked(self):
+        # Requirement: the mark goes to "each settled entry" whose opened_by names the replaced entry
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "open", opened_by="q1"),
+            ledger_entry("q3", "idea", "dropped", opened_by="q1"),
+            ledger_entry("q4", "idea", "settled", opened_by="q1"),
+        )
+        code, out = self.replace("q1", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.look("q4"), self.entries()[-1]["id"])
+        self.assertIsNone(self.look("q2"))
+        self.assertIsNone(self.look("q3"))
+
+
+class TestTheSameAnswerMarksNothing(SecondLookCase):
+    def test_the_same_choice_in_the_same_words_marks_nothing(self):
+        # Scenario: The same answer marks nothing. q3 -> q4 is the control: another answer marks.
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", opened_by="idea"),
+            ledger_entry("q4", "idea", "settled", opened_by="q3"),
+        )
+        code, out = self.replace("q1", choice="b", by="owner", why="The owner keeps the answer.")
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(self.look("q2"))
+        code, out = self.replace("q3", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.look("q4"), self.entries()[-1]["id"])
+        marked = [e["id"] for e in self.entries() if e.get("second_look") is not None]
+        self.assertEqual(marked, ["q4"])
+
+    def test_the_mark_comes_with_the_answer_and_not_with_the_replace(self):
+        # Scenario: The mark comes with the answer
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(new)["status"], "open")
+        self.assertIsNone(self.look("q2"))
+        code, out = self.answer(new, choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.look("q2"), new)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+
+
+class TestKeep(SecondLookCase):
+    def test_a_marked_choice_is_kept_with_the_replacing_entry_and_the_reason(self):
+        # Scenario: A marked choice is kept
+        self.marked_ledger()
+        answer = self.entry("q2")["answer"]
+        self.now = self.T_ANSWER
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        entry = self.entry("q2")
+        self.assertIsNone(entry.get("second_look"))
+        self.assertIsInstance(entry.get("kept"), dict, entry)
+        values = [norm(v) for v in entry["kept"].values()]
+        self.assertIn("q3", values)
+        self.assertIn(self.KEEP_WHY, values)
+        self.assertIn(self.T_ANSWER, values)
+        self.assertEqual(entry["answer"], answer)
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_keep_with_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A keep with no mark
+        self.marked_ledger("agent", ledger_entry(
+            "q4", "idea", "settled", kind="choice", opened_by="idea", predicted_answer=None, answer=agent_answer()))
+        before = self.files()
+        code, out = self.keep("q4")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_keep_with_no_why_exits_1_and_changes_nothing(self):
+        # Requirement: keep exits 1 and writes nothing for a call with no --why
+        self.marked_ledger()
+        before = self.files()
+        code, out = self.keep("q2", why=None)
+        self.assert_unchanged_refusal(code, out, before)
+        self.assertIn("why", out.lower())
+
+    def test_a_keep_of_an_answer_of_the_owner_says_the_owner_answers_again(self):
+        # Scenario: A keep of an answer of the owner
+        self.marked_ledger("owner")
+        before = self.files()
+        code, out = self.keep("q2")
+        self.assert_unchanged_refusal(code, out, before)
+        self.assertIn("owner", out.lower())
+        self.assertIn("again", out.lower())
+
+    def test_a_marked_delegated_answer_is_kept(self):
+        # Requirement: keep refuses only an answer by: owner; a delegated answer is the agent's to keep
+        self.marked_ledger("delegated")
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(self.look("q2"))
+
+
+class TestOwnerAnswerReplacedOnlyByOwner(SecondLookCase):
+    def owner_entry(self):
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+
+    def test_a_replace_settled_by_the_agent_is_refused(self):
+        # Scenario: The agent settles the replacement of an owner's answer
+        self.owner_entry()
+        before = self.files()
+        code, out = self.replace("q1", choice="a", by="agent", why="It is simpler.")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_replace_settled_by_a_rule_is_refused(self):
+        # Requirement: replace with an answer by: rule on an owner's answer exits 1 and writes nothing
+        self.owner_entry()
+        before = self.files()
+        code, out = self.replace("q1", choice="a", by="rule", why="The rule says so.", rule="AGENTS.md")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_an_answer_by_the_agent_on_the_replacing_entry_is_refused(self):
+        # Requirement: answer by: agent on an entry that replaces an owner's answer exits 1
+        self.owner_entry()
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        before = self.files()
+        code, out = self.answer(new, choice="a", by="agent", why="It is simpler.")
+        self.assert_unchanged_refusal(code, out, before)
+        self.assertEqual(self.entry(new)["status"], "open")
+
+    def test_the_owner_answers_again(self):
+        # Scenario: The owner answers again (guard: this works before the change and stays)
+        self.owner_entry()
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        code, out = self.answer(new, choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(new)["status"], "settled")
+        self.assertEqual(self.entry(new)["answer"]["by"], "owner")
+        self.assertEqual(self.entry("q1")["status"], "replaced")
+
+    def test_the_owner_delegates_the_answer(self):
+        # Scenario: The owner delegates the answer (guard: this works before the change and stays)
+        self.owner_entry()
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        code, out = self.answer(new, choice="a", by="delegated", why=None)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(new)["status"], "settled")
+        self.assertEqual(self.entry(new)["answer"]["by"], "delegated")
+
+
+class TestSettledFindsASecondLook(SecondLookCase):
+    def test_an_entry_that_waits_for_a_second_look_is_listed(self):
+        # Scenario: An entry waits for a second look
+        self.marked_ledger()
+        before = self.files()
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q2"))
+        self.assertEqual(self.files(), before)
+
+    def test_an_open_entry_and_a_marked_entry_are_told_apart(self):
+        # Requirement: settled says for each listed entry whether it is open or waits for a second look
+        self.marked_ledger("agent", ledger_entry("q4", "build", "open", opened_by="idea"))
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        self.assertIn("open", self.line_of(out, "q4"))
+        self.assertNotIn("second look", self.line_of(out, "q4"))
+        self.assertIn("second look", self.line_of(out, "q2"))
+
+    def test_a_kept_entry_no_longer_waits(self):
+        # Scenario: A kept entry no longer waits
+        self.marked_ledger()
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 0, out)
+
+
+class TestSettledAfterEachSecondLook(SecondLookCase):
+    def test_settled_exits_0_again_after_each_marked_entry_is_kept_or_replaced(self):
+        # Done when of S2: settled exits 0 again after each marked entry is kept or replaced
+        self.marked_ledger("agent", ledger_entry("q4", "idea", "settled", opened_by="q1", second_look="q3"))
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q4"))
+        self.assertNotRegex(out, r"(?<!\w)q2(?!\w)")
+        code, out = self.replace("q4", choice="a", by="owner", why="The owner looked again and changed it.")
+        self.assertEqual(code, 0, out)
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check()[0], 0)
 
 
 if __name__ == "__main__":

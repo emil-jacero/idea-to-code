@@ -331,6 +331,24 @@ class TestLedgerScenarios(SkillRunCase):
         for entry in entries:
             self.assertIsNotNone(entry.get("opened_by"), entry["id"])
 
+    def test_the_example_lines_keep_a_marked_choice(self):
+        """Task 2.3 of idea-stages-and-ledger (slice S2): the example lines hold one `keep` line with
+        `--id` and `--why`, that exits 0 in the order of the lines. After the lines run, the entry
+        that it names holds no `second_look`, and its `kept` holds the reason of the line."""
+        keeps = [(l, e) for l, e in self.lines() if command_of(l) == "keep"]
+        self.assertTrue(keeps, "no example line of keep")
+        line, expect = keeps[0]
+        self.assertEqual(expect, 0, line)
+        argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+        self.assertIn("--id", argv, line)
+        self.assertIn("--why", argv, line)
+        entry_id, why = argv[argv.index("--id") + 1], argv[argv.index("--why") + 1]
+        self.run_all()
+        entry = next(e for e in self.ledger()["entries"] if e["id"] == entry_id)
+        self.assertIsNone(entry.get("second_look"))
+        self.assertIsInstance(entry.get("kept"), dict, entry)
+        self.assertIn(why, list(entry["kept"].values()))
+
 
 class TestRunYamlScenarios(SkillRunCase):
     def run_yaml(self):
