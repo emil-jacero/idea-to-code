@@ -85,6 +85,10 @@ Where no rule of the repo says otherwise, prefer in this order:
 
 A library that is new to the repo is a question to the owner, with its sheet, one alternative, and own code with its rough size among the options. A name that the registry does not know is never proposed: put no question to the owner that proposes it. A library that the owner names and that the public registry does not know stands in the plan with the words that it was not checked.
 
+## Keep an answer
+
+After an answer of the owner on a point of a topic of Program design, read `KEEP.md` of the `idea-to-code:grilling` skill: it says when to offer to keep the answer as a rule of the repo, and how the rule waits as a capture.
+
 ## The doubts
 
 - At the end of Program design, run `ledger.py doubt --id <id> --text "<one sentence>"` on the choices of your own that you are least sure of: at least one and at most five.

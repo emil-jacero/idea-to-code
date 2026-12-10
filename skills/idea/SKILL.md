@@ -20,7 +20,7 @@ With no input, take the idea from the owner's message that started this command.
 
 Where this command asks the owner, names a thread or reports, follow the `idea-to-code:inbox` skill: it says where each goes and in what form. Every question has the form of the `idea-to-code:grilling` skill.
 
-While the grill runs, the session writes only the run folder. Three writes of the checkout are the exceptions: the conversion of an old place at the start, the move forward of the fresh base in step 1, and, in the grill of a refine, the ledger `openspec/changes/<change>/questions.yaml`, the one file of the checkout that a refine writes before the write stage. The run folder holds the ledger, the folder of each side step (as The folder of a side step in `RUN.md` says) and each capture that the `idea-to-code:domain-modeling` skill writes into `captures/`. Write no code and no change folder, and run no `openspec new change`: the write stage writes the change.
+While the grill runs, the session writes only the run folder. Three writes of the checkout are the exceptions: the conversion of an old place at the start, the move forward of the fresh base in step 1, and, in the grill of a refine, the ledger `openspec/changes/<change>/questions.yaml`, the one file of the checkout that a refine writes before the write stage. The run folder holds the ledger, the folder of each side step (as The folder of a side step in `RUN.md` says) and each capture that the `idea-to-code:domain-modeling` skill or the `KEEP.md` of the `idea-to-code:grilling` skill writes into `captures/`. Write no code and no change folder, and run no `openspec new change`: the write stage writes the change.
 
 Make the three checks of the start before any other write, in this order:
 

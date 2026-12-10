@@ -62,7 +62,7 @@ entries:
       at: 2026-11-27T10:00:00Z
     thoughts: "The owner wants no new config key before the service has users."
     evidence: "evidence/01-retry-backoff"   # the folder of the side step that settled it, or null
-    leads_to: none              # adr | glossary | guide | idea | none
+    leads_to: none              # adr | glossary | guide | idea | rule | none
     doubt: null                 # only a choice of the agent: what could make it wrong, or null
     second_look: null           # the id of the entry whose other answer replaced this entry's parent; absent or null: no mark
     kept: null                  # after keep: a list with one record for each keep, oldest first: after (the id of that entry), why and at
@@ -103,7 +103,7 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 - `predicted_answer` is the letter you expect the owner to pick. It may differ from `recommended`.
 - `predicted_outcome` is what the choice you recommend causes, as something that a test, a check, the verify step or a later change can see: "one slice", "no spec delta", "the upload test passes with no network". When no such thing exists, write `none`. Never write a hope, such as "easier to maintain".
 - `thoughts` is what the answer taught you that the options did not say, in one or two sentences, not a transcript. Pass it as `--thoughts`.
-- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`; pass it as `--leads-to`. An answer that changes the idea gives `--leads-to idea`, and you run the `idea` command (`ledger.py idea --run <run folder> --text "<new wording>"`): it moves the old wording to `idea_history` and writes the new one.
+- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`; pass it as `--leads-to`. An answer that the owner kept as a rule of the repo gives `--leads-to rule`, as `KEEP.md` says. An answer that changes the idea gives `--leads-to idea`, and you run the `idea` command (`ledger.py idea --run <run folder> --text "<new wording>"`): it moves the old wording to `idea_history` and writes the new one.
 
 ## Your own choice
 
