@@ -23,7 +23,7 @@ import re
 import unittest
 from pathlib import Path
 
-from maintainer.test_inbox_skill import has_sentence, read
+from maintainer.test_inbox_skill import has_sentence, read, sentences
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MIGRATE = REPO_ROOT / "skills" / "setup" / "MIGRATE.md"
@@ -115,6 +115,23 @@ class TestTheOldTextOfNoDecisionHome(GuideCase):
             "no sentence of the section of version 1 of %s names "
             "`repo.rules.decision_records.decision_home` with the old text `No decision home.`"
             % REL)
+
+
+class TestNoDecisionHomeMovesWithTheGlossaryOff(GuideCase):
+    """Second verify finding of config-form, with the owner's answer. Requirement
+    (config-migration): The first step turns five switches into places. With
+    `parts.glossary_and_decision_records: off` the program removes and prints
+    `rules.decision_records.decision_home`, so no decision home moves with that switch off.
+    The section of version 1 says no such case."""
+
+    def test_no_sentence_says_that_a_decision_home_moves_with_the_glossary_off(self):
+        found = [s for s in sentences(self.section_one())
+                 if re.search(r"decision_home", s)
+                 and re.search(r"glossary_and_decision_records`?:? *`?off\b", s)
+                 and re.search(r"\bmove[ds]?\b", s, re.I)]
+        self.assertEqual(found, [],
+                         "the section of version 1 of %s says that a decision home moves with "
+                         "the old switch `parts.glossary_and_decision_records: off`" % REL)
 
 
 class TestAStaleLineOfACopiedFile(GuideCase):

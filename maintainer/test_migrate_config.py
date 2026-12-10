@@ -49,7 +49,8 @@ SET_BOTH = ["--set", "repo.openspec_store=%s" % STORE, "--set", "repo.tracker.pl
 
 # The fixtures that need no value: the program migrates each with no `--set`.
 NO_VALUE_FIXTURES = ["every_part_off", "older_keys", "many_repos", "comments",
-                     "adr_folder_missing", "workspace_only"]
+                     "adr_folder_missing", "workspace_only", "glossary_off_decision_rules",
+                     "release_rules_off"]
 
 # A file of a version above the current one, which is 1 in this change.
 AHEAD_TEXT = """version: 2
@@ -68,6 +69,33 @@ MERGE_WITH_MARKS = "The owner merges: run `gh pr merge --squash` and say \"done\
 SLICE_CHECK = "make slice-check --all"
 RELEASES = "A feat cuts a minor release, and a fix cuts a patch release."
 TRACKING_OFF = "Work items live as issues in the repo of the team."
+
+# The three rules of the fixture glossary_off_decision_rules that the old switch
+# parts.glossary_and_decision_records covers, word for word.
+DECISION_RULES = {
+    "decision_home": "`docs/decisions.md`: one entry per decision, the newest last.",
+    "cross_repo_decisions": "A decision that binds several repos is not written into this repo. "
+                            "Name it to the owner as an open next step.",
+    "term_backing": "A term of the glossary links the decision that settled it.",
+}
+GLOSSARY_OFF = "glossary_and_decision_records: off"
+GLOSSARY_ON = "glossary_and_decision_records: on"
+
+# The rules of the fixture release_rules_off, word for word. The first three are the values of
+# the old switch parts.commit_type_releases (OFF_KEYS of the check script of release 0.7.0).
+# The other three are no values of that part: the old script read them with the switch off.
+RELEASE_PART_RULES = {
+    "releases": RELEASES,
+    "title_check": "A check of the pull request reads its title as a commit title.",
+    "typing": "The type of the squash commit picks the release.",
+}
+RELEASE_OTHER_RULES = {
+    "release_tool": "release-please, run by the workflow of the repo.",
+    "squash_commit": "The squash commit takes the title of the pull request.",
+    "tags": "Only the release tool creates tags.",
+}
+RELEASES_OFF = "commit_type_releases: off"
+RELEASES_ON = "commit_type_releases: on"
 
 # The fixture every_part_off after the first step, by the table of the design.
 EVERY_PART_OFF_MIGRATED = {
@@ -569,6 +597,202 @@ class TestTheFirstStepTurnsFiveSwitchesIntoPlaces(MigrateTestCase):
         root, _ = self.migrate("every_part_off")
         own = read_config(self.config(root))["repo"]["rules"]["own"]
         self.assertEqual(own["tracking"], TRACKING_OFF)
+
+
+class TestTheGlossaryOffRemovesTheRulesOfDecisions(MigrateTestCase):
+    """Second verify finding of config-form, with the owner's answer. Requirement The first step
+    turns five switches into places: a switch that was off gives no key, and the values of its
+    part are removed. The old switch parts.glossary_and_decision_records covers three rules:
+    rules.decision_records.decision_home, cross_repo_decisions and term_backing (the old
+    skills/setup/CONFIG.md of release 0.7.0, and the row of that switch in the table of the
+    design). Requirement No value is lost without a word: each removed value is printed in full.
+    The fixture glossary_off_decision_rules holds that switch off and the three rules.
+    """
+
+    FIXTURE = "glossary_off_decision_rules"
+
+    def decision_records(self, root):
+        rules = read_config(self.config(root))["repo"].get("rules") or {}
+        return rules.get("decision_records") or {}
+
+    def old_decision_records(self):
+        return read_config(FIXTURES / self.FIXTURE / "i2c.yaml")["rules"]["decision_records"]
+
+    def test_the_glossary_off_gives_no_rule_of_decisions(self):
+        # The new file holds no repo.rules.decision_records.decision_home, cross_repo_decisions
+        # or term_backing.
+        root, _ = self.migrate(self.FIXTURE)
+        records = self.decision_records(root)
+        for key in DECISION_RULES:
+            with self.subTest(key=key):
+                self.assertNotIn(key, records,
+                                 "repo.rules.decision_records.%s is written although the old "
+                                 "switch of the glossary was off" % key)
+
+    def test_the_glossary_off_names_each_rule_of_decisions_as_removed(self):
+        _, output = self.migrate(self.FIXTURE)
+        for key in DECISION_RULES:
+            with self.subTest(key=key):
+                self.assert_removed(output, "rules.decision_records.%s" % key)
+
+    def test_the_glossary_off_prints_each_rule_of_decisions_in_full(self):
+        _, output = self.migrate(self.FIXTURE)
+        for key, text in DECISION_RULES.items():
+            with self.subTest(key=key):
+                self.assertIn(text, output,
+                              "the output does not hold the removed text of "
+                              "rules.decision_records.%s in full" % key)
+
+    def test_a_trial_run_names_each_rule_of_decisions_as_removed(self):
+        # The repro of the finding: --dry-run on the old file. It writes nothing.
+        root = self.copy_fixture(self.FIXTURE)
+        before = self.config(root).read_bytes()
+        code, output = run_migrate(root, "--dry-run")
+        self.assertEqual(code, 0, output)
+        self.assert_unchanged(root, before)
+        for key in DECISION_RULES:
+            with self.subTest(key=key):
+                self.assert_removed(output, "rules.decision_records.%s" % key)
+                self.assertFalse(lines_naming(output, "rules.decision_records.%s" % key,
+                                              "repo.rules.decision_records.%s" % key),
+                                 "the trial run moves rules.decision_records.%s:\n%s"
+                                 % (key, output))
+
+    def test_the_glossary_on_moves_each_rule_of_decisions(self):
+        # Guard: with the switch on, the three rules move as they stand. The fixture with its
+        # one switch turned on.
+        root = self.copy_fixture(self.FIXTURE)
+        path = self.config(root)
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(GLOSSARY_OFF, text)
+        path.write_text(text.replace(GLOSSARY_OFF, GLOSSARY_ON), encoding="utf-8")
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        records = self.decision_records(root)
+        for key, old in DECISION_RULES.items():
+            with self.subTest(key=key):
+                self.assertEqual(records.get(key), old)
+                self.assert_move(output, "rules.decision_records.%s" % key,
+                                 "repo.rules.decision_records.%s" % key)
+        self.assert_check_passes(root)
+
+    def test_the_lists_of_the_rules_of_decisions_are_kept_or_printed(self):
+        # Guard: the spec does not say whether `added` and `read` of rules.decision_records
+        # belong to the part of the switch. It says that no value is lost without a word: each
+        # list stands unchanged at repo.rules.decision_records, or the output names it as
+        # removed with each of its items.
+        root, output = self.migrate(self.FIXTURE)
+        records = self.decision_records(root)
+        old = self.old_decision_records()
+        for key in ("added", "read"):
+            with self.subTest(key=key):
+                if key in records:
+                    self.assertEqual(records[key], old[key])
+                    continue
+                dotted = "rules.decision_records.%s" % key
+                self.assert_removed(output, dotted)
+                lines = lines_naming(output, dotted, "removed")
+                items = old["added"] if key == "added" else \
+                    [word for item in old["read"] for word in item.values()]
+                for item in items:
+                    self.assertTrue(any(item in line for line in lines),
+                                    "the removed %s does not print %r:\n%s"
+                                    % (dotted, item, output))
+
+    def test_the_glossary_off_still_writes_an_adr_folder_that_exists(self):
+        # Guard: the design ("What the first step does with each key"): with the old switch of
+        # the glossary off, the migration still writes repo.adr_folder when the folder exists,
+        # and the report says that the offer of a decision is now on.
+        root, output = self.migrate(self.FIXTURE)
+        self.assertTrue((root / "adr").is_dir())
+        self.assertEqual(read_config(self.config(root))["repo"]["adr_folder"], "adr/")
+        notes = lines_naming(output, "note", "repo.adr_folder")
+        self.assertTrue([line for line in notes if "offer" in line.lower()],
+                        "no note names repo.adr_folder and the offer of a decision:\n%s"
+                        % output)
+
+
+class TestReleasesOffRemovesTheRulesOfReleases(MigrateTestCase):
+    """Second verify finding of config-form, the same rule for a second switch. Requirement The
+    first step turns five switches into places: a switch that was off gives no key, and the
+    values of its part are removed. The old switch parts.commit_type_releases covers three
+    rules: rules.release.releases, title_check and typing (OFF_KEYS of the check script of
+    release 0.7.0, and the row of that switch in the table of the design). Requirement No value
+    is lost without a word: each removed value is printed in full. The fixture
+    release_rules_off holds that switch off, the three rules and three other rules of releases.
+    The scenario Releases from commit types are off holds rules.release.releases on the fixture
+    every_part_off; these tests add title_check and typing.
+    """
+
+    FIXTURE = "release_rules_off"
+    REMOVED = ("title_check", "typing")
+
+    def release(self, root):
+        rules = read_config(self.config(root))["repo"].get("rules") or {}
+        return rules.get("release") or {}
+
+    def test_releases_off_gives_no_title_check_and_no_typing(self):
+        root, _ = self.migrate(self.FIXTURE)
+        release = self.release(root)
+        for key in self.REMOVED:
+            with self.subTest(key=key):
+                self.assertNotIn(key, release,
+                                 "repo.rules.release.%s is written although the old switch "
+                                 "parts.commit_type_releases was off" % key)
+
+    def test_releases_off_names_title_check_and_typing_as_removed(self):
+        _, output = self.migrate(self.FIXTURE)
+        for key in self.REMOVED:
+            with self.subTest(key=key):
+                self.assert_removed(output, "rules.release.%s" % key)
+
+    def test_releases_off_prints_title_check_and_typing_in_full(self):
+        _, output = self.migrate(self.FIXTURE)
+        for key in self.REMOVED:
+            with self.subTest(key=key):
+                self.assertIn(RELEASE_PART_RULES[key], output,
+                              "the output does not hold the removed text of "
+                              "rules.release.%s in full" % key)
+
+    def test_a_trial_run_names_title_check_and_typing_as_removed(self):
+        root = self.copy_fixture(self.FIXTURE)
+        before = self.config(root).read_bytes()
+        code, output = run_migrate(root, "--dry-run")
+        self.assertEqual(code, 0, output)
+        self.assert_unchanged(root, before)
+        for key in self.REMOVED:
+            with self.subTest(key=key):
+                self.assert_removed(output, "rules.release.%s" % key)
+                self.assertFalse(lines_naming(output, "rules.release.%s" % key,
+                                              "repo.rules.release.%s" % key),
+                                 "the trial run moves rules.release.%s:\n%s" % (key, output))
+
+    def test_releases_on_moves_each_rule_of_releases(self):
+        # Guard: with the switch on, the three rules of the part move as they stand. The
+        # fixture with its one switch turned on.
+        root = self.copy_fixture(self.FIXTURE)
+        path = self.config(root)
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(RELEASES_OFF, text)
+        path.write_text(text.replace(RELEASES_OFF, RELEASES_ON), encoding="utf-8")
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        release = self.release(root)
+        for key, old in RELEASE_PART_RULES.items():
+            with self.subTest(key=key):
+                self.assertEqual(release.get(key), old)
+                self.assert_move(output, "rules.release.%s" % key, "repo.rules.release.%s" % key)
+        self.assert_check_passes(root)
+
+    def test_releases_off_moves_the_other_rules_of_releases(self):
+        # Guard: the release tool, the squash commit and the tags are no values of the part.
+        # The old script read them with the switch off, so they move as they stand.
+        root, output = self.migrate(self.FIXTURE)
+        release = self.release(root)
+        for key, old in RELEASE_OTHER_RULES.items():
+            with self.subTest(key=key):
+                self.assertEqual(release.get(key), old)
+                self.assert_move(output, "rules.release.%s" % key, "repo.rules.release.%s" % key)
 
 
 # Requirement Each step of the program has a test on an old file.

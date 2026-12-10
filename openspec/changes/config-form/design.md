@@ -225,11 +225,11 @@ The step to version 1. A key that only moves keeps its value.
 | `rules.*`, apart from the three rows below | `repo.rules.*` |
 | `rules.decision_records.adr_folder` | `repo.adr_folder`, as the path of the folder that the old sentence names, when the repo holds that folder. Else no key |
 | `rules.tracking` | `repo.rules.own.tracking`, with its text |
-| `parts.glossary_and_decision_records: on` | `repo.glossary: "GLOSSARY.md"`. `off`: no key |
+| `parts.glossary_and_decision_records: on` | `repo.glossary: "GLOSSARY.md"`. `off`: no key, and `rules.decision_records.decision_home`, `rules.decision_records.cross_repo_decisions` and `rules.decision_records.term_backing` are removed and printed |
 | `parts.enhancement_store: on` | `repo.openspec_store`, a needed value. `off`: no key |
 | `parts.tracker_issues: on` | `repo.tracker.kind: issues` and `repo.tracker.place`, a needed value. `off`: no key |
 | `parts.check_scripts: off` | `commands.slice_check` and `commands.test_check` are removed and printed. `on`: they move |
-| `parts.commit_type_releases: off` | `rules.release.releases` is removed and printed. `on`: it moves |
+| `parts.commit_type_releases: off` | `rules.release.releases`, `rules.release.title_check` and `rules.release.typing` are removed and printed. `on`: they move |
 | `parts.many_repos` | removed and printed |
 | a file with only the block `workspace` | a workspace file: `workspace.plannotator` becomes `global.plannotator`, and `workspace` holds no key |
 | the block `workspace` beside the blocks of a repo | removed and printed. The file is a repo file |
