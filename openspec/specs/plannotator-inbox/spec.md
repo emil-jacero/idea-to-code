@@ -28,7 +28,7 @@ With Plannotator on for the repo, every question, owner gate and report of a run
 - **THEN** the session sends that question to the thread of the run, and says in the chat where it went
 
 #### Scenario: Plannotator is off
-- **WHEN** a run in a repo with `parts.plannotator: off` reaches a question for the owner
+- **WHEN** a run in a repo with `global.plannotator: off` reaches a question for the owner
 - **THEN** the session asks it in the chat, with lettered options, and sends no Inbox message
 
 ### Requirement: Plannotator on and no Inbox in the session
@@ -65,7 +65,7 @@ With Plannotator on, the plan gate SHALL be a guided review with a verdict of th
 - **THEN** a fresh sub-agent sends a guided review of the diff of the working branch, and the session applies the verdict
 
 #### Scenario: The gate in the chat
-- **WHEN** the plan gate shows the plan in a repo with `parts.plannotator: off`
+- **WHEN** the plan gate shows the plan in a repo with `global.plannotator: off`
 - **THEN** the session shows the summary of the gate and asks its one question in the chat
 
 #### Scenario: The plan gate at run carries the build-or-park question

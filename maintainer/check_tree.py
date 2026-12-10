@@ -4,7 +4,7 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and seven more checks:
+rules, and nine more checks:
 
   a  the leak grep, with an allow list of hits that were read; in checks 9 and
      a the address of the attribution line, `noreply@anthropic.com`, is no leak
@@ -51,6 +51,16 @@ rules, and seven more checks:
      (each also with a capital first letter) or `Step <n>:` with a number from
      1 to 5; each is matched as whole words, so the page id
      `2-the-path-five-steps-from-an-idea-to-main` is no hit
+  h  the current version of the setup skill stands in four places that agree:
+     `CURRENT_VERSION` in skills/setup/check_config.py, the last entry of `STEPS` in
+     skills/setup/migrate_config.py, the last `## Version <n>` heading of
+     skills/setup/MIGRATE.md and the first line `version: <n>` of examples/i2c.yaml;
+     each file that differs from the check script is named
+  i  no file of the kit names a key or a block of the old form of `i2c.yaml`: not a file under
+     skills/, docs/reference/, examples/ or profiles/, nor README.md or workflow.html; the migration
+     guide and the migration program are left out; in a `.py` file only the strings and the
+     comments count; `rules.specs` and `rules.design` of examples/openspec-config.yaml are keys of
+     the OpenSpec config
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -68,6 +78,7 @@ a check that fails. A failure names the file by its path in the tree that is
 read, also with `--tree DIR`. Exit code 1 when a check fails, else 0.
 """
 
+import io
 import json
 import os
 import posixpath
@@ -75,6 +86,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -150,13 +162,13 @@ P = {
     "NONE-BAN": "The value `none` is refused on `Tags:`, on `Publishing:` and on `Mentions:`, "
                 "because the default of each is a ban.",
     # The commands of a repo in `i2c.yaml`, word for word from the spec of the project config:
-    # the `commands` block holds `check`, `test`, `test_files`, `slice_check` and `test_check`,
+    # the keys under `repo.commands` are `check`, `test`, `test_files`, `slice_check` and `test_check`,
     # and no skill reads a command from the `context:` of `openspec/config.yaml`.
-    "CHECK-RUN": "Before every commit, run the check command (`commands.check` in `i2c.yaml`). "
+    "CHECK-RUN": "Before every commit, run the check command (`repo.commands.check` in `i2c.yaml`). "
                  "Run it after the checks of the message and before `git commit`. When it "
                  "fails, stop, make no commit and report its output. A tests commit is the one "
                  "exception: no check command runs before it, because its tests fail by design. "
-                 "A repo with no `commands.check` has no check command.",
+                 "A repo with no `repo.commands.check` has no check command.",
     "CHECK-LINE": "In your report, write one line that starts with `Check command:`. It names "
                   "the command and its result, or it says `Check command: none`. For a tests "
                   "commit, it says `Check command: not run, tests commit`.",
@@ -205,33 +217,31 @@ P = {
                         "`AUTONOMY.md` of the `idea-to-code:grilling` skill says.",
     "LEAD-PASS": "A lead stays in the report and does not keep verify from passing, unless the "
                  "repo guide says that a listed lead is an open finding.",
-    "ADR": "the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the "
-           "`idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` "
-           "where it exists)",
-    "TEST-CMD": "the test command (`commands.test` in `i2c.yaml`)",
-    "CHECK-CMD": "the check command (`commands.check` in `i2c.yaml`)",
-    "TEST-FILES": "the repo's test-file patterns (`commands.test_files` in `i2c.yaml`, else the "
+    "ADR": "the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`)",
+    "TEST-CMD": "the test command (`repo.commands.test` in `i2c.yaml`)",
+    "CHECK-CMD": "the check command (`repo.commands.check` in `i2c.yaml`)",
+    "TEST-FILES": "the repo's test-file patterns (`repo.commands.test_files` in `i2c.yaml`, else the "
                   "patterns of the repo's language and test runner)",
-    "SLICE-SCRIPT": "the slice check script (`commands.slice_check` in `i2c.yaml`)",
-    "TEST-SCRIPT": "the test check script (`commands.test_check` in `i2c.yaml`)",
+    "SLICE-SCRIPT": "the slice check script (`repo.commands.slice_check` in `i2c.yaml`)",
+    "TEST-SCRIPT": "the test check script (`repo.commands.test_check` in `i2c.yaml`)",
     # A repo whose `i2c.yaml` names no check command has none.
-    "NO-CHECK": "no `commands.check`",
+    "NO-CHECK": "no `repo.commands.check`",
     # Verify runs the test command of `i2c.yaml` once (scenario Verify runs the test command).
-    "VERIFY-TEST-ONCE": "The test command (`commands.test` in `i2c.yaml`), once.",
+    "VERIFY-TEST-ONCE": "The test command (`repo.commands.test` in `i2c.yaml`), once.",
     "NO-CMD": "When the config does not name a command this build runs, then before the first "
               "slice put it to the owner as one question in the form of the "
               "`idea-to-code:grilling` skill, with the command you found in the repo's build "
               "files as the recommended option.",
     # The gates of a repo in `i2c.yaml`, word for word from the spec of the project config: the
-    # `gates` block holds `plan` and `result`, each `on` or `off`. A gate whose key is `off` has
+    # keys `repo.gates.plan` and `repo.gates.result` are each `on` or `off`. A gate whose key is `off` has
     # the outcome `off`, and its record names the config file as the source. The owner's word
     # for one change stays above the file.
-    "GATES": "the `gates` block of `i2c.yaml` at the root of the repo",
-    "the key `gates.plan`": "`gates.plan`",
-    "the key `gates.result`": "`gates.result`",
+    "GATES": "Read the gate in `i2c.yaml` at the root of the repo",
+    "the key `repo.gates.plan`": "`repo.gates.plan`",
+    "the key `repo.gates.result`": "`repo.gates.result`",
     "GATE-OFF": "A gate whose key is `off` has the outcome `off`",
     "GATE-SOURCE": "the source is `i2c.yaml`",
-    "OWNER-WORD": "The owner's word for this change wins over the `gates` block",
+    "OWNER-WORD": "The owner's word for this change wins over `repo.gates`",
     "NO-REPORT": "Read the build report, `build-report.md` in the change folder, for the "
                  "`report` criterion. When that file does not exist, do not judge the `report` "
                  "criterion from memory. Put it to the owner as one question in the form of the "
@@ -318,24 +328,24 @@ P = {
     # run. The phrase starts after the article, so that it also fits "no step command ...".
     "IN-A-RUN": "step command of the flow printed its `Run folder:` line in this session",
     # The rules of a project in `i2c.yaml`, word for word from the spec of the project config:
-    # six rules sections stand in the `rules` block, the `## Text rules` section stays in the
-    # repo guide, an added rule is an item of the list `added`, a section under `rules.own` is
+    # six rules sections stand under `repo.rules`, the `## Text rules` section stays in the
+    # repo guide, an added rule is an item of the list `added`, a section under `repo.rules.own` is
     # read only on a pointer, and an absent key keeps its default.
-    "RULES-HOME": "the `rules` block of `i2c.yaml` at the root of the repo",
+    "RULES-HOME": "in `i2c.yaml` at the root of the repo",
     "TEXT-RULES": "the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`)",
     "ADDED": "Each item of the list `added` of a section is an added rule",
-    "OWN": "under `rules.own` only when a rule of the project points at it",
+    "OWN": "under `repo.rules.own` only when a rule of the project points at it",
     "ABSENT-KEY": "An absent key keeps the default of this skill",
     "ABSENT-KEY-CONFIG": "An absent key keeps the default of the skill that reads it",
     "RULES-REPORT": "starts with `Project rules:` and names `i2c.yaml`",
-    "the key `rules.commit`": "`rules.commit`",
-    "the key `rules.release`": "`rules.release`",
-    "the key `rules.pull_request`": "`rules.pull_request`",
-    "the key `rules.merge`": "`rules.merge`",
-    "the key `rules.decision_records`": "`rules.decision_records`",
-    "the key `rules.written_standards`": "`rules.written_standards`",
-    "the key `rules.own`": "`rules.own`",
-    "the key `rules.text`": "`rules.text`",
+    "the key `repo.rules.commit`": "`repo.rules.commit`",
+    "the key `repo.rules.release`": "`repo.rules.release`",
+    "the key `repo.rules.pull_request`": "`repo.rules.pull_request`",
+    "the key `repo.rules.merge`": "`repo.rules.merge`",
+    "the key `repo.rules.decision_records`": "`repo.rules.decision_records`",
+    "the key `repo.rules.written_standards`": "`repo.rules.written_standards`",
+    "the key `repo.rules.own`": "`repo.rules.own`",
+    "the key `repo.rules.text`": "`repo.rules.text`",
     "the key `word_cap`": "`word_cap`",
     "the list `added`": "`added`",
     "the list `read`": "`read`",
@@ -344,26 +354,23 @@ P = {
     "the skill `idea-to-code:pr`": "`idea-to-code:pr`",
     "the skill `idea-to-code:code-review`": "`idea-to-code:code-review`",
     "the skill `idea-to-code:domain-modeling`": "`idea-to-code:domain-modeling`",
-    # The switches of the optional parts in `i2c.yaml`, word for word from the spec of the
-    # project config: a skill reads the switch of a part before any other key of that part,
-    # and a part that is off behaves as that part does in a repo that does not have it (the
-    # table What off means for each switch of the design). Each phrase starts at the key, so
-    # that the skill writes "When ...", "Unless ..." or "Where ..." around it. SWITCH_FIRST
+    # The keys that switch a part in `i2c.yaml`, word for word from the spec of the project
+    # config: a key that names a place or a command is the switch of its part (a present key
+    # means that the repo has the part), and `repo.specs` and `repo.side_steps` stay switches.
+    # A skill names the switch of a part before any other key of that part. SWITCH_FIRST
     # below checks the order.
-    "SWITCH-STORE": "`parts.enhancement_store` is `off`",
-    "SWITCH-TRACKER": "`parts.tracker_issues` is `off`",
-    "SWITCH-REPOS": "`parts.many_repos` is `off`",
-    "SWITCH-RELEASES": "`parts.commit_type_releases` is `off`",
-    "SWITCH-SPECS": "`parts.specs` is `off`",
-    "SWITCH-SIDE-STEPS": "`parts.side_steps` is `off`",
-    "SWITCH-CAPTURES": "`parts.glossary_and_decision_records` is `off`",
-    "SWITCH-CHECKS": "`parts.check_scripts` is `off`",
-    # Idea with the enhancement store off asks no track question for a store (scenario The
-    # enhancement store is off), and reads the words of the track question from
-    # `rules.tracking`, not from the repo guide.
+    "SWITCH-STORE": "`repo.openspec_store`",
+    "SWITCH-TRACKER": "`repo.tracker`",
+    "SWITCH-RELEASES": "`repo.rules.release.releases`",
+    "SWITCH-SPECS": "`repo.specs` is `off`",
+    "SWITCH-SIDE-STEPS": "`repo.side_steps` is `off`",
+    "SWITCH-CAPTURES": "`repo.glossary`",
+    # Idea with no key of the OpenSpec store asks no track question for a store (scenario The
+    # repo names no store), and reads the words of the track question from
+    # `repo.rules.own.tracking`, not from the repo guide.
     "STORE-OFF": "no track question for a store",
     "TRACKER-OFF": "no track question for a tracker issue",
-    "the key `rules.tracking`": "`rules.tracking`",
+    "the key `repo.rules.own.tracking`": "`repo.rules.own.tracking`",
     # The guided reviews of the owner gate (specs/plannotator-inbox): the gate reads the switch
     # of Plannotator as the inbox skill says, each gate is a guided review with a verdict, and
     # the verdict maps to the three answers.
@@ -373,10 +380,13 @@ P = {
     "GATE-CHAT": "show the summary and ask the one question below in the chat",
     "VERDICT-LINE": "**Approve with line comments**",
     "VERDICT-FEEDBACK": "**Send feedback**",
-    # The phrases of the list of keys, CONFIG.md, which names the key `workspace.plannotator`.
+    # The phrases of the list of keys, CONFIG.md, which names the keys of the workspace file.
     "WS-FILE": "the `i2c.yaml` in the folder that holds the primary checkout of the repo",
-    "the key `workspace.plannotator`": "`workspace.plannotator`",
-    "CFG-WS-WINS": "wins over `parts.plannotator` of the repo",
+    # The new form: Plannotator is `global.plannotator`, and the workspace file wins for each
+    # key of `global`. CONFIG.md holds these.
+    "the key `global.plannotator`": "`global.plannotator`",
+    "CFG-WS-WINS-GLOBAL": "The workspace file wins for each key of `global`",
+    "CFG-WS-SOURCE-VALUE": "the file that the value came from",
     "CFG-WS-SOURCE": "the file that the switch came from",
     "WS-BLOCK": "the `workspace` block",
     "WS-COMPLETE": "the `i2c.yaml` of each repo stays complete",
@@ -426,7 +436,7 @@ P = {
     "MOVE-WORDS": "in the words of the project",
     "REMOVE-OLD": "remove each old line",
     "REMOVE-EMPTY": "a rules file that is then empty",
-    "REQUIRED-BLOCKS": "the required blocks with their defaults",
+    "REQUIRED-BLOCKS": "the required switches with their defaults",
     "KEY-BOTH": "change neither value before the answer",
     "the skill `idea-to-code:grilling`": "`idea-to-code:grilling`",
     "NOTICE": "each file that changed",
@@ -447,7 +457,7 @@ P = {
     # (scenario The global OpenSpec config), ask each choice as one question per message in the
     # form of the grill, write each asked key also when the answer equals the default (scenario
     # An answer equals the default), run the check script after each write, show the values and
-    # ask which choice to change on a second run (scenario Setup runs a second time), and list
+    # name how to change one choice on a second run (scenario Setup runs a second time), and list
     # each changed file with no commit (scenario The end of setup).
     "SETUP-FIND": "find what the repo holds",
     "SETUP-CONVERT": "run the conversion first",
@@ -463,7 +473,7 @@ P = {
     "SETUP-WRITE-ASKED": "also when the answer equals the default",
     "SETUP-CHECK-EACH": "after each write of `i2c.yaml`",
     "SETUP-SHOW": "show the values that the repo holds",
-    "SETUP-AGAIN": "ask which choice to change",
+    "SETUP-AGAIN": "name how to change one choice",
     "SETUP-ONLY-NAMED": "no key that the owner did not name",
     # Scenario Text after the command: the text after the command names a choice.
     "SETUP-GO-TO": "go to that choice",
@@ -503,8 +513,8 @@ P = {
 
 # Check 2. The four skills that read a rule of the project. In each one, the part under
 # `## Project rules` (the first `## ` heading after the frontmatter, up to the next `## `
-# heading) holds these phrases. The part reads its sections from the `rules` block of
-# `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
+# heading) holds these phrases. The part reads its sections from the block `repo.rules`
+# of `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
 # repo guide. The part also makes the first check of the start of a step command: outside the
 # three step commands, a repo with an old place stops and names the setup command, and a repo
 # with no `i2c.yaml` and no old place goes on with the defaults. The part looks for an old
@@ -514,12 +524,12 @@ RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT", "OUT
                 "METHOD-DEFAULTS"]
 
 BLOCK_ROWS = {
-    "commit": RULES_SHARED + ["TEXT-RULES", "the key `rules.commit`", "the key `rules.release`"],
-    "pr": RULES_SHARED + ["TEXT-RULES", "the key `rules.pull_request`", "the key `rules.release`",
-                          "the key `rules.merge`"],
-    "code-review": RULES_SHARED + ["the key `rules.written_standards`",
-                                   "the key `rules.decision_records`"],
-    "domain-modeling": RULES_SHARED + ["the key `rules.decision_records`"],
+    "commit": RULES_SHARED + ["TEXT-RULES", "the key `repo.rules.commit`", "the key `repo.rules.release`"],
+    "pr": RULES_SHARED + ["TEXT-RULES", "the key `repo.rules.pull_request`",
+                          "the key `repo.rules.release`", "the key `repo.rules.merge`"],
+    "code-review": RULES_SHARED + ["the key `repo.rules.written_standards`",
+                                   "the key `repo.rules.decision_records`"],
+    "domain-modeling": RULES_SHARED + ["the key `repo.rules.decision_records`"],
 }
 
 CHECK1 = [
@@ -527,7 +537,7 @@ CHECK1 = [
      ["TEST-CMD", "CHECK-CMD", "TEST-FILES", "NO-CMD", "TESTS-COMMIT", "TESTS-TRAILER",
       "SLICE-NAME", "TESTS-KNOWN", "TESTS-WRITE", "TESTS-CHECK", "TESTS-REDO", "FIRST-COMMIT",
       "RULES-LINE", "NEXT-VERIFY", "NEXT-VERIFY-AUTO", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
-      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK", "SWITCH-CHECKS", "SWITCH-SPECS", "SWITCH-REPOS"]),
+      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK", "SWITCH-SPECS"]),
     ("skills/slice-build/CHECKS.md",
      ["SLICE-SCRIPT", "TEST-SCRIPT", "TEST-CMD", "TEST-FILES", "LOCK-VERIFY"]),
     ("skills/slice-build/BRIEFS.md",
@@ -546,25 +556,25 @@ CHECK1 = [
     # The list of the keys of `i2c.yaml`. maintainer/test_config_doc.py checks that it names
     # every key of examples/i2c.yaml.
     ("skills/setup/CONFIG.md",
-     ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `rules.own`", "the key `rules.text`",
+     ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `repo.rules.own`", "the key `repo.rules.text`",
       "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
-      "the skill `idea-to-code:domain-modeling`", "the key `workspace.plannotator`", "WS-FILE",
-      "CFG-WS-WINS", "CFG-WS-SOURCE"]),
+      "the skill `idea-to-code:domain-modeling`", "the key `global.plannotator`", "WS-FILE",
+      "CFG-WS-WINS-GLOBAL", "CFG-WS-SOURCE-VALUE"]),
     # The conversion of the old places, which idea and setup load. It is the one
     # home of the list of the old places: the heading and the three items of the list.
     ("skills/setup/CONVERT.md",
      ["OLD-HOME", "OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES", "OLD-CONTEXT",
-      "the label `Tests:`", "MOVE-WORDS", "the key `rules.commit`",
-      "the list `added`", "the list `read`", "the key `rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
+      "the label `Tests:`", "MOVE-WORDS", "the key `repo.rules.commit`",
+      "the list `added`", "the list `read`", "the key `repo.rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
       "REQUIRED-BLOCKS", "CHECK-CALL", "KEY-BOTH", "the skill `idea-to-code:grilling`", "NOTICE",
       "COPIED", "NO-COMMIT", "CMD-VALUE", "REMOVE-TITLE"]),
-    ("skills/code-review/SKILL.md", ["GLOSSARY", "SWITCH-REPOS"]),
+    ("skills/code-review/SKILL.md", ["GLOSSARY"]),
     ("skills/domain-modeling/SKILL.md",
      ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN", "SWITCH-CAPTURES"]),
     ("skills/grilling/SKILL.md", ["SWITCH-SIDE-STEPS"]),
     ("skills/owner-gate/SKILL.md",
-     ["GATES", "the key `gates.plan`", "the key `gates.result`", "GATE-OFF", "GATE-SOURCE",
+     ["GATES", "the key `repo.gates.plan`", "the key `repo.gates.result`", "GATE-OFF", "GATE-SOURCE",
       "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
       "GATE-SWITCH", "GUIDED-PLAN", "GUIDED-RESULT", "GATE-CHAT", "VERDICT-LINE",
       "VERDICT-FEEDBACK"]),
@@ -616,16 +626,10 @@ ONE_HOME = [
 # phrase. Every other entry is the string itself. Check 1 and check 10 report a phrase that
 # is absent, so this list reports only a string that stands before it.
 SWITCH_FIRST = [
-    ("skills/idea/SKILL.md", "SWITCH-STORE", ["the key `rules.tracking`"]),
-    ("skills/idea/SKILL.md", "SWITCH-TRACKER", ["the key `rules.tracking`"]),
-    ("skills/idea/WRITE.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
-    ("skills/verify/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
-    ("skills/slice-build/SKILL.md", "SWITCH-CHECKS",
-     ["`commands.slice_check`", "`commands.test_check`"]),
-    ("skills/slice-build/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
-    ("skills/code-review/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
+    ("skills/idea/SKILL.md", "SWITCH-STORE", ["the key `repo.rules.own.tracking`"]),
+    ("skills/idea/SKILL.md", "SWITCH-TRACKER", ["the key `repo.rules.own.tracking`"]),
     ("skills/commit/SKILL.md", "SWITCH-RELEASES", ["`Release tool:`", "`Releases:`"]),
-    ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `rules.decision_records`"]),
+    ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `repo.rules.decision_records`"]),
 ]
 
 # Check 1, the order of the start of a step command, by the same rule as SWITCH_FIRST: the
@@ -684,7 +688,7 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "When explore ends with no change, report the uncommitted file",
            # The skills share one wording of "inside a run" (`IN-A-RUN`). This is the other one.
            "a step command of the flow is at work",
-           # The six rules sections stand in the `rules` block of `i2c.yaml`. These are the old
+           # The six rules sections stand in the block `repo.rules` of `i2c.yaml`. These are the old
            # lookup in the repo guide and in the file of its `Rules file:` line, and the stops
            # that belonged to it.
            "A section is a heading of that exact name in the repo guide",
@@ -692,8 +696,8 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "When the rules file that the guide names is missing",
            "one section is in both files",
            "a rules file that is missing, a section that is in both files",
-           # The commands and the gates stand in the `commands` and `gates` blocks of
-           # `i2c.yaml`. These are the old lookups in the `context:` of `openspec/config.yaml`
+           # The commands and the gates stand in the blocks `repo.commands` and
+           # `repo.gates` of `i2c.yaml`. These are the old lookups in the `context:` of `openspec/config.yaml`
            # and in the repo guide. A bare label such as `Tests:` stays allowed, so that the
            # conversion can name the old line.
            "test command (the command after `Tests:` in the `context:` of "
@@ -717,10 +721,10 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "the source is `guide` when the repo guide holds the line, else `config`",
            "`guide`, `config`, `owner` or `criteria`",
            '"source": "config"',
-           # The review tool is `parts.review_tool` of `i2c.yaml`, and the words on an
-           # enhancement store and on tracker issues stand in `rules.tracking`. These are the
-           # old ways: the owner gate found the tool at run time, and explore read the words
-           # in the repo guide.
+           # The review tool is `global.plannotator` of `i2c.yaml`, and the words on an
+           # enhancement store and on tracker issues stand in `repo.openspec_store` and
+           # `repo.tracker`. These are the old ways: the owner gate found the tool at run
+           # time, and explore read the words in the repo guide.
            "With a review tool such as Plannotator",
            "Ask a track question only when the repo guide names",
            # Explore converts an old place before its run folder, so it makes one more write
@@ -757,11 +761,11 @@ STOPS = ["NO-CONVERT"]
 CHECK10 = {
     "idea": ["openspec-explore", "idea-to-code:grilling", "WRITE.md",
              "SWITCH-STORE", "SWITCH-TRACKER", "STORE-OFF", "TRACKER-OFF",
-             "the key `rules.tracking`"] + RUN_EVENTS + START + CONVERTS,
+             "the key `repo.rules.own.tracking`"] + RUN_EVENTS + START + CONVERTS,
     "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS + START + STOPS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
-               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "SWITCH-CHECKS", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
+               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
                "Verify rules: none, by hand"] + START + STOPS,
 }
 
@@ -770,7 +774,7 @@ CHECK10 = {
 CHECK10_FILES = {
     ("idea", "WRITE.md"): ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
                            "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE",
-                           "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"],
+                           "SWITCH-STORE", "SWITCH-SIDE-STEPS"],
 }
 
 PREFIX = "idea-to-code:"
@@ -1239,7 +1243,7 @@ def find_all_exact(hay, string):
 
 
 def check_5(run):
-    """`adr/`."""
+    """`adr/` stands only in a fenced file tree of the domain skill."""
     domain = "skills/domain-modeling/SKILL.md"
     for doc in run.under("skills/", ".md"):
         if doc.rel.count("/") < 2 or doc.rel == "skills/pr/CREDITS.md":
@@ -1247,16 +1251,11 @@ def check_5(run):
         fenced = doc.fenced() if doc.rel == domain else set()
         for para in doc.paras:
             for pos in find_all_exact(para.text, "adr/"):
-                before, after = para.text[:pos], para.text[pos + 4:]
-                if before.endswith("default: `") and after.startswith("` where it exists"):
-                    continue
                 line = para.line_at(pos)
-                if doc.rel == domain:
-                    sentence = para.sentence_at(pos)
-                    if (line in fenced or sentence.startswith("Never create the ADR folder")
-                            or "no point and no" in sentence):
-                        continue
-                run.fail(doc, line, "`adr/` stands here, and it is not one of the four allowed cases")
+                if doc.rel == domain and line in fenced:
+                    continue
+                run.fail(doc, line,
+                         "`adr/` stands here, and it is not in a fenced file tree of the domain skill")
 
 
 def check_6(run):
@@ -2272,12 +2271,109 @@ def check_g(run):
                          "flow phases" % match.group(0))
 
 
+# Check h. The current version of the setup skill stands in four places. The check script is the
+# first of them: each other place that differs from it is named, and so is a place with no version.
+def version_of_check(text):
+    found = re.findall(r"^CURRENT_VERSION = (\d+)\s*$", text, re.M)
+    return int(found[0]) if found else None
+
+
+def version_of_program(text):
+    block = re.search(r"^STEPS = \[(.*?)^\]", text, re.M | re.S)
+    found = re.findall(r"^\s*\((\d+),", block.group(1), re.M) if block else []
+    return int(found[-1]) if found else None
+
+
+def version_of_guide(text):
+    found = re.findall(r"^## Version (\d+)\s*$", text, re.M)
+    return int(found[-1]) if found else None
+
+
+def version_of_example(text):
+    found = re.match(r"version: (\d+)\s*$", text.split("\n", 1)[0])
+    return int(found.group(1)) if found else None
+
+
+VERSION_PLACES = [
+    ("skills/setup/check_config.py", version_of_check, "the line `CURRENT_VERSION = <n>`"),
+    ("skills/setup/migrate_config.py", version_of_program,
+     "the last entry `(<n>, ...)` of the list `STEPS`"),
+    ("skills/setup/MIGRATE.md", version_of_guide, "the last heading `## Version <n>`"),
+    ("examples/i2c.yaml", version_of_example, "the first line `version: <n>`"),
+]
+
+
+def check_h(run):
+    """The version stands in four places that agree."""
+    versions = []
+    for rel, read, where in VERSION_PLACES:
+        doc = run.need(rel)
+        got = read(doc.text) if doc is not None else None
+        versions.append((doc, rel, where, got))
+        if doc is not None and got is None:
+            run.fail(doc, 1, "the file holds no current version: it needs %s" % where)
+    reference = versions[0][3]
+    for doc, rel, where, got in versions[1:]:
+        if doc is not None and got is not None and reference is not None and got != reference:
+            run.fail(doc, 1, "the version %d (%s) differs from the version %d of %s"
+                     % (got, where, reference, VERSION_PLACES[0][0]))
+
+
+# Check i. No file of the kit names a key or a block of the old form of `i2c.yaml`. The pattern is a
+# copy of OLD_KEY (maintainer/test_setup_choices.py) and OLD_BLOCK (maintainer/test_repo_block.py):
+# this script imports no test file, and the three must mean the same.
+NOT_A_FILE = r"(?!(?:md|json|ya?ml|py|html|txt)\b)"
+OLD_KEY = re.compile(r"\b(parts|agents)\." + NOT_A_FILE + r"[a-z_]"
+                     r"|\bworkspace\.(plannotator|review_tool)"
+                     r"|(?<![\w.])(gates|commands|rules)\." + NOT_A_FILE + r"[a-z_]")
+OLD_BLOCK = re.compile(r"(?:`|<code>)(parts|agents|gates|commands|rules)(?:`|</code>) block")
+# The keys of the OpenSpec config that stand in one example file: they are no keys of `i2c.yaml`.
+OPENSPEC_KEYS = re.compile(r"\brules\.(specs|design)\b")
+OPENSPEC_KEYS_FILE = "examples/openspec-config.yaml"
+OLD_KEY_PLACES = ("skills/", "docs/reference/", "examples/", "profiles/")
+OLD_KEY_FILES = ("README.md", "workflow.html")
+OLD_KEY_LEFT_OUT = ("skills/setup/MIGRATE.md", "skills/setup/migrate_config.py")
+
+
+def text_lines_of(doc):
+    """The (number, line) pairs to read: all lines, but in a `.py` file only strings and comments."""
+    if not doc.rel.endswith(".py"):
+        return list(enumerate(doc.lines, 1))
+    out = []
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(doc.text).readline):
+            if tok.type in (tokenize.STRING, tokenize.COMMENT) or \
+                    tok.type == getattr(tokenize, "FSTRING_MIDDLE", None):
+                for number, line in enumerate(tok.string.splitlines(), tok.start[0]):
+                    out.append((number, line))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return list(enumerate(doc.lines, 1))
+    return out
+
+
+def check_i(run):
+    """No file of the kit names a key of the old form."""
+    for rel, doc in sorted(run.tree.items()):
+        if rel in OLD_KEY_LEFT_OUT:
+            continue
+        if not (rel.startswith(OLD_KEY_PLACES) or rel in OLD_KEY_FILES):
+            continue
+        for number, line in text_lines_of(doc):
+            if rel == OPENSPEC_KEYS_FILE:
+                line = OPENSPEC_KEYS.sub("", line)
+            found = OLD_KEY.search(line) or OLD_BLOCK.search(line)
+            if found:
+                run.fail(doc, number, "names a key or a block of the old form of `i2c.yaml` (`%s`); "
+                         "write the key of the current form" % found.group(0).rstrip("`<"))
+
+
 CHECKS = [
     ("check 1", check_1), ("check 2", check_2), ("check 3", check_3), ("check 4", check_4),
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
     ("check e", check_e), ("check f", check_f), ("check g", check_g),
+    ("check h", check_h), ("check i", check_i),
 ]
 
 

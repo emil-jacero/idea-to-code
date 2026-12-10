@@ -4,7 +4,7 @@ description: "Build an OpenSpec change slice by slice, tests first, in the curre
 argument-hint: "[change-name]"
 ---
 
-Run the build step of the Idea to Code flow in the current repo.
+Run the build step of the Idea to Code flow in the current repo. A line of the check script that starts with `news:` is shown in the first answer, and the command goes on.
 
 The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line. For this command, the input is a change name.
 

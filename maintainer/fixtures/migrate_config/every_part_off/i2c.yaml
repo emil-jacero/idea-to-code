@@ -1,0 +1,32 @@
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: off
+  commit_type_releases: off
+  specs: off
+  side_steps: on
+  glossary_and_decision_records: off
+  check_scripts: off
+  plannotator: off
+
+gates:
+  plan: true
+  result: off
+
+commands:
+  check: "make check"
+  test: "make test"
+  test_files: ["**/*_test.go", "tests/**/*.py"]
+  slice_check: "make slice-check --all"
+  test_check: "make test-check"
+
+rules:
+  commit:
+    types: ["feat", "fix", "docs"]
+  release:
+    releases: "A feat cuts a minor release, and a fix cuts a patch release."
+    tags: "Only the release tool creates tags."
+  merge: "The owner merges: run `gh pr merge --squash` and say \"done\"."
+  written_standards: ["docs/style.md"]
+  tracking: "Work items live as issues in the repo of the team."
+  own: {}

@@ -1,0 +1,25 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The design holds assumptions that no answer of the owner settled, such as how the migration program writes the file and what setup asks in a current repo. The change is breaking and changes a public contract: every key of the config file.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-10T11:49:20Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed four fix rounds. The build report names two disputed tests and three fixed bugs. Leads are still in the reports, and the last verify pass left one finding open: one sentence of the migration guide.",
+    "result": "approve-with-changes",
+    "comments": [
+      {
+        "comment": "On the open finding of the last verify pass: add the exception for the ADR folder to the sentence of the migration guide.",
+        "change": "skills/setup/MIGRATE.md: the point on a switch that was off names the ADR folder as the one key that is written also then (commit 3705710)."
+      }
+    ],
+    "datetime": "2026-12-10T22:50:43Z"
+  }
+}

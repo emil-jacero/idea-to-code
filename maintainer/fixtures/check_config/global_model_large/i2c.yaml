@@ -1,0 +1,13 @@
+version: 1
+
+global:
+  plannotator: on
+  models:
+    large: opus
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on

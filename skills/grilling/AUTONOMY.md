@@ -11,11 +11,11 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 
 ## Where the value comes from
 
-- The value of a run is, in this order: the value of its run file, written from the owner's words; else `run`, written into the run file when the owner started the run as a new Inbox thread; else `agents.autonomy` in `i2c.yaml`, with `chief` read as `run`; else `step`.
+- The value of a run is, in this order: the value of its run file, written from the owner's words; else `run`, written into the run file when the owner started the run as a new Inbox thread; else `global.autonomy` in the workspace file, the `i2c.yaml` above the main checkout; else `global.autonomy` in the `i2c.yaml` of the repo; else `step`. In both files `chief` reads as `run`.
 - Run `ledger.py autonomy show` before the first answer of each step command.
 - The first answer of each step command names the value and its place.
 - When the owner names a value in words, the first answer names the value and the owner's words as its place.
-- In a repo whose `i2c.yaml` holds `agents.autonomy: chief`, the first answer names `run` and says that it comes from `chief` in `i2c.yaml`.
+- In a repo whose `i2c.yaml` holds `global.autonomy: chief`, the first answer names `run` and says that it comes from `chief` in `i2c.yaml`.
 - A later session of the same run names the value of the run file in its first answer, with no word of the owner in that session.
 - When the owner names a value in words at the start of a step command, write it with `ledger.py autonomy set`, the source `owner` and the owner's words, before the next act.
 - When the owner names a new value later, during a run, write it with `ledger.py autonomy set` before the next act.

@@ -11,11 +11,11 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 
 ## The autonomy
 
-1. Read `agents.autonomy` in `i2c.yaml` at the root of the repo before any other act.
-2. When `agents.autonomy` is not `chief`, start no worker session, answer with one line that names `agents.autonomy` and `/idea-to-code:setup`, and go no further.
-3. A repo with no `i2c.yaml` is the same case: `agents.autonomy` is not `chief`, so start no worker session.
+1. Read `global.autonomy` in `i2c.yaml` at the root of the repo before any other act. The rule of the `CONFIG.md` of the `idea-to-code:setup` skill applies: the workspace file wins for `global.autonomy`.
+2. When `global.autonomy` is not `chief`, start no worker session, answer with one line that names `global.autonomy` and `/idea-to-code:setup`, and go no further.
+3. A repo with no `i2c.yaml` is the same case: `global.autonomy` is not `chief`, so start no worker session.
 4. When Plannotator is off, start no worker session, and answer with one line that says `chief` acts as `run` without Plannotator.
-5. When `agents.autonomy` is `chief` and Plannotator is on, say that you are ready, with the count of live worker sessions of the project.
+5. When `global.autonomy` is `chief` and Plannotator is on, say that you are ready, with the count of live worker sessions of the project.
 6. When the owner names a value of the autonomy for a run, put that value into the brief of its worker, in the owner's own words.
 
 ## Your role

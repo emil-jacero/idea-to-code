@@ -31,3 +31,11 @@ _Avoid_: Re-propose, replan
 **Ship**:
 The last phase of the flow. It archives the change, pushes the branch and marks the draft pull request ready for review. No step command starts it.
 _Avoid_: Publish, land
+
+**Migration**:
+The move of a repo that is set up from the version it holds to the version of the installed plugin. Setup runs it: the migration program rewrites `i2c.yaml`, and the session follows the migration guide for the rest.
+_Avoid_: Mend, upgrade
+
+**Version**:
+The whole number on the first line of `i2c.yaml`. It says which setup the repo holds, and each change to what setup writes raises it by one.
+_Avoid_: Schema version, release number, alpha and beta names

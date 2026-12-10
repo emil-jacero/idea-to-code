@@ -56,4 +56,4 @@ A prototype, a research run, a record of a term or of a decision, and a diagnosi
 - While the research runs in the background, its entry keeps the status `open`, and you ask the other open points of the level meanwhile.
 - When the finding is back, it settles the point at its level: write the finding into the entry of the point, in the level where the point was opened, and go on.
 - A logic demo or a UI prototype pauses the grill until its finding is back.
-- When `parts.side_steps` is `off` in `i2c.yaml`, run no side work: put each open assumption to the owner as one question at its level.
+- When `repo.side_steps` is `off` in `i2c.yaml`, run no side work: put each open assumption to the owner as one question at its level.

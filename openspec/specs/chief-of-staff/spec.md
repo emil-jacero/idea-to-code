@@ -117,15 +117,15 @@ Each time it starts a worker session, the chief of staff SHALL name the count of
 - **THEN** its answer says that three worker sessions are live
 
 ### Requirement: The autonomy gates the chief of staff
-The chief of staff skill SHALL read `agents.autonomy` of `i2c.yaml` before any other act. When the value is not `chief`, or the repo has no `i2c.yaml`, it SHALL start no worker session, and SHALL answer with one line that names `agents.autonomy` and `/idea-to-code:setup`. When the value is `chief` and Plannotator is off, it SHALL start no worker session, and SHALL answer with one line that says that `chief` acts as `run` while Plannotator is off.
+The chief of staff skill SHALL read `global.autonomy` of `i2c.yaml` before any other act, where a value of the workspace file wins. When the value is not `chief`, or the repo has no `i2c.yaml`, it SHALL start no worker session, and SHALL answer with one line that names `global.autonomy` and `/idea-to-code:setup`. When the value is `chief` and Plannotator is off, it SHALL start no worker session, and SHALL answer with one line that says that `chief` acts as `run` while Plannotator is off.
 
 #### Scenario: The autonomy is not chief
-- **WHEN** a session loads the chief of staff skill in a repo with `agents.autonomy: run`
+- **WHEN** a session loads the chief of staff skill in a repo with `global.autonomy: run`
 - **THEN** it starts no worker session
-- **AND** its answer names `agents.autonomy` and `/idea-to-code:setup`
+- **AND** its answer names `global.autonomy` and `/idea-to-code:setup`
 
 #### Scenario: Plannotator is off for the chief
-- **WHEN** a session loads the chief of staff skill in a repo with `agents.autonomy: chief` and `parts.plannotator: off`
+- **WHEN** a session loads the chief of staff skill in a repo with `global.autonomy: chief` and `global.plannotator: off`
 - **THEN** it starts no worker session, and its answer says that `chief` acts as `run` while Plannotator is off
 
 ### Requirement: A worker runs the run at run

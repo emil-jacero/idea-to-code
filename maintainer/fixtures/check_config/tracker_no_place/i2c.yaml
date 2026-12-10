@@ -1,0 +1,13 @@
+version: 1
+
+global:
+  plannotator: on
+
+repo:
+  tracker:
+    kind: issues
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on

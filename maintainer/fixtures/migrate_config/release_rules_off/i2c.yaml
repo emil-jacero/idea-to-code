@@ -1,0 +1,23 @@
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: off
+  commit_type_releases: off
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: on
+  check_scripts: on
+  plannotator: on
+
+gates:
+  plan: on
+  result: on
+
+rules:
+  release:
+    release_tool: "release-please, run by the workflow of the repo."
+    releases: "A feat cuts a minor release, and a fix cuts a patch release."
+    title_check: "A check of the pull request reads its title as a commit title."
+    typing: "The type of the squash commit picks the release."
+    squash_commit: "The squash commit takes the title of the pull request."
+    tags: "Only the release tool creates tags."

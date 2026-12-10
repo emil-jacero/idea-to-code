@@ -15,11 +15,14 @@ The contract (the writer of the skill follows it):
   for the writer of the result guide.
 - The verdict words are `Approve`, `Approve with line comments` and `Send feedback`.
 - No file under skills/ holds the word `annotate` or the text `gate: true`. No file holds
-  `review_tool`, except the three files of setup that name the old key to mend it
-  (skills/setup/SKILL.md, CONFIG.md and check_config.py).
+  `review_tool`, except the migration program (skills/setup/migrate_config.py) and the
+  migration guide (skills/setup/MIGRATE.md), which name the old keys that they move
+  (config-form, project-config: "The kit names only keys of the current form").
 - The tree check holds a phrase of the guided reviews for the owner gate: a scratch copy of the
   tree whose owner gate skill has every "guided review" reworded fails the tree check and the
   failure names skills/owner-gate/SKILL.md.
+- config-form S7: the owner gate names the switch `global.plannotator`, and points at the rule
+  of `CONFIG.md` of the setup skill that the workspace file wins.
 """
 
 import re
@@ -36,7 +39,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 GATE = SKILLS / "owner-gate" / "SKILL.md"
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
-SETUP_MEND = {"skills/setup/SKILL.md", "skills/setup/CONFIG.md", "skills/setup/check_config.py"}
+# The migration program and the migration guide name the old keys that they move
+# (config-form, project-config: "The kit names only keys of the current form").
+MIGRATION = {"skills/setup/migrate_config.py", "skills/setup/MIGRATE.md"}
 
 
 def skill_files():
@@ -133,6 +138,14 @@ class TestChatForm(GateRuleCase):
     def test_with_no_inbox_in_the_session_the_summary_and_question_go_to_the_chat(self):
         self.assertRule(r"no Inbox", r"summary", r"one question", r"\bchat\b")
 
+    def test_the_gate_names_the_switch_global_plannotator(self):
+        # Scenario: The gate in the chat, in a repo with `global.plannotator: off` (config-form S7)
+        self.assertRule(r"`global\.plannotator`")
+
+    def test_the_workspace_file_wins_as_config_md_says(self):
+        # project-config: The workspace wins (config-form S7)
+        self.assertRule(r"CONFIG\.md", r"workspace file", r"\bwins?\b")
+
 
 class TestNoSkillOpensTheOldReview(unittest.TestCase):
     # Scenario: No skill opens the old Review, and the Done when line on the three words
@@ -156,16 +169,11 @@ class TestNoSkillOpensTheOldReview(unittest.TestCase):
     def test_no_file_under_skills_holds_gate_true(self):
         self.assertEqual(self.hits(r"gate:\s*true"), [])
 
-    def test_no_file_under_skills_holds_review_tool_but_the_setup_mend(self):
-        self.assertEqual(self.hits(r"review_tool", allowed=SETUP_MEND), [])
+    def test_no_file_under_skills_holds_review_tool_but_the_migration(self):
+        self.assertEqual(self.hits(r"review_tool", allowed=MIGRATION), [])
 
     def test_the_owner_gate_names_no_review_tool_of_the_project(self):
         self.assertNotRegex(read(GATE), r"(?i)review tool")
-
-    def test_guard_the_setup_mend_still_names_the_old_key(self):
-        # Guard: the files of setup keep naming the old key so that setup can mend it.
-        for rel in SETUP_MEND:
-            self.assertIn("review_tool", read(REPO_ROOT / rel), rel)
 
 
 class TestTreeCheck(unittest.TestCase):

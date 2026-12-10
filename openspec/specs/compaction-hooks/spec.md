@@ -82,20 +82,20 @@ A saved summary holds conversation text. The plugin SHALL write it under the hom
 - **THEN** no file of the checkout is new or changed
 
 ### Requirement: A switch turns the hooks off
-The hooks SHALL read `parts.compaction_hooks` in `i2c.yaml` at the root of the checkout that the session works in. With the switch `off`, each hook SHALL print nothing and save nothing. With the switch `on`, or with no such key, the hooks SHALL run. In a checkout with no `i2c.yaml`, each hook SHALL print nothing and save nothing.
+The hooks SHALL read `global.compaction_hooks` in `i2c.yaml` at the root of the checkout that the session works in, and in the workspace file, whose value wins. With the switch `off`, each hook SHALL print nothing and save nothing. With the switch `on`, or with no such key, the hooks SHALL run. In a file from before the version, the hooks SHALL read `parts.compaction_hooks`. In a checkout with no `i2c.yaml`, each hook SHALL print nothing and save nothing.
 
 #### Scenario: The switch is off
-- **GIVEN** an `i2c.yaml` that holds `parts.compaction_hooks: off`
+- **GIVEN** an `i2c.yaml` that holds `global.compaction_hooks: off`
 - **WHEN** the hook before a compaction and the hook at the start of a session run
 - **THEN** neither hook prints a text
 
 #### Scenario: No summary is saved with the switch off
-- **GIVEN** an `i2c.yaml` that holds `parts.compaction_hooks: off`, and a run whose run file names the session
+- **GIVEN** an `i2c.yaml` that holds `global.compaction_hooks: off`, and a run whose run file names the session
 - **WHEN** the hook after a compaction runs
 - **THEN** no file is written
 
 #### Scenario: The key is absent
-- **GIVEN** an `i2c.yaml` with no `parts.compaction_hooks`
+- **GIVEN** an `i2c.yaml` with no `global.compaction_hooks`
 - **WHEN** the hook before a compaction runs
 - **THEN** its output names the heading `Session state`
 
@@ -113,6 +113,16 @@ The hooks SHALL read `parts.compaction_hooks` in `i2c.yaml` at the root of the c
 - **GIVEN** a session whose working directory is a subfolder of a checkout that is set up
 - **WHEN** the hook before a compaction runs
 - **THEN** it reads the `i2c.yaml` at the root of that checkout
+
+#### Scenario: The workspace file turns the hooks off
+- **GIVEN** a workspace file that holds `global.compaction_hooks: off`, and a repo below it whose `i2c.yaml` holds no such key
+- **WHEN** the hook before a compaction runs in the repo
+- **THEN** the hook prints no text
+
+#### Scenario: A file from before the version
+- **GIVEN** an `i2c.yaml` with no `version` that holds `parts.compaction_hooks: off`
+- **WHEN** the hook before a compaction runs
+- **THEN** the hook prints no text
 
 ### Requirement: The hooks stay silent for a subagent
 When a subagent compacts, each hook SHALL print nothing and save nothing. A subagent has no thread, no card and no run of its own.

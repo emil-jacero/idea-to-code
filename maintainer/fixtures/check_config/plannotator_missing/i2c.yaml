@@ -1,12 +1,11 @@
-parts:
-  enhancement_store: off
-  tracker_issues: off
-  many_repos: off
-  commit_type_releases: off
+version: 1
+
+global:
+  autonomy: step
+
+repo:
   specs: on
   side_steps: on
-  glossary_and_decision_records: on
-  check_scripts: off
-gates:
-  plan: on
-  result: on
+  gates:
+    plan: on
+    result: on
