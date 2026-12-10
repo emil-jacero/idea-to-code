@@ -466,3 +466,58 @@ Still open after this round, for the owner:
 - The kit's own `i2c.yaml` keeps the old form by plan, so the check script of the branch refuses it. Every step command stops in this repo once the release is installed, until `/idea-to-code:setup` has run.
 - The merge commit `6c95145` keeps the default title of git. The commit rules name no merge commit.
 - The audit did not check: a repo with several glossaries, the hook on a block `parts` in the flow form of YAML, and a repo that migrates while the file above it keeps the old form.
+
+## Fix round
+
+The round after the fourth verify pass. Base: main. That pass was scoped by the owner's answer: the test command, the check command and the test lock ran in full, and the reading checks read only the commits of the third round. It found two points on the words of the spec against what is built, and one lead that the owner chose to close.
+
+Project rules: i2c.yaml rules.release, rules.pull_request, rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| Unasked work: the migration program prints the folder that it takes as the ADR folder, on the line of the move and in a note for the old default. No scenario asked for it. The session had asked the code writer of the third round for the line after the tests of that round were written | Owner | The owner kept both lines. The spec holds them now: the requirement "The first step finds the ADR folder of the old rule" says that the output names the folder, with the scenario "The output names the folder" and guard tests |
+| The requirement "The first step turns five switches into places" said that a switch that was off gives no key, and counted the ADR folder. The design and the program write `repo.adr_folder` also when the switch of the glossary was off | Owner | The owner chose the design. The spec says so now: the requirement names the ADR folder as its one exception, and a new requirement, "The ADR folder is kept when the switch of the glossary was off", holds the rule with a scenario and a guard test. No change of the program |
+| Lead: for a rule on the ADR folder with no backticks, the program tried each word of the sentence as a folder, so a plain word such as `docs` could become the ADR folder | Owner, then Test first | The owner chose to narrow the rule. Fixed in `6f3a797`: the program takes a folder only as a name in backticks, as a word that holds a slash, or as the whole text of the rule. The spec has the scenario "A word of a sentence is no folder", and the guide names the three forms |
+| Leads that the round took with it: three long lines in `docs/reference/setup.md`, and the spec and the guide worded the rule on a missing switch in two ways | Fix | The lines are wrapped in `6f3a797`. The spec names the eight switches and the switch of Plannotator, as the guide and the program do |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+### Questions to the owner
+
+Four, in one message, each answered with the recommended option:
+
+- "The migration program prints the folder that it takes as the ADR folder. Does that line stay?" Answer: "Keep both lines, and write one scenario for them into the spec".
+- "With the old switch of the glossary off, the migration still writes the ADR folder. Does the spec say so, or does the program change?" Answer: "Reword the requirement: the ADR folder is the one key that is written also when the switch was off".
+- "A word of a sentence can still become the ADR folder. Do I narrow the rule in this round?" Answer: "Narrow the rule: only a name in backticks, a word with a slash, or the whole text of the rule counts as a folder".
+- "How does verify end after this round?" Answer: "One more pass on the commits of this round, and what it still finds comes to you at the result gate as an open point".
+
+No answer overrules an entry of the ledger.
+
+One record of the ledger is not exact, and the tool cannot correct it. The entry that holds the owner's answer of the third round on the values that the old form did not read says that the question was asked in the chat. It was asked in the Inbox thread of the run. The ledger tool of the installed release records the message of an open entry only, and that entry was written as a replacement, settled at once.
+
+### Commits of the round
+
+- `2d20177` test(setup): hold that a word of a sentence is no ADR folder (Tests-For: verify). It carries the edits of the spec and of the design.
+- `6f3a797` fix(setup): take no plain word of a sentence as the ADR folder
+
+### Tests of the round
+
+New tests in the class of the ADR folder in `maintainer/test_migrate_config.py`, and one new class in `maintainer/test_migrate_guide.py`. No existing test changed, and no old example file was added: each case is a changed copy of one that exists. Red before the fix: a word of a sentence is no folder and the sentence is printed as removed, a plain word with no slash is no folder also when the repo holds a folder of that name, and the guide names the three forms of a folder name. Guards: a word with a slash and a name in backticks are a folder, a rule of one word is still found, the output names the folder of the rule and of the old default, and the ADR folder is still written with the glossary switch off.
+
+After the fix the whole test command ran 1739 tests with no failure and 8 skipped, and the check command passed with 19 checks. The test files stand as the tests commit of the round left them.
+
+### Assumptions of the writers
+
+- Test writer: a plain word with no slash counts no more, also when the repo holds a folder of that name, by the words of the requirement "never another word of a sentence" (does a word that no scenario names count?). One line of the output means exactly one line (how many lines name the folder?). The folder may show with or without a slash at its end (which form?).
+- Code writer: a rule that holds a name in backticks is read by those names only, as before, and a rule with none is tried as its whole text and then by each word that holds a slash (which names does the lookup try, and in which order?). The paragraph of the reference of setup is wrapped anew from its long lines on, so nine lines changed and no word did (how far does the wrap reach?).
+
+### Leads
+
+Still open after this round, for the owner. The leads of the round before stand as they are, apart from the two that this round closed. New from the fourth pass:
+
+- `adr_folder` and `adr_folder_by_default` in the migration program repeat one shape: set the key, report it, say when the offer is now on. Two helpers of the tests both copy an old example file and change its text.
+- `REVIEW_TOOL_SWITCHES[0]` in the migration program picks the switch that a refusal names by its place in a list. A name of its own would say why.
