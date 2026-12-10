@@ -628,13 +628,12 @@ class StepToOne:
     def existing_folder(self, sentence):
         """The first folder that the sentence names by a whole name and the repo holds, as the
         sentence wrote it. A name in backticks is the only kind of name when the sentence has
-        one. Else the whole sentence is tried, then each word that holds a slash, then each
-        other word. A part of a name never counts."""
+        one. Else the whole sentence is tried, then each word that holds a slash. A plain word
+        of a sentence and a part of a name never count."""
         names = re.findall(r"`([^`]+)`", sentence)
         if not names:
             words = [word.strip(".,;:!?()[]\"'") for word in sentence.split()]
-            names = [sentence] + [word for word in words if "/" in word] \
-                + [word for word in words if "/" not in word]
+            names = [sentence] + [word for word in words if "/" in word]
         for name in names:
             name = name.strip()
             parts = PurePosixPath(name.replace("\\", "/"))
