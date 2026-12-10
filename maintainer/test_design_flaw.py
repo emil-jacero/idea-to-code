@@ -35,6 +35,10 @@ The contract (the writer of the skill text follows it):
   git's trailer format, in a command line that names `trailers` and `Refine-Of`.
 - The rules of the autonomy stand in skills/grilling/AUTONOMY.md.
 - A test whose name starts with `test_guard_` holds before the change by design.
+- Slice S7 of idea-stages-and-ledger (slice-build, requirement The entry of a design flaw names
+  its parent): the bullet of FAILURES.md for a design flaw runs `ledger.py ask` with
+  `--opened-by`, naming as the parent the decision of the plan that the flaw puts in question, or
+  the idea (`--opened-by idea`) when the flaw names no decision.
 """
 
 import re
@@ -653,6 +657,46 @@ class ThePlanGateOfARefineOnAPartBuiltChange(TextCase):
                        and re.search(NO_PUSH_RULE, s, re.I)]
                 self.assertEqual(bad, [], f"{name} still makes the code commit of a closed "
                                  "slice the condition of the no-push rule")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S7 (slice-build): the entry of a design flaw names its parent
+# ---------------------------------------------------------------------------
+
+PARENT = r"--opened-by|\bparent\b"
+ROOT_IDEA = r"--opened-by idea\b|`idea`|\bthe idea\b(?!-)"
+
+
+class TheEntryOfADesignFlawNamesItsParent(TextCase):
+    """Base: the top-level bullet of FAILURES.md for a design flaw."""
+
+    def flaw_bullet(self):
+        return "\n".join(b for b in top_bullets(read(FAILURES)) if re.search(FLAW, b, re.I))
+
+
+class AFlawInADecisionOfThePlan(TheEntryOfADesignFlawNamesItsParent):
+    """Scenario A flaw in a decision of the plan: a writer hands back a design flaw that puts a
+    decision of the plan in question; the entry that the build writes names that decision as its
+    parent."""
+
+    def test_the_entry_names_the_decision_that_the_flaw_puts_in_question(self):
+        self.assertRule(self.flaw_bullet(), "the bullet of FAILURES.md for a design flaw",
+                        PARENT, r"\bdecision\b",
+                        r"in question|the flaw (names|touches|questions)|puts?\b")
+
+    def test_the_ask_of_the_flaw_takes_the_parent(self):
+        self.assertRule(self.flaw_bullet(), "the bullet of FAILURES.md for a design flaw",
+                        r"ledger\.py ask|`ask`", r"--opened-by")
+
+
+class AFlawThatNamesNoDecision(TheEntryOfADesignFlawNamesItsParent):
+    """Scenario A flaw that names no decision: a design flaw that no decision of the ledger
+    covers gets the idea as the parent of its entry."""
+
+    def test_a_flaw_that_no_decision_covers_names_the_idea(self):
+        self.assertRule(self.flaw_bullet(), "the bullet of FAILURES.md for a design flaw",
+                        PARENT, ROOT_IDEA,
+                        r"no decision|names? none|names? no\b|covers? (it|none|no)|otherwise")
 
 
 # ---------------------------------------------------------------------------

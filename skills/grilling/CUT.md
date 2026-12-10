@@ -1,0 +1,30 @@
+# The cut
+
+The **cut** divides a change into slices. A slice is one piece of the build that makes at least one scenario of the change true and leaves the tests green. The Slices and tests stage of the `idea-to-code:idea` command makes the cut, records it as an entry of the scope `slices`, and then asks each seam. Make the cut before any seam, because a seam belongs to a slice.
+
+Start from the layers that the change touches: list each layer that the change reaches, from the caller's side to the data or the file at the far end.
+
+## Slice 1 is the tracer bullet
+
+- The first slice (slice 1, S1) is the tracer bullet: it crosses every layer that the change touches.
+- The first slice is one scenario with the least behaviour that still runs through all those layers.
+- It runs on real code, in each layer that it crosses.
+- The first slice depends on no slice: its `Depends on:` line says `none`.
+
+## Each later slice
+
+- Each later slice adds one capability to the code that the slices before it left.
+- Each later slice names a scenario that no earlier slice made true, and its `Delivers:` line lists that scenario.
+- A slice depends on the slices whose code it builds on, and on no slice that comes after it.
+
+## Three kinds of change with no tracer bullet
+
+These three kinds of change have no tracer bullet, and the rule of the cut does not apply to them:
+
+- A change of one slice: it is not cut, and its one slice is its only slice.
+- A change of slices that only add tests for behaviour that exists: each such slice starts its `Delivers:` line with `Tests only:`.
+- A refactor, which changes no behaviour and so makes no new scenario true.
+
+## Done when
+
+The cut is done when each slice names the scenarios that it makes true, each scenario of the change belongs to one slice, slice 1 crosses every layer that the change touches (unless the change is one of the three kinds above), and you have recorded the cut as one entry of the scope `slices` in the ledger.

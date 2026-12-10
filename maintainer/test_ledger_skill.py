@@ -316,6 +316,194 @@ class TestLedgerScenarios(SkillRunCase):
         self.assertIn("open", out)
         self.assertIn("true", out)
 
+    def test_the_example_lines_give_each_new_entry_a_parent(self):
+        """Done when of idea-stages-and-ledger S1: the example lines run in order with a parent on
+        each new entry. Each `choice` line, and each `ask` line with no `--replaces`, names
+        `--opened-by`; after the lines run, every entry of the ledger holds a parent."""
+        new_lines = [l for l, _ in self.lines()
+                     if command_of(l) == "choice" or (command_of(l) == "ask" and "--replaces" not in l)]
+        self.assertTrue(new_lines)
+        for line in new_lines:
+            self.assertIn("--opened-by", shlex.split(line.replace("<", "_").replace(">", "_")), line)
+        self.run_all()
+        entries = self.ledger()["entries"]
+        self.assertTrue(entries)
+        for entry in entries:
+            self.assertIsNotNone(entry.get("opened_by"), entry["id"])
+
+    def test_the_example_lines_keep_a_marked_choice(self):
+        """Task 2.3 of idea-stages-and-ledger (slice S2): the example lines hold one `keep` line with
+        `--id` and `--why`, that exits 0 in the order of the lines. After the lines run, the entry
+        that it names holds no `second_look`, and its `kept` holds one record with the reason of the
+        line (fix round 2 after verify: `kept` is a list of records)."""
+        keeps = [(l, e) for l, e in self.lines() if command_of(l) == "keep"]
+        self.assertTrue(keeps, "no example line of keep")
+        line, expect = keeps[0]
+        self.assertEqual(expect, 0, line)
+        argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+        self.assertIn("--id", argv, line)
+        self.assertIn("--why", argv, line)
+        entry_id, why = argv[argv.index("--id") + 1], argv[argv.index("--why") + 1]
+        self.run_all()
+        entry = next(e for e in self.ledger()["entries"] if e["id"] == entry_id)
+        self.assertIsNone(entry.get("second_look"))
+        self.assertIsInstance(entry.get("kept"), list, entry)
+        self.assertEqual(len(entry["kept"]), 1, entry["kept"])
+        self.assertIn(why, list(entry["kept"][0].values()))
+
+    def test_the_choice_example_line_gives_a_con_for_each_option_not_picked(self):
+        """Task 3.3 of idea-stages-and-ledger (slice S3): each `choice` line of more than one option
+        gives a `--con` for each option that it does not pick; after the lines run, the entry of the
+        first such line holds those texts in `cons`."""
+        choices = [l for l, _ in self.lines() if command_of(l) == "choice"]
+        self.assertTrue(choices, "no example line of choice")
+        checked = 0
+        for line in choices:
+            argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+            letters = [argv[i + 1].partition("=")[0] for i, a in enumerate(argv) if a == "--option"]
+            if len(letters) < 2:
+                continue
+            pick = argv[argv.index("--pick") + 1]
+            cons = dict(argv[i + 1].partition("=")[::2] for i, a in enumerate(argv) if a == "--con")
+            self.assertEqual(sorted(cons), sorted(l for l in letters if l != pick), line)
+            checked += 1
+        self.assertTrue(checked, "no example line of choice with more than one option")
+        line = next(l for l in choices if l.count("--option") > 1)
+        argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+        cons = dict(argv[i + 1].partition("=")[::2] for i, a in enumerate(argv) if a == "--con")
+        question = argv[argv.index("--question") + 1]
+        self.run_all()
+        entry = next(e for e in self.ledger()["entries"] if e["question"] == question and e["kind"] == "choice")
+        self.assertEqual(entry.get("cons"), cons)
+
+    def test_the_example_lines_mark_a_choice_of_the_agent_with_a_doubt(self):
+        """Task 3.3 of idea-stages-and-ledger (slice S3): the example lines hold one `doubt` line with
+        `--id` and `--text`, that exits 0 in the order of the lines. After the lines run, the entry
+        that it names holds the text in `doubt`."""
+        doubts = [(l, e) for l, e in self.lines() if command_of(l) == "doubt"]
+        self.assertTrue(doubts, "no example line of doubt")
+        line, expect = doubts[0]
+        self.assertEqual(expect, 0, line)
+        argv = shlex.split(line.replace("<", "_").replace(">", "_"))
+        self.assertIn("--id", argv, line)
+        self.assertIn("--text", argv, line)
+        entry_id, text = argv[argv.index("--id") + 1], argv[argv.index("--text") + 1]
+        self.run_all()
+        entry = next(e for e in self.ledger()["entries"] if e["id"] == entry_id)
+        self.assertEqual(entry.get("doubt"), text)
+        self.assertEqual(entry["answer"]["by"], "agent")
+
+    def test_the_example_lines_print_the_decisions_file(self):
+        """Task 4.3 of idea-stages-and-ledger (slice S4): the example lines hold one `decisions` line
+        with `--run`, that exits 0 in the order of the lines. After the lines run, `decisions.md`
+        stands beside the ledger and holds the four levels."""
+        lines = [(l, e) for l, e in self.lines() if command_of(l) == "decisions"]
+        self.assertTrue(lines, "no example line of decisions")
+        line, expect = lines[0]
+        self.assertEqual(expect, 0, line)
+        self.assertIn("--run", shlex.split(line.replace("<", "_").replace(">", "_")), line)
+        self.run_all()
+        printed = self.run_dir / "decisions.md"
+        self.assertTrue(printed.is_file(), "no decisions.md after the example lines")
+        heads = [l.strip() for l in read(printed).splitlines()]
+        for heading in ("## Product design", "## Architecture design", "## Program design", "## Slices and tests"):
+            self.assertIn(heading, heads)
+
+
+class TestDecisionsFileInTheText(unittest.TestCase):
+    """Task 4.3 of idea-stages-and-ledger (slice S4): the ledger skill names the command `decisions`
+    and the form in LEDGER.md names the file and its sections."""
+
+    def test_the_ledger_skill_names_the_command_decisions_and_the_file(self):
+        text = skill_text()
+        self.assertIn("`decisions`", text)
+        self.assertIn("decisions.md", text)
+
+    def test_the_form_names_the_decisions_file_and_its_sections(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertIn("decisions.md", form)
+        for name in ("Least confident", "Changed in the build", "Product design", "Architecture design",
+                     "Program design", "Slices and tests"):
+            self.assertIn(name, form)
+
+
+EACH_WRITE = re.compile(r"\b(each|every) (command that writes|write)\b", re.IGNORECASE)
+
+
+def sentences(text):
+    """The sentences of a text, its white space made single: a sentence ends at `. ` or at a line end."""
+    flat = re.sub(r"[ \t]+", " ", text)
+    return [s.strip() for s in re.split(r"(?<=\.)\s+|\n", flat) if s.strip()]
+
+
+class TestDecisionsFileFollowsTheLedgerInTheText(unittest.TestCase):
+    """Task 5.3 of idea-stages-and-ledger (slice S5): the ledger skill and the form in LEDGER.md say
+    that each write prints `decisions.md` again, that `check` fails on a file that differs from the
+    print, and that `lint` reads `decisions.md`."""
+
+    def bullet(self, text, command):
+        """The bullet of the command list that opens with the command in backticks."""
+        lines = [l for l in text.splitlines() if re.match(r"- `%s[` ]" % re.escape(command), l)]
+        self.assertEqual(len(lines), 1, "no single bullet of `%s`" % command)
+        return lines[0]
+
+    def assert_print_at_each_write(self, text, where):
+        hits = [s for s in sentences(text) if "decisions.md" in s and EACH_WRITE.search(s)]
+        self.assertTrue(hits, "%s says in no sentence that each write prints decisions.md again" % where)
+
+    def test_the_ledger_skill_says_each_write_prints_the_decisions_file_again(self):
+        self.assert_print_at_each_write(skill_text(), "skills/ledger/SKILL.md")
+
+    def test_the_check_and_lint_bullets_of_the_ledger_skill_name_the_decisions_file(self):
+        text = skill_text()
+        self.assertIn("decisions.md", self.bullet(text, "check"))
+        self.assertIn("decisions.md", self.bullet(text, "lint"))
+
+    def test_the_decisions_section_of_the_form_names_the_print_at_each_write_and_both_checks(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertIn("## The decisions file", form)
+        section = form.split("## The decisions file", 1)[1].split("\n## ", 1)[0]
+        self.assert_print_at_each_write(section, "the section The decisions file of LEDGER.md")
+        self.assertIn("`check`", section)
+        self.assertIn("`lint`", section)
+
+
+class TestSlicesScopeInTheText(unittest.TestCase):
+    """Task 3.3 of idea-stages-and-ledger (slice S3): the form names the scope `slices` and the
+    field `doubt`."""
+
+    def test_the_scope_line_of_the_form_names_slices_beside_the_four(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        scope_lines = [l for l in form.splitlines() if re.match(r"\s*scope:", l)]
+        self.assertTrue(scope_lines, "the form in skills/grilling/LEDGER.md holds no scope line")
+        for scope in ("product", "architecture", "program-design", "flow", "slices"):
+            self.assertRegex(scope_lines[0], r"(?<![\w-])%s(?![\w-])" % re.escape(scope), scope_lines[0])
+
+    def test_the_scopes_section_holds_slices(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
+        self.assertRegex(section, r"(?m)^- `slices`:")
+
+    def test_the_scope_program_design_names_no_seam_and_the_scope_slices_names_it(self):
+        # Finding of the docs check after verify: a seam has the scope of the slices, under one scope only
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
+        items = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^- `([\w-]+)`:(.*)$", section)}
+        self.assertIn("program-design", items, section)
+        self.assertIn("slices", items, section)
+        self.assertNotRegex(items["program-design"], r"(?i)\bseams?\b",
+                            "the scope program-design still names a seam: " + items["program-design"])
+        self.assertRegex(items["slices"], r"(?i)\bseams?\b", items["slices"])
+
+    def test_the_form_holds_the_field_doubt(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertIsNotNone(re.search(r"(?m)^\s*doubt:", form), "the form in LEDGER.md holds no doubt: line")
+
+    def test_the_ledger_skill_names_the_command_doubt_and_the_scope_slices(self):
+        text = skill_text()
+        self.assertTrue("`doubt`" in text, "skills/ledger/SKILL.md does not name the command `doubt`")
+        self.assertTrue("slices" in text, "skills/ledger/SKILL.md does not name the scope slices")
+
 
 class TestRunYamlScenarios(SkillRunCase):
     def run_yaml(self):
@@ -522,6 +710,62 @@ class TestCountAndDocs(unittest.TestCase):
             if n:
                 hits[path.name] = n
         self.assertEqual(hits, {"README.md": 1})
+
+
+KEPT_LIST = re.compile(r"\blist\b|\brecords?\b", re.IGNORECASE)
+EACH_KEEP = re.compile(r"\b(each|every|per)\b[^.]*\bkeep\b|\badds?\b|\bappends?\b|\boldest\b", re.IGNORECASE)
+NEWEST = re.compile(r"\b(newest|latest|last|most recent)\b", re.IGNORECASE)
+WRITER = re.compile(r"\b(written|wrote|writes)\b[^.;)]*`(ask|answer|choice|replace)`", re.IGNORECASE)
+
+
+class TestTheRecordOfAKeepInTheText(unittest.TestCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 2: the text says that `kept` is a
+    list with one record for each keep, and that the `**Kept:**` line holds the reason of the newest
+    keep. Each test looks for the fact with loose patterns, in one sentence."""
+
+    def ledger_bullet(self, command):
+        lines = [l for l in skill_text().splitlines() if re.match(r"- `%s[` ]" % re.escape(command), l)]
+        self.assertEqual(len(lines), 1, "no single bullet of `%s` in skills/ledger/SKILL.md" % command)
+        return lines[0]
+
+    def assert_list_of_keeps(self, text, where):
+        hits = [s for s in sentences(text) if "kept" in s and KEPT_LIST.search(s) and EACH_KEEP.search(s)]
+        self.assertTrue(hits, "%s says in no sentence that `kept` is a list with one record for each keep:\n%s"
+                        % (where, text))
+
+    def test_the_keep_item_of_the_ledger_skill_says_kept_is_a_list_of_one_record_per_keep(self):
+        self.assert_list_of_keeps(self.ledger_bullet("keep"), "the item of `keep` in skills/ledger/SKILL.md")
+
+    def test_the_kept_line_of_the_form_says_kept_is_a_list(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        kept_lines = [l for l in form.splitlines() if re.match(r"\s*kept:", l)]
+        self.assertTrue(kept_lines, "the form in skills/grilling/LEDGER.md holds no kept: line")
+        self.assertRegex(kept_lines[0], r"(?i)\blist\b|\[\]|\brecords?\b|\beach keep\b",
+                         "the kept: line of the form does not say that `kept` is a list")
+
+    def test_the_text_on_keep_in_the_form_says_each_keep_adds_a_record(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        items = [l for l in form.splitlines() if re.match(r"- `keep[` ]", l)]
+        self.assertEqual(len(items), 1, "no single item of `keep` in skills/grilling/LEDGER.md")
+        self.assert_list_of_keeps(items[0], "the item of `keep` in skills/grilling/LEDGER.md")
+
+    def test_the_kept_line_of_the_decisions_file_holds_the_reason_of_the_newest_keep(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        hits = [s for s in sentences(form) if "**Kept:**" in s and NEWEST.search(s)]
+        self.assertTrue(hits, "no sentence of skills/grilling/LEDGER.md says that the **Kept:** line "
+                              "holds the reason of the newest keep")
+
+
+class TestTheDoubtItemNamesNoWriter(unittest.TestCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 3: a doubt goes on every decision
+    that the agent settled, so the item of `doubt` in skills/ledger/SKILL.md names no command as the
+    writer of the entry."""
+
+    def test_the_doubt_item_names_no_command_as_the_writer_of_the_entry(self):
+        lines = [l for l in skill_text().splitlines() if re.match(r"- `doubt[` ]", l)]
+        self.assertEqual(len(lines), 1, "no single bullet of `doubt` in skills/ledger/SKILL.md")
+        self.assertIsNone(WRITER.search(lines[0]),
+                          "the item of `doubt` still names a command as the writer: %s" % lines[0])
 
 
 if __name__ == "__main__":

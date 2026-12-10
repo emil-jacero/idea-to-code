@@ -80,8 +80,8 @@ The session sets up once, before the first slice
    live in [`CHECKS.md`, Default branch](../../skills/slice-build/CHECKS.md#default-branch) and
    [`CHECKS.md`, Fresh base](../../skills/slice-build/CHECKS.md#fresh-base).
 4. The session switches to the *working branch*: the change's own branch, which the write stage of
-   the Idea phase made and committed the plan on ([Stage 6: Change design of
-   idea](idea.md#stage-6-change-design)). It never commits on the default branch.
+   the Idea phase made and committed the plan on ([Stage 7: Write of
+   idea](idea.md#stage-7-write)). It never commits on the default branch.
 5. The session reads `operations.apply` guidance in `openspec/config.yaml` (`operationGuidance` of the CLI), and keeps `context` and `contextFiles` of the apply instructions for the briefs of the writers.
 6. When the build starts at the first slice, the session checks the claims of the change. A claim
    whose mark changed stops the build before any test: it names the claim and

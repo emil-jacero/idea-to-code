@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/emil-jacero/idea-to-code/compare/v0.7.0...v0.8.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **idea:** ledger.py choice, and ask with no --replaces, refuse a call with no --opened-by; pass the id of the entry that opened the new one, or the word idea. choice refuses more than one option with no --con for each option that was not picked. The slice block of a plan gets a fifth field, May affect. A repo keeps four fields until its owner copies the new rule of examples/openspec-config.yaml into its openspec/config.yaml. A ledger written before stays valid.
+
+### Features
+
+* **idea:** run the idea phase in eight stages with a linked ledger ([#46](https://github.com/emil-jacero/idea-to-code/issues/46)) ([d76e56c](https://github.com/emil-jacero/idea-to-code/commit/d76e56c7290ee766fcb681b67a1274c624f2272f))
+
 ## [0.7.0](https://github.com/emil-jacero/idea-to-code/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 

@@ -26,8 +26,7 @@ and writes only into the folder you give it. Run them from the repo root.
   Check f reads the reference documents of `docs/reference/`: the list under
   `## The phases and their stages` in `docs/reference/README.md` names the four phases and their
   23 stages in the order of the stage table of the script, no document holds a `<details>`
-  element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the
-  documents hold fewer than 19,166 words together. Check f also reads the form of each phase
+  element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`). Check f also reads the form of each phase
   document that exists (`idea.md`, `build.md`, `verify.md`,
   `ship.md`): before its first stage section, one stage list (a numbered
   list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the
@@ -35,8 +34,8 @@ and writes only into the folder you give it. Run them from the repo root.
   its headings `## Stage <n>: <name>` in the order of the stage table, in each stage a frame
   table with the rows `Runs`, `Goes in`, `Who acts`, `Checks`, `Comes out` and
   `Stops for the owner` in that order, and a numbered list of steps; a `Runs` row that starts
-  with `Only when` and a condition for `Side work`, `Trouble` and `Fix round`, and with `Always`
-  for every other stage; and in the stage `Test design` of `idea.md`, one
+  with `Only when` and a condition for `Trouble` and `Fix round`, and with `Always`
+  for every other stage; and in the stage `Slices and tests` of `idea.md`, one
   note that starts with `**Open:**` and holds the words `test strategy`.
   Check f also requires the eight reference documents (`README.md`, the four phase documents,
   `other-roads.md`, `optional-parts.md` and `setup.md`), fails on a document of a retired phase (`explore.md`, `propose.md`,
