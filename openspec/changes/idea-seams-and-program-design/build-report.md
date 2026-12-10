@@ -204,3 +204,80 @@ Each test writer named the points of its scenarios that were too vague to test. 
 - S7: how the output names the slice (heading, number or line number); which sections the lint lists for one missing section plus a present one; "a row for each part" as a session behaviour that a test cannot count; the exact first line of each section that names its level; the text of `skills/ledger/SKILL.md` for the two new lint checks, which has no scenario.
 - S8: how the guide shows `## Critical behaviours` and `## Not proven by a test` (heading or sentence) in the overview or the chat summary; where "Not proven by a test" is read from; whether the lint output of a mark names a file and line; whether a requirement name with extra spaces or another case is compared loosely.
 - S9: what "the check passes" means on a copy with a minimal fixture; whether the words count inside a code span or inside the Open note itself; whether a second Open note without the words is allowed.
+
+## Fix round
+
+The round after the first verify pass. Base: main.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before each of the five commits that follow the tests commit of the round
+
+The first verify pass gave one finding and eight leads. Everything else passed: the test command with 1,780 tests, the check command, the test lock, the docs check, the code review against the written standards, and the comparison with the plan, with 32 of 32 tasks done and a test for each of the 135 scenarios.
+
+### Findings, routes and outcomes
+
+| Finding or lead of verify | Route | Outcome |
+| --- | --- | --- |
+| Finding: `critical add` refuses an empty `--behaviour`, which no requirement asked for | Owner | The owner kept the refusal. The spec holds it now: the requirement "An empty or doubled mark is refused" names an empty behaviour, with the scenario "An add with an empty behaviour" and a guard test. The interface sheet of the design lists it under exit 1 |
+| Lead: the lint also reads a heading that stands inside a fenced code block of `design.md` | Owner, then Test first | The owner had it fixed. The spec holds the new requirement "The lint reads no line inside a code block of the design" with three scenarios, and the interface sheet holds one sentence on it. Fixed in `3ba893e`: the function `outside_code_blocks` of `skills/ledger/ledger.py` blanks each line of a fenced block before the checks of `design.md` read it, so the line numbers of a hit stay. The point of `lint` in `skills/ledger/SKILL.md` and the help of `lint` say so |
+| Lead: the limit of 12 months of the library check stands in two places | Owner, then Fix | The owner had it fixed. Fixed in `f927d20`: the function `months_before` computes the limit day from the constant `OLD_MONTHS`. The limit day is the same as before for every check day, the last day of February included |
+| Lead: three sentences that are no longer right | Owner, then Fix | The owner had them fixed. The row `Who acts` of the stage Program design in `docs/reference/idea.md` names a library that is new to the repo, in `92c19f0`. The texts of `maintainer/test_ledger.py` that said "the five" values of `--leads-to` are corrected in the tests commit `9797ab6`: one docstring, two test names and one helper, which checks all six values now |
+| Lead: the words "agreed seam" in `skills/tdd/SKILL.md` | Owner, then Fix | The owner had it fixed. Fixed in `f478843`: the skill says "settled seams" and "the settled seam", and one new sentence says what settled means. In a change the plan holds the seam, on the Seam field of the slice block. Outside a change the owner's answer settles it. The rule is as strong as before |
+| Lead: repeated code in the scripts | Owner, then Fix | The owner had it fixed. In `f927d20`: the library check script holds what differs between the package systems in one place, the classes `Reading`, `PypiReading`, `NpmReading` and `GoReading` with the table `READINGS`, and the six functions that branched on the package system read from it. The function `go()` shares the helper `note_silent` with `Check.ask`. In `3ba893e`: the commands `critical add` and `critical drop` share the helper `mark_words`. In `dc4670f`: the pattern of the quote marks stands once in `maintainer/check_tree.py`, as the constant `QUOTE_MARKS` |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+### Questions to the owner
+
+Two, in one message:
+
+- "The new command `critical add` refuses an empty name of the behaviour. The plan does not ask for that. Do I keep it?" Answer: "Keep the refusal and write it into the plan", the recommended option.
+- "Which leads of verify do I fix in the same fix round?" The session offered five leads and recommended three of them: the lint and the code blocks, the 12 months, and the three sentences. Answer: all five, also "The words "agreed seam" in the tdd skill" and "Repeated code in the two scripts".
+
+No answer replaced a decision that the ledger holds, so the ledger has no new entry. The two edits of the plan are in the spec of the ledger tool and in the interface sheet of the design.
+
+### Commits of the round
+
+- `9797ab6` test(ledger): cover the lint of code blocks and an empty behaviour (Tests-For: verify). It carries the edits of the spec and of the design from the two answers.
+- `3ba893e` fix(ledger): read no line of a code block in the lint of a plan
+- `f927d20` refactor(library-check): read each package system in one place
+- `f478843` refactor(tdd): say settled seam where the text said agreed seam
+- `92c19f0` docs(reference): name a new library in the row of who acts
+- `dc4670f` refactor(maintainer): hold the pattern of the quote marks once
+
+The fix-round text of the skill names one fix commit. This round has five, one for each concern, because the commit rules ask for one commit for each unrelated change. One code writer wrote all of it, and the whole test command ran once, on the tree that held all five, before the first of them.
+
+### Tests of the round
+
+Four new tests in `maintainer/test_ledger.py`. Red before the fix: the three tests of the class `TestTheLintReadsNoLineInsideACodeBlock`, one for each scenario of the new requirement. Guard: `test_guard_an_add_with_an_empty_behaviour_exits_1_and_changes_nothing`, for the refusal that the owner kept, with a break check. Changed with no change of an assertion: the test `test_each_value_of_leads_to_but_rule_is_written` and the test `test_a_value_of_leads_to_outside_its_values_exits_2_names_it_and_changes_nothing`, both renamed. Changed with one more value: the helper `assert_lists_the_values`, which also checks `rule` now.
+
+The red check passed in round 1. It named two more names of the test file that still said "five", and a second short run of a test writer corrected them before the tests commit.
+
+After the fix the whole test command ran 1,784 tests with no failure and 8 skipped, and the check command passed. The test files stand as the tests commit of the round left them.
+
+### What the review of the diff found
+
+The session let a fresh sub-agent review the diff of the round before the commits, as in the build. Round 1 gave two points, and a fresh code writer corrected both. Round 2 gave none.
+
+- The new help of `lint` said that the lint reads no line inside a fenced code block. That is true for the checks of `design.md` only: the scan for ledger ids still reads every line. The help says "the checks of design.md" now, as the skill text does.
+- Two reads of the library check script still branched on the package system outside the new place: the repository of a Go version, and which package systems have a licence in their registry. Both read from the new place now, with the same output.
+
+### Assumptions of the writers
+
+- Test writer: the guard shows that the ledger is not changed with a snapshot of the run folder, as the tests beside it do, and it asserts that the output names `--behaviour` (how does the test show "not changed"?). The test of a seam map inside a code block uses a ledger from before, so that the exit code rests on the `Seam:` lines alone (which ledger does that test use?). Two tests use a fence of backticks with an info string, and one a fence of tildes; no test indents a fence (which fence marks do the tests use?). The fenced `## Libraries` stands in the section `## Interface sheet`, where the lint of before found it in order (where does the fenced heading stand?).
+- Code writer: a fence that is not closed runs to the end of the file (what does an unclosed fence do?). A closing fence need not be as long as the opening one, and it may carry an info string (what closes a fence?). A line of a fenced block is blanked and not removed, so that the line numbers of the lint stay (how do the line numbers stay?). What differs between the package systems stands in one small class for each system, with the defaults in a base class (what form has the one place?). The function `go()` still calls the caller directly for the list of versions, because that answer is plain text and `Check.ask` judges an answer as JSON (why does `go()` not use `Check.ask`?).
+
+### Leads
+
+Open after this round:
+
+- The scan of `lint` for ledger ids still reads the lines of a fenced code block of `design.md`. The new requirement covers the four reads of the design: the sections, the slice blocks, the `Seam:` lines and the rows of the seam map.
+- The spec leaves two points of a fence open: what an unclosed fence does, and whether a closing fence must be as long as the opening one. The code writer chose, and no scenario covers either.
+- The tests of the library check script run on saved answers for four package systems: PyPI, npm, Go and cargo. They compare the sheet, the facts file, the saved answers and the exit codes. Maven, NuGet and RubyGems have no saved case: the tests cannot show that the rewrite left them the same. They use the base class, as cargo does.
+- The two test files of the library check script hold 67 tests. The session wrote 137 in a message to the owner and in the brief of the code writer: a miss of the session, corrected in the chat. The code writer ran the two files after its edit only, and they passed. The whole test command had passed on the script of before, at the docs commit.
+- The commit `477e72d` of S9 has the type `docs` and also changes `maintainer/check_tree.py`.
+- The fixtures of the library check keep the repository addresses of four public projects, which hold account names. The session did not offer this lead for the round: the owner knows of it from the message of S4.
+- The leads of the build that this round did not touch stand in the section Leads above: the bullet of Side work that names a key by its dotted name, the size of the body of `skills/slice-build/SKILL.md`, the Done when test of S7 that rests on the plan folder, the two tests of S9 beyond their scenarios, and the text tests that cannot show that a session follows a rule.
+
+Closed by this round, from the section Leads above: the refusal of an empty behaviour is in the spec, and `skills/tdd/SKILL.md` no longer says "agreed seam".
