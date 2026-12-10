@@ -183,21 +183,6 @@ The write stage SHALL add one claim for each requirement that the change MODIFIE
 - **WHEN** the build stopped on a design flaw after its first tests commit, and the owner starts `/idea-to-code:idea <change>`
 - **THEN** the grill holds an open entry for the flaw, read from the ledger in the change folder
 
-### Requirement: Each entry of the grill names its parent
-The Idea phase SHALL name, for each question that it asks and each choice that it makes, the entry whose answer opened it, or the idea when no entry did. An entry SHALL take the scope of the level that it is asked at: `product`, `architecture`, `program-design`, or `slices` for the cut and each seam.
-
-#### Scenario: A question that an answer opened
-- **WHEN** an answer of the owner on a product decision opens a question of architecture
-- **THEN** the session writes that question with the product decision as its parent and with the scope `architecture`
-
-#### Scenario: An entry of the write stage names its parent
-- **WHEN** the write stage asks an owner decision that is still open, or records an open choice as an assumption
-- **THEN** the session writes the entry with the entry whose answer opened it as its parent, or with the idea when no entry did
-
-#### Scenario: A seam has the scope of the slices
-- **WHEN** the session asks the seam of a part of the work
-- **THEN** the entry of the seam holds the scope `slices`
-
 ### Requirement: A marked decision gets a second look before the write
 When the ledger holds a settled entry that waits for a second look, the session SHALL look at each such entry before the write stage starts. A marked choice of the agent or of a rule, and a marked choice that the owner delegated, SHALL be kept with one sentence why, or replaced.
 
@@ -238,3 +223,22 @@ After it has moved the ledger into the change folder, the write stage SHALL run 
 #### Scenario: The design names the decisions file
 - **WHEN** the write stage has written the change folder of a change with a design
 - **THEN** the `## Decisions` section of `design.md` holds one line that names `decisions.md`, and no `###` title of a decision
+
+### Requirement: Each entry of the grill names its parent and its level
+The Idea phase SHALL name, for each question that it asks and each choice that it makes, the entry whose answer opened it, or the idea when no entry did. An entry SHALL take the scope of the level that it is settled at: `product`, `architecture`, `program-design` or `slices`. The seam of a part SHALL take the scope `architecture`, and the cut SHALL take the scope `slices`. A seam entry that a ledger holds from before SHALL keep its scope.
+
+#### Scenario: A question that an answer opened
+- **WHEN** an answer of the owner on a product decision opens a question of architecture
+- **THEN** the session writes that question with the product decision as its parent and with the scope `architecture`
+
+#### Scenario: An entry of the write stage names its parent
+- **WHEN** the write stage asks an owner decision that is still open, or records an open choice as an assumption
+- **THEN** the session writes the entry with the entry whose answer opened it as its parent, or with the idea when no entry did
+
+#### Scenario: A seam has the scope of Architecture design
+- **WHEN** the session settles the seam of a part of the work
+- **THEN** the entry of the seam holds the scope `architecture`, and the decisions file prints it under `## Architecture design`
+
+#### Scenario: A seam entry from before
+- **WHEN** a run resumes whose ledger holds a settled seam entry with the scope `slices`
+- **THEN** the session keeps that entry with its scope, and settles that seam no second time
