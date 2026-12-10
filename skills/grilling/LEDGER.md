@@ -56,7 +56,7 @@ entries:
     leads_to: none              # adr | glossary | guide | idea | none
     doubt: null                 # only a choice of the agent: what could make it wrong, or null
     second_look: null           # the id of the entry whose other answer replaced this entry's parent; absent or null: no mark
-    kept: null                  # after keep: after (the id of that entry), why and at
+    kept: null                  # after keep: a list with one record for each keep, oldest first: after (the id of that entry), why and at
     observed: null              # leave null: a later review of the change fills it
 ```
 
@@ -125,7 +125,7 @@ The sections stand in this order: `## Least confident`, `## Changed in the build
 - A key in the service config, `upload.retries`: A new key that every deploy must set
 ```
 
-The `**Why:**` line holds the why of the answer, or the reason of a choice of the agent. A decision kept after a second look holds a `**Kept:**` line with the reason of the keep.
+The `**Why:**` line holds the why of the answer, or the reason of a choice of the agent. A decision kept after a second look holds a `**Kept:**` line with the reason of the newest keep.
 
 ## Nothing is deleted
 
@@ -136,7 +136,7 @@ No entry is deleted, and no answer is overwritten. When an answer replaces an ea
 When an entry that replaces another entry is settled with another answer than the old one held (another letter, the same letter with another text of the option, or `other` with other words), the tool writes the id of the replacing entry to `second_look` on each settled entry whose `opened_by` is the old entry, or an entry that the old entry replaced, back through every earlier replacement of the decision. The call that settles the replacing entry writes it: `replace` with an answer, `answer` or `pull`. The status and the answer of a marked entry stay. The same answer marks nothing, and `replace` with no answer marks nothing yet. A mark reaches only the entries that the decision opened, not those below them.
 
 - `settled` lists a marked entry as waiting for a second look, and exits 1 until each one is kept or replaced.
-- `keep --id <id> --why <text>` takes the mark off and writes `kept`: the id of the replacing entry (`after`), the reason (`why`) and the time (`at`). The answer stays. A marked choice of the agent, of a rule or a delegated one is kept this way, or replaced.
+- `keep --id <id> --why <text>` takes the mark off and adds a record to the list `kept`, after the older records: the id of the replacing entry (`after`), the reason (`why`) and the time (`at`). The answer stays. A new mark leaves the list as it is, so each keep stays on record. A marked choice of the agent, of a rule or a delegated one is kept this way, or replaced.
 - An answer of the owner is not kept by the agent: `keep` on an entry whose answer is `by: owner` exits 1, because the owner answers it again. Ask the question again with `replace`, with the same options and the owner's earlier answer as the recommendation.
 - An entry that replaces an answer of the owner is settled only with `by: owner` or `by: delegated`. `replace` with an answer, and `answer`, exit 1 for `by: agent` and `by: rule` there.
 

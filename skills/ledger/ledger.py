@@ -876,7 +876,7 @@ def decision_ids(data, entry):
 def mark_second_look(data, entry):
     """After `entry` was settled: when it replaces an entry and its answer differs (another pick, or
     another text of the picked option), write its id to `second_look` of each settled entry that the
-    replaced entry, or an entry that it replaced in turn, opened. Status and answer stay."""
+    replaced entry, or an entry that it replaced in turn, opened. Status, answer and the list `kept` stay."""
     old = replaced_entry(data, entry)
     if old is None or not isinstance(old.get("answer"), dict) or not isinstance(entry.get("answer"), dict):
         return
@@ -887,7 +887,6 @@ def mark_second_look(data, entry):
         if (isinstance(below, dict) and below.get("status") == "settled"
                 and below.get("opened_by") in opened and below is not entry):
             below["second_look"] = entry["id"]
-            below.pop("kept", None)
 
 
 def cmd_answer(args):
@@ -949,6 +948,7 @@ def cmd_drop(args):
 
 
 def cmd_keep(args):
+    """Take the mark off a marked entry and add a record (after, why, at) to its list `kept`, after the older ones."""
     refuse_archive(args.run)
     if not (args.why or "").strip():
         raise Refusal("keep needs --why: one sentence on why the choice still stands")
@@ -964,7 +964,11 @@ def cmd_keep(args):
                 "run replace with the same options and the earlier answer as the recommendation" % args.id
             )
         entry.pop("second_look")
-        entry["kept"] = {"after": str(after), "why": args.why.strip(), "at": now()}
+        records = entry.get("kept")
+        if not isinstance(records, list):
+            records = []
+        records.append({"after": str(after), "why": args.why.strip(), "at": now()})
+        entry["kept"] = records
         write_ledger(args.run, data)
     print("kept %s after %s" % (args.id, after))
     return 0
@@ -1207,8 +1211,8 @@ def decision_block(entry):
     lines = ["### %s" % one_line(entry["question"]), "", "> %s" % decided_text(entry), "",
              "**Why:** %s" % why_text(entry)]
     kept = entry.get("kept")
-    if isinstance(kept, dict) and one_line(kept.get("why")):
-        lines += ["", "**Kept:** %s" % one_line(kept["why"])]
+    if isinstance(kept, list) and kept and isinstance(kept[-1], dict) and one_line(kept[-1].get("why")):
+        lines += ["", "**Kept:** %s" % one_line(kept[-1]["why"])]
     items = not_chosen(entry)
     if items:
         lines += ["", "**Not chosen:**", ""] + items
