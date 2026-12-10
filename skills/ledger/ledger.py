@@ -1162,7 +1162,90 @@ def cmd_lint(args):
                 if pattern.search(line):
                     print("%s:%d %s" % (path.relative_to(folder).as_posix(), number, found))
                     hits += 1
+    hits += lint_design(folder, data)
     return 1 if hits else 0
+
+
+DESIGN_SECTIONS = ("## Seam map", "## Interface sheet", "## Libraries", "## Docs")
+
+
+def seam_map_names(lines):
+    """The names of the rows of the seam map: the first cell of each table row under `## Seam map`, the header and the separator rows left out."""
+    names = []
+    inside = False
+    header_seen = False
+    for line in lines:
+        if line.startswith("## "):
+            inside = line.strip() == "## Seam map"
+            continue
+        text = line.strip()
+        if not inside or not text.startswith("|"):
+            continue
+        cells = [c.strip() for c in text.strip("|").split("|")]
+        if not header_seen:
+            header_seen = True
+            continue
+        if cells[0] and not set(cells[0]) <= set("-: "):
+            names.append(cells[0])
+    return names
+
+
+def lint_seam_lines(lines):
+    """Each name of a `Seam:` line of a slice block that is no row of the seam map, as one line of output."""
+    rows = set(seam_map_names(lines))
+    out = []
+    slices = False
+    block = ""
+    for number, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            slices = line.strip() == "## Slices"
+        elif slices and line.startswith("### "):
+            block = line[4:].split(":")[0].strip()
+        found = re.match(r"Seam:\s*(.*)$", line) if slices and block else None
+        if not found:
+            continue
+        for name in (n.strip() for n in found.group(1).split(";")):
+            if name and name not in rows:
+                out.append("design.md:%d %s: the name %s is no row of the seam map" % (number, block, name))
+    return out
+
+
+def lint_sections(lines):
+    """Each of the four sections of a new plan that is missing, out of order or after `## Slices`, as one line of output."""
+    headings = [line.strip() for line in lines]
+    if "## Slices" not in headings:
+        return []
+    slices_at = headings.index("## Slices")
+    out = []
+    last = -1
+    for section in DESIGN_SECTIONS:
+        if section not in headings:
+            out.append("design.md: the section %s is missing" % section)
+            continue
+        at = headings.index(section)
+        if at > slices_at:
+            out.append("design.md:%d the section %s stands after ## Slices" % (at + 1, section))
+        elif at < last:
+            out.append("design.md:%d the section %s is out of order" % (at + 1, section))
+        else:
+            last = at
+    return out
+
+
+def lint_design(folder, data):
+    """The two checks of the design: the `Seam:` lines against the seam map, and the four sections of a new plan, which only a ledger with the list `critical` has."""
+    path = Path(folder) / "design.md"
+    if not path.is_file():
+        return 0
+    lines = path.read_text(encoding="utf-8").splitlines()
+    found = []
+    if "## Seam map" in (line.strip() for line in lines):
+        found += lint_seam_lines(lines)
+    if "critical" in data:
+        found += lint_sections(lines)
+    for line in found:
+        print(line)
+    return len(found)
 
 
 # ---------------------------------------------------------------------------
@@ -1566,7 +1649,9 @@ def build_parser():
     sub.set_defaults(func=cmd_claims_check)
 
     sub = commands.add_parser(
-        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder; "
+        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder, "
+        "each name on a Seam line of design.md that is no row of its seam map, and each of the four sections "
+        "of a new plan that is missing, out of order or after the Slices section; "
         "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
     sub.add_argument("folder", help="the change folder: it holds questions.yaml and the change files")
     sub.set_defaults(func=cmd_lint)
