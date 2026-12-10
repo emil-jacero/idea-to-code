@@ -2018,6 +2018,9 @@ def frame_of(lines):
     return rows
 
 
+QUOTE_MARKS = re.compile(r"^\s*(?:>\s?)+")  # the quote marks at the start of a line
+
+
 def open_notes(lines):
     """The notes of a stage section that start with `**Open:**`: [(line, text of the note)].
 
@@ -2025,7 +2028,7 @@ def open_notes(lines):
     """
     notes, current = [], None
     for number, line in lines:
-        text = re.sub(r"^\s*(?:>\s?)+", "", line).strip()
+        text = QUOTE_MARKS.sub("", line).strip()
         if text.startswith("**Open:**"):
             current = [number, text]
             notes.append(current)
@@ -2181,7 +2184,7 @@ def check_phase_document(run, doc, phase, stages):
         if words is not None:
             fenced = doc.fenced()
             span = [line] + [n for n, _ in lines]
-            text = " ".join(re.sub(r"^\s*(?:>\s?)+", "", doc.lines[n - 1])
+            text = " ".join(QUOTE_MARKS.sub("", doc.lines[n - 1])
                             for n in span if n not in fenced)
             if not holds(text, words):
                 run.fail(doc, line, "stage `%s` does not hold the words `%s`" % (name, words))
