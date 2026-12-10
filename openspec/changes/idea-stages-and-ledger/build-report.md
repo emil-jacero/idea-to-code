@@ -235,3 +235,66 @@ From the first verify pass, none of them changed by this round unless it says so
 - `openspec/verify.md` is still the template of the kit with its comments, and its section of the rules of the repo is empty.
 - Open points of the spec that the test writer of this round named: the same words under another letter, and which id the mark holds after several replacements that each give another answer.
 - Two leads of the first pass are corrected by this round: the point on the ledger in `docs/reference/README.md` says now that only another answer marks, and the two sentences of the Context of `design.md` that S11 made stale are corrected.
+
+## Fix round
+
+The round after the second verify pass. Base: main.
+
+Project rules: i2c.yaml rules.release, rules.pull_request, rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| Task 11.1 of `tasks.md` said why a test fails, against the rule on tasks in `openspec/config.yaml` | Owner, then Fix | The owner chose to correct the sentence. Corrected by the session in the tests commit of the round: the task ends with "Verify that the new test runs". The sentence is a plan edit that the session wrote in the build, so no code writer changed it |
+| A new mark deleted the record of an earlier keep, which no requirement asked for | Owner, then Test first | The owner chose to keep every record. Fixed in `53c62fb`: `kept` is a list with one record for each keep, the oldest first; a new mark leaves the list as it is, and a later `keep` adds its record. The printed decisions file shows the reason of the newest keep. The spec holds it as the new requirement "Every keep of an entry stays on record" with two scenarios, and as the scenario "A decision kept twice shows its newest reason". The text says so now: `skills/ledger/SKILL.md` and `skills/grilling/LEDGER.md` |
+| `doubt` takes a question that the agent answered itself, and the spec named only an entry of `choice` or of `replace` | Owner | The owner widened the spec: every settled entry that the agent answered is a choice of the agent, whichever command wrote it. The spec holds it now, with the scenarios "A doubt on a question that the agent answered" and "A question that the agent answered is on the list" and two guard tests. The tool did not change. One stale sentence, the item of `doubt` in `skills/ledger/SKILL.md`, is corrected in `53c62fb` |
+| A lead of the pass, which the owner took into the round: the step of the write stage named `ask` and `choice` with no `--opened-by`, so a session that followed only that step met a refusal | Owner, then Test first | Fixed in `53c62fb`: the step of `skills/idea/WRITE.md` names `--opened-by` beside both commands, with the rule of `skills/idea/LEVELS.md`. The spec holds it as the scenario "An entry of the write stage names its parent". No other step of a skill named one of the two commands without the option |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+### Questions to the owner
+
+Five, in two messages, each answered with the recommended option:
+
+- "A task of the plan says why a test fails. Do I correct the sentence?" Answer: "Correct the sentence".
+- "A decision that was kept is marked again. What happens to the record of the first keep?" Answer: "Keep every record: the entry holds a list of its keeps".
+- "Which decisions can hold a doubt?" Answer: "Every decision that the agent settled can hold a doubt: widen the spec". The ledger holds the answer as one entry of the phase verify, which replaces the choice of the plan on which entries count as a choice of the agent.
+- "How does the next verify pass run?" Answer: "A scoped pass: every script check in full, and the reading checks only on the commits since the second pass". The second pass ended at the commit `ff66677`.
+- "A step of the write stage names two ledger commands without the option that they need now. Do I fix it in the second fix round?" Answer: "Fix it in the second fix round".
+
+### Commits of the round
+
+- `6239654` test(ledger): cover the list of keeps, the doubt and the write step (Tests-For: verify). It carries the edits of the spec, the design and the tasks from the answers, and the ledger.
+- `53c62fb` fix(ledger): keep every keep on record, name the parent at the write
+
+### Tests of the round
+
+Thirteen new tests and two changed ones. Changed: the test of the scenario "A marked choice is kept" and the test that runs the example lines of the ledger skill on a marked choice; both expected `kept` as one mapping, against the changed scenario. Red before the fix: both changed tests, four tests of the list of keeps, four text tests of the record of a keep, the text test of the item of `doubt`, and two text tests of the step of the write stage. The test of a decision kept twice was red only on its check that the ledger holds two records, because the print of the newest reason held already. Guards: "A doubt on a question that the agent answered" and "A question that the agent answered is on the list".
+
+After the fix the whole test command ran 1476 tests with no failure and 8 skipped, and the check command passed. The test files stand as the tests commit of the round left them.
+
+### Assumptions of the session and the writers
+
+- Session: the printed decisions file shows the reason of the newest keep only, and the ledger holds every record (which reason does the file show after several keeps?). The owner was told in the thread of the run, before the tests were written.
+- Test writer: a record of `kept` is a mapping, and the tests read its values and never its keys (how is a record shaped?). A new mark leaves the whole list equal to what it was (how exact is "as it is"?). The step of the write stage is the one numbered step that names both `ledger.py ask` and `ledger.py choice` (how is the step found?). Each fact of the text tests is looked for in one sentence with a loose pattern (how strict are the text tests?).
+- Code writer: `keep` starts the list when the entry holds no `kept` or a value that is no list (what does the first keep find?). The printed file reads only a list, and no conversion of the form with one mapping exists, because the field is new in this change and no ledger holds that form (does the tool read the old form?). The step of the write stage points at `LEVELS.md` and tells the rule in one clause, because the step is read on its own (how much of the rule does the step repeat?).
+
+### Leads
+
+From the second verify pass, none of them changed by this round:
+
+- The plan of this change against its own new rules: the blocks S1 to S10 of `design.md` hold four fields, `design.md` keeps its decisions under titles, the change folder holds no `decisions.md`, and `decisions` on a copy of the ledger exits 1 because no choice of the agent holds a doubt. All of it was written before the rules existed.
+- Possible duplicated code in `skills/ledger/ledger.py`: the set of the entry ids is built in two functions, `replaced_entry` repeats the lookup of `find_entry`, and two functions work out the text of the picked option.
+- A print of the decisions file that fails leaves the ledger written, because the print runs after the write of the ledger and its hash. `check` then reports the gap.
+- `skills/slice-build/FAILURES.md` describes a fix slice block with four fields, and the rule of this repo asks for five.
+- The commit `a7e4cb9` has the type `docs` and also changes `maintainer/check_tree.py`.
+- `openspec/verify.md` is still the template of the kit with its comments, and its section of the rules of the repo is empty.
+- The body of `skills/slice-build/SKILL.md` stands 12 bytes under the limit of 24,000 bytes of the plugin validator.
+
+New in this round:
+
+- Open points of the spec that the test writer named: nothing fixes the order of two keeps that hold the same time, and the spec does not say what `check` does with a `kept` that is one mapping.
+- `pull` saves the read of a thread into the folder that `--run` names, which is the change folder after the write stage. The session moved the file to the run folder each time.
