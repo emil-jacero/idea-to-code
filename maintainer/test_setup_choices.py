@@ -239,6 +239,23 @@ class TestSetupAsksEachChoice(SetupSkillCase):
         self.assertRule(r"after each write of `i2c\.yaml`")
 
 
+class TestSetupWritesNoKeyForAPartThatIsAbsent(SetupSkillCase):
+    """Verify finding 1 of config-form. Requirements (project-config): A key that names a place
+    or a command is the switch of its part (`repo.rules.release.releases` is one); The offers
+    to write a term or a decision follow the places (a present
+    `repo.rules.decision_records.decision_home` turns the offer of a decision on). So when the
+    owner's answer is that the repo has no such rule, setup writes no key: the answer to keep
+    the defaults of a section must not write such a key with a text that says there is none.
+    Each rule stands in one sentence that names the key, the answer none and no key."""
+
+    def test_none_on_the_rule_on_releases_writes_no_key(self):
+        self.assertRule(r"`repo\.rules\.release\.releases`", r"\bnone\b", r"no key")
+
+    def test_none_on_the_decision_home_writes_no_key(self):
+        self.assertRule(r"`repo\.rules\.decision_records\.decision_home`", r"\bnone\b",
+                        r"no key")
+
+
 class TestSetupAsksTheDefaultAutonomy(SetupSkillCase):
     """Requirement: Setup asks the default autonomy."""
 

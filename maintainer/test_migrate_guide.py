@@ -101,6 +101,22 @@ class TestTheSectionOfVersion1(GuideCase):
         self.assertIn("`repo.tracker.place`", self.asks_part())
 
 
+class TestTheOldTextOfNoDecisionHome(GuideCase):
+    """Verify finding 1 of config-form. Requirement (project-config): The offers to write a
+    term or a decision follow the places: a present `repo.rules.decision_records.decision_home`
+    turns the offer of a decision on. The old example wrote `No decision home.` as its default,
+    and the program moves that text as it is. What the session does with it is a judgement, so
+    the section of version 1 names it in one sentence with the key and the text."""
+
+    def test_the_section_names_the_decision_home_that_says_none(self):
+        self.assertTrue(
+            has_sentence(self.section_one(), r"`repo\.rules\.decision_records\.decision_home`",
+                         r"No decision home"),
+            "no sentence of the section of version 1 of %s names "
+            "`repo.rules.decision_records.decision_home` with the old text `No decision home.`"
+            % REL)
+
+
 class TestAStaleLineOfACopiedFile(GuideCase):
     """Scenario: A stale line of a copied file."""
 
