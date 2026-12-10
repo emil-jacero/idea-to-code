@@ -22,15 +22,15 @@ The apply instructions of the CLI, `openspec instructions apply --change <change
 
 A small change is exempt: with no `design.md`, or a `design.md` with no `## Slices` section, each `## <n>.` section of `tasks.md` is a slice, built in order, and each depends on the section before it. Its sections have no Done when line, except a fix slice's section, which carries all four fields and depends only on the slice its Depends on line names (When a step fails). A section may hold a `Seam:` line directly under its heading: the seam that the owner agreed, which the write stage wrote there. A section without that line has no Seam.
 
-The config of the repo, `i2c.yaml` at its root, holds the switches of the build in its `parts` block. Read each switch before the other keys of its part; a switch that is off wins over each value of its part:
+The config of the repo, `i2c.yaml` at its root, holds the switches of the build. Read each switch before the other keys of its part. A key that names a command is the switch of its check script: a present key means that the repo has the script.
 
-- When `parts.check_scripts` is `off`, run no check script: check by hand at the gate (a), the red check (c) and the test lock (f), whatever `commands.slice_check` and `commands.test_check` hold.
-- When `parts.specs` is `off`, the build runs as in a repo without specs (below).
-- When `parts.many_repos` is `off`, the work is in the current repo, and step 1 of Before the first slice asks no question on the repo.
+- When `repo.specs` is `off`, the build runs as in a repo without specs (below).
+- When the file holds `repo.commands.slice_check`, run that script at the gate (a). When the file holds no `repo.commands.slice_check`, check by hand at the gate (a).
+- When the file holds `repo.commands.test_check`, run that script at the red check (c) and the test lock (f). When the file holds no `repo.commands.test_check`, check by hand at those two steps.
 
-It names the commands of the build in its `commands` block: the test command (`commands.test` in `i2c.yaml`), the check command (`commands.check` in `i2c.yaml`), and the repo's test-file patterns (`commands.test_files` in `i2c.yaml`, else the patterns of the repo's language and test runner). When the config does not name a command this build runs, then before the first slice put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with the command you found in the repo's build files as the recommended option. The `idea-to-code:commit` skill runs the check command before every commit that is not a tests commit. Do not run it again yourself. A repo with no `commands.check` has no check command: ask nothing for it, except in a repo without specs. Fill the placeholders of both briefs with the `context` text, the `contextFiles` paths, the repo root, the test command and the test-file patterns. For the code-writer brief, also find the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) and the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the `idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` where it exists). The repo guide is `AGENTS.md`, else `CLAUDE.md`.
+It names the commands of the build under `repo.commands`: the test command (`repo.commands.test` in `i2c.yaml`), the check command (`repo.commands.check` in `i2c.yaml`), and the repo's test-file patterns (`repo.commands.test_files` in `i2c.yaml`, else the patterns of the repo's language and test runner). When the config does not name a command this build runs, then before the first slice put it to the owner as one question in the form of the `idea-to-code:grilling` skill, with the command you found in the repo's build files as the recommended option. The `idea-to-code:commit` skill runs the check command before every commit that is not a tests commit. Do not run it again yourself. A repo with no `repo.commands.check` has no check command: ask nothing for it, except in a repo without specs. Fill the placeholders of both briefs with the `context` text, the `contextFiles` paths, the repo root, the test command and the test-file patterns. For the code-writer brief, also find the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) and the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`), where the repo names one. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
-A repo without specs builds without the test steps. When `parts.specs` is `off`, or the schema named in `openspec/config.yaml` has no `specs` artifact, read [NO-SPECS.md](NO-SPECS.md) before the first slice: it says which steps fall away and what takes their place.
+A repo without specs builds without the test steps. When `repo.specs` is `off`, or the schema named in `openspec/config.yaml` has no `specs` artifact, read [NO-SPECS.md](NO-SPECS.md) before the first slice: it says which steps fall away and what takes their place.
 
 ## Before the first slice
 
@@ -58,7 +58,7 @@ Run each check on its own. Run the test command, the test-lock check (f) and the
 
 ### (a) Gate
 
-When the check scripts are on (The input) and the repo names the slice check script (`commands.slice_check` in `i2c.yaml`), run it as its `--help` says; a non-zero exit stops the build. Otherwise check by hand ([CHECKS.md](CHECKS.md), Gate). While any task box in the `tasks.md` section of a slice it depends on (The input) is unticked, stop with a message in this form: "S2 is blocked by S1".
+When the repo names the slice check script (`repo.commands.slice_check` in `i2c.yaml`), run it as its `--help` says; a non-zero exit stops the build. Otherwise check by hand ([CHECKS.md](CHECKS.md), Gate). While any task box in the `tasks.md` section of a slice it depends on (The input) is unticked, stop with a message in this form: "S2 is blocked by S1".
 
 Done when every dependency's boxes are ticked.
 
@@ -70,7 +70,7 @@ Done when its report maps each scenario the slice delivers, and the Done when li
 
 ### (c) Red check
 
-When the check scripts are on (The input) and the repo names the test check script (`commands.test_check` in `i2c.yaml`), run it as its `--help` says; otherwise check by hand ([CHECKS.md](CHECKS.md), Red check). Before any code for the slice exists, every new test must be **red** for the right reason: it fails on the behaviour its scenario names. A test that passes, or fails on a build error, a syntax error or a missing import, fails the check. A guard test is the one exception ([CHECKS.md](CHECKS.md), Red check): a test that the test writer's report marks as a guard of a behaviour that stays. It passes the check, with no question to the owner.
+When the repo names the test check script (`repo.commands.test_check` in `i2c.yaml`), run it as its `--help` says; otherwise check by hand ([CHECKS.md](CHECKS.md), Red check). Before any code for the slice exists, every new test must be **red** for the right reason: it fails on the behaviour its scenario names. A test that passes, or fails on a build error, a syntax error or a missing import, fails the check. A guard test is the one exception ([CHECKS.md](CHECKS.md), Red check): a test that the test writer's report marks as a guard of a behaviour that stays. It passes the check, with no question to the owner.
 
 Done when every new test is red for the right reason or is a guard test, and at least one new test is red. In a tests-only slice ([CHECKS.md](CHECKS.md), Red check), done when every new test is a guard test that passed the break check.
 
@@ -105,7 +105,7 @@ Done when its report says the tests pass, says where each task of the slice's se
 
 ### (f) Test-lock check
 
-When the check scripts are on (The input) and `i2c.yaml` names the test check script, run it as its `--help` says; otherwise check by hand ([CHECKS.md](CHECKS.md), Test lock). Compare every test file with the slice's newest tests commit: a test file changed, added, deleted or renamed since that commit, committed or not, fails the check. The slice's newest tests commit is the newest commit on the working branch whose `Tests-For` trailer carries the slice name. Your notes hold its hash, and [CHECKS.md](CHECKS.md), Test lock, gives the command that finds it again.
+When `i2c.yaml` names the test check script, run it as its `--help` says; otherwise check by hand ([CHECKS.md](CHECKS.md), Test lock). Compare every test file with the slice's newest tests commit: a test file changed, added, deleted or renamed since that commit, committed or not, fails the check. The slice's newest tests commit is the newest commit on the working branch whose `Tests-For` trailer carries the slice name. Your notes hold its hash, and [CHECKS.md](CHECKS.md), Test lock, gives the command that finds it again.
 
 Done when no test file differs.
 

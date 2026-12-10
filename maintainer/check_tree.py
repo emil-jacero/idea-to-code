@@ -155,13 +155,13 @@ P = {
     "NONE-BAN": "The value `none` is refused on `Tags:`, on `Publishing:` and on `Mentions:`, "
                 "because the default of each is a ban.",
     # The commands of a repo in `i2c.yaml`, word for word from the spec of the project config:
-    # the `commands` block holds `check`, `test`, `test_files`, `slice_check` and `test_check`,
+    # the keys under `repo.commands` are `check`, `test`, `test_files`, `slice_check` and `test_check`,
     # and no skill reads a command from the `context:` of `openspec/config.yaml`.
-    "CHECK-RUN": "Before every commit, run the check command (`commands.check` in `i2c.yaml`). "
+    "CHECK-RUN": "Before every commit, run the check command (`repo.commands.check` in `i2c.yaml`). "
                  "Run it after the checks of the message and before `git commit`. When it "
                  "fails, stop, make no commit and report its output. A tests commit is the one "
                  "exception: no check command runs before it, because its tests fail by design. "
-                 "A repo with no `commands.check` has no check command.",
+                 "A repo with no `repo.commands.check` has no check command.",
     "CHECK-LINE": "In your report, write one line that starts with `Check command:`. It names "
                   "the command and its result, or it says `Check command: none`. For a tests "
                   "commit, it says `Check command: not run, tests commit`.",
@@ -210,33 +210,31 @@ P = {
                         "`AUTONOMY.md` of the `idea-to-code:grilling` skill says.",
     "LEAD-PASS": "A lead stays in the report and does not keep verify from passing, unless the "
                  "repo guide says that a listed lead is an open finding.",
-    "ADR": "the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the "
-           "`idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` "
-           "where it exists)",
-    "TEST-CMD": "the test command (`commands.test` in `i2c.yaml`)",
-    "CHECK-CMD": "the check command (`commands.check` in `i2c.yaml`)",
-    "TEST-FILES": "the repo's test-file patterns (`commands.test_files` in `i2c.yaml`, else the "
+    "ADR": "the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`)",
+    "TEST-CMD": "the test command (`repo.commands.test` in `i2c.yaml`)",
+    "CHECK-CMD": "the check command (`repo.commands.check` in `i2c.yaml`)",
+    "TEST-FILES": "the repo's test-file patterns (`repo.commands.test_files` in `i2c.yaml`, else the "
                   "patterns of the repo's language and test runner)",
-    "SLICE-SCRIPT": "the slice check script (`commands.slice_check` in `i2c.yaml`)",
-    "TEST-SCRIPT": "the test check script (`commands.test_check` in `i2c.yaml`)",
+    "SLICE-SCRIPT": "the slice check script (`repo.commands.slice_check` in `i2c.yaml`)",
+    "TEST-SCRIPT": "the test check script (`repo.commands.test_check` in `i2c.yaml`)",
     # A repo whose `i2c.yaml` names no check command has none.
-    "NO-CHECK": "no `commands.check`",
+    "NO-CHECK": "no `repo.commands.check`",
     # Verify runs the test command of `i2c.yaml` once (scenario Verify runs the test command).
-    "VERIFY-TEST-ONCE": "The test command (`commands.test` in `i2c.yaml`), once.",
+    "VERIFY-TEST-ONCE": "The test command (`repo.commands.test` in `i2c.yaml`), once.",
     "NO-CMD": "When the config does not name a command this build runs, then before the first "
               "slice put it to the owner as one question in the form of the "
               "`idea-to-code:grilling` skill, with the command you found in the repo's build "
               "files as the recommended option.",
     # The gates of a repo in `i2c.yaml`, word for word from the spec of the project config: the
-    # `gates` block holds `plan` and `result`, each `on` or `off`. A gate whose key is `off` has
+    # keys `repo.gates.plan` and `repo.gates.result` are each `on` or `off`. A gate whose key is `off` has
     # the outcome `off`, and its record names the config file as the source. The owner's word
     # for one change stays above the file.
-    "GATES": "the `gates` block of `i2c.yaml` at the root of the repo",
-    "the key `gates.plan`": "`gates.plan`",
-    "the key `gates.result`": "`gates.result`",
+    "GATES": "Read the gate in `i2c.yaml` at the root of the repo",
+    "the key `repo.gates.plan`": "`repo.gates.plan`",
+    "the key `repo.gates.result`": "`repo.gates.result`",
     "GATE-OFF": "A gate whose key is `off` has the outcome `off`",
     "GATE-SOURCE": "the source is `i2c.yaml`",
-    "OWNER-WORD": "The owner's word for this change wins over the `gates` block",
+    "OWNER-WORD": "The owner's word for this change wins over `repo.gates`",
     "NO-REPORT": "Read the build report, `build-report.md` in the change folder, for the "
                  "`report` criterion. When that file does not exist, do not judge the `report` "
                  "criterion from memory. Put it to the owner as one question in the form of the "
@@ -323,26 +321,22 @@ P = {
     # run. The phrase starts after the article, so that it also fits "no step command ...".
     "IN-A-RUN": "step command of the flow printed its `Run folder:` line in this session",
     # The rules of a project in `i2c.yaml`, word for word from the spec of the project config:
-    # six rules sections stand in the `rules` block, the `## Text rules` section stays in the
-    # repo guide, an added rule is an item of the list `added`, a section under `rules.own` is
+    # six rules sections stand under `repo.rules`, the `## Text rules` section stays in the
+    # repo guide, an added rule is an item of the list `added`, a section under `repo.rules.own` is
     # read only on a pointer, and an absent key keeps its default.
-    "RULES-HOME": "the `rules` block of `i2c.yaml` at the root of the repo",
+    "RULES-HOME": "in `i2c.yaml` at the root of the repo",
     "TEXT-RULES": "the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`)",
     "ADDED": "Each item of the list `added` of a section is an added rule",
-    "OWN": "under `rules.own` only when a rule of the project points at it",
+    "OWN": "under `repo.rules.own` only when a rule of the project points at it",
     "ABSENT-KEY": "An absent key keeps the default of this skill",
     "ABSENT-KEY-CONFIG": "An absent key keeps the default of the skill that reads it",
     "RULES-REPORT": "starts with `Project rules:` and names `i2c.yaml`",
-    "the key `rules.commit`": "`rules.commit`",
-    "the key `rules.release`": "`rules.release`",
-    "the key `rules.pull_request`": "`rules.pull_request`",
-    "the key `rules.merge`": "`rules.merge`",
-    "the key `rules.decision_records`": "`rules.decision_records`",
-    "the key `rules.written_standards`": "`rules.written_standards`",
-    "the key `rules.own`": "`rules.own`",
-    "the key `rules.text`": "`rules.text`",
-    # The keys of the new form (config-form): CONFIG.md names these in place of the two above.
     "the key `repo.rules.commit`": "`repo.rules.commit`",
+    "the key `repo.rules.release`": "`repo.rules.release`",
+    "the key `repo.rules.pull_request`": "`repo.rules.pull_request`",
+    "the key `repo.rules.merge`": "`repo.rules.merge`",
+    "the key `repo.rules.decision_records`": "`repo.rules.decision_records`",
+    "the key `repo.rules.written_standards`": "`repo.rules.written_standards`",
     "the key `repo.rules.own`": "`repo.rules.own`",
     "the key `repo.rules.text`": "`repo.rules.text`",
     "the key `word_cap`": "`word_cap`",
@@ -353,26 +347,23 @@ P = {
     "the skill `idea-to-code:pr`": "`idea-to-code:pr`",
     "the skill `idea-to-code:code-review`": "`idea-to-code:code-review`",
     "the skill `idea-to-code:domain-modeling`": "`idea-to-code:domain-modeling`",
-    # The switches of the optional parts in `i2c.yaml`, word for word from the spec of the
-    # project config: a skill reads the switch of a part before any other key of that part,
-    # and a part that is off behaves as that part does in a repo that does not have it (the
-    # table What off means for each switch of the design). Each phrase starts at the key, so
-    # that the skill writes "When ...", "Unless ..." or "Where ..." around it. SWITCH_FIRST
+    # The keys that switch a part in `i2c.yaml`, word for word from the spec of the project
+    # config: a key that names a place or a command is the switch of its part (a present key
+    # means that the repo has the part), and `repo.specs` and `repo.side_steps` stay switches.
+    # A skill names the switch of a part before any other key of that part. SWITCH_FIRST
     # below checks the order.
-    "SWITCH-STORE": "`parts.enhancement_store` is `off`",
-    "SWITCH-TRACKER": "`parts.tracker_issues` is `off`",
-    "SWITCH-REPOS": "`parts.many_repos` is `off`",
-    "SWITCH-RELEASES": "`parts.commit_type_releases` is `off`",
-    "SWITCH-SPECS": "`parts.specs` is `off`",
-    "SWITCH-SIDE-STEPS": "`parts.side_steps` is `off`",
-    "SWITCH-CAPTURES": "`parts.glossary_and_decision_records` is `off`",
-    "SWITCH-CHECKS": "`parts.check_scripts` is `off`",
-    # Idea with the enhancement store off asks no track question for a store (scenario The
-    # enhancement store is off), and reads the words of the track question from
-    # `rules.tracking`, not from the repo guide.
+    "SWITCH-STORE": "`repo.openspec_store`",
+    "SWITCH-TRACKER": "`repo.tracker`",
+    "SWITCH-RELEASES": "`repo.rules.release.releases`",
+    "SWITCH-SPECS": "`repo.specs` is `off`",
+    "SWITCH-SIDE-STEPS": "`repo.side_steps` is `off`",
+    "SWITCH-CAPTURES": "`repo.glossary`",
+    # Idea with no key of the OpenSpec store asks no track question for a store (scenario The
+    # repo names no store), and reads the words of the track question from
+    # `repo.rules.own.tracking`, not from the repo guide.
     "STORE-OFF": "no track question for a store",
     "TRACKER-OFF": "no track question for a tracker issue",
-    "the key `rules.tracking`": "`rules.tracking`",
+    "the key `repo.rules.own.tracking`": "`repo.rules.own.tracking`",
     # The guided reviews of the owner gate (specs/plannotator-inbox): the gate reads the switch
     # of Plannotator as the inbox skill says, each gate is a guided review with a verdict, and
     # the verdict maps to the three answers.
@@ -526,12 +517,12 @@ RULES_SHARED = ["RULES-HOME", "ADDED", "OWN", "ABSENT-KEY", "RULES-REPORT", "OUT
                 "METHOD-DEFAULTS"]
 
 BLOCK_ROWS = {
-    "commit": RULES_SHARED + ["TEXT-RULES", "the key `rules.commit`", "the key `rules.release`"],
-    "pr": RULES_SHARED + ["TEXT-RULES", "the key `rules.pull_request`", "the key `rules.release`",
-                          "the key `rules.merge`"],
-    "code-review": RULES_SHARED + ["the key `rules.written_standards`",
-                                   "the key `rules.decision_records`"],
-    "domain-modeling": RULES_SHARED + ["the key `rules.decision_records`"],
+    "commit": RULES_SHARED + ["TEXT-RULES", "the key `repo.rules.commit`", "the key `repo.rules.release`"],
+    "pr": RULES_SHARED + ["TEXT-RULES", "the key `repo.rules.pull_request`",
+                          "the key `repo.rules.release`", "the key `repo.rules.merge`"],
+    "code-review": RULES_SHARED + ["the key `repo.rules.written_standards`",
+                                   "the key `repo.rules.decision_records`"],
+    "domain-modeling": RULES_SHARED + ["the key `repo.rules.decision_records`"],
 }
 
 CHECK1 = [
@@ -539,7 +530,7 @@ CHECK1 = [
      ["TEST-CMD", "CHECK-CMD", "TEST-FILES", "NO-CMD", "TESTS-COMMIT", "TESTS-TRAILER",
       "SLICE-NAME", "TESTS-KNOWN", "TESTS-WRITE", "TESTS-CHECK", "TESTS-REDO", "FIRST-COMMIT",
       "RULES-LINE", "NEXT-VERIFY", "NEXT-VERIFY-AUTO", "BUILD-REPORT", "SLICE-SCRIPT", "TEST-SCRIPT", "GLOSSARY", "ADR",
-      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK", "SWITCH-CHECKS", "SWITCH-SPECS", "SWITCH-REPOS"]),
+      "GUIDE-DEF", "CAPTURE-ASK", "NO-CHECK", "SWITCH-SPECS"]),
     ("skills/slice-build/CHECKS.md",
      ["SLICE-SCRIPT", "TEST-SCRIPT", "TEST-CMD", "TEST-FILES", "LOCK-VERIFY"]),
     ("skills/slice-build/BRIEFS.md",
@@ -571,12 +562,12 @@ CHECK1 = [
       "the list `added`", "the list `read`", "the key `repo.rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
       "REQUIRED-BLOCKS", "CHECK-CALL", "KEY-BOTH", "the skill `idea-to-code:grilling`", "NOTICE",
       "COPIED", "NO-COMMIT", "CMD-VALUE", "REMOVE-TITLE"]),
-    ("skills/code-review/SKILL.md", ["GLOSSARY", "SWITCH-REPOS"]),
+    ("skills/code-review/SKILL.md", ["GLOSSARY"]),
     ("skills/domain-modeling/SKILL.md",
      ["GLOSSARY", "CAPTURE", "CAPTURE-WAIT", "CAPTURE-AT-ONCE", "IN-A-RUN", "SWITCH-CAPTURES"]),
     ("skills/grilling/SKILL.md", ["SWITCH-SIDE-STEPS"]),
     ("skills/owner-gate/SKILL.md",
-     ["GATES", "the key `gates.plan`", "the key `gates.result`", "GATE-OFF", "GATE-SOURCE",
+     ["GATES", "the key `repo.gates.plan`", "the key `repo.gates.result`", "GATE-OFF", "GATE-SOURCE",
       "OWNER-WORD", "NO-REPORT", "the code span `owner`", "the code span `criteria`",
       "GATE-SWITCH", "GUIDED-PLAN", "GUIDED-RESULT", "GATE-CHAT", "VERDICT-LINE",
       "VERDICT-FEEDBACK"]),
@@ -628,16 +619,10 @@ ONE_HOME = [
 # phrase. Every other entry is the string itself. Check 1 and check 10 report a phrase that
 # is absent, so this list reports only a string that stands before it.
 SWITCH_FIRST = [
-    ("skills/idea/SKILL.md", "SWITCH-STORE", ["the key `rules.tracking`"]),
-    ("skills/idea/SKILL.md", "SWITCH-TRACKER", ["the key `rules.tracking`"]),
-    ("skills/idea/WRITE.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
-    ("skills/verify/SKILL.md", "SWITCH-CHECKS", ["`commands.slice_check`"]),
-    ("skills/slice-build/SKILL.md", "SWITCH-CHECKS",
-     ["`commands.slice_check`", "`commands.test_check`"]),
-    ("skills/slice-build/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
-    ("skills/code-review/SKILL.md", "SWITCH-REPOS", ["resolve the repo the work is about"]),
+    ("skills/idea/SKILL.md", "SWITCH-STORE", ["the key `repo.rules.own.tracking`"]),
+    ("skills/idea/SKILL.md", "SWITCH-TRACKER", ["the key `repo.rules.own.tracking`"]),
     ("skills/commit/SKILL.md", "SWITCH-RELEASES", ["`Release tool:`", "`Releases:`"]),
-    ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `rules.decision_records`"]),
+    ("skills/domain-modeling/SKILL.md", "SWITCH-CAPTURES", ["the key `repo.rules.decision_records`"]),
 ]
 
 # Check 1, the order of the start of a step command, by the same rule as SWITCH_FIRST: the
@@ -769,11 +754,11 @@ STOPS = ["NO-CONVERT"]
 CHECK10 = {
     "idea": ["openspec-explore", "idea-to-code:grilling", "WRITE.md",
              "SWITCH-STORE", "SWITCH-TRACKER", "STORE-OFF", "TRACKER-OFF",
-             "the key `rules.tracking`"] + RUN_EVENTS + START + CONVERTS,
+             "the key `repo.rules.own.tracking`"] + RUN_EVENTS + START + CONVERTS,
     "build": ["idea-to-code:slice-build", "/idea-to-code:verify"] + RUN_EVENTS + START + STOPS,
     "verify": RUN_EVENTS + ["openspec/verify.md", "openspec-verify-change", "idea-to-code:code-review",
                "idea-to-code:slice-build", "idea-to-code:owner-gate", "CHECK-CMD", "SLICE-SCRIPT",
-               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "SWITCH-CHECKS", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
+               "TEST-SCRIPT", "TEST-CMD", "VERIFY-TEST-ONCE", "NO-CHECK", "LEAD-PASS", "Test lock at verify", "Verify rules: openspec/verify.md",
                "Verify rules: none, by hand"] + START + STOPS,
 }
 
@@ -782,7 +767,7 @@ CHECK10 = {
 CHECK10_FILES = {
     ("idea", "WRITE.md"): ["openspec-propose", "SLICE-SCRIPT", "idea-to-code:owner-gate",
                            "/idea-to-code:build", "`replaces`", "CAPTURE", "SIDE-KEPT-MOVE",
-                           "SWITCH-STORE", "SWITCH-CHECKS", "SWITCH-SIDE-STEPS"],
+                           "SWITCH-STORE", "SWITCH-SIDE-STEPS"],
 }
 
 PREFIX = "idea-to-code:"

@@ -7,7 +7,7 @@ description: Test-driven development. Use when the user wants to build features 
 
 TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
 
-When exploring the codebase, read the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) where it has one, so test names and interface vocabulary match the project's domain language. The repo guide is `AGENTS.md`, else `CLAUDE.md`. Respect the ADRs in the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the `idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` where it exists), where it has one, for the area you're touching.
+When exploring the codebase, read the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names) where it has one, so test names and interface vocabulary match the project's domain language. The repo guide is `AGENTS.md`, else `CLAUDE.md`. Respect the ADRs in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`), where it has one, for the area you're touching.
 
 ## What a good test is
 

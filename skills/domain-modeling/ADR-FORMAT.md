@@ -1,6 +1,6 @@
 # ADR Format
 
-ADRs live in the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the `idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` where it exists). They use three-digit sequential numbering: `001-slug.md`, `002-slug.md`, and so on. An added rule of that section on the numbering or on the template replaces the default of this file.
+ADRs live in the repo's ADR folder, the folder of `repo.adr_folder` in `i2c.yaml`. They use three-digit sequential numbering: `001-slug.md`, `002-slug.md`, and so on. An added rule of that section on the numbering or on the template replaces the default of this file.
 
 An ADR records one architectural decision. The tests that decide whether a decision gets an ADR are in [SKILL.md](./SKILL.md), Put ADRs to the owner sparingly. This file holds what those tests refer to: the template, the kinds of architectural decision, what is never an ADR, the rules for a change to an ADR, and the review that verify runs.
 
