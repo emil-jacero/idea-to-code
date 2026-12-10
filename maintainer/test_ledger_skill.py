@@ -513,16 +513,22 @@ class TestSlicesScopeInTheText(unittest.TestCase):
         section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
         self.assertRegex(section, r"(?m)^- `slices`:")
 
-    def test_the_scope_program_design_names_no_seam_and_the_scope_slices_names_it(self):
-        # Finding of the docs check after verify: a seam has the scope of the slices, under one scope only
+    def test_the_scope_architecture_names_a_seam_and_program_design_and_slices_do_not(self):
+        # Finding of the docs check after verify of idea-stages-and-ledger: a seam stands under one
+        # scope only. Slice S2 of idea-seams-and-program-design moves it from `slices` to
+        # `architecture`; the scope `slices` may name a seam only as an entry from before.
         form = read(SKILLS / "grilling" / "LEDGER.md")
         section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
         items = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^- `([\w-]+)`:(.*)$", section)}
-        self.assertIn("program-design", items, section)
-        self.assertIn("slices", items, section)
+        for scope in ("architecture", "program-design", "slices"):
+            self.assertIn(scope, items, section)
+        self.assertRegex(items["architecture"], r"(?i)\bseams?\b",
+                         "the scope architecture names no seam: " + items["architecture"])
         self.assertNotRegex(items["program-design"], r"(?i)\bseams?\b",
                             "the scope program-design still names a seam: " + items["program-design"])
-        self.assertRegex(items["slices"], r"(?i)\bseams?\b", items["slices"])
+        if re.search(r"(?i)\bseams?\b", items["slices"]):
+            self.assertRegex(items["slices"], r"(?i)\bfrom before\b|\bresum|\bearlier\b|\bolder\b",
+                             "the scope slices still names a seam as its own: " + items["slices"])
 
     def test_the_form_holds_the_field_doubt(self):
         form = read(SKILLS / "grilling" / "LEDGER.md")
