@@ -84,7 +84,7 @@ PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
     "chief-of-staff", "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
-    "grilling", "inbox", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
+    "grilling", "inbox", "ledger", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
 ]
 
 # The three step commands. Each one is a skill folder whose `name:` is the folder name. The folder
@@ -180,7 +180,7 @@ P = {
                "picks the repo, and then starts the plugin's step command there. Where only a "
                "person can start a step command, the routing command names it, and the owner "
                "types it.",
-    "COUNT": "fourteen method skills, three step commands and the setup command",
+    "COUNT": "fifteen method skills, three step commands and the setup command",
     "the setup command": "`/idea-to-code:setup`",
     "the file `i2c.yaml`": "`i2c.yaml`",
     "VERIFY-LINE": "A verify run on an OpenSpec change also applies `openspec/verify.md`, "
@@ -1521,7 +1521,7 @@ def check_9(run):
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-one folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)

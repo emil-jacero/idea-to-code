@@ -160,6 +160,7 @@ installed from
 | `code-review` | Reviews the diff against written standards and smells. | verify, outside a change | adapted |
 | `pr` | Writes the pull request body and the breaking footer. | ship | adapted |
 | `owner-gate` | Applies the two owner gates, and records the outcome. | idea to ship, with owner gates | own |
+| `library-check` | Fetches the public facts of a library and writes its library sheet. | idea, side step | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before idea | upstream, not shipped |
 | The three step commands | Start idea, build and verify. | idea to verify | own |
 | `worker` | Rules of a worker session. | idea to verify | own |
@@ -178,7 +179,7 @@ The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `co
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
 `prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds fourteen method skills, three step commands and the setup command
+The plugin `idea-to-code` holds fifteen method skills, three step commands and the setup command
 ([The kit](#the-kit), [The kit in every repo](optional-parts.md#the-kit-in-every-repo)). In the
 plugin, a skill's full name starts with the plugin's name, for example `idea-to-code:commit`. These
 documents use the short names. With the plugin, a short skill name in prose means the plugin's
