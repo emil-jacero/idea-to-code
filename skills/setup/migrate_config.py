@@ -2,20 +2,763 @@
 
 Call: python3 migrate_config.py --root <folder> [--set <key>=<value> ...] [--dry-run]
 
-A stub: the tests of slice S3 of the change config-form come first.
+The program reads <folder>/i2c.yaml with the loader of the check script, finds its version
+(a file with no `version` is a file from before the version), and applies one step for each
+version up to the current one, in order. It writes the whole file or nothing: when a step
+needs a value that the old file does not hold, it prints each key that it needs and writes
+nothing. A call that gives each value with `--set` writes the file once. The new file must
+pass the check script, or the program writes nothing.
+
+The program prints each key of the old file with its new key or the word removed, each
+removed value in full, each value that it needs, and each comment of the old file with its
+line and the old key that it stood at. The comment lines above the first key stay, below
+the version.
+
+Exit 0: the file is current: it was current, or the program migrated it. With `--dry-run`
+        the moves are printed and nothing is written.
+Exit 1: the file cannot be migrated: it is no valid YAML, it is ahead of the plugin, a given
+        value is of the wrong kind, or the call is wrong.
+Exit 2: the folder holds no i2c.yaml.
+Exit 3: a value is needed. Nothing is written.
 """
 
 import argparse
+import datetime
+import importlib.util
+import json
+import os
+import re
 import sys
+import tempfile
+from pathlib import Path, PurePosixPath
+
+FILE_NAME = "i2c.yaml"
+SETUP = "/idea-to-code:setup"
+
+# The values that a step can need, each with the words that say what it is.
+NEEDED_VALUES = {
+    "repo.openspec_store": "the id of the OpenSpec store of the repo",
+    "repo.tracker.place": "the place of the issues of the repo, such as example-org/.github",
+}
+
+# The layout of the new file: the order of the keys of each block. A key that stands in no
+# list keeps its place after the others. None means a value with no keys of its own to order.
+GLOBAL_LAYOUT = {
+    "plannotator": None,
+    "compaction_hooks": None,
+    "autonomy": None,
+    "models": {"small": None, "medium": None, "large": None},
+}
+REPO_LAYOUT = {
+    "specs": None,
+    "glossary": None,
+    "adr_folder": None,
+    "openspec_store": None,
+    "tracker": {"kind": None, "place": None},
+    "side_steps": None,
+    "gates": {"plan": None, "result": None},
+    "commands": {"check": None, "test": None, "test_files": None, "slice_check": None,
+                 "test_check": None},
+    "rules": {"commit": None, "release": None, "pull_request": None, "merge": None,
+              "decision_records": None, "written_standards": None, "own": None},
+}
+# The four groups of the repo block, each with its comment line.
+REPO_GROUPS = [
+    ("What the repo keeps", ["specs", "glossary", "adr_folder", "openspec_store", "tracker"]),
+    ("How a run goes", ["side_steps", "gates"]),
+    ("The commands of the repo", ["commands"]),
+    ("The rules of the repo", ["rules"]),
+]
+BLOCK_LAYOUTS = {"global": GLOBAL_LAYOUT, "repo": REPO_LAYOUT}
+
+# The blocks and the keys of the old form.
+OLD_REPO_BLOCKS = ["parts", "gates", "commands", "rules"]
+SLICE_AND_TEST_CHECK = ["slice_check", "test_check"]
+
+# Words that the loader of the check script reads as another kind than text, so a key of
+# that spelling is written in quotes.
+KEY_WORDS_QUOTED = {"on", "off", "true", "false", "null", "yes", "no", "y", "n"}
+PLAIN_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
+
+
+class Unmigratable(Exception):
+    """The file cannot be migrated: the exit code is 1."""
+
+
+def load_check_script():
+    """The check script that stands beside this program, as a module."""
+    path = Path(__file__).resolve().parent / "check_config.py"
+    spec = importlib.util.spec_from_file_location("check_config_for_migrate", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CHECK = load_check_script()
+
+
+def dotted(path):
+    return ".".join(str(part) for part in path)
+
+
+def show(value):
+    """A value as one printed piece: a text in full as it is, a switch as on or off."""
+    if value is True:
+        return "on"
+    if value is False:
+        return "off"
+    if isinstance(value, str) and "\n" not in value and "\r" not in value:
+        return value
+    return json.dumps(value, ensure_ascii=False, default=str)
+
+
+def leaves(value, path=()):
+    """Each leaf of a mapping with its path: a value that is no mapping, or an empty one."""
+    if isinstance(value, dict) and value:
+        for key, item in value.items():
+            yield from leaves(item, path + (key,))
+    else:
+        yield path, value
+
+
+def spellings(yaml, loader, text, data):
+    """The keys of the old file as it writes them, by the path of the loaded keys.
+
+    The loader reads the key `on` as true, so the data cannot tell how a key was written. The
+    composed nodes can: they are walked beside the data, key by key, in the same order.
+    """
+    names = {}
+    try:
+        root = yaml.compose(text, Loader=loader)
+    except yaml.YAMLError:
+        return names
+
+    def walk(node, value, path, spelled):
+        if node is None or node.id != "mapping" or not isinstance(value, dict) \
+                or len(node.value) != len(value):
+            return
+        for (key_node, value_node), (key, item) in zip(node.value, value.items()):
+            if key_node.id != "scalar":
+                continue
+            here = path + (key,)
+            names[here] = spelled + (key_node.value,)
+            walk(value_node, item, here, names[here])
+
+    walk(root, data, (), ())
+    return names
+
+
+# The writer of the new file.
+
+
+def key_text(key):
+    if isinstance(key, str):
+        if PLAIN_KEY.match(key) and key.lower() not in KEY_WORDS_QUOTED:
+            return key
+        return json.dumps(key, ensure_ascii=False)
+    return scalar(key)
+
+
+def scalar(value):
+    if value is True:
+        return "on"
+    if value is False:
+        return "off"
+    if value is None:
+        return "null"
+    if isinstance(value, (datetime.datetime, datetime.date)):
+        return value.isoformat()
+    if isinstance(value, (int, float)):
+        return repr(value)
+    return json.dumps(value, ensure_ascii=False)
+
+
+def flat(item):
+    if isinstance(item, dict):
+        return "{}"
+    if isinstance(item, list):
+        return "[]"
+    return scalar(item)
+
+
+def emit(value, indent=0):
+    """The lines of one value, as the body below its key: block style, text in double quotes."""
+    pad = "  " * indent
+    lines = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if isinstance(item, (dict, list)) and item:
+                lines.append("%s%s:" % (pad, key_text(key)))
+                lines.extend(emit(item, indent + 1))
+            else:
+                lines.append("%s%s: %s" % (pad, key_text(key), flat(item)))
+    elif isinstance(value, list):
+        for item in value:
+            if isinstance(item, (dict, list)) and item:
+                body = emit(item, indent + 1)
+                lines.append("%s- %s" % (pad, body[0].lstrip()))
+                lines.extend(body[1:])
+            else:
+                lines.append("%s- %s" % (pad, flat(item)))
+    return lines
+
+
+def ordered(value, layout):
+    """The mapping with its keys in the order of the layout; the other keys stay after them."""
+    if not isinstance(value, dict) or not isinstance(layout, dict):
+        return value
+    result = {}
+    for key, sub in layout.items():
+        if key in value:
+            result[key] = ordered(value[key], sub)
+    for key, item in value.items():
+        if key not in result:
+            result[key] = item
+    return result
+
+
+def render(new, top_comments):
+    """The text of the new file: the version first, the comments of the top, then the blocks."""
+    lines = ["version: %d" % new["version"]]
+    lines.extend(top_comments)
+    for block in ("global", "repo", "workspace"):
+        if block not in new:
+            continue
+        lines.append("")
+        if block == "repo" and new[block]:
+            lines.append("repo:")
+            lines.extend(render_repo_groups(new[block]))
+        else:
+            lines.extend(emit({block: new[block]}))
+    return "\n".join(lines) + "\n"
+
+
+def render_repo_groups(repo):
+    lines = []
+    grouped = set()
+    for comment, keys in REPO_GROUPS:
+        present = {key: repo[key] for key in keys if key in repo}
+        grouped.update(present)
+        if not present:
+            continue
+        if lines:
+            lines.append("")
+        lines.append("  # %s" % comment)
+        lines.extend(emit(present, 1))
+    rest = {key: item for key, item in repo.items() if key not in grouped}
+    if rest:
+        lines.append("")
+        lines.extend(emit(rest, 1))
+    return lines
+
+
+# The comments of the old file.
+
+
+class Comments:
+    """The comments of a text, found with the nodes that the parser composes.
+
+    A `#` that stands outside every scalar and after a space or at the start of a line
+    begins a comment. A comment on the line of a key stands at that key. A comment on a line
+    of its own stands at the next key. The comment lines above the first key are the top.
+    """
+
+    def __init__(self, yaml, loader, text):
+        self.lines = text.splitlines()
+        self.keys = []
+        self.spans = []
+        root = yaml.compose(text, Loader=loader)
+        if root is not None:
+            self.walk(root, ())
+        self.keys.sort(key=lambda entry: (entry[0], entry[1]))
+        self.first_key_line = self.keys[0][0] if self.keys else len(self.lines)
+        self.found = self.find_comments()
+
+    def walk(self, node, path):
+        if node.id == "scalar":
+            self.add_span(node)
+        elif node.id == "mapping":
+            for key_node, value_node in node.value:
+                name = key_node.value if key_node.id == "scalar" else "?"
+                key_path = path + (name,)
+                self.keys.append((key_node.start_mark.line, key_node.start_mark.column,
+                                  dotted(key_path)))
+                self.add_span(key_node)
+                self.walk(value_node, key_path)
+        elif node.id == "sequence":
+            for index, item in enumerate(node.value):
+                self.walk(item, path[:-1] + ("%s[%d]" % (path[-1], index),) if path
+                          else (("[%d]" % index),))
+
+    def add_span(self, node):
+        start = (node.start_mark.line, node.start_mark.column)
+        if node.style in ("|", ">"):
+            # The header line of a block scalar may hold a comment: the text starts below it.
+            start = (node.start_mark.line + 1, 0)
+        self.spans.append((start, (node.end_mark.line, node.end_mark.column)))
+
+    def inside_scalar(self, line, column):
+        return any(start <= (line, column) < end for start, end in self.spans)
+
+    def find_comments(self):
+        """A list of (line index, column, text, stands on a line of its own)."""
+        found = []
+        for index, text in enumerate(self.lines):
+            for column, char in enumerate(text):
+                if char != "#" or (column > 0 and text[column - 1] not in " \t"):
+                    continue
+                if self.inside_scalar(index, column):
+                    continue
+                found.append((index, column, text[column:].rstrip(),
+                              not text[:column].strip()))
+                break
+        return found
+
+    def top(self):
+        """The comment lines above the first key, in their order."""
+        return [text for index, _, text, alone in self.found
+                if alone and index < self.first_key_line]
+
+    def owner(self, line):
+        """The key at a line: the first key that starts on it, else the key before it."""
+        before = None
+        for key_line, _, name in self.keys:
+            if key_line == line:
+                return name
+            if key_line < line:
+                before = name
+        return before
+
+    def others(self):
+        """Each other comment as (line number from 1, old key or None, text, last key)."""
+        alone_lines = {index for index, _, _, alone in self.found if alone}
+        result = []
+        for index, _, text, alone in self.found:
+            if alone and index < self.first_key_line:
+                continue
+            if not alone:
+                result.append((index + 1, self.owner(index), text))
+                continue
+            following = index + 1
+            while following < len(self.lines) and (
+                    not self.lines[following].strip() or following in alone_lines):
+                following += 1
+            if following < len(self.lines):
+                result.append((index + 1, self.owner(following), text))
+            else:
+                result.append((index + 1, None, text))
+        return result
+
+
+# The step to version 1.
+
+
+class StepToOne:
+    """Move each key of the old form to its home, by the table of the design."""
+
+    def __init__(self, old, root, given, report, spelling=None):
+        self.old = old
+        self.spelling = spelling or {}
+        self.root = root
+        self.given = given
+        self.report = report
+        self.needs = []
+        self.used = set()
+        self.tree = {}
+        parts = old.get("parts")
+        self.parts = parts if isinstance(parts, dict) else {}
+        agents = old.get("agents")
+        self.agents = agents if isinstance(agents, dict) else {}
+        self.workspace_file = "workspace" in old and not any(
+            block in old for block in OLD_REPO_BLOCKS)
+
+    # What the step writes and says.
+
+    def set(self, path, value):
+        node = self.tree
+        for part in path[:-1]:
+            node = node.setdefault(part, {})
+        if value == {} and isinstance(node.get(path[-1]), dict):
+            return
+        node[path[-1]] = value
+
+    def named(self, path, like=()):
+        """A path as the old file writes its keys. A key that the loader reads as another
+        kind, such as `on`, is named as the old file wrote it. A new path takes the spelling
+        of the old path that it ends like."""
+        spelled = self.spelling.get(tuple(path))
+        if spelled is not None:
+            return dotted(spelled)
+        parts = list(path)
+        old_parts = self.spelling.get(tuple(like), ())
+        for back in range(1, min(len(parts), len(old_parts)) + 1):
+            if isinstance(parts[-back], bool):
+                parts[-back] = old_parts[-back]
+        return dotted(parts)
+
+    def move(self, old, new, value):
+        self.set(new, value)
+        self.report.append("%s -> %s" % (self.named(old), self.named(new, old)))
+
+    def remove(self, old, value, why):
+        self.report.append("%s: removed (%s). Value: %s" % (self.named(old), why, show(value)))
+
+    def switch(self, path, value):
+        """A switch as a boolean."""
+        if value is True or value == "on":
+            return True
+        if value is False or value == "off":
+            return False
+        raise Unmigratable("%s accepts on or off" % dotted(path))
+
+    def is_on(self, key):
+        return key in self.parts and self.switch(("parts", key), self.parts[key])
+
+    def is_off(self, key):
+        return key in self.parts and not self.switch(("parts", key), self.parts[key])
+
+    # The walk.
+
+    def run(self):
+        for path, value in leaves(self.old):
+            self.route(path, value)
+        self.tree.setdefault("global", {})
+        if self.workspace_file:
+            self.tree["workspace"] = {}
+        else:
+            self.tree.setdefault("repo", {})
+        new = {"version": 1}
+        for block in ("global", "repo", "workspace"):
+            if block in self.tree:
+                new[block] = ordered(self.tree[block], BLOCK_LAYOUTS.get(block))
+        for key in self.given:
+            if key not in self.used:
+                self.report.append("note: --set %s is not needed by this file: ignored" % key)
+        return new
+
+    def route(self, path, value):
+        head = path[0]
+        if head == "parts" and len(path) == 2:
+            self.parts_key(path, value)
+        elif path == ("parts",) and value == {}:
+            self.remove(path, value, "an empty block holds nothing")
+        elif head == "parts":
+            raise Unmigratable("parts accepts a mapping of keys, and %s is not one" % dotted(path))
+        elif head in ("gates", "commands", "rules"):
+            self.repo_key(path, value)
+        elif head == "agents":
+            self.agents_key(path, value)
+        elif head == "workspace":
+            self.workspace_key(path, value)
+        else:
+            raise Unmigratable("%s is not a key of a file from before the version" % dotted(path))
+
+    def parts_key(self, path, value):
+        key = path[1]
+        old = path
+        if key == "plannotator":
+            self.move(old, ("global", "plannotator"), self.switch(old, value))
+        elif key == "review_tool":
+            if "plannotator" in self.parts:
+                self.remove(old, value, "parts.plannotator is set and wins")
+            elif value in ("plannotator", "none"):
+                self.move(old, ("global", "plannotator"), value == "plannotator")
+            else:
+                raise Unmigratable("parts.review_tool accepts plannotator or none")
+        elif key == "compaction_hooks":
+            self.move(old, ("global", "compaction_hooks"), self.switch(old, value))
+        elif key == "chief_of_staff":
+            self.chief_of_staff(old, value)
+        elif key in ("specs", "side_steps"):
+            self.move(old, ("repo", key), self.switch(old, value))
+        elif key == "glossary_and_decision_records":
+            if self.switch(old, value):
+                self.move(old, ("repo", "glossary"), "GLOSSARY.md")
+            else:
+                self.remove(old, value, "the glossary is off, so the repo names none")
+        elif key == "enhancement_store":
+            self.place_switch(old, value, ("repo", "openspec_store"), None)
+        elif key == "tracker_issues":
+            self.place_switch(old, value, ("repo", "tracker", "place"), "issues")
+        elif key == "check_scripts":
+            self.remove(old, value, "each command is its own switch now")
+        elif key == "commit_type_releases":
+            self.remove(old, value, "the rule on releases is its own switch now")
+        elif key == "many_repos":
+            self.remove(old, value, "the file is a repo file")
+        else:
+            raise Unmigratable("%s is not a key of a file from before the version" % dotted(old))
+
+    def chief_of_staff(self, old, value):
+        if not self.switch(old, value):
+            self.remove(old, value, "off gives no key")
+        elif "autonomy" in self.agents:
+            self.remove(old, value, "agents.autonomy is set and wins")
+        else:
+            self.move(old, ("global", "autonomy"), "chief")
+
+    def place_switch(self, old, value, new, kind):
+        """A switch that is on becomes a key with a needed value; one that is off gives none."""
+        if not self.switch(old, value):
+            self.remove(old, value, "the part is off, so the repo names none")
+            return
+        name = dotted(new)
+        if name in self.given:
+            self.used.add(name)
+            if kind:
+                self.set(new[:-1] + ("kind",), kind)
+            self.set(new, self.given[name])
+            self.report.append("%s -> %s (given with --set)" % (dotted(old), name))
+        else:
+            self.needs.append((name, "old key %s is on" % dotted(old)))
+
+    def repo_key(self, path, value):
+        head = path[0]
+        new = ("repo",) + path
+        if path == ("rules", "tracking"):
+            self.tracking(path, value)
+        elif path == ("rules", "decision_records", "adr_folder"):
+            self.adr_folder(path, value)
+        elif path == ("rules", "release", "releases") and self.is_off("commit_type_releases"):
+            self.remove(path, value, "parts.commit_type_releases is off")
+        elif head == "commands" and path[1:] and path[1] in SLICE_AND_TEST_CHECK \
+                and self.is_off("check_scripts"):
+            self.remove(path, value, "parts.check_scripts is off")
+        elif head == "gates" and len(path) == 2:
+            self.move(path, new, self.as_switch(value))
+        else:
+            self.move(path, new, value)
+
+    def as_switch(self, value):
+        """A switch that the file writes as on, off, true or false is a boolean."""
+        if value is True or value == "on":
+            return True
+        if value is False or value == "off":
+            return False
+        return value
+
+    def tracking(self, path, value):
+        own = (self.old.get("rules") or {}).get("own")
+        if isinstance(own, dict) and "tracking" in own:
+            self.remove(path, value, "rules.own.tracking holds a text already and stays")
+        else:
+            self.move(path, ("repo", "rules", "own", "tracking"), value)
+
+    def adr_folder(self, path, value):
+        if not isinstance(value, str):
+            raise Unmigratable("rules.decision_records.adr_folder accepts one text value")
+        folder = self.existing_folder(value)
+        if folder is None:
+            self.remove(path, value, "the repo holds no folder that the sentence names")
+            return
+        self.move(path, ("repo", "adr_folder"), folder)
+        if not self.is_on("glossary_and_decision_records"):
+            self.report.append(
+                "note: repo.adr_folder is written although the old switch of the glossary "
+                "(parts.glossary_and_decision_records) was off, because six skills read it: "
+                "the offer of a decision is now on")
+
+    def existing_folder(self, sentence):
+        """The first folder that the sentence names and the repo holds, as the sentence wrote it."""
+        names = re.findall(r"`([^`]+)`", sentence) or re.findall(r"[\w./-]+/", sentence)
+        for name in names:
+            name = name.strip()
+            parts = PurePosixPath(name.replace("\\", "/"))
+            if not name or parts.is_absolute() or re.match(r"^[A-Za-z]:", name) \
+                    or ".." in parts.parts:
+                continue
+            if (self.root / name).is_dir():
+                return name
+        return None
+
+    def agents_key(self, path, value):
+        if path == ("agents",):
+            self.remove(path, value, "an empty block holds nothing")
+        elif path == ("agents", "autonomy") or path == ("agents", "models") \
+                or (len(path) == 3 and path[:2] == ("agents", "models")):
+            self.move(path, ("global",) + path[1:], value)
+        else:
+            raise Unmigratable("%s is not a key of a file from before the version" % dotted(path))
+
+    def workspace_key(self, path, value):
+        if not self.workspace_file:
+            self.remove(path, value, "a repo file holds no block workspace")
+        elif path == ("workspace",):
+            self.report.append("workspace -> workspace (the block holds no key)")
+        elif path == ("workspace", "plannotator"):
+            self.move(path, ("global", "plannotator"), self.switch(path, value))
+        elif path == ("workspace", "review_tool"):
+            if "plannotator" in (self.old.get("workspace") or {}):
+                self.remove(path, value, "workspace.plannotator is set and wins")
+            elif value in ("plannotator", "none"):
+                self.move(path, ("global", "plannotator"), value == "plannotator")
+            else:
+                raise Unmigratable("workspace.review_tool accepts plannotator or none")
+        else:
+            raise Unmigratable("%s is not a key of a file from before the version" % dotted(path))
+
+
+# The steps of the program: one entry for each version, in order. The current version is the
+# number of the last entry.
+STEPS = [
+    (1, StepToOne),
+]
+CURRENT_VERSION = STEPS[-1][0]
+
+
+# The program.
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        print("%s: %s" % (self.prog, message))
+        sys.exit(1)
+
+
+def parse_given(pairs):
+    """The values of the options --set as a dictionary; a wrong call is Unmigratable."""
+    given = {}
+    for pair in pairs:
+        key, equals, value = pair.partition("=")
+        key = key.strip()
+        if not equals:
+            raise Unmigratable("--set %s: give a key and a value as <key>=<value>" % pair)
+        if key not in NEEDED_VALUES:
+            raise Unmigratable("--set %s: no migration needs this key; it accepts: %s"
+                               % (key, ", ".join(NEEDED_VALUES)))
+        if not value.strip():
+            raise Unmigratable("--set %s=: the value is empty; %s accepts %s, as one text"
+                               % (key, key, NEEDED_VALUES[key]))
+        given[key] = value
+    return given
+
+
+def write_file(path, text):
+    """Write the whole file or none: a temporary file in the same folder, then a rename."""
+    handle, name = tempfile.mkstemp(dir=str(path.parent), prefix=".i2c-", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
+        try:
+            os.chmod(name, path.stat().st_mode & 0o7777)
+        except OSError:
+            pass
+        os.replace(name, str(path))
+    except BaseException:
+        if os.path.exists(name):
+            os.remove(name)
+        raise
 
 
 def run(argv=None):
-    parser = argparse.ArgumentParser(description="Migrate the i2c.yaml of a folder.")
-    parser.add_argument("--root", default=".")
-    parser.add_argument("--set", action="append", default=[])
-    parser.add_argument("--dry-run", action="store_true")
-    parser.parse_args(argv)
-    raise NotImplementedError
+    parser = Parser(description="Migrate the i2c.yaml of a folder.")
+    parser.add_argument("--root", default=".", help="the folder that holds i2c.yaml")
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                        help="a value that the migration needs, as plain text")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="print the moves and write nothing")
+    args = parser.parse_args(argv)
+
+    path = Path(args.root) / FILE_NAME
+    if not path.is_file():
+        print("%s: no such file: the folder holds no %s" % (path, FILE_NAME))
+        return 2
+    try:
+        return migrate(path, args)
+    except Unmigratable as error:
+        print("%s: cannot be migrated: %s" % (path, error))
+        return 1
+
+
+def migrate(path, args):
+    yaml = CHECK.load_yaml_module()
+    if yaml is None:
+        raise Unmigratable("the program needs the YAML parser PyYAML "
+                           "(install it with `python3 -m pip install pyyaml`)")
+    loader = CHECK.make_loader(yaml)
+    try:
+        text = path.read_text(encoding="utf-8")
+        old = yaml.load(text, Loader=loader)
+    except (OSError, UnicodeDecodeError) as error:
+        raise Unmigratable("the file cannot be read: %s" % error)
+    except yaml.YAMLError as error:
+        raise Unmigratable("the file is no valid YAML: %s" % " ".join(str(error).split()))
+    if not isinstance(old, dict):
+        raise Unmigratable("the top level holds no mapping of keys")
+
+    version = 0
+    if "version" in old:
+        version = old["version"]
+        if isinstance(version, bool) or not isinstance(version, int) or version < 1:
+            raise Unmigratable("version accepts a whole number of 1 or more")
+    if version > CURRENT_VERSION:
+        print("%s is at version %d, above version %d of this plugin: update the plugin, "
+              "and write nothing" % (path, version, CURRENT_VERSION))
+        return 1
+    if version == CURRENT_VERSION:
+        print("%s is current (version %d): nothing to do" % (path, version))
+        return 0
+
+    given = parse_given(args.set)
+    spelling = spellings(yaml, loader, text, old)
+    report = []
+    needs = []
+    state = old
+    for step_version, step in STEPS:
+        if step_version <= version:
+            continue
+        runner = step(state, path.parent, given, report, spelling)
+        state = runner.run()
+        needs.extend(runner.needs)
+
+    comments = Comments(yaml, loader, text)
+    top = comments.top()
+    for line, key, comment in comments.others():
+        if key is None:
+            report.append("comment: line %d, at the end of the file: %s" % (line, comment))
+        else:
+            report.append("comment: line %d, at %s: %s" % (line, key, comment))
+    if top:
+        report.append("%d comment line%s at the top of the old file stay below the version"
+                      % (len(top), "" if len(top) == 1 else "s"))
+    for line in report:
+        print(line)
+
+    if needs:
+        for key, why in needs:
+            print("needs: %s: %s (%s); give it with --set %s=<value>"
+                  % (key, NEEDED_VALUES[key], why, key))
+        print("%s is not changed: a value is needed" % path)
+        return 3
+
+    new_text = render(state, top)
+    problems = verify(yaml, loader, path, state, new_text)
+    if problems:
+        for problem in problems:
+            print(problem)
+        raise Unmigratable("the new file would not pass the check script; nothing is written")
+
+    if args.dry_run:
+        print("dry run: %s would be at version %d; nothing is written" % (path, CURRENT_VERSION))
+        return 0
+    write_file(path, new_text)
+    print("migrated: %s is at version %d" % (path, CURRENT_VERSION))
+    return 0
+
+
+def verify(yaml, loader, path, state, new_text):
+    """The findings of the check script on the new data, and a read back of the new text."""
+    checker = CHECK.Checker()
+    checker.whole_file(path, state)
+    if checker.findings:
+        return checker.findings
+    try:
+        back = yaml.load(new_text, Loader=loader)
+    except yaml.YAMLError as error:
+        return ["the new text is no valid YAML: %s" % " ".join(str(error).split())]
+    if back != state:
+        return ["the new text does not read back to the same values"]
+    return []
 
 
 if __name__ == "__main__":
