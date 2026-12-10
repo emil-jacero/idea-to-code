@@ -80,11 +80,11 @@ When the replacing entry is settled with the same choice in the same words as th
 - **THEN** the entry below holds no `second_look` after `replace`, and holds it after `answer`
 
 ### Requirement: The agent keeps a marked choice with a reason
-`keep --run <run folder> --id <id> --why <text>` SHALL take the mark off a settled entry that waits for a second look, and SHALL write on the entry the id of the replacing entry, the reason and the time. It SHALL exit 1 and write nothing for an entry that holds no mark, for a call with no `--why`, and for an entry whose answer is `by: owner`.
+`keep --run <run folder> --id <id> --why <text>` SHALL take the mark off a settled entry that waits for a second look, and SHALL add to the list `kept` of the entry a record with the id of the replacing entry, the reason and the time. It SHALL exit 1 and write nothing for an entry that holds no mark, for a call with no `--why`, and for an entry whose answer is `by: owner`.
 
 #### Scenario: A marked choice is kept
 - **WHEN** a session runs `keep` with a reason on a marked choice of the agent
-- **THEN** the entry holds no `second_look`, and holds the id of the replacing entry and the reason in `kept`
+- **THEN** the entry holds no `second_look`, and `kept` holds one record with the id of the replacing entry and the reason
 - **AND** its answer is unchanged
 
 #### Scenario: A keep with no mark
@@ -94,6 +94,17 @@ When the replacing entry is settled with the same choice in the same words as th
 #### Scenario: A keep of an answer of the owner
 - **WHEN** a session runs `keep` on a marked entry whose answer is `by: owner`
 - **THEN** the exit code is 1, the output says that the owner answers the entry again, and the ledger is not changed
+
+### Requirement: Every keep of an entry stays on record
+An entry that was kept SHALL hold in `kept` a list with one record for each keep, the oldest first. A new mark on an entry SHALL leave each record of `kept` as it is, and a later `keep` SHALL add its record after them.
+
+#### Scenario: A kept entry is marked again
+- **WHEN** an entry was kept after a replacement of the decision that opened it, and that decision is replaced once more with another answer
+- **THEN** the entry holds `second_look` with the id of the newest replacing entry, and `kept` still holds the record of the first keep, with its id and its reason
+
+#### Scenario: A second keep adds a record
+- **WHEN** a session runs `keep` with a reason on an entry that was kept once and is marked again
+- **THEN** `kept` holds two records, the first keep first, each with the id of its replacing entry and its own reason
 
 ### Requirement: An answer of the owner is replaced only by the owner
 An entry that replaces an entry whose answer is `by: owner` SHALL be settled only with `by: owner` or `by: delegated`. `replace` with an answer and `answer` SHALL exit 1 and write nothing when they settle such an entry with `by: agent` or `by: rule`.
@@ -134,10 +145,14 @@ An entry that replaces an entry whose answer is `by: owner` SHALL be settled onl
 - **THEN** the exit code is 1, the output names the letter of that option, and the ledger holds no new entry
 
 ### Requirement: The agent marks a choice with a doubt
-`doubt --run <run folder> --id <id> --text <text>` SHALL write the text to the field `doubt` of a choice of the agent: a settled entry whose answer is `by: agent`, written by `choice` or by `replace`. It SHALL exit 1 and write nothing for another entry and for an empty text. An entry with no doubt SHALL hold `doubt: null`.
+`doubt --run <run folder> --id <id> --text <text>` SHALL write the text to the field `doubt` of a choice of the agent: a settled entry whose answer is `by: agent`, whichever command wrote the entry. It SHALL exit 1 and write nothing for another entry and for an empty text. An entry with no doubt SHALL hold `doubt: null`.
 
 #### Scenario: A doubt on a choice of the agent
 - **WHEN** a session runs `doubt` with a text on a settled choice of the agent
+- **THEN** the entry holds the text in `doubt`, and its answer is unchanged
+
+#### Scenario: A doubt on a question that the agent answered
+- **WHEN** a session runs `doubt` with a text on an entry that `ask` wrote and `answer` settled with `by: agent`
 - **THEN** the entry holds the text in `doubt`, and its answer is unchanged
 
 #### Scenario: A doubt on an answer of the owner
@@ -198,7 +213,7 @@ The file SHALL hold the sections `## Product design`, `## Architecture design`, 
 - **THEN** the section `## Slices and tests` holds its heading and one line that says that the level holds no decision
 
 ### Requirement: A decision shows its answer, its why and what was not chosen
-Below the table of its level, each decision SHALL stand under a `###` title of its question, with what was decided as a quoted line, a `**Why:**` line, and a `**Not chosen:**` list of each option that was not picked with its reason. A `---` line SHALL stand between two decisions of a level. A decision that was kept after a second look SHALL show the reason of the keep.
+Below the table of its level, each decision SHALL stand under a `###` title of its question, with what was decided as a quoted line, a `**Why:**` line, and a `**Not chosen:**` list of each option that was not picked with its reason. A `---` line SHALL stand between two decisions of a level. A decision that was kept after a second look SHALL show the reason of its newest keep.
 
 #### Scenario: A decision shows what was not chosen
 - **WHEN** `decisions` runs on a ledger with a question of three options that the owner answered
@@ -212,12 +227,20 @@ Below the table of its level, each decision SHALL stand under a `###` title of i
 - **WHEN** `decisions` runs on a ledger with a choice that was kept after a second look
 - **THEN** the decision holds the reason of the keep
 
+#### Scenario: A decision kept twice shows its newest reason
+- **WHEN** `decisions` runs on a ledger with a choice that was kept twice
+- **THEN** the decision holds the reason of the second keep, and not the reason of the first
+
 ### Requirement: The least-confident choices stand first
 Before the sections of the levels, the file SHALL hold a section `## Least confident` with each choice of the agent that holds a doubt: its question, what was decided and the doubt. `decisions` SHALL exit 1 and write nothing when the ledger holds a settled choice of the agent at one of the four scopes and none of those choices holds a doubt.
 
 #### Scenario: The least-confident choices come first
 - **WHEN** `decisions` runs on a ledger in which one of three choices of the agent holds a doubt
 - **THEN** the section `## Least confident` stands before `## Product design` and holds that choice with its doubt, and neither of the other two choices
+
+#### Scenario: A question that the agent answered is on the list
+- **WHEN** `decisions` runs on a ledger in which a question that `ask` wrote and the agent answered holds a doubt
+- **THEN** the section `## Least confident` holds that decision with its doubt
 
 #### Scenario: Choices with no doubt
 - **WHEN** `decisions` runs on a ledger with two settled choices of the agent at the scope `program-design` and no doubt

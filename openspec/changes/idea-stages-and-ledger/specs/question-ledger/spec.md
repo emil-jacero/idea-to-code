@@ -9,6 +9,10 @@ The Idea phase SHALL name, for each question that it asks and each choice that i
 - **WHEN** an answer of the owner on a product decision opens a question of architecture
 - **THEN** the session writes that question with the product decision as its parent and with the scope `architecture`
 
+#### Scenario: An entry of the write stage names its parent
+- **WHEN** the write stage asks an owner decision that is still open, or records an open choice as an assumption
+- **THEN** the session writes the entry with the entry whose answer opened it as its parent, or with the idea when no entry did
+
 #### Scenario: A seam has the scope of the slices
 - **WHEN** the session asks the seam of a part of the work
 - **THEN** the entry of the seam holds the scope `slices`

@@ -1881,5 +1881,43 @@ class AnAnswerInTheBuildChangesTheFile(TextCase):
                         r"## Changed in the build", r"`build`|\bbuild\b", r"\breplaces?\b")
 
 
+def numbered_steps(text):
+    """The top-level numbered steps of a file, each with its sub-items, up to the next step."""
+    steps, current = [], None
+    for line in body(text).splitlines():
+        if re.match(r"\d+\. ", line):
+            current = [line]
+            steps.append(current)
+        elif current is not None and (line.startswith(" ") or not line.strip()):
+            current.append(line)
+        else:
+            current = None
+    return ["\n".join(s) for s in steps]
+
+
+class AnEntryOfTheWriteStageNamesItsParent(TextCase):
+    """Scenario: An entry of the write stage names its parent (question-ledger: Each entry of the
+    grill names its parent), fix round 2 after verify of idea-stages-and-ledger. The step of WRITE.md
+    that asks an open owner decision with `ledger.py ask` and records each other open choice with
+    `ledger.py choice` is found by its content, not by its number."""
+
+    def step(self):
+        steps = [s for s in numbered_steps(self.write()) if "ledger.py ask" in s and "ledger.py choice" in s]
+        self.assertEqual(len(steps), 1, "no single step of skills/idea/WRITE.md names both "
+                                        "`ledger.py ask` and `ledger.py choice`")
+        return steps[0]
+
+    def test_the_step_names_opened_by_for_ask_and_for_choice(self):
+        step = self.step()
+        for command in ("ledger.py ask", "ledger.py choice"):
+            with self.subTest(command=command):
+                self.assertRule(step, "the step of %s in skills/idea/WRITE.md" % command,
+                                re.escape(command), r"--opened-by")
+
+    def test_the_step_names_the_idea_as_the_parent_when_no_entry_opened_it(self):
+        self.assertRule(self.step(), "the step of ledger.py ask and choice in skills/idea/WRITE.md",
+                        r"--opened-by|\bparent\b", r"`idea`|--opened-by idea\b|\bthe idea\b")
+
+
 if __name__ == "__main__":
     unittest.main()

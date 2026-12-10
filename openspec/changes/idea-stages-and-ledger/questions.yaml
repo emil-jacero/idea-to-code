@@ -1851,7 +1851,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: null
     replaces: null
     asked: "2026-12-09T15:14:35Z"
@@ -2006,3 +2006,45 @@ entries:
       via: "inbox"
       message: "msg_01M9EBNTXNSY82G505ZFDJ4TVQ"
       key: "q-c8f2b10f"
+  - id: "q53"
+    type: "decision"
+    phase: "verify"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q49"
+    asked: "2026-12-10T00:07:43Z"
+    question: "Which decisions can hold a doubt?"
+    background: "The agent marks its least sure choices with a doubt, and the plan gate shows them first. The spec says that the command `doubt` takes only an entry that `choice` or `replace` wrote. The tool also takes a question that the agent answered itself, and the least-confident list counts such an entry too."
+    options:
+      a: "Every decision that the agent settled can hold a doubt: widen the spec"
+      b: "Only an entry that `choice` or `replace` wrote: narrow the tool"
+    pros:
+      a: "A question that the agent answered itself is a choice of the agent in substance, and the list already counts it; no code changes"
+      b: "The spec stays as you approved it"
+    cons:
+      a: "The spec changes after your approval, with one more scenario and a guard test"
+      b: "A question that the agent answered itself can hold no doubt and drops out of the least-confident list; code and tests change"
+    recommended: "a"
+    reason: "For the least-confident list it matters who decided, not which command wrote the entry. My judgement, not researched."
+    stakes: "Verify has not passed while a finding is open."
+    stopped: "The result cannot go to your review before each open finding has your answer"
+    holds_up: "the second fix round; the next verify pass"
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: For the least-confident list it matters who decided, not which command wrote the entry. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T00:07:43Z"
+    thoughts: "The earlier entry named two writers of a choice of the agent: the choice command, and a replacing entry that the agent settled. The second verify pass found that the tool also takes a doubt on a question that the agent settled with the answer command, and that the least-confident list counts it. The owner settled it by who decided, not by the command that wrote the entry."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

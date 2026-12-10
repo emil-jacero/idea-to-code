@@ -185,9 +185,10 @@ and in TestPullMarksTheEntriesBelow of maintainer/test_ledger_inbox.py:
   entry: another letter, or `other` with other words in `text`. The why is not part of the answer
   that is compared. The tests change only the letter.
 - `keep --run <folder> --id <id> --why <text>`. `--why` is not an argparse-required option: a call
-  with no `--why` exits 1 (not 2). `kept` is a mapping that holds the id of the replacing entry,
-  the reason and the time of the clock (LEDGER_NOW) among its values; the tests read the values,
-  not the keys. Suggested keys: `kept: {after: <id>, why: <text>, at: <time>}`.
+  with no `--why` exits 1 (not 2). `kept` is a list of records, the oldest first (fix round 2
+  after verify: every keep stays on record); each record is a mapping that holds the id of the
+  replacing entry, the reason and the time of the clock (LEDGER_NOW) among its values; the tests
+  read the values, not the keys. Suggested keys: `kept: [{after: <id>, why: <text>, at: <time>}]`.
 - A refused `keep`, `replace` or `answer` leaves questions.yaml and its hash file byte for byte
   the same, and prints no Python traceback.
 - The refusal of `keep` on an answer of the owner holds the words `owner` and `again`.
@@ -3016,8 +3017,10 @@ class TestKeep(SecondLookCase):
         self.assertEqual(code, 0, out)
         entry = self.entry("q2")
         self.assertIsNone(entry.get("second_look"))
-        self.assertIsInstance(entry.get("kept"), dict, entry)
-        values = [norm(v) for v in entry["kept"].values()]
+        self.assertIsInstance(entry.get("kept"), list, entry)
+        self.assertEqual(len(entry["kept"]), 1, entry["kept"])
+        self.assertIsInstance(entry["kept"][0], dict, entry["kept"])
+        values = [norm(v) for v in entry["kept"][0].values()]
         self.assertIn("q3", values)
         self.assertIn(self.KEEP_WHY, values)
         self.assertIn(self.T_ANSWER, values)
@@ -4124,6 +4127,180 @@ class TestTheDecisionsCommandRefusesAnArchivedChange(DecisionsFileCase):
         self.assertNotIn("Traceback", out)
         self.assertFalse((folder / "decisions.md").exists())
         self.assertEqual(self.snapshot(folder), before)
+
+
+class KeptRecordCase(DecisionsFileCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 1: every keep of an entry stays on
+    record. `kept` is a list of records, the oldest first; the tests read the values of a record,
+    not its keys.
+
+    The chain of the spec (scenario "A decision replaced twice marks what its first entry opened"):
+    q1 opens q2; q1 is replaced with another answer (the first replacing entry), q2 is kept; that
+    entry is replaced again with another answer (the second replacing entry), which marks q2 again.
+    """
+
+    T_KEEP_1 = "2026-12-06T12:05:00Z"
+    T_KEEP_2 = "2026-12-06T12:15:00Z"
+    KEEP_WHY_2 = "The parser still stands alone after the second change of the config."
+
+    def records(self, entry_id):
+        kept = self.entry(entry_id).get("kept")
+        self.assertIsInstance(kept, list, self.entry(entry_id))
+        for record in kept:
+            self.assertIsInstance(record, dict, kept)
+        return kept
+
+    def values(self, record):
+        return [norm(v) for v in record.values()]
+
+    def start(self, q1=None, q2=None):
+        """q1 settled by the owner; q2, a choice of the agent, opened by q1."""
+        self.write_ledger(
+            q1 or ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            q2 or ledger_entry("q2", "idea", "settled", kind="choice", opened_by="q1",
+                               predicted_answer=None, answer=agent_answer()),
+        )
+
+    def replace_with_another_answer(self, old_id, choice, **over):
+        code, out = self.replace(old_id, choice=choice, by="owner",
+                                 why="The owner changed the answer again.", **over)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(new)["replaces"], old_id)
+        return new
+
+    def keep_at(self, entry_id, at, why):
+        self.now = at
+        code, out = self.keep(entry_id, why=why)
+        self.assertEqual(code, 0, out)
+
+    def kept_once(self, **over):
+        """q1 replaced with another answer, q2 kept; return the id of the first replacing entry."""
+        first = self.replace_with_another_answer("q1", "a", **over)
+        self.assertEqual(self.look("q2"), first)
+        self.keep_at("q2", self.T_KEEP_1, self.KEEP_WHY)
+        return first
+
+    def marked_again(self, first, **over):
+        """The first replacing entry is replaced once more with another answer; return its id."""
+        return self.replace_with_another_answer(first, "b", **over)
+
+
+class TestEveryKeepOfAnEntryStaysOnRecord(KeptRecordCase):
+    def test_after_one_keep_kept_holds_one_record_with_the_replacing_entry_and_the_reason(self):
+        # Scenario: A marked choice is kept (on the chain that the two scenarios below start from)
+        self.start()
+        first = self.kept_once()
+        records = self.records("q2")
+        self.assertEqual(len(records), 1, records)
+        values = self.values(records[0])
+        self.assertIn(first, values)
+        self.assertIn(self.KEEP_WHY, values)
+        self.assertIn(self.T_KEEP_1, values)
+        self.assertIsNone(self.look("q2"))
+
+    def test_a_kept_entry_marked_again_holds_the_newest_mark_and_the_record_of_the_first_keep(self):
+        # Scenario: A kept entry is marked again
+        self.start()
+        first = self.kept_once()
+        before = self.records("q2")
+        self.assertEqual(len(before), 1, before)
+        second = self.marked_again(first)
+        self.assertEqual(self.look("q2"), second)
+        after = self.records("q2")
+        self.assertEqual(after, before)
+        values = self.values(after[0])
+        self.assertIn(first, values)
+        self.assertIn(self.KEEP_WHY, values)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_second_keep_adds_a_record_after_the_first(self):
+        # Scenario: A second keep adds a record
+        self.start()
+        first = self.kept_once()
+        second = self.marked_again(first)
+        self.keep_at("q2", self.T_KEEP_2, self.KEEP_WHY_2)
+        self.assertIsNone(self.look("q2"))
+        records = self.records("q2")
+        self.assertEqual(len(records), 2, records)
+        old, new = (self.values(r) for r in records)
+        self.assertIn(first, old)
+        self.assertIn(self.KEEP_WHY, old)
+        self.assertIn(self.T_KEEP_1, old)
+        self.assertNotIn(self.KEEP_WHY_2, old)
+        self.assertIn(second, new)
+        self.assertIn(self.KEEP_WHY_2, new)
+        self.assertIn(self.T_KEEP_2, new)
+        self.assertNotIn(self.KEEP_WHY, new)
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestADecisionKeptTwiceShowsItsNewestReason(KeptRecordCase):
+    QUESTION_Q2 = "Which file holds the parser?"
+
+    def test_the_decision_holds_the_reason_of_the_second_keep_and_not_of_the_first(self):
+        # Scenario: A decision kept twice shows its newest reason
+        options = {"a": "In the job record", "b": "In a side table"}
+        cons = {"a": "The record grows", "b": "A join on each retry"}
+        self.start(
+            q1=owner_decision("q1", "architecture", "Where does the retry state live?", options, "a",
+                              "The job record already travels with the job.", cons),
+            q2=agent_decision("q2", "program-design", self.QUESTION_Q2, {"a": "parse.py", "b": "util.py"}, "a",
+                              "One concern per file.", {"b": "util.py mixes the parser with the helpers."},
+                              doubt=self.DOUBT, opened_by="q1"),
+        )
+        self.assertEqual(self.check()[0], 0)
+        shape = dict(scope="architecture", question="Where does the retry state live?", option=options,
+                     background="The plan needs this answer.", con=cons)
+        first = self.replace_with_another_answer("q1", "b", **shape)
+        self.assertEqual(self.look("q2"), first)
+        self.keep_at("q2", self.T_KEEP_1, self.KEEP_WHY)
+        self.replace_with_another_answer(first, "a", **shape)
+        self.keep_at("q2", self.T_KEEP_2, self.KEEP_WHY_2)
+        # The ledger holds a choice that was kept twice: two records of a keep (the WHEN of the
+        # scenario; the tool of today overwrites the first keep, so its print shows the newest reason).
+        self.assertEqual(len(self.records("q2")), 2, self.entry("q2").get("kept"))
+        block = "\n".join(self.block(self.section(self.printed(), "## Program design"), self.QUESTION_Q2))
+        self.assertIn(self.KEEP_WHY_2, block)
+        self.assertNotIn(self.KEEP_WHY, block)
+
+
+class TestADoubtOnAQuestionThatTheAgentAnswered(DecisionsFileCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 3: a doubt on every decision that
+    the agent settled. Both tests are guards: the behaviour exists before the round."""
+
+    AGENT_WHY = "A key in the config needs no release."
+
+    def answered_by_the_agent(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, choice="a", by="agent", why=self.AGENT_WHY)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(entry_id)["kind"], "question")
+        self.assertEqual(self.entry(entry_id)["answer"]["by"], "agent")
+        return entry_id
+
+    def test_a_doubt_on_a_question_that_the_agent_answered_is_written_and_the_answer_stays(self):
+        # Scenario: A doubt on a question that the agent answered (guard)
+        entry_id = self.answered_by_the_agent()
+        answer = self.entry(entry_id)["answer"]
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry.get("doubt"), self.DOUBT)
+        self.assertEqual(entry["answer"], answer)
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_question_that_the_agent_answered_with_a_doubt_is_on_the_least_confident_list(self):
+        # Scenario: A question that the agent answered is on the list (guard)
+        entry_id = self.answered_by_the_agent()
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        least = "\n".join(self.section(self.printed(), "## Least confident"))
+        self.assertIn(self.QUESTION, least)
+        self.assertIn(self.OPT_A, least)
+        self.assertIn(self.DOUBT, least)
 
 
 if __name__ == "__main__":

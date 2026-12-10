@@ -334,7 +334,8 @@ class TestLedgerScenarios(SkillRunCase):
     def test_the_example_lines_keep_a_marked_choice(self):
         """Task 2.3 of idea-stages-and-ledger (slice S2): the example lines hold one `keep` line with
         `--id` and `--why`, that exits 0 in the order of the lines. After the lines run, the entry
-        that it names holds no `second_look`, and its `kept` holds the reason of the line."""
+        that it names holds no `second_look`, and its `kept` holds one record with the reason of the
+        line (fix round 2 after verify: `kept` is a list of records)."""
         keeps = [(l, e) for l, e in self.lines() if command_of(l) == "keep"]
         self.assertTrue(keeps, "no example line of keep")
         line, expect = keeps[0]
@@ -346,8 +347,9 @@ class TestLedgerScenarios(SkillRunCase):
         self.run_all()
         entry = next(e for e in self.ledger()["entries"] if e["id"] == entry_id)
         self.assertIsNone(entry.get("second_look"))
-        self.assertIsInstance(entry.get("kept"), dict, entry)
-        self.assertIn(why, list(entry["kept"].values()))
+        self.assertIsInstance(entry.get("kept"), list, entry)
+        self.assertEqual(len(entry["kept"]), 1, entry["kept"])
+        self.assertIn(why, list(entry["kept"][0].values()))
 
     def test_the_choice_example_line_gives_a_con_for_each_option_not_picked(self):
         """Task 3.3 of idea-stages-and-ledger (slice S3): each `choice` line of more than one option
@@ -708,6 +710,62 @@ class TestCountAndDocs(unittest.TestCase):
             if n:
                 hits[path.name] = n
         self.assertEqual(hits, {"README.md": 1})
+
+
+KEPT_LIST = re.compile(r"\blist\b|\brecords?\b", re.IGNORECASE)
+EACH_KEEP = re.compile(r"\b(each|every|per)\b[^.]*\bkeep\b|\badds?\b|\bappends?\b|\boldest\b", re.IGNORECASE)
+NEWEST = re.compile(r"\b(newest|latest|last|most recent)\b", re.IGNORECASE)
+WRITER = re.compile(r"\b(written|wrote|writes)\b[^.;)]*`(ask|answer|choice|replace)`", re.IGNORECASE)
+
+
+class TestTheRecordOfAKeepInTheText(unittest.TestCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 2: the text says that `kept` is a
+    list with one record for each keep, and that the `**Kept:**` line holds the reason of the newest
+    keep. Each test looks for the fact with loose patterns, in one sentence."""
+
+    def ledger_bullet(self, command):
+        lines = [l for l in skill_text().splitlines() if re.match(r"- `%s[` ]" % re.escape(command), l)]
+        self.assertEqual(len(lines), 1, "no single bullet of `%s` in skills/ledger/SKILL.md" % command)
+        return lines[0]
+
+    def assert_list_of_keeps(self, text, where):
+        hits = [s for s in sentences(text) if "kept" in s and KEPT_LIST.search(s) and EACH_KEEP.search(s)]
+        self.assertTrue(hits, "%s says in no sentence that `kept` is a list with one record for each keep:\n%s"
+                        % (where, text))
+
+    def test_the_keep_item_of_the_ledger_skill_says_kept_is_a_list_of_one_record_per_keep(self):
+        self.assert_list_of_keeps(self.ledger_bullet("keep"), "the item of `keep` in skills/ledger/SKILL.md")
+
+    def test_the_kept_line_of_the_form_says_kept_is_a_list(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        kept_lines = [l for l in form.splitlines() if re.match(r"\s*kept:", l)]
+        self.assertTrue(kept_lines, "the form in skills/grilling/LEDGER.md holds no kept: line")
+        self.assertRegex(kept_lines[0], r"(?i)\blist\b|\[\]|\brecords?\b|\beach keep\b",
+                         "the kept: line of the form does not say that `kept` is a list")
+
+    def test_the_text_on_keep_in_the_form_says_each_keep_adds_a_record(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        items = [l for l in form.splitlines() if re.match(r"- `keep[` ]", l)]
+        self.assertEqual(len(items), 1, "no single item of `keep` in skills/grilling/LEDGER.md")
+        self.assert_list_of_keeps(items[0], "the item of `keep` in skills/grilling/LEDGER.md")
+
+    def test_the_kept_line_of_the_decisions_file_holds_the_reason_of_the_newest_keep(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        hits = [s for s in sentences(form) if "**Kept:**" in s and NEWEST.search(s)]
+        self.assertTrue(hits, "no sentence of skills/grilling/LEDGER.md says that the **Kept:** line "
+                              "holds the reason of the newest keep")
+
+
+class TestTheDoubtItemNamesNoWriter(unittest.TestCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 3: a doubt goes on every decision
+    that the agent settled, so the item of `doubt` in skills/ledger/SKILL.md names no command as the
+    writer of the entry."""
+
+    def test_the_doubt_item_names_no_command_as_the_writer_of_the_entry(self):
+        lines = [l for l in skill_text().splitlines() if re.match(r"- `doubt[` ]", l)]
+        self.assertEqual(len(lines), 1, "no single bullet of `doubt` in skills/ledger/SKILL.md")
+        self.assertIsNone(WRITER.search(lines[0]),
+                          "the item of `doubt` still names a command as the writer: %s" % lines[0])
 
 
 if __name__ == "__main__":
