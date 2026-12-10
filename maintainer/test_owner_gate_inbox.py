@@ -21,6 +21,8 @@ The contract (the writer of the skill follows it):
 - The tree check holds a phrase of the guided reviews for the owner gate: a scratch copy of the
   tree whose owner gate skill has every "guided review" reworded fails the tree check and the
   failure names skills/owner-gate/SKILL.md.
+- config-form S7: the owner gate names the switch `global.plannotator`, and points at the rule
+  of `CONFIG.md` of the setup skill that the workspace file wins.
 """
 
 import re
@@ -135,6 +137,14 @@ class TestChatForm(GateRuleCase):
 
     def test_with_no_inbox_in_the_session_the_summary_and_question_go_to_the_chat(self):
         self.assertRule(r"no Inbox", r"summary", r"one question", r"\bchat\b")
+
+    def test_the_gate_names_the_switch_global_plannotator(self):
+        # Scenario: The gate in the chat, in a repo with `global.plannotator: off` (config-form S7)
+        self.assertRule(r"`global\.plannotator`")
+
+    def test_the_workspace_file_wins_as_config_md_says(self):
+        # project-config: The workspace wins (config-form S7)
+        self.assertRule(r"CONFIG\.md", r"workspace file", r"\bwins?\b")
 
 
 class TestNoSkillOpensTheOldReview(unittest.TestCase):

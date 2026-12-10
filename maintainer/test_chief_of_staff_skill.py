@@ -11,16 +11,19 @@ The contract (the writer of the skill follows it):
   looks for a sentence that holds every key pattern of the rule, case ignored. Removing that
   sentence fails the test of the rule.
 - Key patterns, one test each:
-  1. The autonomy is not chief (S8 of run-ladder): a sentence with `agents.autonomy`, `chief`, a
+  1. The autonomy is not chief (S8 of run-ladder; config-form S7 moved the key to
+     `global.autonomy`): a sentence with `global.autonomy`, `chief`, a
      negation and `worker` (no worker start unless the value is `chief`); a sentence with
-     `agents.autonomy`, `/idea-to-code:setup` and `one line`; a sentence with `i2c.yaml` and
+     `global.autonomy`, `/idea-to-code:setup` and `one line`; a sentence with `i2c.yaml` and
      `no` for a repo with no file. Plannotator is off: a sentence with `chief`, `plannotator`,
      `off`, `acts as` and `run` in one line, and a sentence with `plannotator`, `off` and a
      negation about a worker start.
-  2. The autonomy comes first: a sentence with `agents.autonomy` and `before any other`, and the
-     first mention of `agents.autonomy` stands before the first mention of the start script, the
+  2. The autonomy comes first: a sentence with `global.autonomy` and `before any other`, and the
+     first mention of `global.autonomy` stands before the first mention of the start script, the
      brief, the Board card, `claude agents` and `run.yaml`. No file under skills/ names
      `parts.chief_of_staff`.
+  2a. The workspace file wins (config-form S7): a sentence with `CONFIG.md`, `workspace file`
+     and `wins`, the pointer at the rule of the list of the keys of the setup skill.
   2b. The owner names a value: a sentence with `owner`, `value`, `brief` and `own words`.
   3. Asked to be the chief of staff: a sentence with `ready`, `count` and `live worker`; a
      sentence with `own session` and a negation (the skill starts no session of its own).
@@ -117,13 +120,18 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
 
     # The autonomy (S8 of run-ladder)
     def test_autonomy_not_chief_starts_no_worker(self):
-        self.assertRule(r"agents\.autonomy", r"\bchief\b", NEG, r"\bworker")
+        # Scenario: The autonomy is not chief (config-form S7: the key is `global.autonomy`)
+        self.assertRule(r"global\.autonomy", r"\bchief\b", NEG, r"\bworker")
 
     def test_autonomy_not_chief_answer_names_the_key_and_setup(self):
-        self.assertRule(r"agents\.autonomy", r"/idea-to-code:setup", r"one line")
+        self.assertRule(r"global\.autonomy", r"/idea-to-code:setup", r"one line")
 
     def test_no_i2c_yaml_is_the_same_case(self):
-        self.assertRule(r"agents\.autonomy", r"i2c\.yaml", r"\b(no|without)\b", r"worker")
+        self.assertRule(r"global\.autonomy", r"i2c\.yaml", r"\b(no|without)\b", r"worker")
+
+    def test_the_workspace_file_wins_as_config_md_says(self):
+        # Scenarios: The workspace wins, The workspace leaves a key out (config-form S7)
+        self.assertRule(r"CONFIG\.md", r"workspace file", r"\bwins?\b")
 
     def test_plannotator_off_answer_says_chief_acts_as_run(self):
         self.assertRule(r"\bchief\b", r"plannotator", r"\boff\b", r"acts? as `?run`?", r"one line")
@@ -132,14 +140,14 @@ class ChiefOfStaffRuleCase(unittest.TestCase):
         self.assertRule(r"plannotator", r"\boff\b", NEG, r"\bworker")
 
     def test_autonomy_is_read_before_any_other_act(self):
-        self.assertRule(r"agents\.autonomy", r"before any other")
+        self.assertRule(r"global\.autonomy", r"before any other")
         body = self.text.split("---", 2)[-1]
-        first = body.find("agents.autonomy")
-        self.assertGreaterEqual(first, 0, "the skill never names agents.autonomy")
+        first = body.find("global.autonomy")
+        self.assertGreaterEqual(first, 0, "the skill never names global.autonomy")
         for act in (r"start_worker\.py", r"\bbrief\b", r"Board card", r"claude agents", r"run\.yaml"):
             m = re.search(act, body, re.I)
             if m:
-                self.assertLess(first, m.start(), f"agents.autonomy is named after {act}")
+                self.assertLess(first, m.start(), f"global.autonomy is named after {act}")
 
     def test_no_skill_file_names_the_removed_switch(self):
         """No file under skills/ names `parts.chief_of_staff`, except skills/setup/: the check
@@ -266,6 +274,12 @@ class StepCommandsNameNoSwitchCase(unittest.TestCase):
     def test_autonomy_rule_names_chief_as_run_in_the_first_answer(self):
         text = read(REPO_ROOT / "skills" / "grilling" / "AUTONOMY.md")
         self.assertTrue(has_sentence(text, r"first answer", r"\bchief\b", r"`run`"))
+
+    def test_guard_autonomy_rule_names_global_autonomy_chief_in_the_first_answer(self):
+        # Scenario: The rest of the plugin in agy (config-form S7: a repo with
+        # `global.autonomy: chief`; slice S4 wrote the key into AUTONOMY.md).
+        text = read(REPO_ROOT / "skills" / "grilling" / "AUTONOMY.md")
+        self.assertTrue(has_sentence(text, r"`global\.autonomy: chief`", r"first answer", r"`run`"))
 
     def test_no_step_command_reads_the_chief_of_staff_switch(self):
         for rel in ("build/SKILL.md", "idea/SKILL.md", "idea/WRITE.md", "verify/SKILL.md"):
