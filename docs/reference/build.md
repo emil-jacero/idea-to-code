@@ -135,7 +135,11 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    otherwise the build stops (for example, "S2 is blocked by S1").
 2. **(b) Test writer.** A fresh sub-agent loads `tdd`
    ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam for
-   every delivered scenario and Done when line, taking expected values from the spec only. It may
+   every delivered scenario and Done when line, taking expected values from the spec only. Where
+   the design holds a seam map, the Seam of the slice names rows of that map, and the test writer
+   builds the tests from the block of each such row on the interface sheet of the design; the code
+   writer later keeps the names of that sheet for each function, command, option and key
+   ([`skills/slice-build/BRIEFS.md`](../../skills/slice-build/BRIEFS.md)). It may
    add compile-only *stubs* (signatures and minimal wiring that raise the language's "not
    implemented" error and never return a value; exact stub rules in
    [`skills/slice-build/BRIEFS.md`](../../skills/slice-build/BRIEFS.md)). When deepening a module,

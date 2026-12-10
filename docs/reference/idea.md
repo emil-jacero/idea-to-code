@@ -223,7 +223,9 @@ is only one track (one change in one repo), so the agent skips the question.
 > Facts the agent looks up two facts: the handler stores such a file and answers 201, and existing
 > errors name their field. In Stage 3: Product design it asks two questions, one per message: the
 > refusal text (A: 400 with `filename must not be empty`) and whether whitespace counts as empty
-> (A: yes). In Stage 4: Architecture design it asks the test seam of the refusal (A: `POST /files`). With no
+> (A: yes). It marks the refusal as a critical behaviour, by the criterion public contract. In
+> Stage 4: Architecture design it settles the test seam of the refusal (`POST /files`) itself: that
+> is the one sensible seam, so it asks nothing and writes one row of the seam map. With no
 > optional tracks, the work is one change in `upload-service`, and the three entries stand in the
 > question ledger.
 
@@ -233,7 +235,8 @@ Side work is a branch from the level that needs it, and no stage: a side step, a
 a decision, or a diagnosis of a bug. The grill pauses at that level, runs it, and goes on there with
 the finding. With `parts.side_steps` `off`, each open assumption is one question at its level.
 `diagnosing-bugs` ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)) runs
-apart from the phase, because it writes loop code ([A bug](other-roads.md#a-bug)).
+apart from the phase, because it writes loop code ([A bug](other-roads.md#a-bug)). The library
+check of Program design is side work too ([The library check](#the-library-check)).
 
 ### The side step
 

@@ -36,7 +36,9 @@ and writes only into the folder you give it. Run them from the repo root.
   `Stops for the owner` in that order, and a numbered list of steps; a `Runs` row that starts
   with `Only when` and a condition for `Trouble` and `Fix round`, and with `Always`
   for every other stage; and in the stage `Slices and tests` of `idea.md`, one
-  note that starts with `**Open:**` and holds the words `test strategy`.
+  note that starts with `**Open:**` and holds the words `test strategy document`; four stages of
+  `idea.md` hold their words, whatever their case: `critical behaviour` in Product design, `seam map`
+  in Architecture design, `interface sheet` in Program design and `seam map` in Slices and tests.
   Check f also requires the eight reference documents (`README.md`, the four phase documents,
   `other-roads.md`, `optional-parts.md` and `setup.md`), fails on a document of a retired phase (`explore.md`, `propose.md`,
   `pull-request-and-archive.md`), fails on the file of the old one-file
