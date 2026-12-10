@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/npm/packages/is-number/versions/7.0.0:dependencies",
+ "request": null,
+ "status": 200,
+ "body": "{\"nodes\":[{\"versionKey\":{\"system\":\"NPM\",\"name\":\"is-number\",\"version\":\"7.0.0\"},\"bundled\":false,\"relation\":\"SELF\",\"errors\":[]}],\"edges\":[],\"error\":\"\"}"
+}

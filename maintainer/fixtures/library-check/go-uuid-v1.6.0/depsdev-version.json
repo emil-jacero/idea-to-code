@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/go/packages/github.com%2Fgoogle%2Fuuid/versions/v1.6.0",
+ "request": null,
+ "status": 200,
+ "body": "{\"versionKey\":{\"system\":\"GO\",\"name\":\"github.com/google/uuid\",\"version\":\"v1.6.0\"},\"publishedAt\":\"2024-01-23T18:54:04Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[\"BSD-3-Clause\"],\"advisoryKeys\":[],\"links\":[{\"label\":\"SOURCE_REPO\",\"url\":\"https://github.com/google/uuid\"}],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[],\"relatedProjects\":[{\"projectKey\":{\"id\":\"github.com/google/uuid\"},\"relationProvenance\":\"GO_ORIGIN\",\"relationType\":\"SOURCE_REPO\"}]}"
+}

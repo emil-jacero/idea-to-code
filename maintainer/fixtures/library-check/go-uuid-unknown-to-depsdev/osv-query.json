@@ -1,0 +1,6 @@
+{
+ "url": "https://api.osv.dev/v1/query",
+ "request": "{\"package\":{\"name\":\"github.com/google/uuid\",\"ecosystem\":\"Go\"},\"version\":\"v1.6.0\"}",
+ "status": 200,
+ "body": "{}"
+}

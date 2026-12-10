@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/pypi/packages/rsa/versions/4.0",
+ "request": null,
+ "status": 200,
+ "body": "{\"versionKey\":{\"system\":\"PYPI\",\"name\":\"rsa\",\"version\":\"4.0.0\"},\"publishedAt\":\"2018-09-16T11:43:44Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[\"non-standard\"],\"advisoryKeys\":[{\"id\":\"GHSA-537h-rv9q-vvph\"},{\"id\":\"GHSA-xrx6-fmxq-rjj2\"},{\"id\":\"PYSEC-2020-100\"},{\"id\":\"PYSEC-2020-99\"}],\"links\":[],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[\"https://pypi.org/simple\"],\"relatedProjects\":[],\"projectStatus\":{\"status\":\"archived\",\"reason\":\"\"}}"
+}

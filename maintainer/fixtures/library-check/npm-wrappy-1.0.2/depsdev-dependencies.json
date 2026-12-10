@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/npm/packages/wrappy/versions/1.0.2:dependencies",
+ "request": null,
+ "status": 200,
+ "body": "{\"nodes\":[{\"versionKey\":{\"system\":\"NPM\",\"name\":\"wrappy\",\"version\":\"1.0.2\"},\"bundled\":false,\"relation\":\"SELF\",\"errors\":[]}],\"edges\":[],\"error\":\"\"}"
+}

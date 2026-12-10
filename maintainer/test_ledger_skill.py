@@ -43,8 +43,8 @@ The five files that write the ledger (grilling SKILL.md, idea SKILL.md and WRITE
 verify; merge-explore-propose S2 merged explore and propose into the idea skill) and the two
 reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`. The write
 stage (idea WRITE.md) names `questions.yaml.sha256`. The idea skill (SKILL.md) names the `ask`
-command. The count phrase is `fourteen method skills, three step commands and the setup
-command`; docs/reference/ holds one
+command. The count phrase is `fifteen method skills, three step commands and the setup
+command` (idea-seams-and-program-design S4 adds library-check); docs/reference/ holds one
 link to skills/ledger/SKILL.md, in docs/reference/README.md, in the form
 `](../../skills/ledger/SKILL.md`.
 
@@ -82,8 +82,8 @@ RETIRED = [
 RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
 RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
 
-NEW_COUNT = "fourteen method skills, three step commands and the setup command"
-OLD_COUNT = "thirteen method skills"
+NEW_COUNT = "fifteen method skills, three step commands and the setup command"
+OLD_COUNT = "fourteen method skills"
 LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
 
 

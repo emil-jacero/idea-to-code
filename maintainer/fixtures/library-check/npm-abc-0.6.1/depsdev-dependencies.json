@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/npm/packages/abc/versions/0.6.1:dependencies",
+ "request": null,
+ "status": 200,
+ "body": "{\"nodes\":[{\"versionKey\":{\"system\":\"NPM\",\"name\":\"abc\",\"version\":\"0.6.1\"},\"bundled\":false,\"relation\":\"SELF\",\"errors\":[]}],\"edges\":[],\"error\":\"\"}"
+}
