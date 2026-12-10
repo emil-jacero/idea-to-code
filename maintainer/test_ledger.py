@@ -111,11 +111,11 @@ Slice S6 (the Inbox send) assumptions; its tests are in maintainer/test_ledger_i
 Slice S10 (the fields that no command wrote) assumptions:
 
 - `answer`, `choice` and `replace` take `[--thoughts <text>] [--evidence <folder>]
-  [--leads-to adr|glossary|guide|idea|none]` and write them to `thoughts`, `evidence` and
+  [--leads-to adr|glossary|guide|idea|none|rule]` and write them to `thoughts`, `evidence` and
   `leads_to` of the entry that holds the answer (on `replace`, the new entry). With none of
   them the entry holds `thoughts: null`, `evidence: null`, `leads_to: none`. `--evidence` is a
   path relative to the folder that holds the ledger; an absolute path is a refusal (exit 1,
-  the output names `evidence`). A value of `--leads-to` outside the five is a wrong call
+  the output names `evidence`). A value of `--leads-to` outside the six is a wrong call
   (argparse): exit 2, the output names the value, the files stay as they were. `replace` with
   one of the three options and no `--choice` is a refusal: exit 1, the output names `choice`.
   A refused command leaves questions.yaml and its hash file byte for byte the same.
@@ -1718,9 +1718,9 @@ class FieldCase(DecisionCase):
         self.assertEqual(entry["evidence"], evidence)
         self.assertEqual(entry["leads_to"], leads_to)
 
-    def assert_lists_the_five(self, out):
+    def assert_lists_the_values(self, out):
         # the refusal of a value outside the set says which values are allowed
-        for value in ("adr", "glossary", "guide", "idea", "none"):
+        for value in ("adr", "glossary", "guide", "idea", "none", "rule"):
             self.assertIn(value, out)
 
     def assert_no_such_fields(self, entry):
@@ -1747,7 +1747,8 @@ class TestAnswerFields(FieldCase):
         self.assertEqual(self.answer(entry_id)[0], 0)
         self.assert_no_such_fields(self.entries()[-1])
 
-    def test_each_of_the_five_values_of_leads_to_is_written(self):
+    def test_each_value_of_leads_to_but_rule_is_written(self):
+        # the value rule has tests of its own in TestLeadsToRule
         for value in ("adr", "glossary", "guide", "idea", "none"):
             with self.subTest(leads_to=value):
                 entry_id = self.asked_id()
@@ -1756,13 +1757,13 @@ class TestAnswerFields(FieldCase):
                 self.assertEqual(self.entries()[-1]["leads_to"], value)
                 self.assertEqual(self.check()[0], 0)
 
-    def test_a_value_of_leads_to_outside_the_five_exits_2_names_it_and_changes_nothing(self):
+    def test_a_value_of_leads_to_outside_its_values_exits_2_names_it_and_changes_nothing(self):
         entry_id = self.asked_id()
         before = self.files()
         code, out = self.answer(entry_id, leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
         self.assertEqual(self.entries()[-1]["status"], "open")
 
@@ -1826,7 +1827,7 @@ class TestChoiceFields(FieldCase):
         code, out = self.choice(leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
         self.assertEqual(self.entries(), [])
 
@@ -1884,7 +1885,7 @@ class TestReplaceWithFields(FieldCase):
         code, out = self.replace(self.old, leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
 
     def test_the_fields_with_no_choice_are_a_refusal_that_names_choice(self):
@@ -4520,6 +4521,14 @@ class TestAnEmptyOrDoubledMarkIsRefused(CriticalCase):
         self.assertIn("why", out.lower())
         self.assertEqual(self.snapshot(self.run_dir), before)
 
+    def test_guard_an_add_with_an_empty_behaviour_exits_1_and_changes_nothing(self):
+        # Scenario: An add with an empty behaviour (guard: the refusal stands since slice S1)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add("", "security", self.READ_WHY)
+        self.assertEqual(code, 1, out)
+        self.assertIn("--behaviour", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
 
 class TestTheDecisionsFilePrintsTheCriticalBehaviours(CriticalCase):
     """ledger-tool: The decisions file prints the critical behaviours."""
@@ -4773,6 +4782,54 @@ class TestTheLintChecksTheSeamLines(SeamLintCase):
         code, out = self.lint()
         self.assertEqual(code, 1, out)
         self.assert_hit(out, "S1", "The upload page")
+
+
+def fenced(text, mark="```"):
+    """A fenced code block of the design that holds the text."""
+    return "%s markdown\n%s%s\n\n" % (mark, text, mark)
+
+
+class TestTheLintReadsNoLineInsideACodeBlock(SeamLintCase):
+    """ledger-tool: The lint reads no line inside a code block of the design."""
+
+    SEAM = slice_block(1, UPLOAD_API)
+
+    def test_a_section_heading_inside_a_code_block_is_missing(self):
+        # Scenario: A section heading inside a code block
+        self.assertIn("critical", self.load())
+        sheet_with_example = SHEET + "An example of a section:\n\n" + fenced(LIBRARIES)
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), sheet_with_example, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Libraries")
+        for present in ("## Seam map", "## Interface sheet", "## Docs"):
+            self.assertNotIn(present, out)
+
+    def test_a_seam_map_inside_a_code_block_checks_no_seam_line(self):
+        # Scenario: A seam map inside a code block. The ledger holds no list critical, so the four
+        # sections are not checked.
+        self.place(BEFORE_CRITICAL)
+        plain = "the upload API and the page that calls it"
+        head = "# Design\n\n## Context\n\nUploads are retried.\n\n"
+        tail = "## Slices\n\n" + slice_block(1, plain)
+        self.write_change(None)
+        # Control: the same seam map outside a code block checks the Seam line.
+        self.assert_live(head + seam_map(UPLOAD_API) + "\n" + tail, "S1", plain)
+        self.write("design.md", head + "An example of a seam map:\n\n" + fenced(seam_map(UPLOAD_API)) + tail)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_row_inside_a_code_block_is_no_row_of_the_seam_map(self):
+        # Scenario: A row inside a code block
+        old_row = "| The old tool | Its own interface | What it gets | Nothing | None |\n"
+        map_with_example = (seam_map(UPLOAD_API, IMPORT_CLI) + "\nA row of an old plan:\n\n"
+                            + fenced(old_row, "~~~"))
+        self.write_change(design(self.SEAM, slice_block(2, "The old tool"),
+                                 sections=[map_with_example, SHEET, LIBRARIES, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S2", "The old tool")
+        self.assertFalse([l for l in out.splitlines() if "S1" in l], out)
 
 
 class TestTheLintChecksTheFourSections(SeamLintCase):

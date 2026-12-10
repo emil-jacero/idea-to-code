@@ -20,7 +20,7 @@
 - **THEN** the ledger holds the list `critical` with one record, and `check` exits 0
 
 ### Requirement: An empty or doubled mark is refused
-`critical add` SHALL exit 1 and write nothing for an empty why, and for a behaviour that already holds a mark that is not dropped.
+`critical add` SHALL exit 1 and write nothing for an empty behaviour, for an empty why, and for a behaviour that already holds a mark that is not dropped.
 
 #### Scenario: A second mark on one behaviour
 - **WHEN** a session runs `critical add` on a behaviour that already holds a mark that is not dropped
@@ -28,6 +28,10 @@
 
 #### Scenario: A mark with no why
 - **WHEN** a session runs `critical add` with an empty why
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: An add with an empty behaviour
+- **WHEN** a session runs `critical add` with an empty `--behaviour`
 - **THEN** the exit code is 1 and the ledger is not changed
 
 ### Requirement: A mark is dropped and not deleted
@@ -142,6 +146,21 @@ For a ledger that holds the list `critical`, where the change folder holds a `de
 #### Scenario: A small change with no design is not checked
 - **WHEN** the ledger holds the list `critical`, the change folder holds no `design.md`, and `lint` runs
 - **THEN** the exit code is 0
+
+### Requirement: The lint reads no line inside a code block of the design
+`lint` SHALL NOT read a line of `design.md` that stands inside a fenced code block. Such a line SHALL be no heading of a section, no heading of a slice block, no `Seam:` line and no row of the seam map. A fenced code block runs from a line that starts with three backticks or three tildes, after any spaces, to the next line that starts with the same mark.
+
+#### Scenario: A section heading inside a code block
+- **WHEN** the ledger holds the list `critical`, `design.md` holds `## Slices`, the line `## Libraries` stands only inside a fenced code block of the design, and `lint` runs
+- **THEN** the exit code is 1 and the output names the section `## Libraries`
+
+#### Scenario: A seam map inside a code block
+- **WHEN** the line `## Seam map` stands only inside a fenced code block of `design.md`, a `Seam:` line of a slice block holds plain words, and `lint` runs
+- **THEN** the exit code is 0
+
+#### Scenario: A row inside a code block
+- **WHEN** `design.md` holds a section `## Seam map`, a table row with the name `The old tool` stands only inside a fenced code block of that section, the `Seam:` line of one slice holds that name, and `lint` runs
+- **THEN** the exit code is 1 and the output names the slice and the name
 
 ## MODIFIED Requirements
 

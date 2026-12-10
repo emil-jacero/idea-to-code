@@ -87,10 +87,11 @@ Settled at Program design. One block for each row of the seam map that is an int
 - `critical add` on a ledger with no list `critical` creates the list. `init` writes an empty list.
 - A call that writes a mark prints `decisions.md` again where the file stands beside the ledger, as every write of the ledger does.
 - A ledger with no list `critical` prints no block, and its `decisions.md` stays as an earlier version printed it.
-- Exit 0: the mark is written. Exit 1, with nothing written: an empty why; a second mark on a behaviour whose mark stands; a drop of a behaviour that holds no mark that stands. Exit 2: a wrong call, such as an unknown criterion.
+- Exit 0: the mark is written. Exit 1, with nothing written: an empty behaviour; an empty why; a second mark on a behaviour whose mark stands; a drop of a behaviour that holds no mark that stands. Exit 2: a wrong call, such as an unknown criterion.
 - `check` exits 1 on a mark with no behaviour, with a criterion that is none of the four, or with a `by` that is neither `agent` nor `owner`.
 - `lint` exits 1 and names each hit: a mark that stands on a name that is no requirement of the change folder; a name on a `Seam:` line that is no row of the seam map, where `design.md` holds `## Seam map`; one of the four sections that is missing, out of order or after `## Slices`, where the ledger holds the list `critical` and `design.md` holds `## Slices`.
 - A row of the seam map is named by its first cell. A semicolon divides two names on one `Seam:` line.
+- `lint` reads no line of `design.md` that stands inside a fenced code block: such a line is no heading, no `Seam:` line and no row of the seam map.
 
 **What it hides.** How the tool writes the ledger and its hash, how it reads the requirement names of a spec, and how it reads the table of the seam map.
 
