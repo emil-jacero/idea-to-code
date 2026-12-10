@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The design holds assumptions that no answer of the owner settled, such as how the migration program writes the file and what setup asks in a current repo. The change is breaking and changes a public contract: every key of the config file.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-10T11:49:20Z"
+  }
+}
