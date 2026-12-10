@@ -35,10 +35,13 @@ MIGRATE = SETUP / "MIGRATE.md"
 
 # A key of the old form of i2c.yaml: a key of the blocks `parts` and `agents`, the old key of
 # the workspace block, and a key of `gates`, `commands` or `rules` that does not stand under
-# `repo.` (design.md, Each key stands with its subject).
-OLD_KEY = re.compile(r"\b(parts|agents)\.[a-z_]"
+# `repo.` (design.md, Each key stands with its subject). A file name is no key, so a word
+# before the extension of a file, as in `examples/project-rules.md`, is not one
+# (project-config: The kit names only keys of the current form).
+NOT_A_FILE = r"(?!(?:md|json|ya?ml|py|html|txt)\b)"
+OLD_KEY = re.compile(r"\b(parts|agents)\." + NOT_A_FILE + r"[a-z_]"
                      r"|\bworkspace\.(plannotator|review_tool)"
-                     r"|(?<![\w.])(gates|commands|rules)\.[a-z_]")
+                     r"|(?<![\w.])(gates|commands|rules)\." + NOT_A_FILE + r"[a-z_]")
 
 # The four places of a repo (setup-command: Setup asks the places of a repo).
 PLACES = ["repo.glossary", "repo.adr_folder", "repo.openspec_store", "repo.tracker"]
@@ -53,6 +56,18 @@ def section(text, heading):
 def old_keys(text):
     return ["%d: %s" % (n, line.strip()) for n, line in enumerate(text.splitlines(), 1)
             if OLD_KEY.search(line)]
+
+
+class TestTheOldKeyPattern(unittest.TestCase):
+    """Requirement (project-config): The kit names only keys of the current form."""
+
+    def test_guard_a_key_of_the_old_form_is_found(self):
+        # Scenario: An old key in a skill.
+        self.assertTrue(old_keys("Set `parts.specs` to on."))
+
+    def test_guard_a_file_name_is_no_key(self):
+        # The kit keeps the file examples/project-rules.md, and its name is no key.
+        self.assertFalse(old_keys("Copy `examples/project-rules.md` into the repo."))
 
 
 class SetupSkillCase(unittest.TestCase):
