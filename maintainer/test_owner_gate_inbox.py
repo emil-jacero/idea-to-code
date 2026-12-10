@@ -15,9 +15,9 @@ The contract (the writer of the skill follows it):
   for the writer of the result guide.
 - The verdict words are `Approve`, `Approve with line comments` and `Send feedback`.
 - No file under skills/ holds the word `annotate` or the text `gate: true`. No file holds
-  `review_tool`, except the three files of setup that name the old key
-  (skills/setup/SKILL.md, CONFIG.md and check_config.py) and the migration program
-  (skills/setup/migrate_config.py), which moves the old key.
+  `review_tool`, except the migration program (skills/setup/migrate_config.py) and the
+  migration guide (skills/setup/MIGRATE.md), which name the old keys that they move
+  (config-form, project-config: "The kit names only keys of the current form").
 - The tree check holds a phrase of the guided reviews for the owner gate: a scratch copy of the
   tree whose owner gate skill has every "guided review" reworded fails the tree check and the
   failure names skills/owner-gate/SKILL.md.
@@ -37,10 +37,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 GATE = SKILLS / "owner-gate" / "SKILL.md"
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
-SETUP_MEND = {"skills/setup/SKILL.md", "skills/setup/CONFIG.md", "skills/setup/check_config.py"}
-# The migration program names the old keys that it moves (config-form, project-config:
-# "The kit names only keys of the current form").
-MIGRATION_PROGRAM = {"skills/setup/migrate_config.py"}
+# The migration program and the migration guide name the old keys that they move
+# (config-form, project-config: "The kit names only keys of the current form").
+MIGRATION = {"skills/setup/migrate_config.py", "skills/setup/MIGRATE.md"}
 
 
 def skill_files():
@@ -160,16 +159,11 @@ class TestNoSkillOpensTheOldReview(unittest.TestCase):
     def test_no_file_under_skills_holds_gate_true(self):
         self.assertEqual(self.hits(r"gate:\s*true"), [])
 
-    def test_no_file_under_skills_holds_review_tool_but_the_setup_mend(self):
-        self.assertEqual(self.hits(r"review_tool", allowed=SETUP_MEND | MIGRATION_PROGRAM), [])
+    def test_no_file_under_skills_holds_review_tool_but_the_migration(self):
+        self.assertEqual(self.hits(r"review_tool", allowed=MIGRATION), [])
 
     def test_the_owner_gate_names_no_review_tool_of_the_project(self):
         self.assertNotRegex(read(GATE), r"(?i)review tool")
-
-    def test_guard_the_setup_mend_still_names_the_old_key(self):
-        # Guard: the files of setup keep naming the old key so that setup can mend it.
-        for rel in SETUP_MEND:
-            self.assertIn("review_tool", read(REPO_ROOT / rel), rel)
 
 
 class TestTreeCheck(unittest.TestCase):

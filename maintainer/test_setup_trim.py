@@ -66,7 +66,8 @@ def sentences(text):
 class SetupTextCase(unittest.TestCase):
     def setUp(self):
         self.text = SETUP_SKILL.read_text(encoding="utf-8")
-        self.steps = between(self.text, "## The steps", "## Mend the old keys")
+        # The steps run from their heading to the next `## ` heading.
+        self.steps = between(self.text, "## The steps", "\n## ")
         # A unit is the head of a numbered step or one bullet of it, with its continuation.
         self.units = re.split(r"\n(?=\d+\. \*\*|   - )", self.steps)
 
