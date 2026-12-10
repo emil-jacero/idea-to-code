@@ -34,10 +34,10 @@
 
 ## 4. The ledger tool reads the autonomy from the workspace file first
 
-- [ ] 4.1 Rewrite the tests of the print command in `maintainer/test_ledger.py` for the scenarios No value anywhere, The default of the project, Both places hold a value, A run started as a new Inbox thread and A default of chief, each with `global.autonomy` in a repo file of the new form. Verify: the tests run with `python3 -m unittest maintainer.test_ledger`.
-- [ ] 4.2 Add tests to the same file for the scenario The workspace file states a value, and for a file above that holds the block `repo`: each builds a temporary repo with a folder above it, runs `ledger.py autonomy show` as a command and reads its line. Verify: the new tests run with the command of 4.1.
-- [ ] 4.3 Make `autonomy show` in `skills/ledger/ledger.py` read `global.autonomy` of the workspace file, then of the repo file, and name the file that the value came from. Find the folder above the main checkout as the check script does, also from a linked worktree. Verify: the tests of 4.1 and 4.2 pass.
-- [ ] 4.4 Correct the line on `autonomy show` in `skills/ledger/SKILL.md` and the order of the sources in `skills/grilling/AUTONOMY.md`. Give the tree check a new phrase beside each old phrase that these two files must hold. Verify: the tree check and `python3 -m unittest maintainer.test_autonomy_rule maintainer.test_ledger_skill` pass.
+- [x] 4.1 Rewrite the tests of the print command in `maintainer/test_ledger.py` for the scenarios No value anywhere, The default of the project, Both places hold a value, A run started as a new Inbox thread and A default of chief, each with `global.autonomy` in a repo file of the new form. Verify: the tests run with `python3 -m unittest maintainer.test_ledger`.
+- [x] 4.2 Add tests to the same file for the scenario The workspace file states a value, and for a file above that holds the block `repo`: each builds a temporary repo with a folder above it, runs `ledger.py autonomy show` as a command and reads its line. Verify: the new tests run with the command of 4.1.
+- [x] 4.3 Make `autonomy show` in `skills/ledger/ledger.py` read `global.autonomy` of the workspace file, then of the repo file, and name the file that the value came from. Find the folder above the main checkout as the check script does, also from a linked worktree. Verify: the tests of 4.1 and 4.2 pass.
+- [x] 4.4 Correct the line on `autonomy show` in `skills/ledger/SKILL.md` and the order of the sources in `skills/grilling/AUTONOMY.md`. Give the tree check a new phrase beside each old phrase that these two files must hold. Verify: the tree check and `python3 -m unittest maintainer.test_autonomy_rule maintainer.test_ledger_skill` pass.
 
 ## 5. The compaction hook reads its switch in the global block
 
