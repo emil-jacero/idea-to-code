@@ -2355,5 +2355,231 @@ class TheTextNamesTheFourCriteria(CriticalCase):
                         r"\bno other reason\b", r"\bmark")
 
 
+# ---------------------------------------------------------------------------
+# idea-phase: the four topics of Program design and the interface sheet (slice S3 of
+# idea-seams-and-program-design). The seam is the text of skills/idea/LEVELS.md (its sections
+# `## The topics of Program design` and `## The doubts`) and of skills/idea/SECTIONS.md (its
+# section `## Interface sheet`). A missing file or section reads as an empty text.
+# ---------------------------------------------------------------------------
+
+SECTIONS_MD = SKILLS / "idea" / "SECTIONS.md"
+TOPICS_HEADING = "The topics of Program design"
+DOUBTS_HEADING = "The doubts"
+INTERFACE_SHEET_HEADING = "Interface sheet"
+INTERFACE_SHEET = r"\binterface sheet\b"
+WRITTEN_STANDARDS = r"\bwritten standards?\b"
+BY_THAT_RULE = r"\bchoice by (that|the|a|its|this) rule\b|--by rule"
+CODEBASE_DESIGN = r"idea-to-code:codebase-design"
+
+
+class TopicsCase(TextCase):
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def topics(self):
+        return section_of(self.levels(), TOPICS_HEADING)
+
+    def doubts(self):
+        return section_of(self.levels(), DOUBTS_HEADING)
+
+    def sheet(self):
+        return section_of(read_or_empty(SECTIONS_MD), INTERFACE_SHEET_HEADING)
+
+    def assertTopicsRule(self, *patterns):
+        self.assertRule(self.topics(), "## %s of skills/idea/LEVELS.md" % TOPICS_HEADING, *patterns)
+
+    def assertDoubtsRule(self, *patterns):
+        self.assertRule(self.doubts(), "## %s of skills/idea/LEVELS.md" % DOUBTS_HEADING, *patterns)
+
+    def assertSheetRule(self, *patterns):
+        self.assertRule(self.sheet(), "## %s of skills/idea/SECTIONS.md" % INTERFACE_SHEET_HEADING,
+                        *patterns)
+
+
+class TheTextNamesTheFourTopicsAndTheirResults(TopicsCase):
+    """Scenario: The text names the four topics and their results (idea-phase, requirement
+    Program design works through four topics)."""
+
+    def test_levels_holds_the_section_the_topics_of_program_design(self):
+        self.assertIn("## %s" % TOPICS_HEADING, self.levels().splitlines(),
+                      "skills/idea/LEVELS.md holds no section ## %s" % TOPICS_HEADING)
+
+    def test_one_sentence_names_the_four_topics(self):
+        self.assertTopicsRule(r"\bfour topics\b", r"\binterfaces\b", r"\blibraries\b",
+                              r"\berrors\b", r"\blayout and names\b")
+
+    def test_the_result_of_interfaces_is_the_interface_sheet(self):
+        self.assertTopicsRule(r"\binterfaces\b", INTERFACE_SHEET)
+
+    def test_the_result_of_libraries_is_the_libraries_section_of_the_design(self):
+        self.assertTopicsRule(r"\blibraries\b",
+                              r"\bLibraries section\b|`## Libraries`|\bsection Libraries\b",
+                              r"\bdesign\b|`design\.md`")
+
+    def test_the_result_of_errors_is_the_errors_on_the_interface_sheet(self):
+        self.assertTopicsRule(r"\berrors\b", INTERFACE_SHEET + r"|\bthe sheet\b",
+                              r"\bon\b|\bin\b")
+
+    def test_the_result_of_layout_and_names_is_choices_in_the_ledger(self):
+        self.assertTopicsRule(r"\blayout and names\b", r"\bchoices?\b", r"\bledger\b")
+
+    def test_no_key_of_the_config_file_switches_a_topic(self):
+        self.assertTopicsRule(r"\bkey\b|\bswitch", r"\bconfig", r"\btopics?\b", NEGATION)
+
+    def test_the_section_names_no_key_by_its_dotted_name(self):
+        topics = self.topics()
+        self.assertTrue(topics.strip(), "skills/idea/LEVELS.md holds no section ## %s"
+                        % TOPICS_HEADING)
+        # A dotted key name starts with a top-level key of the config file.
+        # The file name `i2c.yaml` and the file `gates.json` are no key.
+        bad = re.findall(r"`(?:(?:parts|commands|rules|agents)\.[\w.]+|gates\.(?!json`)[\w.]+)`",
+                         topics)
+        self.assertEqual(bad, [], "## %s names a key of the config file by its dotted name: %s"
+                         % (TOPICS_HEADING, bad))
+
+    def test_levels_points_at_sections_md(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md", r"`SECTIONS\.md`|SECTIONS\.md")
+
+
+class APointThatAWrittenStandardSettles(TopicsCase):
+    """Scenario: A point that a written standard settles (idea-phase, requirement A point of a
+    topic is asked only with two real options)."""
+
+    def test_the_files_of_the_written_standards_count_as_written_rules(self):
+        self.assertTopicsRule(WRITTEN_STANDARDS, r"\bwritten rules?\b", r"\bcounts?\b|\bare\b")
+
+    def test_a_point_that_such_a_file_settles_is_a_choice_by_that_rule(self):
+        self.assertTopicsRule(r"\bsettles?\b", BY_THAT_RULE)
+
+    def test_a_point_is_a_question_to_the_owner_only_with_two_real_options_and_no_written_rule(self):
+        self.assertTopicsRule(r"\bquestion\b|\basks?\b", r"\bowner\b", r"\bonly\b",
+                              r"\btwo real options\b", r"\bwritten rule\b")
+
+
+class APointWithOneSensibleOption(TopicsCase):
+    """Scenario: A point with one sensible option (idea-phase, requirement A point of a topic is
+    asked only with two real options)."""
+
+    def test_a_point_with_no_two_real_options_is_a_choice_of_the_session_s_own(self):
+        self.assertTopicsRule(r"\bchoice of (its|your) own\b|`choice`|ledger\.py choice|"
+                              r"\bdecide it yourself\b",
+                              r"\botherwise\b|\bone sensible option\b|\bonly one\b|\bone option\b")
+
+
+class APartBehindACommandLine(TopicsCase):
+    """Scenario: A part behind a command line (idea-phase, requirement Program design writes an
+    interface sheet). The form of the sheet stands in skills/idea/SECTIONS.md."""
+
+    def test_sections_md_opens_with_a_title(self):
+        lines = read_or_empty(SECTIONS_MD).splitlines()
+        self.assertTrue(lines and lines[0].startswith("# "),
+                        "skills/idea/SECTIONS.md does not open with a title")
+
+    def test_sections_md_holds_the_section_interface_sheet(self):
+        self.assertIn("## %s" % INTERFACE_SHEET_HEADING, read_or_empty(SECTIONS_MD).splitlines(),
+                      "skills/idea/SECTIONS.md holds no section ## %s" % INTERFACE_SHEET_HEADING)
+
+    def test_one_block_for_each_row_that_is_an_interface(self):
+        self.assertSheetRule(r"\bblock\b", r"\b(each|every) row\b", r"\binterface\b")
+
+    def test_the_block_stands_under_the_name_of_the_row(self):
+        self.assertSheetRule(r"\bblock\b", r"\bunder\b", r"\bname of the row\b|\brow's name\b")
+
+    def test_the_block_names_the_exact_names_that_a_caller_uses(self):
+        self.assertSheetRule(r"\bexact names\b", r"\bcaller\b", r"\broutes\b", r"\bfunctions\b",
+                             r"\bcommands\b", r"\boptions\b", r"\bfiles\b")
+
+    def test_the_block_says_what_a_caller_must_know(self):
+        self.assertSheetRule(r"\bcaller must know\b", r"\binputs\b", r"\bresults\b", r"\berrors\b",
+                             r"\border\b")
+
+    def test_the_block_says_what_the_part_hides(self):
+        self.assertSheetRule(r"\bhides?\b", r"\bpart\b")
+
+    def test_the_sheet_holds_nothing_of_the_inside_of_a_part(self):
+        self.assertSheetRule(r"\binside\b", NEGATION)
+
+    def test_a_command_line_block_names_the_command_each_option_and_each_exit_code(self):
+        self.assertSheetRule(r"\bcommand line\b", r"\bcommand\b", r"\b(each|every) option\b",
+                             r"\b(each|every) exit code\b", r"\bmeans?\b|\bmeaning\b")
+
+    def test_a_command_line_block_names_no_function_inside_the_script(self):
+        self.assertSheetRule(r"\bfunctions?\b", r"\binside\b", r"\bscript\b", NEGATION)
+
+
+class ThePhaseLoadsTheDesignVocabulary(TopicsCase):
+    """Scenario: The phase loads the design vocabulary (idea-phase, requirement Program design
+    writes an interface sheet)."""
+
+    def test_the_session_loads_codebase_design_before_the_interface_sheet(self):
+        self.assertTopicsRule(CODEBASE_DESIGN, r"\bloads?\b", r"\bbefore\b",
+                              INTERFACE_SHEET + r"|\bfirst block\b")
+
+
+class TheAgentMadeChoicesOfItsOwnInTheDoubts(TopicsCase):
+    """Scenario: The agent made choices of its own (idea-phase, requirement The agent marks its
+    least-confident choices). Guard tests: the rule stands in `## The doubts` before the change;
+    TheAgentMadeChoicesOfItsOwn reads the whole file."""
+
+    def test_guard_the_doubts_hold_at_least_one_and_at_most_five(self):
+        self.assertDoubtsRule(DOUBT, r"\bat least one\b|\bone or more\b|\bbetween one\b",
+                              r"\bat most five\b|\bup to five\b|\bno more than five\b|\band five\b")
+
+    def test_guard_the_doubts_fall_at_the_end_of_program_design(self):
+        self.assertDoubtsRule(DOUBT, r"\bend of (the level )?Program design\b|"
+                                     r"\bProgram design ends\b")
+
+
+class EveryDecisionWasTheOwnersInTheDoubts(TopicsCase):
+    """Scenario: Every decision was the owner's (idea-phase). Guard test: the rule stands in
+    `## The doubts` before the change."""
+
+    def test_guard_with_no_choice_of_the_agent_the_doubts_mark_nothing(self):
+        self.assertDoubtsRule(r"\bno choice of the agent\b|\bevery decision (was|is) the owner",
+                              r"\bmarks? nothing\b|\bno doubt\b|\bwrites? no doubt\b")
+
+
+class TheTextNamesEveryChoiceOfTheAgent(TopicsCase):
+    """Scenario: The text names every choice of the agent (idea-phase, requirement The agent marks
+    its least-confident choices)."""
+
+    def test_every_settled_entry_that_the_agent_answered_can_take_a_doubt(self):
+        self.assertDoubtsRule(r"\b(every|each|any) settled entry\b", r"\banswered\b",
+                              r"\bagent\b", DOUBT, r"\bcan\b|\bmay\b")
+
+    def test_no_sentence_names_only_a_replacing_entry_as_one_that_takes_a_doubt(self):
+        bad = [s for s in sentences(self.levels())
+               if re.search(DOUBT, s, re.I)
+               and re.search(r"\breplacing entry\b|\breplaces another\b", s, re.I)
+               and not re.search(r"\b(every|each|any|also|too|as well|whichever)\b", s, re.I)]
+        self.assertEqual(bad, [], "skills/idea/LEVELS.md still names only a replacing entry as "
+                                  "one that takes a doubt: %s" % bad)
+
+
+class TheTreeCheckWithSectionsMd(unittest.TestCase):
+    """Done when of slice S3: the tree check passes on the repo with the new file
+    skills/idea/SECTIONS.md. TheTreeCheck.test_guard_the_tree_check_passes_on_the_repo runs it on
+    the repo itself."""
+
+    def test_the_idea_folder_holds_sections_md(self):
+        self.assertTrue(SECTIONS_MD.is_file(), "skills/idea/SECTIONS.md does not exist")
+
+    def test_the_tree_check_takes_sections_md_as_a_file_of_the_idea_folder(self):
+        self.assertIn("SECTIONS.md", load_check_tree().STEP_FILES.get("idea", []))
+
+    def test_a_copy_with_sections_md_gives_no_fail_line_on_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = copy_tree(tmp)
+            target = tree / "skills" / "idea" / "SECTIONS.md"
+            if not target.is_file():
+                target.write_text("# The sections of a design\n\n## Interface sheet\n\n"
+                                  "One block for each row of the seam map that is an interface.\n",
+                                  encoding="utf-8")
+            bad = [line for line in fail_lines(run_check_tree(tree).stdout)
+                   if "SECTIONS.md" in line]
+        self.assertEqual(bad, [], "the tree check fails on skills/idea/SECTIONS.md:\n"
+                         + "\n".join(bad))
+
+
 if __name__ == "__main__":
     unittest.main()
