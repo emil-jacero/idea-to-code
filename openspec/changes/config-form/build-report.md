@@ -398,3 +398,71 @@ Still open after this round, for the owner:
 - `openspec/verify.md` still holds the comments of its template. The change did not touch that file.
 - The merge commit `6c95145` keeps the default title of git. The commit rules name no merge commit.
 - From the test writer of this round: the spec does not say whether an old file with no key `parts.glossary_and_decision_records` at all counts as off. The program treats a missing switch as not off, so the rules move.
+
+## Fix round
+
+The round after the third verify pass. Base: main. Three full passes had found two, three and two findings, each another case of what the migration program does with a default or a switch of the old form. Before this round the session had a fresh reader audit the program against every key, default and switch of the old form: `evidence/07-migration-audit/finding.md` holds the table. The owner then answered four questions, and this round closes the two findings of the third pass and the gaps of the audit.
+
+Project rules: i2c.yaml rules.release, rules.pull_request, rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| Verify: an old file with no rule on the ADR folder used the old default, the folder `adr/` where it exists. The program wrote `repo.adr_folder` only when the old key was present, so such a repo lost its ADR folder with no word | Owner, then Test first | Fixed in `b415b31`: with no such key and a folder `adr` in the repo, the program writes `repo.adr_folder: "adr/"`, with the old switch of the glossary on and with it off |
+| Audit: the rule `docs/adr`, written with no backticks and no slash at its end, became `repo.adr_folder: "docs/"`. A rule of one word, such as `decisions`, was removed with a false reason | Owner, then Test first | Fixed in `b415b31`: the program takes a folder only by a whole name that the rule gives |
+| Audit: with the old switch of the glossary on and no place for a decision, the offer to record a decision was gone after the migration with no word. The guide said of the old text "No decision home." that the key now turns the offer on, and the offer was on before | Owner, then Test first | Fixed in `b415b31`: one line of the output says that the offer is off and names the two keys that turn it on. The guide says now that the key keeps the offer on though it names no place, that deleting it turns the offer off, and what the session asks. It has a point for the line on the lost offer, and one for a removed rule on the ADR folder |
+| Verify: the spec said two things on the sentence of `rules.tracking` when the store and the tracker were both off: removed, by the requirement on a switch that was off, and moved, by its own scenario and the design | Owner, then Test first | The owner chose one rule: a value that the old form did not read is removed and printed. Fixed in `b415b31`: the sentence moves when the store or the tracker was on, and is removed and printed when both were off. The spec has a requirement of its own for it, and the ledger holds the answer as the entry that replaces the choice of the plan |
+| Audit: a key `rules.own.tracking` of the project's own collided with the new home of the sentence on tracking: the sentence was dropped with a false reason, or the own section was read as the words of the track question with no word | Owner, then Test first | Fixed in `b415b31`: the own key keeps its value, the sentence is printed in full as removed, and one line says that the track question now reads `repo.rules.own.tracking` |
+| Audit: a block `agents` in the config file of the folder above the repos moved to `global`, where it wins over every repo below. The old form did not read it there | Owner, then Test first | The owner chose the same rule. Fixed in `b415b31`: in a workspace file the keys of `agents` are removed and printed |
+| Audit: an old file that misses a switch of `parts`, which every release refused, was migrated, and the part of the missing switch turned on | Owner, then Test first | The owner chose the refusal. Fixed in `b415b31`: exit 1, nothing written, each missing switch named |
+| Leads of verify that the round took with it: the lists of the causes of exit 1 were incomplete, and a docstring of the program named an item that its method does not return | Fix | Fixed in `b415b31`: the guide and the reference of setup list each cause of the exit code 1, and the docstring names the three items that its method returns |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+One sentence of this report was too wide. The section "Rules that changed with the spec" says: "The migration program writes the key when the repo holds the folder." Until this round the program did so only when the old file held the rule on the ADR folder. The sentence holds from the commit `b415b31` on.
+
+### Questions to the owner
+
+Four, in one message, with the audit attached, each answered with the recommended option:
+
+- "Do I fix all five plain faults of the migration program in a third fix round?" Answer: "Fix all five in a third round, each with a test first".
+- "When the old form did not read a value, does the migration remove and print it in these two cases too?" Answer: "Remove and print both, and the guide asks the owner whether to keep each". This answer replaces a choice of the plan in the ledger: the entry on the sentence of `rules.tracking`.
+- "An old config file misses one of its switches. Does the migration refuse it?" Answer: "Refuse the file: exit code 1, with one line that names each missing switch".
+- "After the third fix round: is the last verify pass a full pass again, or does it read only the commits of that round?" Answer: "A last pass that reads only the commits of the third round, with the whole suite, the tree check and the test lock in full".
+
+The session wrote the answers into the plan before the tests: four new requirements and eight new scenarios in the spec of the migration, and five edits of the table of the design.
+
+### Commits of the round
+
+- `e5fc54d` test(setup): cover the old defaults that the migration must keep (Tests-For: verify). It carries the edits of the spec and of the design, the ledger and the audit.
+- `b415b31` fix(setup): keep the old defaults when a config file migrates
+
+### Tests of the round
+
+Six new classes in `maintainer/test_migrate_config.py`, two in `maintainer/test_migrate_guide.py`, and five new old example files. Three existing tests changed with the owner's answer on the sentence on tracking: the expected new file of the example with every part off, the trial run on it, and the test of the move, which now runs with the tracker on. Red before the fix: 33 failures, with each subtest counted. Guards: a decision home or an ADR folder keeps the offer and says nothing, the old default with no folder gives no key, the sentence on tracking moves with the store on, an own key keeps its value, a repo file still moves `agents` to `global`, and a file of release 0.5.0 and one of release 0.3.0 still migrate.
+
+After the fix the whole test command ran 1731 tests with no failure and 8 skipped, and the check command passed with 19 checks. The test files stand as the tests commit of the round left them.
+
+### Assumptions of the writers
+
+- Test writer: a file with neither `parts.plannotator` nor the older `parts.review_tool` is refused, and the output names `parts.plannotator` (which switch does the program name?). The line on the lost offer names the keys of the new file (which keys?). A file does not say which release wrote it, so the tests hold the eight switches that every release required and the switch of Plannotator (which switches count as required?).
+- Code writer: the line on the track question is printed also when the store and the tracker were both off, because the spec gives it no condition (is the line printed then?). The removed line of a nested key names the leaf, such as `agents.models.small` (which key does the line name?). The nine required switches hold for every old repo file, `parts.chief_of_staff` is never required, and a file with only the block `workspace` needs no switch of `parts` (which release wrote a file?). A rule on the ADR folder with no backticks is tried as a whole text, then by each word that holds a slash, then by each other word, and a part of a name never counts (which word counts as a folder name?). A rule in prose that holds a bare word such as `docs` can so match a folder of that name. The line of that move therefore shows the folder that the program took, and the guide tells the session to compare it with the old text.
+
+### Leads
+
+Still open after this round, for the owner:
+
+- The lookup of the primary checkout stands three times: in the check script, in the ledger tool and in the compaction hook. The pattern for a key of the old form stands in four places: three test files and the tree check.
+- `skills/setup/migrate_config.py` repeats code: `switch` and `as_switch` differ only in the raise, and the handling of the old review key stands in `parts_key` and in `workspace_key`.
+- After the switch of many repos went, `skills/code-review/SKILL.md` and `skills/slice-build/SKILL.md` say only "First resolve the repo the work is about". A repo below a workspace may now be asked which repo the work is about.
+- The migration program has three rules for two old keys that stand together, and no scenario holds them: `agents.autonomy` wins over `parts.chief_of_staff`, and `parts.plannotator` wins over `parts.review_tool`. The third, on `rules.own.tracking`, has its scenario now.
+- With the releases from commit types off, the old commit skill did not read the release tool, and the new one reads it in every repo. No rule acts on the tool alone. The audit lists it as gap 8.
+- A trial run prints each move and no value, so the session adds the value itself when it shows the owner the moves of a workspace file.
+- Three more moves of the first step change a value and print only the two keys: `parts.review_tool` to `global.plannotator`, `parts.chief_of_staff` to `global.autonomy`, and the switch of the glossary to `repo.glossary`. The table of the design and the guide name each. Only the move of the ADR folder prints its new value.
+- `openspec/verify.md` still holds the comments of its template. The change did not touch that file.
+- The kit's own `i2c.yaml` keeps the old form by plan, so the check script of the branch refuses it. Every step command stops in this repo once the release is installed, until `/idea-to-code:setup` has run.
+- The merge commit `6c95145` keeps the default title of git. The commit rules name no merge commit.
+- The audit did not check: a repo with several glossaries, the hook on a block `parts` in the flow form of YAML, and a repo that migrates while the file above it keeps the old form.
