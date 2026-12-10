@@ -338,3 +338,63 @@ From the first verify pass. This round changed none of them:
 One more, from the test writer of this round:
 
 - With the old switch `parts.glossary_and_decision_records: off`, the migration program still moves `rules.decision_records.decision_home`, as the table of the design says, and the key then turns the offer of a decision on. The requirement on the five switches says that the values of a part whose switch was off are removed. The design says of the ADR folder, in the same case, that the offer is now on. The guide now tells the session to say so to the owner and to ask whether to delete the key. Whether the program should remove the key itself is open.
+
+## Fix round
+
+The round after the second verify pass. Base: main. The first round stopped with three findings open, and the flow allows one round per verify run. The owner answered each open point, and a new verify run started this round.
+
+Project rules: i2c.yaml rules.release, rules.pull_request, rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| With the old switch `parts.glossary_and_decision_records: off`, the migration program moved the three rules on decision records into the new file. The requirement "The first step turns five switches into places" says that the values of a part whose switch was off are removed | Owner, then Test first | The owner chose the spec: the program removes and prints the three rules. Fixed in `351a46d`. The table of the design holds the case now. The ADR folder keeps its own rule: with the switch off, the program still writes `repo.adr_folder` when the folder exists |
+| The same rule at a second place, which the test writer of this round found: with `parts.commit_type_releases: off` the program removed `rules.release.releases` and moved `rules.release.title_check` and `rules.release.typing`. The check script of release 0.7.0 lists all three as the values of that part | Test first | Fixed in `351a46d`: the program removes and prints all three, and the table of the design says so. The session added this place by the owner's answer to the first finding and by the rule of the round: a finding is fixed at every place that breaks the same rule. No question went to the owner for it |
+| `skills/setup/MIGRATE.md` said in one sentence that the values of a switch that was off are removed, and in another what the session does with a decision home that moved with that switch off | Fix | Fixed in `351a46d`: the sentence on a decision home that moved with the switch off is gone, because that case cannot happen any more. The point on a removed value names the six rules of the two old switches, and says that a decision home that the owner adds turns the offer of a decision on. The point on a text that says there is none says that the program moves the two keys only when their old switch was on |
+| `docs/decisions.md` said that the four keys of the places mean the same in a repo file and in a workspace file. A workspace file accepts none of them in this change | Owner, then Fix | The owner chose to correct the sentence. Fixed in `351a46d`: the consequence reads "leave room for the same keys in a workspace file, which the workspace change that follows adds". Nothing else of the entry changed |
+| Three leads of verify: comments in `maintainer/check_tree.py` that describe the old form as the form of today, two exceptions in its check 5 that match no text any more, and a value in `skills/ledger/ledger.py` that is never printed | Owner, then Fix | The owner chose to clear them in this round. Fixed in `351a46d`: five comments of the tree check name the form of today (the blocks `repo.rules`, `repo.commands` and `repo.gates`, the key `global.plannotator`, and the phrase on a second run of setup). Check 5 lost three exceptions that no text could reach, and its message and its docstring say what is left: `adr/` stands only in a fenced file tree of the domain skill. The print command of the ledger tool lost the label that it never printed, and its output is the same |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+### Questions to the owner
+
+Three, in one message, each answered with the recommended option:
+
+- "With the old switch for the glossary and the decision records off, does the migration program remove the three rules on decision records, or move them?" Answer: "Remove and print the three rules, as the spec says".
+- "The new decision entry says that the four keys of the places mean the same in a repo file and in a workspace file. Do I correct that sentence?" Answer: "Correct the sentence to say that the names leave room for the same keys in a workspace file".
+- "Do I also clear three leftovers that verify listed as leads, in the same round?" Answer: "Clear the three leftovers in the same round".
+
+No answer overrules an entry of the ledger: the entry on the offers of a term and a decision settled the switch that was on and the ADR folder, and it stands.
+
+The first finding was known in the first round. Its test writer named it, and the session read the design as covering it and listed it as a lead. The second pass showed that the spec says removed in two places. The session should have put it to the owner in the first round.
+
+### Commits of the round
+
+- `fadb8bc` test(setup): cover the rules of a part whose old switch was off (Tests-For: verify). It carries the two rows of the table of the design.
+- `351a46d` fix(setup): remove the rules of a part whose old switch was off
+
+### Tests of the round
+
+Two new classes in `maintainer/test_migrate_config.py`, one in `maintainer/test_migrate_guide.py`, and two new old example files. One existing test changed: its list of example files gained the two new ones. Red before the fix: with the glossary switch off, the new file holds none of the three rules, the output names each as removed and prints each text, also on a trial run (four tests, three keys each); the same for the title check and the typing rule with the releases switch off (four tests, two keys each); and the guide no longer says that a decision home moves with the glossary switch off (one test). Guards: with each switch on the rules move, the lists of the decision rules are kept or printed, the ADR folder is still written with the glossary switch off, and the other rules of the releases move.
+
+After the fix the whole test command ran 1696 tests with no failure and 8 skipped, and the check command passed with 19 checks. The test files stand as the tests commit of the round left them.
+
+### Assumptions of the writers
+
+- Test writer: a new old example file for each switch, so that each holds one switch off (a new file, or `every_part_off`?). The lists `added` and `read` of the rules on decision records are not pinned: they are kept, or printed as removed (does the program remove them with the switch off?). The guide test fails only on a sentence that holds the decision home, the switch off and a form of the word move (how does it pass a true sentence?).
+- Code writer: one table in the program maps each of the six rules to the old switch that left it unread, and one branch removes a rule whose switch is off (how does the program hold the rule?). In check 5 the exception for the sentence "Never create the ADR folder" was dead too, because that sentence holds no `adr/` any more, so it went with the two that the owner's answer named (is a third exception dead?).
+
+### Leads
+
+Still open after this round, for the owner:
+
+- The lookup of the primary checkout stands three times: in the check script, in the ledger tool and in the compaction hook. The pattern for a key of the old form stands in four places: three test files and the tree check.
+- `skills/setup/migrate_config.py` repeats code: `switch` and `as_switch` differ only in the raise, and the handling of the old review key stands in `parts_key` and in `workspace_key`.
+- After the switch of many repos went, `skills/code-review/SKILL.md` and `skills/slice-build/SKILL.md` say only "First resolve the repo the work is about". A repo below a workspace may now be asked which repo the work is about.
+- The migration program has three rules for two old keys that stand together, and only the build report states them: `agents.autonomy` wins over `parts.chief_of_staff`, `parts.plannotator` wins over `parts.review_tool`, and `rules.own.tracking` wins over `rules.tracking`. The losing key is printed as removed. No scenario holds them.
+- `openspec/verify.md` still holds the comments of its template. The change did not touch that file.
+- The merge commit `6c95145` keeps the default title of git. The commit rules name no merge commit.
+- From the test writer of this round: the spec does not say whether an old file with no key `parts.glossary_and_decision_records` at all counts as off. The program treats a missing switch as not off, so the rules move.
