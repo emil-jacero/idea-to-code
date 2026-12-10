@@ -16,5 +16,14 @@
       }
     ],
     "datetime": "2026-12-09T15:37:32Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed two fix rounds before its third pass found nothing. The build report names one stop of the build, on the word limit of the reference documents. Leads are still open in the verify report and in the build report.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-10T09:58:50Z"
   }
 }
