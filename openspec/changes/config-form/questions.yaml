@@ -1369,7 +1369,7 @@ entries:
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: null
     replaces: null
     asked: "2026-12-10T10:56:16Z"
@@ -1601,3 +1601,45 @@ entries:
       via: "inbox"
       message: "msg_01M9FTBQWMTP50X4SHAXPCR7FT"
       key: "q-61e11038"
+  - id: "q41"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q33"
+    asked: "2026-12-10T21:11:07Z"
+    question: "When the old form did not read a value, does the migration remove and print it in these two cases too?"
+    background: "The owner chose for the rules on decision records that a value which the old form left unread is removed and printed. Two more cases of the same kind were open: the sentence on tracking when the store and the tracker were both off, and an agents block in the config file of the folder above the repos."
+    options:
+      a: "Remove and print both, and the guide asks the owner whether to keep each"
+      b: "Move both, as today, and write the two exceptions into the spec"
+    pros:
+      a: "One rule with no exception: the migration turns nothing on that the old form did not read"
+      b: "No value leaves a file without a question, and the program does not change"
+    cons:
+      a: "One scenario of the spec and one row of the design change, and the owner of such a repo gets one more question at the migration"
+      b: "A workspace file can change the autonomy of every repo below it by a migration, and the spec keeps two exceptions to its own rule"
+    recommended: "a"
+    reason: "It is the rule of the owner's first answer in the fix round, and both cases turn something on that was off"
+    stakes: "What the migration does with a value that nothing read before"
+    stopped: null
+    holds_up: "The third fix round"
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It is the rule of the owner's first answer in the fix round, and both cases turn something on that was off"
+      by: "owner"
+      rule: null
+      at: "2026-12-10T21:11:07Z"
+    thoughts: "The earlier entry rested on the layout: a project keeps its own words on tracking under the rules of its own, so the sentence always moves. It did not look at the old switches: with the store and the tracker both off, the old form did not read the sentence, and an old setup wrote the default text there, which says that there is no store and no tracker. The third verify pass found that the requirement on a switch that was off and the scenario on the sentence on tracking say two things. An audit of the migration program then showed the default text and the agents block in a workspace file. The sentence still moves when the store or the tracker was on."
+    evidence: "evidence/07-migration-audit"
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

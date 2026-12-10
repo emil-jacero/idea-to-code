@@ -1,0 +1,20 @@
+parts:
+  enhancement_store: off
+  tracker_issues: on
+  many_repos: off
+  commit_type_releases: off
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: off
+  check_scripts: off
+  plannotator: on
+
+gates:
+  plan: on
+  result: on
+
+rules:
+  tracking: "Each enhancement and each bug is an issue in the repo of the team."
+  own:
+    tracking:
+      labels: "Each issue carries one label for its kind of work."

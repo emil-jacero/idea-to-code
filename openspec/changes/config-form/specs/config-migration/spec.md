@@ -22,6 +22,13 @@ The setup skill SHALL hold a migration program that a session runs as a command 
 - **WHEN** the program runs on a file whose version is higher than the current one
 - **THEN** it writes nothing, exits 1 and names the update of the plugin
 
+### Requirement: The program refuses an old file that misses a switch
+The program SHALL refuse a file from before the version that misses a switch of the block `parts` which the check script of the file's own release required. It SHALL write nothing, exit 1 and name each missing switch.
+
+#### Scenario: An old file that misses a switch
+- **WHEN** the program runs on a file from before the version whose block `parts` holds no `commit_type_releases`
+- **THEN** it writes nothing, exits 1 and names `parts.commit_type_releases`
+
 ### Requirement: The program writes the whole file or nothing
 When a step needs a value that the old file does not hold, the program SHALL write nothing, SHALL print each value that it needs with its key, and SHALL exit 3. A call that gives each needed value with the option `--set` SHALL write the whole file once. The program SHALL never leave a file that is migrated in part.
 
@@ -78,7 +85,7 @@ Each value of the old file SHALL stand in the new file unchanged, at its new key
 - **THEN** the new file holds `repo.gates.plan: on`
 
 ### Requirement: The first step moves each key to its home
-The step to version 1 SHALL move each key of the six blocks of the old form under `global` or `repo`, as the list of the keys names its home, and SHALL write `version: 1` as the first line. A file that holds only the block `workspace` SHALL become a workspace file: its `plannotator` SHALL become `global.plannotator`, and its block `workspace` SHALL hold no key.
+The step to version 1 SHALL move each key of the six blocks of the old form under `global` or `repo`, as the list of the keys names its home, and SHALL write `version: 1` as the first line. A file that holds the block `workspace` and no block of a repo SHALL become a workspace file: its `plannotator` SHALL become `global.plannotator`, and its block `workspace` SHALL hold no key. A block `agents` in such a file SHALL be removed and printed, because the old form did not read it there.
 
 #### Scenario: The keys of a session
 - **WHEN** the old file holds `parts.plannotator: on` and `agents.autonomy: run`
@@ -91,6 +98,10 @@ The step to version 1 SHALL move each key of the six blocks of the old form unde
 #### Scenario: A workspace file
 - **WHEN** the old file holds only `workspace.plannotator: on`
 - **THEN** the new file holds `version: 1`, `global.plannotator: on` and a block `workspace` with no key
+
+#### Scenario: A workspace file with an agents block
+- **WHEN** the old file holds `workspace.plannotator: on` and `agents.autonomy: run`, and no block of a repo
+- **THEN** the new file holds no `global.autonomy`, and the output names `agents.autonomy` as removed, with its value
 
 #### Scenario: A file that was set up for many repos
 - **WHEN** the old file holds `parts.many_repos: on` beside the blocks of a repo
@@ -123,9 +134,42 @@ The step to version 1 SHALL write no switch for a part that a key names. A switc
 - **WHEN** the old file holds `parts.commit_type_releases: off` and `rules.release.releases` with a text
 - **THEN** the new file holds no `repo.rules.release.releases`, and the output holds the text in full
 
+### Requirement: The first step finds the ADR folder of the old rule
+The old rule on the ADR folder is the text of `rules.decision_records.adr_folder`, or, in a file with no such key, the old default: the folder `adr/`. The step to version 1 SHALL take a folder from that rule only by a whole name that the rule gives, such as `docs/adr` or `decisions`, and never by a part of a name.
+
+#### Scenario: The ADR folder of the old default
+- **WHEN** the old file holds no rule on the ADR folder, and the repo holds a folder `adr`
+- **THEN** the new file holds `repo.adr_folder: "adr/"`
+
+#### Scenario: An ADR folder below another folder
+- **WHEN** the old rule on the ADR folder is `docs/adr`, and the repo holds the folder `docs/adr`
+- **THEN** `repo.adr_folder` of the new file names the folder `docs/adr`, and not the folder `docs`
+
+#### Scenario: An ADR folder named by one word
+- **WHEN** the old rule on the ADR folder is `decisions`, and the repo holds a folder `decisions`
+- **THEN** `repo.adr_folder` of the new file names the folder `decisions`
+
+### Requirement: The first step says when the offer of a decision is lost
+When the old switch of the glossary was `on` and the new file names neither `repo.adr_folder` nor the rule of a decision home, the output of the step to version 1 SHALL say that the offer to record a decision is off, and SHALL name the two keys that turn it on.
+
+#### Scenario: The glossary was on and the repo has no place for a decision
+- **WHEN** the old file holds `parts.glossary_and_decision_records: on` and no rule of a decision home, and the repo holds no ADR folder
+- **THEN** the output says that the offer to record a decision is off, and names `repo.adr_folder` and the rule of the decision home as the keys that turn it on
+
+### Requirement: The sentence on tracking follows the store and the tracker
+The step to version 1 SHALL move the sentence of `rules.tracking` to `repo.rules.own.tracking` when the switch of the store or of the tracker was `on`, and SHALL remove and print it when both were `off`. A key `rules.own.tracking` of the old file SHALL keep its value: the sentence is then printed as removed, and the output SHALL say that the track question now reads `repo.rules.own.tracking`.
+
 #### Scenario: The sentence on tracking
-- **WHEN** the old file holds `rules.tracking` with a text
+- **WHEN** the old file holds `rules.tracking` with a text and `parts.tracker_issues: on`, and the call gives the place of the tracker
 - **THEN** the new file holds that text under `repo.rules.own.tracking`
+
+#### Scenario: The sentence on tracking with the store and the tracker off
+- **WHEN** the old file holds `rules.tracking` with a text, and both `parts.enhancement_store` and `parts.tracker_issues` are `off`
+- **THEN** the new file holds no `repo.rules.own.tracking`, and the output holds the text in full
+
+#### Scenario: A section of the project's own that is named tracking
+- **WHEN** the old file holds `rules.own.tracking` and `rules.tracking`, each with a value, and `parts.tracker_issues: on`
+- **THEN** the new file holds the value of `rules.own.tracking` unchanged, the output holds the text of `rules.tracking` in full as removed, and one line says that the track question now reads `repo.rules.own.tracking`
 
 ### Requirement: A migration guide holds one section per version
 The setup skill SHALL hold a migration guide with one section for each version. A section SHALL say why the version exists, whether a file of the version before still works, what the program does, what the session asks the owner, what the session changes in the other files that setup wrote, and when the migration is done. A section SHALL name each value that the program can need.

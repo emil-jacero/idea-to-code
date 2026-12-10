@@ -134,6 +134,59 @@ class TestNoDecisionHomeMovesWithTheGlossaryOff(GuideCase):
                          "the old switch `parts.glossary_and_decision_records: off`" % REL)
 
 
+def points(body):
+    """The points of a list in a part of the guide: each line that starts with `- `."""
+    return [line for line in body.splitlines() if line.startswith("- ")]
+
+
+class TestADeletedNoDecisionHomeTurnsTheOfferOff(GuideCase):
+    """Third fix round of config-form, finding 5 and gap 1 of the audit
+    evidence/07-migration-audit/finding.md. The moved text `No decision home.` stands in a file
+    whose old switch of the glossary was on, so the offer to record a decision was on before.
+    The key does not now turn the offer on: deleting it turns the offer off. The point of the
+    section of version 1 that names `No decision home` says so."""
+
+    WRONG = r"\bnow turns the offer to record a decision on\b"
+
+    def no_decision_home_points(self):
+        found = [p for p in points(self.section_one()) if re.search(r"No decision home", p)]
+        self.assertTrue(found, "no point of the section of version 1 of %s names the text "
+                        "`No decision home.`" % REL)
+        return found
+
+    def test_no_point_says_that_the_key_now_turns_the_offer_on(self):
+        found = [s for p in self.no_decision_home_points() for s in sentences(p)
+                 if re.search(self.WRONG, s, re.I)]
+        self.assertEqual(found, [],
+                         "the point on `No decision home.` of %s says that the key now turns "
+                         "the offer to record a decision on" % REL)
+
+    def test_the_point_says_that_a_deleted_key_turns_the_offer_off(self):
+        self.assertTrue(
+            [p for p in self.no_decision_home_points()
+             if has_sentence(p, r"\bdelet", r"\boffer\b", r"\boff\b")],
+            "no sentence of the point on `No decision home.` of %s says that deleting the key "
+            "turns the offer to record a decision off" % REL)
+
+
+class TestARemovedAdrFolderIsShownToTheOwner(GuideCase):
+    """Third fix round of config-form, finding 6 and gap 4 of the audit. The program removes
+    `rules.decision_records.adr_folder` when the repo holds no folder that the old rule names.
+    The section of version 1 tells the session to show that removed value to the owner and to
+    ask for the folder."""
+
+    def test_a_point_shows_a_removed_adr_folder_to_the_owner_and_asks_for_the_folder(self):
+        found = [p for p in points(self.section_one())
+                 if re.search(r"(?<![\w.])rules\.decision_records\.adr_folder\b", p)
+                 and re.search(r"\bremoved?\b", p)
+                 and has_sentence(p, r"\bshow", r"\bowner\b")
+                 and has_sentence(p, r"\bask", r"\bfolder\b")]
+        self.assertTrue(found,
+                        "no point of the section of version 1 of %s shows a removed "
+                        "`rules.decision_records.adr_folder` to the owner and asks for the "
+                        "folder" % REL)
+
+
 class TestAStaleLineOfACopiedFile(GuideCase):
     """Scenario: A stale line of a copied file."""
 

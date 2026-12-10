@@ -223,24 +223,25 @@ The step to version 1. A key that only moves keeps its value.
 | `parts.specs`, `parts.side_steps` | `repo.specs`, `repo.side_steps` |
 | `gates.*`, `commands.*` | `repo.gates.*`, `repo.commands.*` |
 | `rules.*`, apart from the three rows below | `repo.rules.*` |
-| `rules.decision_records.adr_folder` | `repo.adr_folder`, as the path of the folder that the old sentence names, when the repo holds that folder. Else no key |
-| `rules.tracking` | `repo.rules.own.tracking`, with its text |
+| `rules.decision_records.adr_folder` | `repo.adr_folder`, as the path of the folder that the old sentence names, when the repo holds that folder. Else no key. The sentence names a folder by a whole name, such as `docs/adr` or `decisions`, never by a part of one. With no such key in the old file, the old default holds: the folder `adr/`, when the repo holds it |
+| `rules.tracking` | `repo.rules.own.tracking`, with its text, when the store or the tracker was on. With both off, it is removed and printed. A key `rules.own.tracking` of the old file keeps its value: the sentence is then removed and printed, and a line says that the track question now reads `repo.rules.own.tracking` |
 | `parts.glossary_and_decision_records: on` | `repo.glossary: "GLOSSARY.md"`. `off`: no key, and `rules.decision_records.decision_home`, `rules.decision_records.cross_repo_decisions` and `rules.decision_records.term_backing` are removed and printed |
 | `parts.enhancement_store: on` | `repo.openspec_store`, a needed value. `off`: no key |
 | `parts.tracker_issues: on` | `repo.tracker.kind: issues` and `repo.tracker.place`, a needed value. `off`: no key |
 | `parts.check_scripts: off` | `commands.slice_check` and `commands.test_check` are removed and printed. `on`: they move |
 | `parts.commit_type_releases: off` | `rules.release.releases`, `rules.release.title_check` and `rules.release.typing` are removed and printed. `on`: they move |
 | `parts.many_repos` | removed and printed |
-| a file with only the block `workspace` | a workspace file: `workspace.plannotator` becomes `global.plannotator`, and `workspace` holds no key |
+| a file with the block `workspace` and no block of a repo | a workspace file: `workspace.plannotator` becomes `global.plannotator`, and `workspace` holds no key. A block `agents` in such a file is removed and printed: the old form did not read it there |
+| a file from before the version that misses a switch of `parts` which its release required | refused: exit 1, and each missing switch is named |
 | the block `workspace` beside the blocks of a repo | removed and printed. The file is a repo file |
 
 Three rows are assumptions of this design:
 
 - **The store and the tracker are asked.** The old file holds a switch and one sentence, and no id. Where the OpenSpec config of a repo names a store was not checked, so the program does not read it. The guide tells the session where to look.
-- **The sentence on tracking moves to the rules of the project's own.** The check script accepts any key there, so the words stay in the file.
+- **The sentence on tracking moves to the rules of the project's own.** The check script accepts any key there, so the words stay in the file. The owner narrowed this in the third fix round: with the store and the tracker both off, the old form did not read the sentence, so it is removed and printed.
 - **A file that was set up for many repos becomes a repo file.** The conversion of a workspace that was set up as a repo belongs to the workspace change, by the settled design in `evidence/02-settled-design/`.
 
-With the old switch of the glossary off, the migration still writes `repo.adr_folder` when the folder exists, because six skills read it. The report then says that the offer of a decision is now on.
+With the old switch of the glossary off, the migration still writes `repo.adr_folder` when the folder exists, because six skills read it. The report then says that the offer of a decision is now on. With the old switch of the glossary on and no place for a decision in the new file, neither an ADR folder nor a decision home, the report says that the offer to record a decision is off.
 
 ### The migration guide and its section of version 1
 

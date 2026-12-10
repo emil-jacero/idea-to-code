@@ -3,9 +3,12 @@
 Each fixture under maintainer/fixtures/migrate_config/ is the root of a repo that holds one
 i2c.yaml of the old form. Each passes the check script of release 0.7.0, apart from
 `older_keys`: it holds `parts.review_tool` and `parts.chief_of_staff`, which release 0.7.0
-refuses, and it passes the check script of release 0.5.0. A test copies a fixture into a
-temporary folder, runs the program on the copy, and reads the exit code, the output and the
-bytes of the file. The check script of the kit judges each migrated file.
+refuses, and it passes the check script of release 0.5.0. The two workspace files,
+`workspace_only` and `workspace_agents`, are files above a repo: the check script of release
+0.7.0 reads them for the repo below, and accepts them there. The tests of an old file that
+misses a switch write their file from `every_part_off`: no release accepts such a file. A test
+copies a fixture into a temporary folder, runs the program on the copy, and reads the exit code,
+the output and the bytes of the file. The check script of the kit judges each migrated file.
 
 The expected values come from the change config-form: its delta spec of the config migration,
 and the table "What the first step does with each key" in its design. The command line and the
@@ -50,7 +53,8 @@ SET_BOTH = ["--set", "repo.openspec_store=%s" % STORE, "--set", "repo.tracker.pl
 # The fixtures that need no value: the program migrates each with no `--set`.
 NO_VALUE_FIXTURES = ["every_part_off", "older_keys", "many_repos", "comments",
                      "adr_folder_missing", "workspace_only", "glossary_off_decision_rules",
-                     "release_rules_off"]
+                     "release_rules_off", "adr_folder_default", "adr_folder_below_docs",
+                     "adr_folder_one_word", "workspace_agents"]
 
 # A file of a version above the current one, which is 1 in this change.
 AHEAD_TEXT = """version: 2
@@ -97,7 +101,9 @@ RELEASE_OTHER_RULES = {
 RELEASES_OFF = "commit_type_releases: off"
 RELEASES_ON = "commit_type_releases: on"
 
-# The fixture every_part_off after the first step, by the table of the design.
+# The fixture every_part_off after the first step, by the table of the design. Its store and
+# its tracker are off, so its sentence on tracking is removed (third fix round), and its empty
+# rules.own stays empty.
 EVERY_PART_OFF_MIGRATED = {
     "version": 1,
     "global": {"plannotator": False},
@@ -115,7 +121,7 @@ EVERY_PART_OFF_MIGRATED = {
             "release": {"tags": "Only the release tool creates tags."},
             "merge": MERGE_WITH_MARKS,
             "written_standards": ["docs/style.md"],
-            "own": {"tracking": TRACKING_OFF},
+            "own": {},
         },
     },
 }
@@ -206,6 +212,15 @@ class MigrateTestCase(unittest.TestCase):
 
     def config(self, root):
         return root / "i2c.yaml"
+
+    def copy_with(self, name, old, new):
+        """Copy a fixture and replace one text of its file; return its root."""
+        root = self.copy_fixture(name)
+        path = self.config(root)
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        return root
 
     def migrate(self, name, *args):
         """Copy a fixture and migrate it; on exit 0 return its root and the output."""
@@ -360,7 +375,8 @@ class TestATrialRun(MigrateTestCase):
 
     def test_a_trial_run_prints_each_move(self):
         # Scenario A trial run: the output holds each move. The pairs come from the table of
-        # the design; a switch of a part that is off gives no key, so it is removed.
+        # the design; a switch of a part that is off gives no key, so it is removed. The store
+        # and the tracker are off, so rules.tracking is removed too (third fix round).
         root = self.copy_fixture("every_part_off")
         code, output = run_migrate(root, "--dry-run")
         self.assertEqual(code, 0, output)
@@ -375,7 +391,6 @@ class TestATrialRun(MigrateTestCase):
             ("commands.test_files", "repo.commands.test_files"),
             ("rules.merge", "repo.rules.merge"),
             ("rules.written_standards", "repo.rules.written_standards"),
-            ("rules.tracking", "repo.rules.own.tracking"),
         ]
         for old, new in moves:
             with self.subTest(old=old):
@@ -390,6 +405,7 @@ class TestATrialRun(MigrateTestCase):
             "commands.slice_check",
             "commands.test_check",
             "rules.release.releases",
+            "rules.tracking",
         ]
         for old in removed:
             with self.subTest(old=old):
@@ -592,11 +608,115 @@ class TestTheFirstStepTurnsFiveSwitchesIntoPlaces(MigrateTestCase):
         _, output = self.migrate("every_part_off")
         self.assertIn(RELEASES, output)
 
+
+class TestTheSentenceOnTrackingFollowsTheStoreAndTheTracker(MigrateTestCase):
+    """Third fix round of config-form, finding 7 and gap 7 of the audit
+    evidence/07-migration-audit/finding.md. Requirement The sentence on tracking follows the
+    store and the tracker: the sentence of rules.tracking moves to repo.rules.own.tracking when
+    the switch of the store or of the tracker was on, and is removed and printed when both were
+    off. The fixture every_part_off holds the sentence with both switches off.
+    """
+
     def test_the_sentence_on_tracking_moves_to_the_rules_of_the_project(self):
-        # Scenario The sentence on tracking.
-        root, _ = self.migrate("every_part_off")
+        # Scenario The sentence on tracking: `rules.tracking` with a text and
+        # `parts.tracker_issues: on`, and the call gives the place of the tracker. Changed in
+        # the third fix round: it ran on every_part_off with both switches off.
+        root = self.copy_with("every_part_off", "tracker_issues: off", "tracker_issues: on")
+        code, output = run_migrate(root, "--set", "repo.tracker.place=%s" % PLACE)
+        self.assertEqual(code, 0, output)
         own = read_config(self.config(root))["repo"]["rules"]["own"]
         self.assertEqual(own["tracking"], TRACKING_OFF)
+
+    def test_the_sentence_on_tracking_moves_with_the_store_on(self):
+        # Guard: the requirement: the store on alone moves the sentence too.
+        root = self.copy_with("every_part_off", "enhancement_store: off",
+                              "enhancement_store: on")
+        code, output = run_migrate(root, "--set", "repo.openspec_store=%s" % STORE)
+        self.assertEqual(code, 0, output)
+        own = read_config(self.config(root))["repo"]["rules"]["own"]
+        self.assertEqual(own["tracking"], TRACKING_OFF)
+
+    def test_the_store_and_the_tracker_off_give_no_sentence_on_tracking(self):
+        # Scenario The sentence on tracking with the store and the tracker off: the new file
+        # holds no repo.rules.own.tracking.
+        root, _ = self.migrate("every_part_off")
+        own = read_config(self.config(root))["repo"].get("rules", {}).get("own") or {}
+        self.assertNotIn("tracking", own,
+                         "repo.rules.own.tracking is written although the store and the tracker "
+                         "were off")
+
+    def test_the_store_and_the_tracker_off_print_the_sentence_in_full_as_removed(self):
+        # Scenario The sentence on tracking with the store and the tracker off: the output
+        # holds the text in full, on the line that names rules.tracking as removed.
+        _, output = self.migrate("every_part_off")
+        lines = lines_naming(output, "rules.tracking", "removed")
+        self.assertTrue([line for line in lines if TRACKING_OFF in line],
+                        "no line names rules.tracking as removed with its text in full:\n%s"
+                        % output)
+
+
+class TestASectionOfTheProjectsOwnNamedTracking(MigrateTestCase):
+    """Third fix round of config-form, finding 8 and gap 6 of the audit. Requirement The
+    sentence on tracking follows the store and the tracker: a key rules.own.tracking of the old
+    file keeps its value, the sentence of rules.tracking is then printed as removed, and one
+    line says that the track question now reads repo.rules.own.tracking. The fixture
+    own_tracking holds the tracker on, rules.tracking and a section rules.own.tracking.
+    """
+
+    FIXTURE = "own_tracking"
+    SENTENCE = "Each enhancement and each bug is an issue in the repo of the team."
+    SENTENCE_LINE = '  tracking: "%s"\n' % SENTENCE
+    OWN = {"labels": "Each issue carries one label for its kind of work."}
+
+    def run_own(self, root):
+        code, output = run_migrate(root, "--set", "repo.tracker.place=%s" % PLACE)
+        self.assertEqual(code, 0, output)
+        return output
+
+    def track_question_lines(self, output):
+        return [line for line in lines_naming(output, "repo.rules.own.tracking")
+                if "track question" in line.lower()]
+
+    def test_the_own_key_keeps_its_value(self):
+        # Scenario A section of the project's own that is named tracking: the new file holds
+        # the value of rules.own.tracking unchanged. Guard.
+        root = self.copy_fixture(self.FIXTURE)
+        self.run_own(root)
+        own = read_config(self.config(root))["repo"]["rules"]["own"]
+        self.assertEqual(own["tracking"], self.OWN)
+
+    def test_the_sentence_is_printed_in_full_as_removed(self):
+        # Scenario A section of the project's own that is named tracking: the output holds the
+        # text of rules.tracking in full as removed. Guard.
+        output = self.run_own(self.copy_fixture(self.FIXTURE))
+        lines = lines_naming(output, "rules.tracking", "removed")
+        self.assertTrue([line for line in lines if self.SENTENCE in line],
+                        "no line names rules.tracking as removed with its text in full:\n%s"
+                        % output)
+
+    def test_one_line_says_that_the_track_question_reads_the_own_key(self):
+        # Scenario A section of the project's own that is named tracking: one line says that
+        # the track question now reads repo.rules.own.tracking.
+        output = self.run_own(self.copy_fixture(self.FIXTURE))
+        self.assertEqual(len(self.track_question_lines(output)), 1,
+                         "not one line says that the track question now reads "
+                         "repo.rules.own.tracking:\n%s" % output)
+
+    def test_an_own_key_with_no_sentence_moves(self):
+        # The second case of the audit (gap 6, t08): rules.own.tracking and no rules.tracking.
+        # The own key moves. Guard.
+        root = self.copy_with(self.FIXTURE, self.SENTENCE_LINE, "")
+        self.run_own(root)
+        own = read_config(self.config(root))["repo"]["rules"]["own"]
+        self.assertEqual(own["tracking"], self.OWN)
+
+    def test_an_own_key_with_no_sentence_says_that_the_track_question_reads_it(self):
+        # The second case of the audit: the same line is printed.
+        root = self.copy_with(self.FIXTURE, self.SENTENCE_LINE, "")
+        output = self.run_own(root)
+        self.assertEqual(len(self.track_question_lines(output)), 1,
+                         "not one line says that the track question now reads "
+                         "repo.rules.own.tracking:\n%s" % output)
 
 
 class TestTheGlossaryOffRemovesTheRulesOfDecisions(MigrateTestCase):
@@ -793,6 +913,288 @@ class TestReleasesOffRemovesTheRulesOfReleases(MigrateTestCase):
             with self.subTest(key=key):
                 self.assertEqual(release.get(key), old)
                 self.assert_move(output, "rules.release.%s" % key, "repo.rules.release.%s" % key)
+
+
+def adr_folder(data):
+    """The folder that repo.adr_folder of a new file names, with no slash at its end; None when
+    the file holds no such key."""
+    value = data.get("repo", {}).get("adr_folder")
+    return value.rstrip("/") if isinstance(value, str) else value
+
+
+def offer_off_lines(output):
+    """The lines that say that the offer to record a decision is off, and name the two keys
+    that turn it on."""
+    return [line for line in lines_naming(output, "repo.adr_folder",
+                                          "repo.rules.decision_records.decision_home")
+            if "offer" in line.lower() and names(line, "off")]
+
+
+class TestTheFirstStepFindsTheAdrFolderOfTheOldRule(MigrateTestCase):
+    """Third fix round of config-form, findings 1 to 3 and the gaps 2 to 4 of the audit
+    evidence/07-migration-audit/finding.md. Requirement The first step finds the ADR folder of
+    the old rule: the old rule is the text of rules.decision_records.adr_folder, or, with no such
+    key, the old default `adr/`. The step takes a folder only by a whole name that the rule
+    gives, never by a part of a name. A test reads the new value with the parser, with or
+    without a slash at its end.
+    """
+
+    GLOSSARY_ON = "glossary_and_decision_records: on"
+    GLOSSARY_OFF = "glossary_and_decision_records: off"
+
+    def test_the_old_default_gives_the_folder_adr(self):
+        # Scenario The ADR folder of the old default: no rule on the ADR folder, and the repo
+        # holds a folder `adr`. The fixture adr_folder_default has the glossary on.
+        root, _ = self.migrate("adr_folder_default")
+        self.assertTrue((root / "adr").is_dir())
+        self.assertEqual(adr_folder(read_config(self.config(root))), "adr")
+
+    def test_the_old_default_gives_the_folder_adr_with_the_glossary_off(self):
+        # The same with the old switch of the glossary off (finding 1, gap 2 of the audit, case
+        # g13).
+        root = self.copy_with("adr_folder_default", self.GLOSSARY_ON, self.GLOSSARY_OFF)
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(adr_folder(read_config(self.config(root))), "adr")
+
+    def test_the_old_default_with_the_glossary_off_notes_that_the_offer_is_on(self):
+        # With the glossary off, the note on the offer of a decision stays, as the guard
+        # test_the_glossary_off_still_writes_an_adr_folder_that_exists holds for a rule that
+        # names the folder.
+        root = self.copy_with("adr_folder_default", self.GLOSSARY_ON, self.GLOSSARY_OFF)
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        notes = lines_naming(output, "note", "repo.adr_folder")
+        self.assertTrue([line for line in notes if "offer" in line.lower()],
+                        "no note names repo.adr_folder and the offer of a decision:\n%s"
+                        % output)
+
+    def test_the_old_default_with_no_folder_gives_no_key(self):
+        # Guard: the old default names `adr/` where it exists. With no folder `adr`, no key.
+        root = self.copy_fixture("adr_folder_default")
+        shutil.rmtree(root / "adr")
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        self.assertIsNone(adr_folder(read_config(self.config(root))))
+
+    def test_a_folder_below_another_folder_is_named_whole(self):
+        # Scenario An ADR folder below another folder: the rule is `docs/adr`, with no backticks
+        # and no slash at its end, and the repo holds the folder `docs/adr`.
+        root, _ = self.migrate("adr_folder_below_docs")
+        self.assertTrue((root / "docs" / "adr").is_dir())
+        self.assertEqual(adr_folder(read_config(self.config(root))), "docs/adr",
+                         "repo.adr_folder does not name the folder docs/adr")
+
+    def test_a_folder_below_another_folder_that_is_missing_gives_no_key(self):
+        # Finding 2: the repo holds the folder `docs` and no `docs/adr`. The repo holds no
+        # folder that the rule names: no key, never the folder `docs`.
+        root = self.copy_fixture("adr_folder_below_docs")
+        shutil.rmtree(root / "docs" / "adr")
+        self.assertTrue((root / "docs").is_dir())
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        self.assertIsNone(adr_folder(read_config(self.config(root))),
+                          "repo.adr_folder is written from a part of the name docs/adr")
+
+    def test_a_folder_below_another_folder_that_is_missing_is_printed_as_removed(self):
+        # Finding 2: the old text is printed in full as removed.
+        root = self.copy_fixture("adr_folder_below_docs")
+        shutil.rmtree(root / "docs" / "adr")
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        lines = lines_naming(output, "rules.decision_records.adr_folder", "removed")
+        self.assertTrue([line for line in lines if "docs/adr" in line],
+                        "no line names rules.decision_records.adr_folder as removed with its "
+                        "text docs/adr:\n%s" % output)
+
+    def test_a_folder_named_by_one_word_is_found(self):
+        # Scenario An ADR folder named by one word: the rule is `decisions`, and the repo holds
+        # a folder `decisions`.
+        root, _ = self.migrate("adr_folder_one_word")
+        self.assertTrue((root / "decisions").is_dir())
+        self.assertEqual(adr_folder(read_config(self.config(root))), "decisions")
+
+    def test_a_folder_named_by_one_word_is_not_removed(self):
+        # Finding 3: the program said that the repo holds no folder that the rule names.
+        _, output = self.migrate("adr_folder_one_word")
+        self.assertFalse(lines_naming(output, "rules.decision_records.adr_folder", "removed"),
+                         "rules.decision_records.adr_folder is removed although the repo holds "
+                         "the folder decisions:\n%s" % output)
+
+
+class TestTheFirstStepSaysWhenTheOfferOfADecisionIsLost(MigrateTestCase):
+    """Third fix round of config-form, finding 4 and gap 1 of the audit. Requirement The first
+    step says when the offer of a decision is lost: with the old switch of the glossary on, and
+    neither repo.adr_folder nor the rule of a decision home in the new file, one line says that
+    the offer to record a decision is off, and names the two keys that turn it on.
+    """
+
+    DECISION_HOME_LINE = ('    decision_home: "`docs/decisions.md`: one entry per decision, '
+                          'the newest last."\n')
+
+    def assert_offer_off_said_once(self, root):
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        repo = read_config(self.config(root))["repo"]
+        self.assertNotIn("adr_folder", repo)
+        records = (repo.get("rules") or {}).get("decision_records") or {}
+        self.assertNotIn("decision_home", records)
+        self.assertEqual(len(offer_off_lines(output)), 1,
+                         "not one line says that the offer to record a decision is off and "
+                         "names repo.adr_folder and repo.rules.decision_records.decision_home:"
+                         "\n%s" % output)
+
+    def test_the_glossary_on_with_no_rule_and_no_folder_says_that_the_offer_is_off(self):
+        # Scenario The glossary was on and the repo has no place for a decision: no rule on the
+        # ADR folder (the old default) and no folder `adr`, and no rule of a decision home.
+        root = self.copy_fixture("adr_folder_default")
+        shutil.rmtree(root / "adr")
+        self.assert_offer_off_said_once(root)
+
+    def test_the_glossary_on_with_a_removed_adr_rule_says_that_the_offer_is_off(self):
+        # The same scenario with a rule on the ADR folder whose folder is missing: the fixture
+        # adr_folder_missing with no rule of a decision home.
+        root = self.copy_with("adr_folder_missing", self.DECISION_HOME_LINE, "")
+        self.assert_offer_off_said_once(root)
+
+    def test_a_decision_home_keeps_the_offer_and_says_nothing(self):
+        # Guard: adr_folder_missing holds a rule of a decision home, so the offer stays on.
+        _, output = self.migrate("adr_folder_missing")
+        self.assertEqual(offer_off_lines(output), [], output)
+
+    def test_an_adr_folder_keeps_the_offer_and_says_nothing(self):
+        # Guard: the old default finds the folder `adr`, so the offer stays on.
+        _, output = self.migrate("adr_folder_default")
+        self.assertEqual(offer_off_lines(output), [], output)
+
+    def test_the_glossary_off_says_nothing_of_a_lost_offer(self):
+        # Guard: with the glossary off the offer was off before, so nothing is lost.
+        _, output = self.migrate("every_part_off")
+        self.assertEqual(offer_off_lines(output), [], output)
+
+
+class TestAWorkspaceFileWithAnAgentsBlock(MigrateTestCase):
+    """Third fix round of config-form, finding 9 and gap 5 of the audit. Requirement The first
+    step moves each key to its home: a block `agents` in a file that holds the block `workspace`
+    and no block of a repo is removed and printed, because the old form did not read it there.
+    The fixture workspace_agents holds `workspace.plannotator: on`, `agents.autonomy: run` and
+    `agents.models.small: haiku`.
+    """
+
+    FIXTURE = "workspace_agents"
+
+    def test_the_workspace_file_holds_no_key_of_agents(self):
+        # Scenario A workspace file with an agents block: the new file holds no
+        # global.autonomy, and no global.models.
+        root, _ = self.migrate(self.FIXTURE)
+        self.assertEqual(read_config(self.config(root)),
+                         {"version": 1, "global": {"plannotator": True}, "workspace": {}})
+
+    def test_the_autonomy_is_printed_as_removed_with_its_value(self):
+        # Scenario A workspace file with an agents block: the output names agents.autonomy as
+        # removed, with its value.
+        _, output = self.migrate(self.FIXTURE)
+        lines = lines_naming(output, "agents.autonomy", "removed")
+        self.assertTrue([line for line in lines if names(line, "run")],
+                        "no line names agents.autonomy as removed with its value run:\n%s"
+                        % output)
+
+    def test_the_models_are_printed_as_removed_with_their_values(self):
+        # Finding 9: the keys of agents are removed and printed, the models too.
+        _, output = self.migrate(self.FIXTURE)
+        lines = lines_naming(output, "agents.models", "removed")
+        self.assertTrue([line for line in lines if "haiku" in line],
+                        "no line names agents.models as removed with its value haiku:\n%s"
+                        % output)
+
+    def test_a_repo_file_still_moves_agents_to_global(self):
+        # Guard: a file with the blocks of a repo keeps its move of agents to global.
+        _, output = self.migrate("every_part_on", *SET_BOTH)
+        self.assert_move(output, "agents.autonomy", "global.autonomy")
+        self.assert_move(output, "agents.models.small", "global.models.small")
+
+
+class TestTheProgramRefusesAnOldFileThatMissesASwitch(MigrateTestCase):
+    """Third fix round of config-form, finding 10 and gap 9 of the audit. Requirement The
+    program refuses an old file that misses a switch: a file from before the version that misses
+    a switch of the block parts which the check script of its own release required is refused.
+    The program writes nothing, exits 1 and names each missing switch.
+
+    The required switches, read from skills/setup/check_config.py at each tag:
+
+    - v0.3.0: the eight switches of BASE_SWITCHES, and parts.review_tool.
+    - v0.5.0: the eight, parts.chief_of_staff, and parts.review_tool.
+    - v0.7.0: the eight, and parts.plannotator. It refuses review_tool and chief_of_staff.
+
+    Every release required the eight, so a file that misses one is refused whatever its release.
+    A file with parts.plannotator is of release 0.7.0 (the releases before refused that key).
+    A file with neither parts.plannotator nor parts.review_tool fits no release; the test holds
+    that the program names parts.plannotator, the switch of the latest release. A file that
+    misses parts.chief_of_staff is still a file of release 0.3.0. Each file is every_part_off
+    with lines taken out.
+    """
+
+    BASE_SWITCHES = ["enhancement_store", "tracker_issues", "many_repos", "commit_type_releases",
+                     "specs", "side_steps", "glossary_and_decision_records", "check_scripts"]
+
+    def without(self, name, *keys):
+        """Copy a fixture and take the line of each switch of parts out of its file. Each copy
+        has a folder of its own, so a loop can make several."""
+        root = Path(self.tmp.name) / ("%s-without-%s" % (name, "-".join(keys)))
+        shutil.copytree(FIXTURES / name, root)
+        path = self.config(root)
+        text = path.read_text(encoding="utf-8")
+        for key in keys:
+            text, count = re.subn(r"(?m)^  %s: .*\n" % re.escape(key), "", text, count=1)
+            self.assertEqual(count, 1, "%s holds no switch %s" % (name, key))
+        path.write_text(text, encoding="utf-8")
+        return root
+
+    def assert_refused(self, root, *keys):
+        before = self.config(root).read_bytes()
+        code, output = run_migrate(root)
+        self.assertEqual(code, 1, output)
+        self.assert_unchanged(root, before)
+        for key in keys:
+            self.assertTrue(lines_naming(output, "parts.%s" % key),
+                            "the output does not name parts.%s:\n%s" % (key, output))
+
+    def test_a_file_that_misses_commit_type_releases_is_refused(self):
+        # Scenario An old file that misses a switch: parts holds no commit_type_releases.
+        root = self.without("every_part_off", "commit_type_releases")
+        self.assert_refused(root, "commit_type_releases")
+
+    def test_a_file_that_misses_a_switch_of_every_release_is_refused(self):
+        # Each of the eight switches that every release required (gap 9, cases x01 to x04).
+        for key in self.BASE_SWITCHES:
+            with self.subTest(switch=key):
+                root = self.without("every_part_off", key)
+                self.assert_refused(root, key)
+
+    def test_a_file_that_misses_two_switches_names_each(self):
+        root = self.without("every_part_off", "check_scripts", "glossary_and_decision_records")
+        self.assert_refused(root, "check_scripts", "glossary_and_decision_records")
+
+    def test_a_file_with_no_plannotator_and_no_review_tool_is_refused(self):
+        # Release 0.7.0 required parts.plannotator; the releases before required
+        # parts.review_tool in its place. A file with neither fits no release.
+        root = self.without("every_part_off", "plannotator")
+        self.assert_refused(root, "plannotator")
+
+    def test_a_file_of_release_0_5_0_still_migrates(self):
+        # Guard: older_keys holds parts.review_tool and parts.chief_of_staff and no
+        # parts.plannotator. It passes the check script of release 0.5.0.
+        root, _ = self.migrate("older_keys")
+        self.assert_check_passes(root)
+
+    def test_a_file_of_release_0_3_0_still_migrates(self):
+        # Guard: older_keys with no parts.chief_of_staff is a file of release 0.3.0: it passes
+        # the check script of that release, which knew no chief_of_staff.
+        root = self.without("older_keys", "chief_of_staff")
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        self.assertIs(read_config(self.config(root))["global"]["plannotator"], False)
+        self.assert_check_passes(root)
 
 
 # Requirement Each step of the program has a test on an old file.
