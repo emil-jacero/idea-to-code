@@ -18,6 +18,15 @@ claims:
     mark: true                    # true | false | open
     source: "upload/job.py:42"    # a file and a line, or the folder of a side step
     read_at: "3f2a9c1"            # the commit of the checkout at the read
+critical:                       # the behaviours of the change that are critical; absent in a ledger from before
+  - behaviour: "Who may read a stored file"   # the name of a requirement of the change
+    criterion: security         # money | lost-data | security | public-contract
+    why: "A wrong check shows a private file to a stranger."
+    by: agent                   # agent | owner
+    at: 2026-11-27T09:50:00Z
+    dropped_by: null            # null while the mark stands
+    dropped_why: null
+    dropped_at: null
 entries:
   - id: q3
     phase: idea                 # idea | build | verify
@@ -59,6 +68,8 @@ entries:
     kept: null                  # after keep: a list with one record for each keep, oldest first: after (the id of that entry), why and at
     observed: null              # leave null: a later review of the change fills it
 ```
+
+`critical add` writes a mark to `critical` and creates the list when it is missing. `init` writes an empty list. Each mark holds one requirement of the change, one criterion and one sentence why, with `by: agent`. A ledger with no list prints no block of marks.
 
 `ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. The write stage moves the two files together.
 
@@ -124,6 +135,8 @@ The sections stand in this order: `## Least confident`, `## Changed in the build
 
 - A key in the service config, `upload.retries`: A new key that every deploy must set
 ```
+
+For a ledger that holds the list `critical`, `## Product design` ends with the block `### Critical behaviours`: the table `| Behaviour | Criterion | Why | Marked by |`, one row for each mark that stands, or the line `No behaviour of this change is marked as critical.` when none stands.
 
 The `**Why:**` line holds the why of the answer, or the reason of a choice of the agent. A decision kept after a second look holds a `**Kept:**` line with the reason of the newest keep.
 

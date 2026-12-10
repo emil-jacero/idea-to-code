@@ -36,13 +36,16 @@ KINDS = ("question", "choice")
 STATUSES = ("open", "settled", "dropped", "replaced")
 TYPES = ("decision",)
 LEADS_TO = ("adr", "glossary", "guide", "idea", "none")
+CRITERIA = ("money", "lost-data", "security", "public-contract")  # why a behaviour is critical
+MARK_BYS = ("agent", "owner")  # who marks a behaviour as critical
 IDEA_PARENT = "idea"  # the parent of an entry that the idea itself opened
 BYS = ("owner", "delegated", "agent", "rule")
 
 # The key order of the form (skills/grilling/LEDGER.md), with `type` after `id` and `why`
 # in the answer. A key that the form does not know goes last, in its own order.
-TOP_ORDER = ("idea", "idea_history", "claims", "entries")
+TOP_ORDER = ("idea", "idea_history", "claims", "critical", "entries")
 CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
+CRITICAL_ORDER = ("behaviour", "criterion", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at")
 ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
     "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
@@ -110,6 +113,9 @@ def normalize(data):
     data.setdefault("idea_history", [])
     data["idea_history"] = [to_text(v) for v in (data["idea_history"] or [])]
     data["claims"] = [ordered(c, CLAIM_ORDER) for c in (data.get("claims") or [])]
+    if "critical" in data:  # a ledger from before holds no list, and gets none from a write
+        data["critical"] = [ordered(m, CRITICAL_ORDER) if isinstance(m, dict) else m
+                            for m in (data["critical"] or [])]
     entries = []
     for entry in data.get("entries") or []:
         entry = dict(entry)
@@ -241,7 +247,7 @@ def cmd_init(args):
     with Locked(args.run):
         if ledger.exists():
             raise Refusal("%s exists: init does not replace a ledger" % ledger)
-        write_ledger(args.run, {"idea": args.idea, "idea_history": [], "claims": [], "entries": []})
+        write_ledger(args.run, {"idea": args.idea, "idea_history": [], "claims": [], "critical": [], "entries": []})
     print("created %s" % ledger)
     return 0
 
@@ -274,6 +280,34 @@ def cmd_claim_add(args):
         ]
         write_ledger(args.run, data)
     print("added claim: %s" % args.claim)
+    return 0
+
+
+def standing(mark):
+    """True for a mark that is not dropped."""
+    return isinstance(mark, dict) and not mark.get("dropped_at")
+
+
+def cmd_critical_add(args):
+    """Add a mark: a behaviour that is critical by one criterion, with its why; the list is created if it is missing."""
+    refuse_archive(args.run)
+    behaviour = " ".join((args.behaviour or "").split())
+    if not behaviour:
+        raise Refusal("critical add needs --behaviour: the name of a requirement of the change")
+    if not (args.why or "").strip():
+        raise Refusal("critical add needs --why: one sentence on why the behaviour is critical")
+    with Locked(args.run):
+        data = load(args.run)
+        marks = list(data.get("critical") or [])
+        if any(standing(m) and m.get("behaviour") == behaviour for m in marks):
+            raise Refusal("the behaviour %r already holds a mark that stands" % behaviour)
+        marks.append({
+            "behaviour": behaviour, "criterion": args.criterion, "why": args.why.strip(), "by": "agent",
+            "at": now(), "dropped_by": None, "dropped_why": None, "dropped_at": None,
+        })
+        data["critical"] = marks
+        write_ledger(args.run, data)
+    print("marked %s as critical by %s" % (behaviour, args.criterion))
     return 0
 
 
@@ -1046,6 +1080,23 @@ def cmd_check(args):
         if "evidence" not in entry:
             warnings.append("entry %s: the evidence key is missing" % eid)
 
+    for place, mark in enumerate(data.get("critical") or [], 1):
+        if not isinstance(mark, dict):
+            failures.append("critical: mark %d is not a mapping" % place)
+            continue
+        name = one_line(mark.get("behaviour"))
+        if name:
+            label = "the mark on %s" % name
+        else:
+            label = "mark %d" % place
+            failures.append("critical: mark %d holds no behaviour" % place)
+        if mark.get("criterion") not in CRITERIA:
+            failures.append("critical: %s holds the criterion %r, which is not one of %s"
+                            % (label, mark.get("criterion"), ", ".join(CRITERIA)))
+        if mark.get("by") not in MARK_BYS:
+            failures.append("critical: %s is by %r, which is not one of %s"
+                            % (label, mark.get("by"), ", ".join(MARK_BYS)))
+
     decisions = Path(args.run) / DECISIONS_NAME
     if decisions.is_file():
         try:
@@ -1219,16 +1270,33 @@ def decision_block(entry):
     return lines
 
 
-def level_section(printed, scope, title):
+def critical_block(marks):
+    """The block `### Critical behaviours`: a row for each mark that stands, or the line that says there is none."""
+    lines = ["### Critical behaviours", ""]
+    rows = [m for m in marks if standing(m)]
+    if not rows:
+        return lines + ["No behaviour of this change is marked as critical."]
+    lines += ["| Behaviour | Criterion | Why | Marked by |", "| --- | --- | --- | --- |"]
+    for mark in rows:
+        lines.append("| %s | %s | %s | %s |" % (cell(mark.get("behaviour")), cell(mark.get("criterion")),
+                                               cell(mark.get("why")), cell(mark.get("by"))))
+    return lines
+
+
+def level_section(printed, scope, title, marks=None):
+    """A level of the file; `marks` (a list, maybe empty) adds the block of critical behaviours at its end."""
     entries = [e for e in printed if e["scope"] == scope]
     lines = ["## %s" % title, ""]
     if not entries:
-        return lines + ["This level holds no decision."]
-    lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
-    for entry in entries:
-        lines.append("| %s | %s | %s |" % (cell(entry["question"]), cell(decided_text(entry)), entry["answer"].get("by")))
-    for number, entry in enumerate(entries):
-        lines += [""] + (["---", ""] if number else []) + decision_block(entry)
+        lines.append("This level holds no decision.")
+    else:
+        lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
+        for entry in entries:
+            lines.append("| %s | %s | %s |" % (cell(entry["question"]), cell(decided_text(entry)), entry["answer"].get("by")))
+        for number, entry in enumerate(entries):
+            lines += [""] + (["---", ""] if number else []) + decision_block(entry)
+    if marks is not None:
+        lines += [""] + (["---", ""] if entries else []) + critical_block(marks)
     return lines
 
 
@@ -1239,7 +1307,9 @@ def render_decisions(data, need_doubt=True):
     if need_doubt and choices and not any(one_line(e.get("doubt")) for e in choices):
         raise Refusal("no choice of the agent holds a doubt: run doubt on the choices that are least sure")
     sections = [least_confident_section(printed), changed_section(data, printed)]
-    sections += [level_section(printed, scope, title) for scope, title in LEVELS]
+    marks = [m for m in data.get("critical") or []] if "critical" in data else None
+    sections += [level_section(printed, scope, title, marks if scope == "product" else None)
+                 for scope, title in LEVELS]
     lines = ["# Decisions", "",
              "The ledger tool printed this file from %s. Do not edit it: the next print writes it again." % LEDGER_NAME]
     for section in sections:
@@ -1624,6 +1694,17 @@ def build_parser():
         "exit 1 and write nothing when choices of the agent hold no doubt (a write prints it with no such refusal)")
     run_option(sub)
     sub.set_defaults(func=cmd_decisions)
+
+    critical = commands.add_parser("critical", help="mark the behaviours of the change that are critical")
+    critical_commands = critical.add_subparsers(dest="critical_command", required=True, parser_class=Parser)
+    sub = critical_commands.add_parser(
+        "add", help="add a mark: a behaviour, one criterion and one sentence why; exit 1 for an empty behaviour, "
+        "an empty why or a behaviour that holds a mark already")
+    run_option(sub)
+    sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
+    sub.add_argument("--criterion", required=True, choices=CRITERIA, help="why the behaviour is critical")
+    sub.add_argument("--why", required=True, help="one sentence on why the behaviour meets the criterion")
+    sub.set_defaults(func=cmd_critical_add)
 
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)

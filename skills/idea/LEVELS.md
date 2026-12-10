@@ -41,6 +41,17 @@ The design of a change is settled in four levels, from the most abstract to the 
 - When the owner gives the same answer again, the replacement marks nothing and no entry waits for a second look.
 - Keep or replace each marked choice before the write stage starts.
 
+## Critical behaviours
+
+At Product design, the session marks each behaviour of the change that is critical. A behaviour is critical by one of four criteria: money, lost data, security or a public contract. The session marks a behaviour for no other reason.
+
+- Money: the behaviour moves, charges, refunds or computes an amount of money.
+- Lost data: a fault in the behaviour destroys or corrupts stored data, or loses a write.
+- Security: the behaviour decides who may see or do something, handles a secret, or passes input from outside to a command, a query or a file path.
+- Public contract: code or people outside the repo rely on the form of the behaviour, such as a public API, a command with its options and exit codes, a file format or a config key.
+
+A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
+
 ## The doubts
 
 - At the end of Program design, run `ledger.py doubt --id <id> --text "<one sentence>"` on the choices of your own that you are least sure of: at least one and at most five.
