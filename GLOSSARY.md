@@ -31,3 +31,7 @@ _Avoid_: Re-propose, replan
 **Ship**:
 The last phase of the flow. It archives the change, pushes the branch and marks the draft pull request ready for review. No step command starts it.
 _Avoid_: Publish, land
+
+**Seam map**:
+The table of a plan that says, for each part of a change, through which interface its tests go, what those tests catch and miss, and what stands in for each outside system. The Idea phase writes it at Architecture design.
+_Avoid_: Test plan, test matrix

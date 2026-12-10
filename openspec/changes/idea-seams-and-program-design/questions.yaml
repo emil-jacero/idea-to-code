@@ -1,0 +1,2539 @@
+idea: "Idea change B of the phases review: the Idea phase marks critical behaviours, writes a seam map at Architecture design, works through the topics of Program design, writes an interface sheet, names every library with a library check, offers to keep an owner answer as a rule, and writes four lists for docs"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Every seam is a question to the owner today: the stage Slices and tests asks it after the cut, and its entry holds the scope slices"
+    mark: true
+    source: "skills/grilling/SEAM.md:3"
+    read_at: "d9dc1c3"
+  - id: "c2"
+    claim: "No file of skills/idea or skills/grilling names the codebase-design skill, while the reference lists the Idea phase as a user of it"
+    mark: true
+    source: "docs/reference/setup.md:155"
+    read_at: "d9dc1c3"
+  - id: "c3"
+    claim: "The decisions file is printed only from the settled entries of the ledger, so a mark on a behaviour needs a record in the ledger before the tool can print it"
+    mark: true
+    source: "skills/ledger/ledger.py:1165"
+    read_at: "d9dc1c3"
+  - id: "c4"
+    claim: "The check script of the config file fails on an unknown key and on a missing switch of the parts block; parts.compaction_hooks is the one switch that a file may leave out"
+    mark: true
+    source: "skills/setup/check_config.py:286"
+    read_at: "d9dc1c3"
+  - id: "c5"
+    claim: "rules.written_standards is a list of paths that only the code review reads; it adds to the default list of the code review, which holds CODING_STANDARDS.md and the repo guide; the list is empty in this repo"
+    mark: true
+    source: "skills/setup/CONFIG.md:125"
+    read_at: "d9dc1c3"
+  - id: "c6"
+    claim: "A new dependency stops the run for the owner at every autonomy"
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md:67"
+    read_at: "d9dc1c3"
+  - id: "c7"
+    claim: "A slice block holds five fields, and its Seam field holds the public interface where the tests of the slice go, in words"
+    mark: true
+    source: "openspec/config.yaml:30"
+    read_at: "d9dc1c3"
+  - id: "c8"
+    claim: "A writer of the build gets the slice block, the context files of the OpenSpec CLI and the path of the decisions file; another new file of the change folder reaches a writer only when the brief names it"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:18"
+    read_at: "d9dc1c3"
+  - id: "c9"
+    claim: "The build ends with a docs pass whose writer reads the whole diff of the branch; no list in the plan tells it where the docs need work"
+    mark: true
+    source: "openspec/specs/docs-pass/spec.md:10"
+    read_at: "d9dc1c3"
+  - id: "c10"
+    claim: "skills/idea/LEVELS.md names only a replacing entry as a choice that takes a doubt, while the spec lets every settled entry whose answer is by agent take one"
+    mark: true
+    source: "skills/idea/LEVELS.md:48"
+    read_at: "d9dc1c3"
+  - id: "c11"
+    claim: "The spec of the reference documents requires an Open note with the words test strategy in the stage Slices and tests of docs/reference/idea.md, and the tree check fails without it"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:369"
+    read_at: "d9dc1c3"
+  - id: "c12"
+    claim: "The active change runbook-road adds a second entry type and three steps to the ledger tool, and none of its tasks is built"
+    mark: true
+    source: "openspec/changes/runbook-road/proposal.md:22"
+    read_at: "d9dc1c3"
+  - id: "c13"
+    claim: "Another run of this repo, config-form, plans a new form of i2c.yaml: the blocks global, repo and workspace in place of parts, a version number and a migration program; its change is not written yet"
+    mark: false
+    source: "the worktree of the run config-form, read on 2026-12-10: its change folder is written, its plan gate is recorded, and its build has started"
+    read_at: "d9dc1c3"
+  - id: "c14"
+    claim: "The registries PyPI and npm and the service deps.dev answer 404 for a package name that does not exist, the service OSV answers 200 with an empty result, and no call needs a key"
+    mark: true
+    source: "evidence/01-library-health-indicators"
+    read_at: "d9dc1c3"
+  - id: "c15"
+    claim: "deps.dev covers seven package systems: Cargo, Go, Maven, npm, NuGet, PyPI and RubyGems; the research ran the registry calls for PyPI and npm only"
+    mark: true
+    source: "evidence/01-library-health-indicators"
+    read_at: "d9dc1c3"
+  - id: "c16"
+    claim: "The points that this change builds were decided by the owner on 2026-12-09, in the Inbox threads Phases review and Phases review: Idea"
+    mark: true
+    source: "the first message of the Inbox thread Phases review: Idea, read on 2026-12-10"
+    read_at: "d9dc1c3"
+  - id: "c17"
+    claim: "The spec of the Idea phase holds the requirement The plan gate is the only stop after the grill, with one scenario, The grill ends at step, and names a seam that is still open as a stop"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:57"
+    read_at: "d9dc1c3"
+  - id: "c18"
+    claim: "The spec of the Idea phase holds the requirement A decided change has a grill with no question, with one scenario, A small decided change, and says that the session asks each open seam"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:64"
+    read_at: "d9dc1c3"
+  - id: "c19"
+    claim: "The spec of the Idea phase holds the requirement The agent marks its least-confident choices, with two scenarios, and does not say which entries can take a doubt"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:220"
+    read_at: "d9dc1c3"
+  - id: "c20"
+    claim: "The spec of the ledger tool holds the requirement A ledger starts with init, with two scenarios, and names the idea, the idea history, the claims and the entries as the content of a new ledger"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:35"
+    read_at: "d9dc1c3"
+  - id: "c21"
+    claim: "The spec of the ledger tool holds the requirement An answer writes its thoughts, evidence and outcome document, with two scenarios, and no requirement of that spec lists the values of the option leads-to"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md:111"
+    read_at: "d9dc1c3"
+  - id: "c22"
+    claim: "The spec of the sub-agent models holds the requirement Each sub-agent of the flow has a size, with three scenarios, and its table of roles names no reader of a library check"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md:9"
+    read_at: "d9dc1c3"
+  - id: "c23"
+    claim: "The spec of the reference documents holds the requirement The stage Slices and tests marks the missing test strategy, with two scenarios, and asks for the words test strategy in the Open note"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:369"
+    read_at: "d9dc1c3"
+  - id: "c24"
+    claim: "The spec of the question ledger holds the requirement Each entry of the grill names its parent, with three scenarios, one of which gives a seam the scope of the slices"
+    mark: true
+    source: "openspec/specs/question-ledger/spec.md:186"
+    read_at: "d9dc1c3"
+  - id: "c25"
+    claim: "The spec of the Idea phase holds the requirement The cut comes before the seams, with one scenario, The cut, then the seams"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:195"
+    read_at: "d9dc1c3"
+  - id: "c26"
+    claim: "The tree check fails on a folder under skills that its list of skill folders does not hold, so a slice that adds a skill folder registers it in the same slice"
+    mark: true
+    source: "maintainer/check_tree.py:1524"
+    read_at: "d9dc1c3"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:25Z"
+    question: "Where does the test strategy of a project live?"
+    background: "The flow has no test strategy today: each change decides where its tests go, and nothing lasts between two changes."
+    options:
+      a: "In the change only: each change decides its own tests"
+      b: "In the repo and in the change: the repo holds the lasting part, and a change decides only what is its own"
+      c: "In the repo only"
+    pros:
+      a: "Nothing new to keep true"
+      b: "A change builds on what the repo already knows about its tests"
+      c: "One place"
+    cons:
+      a: "Every change starts from nothing"
+      b: "One more thing of the repo to keep true"
+      c: "A change cannot say what is special about it"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The Idea phase writes the test decisions of a change into the plan, and reads the lasting part of the repo where the repo has one"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:26Z"
+    question: "What form does the lasting part of the test strategy take in a repo?"
+    background: "The lasting part holds the commands that run the tests, the kinds of seam of the repo, what stands in for each outside system, and what the repo does not test."
+    options:
+      a: "Keys in i2c.yaml only"
+      b: "A document only"
+      c: "Both: the commands as keys in i2c.yaml, the rest as a document that i2c.yaml points to, and setup writes the first version"
+    pros:
+      a: "A tool can read every value"
+      b: "Free words"
+      c: "A tool reads the commands, and an agent reads the rest"
+    cons:
+      a: "Prose on what a seam catches and misses does not fit in a key"
+      b: "No tool can read a command from it"
+      c: "Two places"
+    recommended: "c"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "none"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:26Z"
+    question: "Who marks a behaviour of a change as critical?"
+    background: "Some behaviours cost more than others when they are wrong. The build and the reviews can spend more care on them only when the plan says which they are."
+    options:
+      a: "Nobody: every behaviour gets the same care"
+      b: "The agent, by written criteria: money, lost data, security, a public contract; the decisions file prints the marks under Product design, and the owner corrects them at the plan gate"
+      c: "The owner, in a question for each change"
+    pros:
+      a: "Nothing to write"
+      b: "No extra stop, and the criteria are the same in every change"
+      c: "The owner's own judgement"
+    cons:
+      a: "A wrong payment gets the care of a wrong label"
+      b: "The agent can mark too much or too little"
+      c: "One more stop in every change"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The decisions file of a plan lists the critical behaviours under Product design"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:26Z"
+    question: "At which level of the design is the seam of a part decided?"
+    background: "A seam is the public interface where the tests of a part go. Today it is the last decision of the design, after the code layout is fixed."
+    options:
+      a: "In Slices and tests, after Program design, as today"
+      b: "At Architecture design, as a seam map: one table with a row per part, which says where its tests go, what they catch and miss, and what stands in for each outside system"
+      c: "At Program design, with the signatures"
+    pros:
+      a: "No change"
+      b: "One view of the whole change, before the code layout"
+      c: "The names are known"
+    cons:
+      a: "The design bends to the tests before anyone decided where the tests go"
+      b: "An early choice can be wrong, and then a level is reopened"
+      c: "Too late to shape the parts"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The plan of a change holds a seam map, and each slice names a row of it"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:26Z"
+    question: "Which rows of the seam map are a question to the owner?"
+    background: "Today the rule says that a seam is never the agent's own choice. The tests are locked once they are written, so a wrong seam is costly to change in the build."
+    options:
+      a: "Every row"
+      b: "Only a row with a real alternative: the other rows are the agent's choices, printed in the decisions file"
+      c: "No row: the whole map is the agent's choice"
+    pros:
+      a: "No seam without the owner's answer"
+      b: "The owner stops only where a decision is open"
+      c: "No stop"
+    cons:
+      a: "A stop for rows that have only one sensible seam"
+      b: "The agent judges what a real alternative is"
+      c: "A contested seam gets no answer before the tests are locked"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A seam question reaches the owner only for a row with two or more real options"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:26Z"
+    question: "What happens when no row of the seam map catches a critical behaviour, or an answer of the owner?"
+    background: "A decision can be one that no test of the planned seams can see, such as what is stored inside a table."
+    options:
+      a: "Nothing: the map is a picture, and no check reads it"
+      b: "The agent closes the gap, with a new seam or a new scenario, or writes that the behaviour is not proven by a test, which the owner sees at the plan gate"
+      c: "The write stops until every such behaviour has a row that catches it"
+    pros:
+      a: "No work"
+      b: "The owner sees each behaviour that no test proves"
+      c: "No gap is left"
+    cons:
+      a: "A critical behaviour can have no proof, and nobody sees it"
+      b: "A line that says so is no proof"
+      c: "Some decisions cannot be shown by a test at a fair cost"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The plan names each critical behaviour and each answer of the owner that no test proves"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:27Z"
+    question: "What does the level Program design write down for the interfaces?"
+    background: "The test writer builds its tests against names that the plan does not hold today, so it decides signatures alone."
+    options:
+      a: "Nothing: the writers decide the names in the build"
+      b: "An interface sheet: one block per row of the seam map, with the exact names, what a caller must know and what it hides, and nothing of the inside"
+      c: "A full outline of every signature of the change"
+    pros:
+      a: "No work in the plan"
+      b: "The test writer builds its stubs from the sheet"
+      c: "Nothing is left open"
+    cons:
+      a: "The tests and the code can disagree on a name"
+      b: "More to write before the build"
+      c: "It fixes the inside, which the code writer should own"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The plan of a change holds an interface sheet with one block per row of the seam map"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:27Z"
+    question: "Is the interface sheet checked against the scenarios?"
+    background: "A block of the sheet lists what a caller can see: each input, each result, each error. That is also the list of what a test can check."
+    options:
+      a: "No: the sheet and the scenarios stay apart"
+      b: "Before the plan gate, by the agent: every scenario of a part can be checked through its sheet, and every error and result on the sheet has a scenario"
+      c: "Before the plan gate and at verify: also, a test that reaches past the sheet is a finding"
+    pros:
+      a: "No work"
+      b: "A missing case is found before the build"
+      c: "The sheet binds the tests"
+    cons:
+      a: "A scenario that no interface can show is found only in the build"
+      b: "It finds only a case that shows at an interface"
+      c: "No evidence that such tests are a problem"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The Idea phase runs two checks of the sheet against the scenarios before the plan gate"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:27Z"
+    question: "In which order does the flow prefer a library, when no rule of the repo says otherwise?"
+    background: "A need of the code can be met by the language, by a library that the repo already has, by a new library or by own code."
+    options:
+      a: "What is there first: what the language gives, then what the repo already has, then the best new library that passes the checks, and own code where the need is small"
+      b: "Best fit first, then reuse"
+    pros:
+      a: "Fewest new dependencies"
+      b: "The best tool for each need"
+    cons:
+      a: "The best fit can lose to what is there"
+      b: "More dependencies to keep safe"
+    recommended: "a"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:28Z"
+    question: "Who may add a library to a change?"
+    background: "A new dependency is a decision of the owner at every autonomy. Today a writer of the build can still meet the need for one in the middle of a slice."
+    options:
+      a: "The plan names every library: the Idea phase settles each one, and the build adds none"
+      b: "A writer may propose one in the build, as today"
+    pros:
+      a: "The owner decides each library before the build, with its facts"
+      b: "No way back to the plan"
+    cons:
+      a: "A need that shows only in the build goes back to the plan"
+      b: "The decision comes late, with no facts on the library"
+    recommended: "a"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The plan of a change lists each library that the change adds or changes"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:28Z"
+    question: "How does an answer of the owner become a rule of the repo?"
+    background: "The owner answers the same kind of question again in each change, because an answer lasts only for its change."
+    options:
+      a: "It does not: each change asks again"
+      b: "The agent offers it once after the answer: for this change, or as a rule of the repo; a rule goes into a file that rules.written_standards lists, so later answers are by rule and the code review holds the code to it"
+      c: "Every answer becomes a rule"
+    pros:
+      a: "No rule to keep"
+      b: "The question is asked once per repo"
+      c: "No offer to answer"
+    cons:
+      a: "The same question in every change"
+      b: "A rule can outlive its reason"
+      c: "A choice of one change binds every later one"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "After an owner answer on a topic of Program design the session makes one offer to keep it as a rule"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:28Z"
+    question: "Does Program design get a list of topics, with a switch for each?"
+    background: "Program design asks today whatever point shows two real options. Nothing says which kinds of point it works through, and a project cannot opt out of one."
+    options:
+      a: "No list: the agent asks what it finds"
+      b: "A list of topics, interfaces, libraries, errors, layout and names, each with a switch in i2c.yaml; the agent decides a topic that is off, silently"
+    pros:
+      a: "Nothing to configure"
+      b: "A project opts out of a topic"
+    cons:
+      a: "A project cannot turn a kind of question off"
+      b: "More keys in the config file"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The Idea phase works through the topics that are on"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:29Z"
+    question: "How deep does the library check go?"
+    background: "When a plan wants a library that the repo does not have, a script of the kit can fetch public facts about it in seconds: does it exist, its last release, known vulnerabilities, its licence, what it brings along."
+    options:
+      a: "By script only"
+      b: "By script, and an agent reads what no script can fetch: a look-alike name that is more popular, how the project handles security reports, whether a warning on the sheet is real"
+      c: "Both, and a trial install in an isolated place"
+    pros:
+      a: "Seconds"
+      b: "A deeper look, as the owner asked for"
+      c: "It shows what the library does"
+    cons:
+      a: "Some facts need a reader"
+      b: "Minutes for each library"
+      c: "Heavy, and a change adds a library rarely"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A library sheet per candidate goes with the question to the owner"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:29Z"
+    question: "What happens when a fact on the library sheet is bad?"
+    background: "Examples of a bad fact: no release in 12 months, only one maintainer, a known vulnerability in the chosen version, no licence. These limits come from the sources."
+    options:
+      a: "Nothing: the sheet shows the facts, and the owner judges"
+      b: "A flag: the sheet marks each bad fact, the agent says for each whether it is real, and the owner judges; a name that the registry does not know is never proposed"
+      c: "A stop: a library with a bad fact cannot be proposed"
+    pros:
+      a: "Simple"
+      b: "A bad value is seen, and no good library is refused for it"
+      c: "No bad library gets in"
+    cons:
+      a: "A bad fact is easy to miss"
+      b: "The owner still judges each flag"
+      c: "The sources say that a bad value is no proof of a risk"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:29Z"
+    question: "Which libraries get the library check?"
+    background: "A known vulnerability belongs to a version of a library, not to the library as a whole."
+    options:
+      a: "Only a library that is new to the repo"
+      b: "A library that is new to the repo, with the script and the reader, and each version that the plan changes, with the script only"
+      c: "Every library of the repo, in every change"
+    pros:
+      a: "Fewest checks"
+      b: "Each version that enters the repo is checked"
+      c: "Nothing is missed"
+    cons:
+      a: "A changed version brings its own vulnerabilities"
+      b: "A few seconds more for each changed version"
+      c: "It checks what the change does not touch"
+    recommended: "b"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-10T11:07:30Z"
+    question: "What tells the docs writer where the docs need work?"
+    background: "The docs writer gets the whole diff and one task today: find every doc that is now false. It has no list of places, so it cannot know when it is done."
+    options:
+      a: "Nothing: it reads the whole diff and judges, as today"
+      b: "Four lists in the plan: New, Changed, Retired and Removed; a tool finds the places, and the writer's report answers each one"
+      c: "The four lists, and two checks by machine at verify: a retired name still stands in a living doc, and a link points to a removed doc"
+    pros:
+      a: "No work in the plan"
+      b: "A list has an end"
+      c: "The two checks cost nothing to run"
+    cons:
+      a: "A task with no end"
+      b: "The lists must be right"
+      c: "Verify gains two checks"
+    recommended: "c"
+    reason: "This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "The plan of a change holds the four lists"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: This was the recommendation in the review. Decided by the owner on 2026-12-09 in the phases review."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:07:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-10T11:08:41Z"
+    question: "Where do the settings of this change go, while another change rewrites the config file?"
+    background: "This change needs settings of a project: a switch for each of the four topics of Program design, and a pointer to the repo's document on its test strategy, which setup writes. Another run of this repo, config-form, is planning a new form of `i2c.yaml` right now: new blocks, no `parts` block, a version number and a migration program. Both changes would edit the check script, the list of keys, setup and the same requirements."
+    options:
+      a: "This change leaves the config file alone: every topic is on, and the switches, the test strategy document and its first version by setup go into the Build change, which is planned after both are released"
+      b: "This change adds its keys in today's form, and the change that merges second is adapted"
+      c: "The grill of this change goes on now, and the change is written when config-form is released"
+    pros:
+      a: "The two changes share no file of the config, so both can be planned and built now"
+      b: "This change holds everything that you decided for it"
+      c: "The keys are planned once, in the final form"
+    cons:
+      a: "A project cannot turn a topic off until the Build change is released, and the seam map picks its seams from the tests of the repo and not from a document"
+      b: "The second change needs a refine, because both rewrite the same requirements, the check script and setup: about one slice of rework"
+      c: "This change waits for config-form, and the Build, Verify and Ship changes wait behind it"
+    recommended: "a"
+    reason: "A switch only turns a topic off, and a topic asks only a point with two real options, so the wait costs little. The Build change adds settings of its own (the table of text files, the style guide, the test commands) and is planned on the new form anyway. Source: the ledger of the run config-form, and the plan of the four changes."
+    stakes: "What this change holds, and whether two changes collide on the config file"
+    stopped: "Nothing is stopped: the design of the parts that no setting touches goes on"
+    holds_up: "The cut into slices and the write of the change"
+    predicted_answer: "a"
+    predicted_outcome: "The change holds no delta on the specs project-config and setup-command, and no edit of check_config.py"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A switch only turns a topic off, and a topic asks only a point with two real options, so the wait costs little. The Build change adds settings of its own (the table of text files, the style guide, the test commands) and is planned on the new form anyway. Source: the ledger of the run config-form, and the plan of the four changes."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:24:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FT9P437BCK6ESMH2FE97X8"
+      key: "q-ba98549e"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-10T11:08:41Z"
+    question: "Which package systems does the first library check cover?"
+    background: "The library check fetches public facts about a library from three services. One of them, deps.dev, knows seven package systems: Cargo, Go, Maven, npm, NuGet, PyPI and RubyGems. Each registry has its own form for the extra facts, such as withdrawn versions and install scripts, and the research ran the registry calls for PyPI and npm only."
+    options:
+      a: "PyPI and npm only"
+      b: "All seven systems for the facts of deps.dev and of the vulnerability database, and the registry's own facts for PyPI and npm"
+      c: "All seven systems, each with the facts of its own registry"
+    pros:
+      a: "Every call is one that the research ran"
+      b: "Every system gets the proof that the name exists, the last release, the licence, the vulnerabilities and the dependencies"
+      c: "The same sheet for every system"
+    cons:
+      a: "A Go, Rust, Java, .NET or Ruby project gets no check"
+      b: "Five systems get fewer facts, and for them the proof that a name exists rests on deps.dev alone, which can lag behind a registry"
+      c: "Five more registry forms to learn and to test before the first release"
+    recommended: "b"
+    reason: "The first jobs of the check are to prove that a name exists and to show known vulnerabilities, and deps.dev gives both for all seven systems in one form. Source: the saved API page of deps.dev in the research on library health indicators."
+    stakes: "Which projects get a library check from the first release on"
+    stopped: "Nothing is stopped"
+    holds_up: "The design of the script of the library check"
+    predicted_answer: "b"
+    predicted_outcome: "The script takes one of seven system names, and the sheet of a Go module holds no line of a registry"
+    answer:
+      choice: "b"
+      text: null
+      why: "I use Go a lot as well"
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:26:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FT9P437BCK6ESMH2FE97X8"
+      key: "q-ab9b84e4"
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-10T11:08:41Z"
+    question: "Where do the four new parts of a plan stand in the change folder?"
+    background: "A plan gains four parts: the seam map, the interface sheet, the list of libraries and the four lists for docs. A change folder holds the proposal, the specs, the design, the tasks and the decisions file today. The writers of the build get the proposal, the specs, the design and the tasks from OpenSpec by themselves; any other file must be named in their brief."
+    options:
+      a: "As four sections of `design.md`, before its Slices section: Seam map, Interface sheet, Libraries and Docs; the first line of each names its level"
+      b: "Each in a file of its own: `seam-map.md`, `interfaces.md`, `libraries.md` and `docs.md`"
+      c: "In the decisions file, printed by the ledger tool"
+    pros:
+      a: "Every writer gets them with no change to a brief, and the design stays one file"
+      b: "Each part is short, and you review it alone"
+      c: "One file holds everything that was decided"
+    cons:
+      a: "The design of a large change gets long"
+      b: "Four more files in every change, and each brief must name them, as it names the decisions file"
+      c: "The tool must store and print four new kinds of record, which is the most new code"
+    recommended: "a"
+    reason: "The cut works this way already: it is one decision in the ledger, and it stands written out as the Slices section of the design. Source: the brief of the test writer in `skills/slice-build/BRIEFS.md`. My judgement, not researched."
+    stakes: "The form of every plan from this change on"
+    stopped: "Nothing is stopped"
+    holds_up: "The write of the change"
+    predicted_answer: "a"
+    predicted_outcome: "No brief of a writer names a new file, and the design of a change holds the four sections before its Slices section"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The cut works this way already: it is one decision in the ledger, and it stands written out as the Slices section of the design. Source: the brief of the test writer in `skills/slice-build/BRIEFS.md`. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:26:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FT9P437BCK6ESMH2FE97X8"
+      key: "q-1e9f2225"
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-10T11:08:41Z"
+    question: "Where does a kept answer go when the repo lists no file for its written standards?"
+    background: "You decided that an answer of yours can become a rule of the repo, in a file that `rules.written_standards` of the config file lists. Where that list holds a file, the rule goes into the first file of the list. In a repo where the list is empty, as in this repo, no such file exists yet. The code review already reads `CODING_STANDARDS.md` and the repo guide by default, with no entry in the list."
+    options:
+      a: "`CODING_STANDARDS.md` at the root of the repo, which the code review reads by default"
+      b: "A file that the offer names, which the session then adds to `rules.written_standards`"
+      c: "The repo guide, `AGENTS.md`"
+    pros:
+      a: "No write to the config file, and the code review finds the rule at once"
+      b: "The project picks the place"
+      c: "Every session loads it"
+    cons:
+      a: "A fixed file name that a project may not like"
+      b: "The Idea phase must write the config file, in the form that config-form is changing"
+      c: "The guide is read on every run, so each kept rule costs words there for good"
+    recommended: "a"
+    reason: "It needs no write to the config file, and the rule is on the list of the code review from the first day. Source: step 3 of `skills/code-review/SKILL.md`, which names the default standards files."
+    stakes: "Where the kept rules of a repo pile up"
+    stopped: "Nothing is stopped"
+    holds_up: "The design of the offer to keep an answer"
+    predicted_answer: "a"
+    predicted_outcome: "The Idea phase writes no key of i2c.yaml when it keeps an answer as a rule"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It needs no write to the config file, and the rule is on the list of the code review from the first day. Source: step 3 of `skills/code-review/SKILL.md`, which names the default standards files."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:26:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FT9P437BCK6ESMH2FE97X8"
+      key: "q-ad99df5d"
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-10T11:32:46Z"
+    question: "What does a critical mark stand on?"
+    options:
+      a: "On a requirement of the change: the mark names the requirement, one criterion and one sentence why"
+      b: "On a single scenario"
+    cons:
+      b: "A behaviour would need a mark for each of its cases, and a new scenario of a critical requirement would go unmarked"
+    recommended: "a"
+    reason: "A requirement is the unit that states a behaviour in a spec, and its scenarios are its cases, so one mark covers every test of the behaviour."
+    predicted_answer: null
+    predicted_outcome: "Each critical mark of a plan names a requirement of the spec deltas of the change"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A requirement with one risky case among many gets the extra care on every test of it, which may cost the build time for little gain."
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-10T11:32:46Z"
+    question: "By which written criteria is a behaviour critical?"
+    options:
+      a: "By one of four criteria, each one sentence, and by no other reason. Money: it moves, charges, refunds or computes an amount of money. Lost data: a fault in it destroys or corrupts stored data, or loses a write. Security: it decides who may see or do something, handles a secret, or passes input from outside to a command, a query or a file path. A public contract: code or people outside the repo rely on its form, such as a public API, a command with its options and exit codes, a file format or a config key"
+      b: "By the four criteria, or by any other reason that the agent writes down"
+    cons:
+      b: "A mark by feel cannot be compared from change to change, and the list of marks grows"
+    recommended: "a"
+    reason: "The owner named these four, and a closed list keeps the marks the same in every change. A project's own criteria come with the test strategy document, in the Build change."
+    predicted_answer: null
+    predicted_outcome: "The skill text holds the four sentences, and the ledger tool refuses a mark with another criterion"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A project whose worst faults are none of the four, such as a destructive command in an operations repo, gets no mark until the Build change brings a project's own criteria."
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-10T11:32:46Z"
+    question: "How does Program design work through its topics, while every topic is on?"
+    options:
+      a: "Each topic has a fixed result in the plan. Interfaces: the interface sheet. Libraries: the Libraries section, which says none when the change adds none. Errors: the errors that a caller can get, on the sheet. Layout and names: the agent's choices on where the code stands and what it is called, in the ledger. A point of a topic is a question to the owner only when it has two real options and no written rule settles it"
+      b: "The topics are a reminder, and the agent asks what it finds"
+    cons:
+      b: "Nobody could tell from a plan whether a topic was worked through"
+    recommended: "a"
+    reason: "A fixed result per topic makes a missing topic visible in the plan, and it keeps the rule of today on when a point is asked."
+    predicted_answer: null
+    predicted_outcome: "The design of a change holds the interface sheet and the Libraries section, and no key of the config file switches a topic"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-10T11:32:47Z"
+    question: "Which changes get the four new sections of the design?"
+    options:
+      a: "Every change that has a design. A small change with no design gets none of them and keeps its seam on the Seam line of each task section. A change that adds or changes a library is written with a design, also when it is small, so that its Libraries section exists"
+      b: "Every change, also a small one"
+    cons:
+      b: "A change of one part would carry a map of one row and three empty sections"
+    recommended: "a"
+    reason: "The rule of the repo lets a small change go without a design, and the owner was told that a small change gains nothing from the map. The list of libraries must exist wherever a library enters."
+    predicted_answer: null
+    predicted_outcome: "A small change with no library holds no design, and a change that names a library holds the Libraries section"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-10T11:32:47Z"
+    question: "What does the plan gate show of the critical marks and of what no test proves?"
+    options:
+      a: "Right after the least-confident choices, the overview of the plan gate lists each critical behaviour with its criterion, and each behaviour that the plan says is not proven by a test"
+      b: "Nothing more: the owner finds them in the decisions file and in the design"
+    cons:
+      b: "The owner corrects the marks at the plan gate, and would have to search two files first"
+    recommended: "a"
+    reason: "The owner decided to correct the marks at the plan gate and to see each unproven behaviour there, so both must stand in front of the owner."
+    predicted_answer: null
+    predicted_outcome: "The guide of a plan gate names the critical behaviours and the unproven ones after the least-confident choices"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-10T11:32:47Z"
+    question: "What happens with a library that the public registry does not know, such as one of a private registry?"
+    options:
+      a: "The agent never proposes it. When the owner names such a library, the plan lists it with the words that it was not checked, because the public registry does not know it"
+      b: "The check is left out with no word"
+    cons:
+      b: "The plan would not show that a library entered unchecked"
+    recommended: "a"
+    reason: "Not found means only that the name is not in that registry, and a private registry gives the same answer, so only the owner can vouch for such a name."
+    predicted_answer: null
+    predicted_outcome: "The Libraries section marks a library that the owner named and that no sheet covers"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-10T11:32:47Z"
+    question: "When does the library check not run?"
+    options:
+      a: "When side steps are off in the config file. The question on the library then goes to the owner with no sheet, and says that the check did not run"
+      b: "It always runs"
+    cons:
+      b: "A project that turned side work off would still have package names sent to outside services"
+    recommended: "a"
+    reason: "The library check is side work and calls three outside services. The switch for side steps exists already, so this needs no new key of the config file."
+    predicted_answer: null
+    predicted_outcome: "With side steps off the session makes no call of the library check script"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-10T11:32:48Z"
+    question: "When does the agent offer to keep an answer as a rule?"
+    options:
+      a: "Once, after an answer of the owner on a point of a topic of Program design that a later change could meet again. An answer that fits only this change gets no offer. In a round of the Inbox the offer goes in the next message"
+      b: "After every answer of the owner at Program design"
+    cons:
+      b: "Most answers name a thing of one change, so most offers would be noise"
+    recommended: "a"
+    reason: "A rule is worth keeping only when the same point returns. The owner decided that the offer comes once."
+    predicted_answer: null
+    predicted_outcome: "An owner answer on the name of one function gets no offer, and an answer on how errors are reported gets one"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The agent may judge too many answers as fit for one change only, and then the same question comes back in the next change."
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-10T11:32:48Z"
+    question: "Where does a critical mark live, so that the decisions file can print it?"
+    options:
+      a: "As a record in the ledger, written by a command of the ledger tool and printed as a table under Product design of the decisions file"
+      b: "As one choice of the agent whose text lists every marked behaviour"
+      c: "As a line in the requirement of the spec"
+    cons:
+      b: "One text for many marks: a single mark could not be corrected, and no tool could read one"
+      c: "The mark would stay in the main spec after the archive, and the decisions file is printed from the ledger only"
+    recommended: "a"
+    reason: "The decisions file is printed from the ledger, and the owner corrects single marks at the plan gate, so a mark must be a record of its own."
+    predicted_answer: null
+    predicted_outcome: "The decisions file of a plan holds a table of the critical behaviours under Product design"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-10T11:32:48Z"
+    question: "How does the ledger hold the rows of the seam map?"
+    options:
+      a: "Each row is an entry of the scope architecture: a question to the owner for a row with a real alternative, in the form that says what each option catches and misses, and a choice of the agent for every other row"
+      b: "Each row keeps the scope of the slices"
+      c: "One entry for the whole map"
+    cons:
+      b: "The decisions file would print a decision of Architecture design under Slices and tests"
+      c: "The owner could not answer one row, and one row could not be replaced alone"
+    recommended: "a"
+    reason: "The owner decided that the seam is settled at Architecture design and that only a row with a real alternative is asked, so each row needs its own entry at that level."
+    predicted_answer: null
+    predicted_outcome: "A seam entry of a new run holds the scope architecture, and the decisions file prints it under Architecture design"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-10T11:32:48Z"
+    question: "How is a behaviour that no row of the seam map catches recorded?"
+    options:
+      a: "After the map is drawn, the agent holds each critical behaviour, and each answer of the owner that says what the code must do or hold, against the rows. Each gap gets an entry of its own: closed by a new row or a new scenario, or not proven by a test, with the reason"
+      b: "Only as a row of the table in the design"
+    cons:
+      b: "The decisions file and the plan gate would not show it"
+    recommended: "a"
+    reason: "An entry is printed in the decisions file, can take a doubt, and can be replaced when the owner wants the gap closed."
+    predicted_answer: null
+    predicted_outcome: "A plan with an unproven critical behaviour holds an entry that says so"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-10T11:32:49Z"
+    question: "Where does the library check live in the kit?"
+    options:
+      a: "In a method skill of its own, library-check, with its script beside the skill text, as the ledger tool stands beside its skill"
+      b: "Inside the research skill"
+      c: "Inside the Idea skill"
+    cons:
+      b: "The research skill writes cited notes from sources; a fixed script with a fixed sheet is another kind of work"
+      c: "A refine, or a later phase that must check a changed version, could not load the check alone"
+    recommended: "a"
+    reason: "The check is side work like a prototype and a research run, and each of those is a skill of its own that any step can load."
+    predicted_answer: null
+    predicted_outcome: "The plugin holds one more method skill, and the tables of skills in the README and the reference name it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-10T11:32:49Z"
+    question: "Which size does the reader of a library check have?"
+    options:
+      a: "Medium"
+      b: "Small, as a research run"
+    cons:
+      b: "The reader judges whether a look-alike name or a warning is a real risk, and a wrong all-clear is costly"
+    recommended: "a"
+    reason: "The reader makes a judgement on security and not only a lookup, and a change adds a library rarely, so the cost stays low."
+    predicted_answer: null
+    predicted_outcome: "The table of sizes lists the reader of a library check as medium"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A medium reader can still give a wrong all-clear on a look-alike name, and nothing checks the reader."
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-10T11:32:49Z"
+    question: "How does the Idea phase get the words for an interface?"
+    options:
+      a: "It loads the codebase-design skill when Program design starts the topic of the interfaces, before it writes the sheet"
+      b: "The Idea skill repeats the words of that skill"
+    cons:
+      b: "Two places would hold one vocabulary"
+    recommended: "a"
+    reason: "The reference already lists the Idea phase as a user of that skill, and no file of the phase names it."
+    predicted_answer: null
+    predicted_outcome: "The text of the levels names the codebase-design skill"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-10T11:32:50Z"
+    question: "Does the write stage write the four sections in a repo whose own rule for the design does not name them?"
+    options:
+      a: "Yes, in every repo. The example config of the kit and the config of this repo gain a rule line that names the four sections"
+      b: "Only where the rule of the repo names them, as with the field for the tests that a slice may affect"
+    cons:
+      b: "An older repo would get no interface sheet, and its test writer would work as before"
+    recommended: "a"
+    reason: "The rule of a repo fixes the fields of a slice block, so that field needed the rule. A new section before the Slices section breaks no rule of an older repo."
+    predicted_answer: null
+    predicted_outcome: "The write stage reads no rule of the repo to decide whether it writes the four sections"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-10T11:32:50Z"
+    question: "What does the Seam line of a slice hold?"
+    options:
+      a: "The name of one row of the seam map, word for word. A change folder from before, with no seam map, keeps its Seam line as an interface in words, and the build reads it as today"
+      b: "The interface in words, as today, beside the map"
+    cons:
+      b: "Two texts for one seam, which can differ"
+    recommended: "a"
+    reason: "The owner decided that a slice names a row of the map. The row then leads the test writer to its block of the interface sheet."
+    predicted_answer: null
+    predicted_outcome: "Each Seam line of a new plan equals the name of a row of its seam map"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A repo whose slice check script reads the Seam line as an interface in words may fail on the name of a row."
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-10T11:32:50Z"
+    question: "When do the two checks of the interface sheet run?"
+    options:
+      a: "In the stage Checks and gate, after the specs are written and before the plan commit"
+      b: "At the end of Program design"
+    cons:
+      b: "The scenarios are written in the write stage, so nothing is there to check the sheet against"
+    recommended: "a"
+    reason: "The owner decided for before the plan gate, and the scenarios exist only after the write."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-10T11:32:50Z"
+    question: "What form do the four lists for docs have?"
+    options:
+      a: "A fixed form in the Docs section of the design: four headings, New, Changed, Retired and Removed, each with one item per line or the word none. A New item names what a reader must learn and the doc that will say it. A Changed item names the behaviour and the words to search for. A Retired item is a name. A Removed item is a doc or a section of one"
+      b: "Free prose"
+    cons:
+      b: "The tools of the Build change and of the Verify change must read the lists"
+    recommended: "a"
+    reason: "A tool will search the docs for the words of Changed and Retired, and verify will fail on a retired name, so each item needs one fixed place."
+    predicted_answer: null
+    predicted_outcome: "The Docs section of a plan holds the four headings in this order"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-10T11:32:51Z"
+    question: "How does a kept answer reach the file of the written standards?"
+    options:
+      a: "As a capture in the run folder, which the write stage writes into the file and the plan commit carries"
+    cons: null
+    recommended: "a"
+    reason: "The spec of the Idea phase says that the grill writes only the run folder, and the captures of a term and of a decision record already work this way."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/idea-phase/spec.md"
+      at: "2026-12-10T11:32:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-10T11:32:51Z"
+    question: "Which files hold the new text of the skills?"
+    options:
+      a: "The seam file of the grill becomes the file of the seam map. A new file of the Idea skill holds the form of the four sections of the design. A new file of the grill holds the offer to keep an answer. The file of the levels says when each is made"
+      b: "Everything in the file of the levels"
+    cons:
+      b: "The file would pass the word limit of a skill file, and a session would load every form at every level"
+    recommended: "a"
+    reason: "A session reads a form only at the level that needs it, as it reads the file of the cut today."
+    predicted_answer: null
+    predicted_outcome: "The folder of the Idea skill holds one new file, and the folder of the grill one new file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-10T11:32:51Z"
+    question: "Which commands does the ledger tool gain for the critical marks?"
+    options:
+      a: "Two: one adds a mark with its behaviour, its criterion and its why, and one drops a mark with a reason, and a dropped mark stays in the ledger. A new ledger starts with an empty list of marks. A ledger from before, with no such list, prints no table, so its decisions file stays as it is. The lint of the tool lists a mark whose behaviour is no requirement of the change"
+      b: "One general command for any kind of mark"
+    cons:
+      b: "No second kind of mark exists, and a general command would have no fixed criteria to refuse"
+    recommended: "a"
+    reason: "Nothing is deleted from a ledger, and a change that is under way must still pass the check of its decisions file."
+    predicted_answer: null
+    predicted_outcome: "A ledger written before this change passes the check of the tool with its decisions file unchanged"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-10T11:32:52Z"
+    question: "What is the command line of the library check script?"
+    options:
+      a: "One call for one library: the package system, the name, the version and a folder for the result. It writes the facts as JSON and the sheet as Markdown, with a flag on each bad fact and the source of its limit. Exit 0: the sheet is written. Exit 1: the registry does not know the name or the version. Exit 2: the call is wrong. Exit 3: a service gave no answer, and the sheet says which facts are unknown. It needs only Python and no library"
+      b: "One call for a whole dependency file"
+    cons:
+      b: "The plan checks one candidate at a time, before any dependency file names it"
+    recommended: "a"
+    reason: "The codes follow the ledger tool: 0 for done, 1 for a refusal, 2 for a wrong call. A service that is down must not look like a library that does not exist."
+    predicted_answer: null
+    predicted_outcome: "The script exits 1 for an invented package name and 3 when a service is unreachable"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-10T11:32:52Z"
+    question: "How does the ledger record that an answer became a rule?"
+    options:
+      a: "The answer names rule as the document that it led to, beside the values for a term and a decision record. A later choice that the rule settles is recorded as settled by a rule, with the file of the rule"
+      b: "No record: the rule stands only in the standards file"
+    cons:
+      b: "The decisions file could not show that an answer was kept"
+    recommended: "a"
+    reason: "The ledger already records which document an answer led to, and it already knows a choice that a rule settles."
+    predicted_answer: null
+    predicted_outcome: "The ledger tool takes the value rule for the document that an answer leads to"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:32:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-10T11:33:51Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "By capability, in nine slices. Slice 1, the tracer bullet: a critical mark, from the text of Product design through the ledger tool to the table in the decisions file. Slice 2: the seam map at Architecture design, with the rows as entries, the question for a row with a real alternative, and the check for a behaviour that no row catches. Slice 3: the four topics of Program design and the interface sheet, with the codebase-design skill loaded. Slice 4: the script of the library check. Slice 5: the library check as side work, the order of preference, and the libraries of a plan. Slice 6: an answer becomes a rule. Slice 7: a slice names a row of the seam map, and the write stage writes the four sections of the design, the lists for docs among them. Slice 8: the checks before the plan gate, what the plan gate shows, and the briefs of the writers. Slice 9: the reference documents and the tree check"
+      b: "By file: one slice for each skill file, one for the ledger tool, one for the script"
+    cons:
+      b: "A slice of one file makes no scenario true by itself, and the ledger tool and the skill text would meet only at the end"
+    recommended: "a"
+    reason: "Each slice adds one capability and names a scenario that no earlier slice made true. Slice 1 crosses every layer that the change touches: the text that a session follows, the ledger tool and the printed decisions file."
+    predicted_answer: null
+    predicted_outcome: "The plan holds nine slices, and slice 1 depends on no slice"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:33:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-10T11:33:52Z"
+    question: "Test seam of the ledger tool: where do the tests of the critical marks and of the other new rules of the tool go?"
+    background: "The ledger tool gains the commands for a critical mark, the table in the decisions file, one more value for the document that an answer leads to, and one more rule of its lint. The build writes the tests there before the code, and then locks them. The tests of slices 1, 6 and 8 go there."
+    options:
+      a: "The command line of the tool, on a scratch run folder: a test runs the command that adds a mark, then prints the decisions file, and reads the file and the exit code"
+      b: "The functions of the tool, called from the test: a test hands a ledger to the function that prints the decisions file"
+    pros:
+      a: "Catches: what a session gets, the exit code, the printed file and each refusal"
+      b: "Catches: each rule of the print, in a fast test"
+    cons:
+      a: "Misses: which function inside the tool is wrong"
+      b: "Misses: the command line, such as a missing option or a wrong exit code"
+    recommended: "a"
+    reason: "Every test of the tool goes through its command line today, and you chose this seam for the ledger tool in the change before this one. Source: the ledger of that change in the archive."
+    stakes: "Where the tests of these slices go; a wrong seam is costly to change once the tests are locked"
+    stopped: "The write of the change waits for each seam"
+    holds_up: "The plan gate"
+    predicted_answer: "a"
+    predicted_outcome: "The Seam line of each of these slices names this seam"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Every test of the tool goes through its command line today, and you chose this seam for the ledger tool in the change before this one. Source: the ledger of that change in the archive."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:49:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-b59b0b35"
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-10T11:33:52Z"
+    question: "Test seam of the skill text: where do the tests of the new rules of the Idea phase go?"
+    background: "Most of this change is text that a session follows: the levels, the seam map, the form of the four sections, the offer to keep an answer, the library check, the plan gate, the briefs of the writers and the example config. The build writes the tests there before the code, and then locks them. The tests of slices 1 to 3 and 5 to 8 go there."
+    options:
+      a: "The text of each skill file and of the example config, read by a test: a test finds in the file of the levels the sentence that a row with a real alternative is a question"
+      b: "Headless sessions on a scratch repo: a session runs the Idea phase on a small idea, and the test reads the ledger and the plan that it wrote"
+    pros:
+      a: "Catches: a rule that is missing, or that stands in the wrong file"
+      b: "Catches: what a session really does with the text"
+    cons:
+      a: "Misses: whether a session follows the rule"
+      b: "Misses: a stable result: such a test is slow, costs tokens, and differs from run to run"
+    recommended: "a"
+    reason: "About 250 tests of the repo read skill text today, and you chose this seam for the skill text in the change before this one. Source: the ledger of that change in the archive."
+    stakes: "Where the tests of these slices go; a wrong seam is costly to change once the tests are locked"
+    stopped: "The write of the change waits for each seam"
+    holds_up: "The plan gate"
+    predicted_answer: "a"
+    predicted_outcome: "The Seam line of each of these slices names this seam"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: About 250 tests of the repo read skill text today, and you chose this seam for the skill text in the change before this one. Source: the ledger of that change in the archive."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:49:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-78d7dcaa"
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-10T11:33:52Z"
+    question: "Test seam of the library check: where do the tests of the script go, and what stands in for the three services?"
+    background: "The script of the library check calls three outside services: deps.dev, the vulnerability database OSV and the registry of the package system. The build writes the tests there before the code, and then locks them. The tests of slice 4 go there. The tests of the repo run with no network today."
+    options:
+      a: "The command line of the script, with saved answers of the services in a folder that an option of the script names; the answers are real ones, saved by the research"
+      b: "The command line of the script against the live services"
+      c: "The functions of the script, with a made-up answer for each call"
+    pros:
+      a: "Catches: the sheet, each flag and the exit code for each case, with no network"
+      b: "Catches: a service that changed its form"
+      c: "Catches: each rule of a flag, in a fast test"
+    cons:
+      a: "Misses: a service that changed its form after the answers were saved"
+      b: "Misses: a stable result: the tests fail when the network or a service is down, and the values change with each release of a library"
+      c: "Misses: the command line, and how the script reads a real answer"
+    recommended: "a"
+    reason: "The tests must pass with no network, and a saved real answer shows the script the true form of each service. The option also lets a session print a sheet again from saved answers. My judgement, not researched."
+    stakes: "Where the tests of these slices go; a wrong seam is costly to change once the tests are locked"
+    stopped: "The write of the change waits for each seam"
+    holds_up: "The plan gate"
+    predicted_answer: "a"
+    predicted_outcome: "The Seam line of each of these slices names this seam"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The tests must pass with no network, and a saved real answer shows the script the true form of each service. The option also lets a session print a sheet again from saved answers. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:49:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-2b4c5ede"
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-10T11:33:53Z"
+    question: "Test seam of the reference documents: where do the tests of the changed stage texts go?"
+    background: "The reference document of the Idea phase changes in four stages, and the tree check loses its rule that the document must say that the flow has no test strategy yet. The build writes the tests there before the code, and then locks them. The tests of slice 9 go there."
+    options:
+      a: "The tree check, run on a copy of the repo with one planted fault"
+      b: "A test that reads the documents by itself"
+    pros:
+      a: "Catches: a document that breaks its form, and that the old rule on the note is gone"
+      b: "Catches: a sentence that is missing"
+    cons:
+      a: "Misses: whether a sentence of the document is true"
+      b: "Misses: what the tree check reports to a maintainer"
+    recommended: "a"
+    reason: "The tree check is what a maintainer and the CI run, and you chose this seam for the reference documents in the change before this one. Source: the ledger of that change in the archive."
+    stakes: "Where the tests of these slices go; a wrong seam is costly to change once the tests are locked"
+    stopped: "The write of the change waits for each seam"
+    holds_up: "The plan gate"
+    predicted_answer: "a"
+    predicted_outcome: "The Seam line of each of these slices names this seam"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The tree check is what a maintainer and the CI run, and you chose this seam for the reference documents in the change before this one. Source: the ledger of that change in the archive."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:49:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-16c8d55c"
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-10T11:33:53Z"
+    question: "Does the library check read the registry of Go too, beside PyPI and npm?"
+    background: "You answered that all seven package systems get the facts of deps.dev and of the vulnerability database, and that PyPI and npm also get the facts of their own registry. Your note said: \"I use Go a lot as well\". I checked the registry of Go today, the Go module proxy: it answers not found for a module that does not exist, and gives the versions, the date of the latest version and the source repository of one that does, with no key."
+    options:
+      a: "Yes: PyPI, npm and Go get the facts of their own registry"
+      b: "No: Go gets the facts of deps.dev and of the vulnerability database only, as Cargo, Maven, NuGet and RubyGems do"
+    pros:
+      a: "A Go module is proven to exist by its own registry, with its versions, the date of its latest version and its source repository"
+      b: "Two registry forms only"
+    cons:
+      a: "One more registry form in the script, with saved answers of its own for the tests"
+      b: "For Go the proof that a name exists rests on deps.dev alone, which can lag behind the proxy"
+    recommended: "a"
+    reason: "Your note says that Go matters to you, and the check of today shows that the proxy gives what the sheet needs. Source: the runnable check on the Go module proxy, kept with this run."
+    stakes: "How good the library sheet of a Go module is"
+    stopped: "Nothing is stopped"
+    holds_up: "The plan of the script of the library check"
+    predicted_answer: "a"
+    predicted_outcome: "The script reads the Go module proxy for a library of the system Go"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your note says that Go matters to you, and the check of today shows that the proxy gives what the sheet needs. Source: the runnable check on the Go module proxy, kept with this run."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:50:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-695361f5"
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-10T11:33:54Z"
+    question: "Do I write the term Seam map into the glossary of the kit?"
+    background: "The glossary of the kit, `GLOSSARY.md`, holds the words of the flow, and this change settles a new one. The entry would read: **Seam map**: The table of a plan that says, for each part of a change, through which interface its tests go, what those tests catch and miss, and what stands in for each outside system. The Idea phase writes it at Architecture design. _Avoid_: Test plan, test matrix"
+    options:
+      a: "Write it"
+      b: "Leave it out"
+    pros:
+      a: "The writers and the reviewers of the build read one meaning of the word"
+      b: "The glossary stays short"
+    cons:
+      a: "One more entry to keep true"
+      b: "The word is used in the skills and the reference with no entry that says what it means"
+    recommended: "a"
+    reason: "The word names a new part of every plan, and the skill text and the reference will use it. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the glossary with the term Seam map"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The word names a new part of every plan, and the skill text and the reference will use it. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:50:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-849f0374"
+  - id: "q51"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-10T11:33:54Z"
+    question: "Do I write the term Interface sheet into the glossary of the kit?"
+    background: "The glossary of the kit, `GLOSSARY.md`, holds the words of the flow, and this change settles a new one. The entry would read: **Interface sheet**: The part of a plan that gives, for each row of the seam map, the exact names that a caller uses, what a caller must know, and what the part hides. The test writer builds its tests from it. _Avoid_: Signature outline, API spec"
+    options:
+      a: "Write it"
+      b: "Leave it out"
+    pros:
+      a: "The writers and the reviewers of the build read one meaning of the word"
+      b: "The glossary stays short"
+    cons:
+      a: "One more entry to keep true"
+      b: "The word is used in the skills and the reference with no entry that says what it means"
+    recommended: "a"
+    reason: "The word names a new part of every plan, and the skill text and the reference will use it. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the glossary with the term Interface sheet"
+    answer:
+      choice: "b"
+      text: null
+      why: "It is fine to leave out"
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:50:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-e118291e"
+  - id: "q52"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-10T11:33:54Z"
+    question: "Do I write the term Critical behaviour into the glossary of the kit?"
+    background: "The glossary of the kit, `GLOSSARY.md`, holds the words of the flow, and this change settles a new one. The entry would read: **Critical behaviour**: A behaviour of a change that the agent marks by a written criterion: money, lost data, security or a public contract. The owner corrects the marks at the plan gate. _Avoid_: High-risk feature, priority"
+    options:
+      a: "Write it"
+      b: "Leave it out"
+    pros:
+      a: "The writers and the reviewers of the build read one meaning of the word"
+      b: "The glossary stays short"
+    cons:
+      a: "One more entry to keep true"
+      b: "The word is used in the skills and the reference with no entry that says what it means"
+    recommended: "a"
+    reason: "The word names a new part of every plan, and the skill text and the reference will use it. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the glossary with the term Critical behaviour"
+    answer:
+      choice: "b"
+      text: null
+      why: "It is fine to leave out"
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:57:03Z"
+    thoughts: "The owner wrote this note on the card of the term Interface sheet, in the same reply, and no note on this card. I read the note as holding for the three terms that the owner left out, and told the owner so."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-24381466"
+  - id: "q53"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-10T11:33:55Z"
+    question: "Do I write the term Library check into the glossary of the kit?"
+    background: "The glossary of the kit, `GLOSSARY.md`, holds the words of the flow, and this change settles a new one. The entry would read: **Library check**: Side work of the Idea phase on a library that a plan adds or changes. A script fetches the public facts of the library, a reader judges what a script cannot, and the result is one library sheet that goes with the question to the owner. _Avoid_: Dependency audit, vetting"
+    options:
+      a: "Write it"
+      b: "Leave it out"
+    pros:
+      a: "The writers and the reviewers of the build read one meaning of the word"
+      b: "The glossary stays short"
+    cons:
+      a: "One more entry to keep true"
+      b: "The word is used in the skills and the reference with no entry that says what it means"
+    recommended: "a"
+    reason: "The word names a new part of every plan, and the skill text and the reference will use it. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the glossary with the term Library check"
+    answer:
+      choice: "b"
+      text: null
+      why: "It is fine to leave out"
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:57:03Z"
+    thoughts: "The owner wrote this note on the card of the term Interface sheet, in the same reply, and no note on this card. I read the note as holding for the three terms that the owner left out, and told the owner so."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FVQM55ENM7TCX1XAKCT2FP"
+      key: "q-f035b16b"
+  - id: "q54"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-10T11:57:53Z"
+    question: "The change config-form is written now, and its build has started: what does that mean for this change?"
+    options:
+      a: "Nothing changes in what this change holds. Its new text names no key of the config file by its dotted name: it says that side steps are off, and it names the list of written standards of the config file in words. So neither change has to rename text of the other, whichever merges first"
+      b: "This change waits until config-form is merged"
+    cons:
+      b: "The owner decided that this change goes on now, and it adds no key"
+    recommended: "a"
+    reason: "The last slice of config-form makes the tree check fail on any file that names a key of the old form. Text that names no key passes that check before and after."
+    predicted_answer: null
+    predicted_outcome: "No file that this change adds names parts.side_steps or rules.written_standards"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T11:57:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q55"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-10T12:07:20Z"
+    question: "What happens to the open note on the missing test strategy, in the reference document of the Idea phase?"
+    options:
+      a: "The note stays and is rewritten: it says that a repo has no test strategy document yet, and that the seam map picks its seams from the tests that the repo holds. The spec and the tree check ask for the words test strategy document in the note"
+      b: "The note and its rule in the spec and in the tree check are removed"
+    cons:
+      b: "The reference would say nothing of the part that is still missing: the test strategy document of a repo and the work of the build on a critical behaviour come with later changes"
+    recommended: "a"
+    reason: "This change builds the part of the test strategy that belongs to one change. The lasting part of a repo moved to the Build change, so a note that names it is still true, and a reader of the reference learns what is not there yet."
+    predicted_answer: null
+    predicted_outcome: "The stage Slices and tests of the reference keeps one Open note, and the Build change removes it when it builds the document"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:07:20Z"
+    thoughts: "The background of the seam question on the reference documents said that the tree check loses its rule on the note. That sentence was wrong, and the owner is told so in the next message."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q56"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: "q36"
+    asked: "2026-12-10T12:12:01Z"
+    question: "What does the Seam line of a slice hold?"
+    background: "Each slice of a plan has a Seam line, which tells the test writer where the tests of the slice go. With the seam map, the line names a row of the map. Three slices of this change have tests at two interfaces: the ledger tool and the skill text."
+    options:
+      a: "The name of each row of the seam map that the tests of the slice go through, word for word: one row in most slices, and two or more names with a semicolon between them where the tests of a slice go through more than one interface. A change folder from before, with no seam map, keeps its Seam line as an interface in words, and the build reads it as today"
+      b: "The name of one row only, so that a slice with tests at two interfaces is cut into two slices"
+      c: "The interface in words, as today, beside the map"
+    pros:
+      a: "A slice can carry one behaviour through a tool and through the text that a session follows"
+      b: "Every slice has exactly one place for its tests"
+      c: "A check script of a repo that reads the line as words keeps working"
+    cons:
+      a: "A reader of a slice with two names must look up two blocks of the interface sheet"
+      b: "A slice would be cut by layer, and its first half would deliver nothing that a user sees"
+      c: "Two texts for one seam, which can differ"
+    recommended: "a"
+    reason: "The owner decided that a slice names a row of the map. The cut of this change holds three slices with tests at two interfaces, and the owner agreed each of those seams for those slices, so the rule must allow what this plan does."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each name on a Seam line of a new plan equals the name of a row of its seam map"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:12:01Z"
+    thoughts: "The first form of this choice said one row. Writing the plan showed that slices 1, 6 and 8 of this change name two rows each."
+    evidence: null
+    leads_to: "none"
+    doubt: "A repo whose slice check script reads the Seam line as an interface in words may fail on the name of a row, and a slice that names two rows may hide a cut that should have been two slices."
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q57"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-10T12:12:24Z"
+    question: "What does the library sheet show, and which facts get a flag?"
+    options:
+      a: "Five groups in a fixed order: real and the one meant, maintained, safe, comes with it, used by others. Five facts get a flag, each with the source of its limit: a last release older than 12 months, one maintainer only, a known vulnerability of the chosen version, no declared licence, and a version that its publisher withdrew or deprecated. A fact that no service gives reads as unknown and gets no flag"
+      b: "Every indicator that the research found, about sixty rows, each with a pass mark"
+    cons:
+      b: "Most indicators have no limit in any source, so most pass marks would be made up, and the owner would read sixty rows for each candidate"
+    recommended: "a"
+    reason: "The research found a written limit for few facts only: 12 months for a release and more than one maintainer, both from the evaluation guide of the OpenSSF. The other three flags are facts that are bad by themselves. A short sheet is read, and a long one is not."
+    predicted_answer: null
+    predicted_outcome: "A library sheet holds five groups, and a library with none of the five bad facts holds no flag"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:12:24Z"
+    thoughts: null
+    evidence: "evidence/01-library-health-indicators"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q58"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-10T12:12:24Z"
+    question: "In what form does the script of the library check save the answer of a service?"
+    options:
+      a: "One JSON file for each call, in the folder answers of the result: the address that was called, the status code and the body. A call that names a folder of saved answers reads these files and calls no service, and a file that is missing counts as a service that gave no answer"
+      b: "The bodies only, one file for each service"
+    cons:
+      b: "A not found is a status code, so a body alone cannot replay the case of a name that the registry does not know"
+    recommended: "a"
+    reason: "The tests of the script run with no network on saved real answers, and three of their cases are told apart by the status code only: found, not found, and no answer."
+    predicted_answer: null
+    predicted_outcome: "A check that reads the saved answers of an earlier check prints the same sheet"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:12:24Z"
+    thoughts: null
+    evidence: "evidence/02-go-module-proxy"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q59"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-10T12:12:25Z"
+    question: "Does the plan of this change itself take the new form of a design?"
+    options:
+      a: "Yes: its design holds the four sections Seam map, Interface sheet, Libraries and Docs, and each Seam line names rows of its seam map. Each row has a name that also reads as an interface in words, because the build of today builds this change and reads the line that way"
+      b: "No: the plan keeps the form of today, and the first plan in the new form is the one after this change"
+    cons:
+      b: "The owner would approve the form without having read one plan in it, and the build would get the exact names of the new commands from prose"
+    recommended: "a"
+    reason: "The interface sheet is where the exact names of the new commands of the ledger tool and of the script belong, and the plan gate then shows the owner what the form costs and gives."
+    predicted_answer: null
+    predicted_outcome: "The plan gate of this change shows a design with the four sections"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:12:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q60"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-10T12:17:00Z"
+    question: "Which behaviours of this change itself are critical, by the criteria that it brings?"
+    options:
+      a: "Eight behaviours. Security: the script of the library check sends the name of a library to outside services. A public contract: the command line of that script; its answer for a name that the registry does not know; the record of a critical mark in the ledger; a ledger from before keeps its printed decisions file; the Seam line of a slice; the four sections of a design. Lost data: a kept answer is written into a file of written standards that the repo already holds"
+      b: "None: the change is text and two tools of the kit, with no money and no stored data of a user"
+    cons:
+      b: "The plans, the ledgers and the Seam lines of every repo that installs the kit rely on these forms, and the script is the first part of the kit that calls an outside service"
+    recommended: "a"
+    reason: "Each of the eight meets one written criterion. The ledger tool of today has no command for a mark, so the marks of this change stand here as one choice, and the plan gate shows them after the least-confident choices."
+    predicted_answer: null
+    predicted_outcome: "The plan gate of this change lists eight critical behaviours, each with its criterion"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:17:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q61"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q31"
+    replaces: null
+    asked: "2026-12-10T12:17:00Z"
+    question: "How does a test see what the script of the library check sends to a service?"
+    options:
+      a: "A saved answer holds the address that was called and the text that was sent. A replay takes a saved answer only when both equal what the script would send, and counts it as no answer otherwise. What the script sends in a header is not proven by a test"
+      b: "Nothing proves it: the tests run on saved answers, and a replay sends nothing"
+    cons:
+      b: "The plan says that only the package system, the name and the version leave the machine, and no test would notice a script that sends more"
+    recommended: "a"
+    reason: "The tests run with no network, so the only place where a test can see a request is the saved answer that the script accepts for it. A header cannot be seen there, and the code review of verify reads the one function that sends."
+    predicted_answer: null
+    predicted_outcome: "A saved answer whose address holds one more value than the script sends gives exit 3 in a test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:17:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q62"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q31"
+    replaces: null
+    asked: "2026-12-10T12:17:01Z"
+    question: "How does a test see that a plan holds the four sections and that each Seam line names a row?"
+    options:
+      a: "The lint of the ledger tool checks both on a change folder: each name on a Seam line against the rows of the seam map, where the design holds one, and the four sections with their order, where the ledger is of the new form"
+      b: "The skill text says it, and a test reads the text"
+    cons:
+      b: "A test of the text shows that the rule is written, and a plan that breaks the rule would reach the build, where the test writer finds no row for its seam"
+    recommended: "a"
+    reason: "Both are forms that the build of every repo relies on, and a check by a tool holds where a written rule gets skipped. The write stage runs the lint on every change folder already."
+    predicted_answer: null
+    predicted_outcome: "The lint exits 1 on a plan whose Seam line names no row of its seam map"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:17:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q63"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q31"
+    replaces: null
+    asked: "2026-12-10T12:17:01Z"
+    question: "How does a test see that a kept answer is added to the file of written standards and that nothing of the file is lost?"
+    options:
+      a: "It is not proven by a test. The session writes the file by the skill text, the plan commit holds the change of the file, and the owner reads it at the plan gate"
+      b: "A new command of the kit writes the rule into the file, with tests of its own"
+    cons:
+      b: "One more tool for a write of one sentence under a heading, in a file whose form each repo chooses for itself"
+    recommended: "a"
+    reason: "The file of written standards has no fixed form across repos, so a tool could not place a rule safely in every one of them. The diff of the plan commit shows a lost line to the owner before anything is pushed."
+    predicted_answer: null
+    predicted_outcome: "The seam map of this change holds one row that says not proven by a test for this behaviour"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:17:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q64"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q26"
+    replaces: null
+    asked: "2026-12-10T12:19:29Z"
+    question: "Does the library check run for a library that is private?"
+    options:
+      a: "No. The session calls the script for no library that the owner names as private, and for none for which the config of the package manager in the repo names a registry of its own. The plan lists such a library as not checked"
+      b: "Yes: the script runs, and the public registry answers that it does not know the name"
+    cons:
+      b: "The name of an internal library would go to three public services, and a public name that someone registers later could take its place"
+    recommended: "a"
+    reason: "The script sends the name of a library to public services. A name of a private library is a private detail of the project, and the answer would be not found in any case."
+    predicted_answer: null
+    predicted_outcome: "With a private library in a plan, the session makes no call of the script for it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T12:19:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
