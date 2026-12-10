@@ -281,3 +281,59 @@ Open after this round:
 - The leads of the build that this round did not touch stand in the section Leads above: the bullet of Side work that names a key by its dotted name, the size of the body of `skills/slice-build/SKILL.md`, the Done when test of S7 that rests on the plan folder, the two tests of S9 beyond their scenarios, and the text tests that cannot show that a session follows a rule.
 
 Closed by this round, from the section Leads above: the refusal of an empty behaviour is in the spec, and `skills/tdd/SKILL.md` no longer says "agreed seam".
+
+## Fix round
+
+The second round. The owner's answer at the result gate started it. Base: main.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before each of the two commits of the round
+
+The second verify pass gave no finding, so verify had passed, and it listed six new leads. At the result gate the owner approved the result. Beside the review, the owner picked one group of the open leads to be fixed before the change ships: two sentences that this change wrote.
+
+### Findings, routes and outcomes
+
+| Lead of the second verify pass | Route | Outcome |
+| --- | --- | --- |
+| `docs/reference/README.md` says that the lint "refuses" a mark that names no requirement. The lint lists such a mark and exits 1 | Owner, then Fix | The owner had it fixed. Fixed in `00c2c65`: the point Critical marks of the overview of the ledger says that the lint lists such a mark. That is the word of the requirement, of the point of `lint` in `skills/ledger/SKILL.md` and of `docs/reference/idea.md` |
+| The sentence of `skills/tdd/SKILL.md` on a settled seam names only the Seam field of the slice block, and leaves out the `Seam:` line of a small change in `tasks.md` | Owner, then Fix | The owner had it fixed. Fixed in `4190158`: the sentence names both places where a plan holds a seam, the Seam field of the slice block in `design.md` and, in a small change, the `Seam:` line under the heading of its task section in `tasks.md`, which is its slice block. The rule is as strong as before |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+### Questions to the owner
+
+One, beside the guided review of the result: "Which of the open leads do I fix before Ship?" The session offered three groups and recommended the first: "Two sentences that this change wrote", "The lint also skips code blocks when it looks for ledger ids" and "Three more smells in the library check script". Answer: "Two sentences that this change wrote". The verdict on the review was an approval.
+
+The answer replaced no decision that the ledger holds, so the ledger has no new entry. The round changed no file of the plan apart from this report.
+
+### Commits of the round
+
+- `00c2c65` docs(reference): say that the lint lists a mark with no requirement
+- `4190158` refactor(tdd): name the seam line of a small change as settled
+
+The round has no tests commit. No test reads either sentence, and the round changes no code. It has two commits, one for each sentence, because the commit rules ask for one commit for each unrelated change. The whole test command ran once, on the tree that held both, before the first of them.
+
+### Tests of the round
+
+None is new, and none changed: the test files stand as the commit `31a706e` left them. The whole test command ran 1,784 tests with no failure and 8 skipped, and the check command passed.
+
+### What the review of the diff found
+
+A fresh sub-agent reviewed the diff of the round before the commits, as in the build. Round 1 gave one point, and a fresh writer corrected it. Round 2 gave none.
+
+- The first text of the new sentence said "in a small change with no slice block". That is false: in a small change, the task section is the slice block, as the briefs of the slice-build skill say. The fault came from the brief of the session, which said that a small change has no slice block. The first writer followed it, and also reported the first bullet under the sentence as wrong for a small change. With the corrected sentence that bullet is right as it stands, and the lead fell away.
+
+### Assumptions of the writers
+
+None. The writers listed no choice that the brief left open.
+
+### Leads
+
+Open after this round:
+
+- The two groups that the owner did not pick. The scan of `lint` for ledger ids still reads the lines of a fenced code block of `design.md`. And the library check script holds three smells that the second verify pass named: two methods of `Check` only hand a call on, three places still choose by package system beside the table `READINGS`, and `NpmReading.withdrawn` calls `install_scripts` for the record of the version, which only a comment says.
+- The rewrite of the library check script in `f927d20` adds 154 lines and removes 75 under the type `refactor`, and no saved case covers Maven, NuGet and RubyGems.
+- The leads of the first fix round and of the build that no round touched stand in the sections above.
+
+Closed by this round: the two sentences.
