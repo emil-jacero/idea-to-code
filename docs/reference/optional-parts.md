@@ -2,7 +2,9 @@
 
 Each part below says when a project needs it, where it joins the path, and how the flow reads
 without it. Four smaller optional parts sit in Optional callouts at their stages: the side step
-and the evidence folder ([The side step](idea.md#the-side-step)), the glossary and decision
+and the evidence folder ([The side step](idea.md#the-side-step); the library check of Program
+design is side work too, and with side steps off it does not run: [The library
+check](idea.md#the-library-check)), the glossary and decision
 records ([Glossary and decision records](idea.md#glossary-and-decision-records)), user stories
 ([The change folder](idea.md#the-change-folder)), and check scripts
 ([Stage 3: Tests first](build.md#stage-3-tests-first)).

@@ -51,6 +51,11 @@ artifact `rules:` (`design` asks for `## Slices`, `tasks` asks for one task sect
 does not clash with slice commits). Config text points only inside the repo; see
 [`examples/openspec-config.yaml`](../../examples/openspec-config.yaml).
 
+A repo that was set up before the seam map existed gets the four sections of a design with no
+change of its config: the write stage writes the Seam map, the Interface sheet, the Libraries and
+the Docs before `## Slices` in every repo, whatever its `design` rule says
+([The four sections of a design](idea.md#the-four-sections-of-a-design)).
+
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
 validate` does not replace it).
@@ -152,7 +157,7 @@ installed from
 | `research` | Settles a fact from primary sources, in a cited note. | idea, side step | adapted |
 | `prototype` | Settles a design question with throwaway code. | idea, side step | adapted |
 | `domain-modeling` | Writes a term or a decision record, on the owner's yes. | idea | adapted |
-| `codebase-design` | A reference: the words for deep modules and seams. | idea, build | adapted |
+| `codebase-design` | A reference: the words for deep modules and seams; loaded before the first block of the interface sheet. | idea, build | adapted |
 | `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | build, verify | own |
 | `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |
 | `diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. | build, a bug | adapted |
