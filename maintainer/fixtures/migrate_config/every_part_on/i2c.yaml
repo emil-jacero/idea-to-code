@@ -1,0 +1,39 @@
+parts:
+  enhancement_store: on
+  tracker_issues: on
+  many_repos: off
+  commit_type_releases: on
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: on
+  check_scripts: on
+  plannotator: on
+  compaction_hooks: on
+
+gates:
+  plan: on
+  result: on
+
+commands:
+  check: "make check"
+  test: "make test"
+  test_files: ["**/*_test.go"]
+  slice_check: "make slice-check"
+  test_check: "make test-check"
+
+rules:
+  release:
+    releases: "A feat cuts a minor release, and a fix cuts a patch release."
+  pull_request:
+    word_cap: 300
+  decision_records:
+    adr_folder: "`adr/` where it exists."
+    decision_home: "`docs/decisions.md`: one entry per decision, the newest last."
+  tracking: "The store holds the enhancements, and the issues hold the bugs."
+
+agents:
+  autonomy: run
+  models:
+    small: haiku
+    medium: sonnet
+    large: opus
