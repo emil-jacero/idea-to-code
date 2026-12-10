@@ -34,8 +34,9 @@ setup command runs the migration program, `skills/setup/migrate_config.py`, and 
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
 the whole file or nothing, and changes nothing on a second run. It exits 0 when the file is current
-or migrated, 1 when it cannot migrate the file (no valid YAML, a file ahead of the plugin, or a
-given value of the wrong kind), 2 when the folder holds no `i2c.yaml`, and 3 when it needs a value
+or migrated, 1 when it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that
+the old form did not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file that would
+fail the check script, or a wrong call), 2 when the folder holds no `i2c.yaml`, and 3 when it needs a value
 that only the owner knows: it writes nothing and prints each key that it needs, and the session
 asks and runs it again with the answers. It prints each old key with its new key, each value that
 has no new home, and each comment that it did not keep. The guide holds one section for each

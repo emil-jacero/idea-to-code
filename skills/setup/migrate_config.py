@@ -16,8 +16,10 @@ the version.
 
 Exit 0: the file is current: it was current, or the program migrated it. With `--dry-run`
         the moves are printed and nothing is written.
-Exit 1: the file cannot be migrated: it is no valid YAML, it is ahead of the plugin, a given
-        value is of the wrong kind, or the call is wrong.
+Exit 1: the file cannot be migrated: it is no valid YAML, it is ahead of the plugin, it
+        holds a key that the old form did not know, it misses a switch of `parts` that every
+        old release required, a given value is of the wrong kind, the new file would fail the
+        check script, or the call is wrong.
 Exit 2: the folder holds no i2c.yaml.
 Exit 3: a value is needed. Nothing is written.
 """
@@ -73,6 +75,14 @@ BLOCK_LAYOUTS = {"global": GLOBAL_LAYOUT, "repo": REPO_LAYOUT}
 
 # The blocks and the keys of the old form.
 OLD_REPO_BLOCKS = ["parts", "gates", "commands", "rules"]
+# The switches of `parts` that the check script of every old release required. Each release
+# also required one switch for the review tool: `plannotator`, or in an older file `review_tool`.
+REQUIRED_SWITCHES = ["enhancement_store", "tracker_issues", "many_repos",
+                     "commit_type_releases", "specs", "side_steps",
+                     "glossary_and_decision_records", "check_scripts"]
+REVIEW_TOOL_SWITCHES = ["plannotator", "review_tool"]
+# The folder that the old rule on the ADR folder named when the file gave no rule.
+OLD_ADR_DEFAULT = "adr/"
 SLICE_AND_TEST_CHECK = ["slice_check", "test_check"]
 
 # Words that the loader of the check script reads as another kind than text, so a key of
@@ -330,7 +340,7 @@ class Comments:
         return before
 
     def others(self):
-        """Each other comment as (line number from 1, old key or None, text, last key)."""
+        """Each other comment as (line number from 1, old key or None, text)."""
         alone_lines = {index for index, _, _, alone in self.found if alone}
         result = []
         for index, _, text, alone in self.found:
@@ -420,8 +430,14 @@ class StepToOne:
     # The walk.
 
     def run(self):
+        if not self.workspace_file:
+            self.require_switches()
         for path, value in leaves(self.old):
             self.route(path, value)
+        if not self.workspace_file:
+            self.adr_folder_by_default()
+            self.say_when_the_offer_is_lost()
+            self.say_where_the_track_question_reads()
         self.tree.setdefault("global", {})
         if self.workspace_file:
             self.tree["workspace"] = {}
@@ -435,6 +451,25 @@ class StepToOne:
             if key not in self.used:
                 self.report.append("note: --set %s is not needed by this file: ignored" % key)
         return new
+
+    def require_switches(self):
+        """A file that misses a switch that its release required is refused, whole."""
+        if "parts" in self.old and not isinstance(self.old["parts"], dict):
+            return
+        missing = [key for key in REQUIRED_SWITCHES if key not in self.parts]
+        if not any(key in self.parts for key in REVIEW_TOOL_SWITCHES):
+            missing.append(REVIEW_TOOL_SWITCHES[0])
+        if missing:
+            raise Unmigratable("the file misses a switch of parts that its release required: %s"
+                               % ", ".join("parts.%s" % key for key in missing))
+
+    def has_old(self, *path):
+        node = self.old
+        for key in path:
+            if not isinstance(node, dict) or key not in node:
+                return False
+            node = node[key]
+        return True
 
     def route(self, path, value):
         head = path[0]
@@ -538,11 +573,18 @@ class StepToOne:
         return value
 
     def tracking(self, path, value):
-        own = (self.old.get("rules") or {}).get("own")
-        if isinstance(own, dict) and "tracking" in own:
-            self.remove(path, value, "rules.own.tracking holds a text already and stays")
-        else:
+        if self.has_old("rules", "own", "tracking"):
+            self.remove(path, value, "rules.own.tracking holds a value already and stays")
+        elif self.is_on("enhancement_store") or self.is_on("tracker_issues"):
             self.move(path, ("repo", "rules", "own", "tracking"), value)
+        else:
+            self.remove(path, value, "parts.enhancement_store and parts.tracker_issues are off")
+
+    def say_where_the_track_question_reads(self):
+        if self.has_old("rules", "own", "tracking"):
+            self.report.append(
+                "note: the track question now reads repo.rules.own.tracking, the value of "
+                "rules.own.tracking of the old file; it read rules.tracking before")
 
     def adr_folder(self, path, value):
         if not isinstance(value, str):
@@ -551,16 +593,48 @@ class StepToOne:
         if folder is None:
             self.remove(path, value, "the repo holds no folder that the sentence names")
             return
-        self.move(path, ("repo", "adr_folder"), folder)
+        self.set(("repo", "adr_folder"), folder)
+        self.report.append("%s -> repo.adr_folder: %s" % (self.named(path), scalar(folder)))
+        self.note_offer_is_on()
+
+    def adr_folder_by_default(self):
+        """With no rule on the ADR folder, the old default names the folder adr where it exists."""
+        if self.has_old("rules", "decision_records", "adr_folder"):
+            return
+        if (self.root / OLD_ADR_DEFAULT).is_dir():
+            self.set(("repo", "adr_folder"), OLD_ADR_DEFAULT)
+            self.report.append("note: repo.adr_folder is written: the old file gave no rule on "
+                               "the ADR folder, and the old default is the folder %s where it "
+                               "exists" % OLD_ADR_DEFAULT)
+            self.note_offer_is_on()
+
+    def note_offer_is_on(self):
         if not self.is_on("glossary_and_decision_records"):
             self.report.append(
                 "note: repo.adr_folder is written although the old switch of the glossary "
                 "(parts.glossary_and_decision_records) was off, because six skills read it: "
                 "the offer of a decision is now on")
 
+    def say_when_the_offer_is_lost(self):
+        repo = self.tree.get("repo") or {}
+        records = (repo.get("rules") or {}).get("decision_records") or {}
+        if self.is_on("glossary_and_decision_records") and "adr_folder" not in repo \
+                and "decision_home" not in records:
+            self.report.append(
+                "note: the offer to record a decision is off: the new file holds neither "
+                "repo.adr_folder nor repo.rules.decision_records.decision_home. Add one of "
+                "them to turn the offer on")
+
     def existing_folder(self, sentence):
-        """The first folder that the sentence names and the repo holds, as the sentence wrote it."""
-        names = re.findall(r"`([^`]+)`", sentence) or re.findall(r"[\w./-]+/", sentence)
+        """The first folder that the sentence names by a whole name and the repo holds, as the
+        sentence wrote it. A name in backticks is the only kind of name when the sentence has
+        one. Else the whole sentence is tried, then each word that holds a slash, then each
+        other word. A part of a name never counts."""
+        names = re.findall(r"`([^`]+)`", sentence)
+        if not names:
+            words = [word.strip(".,;:!?()[]\"'") for word in sentence.split()]
+            names = [sentence] + [word for word in words if "/" in word] \
+                + [word for word in words if "/" not in word]
         for name in names:
             name = name.strip()
             parts = PurePosixPath(name.replace("\\", "/"))
@@ -576,7 +650,10 @@ class StepToOne:
             self.remove(path, value, "an empty block holds nothing")
         elif path == ("agents", "autonomy") or path == ("agents", "models") \
                 or (len(path) == 3 and path[:2] == ("agents", "models")):
-            self.move(path, ("global",) + path[1:], value)
+            if self.workspace_file:
+                self.remove(path, value, "the old form did not read agents in a workspace file")
+            else:
+                self.move(path, ("global",) + path[1:], value)
         else:
             raise Unmigratable("%s is not a key of a file from before the version" % dotted(path))
 
