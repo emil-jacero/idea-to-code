@@ -2581,5 +2581,257 @@ class TheTreeCheckWithSectionsMd(unittest.TestCase):
                          + "\n".join(bad))
 
 
+# ---------------------------------------------------------------------------
+# idea-phase: a slice names rows of the seam map, and the write stage writes the four sections
+# (slice S7 of idea-seams-and-program-design). The seam is the text of skills/idea/SECTIONS.md
+# (the form of the four sections and of a small change), skills/idea/WRITE.md (the step that
+# writes the design and the step of the open seams) and skills/grilling/CUT.md. The two configs
+# are tested in maintainer/test_openspec_config_example.py. A missing file or section reads as an
+# empty text, so each test of it fails on an assertion.
+#
+# The contract (the writer of the skill text follows it):
+# - SECTIONS.md holds the sections `## Seam map`, `## Interface sheet`, `## Libraries`, `## Docs`
+#   and `## A small change`, the four sections of a design in that order, then `## A small change`.
+# - One sentence, or one list with its lead line, of SECTIONS.md names the four sections of a
+#   design in order (Seam map, Interface sheet, Libraries, Docs) and says that they stand before
+#   the Slices section. For each of the four, one sentence (or one table row) names the section,
+#   its level and the words `first line` (or the line itself, `Settled at <level>.`).
+# - `## Seam map` of SECTIONS.md: the map is one table with a row for each part; one sentence or
+#   one row names the five columns in order; a behaviour that no test proves is a row that says
+#   so.
+# - `## Docs` of SECTIONS.md: one passage names `### New`, `### Changed`, `### Retired` and
+#   `### Removed` in order; a list with no item holds `none`; one sentence for each list says what
+#   its item holds.
+# - `## A small change` of SECTIONS.md: a small change has no design and none of the four
+#   sections, and its seam stands on the `Seam:` line under the heading of each task section; a
+#   change that adds a library or changes a version is written with a design.
+# - WRITE.md: one sentence says that the four sections are written in every repo (also where the
+#   rule of the repo does not name them), before the Slices section; one sentence says that the
+#   `Seam` field (or line) of a slice holds the name of each row of the seam map that its tests go
+#   through, word for word; one sentence puts a semicolon between two names; one sentence sends
+#   the session back to Architecture design for a slice that no row can test. WRITE.md names
+#   `SECTIONS.md`.
+# - CUT.md: one sentence says that a slice that no row can test is settled at Architecture design
+#   before the cut is recorded. (That a slice takes its seam from the seam map stands already.)
+# ---------------------------------------------------------------------------
+
+SEAM_MAP_SECTION = "Seam map"
+DOCS_SECTION = "Docs"
+LIBRARIES_SECTION = "Libraries"
+SMALL_CHANGE_SECTION = "A small change"
+FOUR_SECTIONS = ("Seam map", "Interface sheet", "Libraries", "Docs")
+MAP_COLUMNS = ("Part", "Its tests go through", "Catches", "Misses", "Outside systems")
+DOC_LISTS = ("### New", "### Changed", "### Retired", "### Removed")
+SEAM_FIELD = r"`Seam:?`|\bSeam (field|line)\b"
+SLICES_SECTION = r"`## Slices`|\bSlices section\b|\bsection Slices\b"
+NO_ROW = r"\bno row\b"
+FIRST_LINE = r"\bfirst line\b|Settled at\b"
+
+
+def in_order(text, names):
+    """True when each name stands in text, each after the one before it (case ignored)."""
+    low, pos = text.lower(), -1
+    for name in names:
+        pos = low.find(name.lower(), pos + 1)
+        if pos < 0:
+            return False
+    return True
+
+
+class FourSectionsCase(TextCase):
+    def sections(self):
+        return read_or_empty(SECTIONS_MD)
+
+    def section(self, heading):
+        return section_of(self.sections(), heading)
+
+    def cut(self):
+        return read_or_empty(CUT_MD)
+
+    def assertSectionRule(self, heading, *patterns):
+        self.assertRule(self.section(heading), "## %s of skills/idea/SECTIONS.md" % heading,
+                        *patterns)
+
+
+class ASliceNamesARow(FourSectionsCase):
+    """Scenario: A slice names a row (idea-phase, requirement The cut names the seams of the seam
+    map)."""
+
+    def test_the_seam_field_holds_the_name_of_each_row_that_its_tests_go_through(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD,
+                        r"\bnames? of (each|every|the) rows?\b|\brow names?\b",
+                        r"\btests go through\b")
+
+    def test_the_names_stand_word_for_word(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD,
+                        r"\brows?\b", r"\bword for word\b|\bexactly\b|\bexact\b")
+
+    def test_the_rows_are_rows_of_the_seam_map(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD, r"\brows?\b",
+                        r"\bseam map\b")
+
+
+class ASliceWithTestsAtTwoInterfaces(FourSectionsCase):
+    """Scenario: A slice with tests at two interfaces (idea-phase, requirement The cut names the
+    seams of the seam map)."""
+
+    def test_a_semicolon_stands_between_two_names_on_the_seam_line(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD + r"|\bnames\b",
+                        r"\bsemicolon\b")
+
+
+class ASliceWithNoRow(FourSectionsCase):
+    """Scenario: A slice with no row (idea-phase, requirement The cut names the seams of the seam
+    map)."""
+
+    def test_the_write_stage_sends_a_slice_with_no_row_back_to_architecture_design(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"\bslice\b", NO_ROW,
+                        r"\bArchitecture design\b", r"\bback\b|\breturns?\b")
+
+    def test_cut_md_settles_a_slice_with_no_row_at_architecture_design_before_the_cut(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md", r"\bslice\b", NO_ROW,
+                        r"\bArchitecture design\b", r"\bbefore\b", r"\bcut\b",
+                        r"\brecord")
+
+
+class AChangeWithADesign(FourSectionsCase):
+    """Scenario: A change with a design (idea-phase, requirement The design holds four sections
+    before its slices)."""
+
+    def test_sections_md_holds_the_four_sections_and_a_small_change_in_order(self):
+        headings = [l for l in self.sections().splitlines() if l.startswith("## ")]
+        want = ["## %s" % name for name in FOUR_SECTIONS] + ["## %s" % SMALL_CHANGE_SECTION]
+        self.assertEqual([h for h in headings if h in want], want,
+                         "the ## sections of skills/idea/SECTIONS.md are not %s" % want)
+
+    def test_one_passage_names_the_four_sections_in_order_before_the_slices(self):
+        hits = [p for p in passages(self.sections())
+                if in_order(p, FOUR_SECTIONS) and re.search(r"\bbefore\b", p, re.I)
+                and re.search(SLICES_SECTION + r"|\bSlices\b", p)]
+        self.assertTrue(hits, "no passage of skills/idea/SECTIONS.md names the sections Seam map, "
+                              "Interface sheet, Libraries and Docs in order, before the Slices")
+
+    def test_the_write_stage_writes_the_four_sections_before_the_slices_in_every_repo(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"\bfour sections\b",
+                        r"\b(every|each|any) repo\b", r"\bbefore\b", SLICES_SECTION)
+
+    def test_also_where_the_rule_of_the_repo_does_not_name_them(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"\bfour sections\b",
+                        r"\brule\b", r"\bdoes not name\b|\bnames? (them )?not\b|\bnames? none\b"
+                        r"|\beven where\b|\balso where\b")
+
+    def test_the_write_stage_points_at_sections_md(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"SECTIONS\.md")
+
+
+class EachSectionNamesItsLevel(FourSectionsCase):
+    """Scenario: Each section names its level (idea-phase, requirement The design holds four
+    sections before its slices)."""
+
+    LEVEL_OF = {"Seam map": "Architecture design", "Interface sheet": "Program design",
+                "Libraries": "Program design", "Docs": "Slices and tests"}
+
+    def test_the_first_line_of_each_section_names_its_level(self):
+        self.assertRule(self.sections(), "skills/idea/SECTIONS.md", r"\bfirst line\b",
+                        r"\blevel\b")
+
+    def test_each_section_names_its_own_level(self):
+        for name, level in self.LEVEL_OF.items():
+            with self.subTest(section=name):
+                self.assertRule(self.sections(), "skills/idea/SECTIONS.md",
+                                r"\b%s\b" % re.escape(name), r"\b%s\b" % re.escape(level),
+                                FIRST_LINE)
+
+
+class ARowForEachPart(FourSectionsCase):
+    """Scenario: A row for each part (idea-phase, requirement The seam map is one table). The one
+    block of the interface sheet for each row that is an interface is tested in
+    APartBehindACommandLine (test_one_block_for_each_row_that_is_an_interface and
+    test_the_block_stands_under_the_name_of_the_row)."""
+
+    def test_the_seam_map_is_one_table_with_a_row_for_each_part(self):
+        self.assertSectionRule(SEAM_MAP_SECTION, r"\bone table\b", r"\brow for (each|every) part\b")
+
+    def test_the_seam_map_names_the_five_columns_in_order(self):
+        hits = [s for s in sentences(self.section(SEAM_MAP_SECTION)) if in_order(s, MAP_COLUMNS)]
+        self.assertTrue(hits, "no sentence or row of ## Seam map of skills/idea/SECTIONS.md names "
+                              "the columns %s in order" % (MAP_COLUMNS,))
+
+
+class ABehaviourThatNoTestProves(FourSectionsCase):
+    """Scenario: A behaviour that no test proves (idea-phase, requirement The seam map is one
+    table)."""
+
+    def test_a_behaviour_that_no_test_proves_is_a_row_that_says_so(self):
+        self.assertSectionRule(SEAM_MAP_SECTION, r"\bbehaviou?r\b", r"\bno test\b", r"\brow\b",
+                               r"\bsays so\b|" + NOT_PROVEN)
+
+
+class ASmallChange(FourSectionsCase):
+    """Scenario: A small change (idea-phase, requirement A small change holds none of the four
+    sections)."""
+
+    def test_a_small_change_holds_none_of_the_four_sections(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"\bnone of the four sections\b|"
+                               r"\bno(ne)? (of )?the four sections\b")
+
+    def test_a_small_change_has_no_design(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"\bno `?design\b|\bwithout a design\b")
+
+    def test_its_seam_stands_on_the_seam_line_under_the_heading_of_each_task_section(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"`Seam:`", r"\btask sections?\b",
+                               r"\bheading\b|\bunder\b")
+
+
+class ASmallChangeThatAddsALibrary(FourSectionsCase):
+    """Scenario: A small change that adds a library (idea-phase, requirement A small change holds
+    none of the four sections)."""
+
+    def test_a_change_that_adds_a_library_or_changes_a_version_is_written_with_a_design(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"\badds? a library\b",
+                               r"\bchanges? a version\b", r"\bwith a design\b|`design\.md`")
+
+
+class AChangeThatTouchesNoDoc(FourSectionsCase):
+    """Scenario: A change that touches no doc (idea-phase, requirement The plan holds four lists
+    for docs)."""
+
+    def test_the_docs_section_names_the_four_lists_in_order(self):
+        docs = self.section(DOCS_SECTION)
+        hits = [p for p in passages(docs) if in_order(p, DOC_LISTS)]
+        self.assertTrue(hits, "no passage of ## Docs of skills/idea/SECTIONS.md names %s in order"
+                        % (DOC_LISTS,))
+
+    def test_a_list_with_no_item_holds_the_word_none(self):
+        self.assertSectionRule(DOCS_SECTION, r"\blist\b", r"\bno item\b|\bempty\b|\bnothing\b",
+                               r"`none`")
+
+
+class AChangeThatRenamesACommand(FourSectionsCase):
+    """Scenario: A change that renames a command (idea-phase, requirement Each list for docs holds
+    one kind of item)."""
+
+    def test_an_item_of_retired_is_a_name_that_must_be_gone_from_the_docs(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bRetired\b", r"\bname\b",
+                               r"\bgone\b|\bno longer\b|\bmust not\b")
+
+    def test_an_item_of_changed_names_a_behaviour_and_the_words_to_search_for(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bChanged\b", r"\bbehaviou?r\b",
+                               r"\bwords\b", r"\bsearch")
+
+    def test_an_item_of_new_says_what_a_reader_must_learn_and_names_the_doc(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bNew\b", r"\breader\b", r"\blearn\b",
+                               r"\bdoc\b")
+
+
+class AChangeThatRemovesAFeatureWithAPageOfItsOwn(FourSectionsCase):
+    """Scenario: A change that removes a feature with a page of its own (idea-phase, requirement
+    Each list for docs holds one kind of item)."""
+
+    def test_an_item_of_removed_is_a_doc_or_a_section_with_no_subject_left(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bRemoved\b", r"\bdoc\b", r"\bsection\b",
+                               r"\bno subject\b|\bnothing left\b")
+
+
 if __name__ == "__main__":
     unittest.main()

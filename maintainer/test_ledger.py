@@ -4643,5 +4643,240 @@ class TestALedgerStartsWithInitAndAnEmptyListOfMarks(CriticalCase):
         self.assertEqual(block, [NO_MARK_LINE])
 
 
+# ---------------------------------------------------------------------------
+# Slice S7 of idea-seams-and-program-design: the lint checks the `Seam:` lines against the seam
+# map, and the four sections of a new plan. Each test runs `lint <change folder>` as a command on
+# a scratch change folder. Assumptions:
+# - A slice block is a `### <heading>` under `## Slices` of `design.md`; the `Seam:` line of a
+#   block names the slice by its heading, so a hit line names `S2` for the block `### S2: ...`.
+# - A row of the seam map is named by its first cell, the text between the first two `|` of a
+#   row, with white space trimmed; the header row and the separator row are no row.
+# - A hit of the four sections names the section with its `## `, as `## Libraries`.
+# - The ledger that `init` writes holds the list `critical` (empty); the fixture
+#   before_critical.yaml holds none. Neither holds an id that the texts below use.
+# ---------------------------------------------------------------------------
+
+UPLOAD_API = "The upload API"
+IMPORT_CLI = "The command line of the import tool"
+
+
+def seam_map(*parts):
+    rows = "".join("| %s | Its own interface | What it gets | Nothing | None |\n" % p for p in parts)
+    return ("## Seam map\n\nSettled at Architecture design.\n\n"
+            "| Part | Its tests go through | Catches | Misses | Outside systems |\n"
+            "| --- | --- | --- | --- | --- |\n" + rows)
+
+
+def slice_block(number, seam):
+    return ("### S%d: Slice %d\n\nDelivers: the scenario A file is uploaded.\nSeam: %s\n"
+            "May affect: none\nDepends on: none\nDone when: the scenario passes.\n\n"
+            % (number, number, seam))
+
+
+SHEET = "## Interface sheet\n\nSettled at Program design.\n\n### %s\n\nThe routes.\n\n" % UPLOAD_API
+LIBRARIES = "## Libraries\n\nSettled at Program design.\n\nnone\n\n"
+DOCS = ("## Docs\n\nSettled at Slices and tests.\n\n### New\n\nnone\n\n### Changed\n\nnone\n\n"
+        "### Retired\n\nnone\n\n### Removed\n\nnone\n\n")
+
+
+def design(*slices, sections=None):
+    """A design of a new plan: the four sections in order, then `## Slices` with the slices."""
+    if sections is None:
+        sections = [seam_map(UPLOAD_API, IMPORT_CLI), SHEET, LIBRARIES, DOCS]
+    body = "".join(s if s.endswith("\n\n") else s + "\n" for s in sections)
+    return ("# Design\n\n## Context\n\nUploads are retried.\n\n" + body + "## Slices\n\n"
+            + "".join(slices))
+
+
+class SeamLintCase(LintCase):
+    """A change folder whose ledger `init` wrote, so it holds the list `critical`."""
+
+    def write_change(self, design_text):
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("tasks.md", "## 1. Slice\n\n- [ ] 1.1 Do it\n")
+        self.write("specs/upload/spec.md", "### Requirement: R\nThe tool SHALL work.\n")
+        if design_text is not None:
+            self.write("design.md", design_text)
+
+    def assert_hit(self, out, *words):
+        lines = [l for l in out.splitlines() if all(w in l for w in words)]
+        self.assertTrue(lines, "no line of the lint names %s:\n%s" % (words, out))
+
+    def assert_live(self, design_text, *words):
+        """The control of a test that wants exit 0: a design that differs in one point exits 1,
+        so the check reads this design."""
+        self.write("design.md", design_text)
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check this design:\n" + out)
+        self.assert_hit(out, *words)
+
+
+class TestTheLintChecksTheSeamLines(SeamLintCase):
+    """ledger-tool: The lint checks the Seam lines against the seam map."""
+
+    def test_a_seam_line_that_names_a_row_exits_0(self):
+        # Scenario: A Seam line that names a row
+        self.write_change(None)
+        self.assert_live(design(slice_block(1, "The upload service")), "S1", "The upload service")
+        self.write("design.md", design(slice_block(1, UPLOAD_API), slice_block(2, IMPORT_CLI)))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_seam_line_that_names_no_row_exits_1_and_names_the_slice_and_the_name(self):
+        # Scenario: A Seam line that names no row
+        self.write_change(design(slice_block(1, UPLOAD_API), slice_block(2, "The upload page")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S2", "The upload page")
+        self.assertFalse([l for l in out.splitlines() if "S1" in l], out)
+
+    def test_each_name_that_is_no_row_is_listed(self):
+        # Requirement: lint lists each name on a Seam line that is not the name of a row
+        self.write_change(design(slice_block(1, "The upload page"), slice_block(2, "The import job")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The upload page")
+        self.assert_hit(out, "S2", "The import job")
+
+    def test_a_seam_line_with_two_rows_exits_0(self):
+        # Scenario: A Seam line with two rows
+        self.write_change(None)
+        self.assert_live(design(slice_block(1, "%s; The import job" % UPLOAD_API)),
+                         "S1", "The import job")
+        self.write("design.md", design(slice_block(1, "%s; %s" % (UPLOAD_API, IMPORT_CLI))))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_second_name_of_a_line_with_two_names_is_checked_too(self):
+        # Requirement: a semicolon divides two names on one line; each name is checked
+        self.write_change(design(slice_block(1, "%s; The import job" % UPLOAD_API)))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The import job")
+        self.assertFalse([l for l in out.splitlines() if UPLOAD_API in l and "The import job" not in l],
+                         out)
+
+    def test_guard_a_design_with_no_seam_map_is_not_checked(self):
+        # Scenario: A design with no seam map is not checked (guard: the lint before the change
+        # reads no Seam line). The ledger holds no list critical, so the four sections are not
+        # checked either.
+        self.place(BEFORE_CRITICAL)
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API and the page that calls it"))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_seam_lines_are_checked_with_no_list_critical(self):
+        # Requirement: the Seam lines are checked wherever design.md holds `## Seam map`
+        self.place(BEFORE_CRITICAL)
+        self.write_change(design(slice_block(1, "The upload page")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The upload page")
+
+
+class TestTheLintChecksTheFourSections(SeamLintCase):
+    """ledger-tool: The lint checks the four sections of a new plan."""
+
+    SEAM = slice_block(1, UPLOAD_API)
+
+    def test_a_new_plan_with_the_four_sections_exits_0(self):
+        # Scenario: A new plan with the four sections
+        self.write_change(None)
+        self.assert_live(design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, DOCS]),
+                         "## Libraries")
+        self.write("design.md", design(self.SEAM))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_new_plan_with_a_section_missing_exits_1_and_names_it(self):
+        # Scenario: A new plan with a section missing
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Libraries")
+        for present in ("## Seam map", "## Interface sheet", "## Docs"):
+            self.assertNotIn(present, out)
+
+    def test_each_missing_section_is_listed(self):
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API"))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        for section in ("## Seam map", "## Interface sheet", "## Libraries", "## Docs"):
+            self.assert_hit(out, section)
+
+    def test_a_section_out_of_order_exits_1_and_is_named(self):
+        # Requirement: a section that is out of order is listed
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), LIBRARIES, SHEET, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue([l for l in out.splitlines() if "## Interface sheet" in l or "## Libraries" in l],
+                        out)
+
+    def test_a_section_after_the_slices_exits_1_and_is_named(self):
+        # Requirement: a section that stands after `## Slices` is listed
+        text = design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, LIBRARIES]) + "\n" + DOCS
+        self.write_change(text)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Docs")
+
+    def test_guard_a_plan_from_before_is_not_checked(self):
+        # Scenario: A plan from before is not checked (guard: the lint before the change checks no
+        # section)
+        self.place(BEFORE_CRITICAL)
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API"))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_guard_a_small_change_with_no_design_is_not_checked(self):
+        # Scenario: A small change with no design is not checked (guard)
+        self.assertIn("critical", self.load())
+        self.write_change(None)
+        self.write("tasks.md", "## 1. Upload retries\n\nSeam: the upload API\n\n- [ ] 1.1 Do it\n")
+        self.assertFalse((self.run_dir / "design.md").exists())
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+
+class TestTheLintPassesOnThisChange(unittest.TestCase):
+    """Done when of slice S7 of idea-seams-and-program-design: `lint` exits 0 on the folder of this
+    change. The folder is found in openspec/changes/ or, after the archive, in its archive/."""
+
+    def lint(self, folder):
+        result = subprocess.run([sys.executable, str(LEDGER), "lint", str(folder)],
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_lint_exits_0_on_the_folder_of_this_change(self):
+        found = sorted(REPO_ROOT.glob("openspec/changes/**/*idea-seams-and-program-design"))
+        found = [f for f in found if (f / "questions.yaml").is_file()]
+        if not found:
+            self.skipTest("the folder of the change idea-seams-and-program-design is gone")
+        folder = found[0]
+        # Control: a copy of the folder whose design names, on the Seam line of S7, a row that
+        # the seam map does not hold, exits 1 and names S7 and that name. So the lint reads the
+        # Seam lines of this design, and the exit 0 below means they name rows of its map.
+        scratch = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, scratch, True)
+        copy = scratch / folder.name
+        shutil.copytree(folder, copy)
+        text = (copy / "design.md").read_text(encoding="utf-8")
+        good = "\nSeam: The command line of the ledger tool"
+        bad = "The command line of the lint tool"
+        line = text.index(good, text.index("### S7:"))
+        text = text[:line] + "\nSeam: " + bad + text[line + len(good):]
+        (copy / "design.md").write_text(text, encoding="utf-8")
+        code, out = self.lint(copy)
+        self.assertEqual(code, 1, "the lint does not check the Seam lines of this design:\n" + out)
+        hits = [l for l in out.splitlines() if "S7" in l and bad in l]
+        self.assertTrue(hits, "no line of the lint names S7 and %r:\n%s" % (bad, out))
+        # The real folder.
+        code, out = self.lint(folder)
+        self.assertEqual(code, 0, out)
+
+
 if __name__ == "__main__":
     unittest.main()
