@@ -326,7 +326,7 @@ words. A row of that kind says `Not proven by a test` and the reason.
 | --- | --- |
 | Runs | Always |
 | Goes in | The settled decisions of Architecture design. |
-| Who acts | Both: the agent decides, and asks only when two real options exist. |
+| Who acts | Both: the agent decides, and asks only when two real options exist or a library is new to the repo. |
 | Checks | No script check. |
 | Comes out | Entries of the scope `program-design`: the interface sheet, the libraries of the change, the errors, and the files and names inside a part; and a doubt on each of the least sure choices of the agent. |
 | Stops for the owner | A point with two real options that no written rule settles, and a library that is new to the repo. |
