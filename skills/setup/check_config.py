@@ -3,8 +3,9 @@
 Call: python3 check_config.py --root <root of the repo>
       python3 check_config.py --keys
 
-It reads <root>/i2c.yaml, and the `workspace` block of the i2c.yaml in the
-folder that holds the primary checkout of the repo, when that file exists.
+It reads <root>/i2c.yaml, and the i2c.yaml in the folder that holds the primary checkout
+of the repo, when that file holds the block `workspace` (the workspace file). A file above
+with no block `workspace` is not read past its top level.
 When the root is the top of a linked worktree, the primary checkout is the
 one that the worktree belongs to; for a linked worktree of a submodule, that
 is the checkout of the submodule. Every other root counts as the primary
@@ -15,14 +16,20 @@ this, and does not call git.
 The file holds `version`, the block `global` and exactly one of the blocks `repo` and
 `workspace`. A file with no `version` is a file from before the version: the script gives
 one finding for the whole file, names `/idea-to-code:setup`, and checks no key of the old form
-(such as `parts.review_tool`).
+(such as `parts.review_tool`). A file whose version is below OLDEST_WORKING_VERSION gets the
+same one finding. A file whose version is above CURRENT_VERSION gets one finding that names
+the update of the plugin, and no key of it is checked.
 
 With `--keys` the script prints each key that it accepts, one per line, with its kind of
 value and the word required or optional, and reads no config file.
 
-Exit 0: the file is well formed. One line for `global.autonomy: chief` while
-`global.plannotator` is off, and one warning for each folder or link of the seven unused
-OpenSpec skills that the repo holds (`/idea-to-code:setup` deletes them).
+Exit 0: the file is well formed. The script then prints, in this order: one line that starts
+with `news:` for each file that is behind and still works (its version is below CURRENT_VERSION
+and not below OLDEST_WORKING_VERSION); one line for each key of `global` that the workspace
+file states, with the key, its value and the file; one line for `chief` acting as `run` while
+Plannotator is off, counting the value of the workspace file first; and one warning for each
+folder or link of the seven unused OpenSpec skills that the repo holds (`/idea-to-code:setup`
+deletes them).
 Exit 1: one line per finding, with the file, the key and what it accepts.
 Exit 2: the root holds no i2c.yaml.
 """
@@ -113,6 +120,11 @@ PLAIN_RULES = {
     "written_standards": PATH_LIST,
 }
 RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
+
+# The version of the form of i2c.yaml that this script knows, and the oldest version whose
+# file still works. A file below the first is behind; a file below the second must migrate.
+CURRENT_VERSION = 1
+OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"
 SETUP = "/idea-to-code:setup"
@@ -231,7 +243,7 @@ class Checker:
 
     def __init__(self):
         self.findings = []
-        self.reports = []
+        self.news = []
 
     def fail(self, file, key, accepts):
         self.findings.append("%s: %s: %s" % (file, key, accepts))
@@ -288,7 +300,8 @@ class Checker:
             self.fail(file, "version", "is missing: this file is from before the version, so no key "
                       "is checked; run %s to migrate it" % SETUP)
             return
-        self.version(file, data["version"])
+        if not self.version(file, data["version"]):
+            return
         for key in data:
             if key not in TOP_LEVEL:
                 self.unknown(file, key, TOP_LEVEL)
@@ -310,12 +323,25 @@ class Checker:
             self.repo(file, data["repo"])
         if has_workspace:
             self.workspace_block(file, data["workspace"])
-        if not self.findings:
-            self.report_chief(file, data)
+        return data
 
     def version(self, file, value):
+        """Return True when the keys of the file are to be checked."""
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             self.fail(file, "version", "accepts a whole number of 1 or more")
+            return True
+        if value > CURRENT_VERSION:
+            self.fail(file, "version", "is %d, above version %d of this plugin: update the plugin; "
+                      "no key is checked" % (value, CURRENT_VERSION))
+            return False
+        if value < OLDEST_WORKING_VERSION:
+            self.fail(file, "version", "is %d, and version %d is the oldest that still works: run %s "
+                      "to migrate it; no key is checked" % (value, OLDEST_WORKING_VERSION, SETUP))
+            return False
+        if value < CURRENT_VERSION:
+            self.news.append("news: %s is version %d, and this plugin is at version %d: run %s to "
+                             "migrate it, or go on as it is" % (file, value, CURRENT_VERSION, SETUP))
+        return True
 
     def global_block(self, file, block, plannotator_required):
         if not self.mapping(file, "global", block):
@@ -467,21 +493,47 @@ class Checker:
         for key in workspace:
             self.unknown(file, "workspace.%s" % key, [])
 
-    def workspace(self, file, workspace):
-        """The block `workspace` of the file above the main checkout, in its form of today."""
-        if not self.mapping(file, "workspace", workspace):
-            return
-        for key in workspace:
-            if key != "plannotator":
-                self.unknown(file, "workspace.%s" % key, ["plannotator"])
-        if "plannotator" in workspace and not is_switch(workspace["plannotator"]):
-            self.fail(file, "workspace.plannotator", "accepts %s" % SWITCH_WORDS)
 
-    def report_chief(self, file, data):
-        block = data.get("global") or {}
-        if block.get("autonomy") == "chief" and switch_is_off(block.get("plannotator")):
-            self.reports.append("%s: global.autonomy: chief acts as run, because "
-                                "global.plannotator is off" % file)
+def switch_word(value):
+    return "off" if switch_is_off(value) else "on"
+
+
+def states_of_workspace(file, data):
+    """One line for each key of `global` that the workspace file states."""
+    block = data.get("global")
+    if not isinstance(block, dict):
+        return []
+    lines = []
+    for key in GLOBAL_KEYS:
+        if key not in block:
+            continue
+        if key == "models":
+            for size in MODEL_SIZES:
+                if size in block["models"]:
+                    lines.append(win_line(file, "global.models.%s" % size, block["models"][size]))
+        elif key in GLOBAL_SWITCHES:
+            lines.append(win_line(file, "global.%s" % key, switch_word(block[key])))
+        else:
+            lines.append(win_line(file, "global.%s" % key, block[key]))
+    return lines
+
+
+def win_line(file, key, value):
+    return "%s: %s: %s (the workspace file wins over the repo file)" % (file, key, value)
+
+
+def report_chief(file, repo_data, workspace_data):
+    """One line when `chief` acts as `run`: the value of the workspace file counts first."""
+    def effective(key):
+        for data in (workspace_data, repo_data):
+            block = (data or {}).get("global")
+            if isinstance(block, dict) and key in block:
+                return block[key]
+        return None
+
+    if effective("autonomy") == "chief" and switch_is_off(effective("plannotator")):
+        return ["%s: chief acts as run, because Plannotator is off" % file]
+    return []
 
 
 def unused_skill_warnings(root):
@@ -600,16 +652,17 @@ def run(argv=None):
     checker = Checker()
     data = load(yaml, loader, path, checker)
     if not checker.findings:
-        checker.whole_file(path, data)
+        data = checker.whole_file(path, data)
 
-    # The folder that holds the primary checkout: only the workspace block of its file is read.
+    # The folder that holds the primary checkout: its file counts only with the block `workspace`.
     above = primary_checkout(root).parent / FILE_NAME
+    above_data = None
     if above.is_file() and above != path.resolve():
-        above_data = load(yaml, loader, above, checker)
-        if isinstance(above_data, dict):
-            if "workspace" in above_data:
-                checker.workspace(above, above_data["workspace"])
-        elif above_data is not None:
+        loaded = load(yaml, loader, above, checker)
+        if isinstance(loaded, dict):
+            if "workspace" in loaded:
+                above_data = checker.whole_file(above, loaded)
+        elif loaded is not None:
             checker.fail(above, "(top level)", "accepts a mapping of the blocks %s"
                          % ", ".join(BLOCKS))
 
@@ -617,9 +670,12 @@ def run(argv=None):
         for line in checker.findings:
             print(line)
         return 1
-    for line in checker.reports:
-        print(line)
-    for line in unused_skill_warnings(root):
+    lines = list(checker.news)
+    if above_data is not None:
+        lines += states_of_workspace(above.resolve(), above_data)
+    lines += report_chief(path, data, above_data)
+    lines += unused_skill_warnings(root)
+    for line in lines:
         print(line)
     return 0
 

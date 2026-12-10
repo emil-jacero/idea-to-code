@@ -8,8 +8,8 @@
 - A repo file states five switches: `global.plannotator`, `repo.specs`, `repo.side_steps`, `repo.gates.plan` and `repo.gates.result`. Every other key is optional. In a workspace file each key of `global` is optional.
 - An absent key keeps the default of the skill that reads it. The exception is a key that names a place or a command: it is the switch of its part, as the section `repo` says.
 - A switch is `on` or `off`, written as those two words. The check script also accepts the YAML values true and false.
-- Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed. The script prints its reports, such as the line for `global.autonomy: chief` while Plannotator is off, and one `warning:` line for each unused OpenSpec skill folder or link that is back in the repo. Exit 1: one line per finding, with the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
-- A file with no `version` is a file from before the version, such as one that holds `parts.review_tool`. The check script gives one finding for the whole file, names `/idea-to-code:setup`, and checks no key of the old form.
+- Check the file after each write: `python3 <folder of the setup skill>/check_config.py --root <root of the repo>`. Exit 0: the file is well formed. The script prints its reports: one line that starts with `news:` for a file that is behind and still works, one line for each key of `global` that the workspace file states, one line that says `chief` acts as `run` while Plannotator is off, and one `warning:` line for each unused OpenSpec skill folder or link that is back in the repo. Exit 1: one line per finding, with the file, the key and what it accepts. Exit 2: the root holds no `i2c.yaml`.
+- A file with no `version` is a file from before the version, such as one that holds `parts.review_tool`. The check script gives one finding for the whole file, names `/idea-to-code:setup`, and checks no key of the old form. A file whose version is below the oldest version that still works gets the same one finding. A file whose version is below the current one and not below that oldest version exits 0 with one line of news that names `/idea-to-code:setup`. A file whose version is above the current one, a repo file or a workspace file, exits 1 with one finding that names the update of the plugin, and no key of it is checked.
 
 ## `version`
 
@@ -147,7 +147,7 @@ Read by `idea-to-code:domain-modeling`. The skills that read the folder of the d
 
 ## `workspace`
 
-Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. A workspace file holds `version`, `global` and `workspace`, and no `repo`. The block `workspace` holds no key in this version. The check script checks that file too, also when its root is a linked worktree in another folder, and names that file in a finding on it.
+Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. A workspace file holds `version`, `global` and `workspace`, and no `repo`. The block `workspace` holds no key in this version. The check script reads that file only when it holds the block `workspace`: it checks its `version` and its `global` block, and names that file in a finding on it, also when its root is a linked worktree in another folder.
 
 | Key | Value | Read by |
 |---|---|---|
