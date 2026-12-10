@@ -1494,16 +1494,17 @@ def cmd_autonomy_show(args):
     # The workspace file is the i2c.yaml above the main checkout, and counts only with the block
     # `workspace`: a file above with the block `repo` is another repo.
     places = (
-        (primary_checkout(root).parent / "i2c.yaml", "workspace", "workspace file"),
-        (root / "i2c.yaml", None, "i2c.yaml"),
+        (primary_checkout(root).parent / "i2c.yaml", "workspace"),
+        (root / "i2c.yaml", None),
     )
-    for config, kind, name in places:
+    for config, kind in places:
         value = global_autonomy(config, kind)
         if value is None:
             continue
-        place = "%s (global.autonomy)" % (config if kind else name)
+        shown = config if kind else "i2c.yaml"
+        place = "%s (global.autonomy)" % shown
         if value == "chief":
-            print("run %s (global.autonomy chief)" % (config if kind else name))
+            print("run %s (global.autonomy chief)" % shown)
         else:
             print("%s %s" % (value, place))
         return 0

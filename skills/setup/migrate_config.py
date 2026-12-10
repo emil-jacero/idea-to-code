@@ -519,8 +519,8 @@ class StepToOne:
             self.tracking(path, value)
         elif path == ("rules", "decision_records", "adr_folder"):
             self.adr_folder(path, value)
-        elif path == ("rules", "release", "releases") and self.is_off("commit_type_releases"):
-            self.remove(path, value, "parts.commit_type_releases is off")
+        elif path in OFF_WITH_SWITCH and self.is_off(OFF_WITH_SWITCH[path]):
+            self.remove(path, value, "parts.%s is off" % OFF_WITH_SWITCH[path])
         elif head == "commands" and path[1:] and path[1] in SLICE_AND_TEST_CHECK \
                 and self.is_off("check_scripts"):
             self.remove(path, value, "parts.check_scripts is off")
@@ -596,6 +596,17 @@ class StepToOne:
                 raise Unmigratable("workspace.review_tool accepts plannotator or none")
         else:
             raise Unmigratable("%s is not a key of a file from before the version" % dotted(path))
+
+
+# The values of a part that its old switch leaves unread: removed when the switch is off.
+OFF_WITH_SWITCH = {
+    ("rules", "decision_records", "decision_home"): "glossary_and_decision_records",
+    ("rules", "decision_records", "cross_repo_decisions"): "glossary_and_decision_records",
+    ("rules", "decision_records", "term_backing"): "glossary_and_decision_records",
+    ("rules", "release", "releases"): "commit_type_releases",
+    ("rules", "release", "title_check"): "commit_type_releases",
+    ("rules", "release", "typing"): "commit_type_releases",
+}
 
 
 # The steps of the program: one entry for each version, in order. The current version is the

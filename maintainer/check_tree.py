@@ -457,7 +457,7 @@ P = {
     # (scenario The global OpenSpec config), ask each choice as one question per message in the
     # form of the grill, write each asked key also when the answer equals the default (scenario
     # An answer equals the default), run the check script after each write, show the values and
-    # ask which choice to change on a second run (scenario Setup runs a second time), and list
+    # name how to change one choice on a second run (scenario Setup runs a second time), and list
     # each changed file with no commit (scenario The end of setup).
     "SETUP-FIND": "find what the repo holds",
     "SETUP-CONVERT": "run the conversion first",
@@ -513,8 +513,8 @@ P = {
 
 # Check 2. The four skills that read a rule of the project. In each one, the part under
 # `## Project rules` (the first `## ` heading after the frontmatter, up to the next `## `
-# heading) holds these phrases. The part reads its sections from the `rules` block of
-# `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
+# heading) holds these phrases. The part reads its sections from the block `repo.rules`
+# of `i2c.yaml`; the commit skill and the pull request skill also read `## Text rules` in the
 # repo guide. The part also makes the first check of the start of a step command: outside the
 # three step commands, a repo with an old place stops and names the setup command, and a repo
 # with no `i2c.yaml` and no old place goes on with the defaults. The part looks for an old
@@ -688,7 +688,7 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "When explore ends with no change, report the uncommitted file",
            # The skills share one wording of "inside a run" (`IN-A-RUN`). This is the other one.
            "a step command of the flow is at work",
-           # The six rules sections stand in the `rules` block of `i2c.yaml`. These are the old
+           # The six rules sections stand in the block `repo.rules` of `i2c.yaml`. These are the old
            # lookup in the repo guide and in the file of its `Rules file:` line, and the stops
            # that belonged to it.
            "A section is a heading of that exact name in the repo guide",
@@ -696,8 +696,8 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "When the rules file that the guide names is missing",
            "one section is in both files",
            "a rules file that is missing, a section that is in both files",
-           # The commands and the gates stand in the `commands` and `gates` blocks of
-           # `i2c.yaml`. These are the old lookups in the `context:` of `openspec/config.yaml`
+           # The commands and the gates stand in the blocks `repo.commands` and
+           # `repo.gates` of `i2c.yaml`. These are the old lookups in the `context:` of `openspec/config.yaml`
            # and in the repo guide. A bare label such as `Tests:` stays allowed, so that the
            # conversion can name the old line.
            "test command (the command after `Tests:` in the `context:` of "
@@ -721,10 +721,10 @@ RETIRED = ["scripts/kit", "in the same `context:`", "`profile`", '"profile"',
            "the source is `guide` when the repo guide holds the line, else `config`",
            "`guide`, `config`, `owner` or `criteria`",
            '"source": "config"',
-           # The review tool is `parts.review_tool` of `i2c.yaml`, and the words on an
-           # enhancement store and on tracker issues stand in `rules.tracking`. These are the
-           # old ways: the owner gate found the tool at run time, and explore read the words
-           # in the repo guide.
+           # The review tool is `global.plannotator` of `i2c.yaml`, and the words on an
+           # enhancement store and on tracker issues stand in `repo.openspec_store` and
+           # `repo.tracker`. These are the old ways: the owner gate found the tool at run
+           # time, and explore read the words in the repo guide.
            "With a review tool such as Plannotator",
            "Ask a track question only when the repo guide names",
            # Explore converts an old place before its run folder, so it makes one more write
@@ -1243,7 +1243,7 @@ def find_all_exact(hay, string):
 
 
 def check_5(run):
-    """`adr/`."""
+    """`adr/` stands only in a fenced file tree of the domain skill."""
     domain = "skills/domain-modeling/SKILL.md"
     for doc in run.under("skills/", ".md"):
         if doc.rel.count("/") < 2 or doc.rel == "skills/pr/CREDITS.md":
@@ -1251,16 +1251,11 @@ def check_5(run):
         fenced = doc.fenced() if doc.rel == domain else set()
         for para in doc.paras:
             for pos in find_all_exact(para.text, "adr/"):
-                before, after = para.text[:pos], para.text[pos + 4:]
-                if before.endswith("default: `") and after.startswith("` where it exists"):
-                    continue
                 line = para.line_at(pos)
-                if doc.rel == domain:
-                    sentence = para.sentence_at(pos)
-                    if (line in fenced or sentence.startswith("Never create the ADR folder")
-                            or "no point and no" in sentence):
-                        continue
-                run.fail(doc, line, "`adr/` stands here, and it is not one of the four allowed cases")
+                if doc.rel == domain and line in fenced:
+                    continue
+                run.fail(doc, line,
+                         "`adr/` stands here, and it is not in a fenced file tree of the domain skill")
 
 
 def check_6(run):

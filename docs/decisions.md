@@ -78,7 +78,7 @@ Chosen option: "Move each key under `global`, `repo` or `workspace`, and let a k
 ### Consequences
 
 * Good, because a file that holds both `repo` and `workspace`, or neither, is refused, so no folder is a repo and a workspace by accident.
-* Good, because the keys `glossary`, `adr_folder`, `openspec_store` and `tracker` mean the same in a repo file and in a workspace file.
+* Good, because the keys `glossary`, `adr_folder`, `openspec_store` and `tracker` leave room for the same keys in a workspace file, which the workspace change that follows adds.
 * Good, because five switches go, and no switch says a second time what a value says.
 * Bad, because every repo that is set up is migrated once, and each step command stops there until setup has run.
 * Bad, because a repo can no longer keep a command or a rule in the file and turn its part off: the owner removes the key or turns it into a comment.
