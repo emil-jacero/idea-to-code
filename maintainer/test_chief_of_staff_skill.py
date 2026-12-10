@@ -56,7 +56,8 @@ The contract (the writer of the skill follows it):
      `idea-to-code:chief-of-staff` and `role skill`, in one sentence or in two adjacent ones, as
      the worker line at README.md:305 does;
      docs/reference/setup.md has a skills table row for `chief-of-staff`;
-     docs/reference/optional-parts.md names `parts.chief_of_staff`.
+     docs/reference/optional-parts.md names `global.autonomy` and not `parts.chief_of_staff`
+     (config-form S9: the reference names only keys of the current form).
   14. The way into a worker: one sentence holds `reply`, `thread` and `start`; the file holds
      `claude attach <id>`, and `claude --resume <name>` in a sentence with `folder`; one
      sentence holds `id`, `name` and `reply` (or `say`, `give`).
@@ -303,7 +304,7 @@ class PlaceInTheDocsCase(unittest.TestCase):
 
     def test_reference_names_the_switch_of_the_part(self):
         text = read(REPO_ROOT / "docs" / "reference" / "optional-parts.md")
-        self.assertIn("agents.autonomy", text)
+        self.assertIn("global.autonomy", text)
         self.assertNotIn("parts.chief_of_staff", text)
 
 
