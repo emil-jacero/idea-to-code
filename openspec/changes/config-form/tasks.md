@@ -41,10 +41,10 @@
 
 ## 5. The compaction hook reads its switch in the global block
 
-- [ ] 5.1 Rewrite the tests of the switch in `maintainer/test_compaction_hooks.py` for the scenarios The switch is off, No summary is saved with the switch off, The key is absent and A session in a subfolder, each with `global.compaction_hooks` in a file of the new form. Verify: the tests run with `python3 -m unittest maintainer.test_compaction_hooks`.
-- [ ] 5.2 Add tests to the same file for the scenarios The workspace file turns the hooks off and A file from before the version, and for a file above that holds the block `repo`: each runs `python3 hooks/compaction.py pre` as a command with the hook input on standard input. Verify: the new tests run with the command of 5.1.
-- [ ] 5.3 Make `hooks/compaction.py` read the switch in the block `global` of the repo file and of the workspace file, with the workspace file first, and in the block `parts` of a file with no `version`. Keep the read by a line pattern, with no parser. Verify: the tests of 5.1 and 5.2 pass, and every other test of the file still passes.
-- [ ] 5.4 Correct the sentences on the switch of the hooks in `README.md`. Verify: `python3 -m unittest maintainer.test_readme` and the tree check pass.
+- [x] 5.1 Rewrite the tests of the switch in `maintainer/test_compaction_hooks.py` for the scenarios The switch is off, No summary is saved with the switch off, The key is absent and A session in a subfolder, each with `global.compaction_hooks` in a file of the new form. Verify: the tests run with `python3 -m unittest maintainer.test_compaction_hooks`.
+- [x] 5.2 Add tests to the same file for the scenarios The workspace file turns the hooks off and A file from before the version, and for a file above that holds the block `repo`: each runs `python3 hooks/compaction.py pre` as a command with the hook input on standard input. Verify: the new tests run with the command of 5.1.
+- [x] 5.3 Make `hooks/compaction.py` read the switch in the block `global` of the repo file and of the workspace file, with the workspace file first, and in the block `parts` of a file with no `version`. Keep the read by a line pattern, with no parser. Verify: the tests of 5.1 and 5.2 pass, and every other test of the file still passes.
+- [x] 5.4 Correct the sentences on the switch of the hooks in `README.md`. Verify: `python3 -m unittest maintainer.test_readme` and the tree check pass.
 
 ## 6. Setup migrates, asks the places and runs again
 
