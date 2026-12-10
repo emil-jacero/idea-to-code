@@ -1,0 +1,164 @@
+# Spec Delta
+
+## Purpose
+
+Defines how a repo that is set up follows a newer plugin: the migration program that rewrites the config file, the migration guide that the session follows, and the checks of the kit that keep both in step with the version.
+
+## ADDED Requirements
+
+### Requirement: A migration program takes a config file to the current version
+The setup skill SHALL hold a migration program that a session runs as a command on a folder. It SHALL read the `i2c.yaml` of that folder, find its version, and apply one step for each version up to the current one, in order. It SHALL need only `python3` and the YAML parser that the check script needs. The file that it writes SHALL pass the check script.
+
+#### Scenario: A file from before the version
+- **WHEN** the program runs on a repo whose `i2c.yaml` holds the blocks `parts` and `gates`, and the migration needs no value
+- **THEN** the file holds `version: 1`, the block `global` and the block `repo`
+- **AND** the check script passes on it
+
+#### Scenario: No config file
+- **WHEN** the program runs on a folder that holds no `i2c.yaml`
+- **THEN** it exits 2 and names the missing file
+
+#### Scenario: A file that is ahead
+- **WHEN** the program runs on a file whose version is higher than the current one
+- **THEN** it writes nothing, exits 1 and names the update of the plugin
+
+### Requirement: The program writes the whole file or nothing
+When a step needs a value that the old file does not hold, the program SHALL write nothing, SHALL print each value that it needs with its key, and SHALL exit 3. A call that gives each needed value with the option `--set` SHALL write the whole file once. The program SHALL never leave a file that is migrated in part.
+
+#### Scenario: A value is needed
+- **WHEN** the program runs on an old file that holds `parts.enhancement_store: on`
+- **THEN** the bytes of the file are unchanged, the output names `repo.openspec_store`, and the program exits 3
+
+#### Scenario: The value is given
+- **WHEN** the program runs on that file with `--set repo.openspec_store=platform-enhancements`
+- **THEN** the file holds `repo.openspec_store` with that id, and the check script passes on it
+
+#### Scenario: A given value of the wrong kind
+- **WHEN** the program gets a value that its key does not accept
+- **THEN** it writes nothing and names the key
+
+### Requirement: A second run changes nothing
+On a file of the current version the program SHALL write nothing, SHALL say that the file is current, and SHALL exit 0.
+
+#### Scenario: A second run
+- **WHEN** the program runs a second time on a file that it migrated
+- **THEN** the file holds the same bytes as after the first run, and the output says that the file is current
+
+### Requirement: The program can show its moves without a write
+With the option `--dry-run`, the program SHALL print what it would do, and SHALL write nothing.
+
+#### Scenario: A trial run
+- **WHEN** the program runs with `--dry-run` on an old file that needs no value
+- **THEN** the output holds each move, and the bytes of the file are unchanged
+
+### Requirement: The program reports each move
+The program SHALL print each key of the old file with its new key, or with the word removed. It SHALL print each value that it removed, in full. It SHALL keep the comment lines that stand above the first key of the old file, below the version, and SHALL print each other comment with its line and the old key that it stood at.
+
+#### Scenario: A key that moves
+- **WHEN** the program migrates a file that holds `commands.check`
+- **THEN** the output holds one line with `commands.check` and `repo.commands.check`
+
+#### Scenario: A value is removed
+- **WHEN** the program migrates a file that holds `parts.check_scripts: off` and `commands.slice_check` with a command
+- **THEN** the new file holds no `repo.commands.slice_check`, and the output holds the command in full
+
+#### Scenario: A comment between two blocks
+- **WHEN** the program migrates a file with a comment line between the block `gates` and the block `rules`
+- **THEN** the output holds the text of the comment, its line and the key `rules`
+
+### Requirement: No value is lost without a word
+Each value of the old file SHALL stand in the new file unchanged, at its new key, or SHALL be printed as removed. A text SHALL keep each character, a list its items and their order, and a switch its state.
+
+#### Scenario: A text with marks
+- **WHEN** the program migrates a file whose `rules.merge` holds a colon, a backtick and a double quote
+- **THEN** `repo.rules.merge` of the new file, read by the parser, equals the old text
+
+#### Scenario: A switch written as a YAML boolean
+- **WHEN** the old file holds `gates.plan: true`
+- **THEN** the new file holds `repo.gates.plan: on`
+
+### Requirement: The first step moves each key to its home
+The step to version 1 SHALL move each key of the six blocks of the old form under `global` or `repo`, as the list of the keys names its home, and SHALL write `version: 1` as the first line. A file that holds only the block `workspace` SHALL become a workspace file: its `plannotator` SHALL become `global.plannotator`, and its block `workspace` SHALL hold no key.
+
+#### Scenario: The keys of a session
+- **WHEN** the old file holds `parts.plannotator: on` and `agents.autonomy: run`
+- **THEN** the new file holds `global.plannotator: on` and `global.autonomy: run`
+
+#### Scenario: The older keys
+- **WHEN** the old file holds `parts.review_tool: none` and `parts.chief_of_staff: on`
+- **THEN** the new file holds `global.plannotator: off` and `global.autonomy: chief`, and neither old key
+
+#### Scenario: A workspace file
+- **WHEN** the old file holds only `workspace.plannotator: on`
+- **THEN** the new file holds `version: 1`, `global.plannotator: on` and a block `workspace` with no key
+
+#### Scenario: A file that was set up for many repos
+- **WHEN** the old file holds `parts.many_repos: on` beside the blocks of a repo
+- **THEN** the new file is a repo file, and the output names `parts.many_repos` as removed
+
+### Requirement: The first step turns five switches into places
+The step to version 1 SHALL write no switch for a part that a key names. A switch that was `on` SHALL give the key of its part: the path `GLOSSARY.md`, the folder of the old rule on decision records when the repo holds it, and a needed value for the store and for the tracker. A switch that was `off` SHALL give no key, and the values of its part SHALL be removed.
+
+#### Scenario: The glossary is on
+- **WHEN** the old file holds `parts.glossary_and_decision_records: on`
+- **THEN** the new file holds `repo.glossary: "GLOSSARY.md"`
+
+#### Scenario: The glossary is off
+- **WHEN** the old file holds `parts.glossary_and_decision_records: off`
+- **THEN** the new file holds no `repo.glossary`
+
+#### Scenario: An ADR folder that exists
+- **WHEN** the old rule on the ADR folder names `adr/`, and the repo holds a folder `adr`
+- **THEN** the new file holds `repo.adr_folder: "adr/"`
+
+#### Scenario: An ADR folder that does not exist
+- **WHEN** the old rule on the ADR folder names `adr/`, and the repo holds no such folder
+- **THEN** the new file holds no `repo.adr_folder`
+
+#### Scenario: The tracker is on
+- **WHEN** the old file holds `parts.tracker_issues: on`, and the call gives no value
+- **THEN** the program writes nothing and names `repo.tracker.place` as a value that it needs
+
+#### Scenario: Releases from commit types are off
+- **WHEN** the old file holds `parts.commit_type_releases: off` and `rules.release.releases` with a text
+- **THEN** the new file holds no `repo.rules.release.releases`, and the output holds the text in full
+
+#### Scenario: The sentence on tracking
+- **WHEN** the old file holds `rules.tracking` with a text
+- **THEN** the new file holds that text under `repo.rules.own.tracking`
+
+### Requirement: A migration guide holds one section per version
+The setup skill SHALL hold a migration guide with one section for each version. A section SHALL say why the version exists, whether a file of the version before still works, what the program does, what the session asks the owner, what the session changes in the other files that setup wrote, and when the migration is done. A section SHALL name each value that the program can need.
+
+#### Scenario: The section of version 1
+- **WHEN** the migration guide is read
+- **THEN** its section of version 1 holds each of the six parts, and names `repo.openspec_store` and `repo.tracker.place` among what the session asks
+
+#### Scenario: A stale line of a copied file
+- **WHEN** the section of version 1 is read
+- **THEN** it names the two lines of the OpenSpec config that release 0.7.0 changed in the example, and says to show them to the owner first
+
+### Requirement: The version stands in four places that agree
+The current version SHALL stand in the check script, as the last step of the migration program, as the last section of the migration guide and in the example config file. The tree check of the kit SHALL fail when two of them differ.
+
+#### Scenario: The guide is behind
+- **WHEN** the check script holds the current version 2 and the last section of the migration guide is the one of version 1
+- **THEN** the tree check fails and names the migration guide
+
+### Requirement: A change to what setup writes raises the version
+The kit SHALL hold a stored record for the current version: the keys that the check script accepts, and a hash of each example file that setup copies into a repo. A test of the kit SHALL fail when the keys or such a file differ from the record. Its message SHALL name what the change owes: a new version, a step of the program and a section of the guide.
+
+#### Scenario: A key is added and the version stays
+- **WHEN** the check script accepts a key that the record of the current version does not hold
+- **THEN** the test fails, and its message names the new version, the step and the section
+
+#### Scenario: A copied example file changes and the version stays
+- **WHEN** the example OpenSpec config differs from its hash in the record of the current version
+- **THEN** the test fails, and its message names the file
+
+### Requirement: Each step of the program has a test on an old file
+For each step of the migration program, the kit SHALL hold an old example file and a test that runs the program on it as a command. The test SHALL fail unless the check script passes on the result, and unless a second run changes nothing.
+
+#### Scenario: The step to version 1
+- **WHEN** the tests of the kit run
+- **THEN** one test runs the program on an example file from before the version, and sees a pass of the check script and an unchanged file after a second run

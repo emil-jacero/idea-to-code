@@ -1,0 +1,1603 @@
+idea: "The config file i2c.yaml gets a new form: it holds the block global and exactly one of the blocks repo and workspace. Every key of a repo file moves under global or repo, the block parts goes and each of its keys gets a home that says what it is, and the switch parts.many_repos is removed. The check script, the mend in setup and every key name in the kit follow."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The check script accepts six top-level blocks and no other key, and requires the blocks parts and gates"
+    mark: true
+    source: "skills/setup/check_config.py:50"
+    read_at: "2d11299"
+  - id: "c2"
+    claim: "A config file in the new form fails the check script of the released plugin 0.7.0, so each step command of that plugin stops on it"
+    mark: true
+    source: "skills/setup/check_config.py:265"
+    read_at: "2d11299"
+  - id: "c3"
+    claim: "Four programs read i2c.yaml: the check script, the ledger tool for agents.autonomy, the compaction hook for parts.compaction_hooks, and the tree check for its fixed phrases"
+    mark: true
+    source: "skills/ledger/ledger.py:1115"
+    read_at: "2d11299"
+  - id: "c4"
+    claim: "The compaction hook reads parts.compaction_hooks with a line pattern and no YAML parser"
+    mark: true
+    source: "hooks/compaction.py:104"
+    read_at: "2d11299"
+  - id: "c5"
+    claim: "The kit names the config keys 545 times in 47 files, as the settled design says"
+    mark: false
+    source: "evidence/01-key-inventory"
+    read_at: "2d11299"
+  - id: "c6"
+    claim: "On the default branch at release 0.7.0 the kit names the config keys about 680 times in 57 files, 12 test files among them"
+    mark: true
+    source: "evidence/01-key-inventory"
+    read_at: "2d11299"
+  - id: "c7"
+    claim: "Only two skills read parts.many_repos: slice-build and code-review"
+    mark: true
+    source: "skills/slice-build/SKILL.md:29"
+    read_at: "2d11299"
+  - id: "c8"
+    claim: "With parts.check_scripts on and no command key, the skills check by hand, as they do with the switch off"
+    mark: true
+    source: "skills/slice-build/SKILL.md:61"
+    read_at: "2d11299"
+  - id: "c9"
+    claim: "With parts.commit_type_releases on and no rules.release.releases, the commit type follows the kind of edit, as it does with the switch off"
+    mark: true
+    source: "skills/commit/SKILL.md:60"
+    read_at: "2d11299"
+  - id: "c10"
+    claim: "A test runs the kit's own check script on the kit's own i2c.yaml and wants exit 0"
+    mark: true
+    source: "maintainer/test_check_config.py:375"
+    read_at: "2d11299"
+  - id: "c11"
+    claim: "The check script reads only the workspace block of the i2c.yaml one folder above the primary checkout"
+    mark: true
+    source: "skills/setup/check_config.py:543"
+    read_at: "2d11299"
+  - id: "c12"
+    claim: "The mend of today asks no question for a mapped key of the repo file, and asks for a yes before it writes the workspace file"
+    mark: true
+    source: "skills/setup/SKILL.md:101"
+    read_at: "2d11299"
+  - id: "c13"
+    claim: "Four requirements of the project config spec name the six blocks, the parts block, the switch that is off, and the one key of the workspace block"
+    mark: true
+    source: "openspec/specs/project-config/spec.md:99"
+    read_at: "2d11299"
+  - id: "c14"
+    claim: "The glossary switch turns off only the capture offers of domain modeling; six other skills still read rules.decision_records.adr_folder"
+    mark: true
+    source: "skills/setup/CONFIG.md:111"
+    read_at: "2d11299"
+  - id: "c15"
+    claim: "The active change runbook-road still names the old key parts.review_tool in its spec"
+    mark: true
+    source: "openspec/changes/runbook-road/specs/runbook-road/spec.md:125"
+    read_at: "2d11299"
+  - id: "c16"
+    claim: "A second run of setup skips each step whose result the repo or the machine holds, and in a repo that is set up it shows the values and asks which choice to change"
+    mark: true
+    source: "skills/setup/SKILL.md:109"
+    read_at: "2d11299"
+  - id: "c17"
+    claim: "The check script knows no version key, and an absent key keeps its default, so a second run of setup cannot tell a new choice from a choice that the owner left at its default"
+    mark: true
+    source: "openspec/specs/project-config/spec.md:59"
+    read_at: "2d11299"
+  - id: "c18"
+    claim: "Setup replaces the OpenSpec config of a repo only when it is the first config that openspec init wrote, so a later change of the example reaches no repo that is set up"
+    mark: true
+    source: "skills/setup/SKILL.md:35"
+    read_at: "2d11299"
+  - id: "c19"
+    claim: "Release 0.7.0 removed one guidance line of the example OpenSpec config and changed another, and the repos ai-platform and larnet-infra still hold both old lines"
+    mark: true
+    source: "evidence/04-versioned-setup"
+    read_at: "2d11299"
+  - id: "c20"
+    claim: "Release-please sets the release number of the plugin when a release is cut, and writes it into the two plugin manifests and into no file of the setup skill"
+    mark: true
+    source: "release-please-config.json:4"
+    read_at: "2d11299"
+  - id: "c21"
+    claim: "The YAML parser of the check script drops every comment on a read and a write and writes `on` as `true`, and two real config files hold comments of their own"
+    mark: true
+    source: "evidence/04-versioned-setup"
+    read_at: "2d11299"
+  - id: "c22"
+    claim: "The check script prints its reports and warnings on exit 0, and the step commands show its lines only when it does not exit 0"
+    mark: true
+    source: "skills/setup/check_config.py:558"
+    read_at: "2d11299"
+  - id: "c23"
+    claim: "In Kubernetes a new optional field keeps the name of an API version, and only a form that breaks gets a new name, so a name such as v1alpha1 is the version of a schema"
+    mark: true
+    source: "evidence/05-version-name"
+    read_at: "2d11299"
+  - id: "c24"
+    claim: "The tests of the kit run the check script, the ledger tool and the compaction hook as programs, by their command line, and three test files read the text of the setup skill"
+    mark: true
+    source: "maintainer/test_check_config.py:32"
+    read_at: "2d11299"
+  - id: "c25"
+    claim: "A writer of about forty lines, with each text in double quotes by the rule of JSON, gives YAML that the loader of the check script reads back to the same values, on four real config files and a mapping of hard cases"
+    mark: true
+    source: "evidence/06-emitter-check"
+    read_at: "2d11299"
+  - id: "c26"
+    claim: "The spec project-config holds the requirement \"Six rules sections stand in the config file\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c27"
+    claim: "The spec project-config holds the requirement \"The form of a rule in the file\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c28"
+    claim: "The spec project-config holds the requirement \"The commands and the gates stand in the config file\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c29"
+    claim: "The spec project-config holds the requirement \"An absent key keeps its default\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c30"
+    claim: "The spec project-config holds the requirement \"A check script checks the config file\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c31"
+    claim: "The spec project-config holds the requirement \"A key in both places is put to the owner\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c32"
+    claim: "The spec project-config holds the requirement \"Plannotator is one switch\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c33"
+    claim: "The spec project-config holds the requirement \"Chief with Plannotator off is reported\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c34"
+    claim: "The spec project-config holds the requirement \"The switch of the compaction hooks is optional\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c35"
+    claim: "The spec project-config holds the requirement \"Idea and setup convert the old places\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "2d11299"
+  - id: "c36"
+    claim: "The spec setup-command holds the requirement \"Setup asks each choice and writes the answer\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "2d11299"
+  - id: "c37"
+    claim: "The spec setup-command holds the requirement \"Setup moves the rules of the old places\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "2d11299"
+  - id: "c38"
+    claim: "The spec setup-command holds the requirement \"Setup is no step of a run\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "2d11299"
+  - id: "c39"
+    claim: "The spec setup-command holds the requirement \"Setup asks the default autonomy\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "2d11299"
+  - id: "c40"
+    claim: "The spec run-autonomy holds the requirement \"At chief the chief of staff starts the runs\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md"
+    read_at: "2d11299"
+  - id: "c41"
+    claim: "The spec run-autonomy holds the requirement \"Where the value of a run comes from\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md"
+    read_at: "2d11299"
+  - id: "c42"
+    claim: "The spec compaction-hooks holds the requirement \"A switch turns the hooks off\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/compaction-hooks/spec.md"
+    read_at: "2d11299"
+  - id: "c43"
+    claim: "The spec chief-of-staff holds the requirement \"The autonomy gates the chief of staff\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md"
+    read_at: "2d11299"
+  - id: "c44"
+    claim: "The spec harness-support holds the requirement \"An optional part may be bound to one harness\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/harness-support/spec.md"
+    read_at: "2d11299"
+  - id: "c45"
+    claim: "The spec plannotator-inbox holds the requirement \"With Plannotator on a run talks to the owner in the Inbox\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md"
+    read_at: "2d11299"
+  - id: "c46"
+    claim: "The spec plannotator-inbox holds the requirement \"The owner gates are guided reviews with a verdict\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md"
+    read_at: "2d11299"
+  - id: "c47"
+    claim: "The spec sub-agent-models holds the requirement \"A size names a model in Claude Code\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md"
+    read_at: "2d11299"
+  - id: "c48"
+    claim: "The spec sub-agent-models holds the requirement \"In agy a sub-agent runs on the model of the session\" with the text that the change modifies"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md"
+    read_at: "2d11299"
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:51Z"
+    question: "How does a config file say that its folder is a workspace or a repo?"
+    options:
+      a: "By its block: the file holds `global`, and then exactly one of `workspace` and `repo`"
+    recommended: "a"
+    reason: "The owner decided this in the design thread before the run. The owner's words: \"The file holds the `workspace` block and no other block\", and \"Then it should be natural for the repo config to be in the repo key. And another for global\"."
+    predicted_answer: null
+    predicted_outcome: "The check script fails on a file that holds both `workspace` and `repo`, and names the key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-09T20:42:51Z"
+    thoughts: null
+    evidence: "evidence/02-settled-design"
+    leads_to: "none"
+    observed: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:51Z"
+    question: "What does the `global` block hold, and which file wins?"
+    options:
+      a: "The keys that mean the same in a repo and in a workspace: `plannotator`, `compaction_hooks`, `autonomy` and `models`. A key that the workspace file states wins over each repo one folder below"
+    recommended: "a"
+    reason: "The owner decided this in the design thread before the run, by taking the choice \"The keys that mean the same in a repo and in a workspace, and the workspace wins over each repo below\"."
+    predicted_answer: null
+    predicted_outcome: "With `global.autonomy: run` in the workspace file and `step` in the repo file, the print command of the autonomy prints `run` and names the workspace file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-09T20:42:51Z"
+    thoughts: null
+    evidence: "evidence/02-settled-design"
+    leads_to: "none"
+    observed: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:52Z"
+    question: "When do the keys of a repo move under the `repo` block?"
+    options:
+      a: "In a change of its own, before the workspace change"
+    recommended: "a"
+    reason: "The owner decided this in the design thread before the run, by taking the choice \"In a change of its own, before the workspace change\"."
+    predicted_answer: null
+    predicted_outcome: "This change adds no key to the `workspace` block and no workspace path to setup"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-09T20:42:52Z"
+    thoughts: null
+    evidence: "evidence/02-settled-design"
+    leads_to: "none"
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:52Z"
+    question: "What happens to the switch `parts.many_repos`?"
+    options:
+      a: "It is removed, and setup mends the old files. A repo file means the current repo, with no question on the repo"
+    recommended: "a"
+    reason: "The owner decided this in the design thread before the run, by taking the choice \"Remove the key, and setup mends the old files\"."
+    predicted_answer: null
+    predicted_outcome: "The check script refuses `many_repos`, and the two skills that read it name no such key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-09T20:42:52Z"
+    thoughts: null
+    evidence: "evidence/02-settled-design"
+    leads_to: "none"
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:52Z"
+    question: "Which name does the key of the OpenSpec store take in a repo file?"
+    options:
+      a: "`openspec_store`, the name of the workspace key, and the reference says \"OpenSpec store\""
+    recommended: "a"
+    reason: "The owner decided this in the design thread before the run, by taking the choice \"Yes: the switch is `repo.parts.openspec_store`, and the reference says OpenSpec store\", with the note: \"Let's find a better place for openspec_store in repo. And do the same for the other keys in parts. Parts is a weird name for it\". The note opens the question on the layout of the `repo` block."
+    predicted_answer: null
+    predicted_outcome: "No file of the kit names `enhancement_store` after the change, apart from the map of the old keys"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-09T20:42:52Z"
+    thoughts: null
+    evidence: "evidence/02-settled-design"
+    leads_to: "none"
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:52Z"
+    question: "How far does the first change go with the keys of the `parts` block?"
+    background: "The `parts` block of a config file holds ten unrelated switches, and you called its name weird. The attached layout gives each key a home with its subject. Five switches could go, because a key that names a file, a folder, a command or a store already says that the part is there. The three choices differ in how much of this the first change does."
+    options:
+      a: "The full layout now"
+      b: "Two steps: the subjects now, the places with the workspace changes"
+      c: "Move only: every switch stays a switch, under its subject"
+    pros:
+      a: "The file of a repo is final after this change, so a repo is mended once. No switch says a second time what a value says"
+      b: "This change drops only the two switches that the skills prove unused, so less changes at once"
+      c: "No behaviour changes, and the mend asks nothing"
+    cons:
+      a: "The first change grows: five keys change their meaning beside the renames, and the mend asks up to three questions in a repo that has a store, a tracker or a glossary"
+      b: "The keys of the glossary, the store and the tracker of a repo are renamed twice, so those repos are mended twice"
+      c: "The switches that you questioned stay, and a later change must still turn them into places"
+    recommended: "a"
+    reason: "You chose a change of its own so that the config of a repo breaks once. Only the full layout keeps that. Slices keep the renames apart from the keys that change their meaning. My judgement, with the two unused switches checked in `skills/slice-build/SKILL.md` and `skills/commit/SKILL.md`."
+    stakes: "The keys of every repo file, the size of the first change, and how often a repo is mended"
+    stopped: "The plan of the first change"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The check script refuses a `parts` block and names the new home of each key, and the example file holds four switches under `repo`: `specs`, `side_steps`, `gates.plan` and `gates.result`"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You chose a change of its own so that the config of a repo breaks once. Only the full layout keeps that. Slices keep the renames apart from the keys that change their meaning. My judgement, with the two unused switches checked in `skills/slice-build/SKILL.md` and `skills/commit/SKILL.md`."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:12:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9E8RBNJNZ8AR5D8RMD2YNKE"
+      key: "q-aefeae6c"
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:52Z"
+    question: "Which form does the kit's own config file have while this change is built?"
+    background: "This repo is built with the released plugin, version 0.7.0. Each of its step commands first runs its own check script on the `i2c.yaml` of the repo, and stops when the script fails. A file in the new form fails that script. But a test of the kit runs the new check script on the kit's own file and wants a pass. So the kit's own file cannot serve both during the build."
+    options:
+      a: "It keeps the old form, and setup mends it after the release is installed"
+      b: "The last slice rewrites it, and verify runs from the skills of the working tree"
+    pros:
+      a: "Build and verify of this change run with the released plugin and need no special step. The kit's repo is mended as every other repo is"
+      b: "The change leaves every file of the kit in the new form"
+    cons:
+      a: "Until the mend, the default branch holds a config file that its own new check script refuses, and the test on that file is out. The mend is one more commit after the release"
+      b: "Verify then runs with no released command, by reading the skill files of the working tree. From the merge to the plugin update, every step command stops in this repo"
+    recommended: "a"
+    reason: "The released plugin is the only one that a session loads, and its check script reads only the old form (`skills/setup/check_config.py`, the list of the six blocks). The first choice treats the kit's repo as every other repo that is set up."
+    stakes: "Whether build and verify of this change can run at all, and one commit after the release"
+    stopped: null
+    holds_up: "The slices of the change"
+    predicted_answer: "a"
+    predicted_outcome: "The kit's own `i2c.yaml` is unchanged in this change, the test that runs the check script on it is removed, and build and verify run to their end with the plugin 0.7.0"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The released plugin is the only one that a session loads, and its check script reads only the old form (`skills/setup/check_config.py`, the list of the six blocks). The first choice treats the kit's repo as every other repo that is set up."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:12:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9E8RBNJNZ8AR5D8RMD2YNKE"
+      key: "q-bee8ac09"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-09T20:42:52Z"
+    question: "Who rewrites an old config file into the new form: a program or the session?"
+    background: "Today setup mends three old keys by a list in its text, and the session edits the file by hand. The new form moves every key of a file: about fifty lines in the file of `ai-platform`. A hand edit that goes wrong and still passes the check script is not seen."
+    options:
+      a: "A small program in the setup skill, and the session asks only what the program cannot know"
+      b: "The session, by a table in the text of setup, as today"
+    pros:
+      a: "Every repo gets the same result, and tests prove the moves on example files"
+      b: "No new program, and the session can handle a file with an odd layout"
+    cons:
+      a: "One more program of the plugin, which must stay in step with the check script"
+      b: "About fifty hand edits in one file, and a wrong move that still passes is not found"
+    recommended: "a"
+    reason: "A move of fifty keys is the same in every repo, and a program does the same thing each time. It is the reason that the check scripts exist. My judgement, not researched. That a program can keep the comments of a file is my assumption: the tests of the build must show it."
+    stakes: "What the plugin ships, and how sure the mend of each repo is"
+    stopped: null
+    holds_up: "The slice of the mend"
+    predicted_answer: "a"
+    predicted_outcome: "The setup skill holds a mend program with tests on old example files, and its output passes the check script"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's note: \"I want the the setup SKILL and script to be idempotent and versioned. The reason for this is so that a user can rerun it any time, for example after a plugin upgrade to make sure it reconfigures correctly. We should also that maintaining a migration guide. This guide will be used by the agent using the SETUP skill to understand what settings to change, ask about, and how to migrate the configuration. Lets discuss this\""
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:12:40Z"
+    thoughts: "The owner wants more than a one-time mend: setup is rerun after each plugin update, so the program and the skill must do nothing on a current repo, the file must say which form it has, and a kept guide tells the session what to ask. This opens three decisions: what the version number counts, what a step command does in a repo that is behind, and whether the number covers the other files that setup writes."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9E8RBNJNZ8AR5D8RMD2YNKE"
+      key: "q-060e9908"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-10T10:15:06Z"
+    question: "Does the version number cover only `i2c.yaml`, or every file that setup writes into a repo?"
+    background: "Setup writes more than the config file. It copies an example OpenSpec config and the verify rules into the repo, and it adds lines to the repo guide. Those copies go stale: release 0.7.0 changed two lines of the example OpenSpec config, `ai-platform` and `larnet-infra` still hold the old lines, and a second run of setup does not find them."
+    options:
+      a: "Every file that setup writes, from this change on"
+      b: "Only `i2c.yaml` in this change"
+    pros:
+      a: "A second run after a plugin update brings the whole repo up, the copied files too. The guide says for each version which lines of a copied file change"
+      b: "The first change stays smaller, and the number has one plain meaning: the form of one file"
+    cons:
+      a: "A later change to an example file also raises the number and owes a section of the guide. This change gets one more entry in the guide: the two stale lines"
+      b: "A second run still misses a stale copied file, so the two repos keep their old lines until a later change takes this up"
+    recommended: "a"
+    reason: "Your reason for a version is a second run that reconfigures correctly. The two stale lines are a real case that a number for the config file alone does not repair (the attached facts, section 1). Here it costs one entry of the guide and no step of the program: the session changes the two lines by the guide."
+    stakes: "What a second run of setup repairs, and what each later change to an example file owes"
+    stopped: null
+    holds_up: "The slice of the migration guide"
+    predicted_answer: "a"
+    predicted_outcome: "The guide section of version 2 names the two stale lines of the example OpenSpec config, and a test fails when an example file that setup copies changes while the number stays"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your reason for a version is a second run that reconfigures correctly. The two stale lines are a real case that a number for the config file alone does not repair (the attached facts, section 1). Here it costs one entry of the guide and no step of the program: the session changes the two lines by the guide."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:36:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FQ7AF9K1MCBY752TPKYKHA"
+      key: "q-38bdad97"
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-10T10:15:06Z"
+    question: "What does a step command do when the config of a repo is behind, but still works?"
+    background: "A step command is one of the commands of the flow: idea, build and verify. After a plugin update a repo can be behind: its `i2c.yaml` holds a lower version number than the plugin expects. When the old file no longer works, as with this change, each step command stops and names setup. This card is about the other case: the old file still works, for example because the update only added a choice with a default."
+    options:
+      a: "It goes on, and says in one line that setup has news"
+      b: "It stops and names setup, as for a file that no longer works"
+      c: "It goes on and says nothing, and only setup tells"
+    pros:
+      a: "No run stops for an update that breaks nothing, also not a build that is half way. You run setup when it suits you"
+      b: "One rule: behind means stop. Every repo is current before any work starts"
+      c: "Nothing changes in the step commands"
+    cons:
+      a: "A line can be overlooked, so a repo can stay behind for a long time. The three step commands must show that line, which they do not do today on a pass"
+      b: "Each plugin update that raises the number stops every run in every repo, also a build half way on its branch, until setup has run and its change is committed"
+      c: "Nobody learns of a new choice until they run setup by themselves"
+    recommended: "a"
+    reason: "A stop is right when the file cannot be read. For news it costs more than it gives: a build half way would wait for a setup run on its branch. The check script prints lines on a pass already, and the step commands show its lines only on a fail (`skills/setup/check_config.py`, `skills/idea/SKILL.md`). My judgement, not researched."
+    stakes: "Whether a plugin update can stop a run that is under way"
+    stopped: null
+    holds_up: "The slice of the check script and the start of the three step commands"
+    predicted_answer: "a"
+    predicted_outcome: "On a file that is one version behind and still works, the check script exits 0 and prints one line that names setup, and each of the three step commands shows that line in its first answer"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A stop is right when the file cannot be read. For news it costs more than it gives: a build half way would wait for a setup run on its branch. The check script prints lines on a pass already, and the step commands show its lines only on a fail (`skills/setup/check_config.py`, `skills/idea/SKILL.md`). My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:36:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FQ7AF9K1MCBY752TPKYKHA"
+      key: "q-59161d51"
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-10T10:15:06Z"
+    question: "What does the version number in `i2c.yaml` count?"
+    background: "You asked for a versioned setup. Two numbers could serve: a number of the config's own, or the release number of the plugin. The release tool of this plugin sets the release number when a release is cut, from the commit types. So a change does not know its own release number while it is written."
+    options:
+      a: "A whole number of its own, such as `version: 2`, raised by each change that changes what setup writes"
+      b: "The release number of the plugin at the last run of setup, such as `version: 0.8.0`"
+    pros:
+      a: "The change that makes a new form names its own number, in the program, the guide and the tests. The number moves only when there is something to migrate"
+      b: "One number that you know already: the file says which plugin set the repo up"
+    cons:
+      a: "One more number beside the release number, and it does not say which plugin release set the repo up"
+      b: "A change cannot name its release number, so the step of the program and the section of the guide get their number by hand in the release pull request. Every release makes every repo behind, also a release that changes nothing in setup"
+    recommended: "a"
+    reason: "The release number is set after the change is merged (`release-please-config.json`), so only a number of the config's own can stand in the program, the guide and the tests of the change that needs it."
+    stakes: "A key in every config file, and how each later migration is written"
+    stopped: "The plan of the first change"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The example file holds `version: 2` on its first line, and the check script fails on a file with `version: 3` and names the plugin update"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner took the whole number of its own, with the note: \"what about starting with v1-alpha and beta versions?\""
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:36:20Z"
+    thoughts: "The owner thinks of the version as Kubernetes names an API version: a name with a stage word, alpha, beta, then stable. That is a new option on the form of the version, so it becomes its own question. It also shows that the first form with a number should not be called 2."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FQ7AF9K1MCBY752TPKYKHA"
+      key: "q-67ce216f"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:16:52Z"
+    question: "Which keys of the new form are required?"
+    options:
+      a: "In a repo file, each switch that stays is required, as today: `global.plannotator`, `repo.specs`, `repo.side_steps`, `repo.gates.plan` and `repo.gates.result`. Each other key is optional. In a workspace file, each key of `global` is optional, because it only overrides the repo files below"
+    recommended: "a"
+    reason: "The spec of today requires each switch of the `parts` block and both gates, and makes the `agents` block and the switch of the compaction hooks optional (the requirements \"The parts block holds one switch per optional part\", \"The agents block is optional\" and \"The switch of the compaction hooks is optional\"). The switch of the workspace block is an optional override today (the requirement \"A workspace may override the switch of Plannotator\"). The new form keeps each of these rules for the keys that stay."
+    predicted_answer: null
+    predicted_outcome: "The check script fails on a repo file with no `global.plannotator` and names the key, and passes on a repo file with no `global.autonomy`"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/project-config/spec.md"
+      at: "2026-12-10T10:16:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:16:52Z"
+    question: "When does the migration of a config file ask the owner?"
+    options:
+      a: "It asks no question for a key that only moves or is removed. It asks one question for each value that the old file does not hold. It asks for a yes before it writes the workspace file"
+    recommended: "a"
+    reason: "The spec of setup says that a mapped key is written with no question and that each change is listed, and that setup asks for a yes before it writes the workspace file, because other repos read that file (the requirements \"Setup mends the old keys\" and \"Setup asks before it mends the workspace file\"). A value that the old file does not hold, such as the id of the OpenSpec store, is no mapped key, so it is asked."
+    predicted_answer: null
+    predicted_outcome: "On an old repo file with the store, the tracker and the glossary off, setup migrates the file with no question and lists each change"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/setup-command/spec.md"
+      at: "2026-12-10T10:16:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:16:53Z"
+    question: "When does the `i2c.yaml` one folder above the main checkout count as the workspace file?"
+    options:
+      a: "Only when it holds a `workspace` block. Then each key of its `global` block wins over the repo file. The `workspace` block marks the file, and it holds no key until the workspace change"
+      b: "Whenever it holds a `global` block"
+    recommended: "a"
+    reason: "The owner settled that a file holds exactly one of `workspace` and `repo`. So a file above that holds a `repo` block is another repo and no workspace, and its `global` keys are its own. The check script of today reads only the `workspace` block of the file above (`skills/setup/check_config.py:543`). The owner also settled that this change adds no key to the `workspace` block, so the block is there and empty until the workspace change."
+    predicted_answer: null
+    predicted_outcome: "With a file above that holds a `repo` block and `global.plannotator: off`, the `global.plannotator: on` of the repo below holds, and the check script reports nothing on the file above"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:16:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:16:53Z"
+    question: "Where does the autonomy of a run come from, once a workspace file can state it?"
+    options:
+      a: "In this order: the run file, then `run` for a run that the owner started as a new Inbox thread, then `global.autonomy` of the workspace file, then `global.autonomy` of the repo file, then `step`"
+    recommended: "a"
+    reason: "The spec of the autonomy gives the order of today: the run file, the Inbox thread, `agents.autonomy` of the repo file, then `step` (the requirement \"Where the value of a run comes from\"). The owner settled that a key of `global` in the workspace file wins over each repo below, so the workspace file stands before the repo file."
+    predicted_answer: null
+    predicted_outcome: "With `global.autonomy: run` in the workspace file and `step` in the repo file, the print command of the autonomy prints `run` and names the workspace file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/run-autonomy/spec.md"
+      at: "2026-12-10T10:16:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-10T10:37:47Z"
+    question: "Does the version in `i2c.yaml` carry a stage word, such as alpha or beta?"
+    background: "You asked about starting with alpha and beta versions, as Kubernetes names an API version: `v1alpha1`, later `v1beta1`, then `v1`. In Kubernetes that name is the version of a schema: a new optional field does not change it, and only a form that breaks gets a new name. The number that you chose counts more: each change to what setup writes raises it, also one changed line in a copied example file."
+    options:
+      a: "A whole number that starts at `version: 1`, and the docs say that the form is not final"
+      b: "A Kubernetes-style name in place of the number: `version: v1alpha1`, then `v1alpha2`, later `v1beta1` and `v1`"
+      c: "Both: `version: v1alpha1` for the form of the file, and a whole number `setup: 3` for what setup wrote"
+    pros:
+      a: "One key and one rule, and the number says what it counts: the setup of this repo. The first form with a number is 1, and a file with no number is the form from before"
+      b: "The file says that its form is not final, in a name that you know from Kubernetes"
+      c: "Each key has one job. The name keeps its Kubernetes meaning and changes only when an old file stops working. The number alone gives the one line of news"
+    cons:
+      a: "The file itself does not say that its form may still change"
+      b: "The name moves for reasons that it does not show: `v1alpha5` can come from one changed line in an example file. A change of stage rewrites the first line of every file and nothing else. What a small raise after `v1` is called stays open"
+      c: "Two keys in every file that must stay in step, and one more rule in the check script, the program and the guide"
+    recommended: "a"
+    reason: "The number that you chose is raised by every change to what setup writes. A Kubernetes-style name fits a schema, which changes far less often, so on that number it would say more than is true (the API change rules of Kubernetes, in the attached note). When you want the stage in the file, the third choice keeps the name honest. The release number of the plugin, 0.7.0, says already that the kit is not final. My judgement."
+    stakes: "The first line of every config file"
+    stopped: "The plan of the first change"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The example file holds `version: 1` on its first line, and the reference page of setup says that a new version may stop the step commands until setup has run"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The number that you chose is raised by every change to what setup writes. A Kubernetes-style name fits a schema, which changes far less often, so on that number it would say more than is true (the API change rules of Kubernetes, in the attached note). When you want the stage in the file, the third choice keeps the name honest. The release number of the plugin, 0.7.0, says already that the kit is not final. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:45:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FRGTYR1XFEF6VXHBJ6T6VB"
+      key: "q-1e827c3d"
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:37:47Z"
+    question: "Test seam of the check script: where do the tests of the new form go?"
+    background: "The check script is the program that each step command runs first on `i2c.yaml`. This change teaches it the new form: the blocks `global`, `repo` and `workspace`, the version, a file that is behind or ahead, and the workspace file that wins. The build writes the tests at this seam before the code, and then locks them."
+    options:
+      a: "The command line of the check script, on example folders"
+      b: "The functions inside the script"
+    pros:
+      a: "Catches the exit code and each printed line, as a step command sees them. The tests of today go there"
+      b: "Catches each rule alone, in a fast test"
+    cons:
+      a: "Misses which rule inside the script refused, when two rules print alike"
+      b: "Misses the exit code and the printed lines, which are all that a step command acts on"
+    recommended: "a"
+    reason: "A step command acts on the exit code and the printed lines, and on nothing else. The tests of today run the script as a program (`maintainer/test_check_config.py`)."
+    stakes: "Where the tests of the check script go"
+    stopped: null
+    holds_up: "The slices of the check script"
+    predicted_answer: "a"
+    predicted_outcome: "Each scenario of the config spec on the new form has a test in `maintainer/test_check_config.py` that runs the script on an example folder"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A step command acts on the exit code and the printed lines, and on nothing else. The tests of today run the script as a program (`maintainer/test_check_config.py`)."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:45:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FRGTYR1XFEF6VXHBJ6T6VB"
+      key: "q-780a7dc4"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:37:47Z"
+    question: "Test seam of the migration program: where do the tests of the moves go?"
+    background: "The migration program is the new script that takes an old `i2c.yaml` to the current version. The tests of each move, of the values that it needs, of the rule that it writes the whole file or nothing, and of a second run go here. The build writes the tests at this seam before the code, and then locks them."
+    options:
+      a: "The command line of the program, on old example files"
+      b: "The step functions inside the program"
+    pros:
+      a: "Catches the file that a repo ends up with, that the check script passes on it, and that a second run changes nothing"
+      b: "Catches each step alone, in a fast test"
+    cons:
+      a: "Misses which step went wrong, when two steps run in a row"
+      b: "Misses the written text of the file: its order, its comments and the words `on` and `off`"
+    recommended: "a"
+    reason: "The risk is in the written file: the YAML parser of the kit drops comments and writes `on` as `true` (the facts of the last round, section 2). Only the command line shows the file that a repo gets."
+    stakes: "Where the tests of the migration program go"
+    stopped: null
+    holds_up: "The slices of the migration program"
+    predicted_answer: "a"
+    predicted_outcome: "A test runs the program twice on an old example file: the file of the first run passes the check script, and the second run changes no byte"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The risk is in the written file: the YAML parser of the kit drops comments and writes `on` as `true` (the facts of the last round, section 2). Only the command line shows the file that a repo gets."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:45:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FRGTYR1XFEF6VXHBJ6T6VB"
+      key: "q-931934df"
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:37:47Z"
+    question: "Test seam of the autonomy: where do the tests of the workspace file that wins go?"
+    background: "The ledger tool has a command that prints the autonomy of a run and the file that it came from. With this change it reads `global.autonomy`, first from the workspace file and then from the repo file. The build writes the tests at this seam before the code, and then locks them."
+    options:
+      a: "The command line of the print command, on an example repo with an example folder above it"
+      b: "The function that reads the config"
+    pros:
+      a: "Catches the printed value and the named file, as each step command reads them. The tests of today go there"
+      b: "Catches each order of the sources, in a fast test"
+    cons:
+      a: "Misses which line of a file was read, when the value is the default"
+      b: "Misses the printed line that a step command shows"
+    recommended: "a"
+    reason: "Each step command shows the printed line. The tests of today run the command as a program (`maintainer/test_ledger.py`)."
+    stakes: "Where the tests of the autonomy go"
+    stopped: null
+    holds_up: "The slice of the ledger tool"
+    predicted_answer: "a"
+    predicted_outcome: "A test with `global.autonomy: run` in the file above and `step` in the repo file sees `run` and the name of the file above in the output"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Each step command shows the printed line. The tests of today run the command as a program (`maintainer/test_ledger.py`)."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:45:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FRGTYR1XFEF6VXHBJ6T6VB"
+      key: "q-0f61cd60"
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:37:48Z"
+    question: "Test seam of the compaction hook: where do the tests of its switch go?"
+    background: "The compaction hook is the program that the harness runs around a compaction, to keep the state of a session. It reads its switch from `i2c.yaml` by a line pattern. The switch moves to `global.compaction_hooks`, where the workspace file can win. The build writes the tests at this seam before the code, and then locks them."
+    options:
+      a: "The hook run as a program, with the input that the harness gives it"
+      b: "The function that reads the switch"
+    pros:
+      a: "Catches that the hook does nothing with the switch off in either file, and works with the key absent. The tests of today go there"
+      b: "Catches each layout of the file, in a fast test"
+    cons:
+      a: "Misses which line of the file the pattern matched"
+      b: "Misses that the hook as a whole stays silent with the switch off"
+    recommended: "a"
+    reason: "What counts is that the hook stays silent or works. The tests of today run the hook as a program (`maintainer/test_compaction_hooks.py`)."
+    stakes: "Where the tests of the compaction hook go"
+    stopped: null
+    holds_up: "The slice of the compaction hook"
+    predicted_answer: "a"
+    predicted_outcome: "A test with `global.compaction_hooks: off` in the file above and no such key in the repo file sees no output of the hook"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: What counts is that the hook stays silent or works. The tests of today run the hook as a program (`maintainer/test_compaction_hooks.py`)."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:45:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FRGTYR1XFEF6VXHBJ6T6VB"
+      key: "q-ff76043e"
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:37:48Z"
+    question: "Test seam of the text: where do the tests of the key names in the skills and the docs go?"
+    background: "The skills, the reference pages and the specs of the kit name the config keys about 680 times in 57 files, and each name changes. A skill is text that a session reads, so no test runs a skill. The build writes the tests at this seam before the code, and then locks them."
+    options:
+      a: "The tree check of the kit, and the tests that read the text of a skill"
+      b: "A trial run: a real session runs setup and a step command in an example repo"
+    pros:
+      a: "Catches an old key name that is left in any file, and a skill that lost a sentence that it must hold. The tests of today go there"
+      b: "Catches what a session does with the new text"
+    cons:
+      a: "Misses whether a session that reads the new text acts right"
+      b: "Misses every later change: it runs in no test command, costs a session each time, and can give another result on each run"
+    recommended: "a"
+    reason: "The tree check is the command that runs before each commit of the kit, and it holds the sentences that a skill must hold (`maintainer/check_tree.py`). The first real trial is the migration of `ai-platform` after the release."
+    stakes: "Where the tests of the skill text and the docs go"
+    stopped: null
+    holds_up: "The slices of the skills and the docs"
+    predicted_answer: "a"
+    predicted_outcome: "The tree check fails on a file that names a key of the old `parts` block, apart from the migration program, its guide and its tests"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The tree check is the command that runs before each commit of the kit, and it holds the sentences that a skill must hold (`maintainer/check_tree.py`). The first real trial is the migration of `ai-platform` after the release."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:45:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FRGTYR1XFEF6VXHBJ6T6VB"
+      key: "q-20895f32"
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-10T10:48:04Z"
+    question: "Do I write the term Migration into the glossary of the kit?"
+    background: "The kit calls the rewrite of old config keys a mend today, and you called it a migration. One word should stand in the skills and the docs. The entry would read: \"Migration: the move of a repo that is set up from the version it holds to the version of the installed plugin. Setup runs it: the migration program rewrites `i2c.yaml`, and the session follows the migration guide for the rest. Avoid: mend, upgrade.\""
+    options:
+      a: "Write it"
+      b: "Do not write it"
+    pros:
+      a: "The writers and the reviewers of the build read one word with one meaning, and the word mend goes from the kit"
+      b: "The glossary stays as it is"
+    cons:
+      a: "One more entry in a glossary of seven"
+      b: "The build must still pick one word, and no file says which"
+    recommended: "a"
+    reason: "The kit holds the word mend in its skills and specs, and your word is migration. The glossary is where the kit says which word stands (`GLOSSARY.md`)."
+    stakes: "What the plan commit carries beside the change folder"
+    stopped: null
+    holds_up: "The plan commit"
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the entry Migration in `GLOSSARY.md`, and no skill of the kit says mend after the build"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The kit holds the word mend in its skills and specs, and your word is migration. The glossary is where the kit says which word stands (`GLOSSARY.md`)."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:56:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "glossary"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FS334XZKKETGZPB3G6KJ2M"
+      key: "q-0da1f6de"
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-10T10:48:04Z"
+    question: "Do I write the term Version into the glossary of the kit?"
+    background: "The version is the new whole number on the first line of `i2c.yaml`. Your question on alpha and beta showed that the word can be read as the version of a schema. The entry would read: \"Version: the whole number on the first line of `i2c.yaml`. It says which setup the repo holds, and each change to what setup writes raises it by one. Avoid: schema version, release number, alpha and beta names.\""
+    options:
+      a: "Write it"
+      b: "Do not write it"
+    pros:
+      a: "A later change that touches setup finds what the number counts, in one place"
+      b: "The glossary stays as it is"
+    cons:
+      a: "One more entry in a glossary of seven"
+      b: "The meaning of the number stands only in the spec and in the reference"
+    recommended: "a"
+    reason: "The number has a meaning that differs from the usual one: it counts every change to what setup writes, not the forms of a schema. My judgement."
+    stakes: "What the plan commit carries beside the change folder"
+    stopped: null
+    holds_up: "The plan commit"
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the entry Version in `GLOSSARY.md`"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The number has a meaning that differs from the usual one: it counts every change to what setup writes, not the forms of a schema. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:56:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "glossary"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FS334XZKKETGZPB3G6KJ2M"
+      key: "q-4e8bd5a2"
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-10T10:48:04Z"
+    question: "Do I record the decision on the blocks of the config file in the decision file of the kit?"
+    background: "The decision file `docs/decisions.md` holds each decision that a future maintainer needs, with its reason. The decision: a config file holds `global` and exactly one of `repo` and `workspace`, and a key that names a place is its own switch. It changes how well a person can read a config file. It binds every config file, four programs and each skill that reads a key: about 680 mentions in 57 files. You chose it over two other layouts. The full text is in the attachment, section 3."
+    options:
+      a: "Record it"
+      b: "Do not record it"
+    pros:
+      a: "A maintainer who wonders why the `parts` block went finds the reason and what was given up"
+      b: "The decision file stays as it is"
+    cons:
+      a: "One more entry to keep true: a later change to the blocks is a new entry"
+      b: "The reason stands only in the design of this change, which is archived with it"
+    recommended: "a"
+    reason: "The decision passes the five tests of a decision record: you answered an architecture question, it changes a quality, it binds an interface between parts, it is cross-cutting, and it had real options (`skills/domain-modeling/SKILL.md`, Put ADRs to the owner sparingly)."
+    stakes: "What the plan commit carries beside the change folder"
+    stopped: null
+    holds_up: "The plan commit"
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the entry on the blocks in `docs/decisions.md`"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The decision passes the five tests of a decision record: you answered an architecture question, it changes a quality, it binds an interface between parts, it is cross-cutting, and it had real options (`skills/domain-modeling/SKILL.md`, Put ADRs to the owner sparingly)."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:56:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "adr"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FS334XZKKETGZPB3G6KJ2M"
+      key: "q-c19931b9"
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-10T10:48:05Z"
+    question: "Do I record the decision on the version number in the decision file of the kit?"
+    background: "The decision: the setup of a repo has a version, a whole number of its own, and not the release number of the plugin or a Kubernetes-style name. It changes whether a repo can follow a plugin update by one run of setup. It binds every config file, the check script, setup and the start of each step command. You chose it over three other forms. The full text is in the attachment, section 4."
+    options:
+      a: "Record it"
+      b: "Do not record it"
+    pros:
+      a: "A maintainer who wants the release number or `v1alpha1` in the file finds why neither was taken"
+      b: "The decision file stays as it is"
+    cons:
+      a: "One more entry to keep true"
+      b: "The next person who asks about alpha and beta names finds no answer in the repo"
+    recommended: "a"
+    reason: "The decision passes the five tests of a decision record, and you asked the question on alpha and beta yourself, so a later maintainer is likely to ask it again (`skills/domain-modeling/SKILL.md`)."
+    stakes: "What the plan commit carries beside the change folder"
+    stopped: null
+    holds_up: "The plan commit"
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit holds the entry on the version in `docs/decisions.md`"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The decision passes the five tests of a decision record, and you asked the question on alpha and beta yourself, so a later maintainer is likely to ask it again (`skills/domain-modeling/SKILL.md`)."
+      by: "owner"
+      rule: null
+      at: "2026-12-10T10:56:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "adr"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FS334XZKKETGZPB3G6KJ2M"
+      key: "q-f6cf310a"
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:14Z"
+    question: "What does the migration program do when it needs a value that the old file does not hold?"
+    options:
+      a: "It writes nothing, prints each value that it needs, and exits with its own code. A second call that gives each value writes the whole file once"
+      b: "It writes the keys that it can move, and leaves the file at the old version until the values are given"
+    recommended: "a"
+    reason: "A file that is half migrated passes neither the old check nor the new one, and a run that breaks off would leave it so. With the first choice a file is the old one or the new one, never between. The owner wants a setup that can run again at any time, and only a whole write makes a second run safe."
+    predicted_answer: null
+    predicted_outcome: "A test runs the program on an old file that needs a value, and the bytes of the file are unchanged after the run"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:14Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:14Z"
+    question: "What happens to the comments of an old config file?"
+    options:
+      a: "The program keeps the comment lines above the first key, below the version. It prints each other comment with the old key that it stood at, and the session puts it back by the guide"
+      b: "A library that keeps comments on a read and a write"
+      c: "A rewrite of the file line by line, which leaves each comment where it stands"
+    recommended: "a"
+    reason: "The YAML parser of the kit drops every comment, and the library that keeps them is not on the machine, so it would be a new dependency for every user. A rewrite line by line cannot move a nested block to a new parent without its own parser. In two real files, two of the three kinds of comment stand at no key that survives, so a person must place them in any case. The owner read this choice in the thread and wrote no note against it."
+    predicted_answer: null
+    predicted_outcome: "A test runs the program on an old file with a comment between two blocks, and the output names the line of the comment and the key below it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:14Z"
+    thoughts: null
+    evidence: "evidence/04-versioned-setup"
+    leads_to: "none"
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:14Z"
+    question: "What keeps the version, the migration program and the migration guide in step?"
+    options:
+      a: "Three checks of the kit. The tree check fails when the number differs in the check script, the last step of the program, the last section of the guide and the example file. A test compares the keys that the check script prints with a stored list, and the two example files that setup copies with stored hashes, and fails when one changed while the number stayed. Each step of the program has a test on an old file"
+      b: "A rule for maintainers in the repo guide, and no check"
+    recommended: "a"
+    reason: "A rule in a guide is easy to skip, and a guide that nothing checks goes stale: the two stale lines in two real repos show it. The check script gets a flag that prints each key that it accepts, so the stored list is compared at the agreed seam, the command line. The owner read this choice in the thread and wrote no note against it."
+    predicted_answer: null
+    predicted_outcome: "A test fails when a key is added to the check script and the version stays, and its message names the three things to do"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:14Z"
+    thoughts: null
+    evidence: "evidence/04-versioned-setup"
+    leads_to: "none"
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:15Z"
+    question: "What does the check script do with a file whose version is higher than the plugin knows?"
+    options:
+      a: "It fails, and names the update of the plugin"
+      b: "It passes with a warning"
+    recommended: "a"
+    reason: "A file of a higher version may hold keys that this plugin does not know and rules that it does not follow. A pass would let a step command run on a file that it reads wrongly."
+    predicted_answer: null
+    predicted_outcome: "The check script exits 1 on a file with a version above its own, and the message names the plugin update"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:15Z"
+    question: "What does setup do with no input in a repo that is set up and current?"
+    options:
+      a: "It shows the values that the repo holds, says that the repo is current, names how to change one choice, and asks no question"
+      b: "It shows the values and asks which choice to change, as today"
+    recommended: "a"
+    reason: "The owner wants to run setup again at any time, for example after a plugin update. A run that ends on a question each time is no check that one can run freely. The owner still changes a choice by naming it after the command, or in words after the list."
+    predicted_answer: null
+    predicted_outcome: "A second run of setup in a current repo changes no file and ends with no question"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:15Z"
+    question: "When does the grill offer to write a term or a decision, once the switch of the glossary is gone?"
+    options:
+      a: "It offers a term when the repo names `repo.glossary`. It offers a decision when the repo names `repo.adr_folder` or the rule of the decision home. The migration writes `repo.glossary` when the old switch was on, and `repo.adr_folder` when the folder of the old rule exists"
+      b: "One key, `repo.glossary`, turns both offers on, as the one switch did"
+    recommended: "a"
+    reason: "The owner chose the layout in which a key that names a place is its own switch. The decision home is a place too, and this repo keeps its decisions there with no ADR folder, so it must turn the offer on. The six skills that read the ADR folder keep reading it, also in a repo whose switch was off: there the migration says that the offer of a decision is now on."
+    predicted_answer: null
+    predicted_outcome: "A test of the program on an old file with the switch on and a decision home sees `repo.glossary` and the rule of the decision home in the new file, and no `repo.adr_folder` when the repo holds no such folder"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:15Z"
+    thoughts: null
+    evidence: "evidence/03-layout-proposal"
+    leads_to: "none"
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:15Z"
+    question: "Where does the compaction hook read its switch in a file from before the version?"
+    options:
+      a: "In the `parts` block, as before, until the file is migrated"
+      b: "Only in the `global` block, so the hooks run in such a repo"
+    recommended: "a"
+    reason: "The hooks run in every session, also before setup has migrated the repo. With the second choice a switch that the owner turned off would turn on again by a plugin update, and the hooks would print and save what the owner had turned off."
+    predicted_answer: null
+    predicted_outcome: "A test with an old file that holds `parts.compaction_hooks: off` sees no output of the hook"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:16Z"
+    question: "What becomes of the sentence of `rules.tracking`, whose key goes?"
+    options:
+      a: "The migration moves it under `repo.rules.own`, as the section `tracking`, and says so"
+      b: "The migration removes it and names it as removed"
+    recommended: "a"
+    reason: "The layout that the owner chose says that a project keeps its own words on tracking under the rules of its own. The check script accepts any key there, so the words stay in the file and no skill reads them by itself."
+    predicted_answer: null
+    predicted_outcome: "A test of the program on an old file with `rules.tracking` sees its text under `repo.rules.own.tracking`"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:16Z"
+    thoughts: null
+    evidence: "evidence/03-layout-proposal"
+    leads_to: "none"
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:16Z"
+    question: "What does the migration make of an old file that was set up as a workspace in the form of a repo?"
+    options:
+      a: "A repo file. It removes `parts.many_repos`, and a `workspace` block beside the blocks of a repo, and names both as removed. The setup of a workspace arrives with the workspace change"
+    recommended: "a"
+    reason: "The owner settled that this change adds no key to the `workspace` block and no workspace path to setup, and that the conversion of a workspace that was set up as a repo belongs to the workspace change. A file holds one of `repo` and `workspace`, and such a file holds the keys of a repo."
+    predicted_answer: null
+    predicted_outcome: "A test of the program on an old file with `parts.many_repos: on` sees a `repo` block and no `workspace` block, and the output names the removed key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-10T10:56:16Z"
+    thoughts: null
+    evidence: "evidence/02-settled-design"
+    leads_to: "none"
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:16Z"
+    question: "Where does the migration take the id of the OpenSpec store and the place of the tracker from?"
+    options:
+      a: "It asks: the old file holds neither, so the program names both as values that it needs, and the guide tells the session where to look"
+      b: "The program reads the id of the store from the OpenSpec config of the repo"
+    recommended: "a"
+    reason: "The old file holds a switch and one sentence, and no id. I did not check where the OpenSpec config of a repo names a store, so the program does not read it: this is an assumption, and the build may add the lookup when a test proves the place. The layout that the owner read named the second choice for the store."
+    predicted_answer: null
+    predicted_outcome: "A test of the program on an old file with the store on sees no write and the key `repo.openspec_store` among the needed values"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:16Z"
+    question: "How does a skill learn that the workspace file wins for a key of `global`?"
+    options:
+      a: "The check script names, on a pass, each key of `global` that the workspace file states, with its value and the file. The list of the keys states the rule once, and each skill that reads such a key points at it"
+      b: "Each skill that reads a key of `global` reads both files itself"
+    recommended: "a"
+    reason: "Four keys and about ten skills read the `global` block. One printed line per key, from the script that each step command runs first, gives every skill the same answer. The ledger tool and the compaction hook are programs and read both files themselves."
+    predicted_answer: null
+    predicted_outcome: "The check script on a repo below a workspace file with `global.autonomy: run` prints one line that names the key, the value and the workspace file"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:17Z"
+    question: "Which capability holds the requirements of the migration, and what are its files called?"
+    options:
+      a: "A new capability, `config-migration`. The program is `skills/setup/migrate_config.py`, beside the check script, and the guide is `skills/setup/MIGRATE.md`, beside `CONFIG.md` and `CONVERT.md`"
+      b: "The capability of the setup command holds them"
+    recommended: "a"
+    reason: "The spec of the setup command says what setup runs, asks and writes. The version, the program, the guide and the checks that keep them in step are one behaviour that later changes add to, so it gets its own spec. The names follow the files that stand in the setup skill today."
+    predicted_answer: null
+    predicted_outcome: "The change holds a new spec `config-migration`, and the setup skill holds the two new files"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:17Z"
+    question: "How does a test show the check script on a file that is behind and still works, while only one version exists?"
+    options:
+      a: "The test runs a copy of the check script in which only the number of the current version is raised"
+      b: "The check script takes the current version from an option or from the environment"
+    recommended: "a"
+    reason: "With one version, no real file is behind and still works. An option that sets the version would be a way to make the script lie about a real repo. A copy that differs in one number is still the command line of the check script, the agreed seam."
+    predicted_answer: null
+    predicted_outcome: "A test runs the copy on a file of version 1, and sees exit 0 and one line that starts with `news:` and names setup"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T10:56:17Z"
+    question: "What does the conversion of the old places change?"
+    options:
+      a: "Its steps stay. It writes each value at its new key, under `repo`, and it writes the version"
+      b: "It writes the old form, and the migration runs after it"
+    recommended: "a"
+    reason: "The conversion moves rules from before `i2c.yaml` existed, and its steps and its questions do not change. A repo that is converted today should get a file of the current version at once, not a file that the migration must rewrite a minute later."
+    predicted_answer: null
+    predicted_outcome: "The text of the conversion names `repo.rules.commit` and `repo.commands.test`, and no key of the old form"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-10T10:56:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-10T11:10:18Z"
+    question: "The ledger of this run names two of your other repos. Does it keep the names?"
+    background: "The ledger is the record of the questions and answers of this run. The plan commit carries it into this repo, which is public. Five of its lines name two of your other repos, in the text of two questions, one reason and one checked fact. No file of this repo names them today. I replaced them in every other file of the change. The ledger is different: a rule of the kit says that only the ledger tool writes it, and the tool has no command that changes a text."
+    options:
+      a: "Replace the two names in the five lines by hand, and write a new hash"
+      b: "Keep the names in the ledger"
+    pros:
+      a: "Nothing of your other repos reaches the public repo. The names become `repo-a` and `repo-b`, and no question, answer or fact changes"
+      b: "The ledger stays as the tool wrote it"
+    cons:
+      a: "One hand edit of the ledger, against the rule of the kit. I name it in the report of the Idea phase"
+      b: "The two names are public after the push, and git keeps them for good"
+    recommended: "a"
+    reason: "A name that is pushed cannot be taken back, and a hand edit that is named in the report can be checked by anyone. Your list of private words holds neither name, so the tree check would not stop them. My judgement."
+    stakes: "Whether the names of two of your repos become public"
+    stopped: "The plan commit and the plan gate"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A search of the change folder for the two names finds nothing, and the check of the ledger passes with the new hash"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner's note: \"it is ok\""
+      by: "owner"
+      rule: null
+      at: "2026-12-10T11:23:12Z"
+    thoughts: "The names of these two repos are not private to the owner. Their private words are the ones in the list of the tree check."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9FTBQWMTP50X4SHAXPCR7FT"
+      key: "q-61e11038"

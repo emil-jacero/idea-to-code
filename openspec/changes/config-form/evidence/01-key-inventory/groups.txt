@@ -1,0 +1,12 @@
+  277   23 files  skills
+  212   11 files  maintainer (tests, scripts)
+  104    8 files  openspec/specs
+   35    1 files  profiles
+   28    7 files  docs/reference
+    7    1 files  README.md
+    7    2 files  examples
+    6    1 files  CHANGELOG.md
+    2    1 files  docs/research
+    2    1 files  openspec/changes
+    1    1 files  hooks
+total mentions: 681, files: 57
