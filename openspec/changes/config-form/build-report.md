@@ -285,3 +285,56 @@ Assumptions of the docs writer:
 - Does the line "one small optional part: check scripts" in the index of the reference change? No: the check scripts are still an optional part, and the line names no key.
 
 After the docs commit: the whole suite passes with 1677 tests and 8 skipped, and the tree check passes with 19 checks.
+
+## Fix round
+
+The round after the first verify pass. Base: main.
+
+Project rules: i2c.yaml rules.release, rules.pull_request, rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the fix commit
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| The example config wrote two keys with a text that says the part is absent: `repo.rules.release.releases` ("Types carry no release meaning, ...") and `repo.rules.decision_records.decision_home` ("No decision home."). A present key turns its part on, by the requirements "A key that names a place or a command is the switch of its part" and "The offers to write a term or a decision follow the places". The same text reaches a migrated file, and the migration guide said nothing of it | Test first | Fixed in `6baac31`. The example shows both keys with a placeholder and a note, as it shows the places and the two check scripts, and its header says that a key that is the switch of its part has no default. The setup skill says that an answer of none on either key writes no key, and that keeping the defaults of a section writes neither. The list of the keys says the same of the example. The migration guide has a new point in the section of version 1: the session shows the owner a moved key whose text says there is none, and asks whether to delete it |
+| `profiles/TEMPLATE.md` said that the kit skills use `adr/` as the ADR folder. The change removed that default | Fix | Fixed in `6baac31`: the sentence names the folder of `repo.adr_folder` only. A search found no other text that gives `adr/` as a default of the skills |
+
+No finding was about a past commit, and the test lock of verify listed no commit. No finding went to the owner.
+
+### Questions to the owner
+
+None.
+
+### Commits of the round
+
+- `fd92b80` test(setup): hold that no switch key says its part is absent (Tests-For: verify)
+- `6baac31` fix(setup): show no switch key with a text that says none
+
+### Tests of the round
+
+Five new tests in three files, and no existing test changed. Red before the fix: the example holds no switch key with a text that says none (one test, two keys), the setup skill writes no key on an answer of none for the rule on releases and for the decision home (two tests), and the section of version 1 of the guide names the decision home that says none (one test). One guard: the header of the example still names the switch of a part.
+
+After the fix the whole test command ran 1682 tests with no failure and 8 skipped, and the check command passed with 19 checks. The test files stand as the tests commit of the round left them.
+
+### Assumptions of the writers
+
+- Test writer: the decision home counts as a switch key for the example and for setup, though the requirement lists seven keys, because a present decision home turns the offer of a decision on (which keys does the rule hold for?). A text says none when it starts with the word no or holds "no release meaning" (how does a test tell such a text from a value?). The setup rule is one sentence with the key, the word none and the words no key (which form does the rule take?). The guide names the key and the old text anywhere in its section of version 1, and the test fixes no act of the session (how must the guide name it?).
+- Code writer: a switch key stands in the example as a key with a placeholder and a note, not as a line in a comment, so that the example reads one way for each such key (which form shows a switch key?). For an old default text in a migrated file the session asks the owner whether to delete the key, and the program keeps its rule (what does the session do with it?).
+
+### Leads
+
+From the first verify pass. This round changed none of them:
+
+- The lookup of the primary checkout stands three times: in the check script, in the ledger tool and in the compaction hook. The pattern for a key of the old form stands in four places: three test files and the tree check.
+- `skills/setup/migrate_config.py` repeats code: `switch` and `as_switch` differ only in the raise, and the handling of the old review key stands in `parts_key` and in `workspace_key`.
+- `skills/ledger/ledger.py`, in `cmd_autonomy_show`: the name "workspace file" in `places` is never printed, because the path is printed in its place.
+- `maintainer/check_tree.py` holds comments that describe the old form as the form of today: near the lines 516, 691, 699 and 724.
+- After the switch of many repos went, `skills/code-review/SKILL.md` and `skills/slice-build/SKILL.md` say only "First resolve the repo the work is about". A repo below a workspace may now be asked which repo the work is about.
+- `docs/decisions.md`: a consequence of the new decision entry says that the four keys of the places mean the same in a repo file and in a workspace file. In this change a workspace file accepts none of them, so the sentence speaks of the workspace change that follows.
+- The merge commit `6c95145` keeps the default title of git, which has no Conventional Commits form. The commit rules name no merge commit.
+
+One more, from the test writer of this round:
+
+- With the old switch `parts.glossary_and_decision_records: off`, the migration program still moves `rules.decision_records.decision_home`, as the table of the design says, and the key then turns the offer of a decision on. The requirement on the five switches says that the values of a part whose switch was off are removed. The design says of the ADR folder, in the same case, that the offer is now on. The guide now tells the session to say so to the owner and to ask whether to delete the key. Whether the program should remove the key itself is open.
