@@ -1,0 +1,287 @@
+# Build report: config-form
+
+Base: main
+
+Project rules: i2c.yaml rules.release, rules.pull_request, rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before each code commit and before the docs commit
+
+## Slices and commits
+
+Before the first slice, the default branch had gained two commits (release 0.8.0). They are merged into the working branch as `6c95145`, with no conflict. The claim check then listed three claims whose files had changed. Each was looked up again, each kept its mark, and the first tests commit carries the ledger.
+
+| Slice | Commits |
+| --- | --- |
+| S1: The check script reads the new form | `0f4a8bc` test(config): cover the new form in the check script; `71b77e2` feat(config)!: read the new form of i2c.yaml in the check script |
+| S2: The check script reads the workspace file and acts on the version | `db4c93e` test(config): cover the workspace file and the version checks; `f8ea56a` feat(config): check the workspace file and act on the version |
+| S3: The migration program | `7853f51` test(setup): cover the migration program on old config files; `c747b7a` test(setup): let the migration program name the old review key; `ad02315` feat(setup): add the migration program for the config file |
+| S4: The ledger tool reads the autonomy from the workspace file first | `2a57039` test(ledger): cover the autonomy from the workspace file; `d910daf` feat(ledger): read the autonomy from the workspace file first |
+| S5: The compaction hook reads its switch in the global block | `100aeac` test(hooks): cover the switch of the hooks in the global block; `93abce2` feat(hooks): read the switch of the hooks in the global block |
+| S6: Setup migrates, asks the places and runs again | `54d166f` test(setup): cover the migration in setup, the guide and the version; `69b3135` test(setup): let a file name pass the search for old keys; `47c2435` feat(setup): migrate the config file and ask the places of a repo |
+| S7: The skills read the global block | `b8dd881` test(skills): cover the global block in the skills that read it; `16ad3a7` feat(skills): read the global block in the skills that use it |
+| S8: The skills read the repo block | `f5397a2` test(skills): cover the repo block in the skills that read it; `96127c4` feat(skills): read the repo block in the skills that use it |
+| S9: No file of the kit names a key of the old form | `49eb2aa` test(tree): cover the rule on keys of the old form in the kit; `cb6fde2` feat(kit): name no key of the old form, with a tree check rule |
+
+## Assumptions of the writers
+
+Each line gives the question and then the choice.
+
+### S1
+
+Test writer:
+
+- What does "fails and names the key" mean? Every line of the output names the key.
+- What is "one finding"? Exactly one line, which names `/idea-to-code:setup` and `i2c.yaml`.
+- What is the form of a line of `--keys`? The key is the first word, with the words switch, required or optional. The option needs no `--root`.
+- Which keys does `--keys` list? Each leaf key of the layout, `repo.rules.own` included.
+- What does "stands in the list" mean for the list of the keys? A code span in `CONFIG.md`.
+- What does the example hold? `version: 1` as its first line, and `global.compaction_hooks: on`.
+- Does a switch still accept a YAML true or false? Yes.
+
+Code writer:
+
+- What does `--keys` say for `global.plannotator`? Required, with a note that a workspace file may leave it out.
+- Does `--keys` list more than the leaf keys? Yes: `added` and `read` of the four sections, and `workspace`.
+- Where do the ADR folder and the tracking go? Out of the rules sections.
+- What does the example show for the four places? Placeholder values.
+- What may `workspace` hold in a root file? An empty mapping, and a root file with `workspace` and no `global` is a finding.
+- Which numbers does `version` accept in this slice? Any whole number from 1 up. Behind and ahead belong to S2.
+
+### S2
+
+Test writer:
+
+- Does a workspace file hold the block `global`? Yes: the spec and the code of S1 require it.
+- What does "Plannotator is on for the repo below" mean with a repo file above? No chief report, and no line that names the file above.
+- Which file does the chief report read first? The workspace file, for both keys.
+- Does the version check apply to the workspace file? Yes. Only a file that is ahead is tested.
+- How does a line name a file? By its full resolved path.
+
+Code writer:
+
+- Which line does a stated `global.models.<size>` get? A win line of its own.
+- Is a file that is ahead checked key by key? No: it gets one finding.
+- What does a file below the oldest working version get? One finding and no key check.
+- How many `news:` lines? One per file that is behind and still works, and only when the run passes.
+- How does a switch print in a win line? As `on` or `off`.
+- The chief report names no dotted key, so that no other line names a key that a win line names.
+
+### S3
+
+Test writer:
+
+- Which release judges the example file with the older keys? Release 0.5.0, because release 0.7.0 refuses those keys.
+- What is a given value of the wrong kind? An empty value.
+- What is the line of a comment? Its line number in the old file, counted from 1.
+- Where does a comment between two blocks stand? At the next key.
+- Which keys does the report name? Leaf keys.
+- How is a part switch that is off reported? As removed.
+- Where do the top comments stand in the new file? After `version: 1` and before `global:`.
+- How does a switch written as `true` come out? As `on`.
+
+Code writer (the first, with the second in agreement):
+
+- How is a value of `--set` read? As plain text, kept as given. A blank value exits 1 and names the key. A key that no migration needs exits 1. A key that this file does not need is ignored with a `note:` line.
+- What does a bad command line do? Exit 1, because exit 2 means no `i2c.yaml`.
+- What does a file that is no valid YAML do? Exit 1 with the parser message, and nothing is written.
+- What does an unknown old key do? Exit 1. A value of the wrong kind gives the finding of the check script and exit 1.
+- What does `--dry-run` do when a value is needed? It prints the moves and exits 3.
+- When is a file a workspace file? When it holds `workspace` and none of `parts`, `gates`, `commands` or `rules`. Its `agents` keys move to `global`. Beside the blocks of a repo, each key of `workspace` is removed and printed, and the file is a repo file.
+- Which key wins when an old and a newer key stand together? `agents.autonomy` over `parts.chief_of_staff`, `parts.plannotator` over `parts.review_tool`, and `rules.own.tracking` over `rules.tracking`. The losing key is printed as removed.
+- Which ADR folder does the old sentence name? The first path in backticks that the repo holds, else the first word that ends in a slash. When none exists, the sentence is removed and printed in full.
+- What does the report say when the glossary switch was off and the folder exists? A `note:` line: the offer of a decision is now on.
+- What happens to a section that a removal emptied? It is dropped. An old `rules.own: {}` stays.
+
+### S4
+
+Test writer:
+
+- How does the output name the workspace file? The line holds the path of that file. A value from the repo file names `i2c.yaml`. A file above with the block `repo` is not named.
+- How does "A run in a repo at chief" map to this seam? Through the test of the print command for a default of chief.
+
+Code writer:
+
+- Does the ledger tool share the lookup of the folder above the main checkout? No: it holds a small copy, so that it imports nothing from another skill. Two copies can drift.
+- What does the print command do with a file from before the version? It reads only `global.autonomy`, so it prints `step default`.
+- What does a file that does not parse do? A refusal, as before. A value that is unknown counts as no value.
+- When does a file above count as a workspace file? When the key `workspace` is present.
+
+### S5
+
+Test writer:
+
+- Which folder holds the workspace file? Only the folder directly above the main checkout.
+- Does the workspace file win over a repo file of the old form? Yes.
+- Which layouts must the line pattern read? Two spaces of indent, a comment behind the value, single and double quotes, the key below a nested block, `global` below `repo`, a key of the same name in another block, and a key in a comment line. Four spaces of indent and the values true and false are not tested.
+- Does the hook after a compaction follow the workspace file? Yes.
+
+Code writer:
+
+- How does the hook find the folder above the main checkout? With its own lookup, which it had for the run folder. When git fails, it reads no workspace file.
+- What does a file with a `version` and a block `parts` do? It is read only at `global`.
+- What does an empty value mean? No key. Any value other than off or false leaves the hooks on.
+- What does a repo with no `i2c.yaml` and a workspace file above do? The hooks stay silent, as before.
+
+### S6
+
+Test writer:
+
+- Where must the rule on a comment stand? In the setup skill or in the migration guide.
+- How are the six parts of a section found? Each is a heading of the third level with a key word, under a heading `## Version <n>`.
+- What does "the guide is behind" raise in the copy? Only the current version in the check script.
+- Does the record hold whole lines of `--keys`? No: names only.
+- Where does the comparison with the record live? In test code, the function `owed()` in `maintainer/test_setup_version.py`.
+- Does the ban on old keys hold for the setup skill and the conversion file now? Yes.
+- Does a copied file other than the OpenSpec config need a test? Yes: one for `examples/verify.md`.
+
+Code writers:
+
+- Which place is the reference of the four places? The check script.
+- What does step 5 ask in a repo that the migration brought current? Only the named choice and what the guide names.
+- What does a run with an input that names a choice do in a current repo? It asks that choice. Only a run with no input is silent.
+- Where does a comment go back? A comment on the line of a key goes on the line of the new key. A note between two blocks goes above the new key.
+- Does the guide say that the file of a repo is final? No. The first writer wrote it from a goal of the design. The second writer changed it, because the spec says that the reference calls the form not final: "A later version may change the form again, and a new version may stop the step commands until setup has run."
+
+### S7
+
+Test writer:
+
+- How does a skill point at the rule that the workspace file wins? With one sentence that holds `CONFIG.md`, the words workspace file and wins.
+- Which key does the worker skill read? No scenario says. No test makes it name one.
+- What is a global key of the old form? The three of the Done when line, and `parts.review_tool`, `parts.compaction_hooks`, `parts.chief_of_staff` and `workspace.review_tool`. A file name is no key.
+- Where may the rule of a lone clone stand? In the Inbox skill or in the list of the keys.
+
+Code writers:
+
+- What happens to the two phrases of the tree check that no file requires? They are removed.
+- Where does the sentence on `global.plannotator` go in the owner gate? Into the line of step 3 that reads the switch.
+- The worker skill reads no key of the block `global`, so it did not change.
+
+### S8
+
+Test writer:
+
+- Where do the tests outside the three named files go? Into a new file, `maintainer/test_repo_block.py`.
+- What counts as a key of the old form in a program? Only a key in a string or a comment. Code such as `commands.add_parser` does not count. A key built at run time cannot be seen.
+- Does a block name of the old form count? Yes: the name in backticks and then the word block, as in "the `rules` block".
+- Is the label `ADR folder:` still allowed in a skill? No: the ADR folder is the place `repo.adr_folder`, and the list of the keys holds no `repo.rules.decision_records.adr_folder`.
+- Does `repo.tracker` get the same test as the store? Yes: the requirement names both.
+- What may the commit skill skip when the key of the releases is absent? `Typing:` and `Title check:`, as the old switch did when it was off.
+- What does "No place for a decision" mean for the text of before? The offer of a new reference file goes.
+- How do the tests reach the phrases of the tree check? The tree check must fail on a copy in which the new key is scrubbed.
+
+Code writer:
+
+- Where does the track question take its words from? From `repo.rules.own.tracking`, where the old sentence on tracking moved.
+- What does the track question name for `repo.tracker`? Its kind and its place.
+- Do the plain words "glossary file" in the other skills change? No, and the phrase of the tree check for them stays.
+- Is the release tool read when the key of the releases is absent? Yes.
+- Does a repo with no `repo.adr_folder` have a default ADR folder? No.
+
+### S9
+
+Test writer:
+
+- Does the rule of the tree check hold the block names of the old form too? Yes: the name in backticks and then the word block, and the same in a `code` element of the page. The page named the old form only that way.
+- Does the rule hold the label `ADR folder:` and the words on check scripts that are on? No. They are no keys, and nothing outside `skills/` names them.
+- What must a failure name? The file and the line.
+- How does a guard on a planted line check? It asserts that no failure names that line. One test holds that the tree check passes on the kit as it is.
+
+Code writer:
+
+- How does the tree check hold the pattern for an old key? It holds a copy of its own, because it imports no test file.
+- How does the rule pass the keys of the OpenSpec config in the example? It leaves out only `rules.specs` and `rules.design`, so a key of the old form in a comment of that file still fails.
+- What does the rule do with a program that cannot be read as code? It reads all its lines, so that a syntax error hides no key.
+- What does the reference of setup say on a run in a current repo? It shows the values that the repo holds, and it changes a choice only when the owner names it, as the setup skill says.
+
+## Bugs, fix slices and leads
+
+No fix slice was added.
+
+Bugs fixed, each in code of its own slice before the code commit:
+
+- S3, first code writer: an old file with `rules.own: {}` and `rules.tracking` lost the tracking. The empty mapping overwrote the mapping that held it, in `StepToOne.set`. The fix keeps a mapping that exists.
+- S3, second code writer: the report printed a key that the loader reads as a boolean, such as `on` under `rules.own`, as `True`. The report now names the key as the old file wrote it. The repro is an old file with the keys `on`, `yes`, `no` and `off` under `rules.own`, run with `--dry-run`.
+- S3, second code writer: an old file with `parts: {}` ended with the message that `parts` is no mapping. The block is now printed as removed. The file still exits 1, because the new file would lack the required switches.
+
+Leads, none of which a slice needed:
+
+- The ledger tool holds a copy of the lookup of the folder above the main checkout. The check script holds the first, and the compaction hook has one of its own. Three lookups can drift.
+- The search for old keys treats program code and the OpenSpec config with care: see Disputed tests, S6.
+- The pattern for a key of the old form stands in four places: three test files and the tree check. No check holds that the four mean the same.
+- The search for old keys cannot see a key that a program builds at run time, a key in YAML form in a fenced example, or prose that names an old block with no word block.
+- In the slice-build skill the sentence "Read each switch before the other keys of its part" stays, though `repo.specs` is the only value switch there. The words on a glossary file that the repo guide names stay beside the key `repo.glossary`, because a phrase of the tree check holds them in several skills.
+- The migration guide and the reference differ in tone on one point by design: the design calls the file of a repo final after this change, and the spec has the reference say that the form is not final. The guide follows the spec.
+
+## Disputed tests
+
+- **S3, `maintainer/test_owner_gate_inbox.py`, `test_no_file_under_skills_holds_review_tool_but_the_setup_mend`.** The code writer reported it. This older test allowed the text `review_tool` in three files of setup only, and the migration program names that key, because it moves it. Ruling by the spec: the spec backs the code writer. The requirement "The kit names only keys of the current form" leaves the migration program and the migration guide out. Correction commit: `c747b7a`. Slice S6 then rewrote the test for the program and the guide, and removed the old guard beside it.
+- **S6, `maintainer/test_setup_choices.py`, `test_the_skill_names_no_key_of_the_old_form` and `test_the_conversion_names_no_key_of_the_old_form`.** The session found it in the report of the code writer, which had left the file name `examples/project-rules.md` out of the setup skill to pass. The pattern for an old key matched the text `rules.md` in that file name. Ruling by the spec: both tests were wrong, because the requirement speaks of keys of `i2c.yaml`, and a file name is no key. Correction commit: `69b3135`, with two guard tests of the pattern. A second code writer put the file name back.
+
+## Guard tests
+
+- S1: `TestWorkspaceBlock.test_another_key_in_the_block_one_folder_above_fails` guards the scenario Another key in the block. The report of the test writer did not mark it. The session read its diff: only a comment and the repo file of its fixture changed. `test_a_broken_config_file_stops_the_start` in `maintainer/test_idea_skill.py` guards A step command meets a broken file.
+- S2: `test_guard_another_key_in_the_block_fails_and_names_the_key_and_the_file`, with the same check from a linked worktree, a submodule, a separate git folder and a linked worktree of a submodule, guards Another key in the block. `test_guard_the_file_above_is_a_repo_file` guards The file above is a repo file. `test_guard_chief_with_plannotator_off_in_the_repo_file` guards Chief with Plannotator off. `test_guard_a_lone_clone_passes_from_both_checkouts` guards A lone clone.
+- S3: the corrected `test_no_file_under_skills_holds_review_tool_but_the_setup_mend` guards No skill opens the old Review, with the exception of the migration program.
+- S4: three tests guard No value anywhere (the default of the flow, no `i2c.yaml`, a workspace file that states no autonomy). `test_the_run_file_wins_over_the_default_of_the_project` guards Both places hold a value. `test_the_run_file_wins_over_the_workspace_file` guards the order of the requirement. `test_a_run_started_as_a_new_inbox_thread_holds_run_with_source_thread` guards A run started as a new Inbox thread.
+- S5: `test_the_key_is_absent` and `test_a_layout_with_no_switch_off_in_the_global_block_runs_the_hooks` guard The key is absent. `test_a_checkout_that_is_not_set_up` and `test_no_summary_is_saved_in_a_checkout_that_is_not_set_up` guard their scenarios of the same names. `test_a_session_in_a_subfolder` guards A session in a subfolder. `test_a_file_from_before_the_version` guards A file from before the version.
+- S6: eight tests in `maintainer/test_setup_choices.py`, each named `test_guard_...`: on a no the workspace file stays (The owner says no), the attribution line and the check script after each write (The attribution line), chief needs Claude Code and Plannotator (The owner takes the default), setup makes no run and the input names a choice (Text after the command), a key in both places (A key stands in both places), and the conversion first with one question (A repo set up the old way). Two more guard the pattern for old keys: `test_guard_a_key_of_the_old_form_is_found` and `test_guard_a_file_name_is_no_key`.
+- S7: the kept tests of these scenarios pass before the text: Plannotator is off, The owner types in the chat, the three scenarios of the gates in the Inbox, The gate in the chat, Plannotator is off for the chief, The chief of staff skill is loaded in agy, No model in the config and A build in agy. New guards: `test_guard_autonomy_rule_names_global_autonomy_chief_in_the_first_answer` (The rest of the plugin in agy), `test_guard_config_md_says_the_workspace_file_wins_for_each_key_of_global` (The workspace wins), `test_guard_config_md_says_a_key_the_workspace_leaves_out_keeps_the_repo_value` (The workspace leaves a key out), `test_guard_the_start_of_each_step_command_holds_the_check_script` (A build in a repo that is behind), and two guards of the pattern for old global keys.
+- S8: `test_guard_the_decision_goes_into_the_decision_home_on_a_yes` guards A decision home and no ADR folder. `test_guard_a_write_that_the_owner_asks_for_still_runs` guards the requirement on the offers. `test_guard_the_project_rules_line_of_the_commit_skill_names_i2c_yaml` guards The commit skill reads its rules. `test_guard_a_gate_that_is_off_has_the_outcome_off_and_names_the_config_file` guards A gate is off. `test_guard_the_default_word_cap_is_250` guards No word cap in the file. Three guards hold the search of the Done when line: `test_guard_the_two_files_left_out_exist`, `test_guard_python_code_is_no_key` and `test_guard_a_key_in_a_message_or_a_comment_of_a_program_is_found`.
+- S9: twelve guards in `maintainer/test_no_old_key.py`. Two guard The migration guide names an old key: the guide and the program may name `parts.enhancement_store`. Six guard what is no key: program code, a file name, a file name in a URL, words of prose, a key of the current form and the block `workspace`. `test_guard_the_tree_check_passes_on_the_kit_as_it_is` guards the second half of the Done when line. Three guard what the rule leaves alone: the keys of the OpenSpec config in the example, the kit's own config file and the folder `openspec/`.
+
+## Failed checks and repeat rounds
+
+No red check, no test lock and no check command failed.
+
+- S3, the full test command after the first code writer: one failure, the disputed test above. The code was set aside, a test writer ruled, and a second code writer finished the slice. It also read the program as a second reader and fixed two bugs.
+- S6, no failed check: the session set the code aside for the dispute round above, and a second code writer finished the slice.
+- S7, no failed check: the session read the text of the first code writer and found four sentences that pointed at the list of the keys by a path of the kit, `skills/setup/CONFIG.md`. A repo that uses the plugin holds no such path. A second code writer changed them to the form of the other skills: the `CONFIG.md` of the `idea-to-code:setup` skill.
+- S8 and S9: one test writer and one code writer each, with no repeat round.
+
+No base failure and no checkout failure came up. The test command ran as `i2c.yaml` gives it at every step. One run takes more than ten minutes by now, so from S7 on the session ran it as a background command with its output in a log, and read the end of the log.
+
+## Corrections of the plan
+
+- Task 3.1 said that each old example file passes the check script of release 0.7.0. The example with the older keys cannot, because release 0.7.0 refuses those keys. It passes the script of release 0.5.0. The task says so now, in the code commit of S3. No requirement changed.
+- Task 4.4 asked for a new phrase of the tree check beside each old phrase on two skill texts. The tree check held no phrase on the sentences that changed, so none was added.
+- The migration guide names one more stale line than the plan knew: release 0.8.0 changed the rule on the `## Slices` section in the example OpenSpec config after the plan was written.
+- Task 7.3 names the worker skill. It reads no key of the block `global`, so it did not change. Two more files held a global key of the old form and were corrected in S7: `skills/grilling/SKILL.md` and `skills/CREDITS.md`.
+- Task 8.3 names `skills/build/SKILL.md`. It held no key of the old form, so it did not change. Two files that no task names held one and were corrected in S8: `skills/idea/LEVELS.md` and `skills/domain-modeling/ADR-FORMAT.md`. The first came with release 0.8.0, after the plan was written. The plan did not name the second.
+- The record of version 1 stands under `maintainer/fixtures/setup-version/1/`, as task 6.7 says, and the code commit of S6 carries it. The test lock of S6 left that one folder out, because the task gives it to the code writer.
+
+## Rules that changed with the spec
+
+Three rules of the skills changed their meaning, not only a key name. Each follows a scenario of the spec:
+
+- A repo has an ADR folder only when `repo.adr_folder` names it. The default "`adr/` where it exists" is gone. The migration program writes the key when the repo holds the folder.
+- With no ADR folder and no decision home, the grill makes no offer to record a decision. The offer of a new reference file is gone (scenario No place for a decision).
+- With no `repo.rules.release.releases`, the commit skill skips the typing rule and the title check, and it still reads the release tool.
+
+## Stops
+
+None. The build ran from the first slice to the report in one session.
+
+## Answers of the owner in the build
+
+None. The build put no question to the owner.
+
+## The docs pass
+
+Docs commit: `db21c9c` docs(reference): describe the version, the migration and its checks.
+
+The last slice, S9, corrected each document that names a key. The docs writer then read the diff of the build and the change folder for what a key search does not find. It corrected three documents:
+
+- `docs/reference/setup.md`, two new blocks in The setup command. The first is on the version: a whole number from 1, what a file with no version is, and what the check script does at the start of a step command with a file from before the version, behind the plugin, or ahead of it. The second is on the migration: the program, its four exit codes, what it prints, and the guide with one section for each version.
+- `docs/reference/optional-parts.md`, two sentences: `repo.openspec_store` is the switch of the enhancement store, and `repo.tracker` is the switch of the tracker issue.
+- `maintainer/README.md`: the two new checks of the tree check (the version in four places, no key of the old form in the kit), the stored record of the version, and the tests of the migration program and of the guide.
+
+Read and left as they are: the other documents under `docs/reference/`, `README.md`, `profiles/TEMPLATE.md`, `examples/project-rules.md`, `GLOSSARY.md`, `docs/decisions.md`, `docs/design/capture-system.md`, the dated records under `docs/research/`, and `CHANGELOG.md`, which the release tool writes.
+
+Assumptions of the docs writer:
+
+- Is a file that is too old to work a case of its own in the reference? No: the oldest working version is 1, so it stands in one sentence with a file from before the version.
+- Do the two sentences on the switches belong in the document of the optional parts? Yes: each part said when a project needs it and named no key.
+- Does the line "one small optional part: check scripts" in the index of the reference change? No: the check scripts are still an optional part, and the line names no key.
+
+After the docs commit: the whole suite passes with 1677 tests and 8 skipped, and the tree check passes with 19 checks.
