@@ -47,3 +47,28 @@ The tests of the script replay saved answers, in `maintainer/fixtures/library-ch
 4. For a service that gave no answer in the case, leave its file out.
 
 A saved answer counts only when its `url` and its `request` equal what the script would send, so change neither.
+
+## The reader
+
+The script reads facts, and a reader judges them. Sizes and models stand in `MODELS.md` of the `idea-to-code:grilling` skill.
+
+- For a library that is new to the repo, start one reader after the script, at the size `medium`.
+- The reader gets the sheet and the facts of the script.
+- The reader looks for a look-alike name that is more popular than the library.
+- The reader reads how the project handles security reports.
+- The reader says for each flag of the sheet whether it is real, with its source.
+- The reader writes `reader.md` beside the sheet, with one line for each flag.
+- A changed version of a library that the repo has gets the script only, and no reader.
+
+## The sheet goes to the owner
+
+- The question on a new library names the sheet of that library.
+- The session says for each flag of the sheet whether it holds the flag to be real.
+- The entry of the question names the folder of the check as its evidence.
+
+## When the check does not run
+
+- When side steps are off, make no call of the script, and the question on the library says that the check did not run.
+- For a library that the owner names as private, make no call of the script.
+- For a library for which the config of the package manager in the repo names a registry of its own, make no call of the script.
+- The plan lists each such library with the words that it was not checked.

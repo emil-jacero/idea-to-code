@@ -66,13 +66,24 @@ The session settles the seams at Architecture design, after the parts of the cha
 Program design works through four topics: interfaces, libraries, errors, and layout and names. Each topic leaves its result in the plan. The form of the interface sheet stands in `SECTIONS.md`, which you read when Program design starts.
 
 - Interfaces: the result is the interface sheet, one block for each seam of the seam map that is an interface.
-- Libraries: the result is the Libraries section of the design.
+- Libraries: the result is the Libraries section of the design, and the library check of Side work below runs for each library that the change adds or whose version it changes, except where the `idea-to-code:library-check` skill says that the check does not run.
 - Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
 - Layout and names: the result is choices in the ledger.
 - The session loads the `idea-to-code:codebase-design` skill before it settles the first block of the interface sheet.
 - No key of the config file switches a topic: each topic runs in each change.
 
 A point of a topic is a question to the owner only when it has two real options and no written rule settles it. The files of the written standards of the repo count as written rules: the guide of the repo, a decision record, the glossary, a spec, and each file of the list of written standards. A point that one of them settles is a choice by that rule: run `ledger.py choice --by rule --rule <file>`, naming the file of the standard that settles it, and ask the owner nothing. Otherwise, with only one sensible option, record a choice of your own with `ledger.py choice` and ask the owner nothing.
+
+### The topic libraries
+
+Where no rule of the repo says otherwise, prefer in this order:
+
+- What the language gives.
+- What the repo already has.
+- The best new library that passes the checks.
+- Own code, where the need is small.
+
+A library that is new to the repo is a question to the owner, with its sheet, one alternative, and own code with its rough size among the options. A name that the registry does not know is never proposed: put no question to the owner that proposes it. A library that the owner names and that the public registry does not know stands in the plan with the words that it was not checked.
 
 ## The doubts
 
@@ -89,4 +100,5 @@ A prototype, a research run, a record of a term or of a decision, and a diagnosi
 - While the research runs in the background, its entry keeps the status `open`, and you ask the other open points of the level meanwhile.
 - When the finding is back, it settles the point at its level: write the finding into the entry of the point, in the level where the point was opened, and go on.
 - A logic demo or a UI prototype pauses the grill until its finding is back.
+- The library check of the `idea-to-code:library-check` skill is side work of Program design. It runs in a folder of the evidence of the run that you name before the check starts, and it runs before the question on the library.
 - When `parts.side_steps` is `off` in `i2c.yaml`, run no side work: put each open assumption to the owner as one question at its level.
