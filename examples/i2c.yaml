@@ -3,8 +3,9 @@ version: 1
 # Example `i2c.yaml` for a repo that runs the idea-to-code flow. It stands at the root of the
 # repo, and a commit carries it.
 #
-# This file shows every key with its default. The `version` and the blocks `global` and `repo`
-# stand in each repo file. A repo file states `global.plannotator`, `repo.specs`,
+# This file shows every key. A key with a default shows it. A key that is the switch of its part
+# has no default: it shows a value of the example or a placeholder to replace. The `version` and
+# the blocks `global` and `repo` stand in each repo file. A repo file states `global.plannotator`, `repo.specs`,
 # `repo.side_steps`, `repo.gates.plan` and `repo.gates.result`. Every other key is optional:
 # delete a key that equals its default, because an absent key keeps the default of the skill
 # that reads it. A key that names a place or a command is the switch of its part: delete the
@@ -66,7 +67,7 @@ repo:
       read: []
     release:
       release_tool: "No release tool."
-      releases: "Types carry no release meaning, so the type follows the kind of edit."
+      releases: "<the rule on releases from commit types>"   # present means the repo has the rule; delete the key for none
       title_check: "No title check."
       typing: "No typing rule."
       squash_commit: "Whoever merges a breaking pull request gives the text of the footer block as the squash commit message."
@@ -90,7 +91,7 @@ repo:
       read: []
     merge: "The owner merges. The agent merges no pull request."
     decision_records:
-      decision_home: "No decision home."
+      decision_home: "<the place of the decisions that no ADR folder holds>"   # present means the repo has one; delete the key for none
       cross_repo_decisions: "A decision that binds several repos is not written into this repo. Name it to the owner as an open next step."
       term_backing: "No backing rule for a term."
       added: []

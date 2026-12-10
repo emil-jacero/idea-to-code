@@ -214,7 +214,7 @@ Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main
 
 Answer:
 
-**Where do decision records go: an ADR folder (the kit skills use `adr/`, or the folder of `repo.adr_folder`), or the decision home of `repo.rules.decision_records.decision_home`?**
+**Where do decision records go: an ADR folder (the folder that `repo.adr_folder` names), or the decision home of `repo.rules.decision_records.decision_home`?**
 Configures [The grill](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#the-grill).
 
 Answer:

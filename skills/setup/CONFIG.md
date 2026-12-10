@@ -1,6 +1,6 @@
 # The keys of `i2c.yaml`
 
-`i2c.yaml` is the config file of a project. It stands at the root of the repo, and a commit carries it. It holds the choices of the project, the same for every person and agent. This file lists every key: its kind of value and the skill that reads it. The default of a key stays in the skill that reads it, and `examples/i2c.yaml` of the plugin writes each default out. `python3 <folder of the setup skill>/check_config.py --keys` prints the same keys, and a test holds the two lists together.
+`i2c.yaml` is the config file of a project. It stands at the root of the repo, and a commit carries it. It holds the choices of the project, the same for every person and agent. This file lists every key: its kind of value and the skill that reads it. The default of a key stays in the skill that reads it, and `examples/i2c.yaml` of the plugin writes each default out. A key that is the switch of its part has no default: the example shows a value or a placeholder for it. `python3 <folder of the setup skill>/check_config.py --keys` prints the same keys, and a test holds the two lists together.
 
 ## The file
 

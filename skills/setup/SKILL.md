@@ -70,7 +70,7 @@ The folder of the setup skill is the folder of this file. Three files there hold
    - `repo.commands.check`, `repo.commands.test` and `repo.commands.test_files`; then `repo.commands.slice_check` and `repo.commands.test_check`, which offer none too.
    - `repo.rules.merge` and `repo.rules.pull_request.word_cap`.
    - `repo.rules.written_standards`.
-   - For each other section of `repo.rules` in `CONFIG.md`: one question, keep its defaults or change a label. On change, ask each label that the owner names. The rule on releases from commit types, `repo.rules.release.releases`, offers none too.
+   - For each other section of `repo.rules` in `CONFIG.md`: one question, keep its defaults or change a label. On change, ask each label that the owner names. The rule on releases from commit types, `repo.rules.release.releases`, and the decision home, `repo.rules.decision_records.decision_home`, offer none too. When the answer for `repo.rules.release.releases` is none, write no key, because a present key turns the rule on. When the answer for `repo.rules.decision_records.decision_home` is none, write no key, because a present key turns the offer to record a decision on. Keeping the defaults of a section writes neither key.
    - The points `Attribution:` and `Mentions:` of `## Text rules`.
    - The blocks marked Optional in `openspec/config.yaml`: delete each block that the answers leave unused, and ask on the user stories.
    - The verify rules: copy `examples/verify.md` to `openspec/verify.md` and add the verify line to the repo guide, or keep no verify rules of the repo. The verify line:
