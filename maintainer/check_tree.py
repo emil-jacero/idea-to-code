@@ -4,7 +4,7 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and eight more checks:
+rules, and nine more checks:
 
   a  the leak grep, with an allow list of hits that were read; in checks 9 and
      a the address of the attribution line, `noreply@anthropic.com`, is no leak
@@ -56,6 +56,11 @@ rules, and eight more checks:
      skills/setup/migrate_config.py, the last `## Version <n>` heading of
      skills/setup/MIGRATE.md and the first line `version: <n>` of examples/i2c.yaml;
      each file that differs from the check script is named
+  i  no file of the kit names a key or a block of the old form of `i2c.yaml`: not a file under
+     skills/, docs/reference/, examples/ or profiles/, nor README.md or workflow.html; the migration
+     guide and the migration program are left out; in a `.py` file only the strings and the
+     comments count; `rules.specs` and `rules.design` of examples/openspec-config.yaml are keys of
+     the OpenSpec config
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -73,6 +78,7 @@ a check that fails. A failure names the file by its path in the tree that is
 read, also with `--tree DIR`. Exit code 1 when a check fails, else 0.
 """
 
+import io
 import json
 import os
 import posixpath
@@ -80,6 +86,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -2317,13 +2324,61 @@ def check_h(run):
                      % (got, where, reference, VERSION_PLACES[0][0]))
 
 
+# Check i. No file of the kit names a key or a block of the old form of `i2c.yaml`. The pattern is a
+# copy of OLD_KEY (maintainer/test_setup_choices.py) and OLD_BLOCK (maintainer/test_repo_block.py):
+# this script imports no test file, and the three must mean the same.
+NOT_A_FILE = r"(?!(?:md|json|ya?ml|py|html|txt)\b)"
+OLD_KEY = re.compile(r"\b(parts|agents)\." + NOT_A_FILE + r"[a-z_]"
+                     r"|\bworkspace\.(plannotator|review_tool)"
+                     r"|(?<![\w.])(gates|commands|rules)\." + NOT_A_FILE + r"[a-z_]")
+OLD_BLOCK = re.compile(r"(?:`|<code>)(parts|agents|gates|commands|rules)(?:`|</code>) block")
+# The keys of the OpenSpec config that stand in one example file: they are no keys of `i2c.yaml`.
+OPENSPEC_KEYS = re.compile(r"\brules\.(specs|design)\b")
+OPENSPEC_KEYS_FILE = "examples/openspec-config.yaml"
+OLD_KEY_PLACES = ("skills/", "docs/reference/", "examples/", "profiles/")
+OLD_KEY_FILES = ("README.md", "workflow.html")
+OLD_KEY_LEFT_OUT = ("skills/setup/MIGRATE.md", "skills/setup/migrate_config.py")
+
+
+def text_lines_of(doc):
+    """The (number, line) pairs to read: all lines, but in a `.py` file only strings and comments."""
+    if not doc.rel.endswith(".py"):
+        return list(enumerate(doc.lines, 1))
+    out = []
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(doc.text).readline):
+            if tok.type in (tokenize.STRING, tokenize.COMMENT) or \
+                    tok.type == getattr(tokenize, "FSTRING_MIDDLE", None):
+                for number, line in enumerate(tok.string.splitlines(), tok.start[0]):
+                    out.append((number, line))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return list(enumerate(doc.lines, 1))
+    return out
+
+
+def check_i(run):
+    """No file of the kit names a key of the old form."""
+    for rel, doc in sorted(run.tree.items()):
+        if rel in OLD_KEY_LEFT_OUT:
+            continue
+        if not (rel.startswith(OLD_KEY_PLACES) or rel in OLD_KEY_FILES):
+            continue
+        for number, line in text_lines_of(doc):
+            if rel == OPENSPEC_KEYS_FILE:
+                line = OPENSPEC_KEYS.sub("", line)
+            found = OLD_KEY.search(line) or OLD_BLOCK.search(line)
+            if found:
+                run.fail(doc, number, "names a key or a block of the old form of `i2c.yaml` (`%s`); "
+                         "write the key of the current form" % found.group(0).rstrip("`<"))
+
+
 CHECKS = [
     ("check 1", check_1), ("check 2", check_2), ("check 3", check_3), ("check 4", check_4),
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
     ("check e", check_e), ("check f", check_f), ("check g", check_g),
-    ("check h", check_h),
+    ("check h", check_h), ("check i", check_i),
 ]
 
 

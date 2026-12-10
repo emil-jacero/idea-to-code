@@ -53,44 +53,44 @@ Which optional parts the project uses, and why.
 
 ### Parts with a section in chapter 4
 
-**Does the project use an enhancement store (`parts.enhancement_store`), and why?**
+**Does the project use an enhancement store (`repo.openspec_store`), and why?**
 Configures [An enhancement store](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#an-enhancement-store).
 
 Answer:
 
-**Does the project use tracker issues for work over several repos (`parts.tracker_issues`), and why?**
+**Does the project use tracker issues for work over several repos (`repo.tracker`), and why?**
 Configures [A tracker issue for several repos](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#a-tracker-issue-for-several-repos).
 
 Answer:
 
-**Does the project keep many repos in one workspace (`parts.many_repos`), and why?**
+**Does the project keep many repos in one workspace (a workspace file), and why?**
 Configures [Many repos in one workspace](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#many-repos-in-one-workspace).
 
 Answer:
 
-**Does the project release from commit types (`parts.commit_type_releases`), and why?**
+**Does the project release from commit types (`repo.rules.release.releases`), and why?**
 Configures [Release rules tied to commit types](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#release-rules-tied-to-commit-types).
 
 Answer:
 
-**Which repos, if any, have no specs (`parts.specs`), and why?**
+**Which repos, if any, have no specs (`repo.specs`), and why?**
 Configures [A repo without specs](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#a-repo-without-specs).
 
 Answer:
 
-**Does the project use owner gates: which of the two does `i2c.yaml` turn off (`gates.plan`, `gates.result`), which criteria does the repo guide add, and does it use Plannotator (`parts.plannotator`)?**
+**Does the project use owner gates: which of the two does `i2c.yaml` turn off (`repo.gates.plan`, `repo.gates.result`), which criteria does the repo guide add, and does it use Plannotator (`global.plannotator`)?**
 Configures [Owner gates](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#owner-gates).
 
 Answer:
 
 ### Small parts at their phases
 
-**Does the project use the side step and its evidence folder (`parts.side_steps`), and why?**
+**Does the project use the side step and its evidence folder (`repo.side_steps`), and why?**
 Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:
 
-**Does the project keep a glossary and decision records (`parts.glossary_and_decision_records`), and why?**
+**Does the project keep a glossary and decision records (`repo.glossary`, `repo.adr_folder`), and why?**
 Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:
@@ -100,7 +100,7 @@ Configures [Stage 7: Write](https://github.com/emil-jacero/idea-to-code/blob/mai
 
 Answer:
 
-**Does the project run check scripts, or the checks by hand (`parts.check_scripts`), and why?**
+**Does the project run check scripts, or the checks by hand (`repo.commands.slice_check`, `repo.commands.test_check`), and why?**
 Configures [Phase 2: Build](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/build.md#phase-2-build).
 
 Answer:
@@ -160,12 +160,12 @@ Configures [What a repo needs](https://github.com/emil-jacero/idea-to-code/blob/
 
 Answer:
 
-**Which command is the test command of each repo (`commands.test` in `i2c.yaml`)?**
+**Which command is the test command of each repo (`repo.commands.test` in `i2c.yaml`)?**
 Configures [Stage 3: Tests first](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/build.md#stage-3-tests-first).
 
 Answer:
 
-**Which command is the check command of each repo (`commands.check` in `i2c.yaml`; the `commit` skill runs it before every commit that is not a tests commit)?**
+**Which command is the check command of each repo (`repo.commands.check` in `i2c.yaml`; the `commit` skill runs it before every commit that is not a tests commit)?**
 Configures [The repo's own files](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/setup.md#the-repos-own-files).
 
 Answer:
@@ -204,7 +204,7 @@ Configures [The rules of every phase](https://github.com/emil-jacero/idea-to-cod
 
 Answer:
 
-**Which files hold the written standards, and which of them does `rules.written_standards` list?**
+**Which files hold the written standards, and which of them does `repo.rules.written_standards` list?**
 Configures [The verify rules file](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#the-verify-rules-file).
 
 Answer:
@@ -214,24 +214,24 @@ Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main
 
 Answer:
 
-**Where do decision records go: an ADR folder (the kit skills use `adr/`, or the folder of `rules.decision_records.adr_folder`), or the decision home of `rules.decision_records.decision_home`?**
+**Where do decision records go: an ADR folder (the kit skills use `adr/`, or the folder of `repo.adr_folder`), or the decision home of `repo.rules.decision_records.decision_home`?**
 Configures [The grill](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#the-grill).
 
 Answer:
 
-**Must a new term reach main in the same pull request as the spec or code that backs it (`rules.decision_records.term_backing`)?**
+**Must a new term reach main in the same pull request as the spec or code that backs it (`repo.rules.decision_records.term_backing`)?**
 Configures [Phase 1: Idea](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#phase-1-idea).
 
 Answer:
 
 ### The rules of the project
 
-The project's own rules sit in the `rules` block of `i2c.yaml`: `rules.commit`, `rules.release`,
-`rules.pull_request`, `rules.merge`, `rules.decision_records`, `rules.written_standards`,
-`rules.tracking` and `rules.own`. The text rules stay in the `## Text rules` section of the repo
+The project's own rules sit under `repo.rules` in `i2c.yaml`: `repo.rules.commit`, `repo.rules.release`,
+`repo.rules.pull_request`, `repo.rules.merge`, `repo.rules.decision_records`, `repo.rules.written_standards`
+and `repo.rules.own`. The text rules stay in the `## Text rules` section of the repo
 guide. An absent key keeps the default of the skill that reads it.
 
-**Which keys of the `rules` block does each repo write?**
+**Which keys under `repo.rules` does each repo write?**
 Configures [The repo's own files](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/setup.md#the-repos-own-files).
 
 Answer:
@@ -248,7 +248,7 @@ Configures [Phase 3: Verify](https://github.com/emil-jacero/idea-to-code/blob/ma
 
 Answer:
 
-**Where the repo has check scripts: which commands does `i2c.yaml` name as `commands.slice_check` and `commands.test_check`?**
+**Where the repo has check scripts: which commands does `i2c.yaml` name as `repo.commands.slice_check` and `repo.commands.test_check`?**
 Configures [Stage 3: Tests first](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/build.md#stage-3-tests-first).
 
 Answer:
@@ -257,7 +257,7 @@ Answer:
 
 Who merges, what may be pushed, and who starts the archive.
 
-**What is the merge rule: does the default hold (the owner merges, and the agent merges no pull request), or does `rules.merge` in `i2c.yaml` say who merges, and when?**
+**What is the merge rule: does the default hold (the owner merges, and the agent merges no pull request), or does `repo.rules.merge` in `i2c.yaml` say who merges, and when?**
 Configures [Stage 3: Merge](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-3-merge).
 
 Answer:
@@ -281,7 +281,7 @@ Answer:
 
 The rules that the project sets for commit, pull request, issue and comment text. Each rule has a
 default in the skills. A rule of the project goes into the repo's `## Text rules` section or
-into `rules.pull_request` of `i2c.yaml`.
+into `repo.rules.pull_request` of `i2c.yaml`.
 
 **Which attribution line, if any, ends a commit message (by default none; the `Attribution:` point names the exact line)?**
 Configures [The rules of every phase](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/README.md#the-rules-of-every-phase).
@@ -293,7 +293,7 @@ Configures [The rules of every phase](https://github.com/emil-jacero/idea-to-cod
 
 Answer:
 
-**What is the word cap (`rules.pull_request.word_cap`) and the language of a pull request body, where the project changes the defaults of the `pr` skill?**
+**What is the word cap (`repo.rules.pull_request.word_cap`) and the language of a pull request body, where the project changes the defaults of the `pr` skill?**
 Configures [Stage 2: Pull request](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#stage-2-pull-request).
 
 Answer:
@@ -305,15 +305,15 @@ Answer:
 
 ## 8. Releases
 
-How releases are cut once a change is on main. `rules.release` of `i2c.yaml` holds these rules,
-and `rules.merge` says who merges.
+How releases are cut once a change is on main. `repo.rules.release` of `i2c.yaml` holds these rules,
+and `repo.rules.merge` says who merges.
 
-**Which release tool cuts releases (`rules.release.release_tool`)?**
+**Which release tool cuts releases (`repo.rules.release.release_tool`)?**
 Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#after-main).
 
 Answer:
 
-**May a tag be moved, deleted or re-created (`rules.release.tags`)?**
+**May a tag be moved, deleted or re-created (`repo.rules.release.tags`)?**
 Configures [After main](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/ship.md#after-main).
 
 Answer:
@@ -352,7 +352,7 @@ Configures [An enhancement store](https://github.com/emil-jacero/idea-to-code/bl
 
 Answer:
 
-**How does the project make and change an entry, and how does `rules.tracking` name the store?**
+**How does the project make and change an entry, and how does `repo.rules.own.tracking` name the store?**
 Configures [An enhancement store](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/optional-parts.md#an-enhancement-store).
 
 Answer:

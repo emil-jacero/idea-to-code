@@ -125,8 +125,12 @@ the flow, while each repo still works in a lone clone
 workspace block and no root command.
 
 The `i2c.yaml` in the folder that holds the main checkout of each repo may hold the `workspace`
-block. Its one key, `workspace.plannotator`, wins over `parts.plannotator` of each repo at an owner
-gate. The `i2c.yaml` of each repo stays complete, so a lone clone runs the same flow.
+block. That file is a workspace file: it holds `version`, `global` and `workspace`, and no `repo`.
+The `workspace` block holds no key in this version. Each key of `global` that the workspace file
+states wins over the same key of the repo file: a key that it leaves out leaves the value of the
+repo file. For example, `global.plannotator` and `global.autonomy` of the workspace file win at an
+owner gate and for the autonomy of a run. The `i2c.yaml` of each repo stays complete, so a lone
+clone runs the same flow.
 
 Nothing that the flow needs may live only at the workspace root. A project with many repos may
 keep routing commands of its own: such a command picks the repo, and then starts the plugin's step
@@ -158,8 +162,9 @@ own.
 meaning; the rules for a breaking pull request still hold.
 
 The title type decides whether a pull request cuts a release (`feat` and `fix` do; `chore` and
-`test` do not; `rules.release` in `i2c.yaml` holds the full list). With `parts.commit_type_releases`
-off, the type carries no release meaning. Where `rules.merge` allows it, the agent merges a pull
+`test` do not; `repo.rules.release.releases` in `i2c.yaml` holds the full list). With no
+`repo.rules.release.releases` key, the type carries no release meaning: it follows the kind of the
+edit. Where `repo.rules.merge` allows it, the agent merges a pull
 request that cuts no release as [Stage 3: Merge](ship.md#stage-3-merge) says.
 
 > [!IMPORTANT]
@@ -221,9 +226,9 @@ change before Ship, only when criteria show that a look matters.
 **Without it.** No owner gate runs; the owner still decides at every stop on the path.
 
 An *owner gate* is a soft check that `owner-gate`
-([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. The `gates`
-block of `i2c.yaml` turns each gate on or off (`gates.plan`, `gates.result`), and
-`parts.plannotator` switches Plannotator. The owner can override either gate for a single change.
+([`skills/owner-gate/SKILL.md`](../../skills/owner-gate/SKILL.md)) applies and records. The
+`repo.gates` keys of `i2c.yaml` turn each gate on or off (`repo.gates.plan`, `repo.gates.result`),
+and `global.plannotator` switches Plannotator. The owner can override either gate for a single change.
 
 When a gate is on, the agent evaluates its criteria; if none holds, the gate passes and the work
 goes on. The default criteria (the repo guide may add more):
@@ -257,7 +262,7 @@ record is committed before the plan push, and after the result gate the agent co
 
 **When a project needs it.** The owner wants work side by side in Claude Code.
 
-**Where it joins the path.** `agents.autonomy: chief` starts workers; in `agy`, `chief` acts as `run`. Sizes `small`, `medium`, `large`:
+**Where it joins the path.** `global.autonomy: chief` starts workers; in `agy`, `chief` acts as `run`. Sizes `small`, `medium`, `large`:
 [`MODELS.md`](../../skills/grilling/MODELS.md).
 
 **Without it.** One session works.

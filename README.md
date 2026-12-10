@@ -93,7 +93,7 @@ guide, and for Claude Code the `.claude/settings.json` of
 one question per message, and writes the answers to `i2c.yaml` at the root of the repo. Setup
 makes no commit: at its end it lists each file that it wrote or changed, and you commit them, so
 that a lone clone works. Run it again to change one choice: `/idea-to-code:setup plannotator`
-goes to that choice. Setup also mends the old keys `parts.review_tool` and `parts.chief_of_staff`.
+goes to that choice. Setup also migrates an `i2c.yaml` of an older version to the current form: it moves each old key to its place, and asks about a value that it cannot move.
 
 <details>
 <summary>What setup asks before it changes the machine</summary>
@@ -120,8 +120,8 @@ where direnv has loaded it.
 <details>
 <summary>What the repo holds after setup</summary>
 
-- `i2c.yaml`: the switch of each optional part, `plannotator`, the owner gates, the commands
-  and the rules of the project. [`examples/i2c.yaml`](examples/i2c.yaml) shows every key with its
+- `i2c.yaml`: the choices of the project: `global` (Plannotator, the autonomy, the models) and
+  `repo` (the places, the owner gates, the commands and the rules of the project). [`examples/i2c.yaml`](examples/i2c.yaml) shows every key with its
   default. A step command stops in a repo with no `i2c.yaml`, and names `/idea-to-code:setup`.
 - The `## Text rules` section of the repo guide, with the `Attribution:` and `Mentions:` points
   ([`examples/project-rules.md`](examples/project-rules.md)).
@@ -311,7 +311,7 @@ on Claude Code 2.1.331), so those short names load Claude Code's skill in the sa
 
 The skill `idea-to-code:worker` holds the rules of a worker session that the chief of staff started. It is a role skill, not a method skill, so it has no row and no place in the count.
 
-The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of the project: it names the kind of each request, answers small things itself and starts one named worker session for the rest. It is a role skill too. It needs Claude Code. It works only with `agents.autonomy: chief` in `i2c.yaml`, and `chief` acts as `run` in agy.
+The skill `idea-to-code:chief-of-staff` makes one session the chief of staff of the project: it names the kind of each request, answers small things itself and starts one named worker session for the rest. It is a role skill too. It needs Claude Code. It works only with `global.autonomy: chief` in `i2c.yaml`, and `chief` acts as `run` in agy.
 
 </details>
 
@@ -329,15 +329,15 @@ the repo:
 - where the project uses them, the check scripts and the text hook.
 
 The plugin ships one check script, the check script of `i2c.yaml`. A repo that uses check scripts
-(`parts.check_scripts` is `on` in its `i2c.yaml`) writes its own, and names each one in the
-`commands` block of its `i2c.yaml`: the slice check script as `commands.slice_check`, and the test
-check script as `commands.test_check`.
+writes its own, and names each one under `repo.commands` in its `i2c.yaml`: the slice check
+script as `repo.commands.slice_check`, and the test check script as `repo.commands.test_check`. A
+present key means that the repo has the script.
 
 The config check script, which checks `openspec/config.yaml`, is the repo's own too. A repo
 writes it and runs it from its check command: it refuses the three things that
 [OpenSpec](docs/reference/setup.md#openspec) names.
 
-The repo's own rules stay in the repo too, in the `rules` block of its `i2c.yaml`:
+The repo's own rules stay in the repo too, under `repo.rules` in its `i2c.yaml`:
 `examples/i2c.yaml` shows every key with its default. The text rules stay in the repo guide, and
 `examples/project-rules.md` is the template of the `## Text rules` section only.
 

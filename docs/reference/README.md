@@ -105,7 +105,7 @@ The owner decides. The agent finds the facts and does the work.
 
 The *autonomy* of a run is `step` (the owner starts each step), `run` (the agent goes on to the
 draft pull request marked ready) or `chief` (a worker runs each run). It comes from the owner's words, a new Inbox
-thread, `agents.autonomy` in `i2c.yaml`, or `step`:
+thread, `global.autonomy` in `i2c.yaml`, or `step`:
 [`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md).
 
 The *owner* is the person who decides: the owner answers every question, and approves what the
