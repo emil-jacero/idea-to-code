@@ -1902,6 +1902,67 @@ class TestReplaceWithFields(FieldCase):
         self.assertEqual(self.files(), before)
 
 
+class TestLeadsToRule(FieldCase):
+    """Scenario: An answer that became a rule (ledger-tool, requirement An answer writes its
+    thoughts, evidence and outcome document), slice S6."""
+
+    replace = TestReplaceWithFields.replace
+    NEW_Q = TestReplaceWithFields.NEW_Q
+
+    def test_an_owner_answer_with_leads_to_rule_holds_rule_and_check_exits_0(self):
+        # Done when: `check` exits 0 on a ledger whose entry holds `leads_to: rule`
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, leads_to="rule")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["answer"]["by"], "owner")
+        self.assertEqual(entry["leads_to"], "rule")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_an_owner_answer_with_thoughts_evidence_and_leads_to_rule_holds_the_three(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, **self.fields(leads_to="rule"))
+        self.assertEqual(code, 0, out)
+        self.assert_fields(self.entries()[-1], self.THOUGHTS, self.EVIDENCE, "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_choice_with_leads_to_rule_holds_rule(self):
+        code, out = self.choice(leads_to="rule")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_replace_with_leads_to_rule_holds_rule(self):
+        old = self.asked_id()
+        self.assertEqual(self.answer(old)[0], 0)
+        code, out = self.replace(old, leads_to="rule")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_check_exits_0_on_a_ledger_written_with_leads_to_rule(self):
+        # Done when: `check` reads `leads_to: rule` as an allowed value, apart from the write
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id, leads_to="adr")[0], 0)
+        text = self.ledger.read_text()
+        self.assertEqual(text.count('leads_to: "adr"'), 1, text)
+        self.ledger.write_text(text.replace('leads_to: "adr"', 'leads_to: "rule"'))
+        digest = hashlib.sha256(self.ledger.read_bytes()).hexdigest()
+        self.hash_file.write_text(digest + "\n")
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_wrong_value_of_leads_to_names_rule_among_the_allowed_values(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        allowed = re.search(r"choose from ([^)]*)\)", out)
+        self.assertIsNotNone(allowed, out)
+        self.assertRegex(allowed.group(1), r"\brule\b")
+
+
 class TestIdeaCommand(LedgerCase):
     def idea(self, text):
         return self.tool("idea", "--run", str(self.run_dir), "--text", text)
