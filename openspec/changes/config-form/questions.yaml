@@ -14,8 +14,8 @@ claims:
   - id: "c3"
     claim: "Four programs read i2c.yaml: the check script, the ledger tool for agents.autonomy, the compaction hook for parts.compaction_hooks, and the tree check for its fixed phrases"
     mark: true
-    source: "skills/ledger/ledger.py:1115"
-    read_at: "2d11299"
+    source: "skills/ledger/ledger.py:1434"
+    read_at: "6c95145"
   - id: "c4"
     claim: "The compaction hook reads parts.compaction_hooks with a line pattern and no YAML parser"
     mark: true
@@ -35,12 +35,12 @@ claims:
     claim: "Only two skills read parts.many_repos: slice-build and code-review"
     mark: true
     source: "skills/slice-build/SKILL.md:29"
-    read_at: "2d11299"
+    read_at: "6c95145"
   - id: "c8"
     claim: "With parts.check_scripts on and no command key, the skills check by hand, as they do with the switch off"
     mark: true
     source: "skills/slice-build/SKILL.md:61"
-    read_at: "2d11299"
+    read_at: "6c95145"
   - id: "c9"
     claim: "With parts.commit_type_releases on and no rules.release.releases, the commit type follows the kind of edit, as it does with the switch off"
     mark: true

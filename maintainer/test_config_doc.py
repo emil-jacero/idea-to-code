@@ -2,7 +2,8 @@
 
 The expected values come from the change project-config-and-setup: its spec of the
 project config, its design (The keys of the rules block) and examples/i2c.yaml, which
-shows every key with its default.
+shows every key with its default. The change config-form gave the file its new form, with
+the rules under `repo.rules`.
 """
 
 import shutil
@@ -31,8 +32,8 @@ def key_paths(block, prefix=""):
     """The dotted path of each key of the example file.
 
     A list is a value, not a block. The lists `added` and `read` of a section and the
-    keys under `rules.own` are not listed: CONFIG.md names `added`, `read` and
-    `rules.own` once (the fixed phrases of check 1 cover them).
+    keys under `repo.rules.own` are not listed: CONFIG.md names `added`, `read` and
+    `repo.rules.own` once (the fixed phrases of check 1 cover them).
     """
     paths = []
     for key, value in block.items():
@@ -40,7 +41,7 @@ def key_paths(block, prefix=""):
             continue
         path = prefix + key
         paths.append(path)
-        if isinstance(value, dict) and path != "rules.own":
+        if isinstance(value, dict) and path != "repo.rules.own":
             paths.extend(key_paths(value, path + "."))
     return paths
 
@@ -53,10 +54,12 @@ class TestConfigDocListsEveryKey(unittest.TestCase):
         text = CONFIG_DOC.read_text(encoding="utf-8")
         example = yaml.safe_load(EXAMPLE.read_text(encoding="utf-8"))
         paths = key_paths(example)
-        # The example holds the four required blocks and the rules sections of the design.
-        for must in ("parts.plannotator", "gates.result", "commands.test_files",
-                     "rules.pull_request.word_cap", "rules.merge", "rules.written_standards",
-                     "rules.tracking", "rules.own"):
+        # The example holds the version, the required switches, the commands and the rules
+        # sections of the design of config-form.
+        for must in ("version", "global.plannotator", "repo.specs", "repo.side_steps",
+                     "repo.gates.plan", "repo.gates.result", "repo.commands.test_files",
+                     "repo.rules.pull_request.word_cap", "repo.rules.merge",
+                     "repo.rules.written_standards", "repo.rules.own"):
             self.assertIn(must, paths)
         missing = [path for path in paths if "`%s`" % path not in text]
         self.assertEqual(missing, [], "CONFIG.md names no code span for these keys")
