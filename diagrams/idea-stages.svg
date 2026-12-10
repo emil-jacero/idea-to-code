@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 564" width="700" height="705" role="img" aria-labelledby="idea-stages-title idea-stages-desc">
 <title id="idea-stages-title">The stages of Idea</title>
-<desc id="idea-stages-desc">Eight stages of Idea, top to bottom. Side work, which runs only when needed, sits between Test design and Change design. From Change design, a changed claim sends the session back to Decisions.</desc>
+<desc id="idea-stages-desc">Eight stages of Idea, top to bottom. The four middle stages are the levels of the design. From Write, a changed claim sends the session back to Product design.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
@@ -52,15 +52,15 @@
 <path class="d-flow" d="M 270 336 V 361" marker-end="url(#idea-stages-arrow)"/>
 <path class="d-flow" d="M 270 404 V 429" marker-end="url(#idea-stages-arrow)"/>
 <path class="d-flow" d="M 270 472 V 497" marker-end="url(#idea-stages-arrow)"/>
-<path class="d-loop" d="M 170 384 H 148 Q 142 384 142 378 V 186 Q 142 180 148 180 H 167" marker-end="url(#idea-stages-arrow)"/>
-<text class="d-text" text-anchor="end" x="132" y="290">back to Decisions</text>
+<path class="d-loop" d="M 170 452 H 148 Q 142 452 142 446 V 186 Q 142 180 148 180 H 167" marker-end="url(#idea-stages-arrow)"/>
+<text class="d-text" text-anchor="end" x="132" y="312"><tspan x="132">back to</tspan><tspan x="132" dy="16">Product design</tspan></text>
 
 <g class="d-stage"><rect class="d-box" x="170" y="24" width="200" height="40" rx="6"/><text class="d-label" x="270" y="49" text-anchor="middle">Intake</text></g>
 <g class="d-stage"><rect class="d-box" x="170" y="92" width="200" height="40" rx="6"/><text class="d-label" x="270" y="117" text-anchor="middle">Facts</text></g>
-<g class="d-stage"><rect class="d-box" x="170" y="160" width="200" height="40" rx="6"/><text class="d-label" x="270" y="185" text-anchor="middle">Decisions</text></g>
-<g class="d-stage"><rect class="d-box" x="170" y="228" width="200" height="40" rx="6"/><text class="d-label" x="270" y="253" text-anchor="middle">Test design</text></g>
-<g class="d-stage d-may"><rect class="d-box" x="170" y="296" width="200" height="40" rx="6"/><text class="d-label" x="270" y="321" text-anchor="middle">Side work</text></g>
-<g class="d-stage"><rect class="d-box" x="170" y="364" width="200" height="40" rx="6"/><text class="d-label" x="270" y="389" text-anchor="middle">Change design</text></g>
-<g class="d-stage"><rect class="d-box" x="170" y="432" width="200" height="40" rx="6"/><text class="d-label" x="270" y="457" text-anchor="middle">Open points and records</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="160" width="200" height="40" rx="6"/><text class="d-label" x="270" y="185" text-anchor="middle">Product design</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="228" width="200" height="40" rx="6"/><text class="d-label" x="270" y="253" text-anchor="middle">Architecture design</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="296" width="200" height="40" rx="6"/><text class="d-label" x="270" y="321" text-anchor="middle">Program design</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="364" width="200" height="40" rx="6"/><text class="d-label" x="270" y="389" text-anchor="middle">Slices and tests</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="432" width="200" height="40" rx="6"/><text class="d-label" x="270" y="457" text-anchor="middle">Write</text></g>
 <g class="d-stage"><rect class="d-box" x="170" y="500" width="200" height="40" rx="6"/><text class="d-label" x="270" y="525" text-anchor="middle">Checks and gate</text></g>
 </svg>

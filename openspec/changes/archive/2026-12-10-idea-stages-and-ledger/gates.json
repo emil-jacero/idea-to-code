@@ -1,0 +1,29 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on 26 choices of the agent that no answer of the owner settled. It changes the command line of the ledger tool and the form of a change folder, and the release is marked breaking. The owner left the question build or park unanswered, which counts as approve and build.",
+    "result": "approve",
+    "comments": [
+      {
+        "comment": "proposal.md, line 11: Product, Architecture, Program design: Write it as Product design, Architecture design, Program design",
+        "change": "The eight stages read Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate in proposal.md, in the spec of the Idea phase and in the spec of the reference documents."
+      },
+      {
+        "comment": "design.md, line 34: Product, Architecture, Program design: Write it as Product design, Architecture design, Program design",
+        "change": "The levels carry the long names in design.md, tasks.md and every scenario. The sections of decisions.md are named after them, and design.md holds one new decision on the names. The scopes of the ledger keep their values."
+      }
+    ],
+    "datetime": "2026-12-09T15:37:32Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed two fix rounds before its third pass found nothing. The build report names one stop of the build, on the word limit of the reference documents. Leads are still open in the verify report and in the build report.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-10T09:58:50Z"
+  }
+}

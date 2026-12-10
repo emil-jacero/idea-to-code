@@ -62,6 +62,74 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   - A run folder that exists already gets one question first, resume that run or take a new name,
     and that sentence stands before the one that appends the `started` event of `--step idea`
     (a guard: the text holds it).
+- Slice S6 of idea-stages-and-ledger (the eight stages of the Idea phase). The seam is the text
+  of skills/idea/SKILL.md, skills/idea/LEVELS.md, skills/idea/WRITE.md and skills/grilling/SEAM.md.
+  A missing LEVELS.md reads as an empty text, so each test of it fails on an assertion.
+  - SKILL.md names the eight stages in order in one sentence, one list or one table: Intake,
+    Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks
+    and gate (the long names of the levels). That place names no side work. No sentence of the
+    Idea skill (SKILL.md, LEVELS.md, WRITE.md) says that the phase has two stages.
+  - LEVELS.md names the four levels in order; asks the open decisions of a level only when no
+    decision of a level above it is open; makes no stop and asks no approval between two levels
+    when no decision is open, and settles the agent's own choices with `choice`; runs side work
+    (research among it) as a branch from a level, in its own folder, asks the other open points
+    of the level meanwhile and settles the point at that level with the finding; gives each
+    entry the entry whose answer opened it (`--opened-by`), or `idea`, and the scope of the level
+    that it is asked at, naming the four scopes `product`, `architecture`, `program-design` and
+    `slices`.
+  - SKILL.md checks the name of the run against the active change folders and the branches
+    before `ledger.py init`, asks one question on a clash (refine that change or take a new name)
+    before any write, and asks no question when the name is free.
+  - WRITE.md asks no question on the name of a change (no case of a change of the same name).
+  - SEAM.md gives a seam the scope `slices`, and no sentence of it gives a seam `program-design`.
+- Slice S7 of idea-stages-and-ledger (the second look, the doubts and the refine). The seam is
+  the text of skills/idea/LEVELS.md, skills/idea/WRITE.md and skills/idea/SKILL.md (the slice-build
+  scenarios of S7 are in maintainer/test_design_flaw.py).
+  - LEVELS.md replaces a wrong decision of a level above at its own level, with the scope of
+    that decision, and gives each decision that it opened a second look before it goes on at the
+    lower level. A marked choice of the agent, of a rule or a delegated one is kept with one
+    sentence why (`keep`), or replaced, and a kept choice asks the owner nothing. A marked answer
+    of the owner goes back to the owner as a question that replaces it, with the same options and
+    the earlier answer as the recommended choice; the session never keeps it by itself, and the
+    write stage waits until the owner has answered it. The same answer given again leaves no
+    entry waiting. At the end of Program design the agent marks with `doubt` the own choices it
+    is least sure of, at least one and at most five, each doubt one sentence on what could make
+    the choice wrong; with no choice of the agent it marks nothing.
+  - WRITE.md: the step that runs `ledger.py settled` names an entry that waits for a second look,
+    writes no change file on exit 1, and a marked choice is kept or replaced before the write.
+  - The section `## A written change` of SKILL.md: the refine replaces the decision that the flaw
+    names, its grill goes on at the level of that decision, asks no question of a level above it,
+    and gives each marked decision its second look.
+- Slice S8 of idea-stages-and-ledger (the cut and the tests that a slice may affect). The seam is
+  the text of skills/grilling/CUT.md, skills/idea/LEVELS.md and skills/idea/WRITE.md (the config
+  and the briefs are tested in maintainer/test_openspec_config_example.py and
+  maintainer/test_writer_context.py). A missing CUT.md reads as an empty text, so each test of
+  it fails on an assertion.
+  - CUT.md: the first slice (or slice 1) is the tracer bullet; it is one scenario that crosses
+    every layer that the change touches, with the least behaviour, on real code, and depends on
+    no slice. Each later slice adds one capability and names a scenario that no earlier slice
+    made true. A change of one slice, a slice that only adds tests and a refactor that changes no
+    behaviour have no tracer bullet: the three kinds and the words "no tracer bullet" (or "the
+    rule of the cut does not apply") stand in one passage, a sentence or a lead line with the
+    list right under it. A change of one slice is cut nothing.
+  - LEVELS.md: the stage Slices and tests reads CUT.md, records the cut as an entry of the scope
+    `slices` before it asks the seams, and asks each seam with the cut as its parent.
+    SEAM.md keeps one question per distinct seam (a guard).
+  - WRITE.md writes a line `May affect:` after the `Seam` of each slice block where the rule of
+    the repo names the field, with paths of existing test files or `none`, and writes none where
+    the rule names no such field.
+- Slice S9 of idea-stages-and-ledger (the write stage prints the decisions file). The seam is the
+  text of skills/idea/WRITE.md, skills/grilling/LEDGER.md and skills/slice-build/SKILL.md (the
+  plan gate is tested in maintainer/test_owner_gate_skill.py, the briefs in
+  maintainer/test_writer_context.py).
+  - WRITE.md runs the `decisions` command of the ledger tool on the change folder after the ledger
+    is moved there, and one sentence puts `decisions.md` into the plan commit.
+  - WRITE.md writes one line under the `## Decisions` heading of `design.md` that names
+    `decisions.md`, says that the design holds no decision of its own, and no longer says that
+    each decision in `design.md` stands under a `###` title.
+  - After the plan in LEDGER.md and one sentence of skills/slice-build/SKILL.md let the commit
+    that carries the ledger carry `decisions.md` too. A short form is enough: one sentence with
+    the commit, the ledger (or `questions.yaml`) and `decisions.md`.
 """
 
 import importlib.util
@@ -1130,6 +1198,725 @@ class TheTreeCheckOnAPlantedFault(unittest.TestCase):
         self.assertNewFailure(
             lambda tree: scrub(tree / "skills" / "idea" / "WRITE.md", SWITCH_CHECKS),
             "skills/idea/WRITE.md")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S6: the eight stages of the Idea phase
+# ---------------------------------------------------------------------------
+
+LEVELS = SKILLS / "idea" / "LEVELS.md"
+SEAM_MD = SKILLS / "grilling" / "SEAM.md"
+
+# The eight stages, in order. `Write` is a whole word with a capital, so "Rewrite" or "write"
+# in a sentence does not count for it.
+EIGHT_STAGES = re.compile(
+    r"\bIntake\b.*?\bFacts\b.*?\bProduct design\b.*?\bArchitecture design\b.*?\bProgram design\b"
+    r".*?\bSlices and tests\b.*?\bWrite\b.*?\bChecks and gate\b", re.S)
+SIDE_WORK = re.compile(r"\bside (work|steps?)\b", re.I)
+
+
+def body(text):
+    """The text without its front matter."""
+    return re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+
+
+def blocks(text):
+    """The lists and tables of text: each run of lines that start with `|`, `-`, `*` or `1.`."""
+    return re.findall(r"(?m)(?:^[ \t]*(?:\||[-*] |\d+\. ).*\n?)+", text)
+
+
+def stage_places(text):
+    """Each sentence, list or table of text that names the eight stages in order."""
+    return [part for part in sentences(text) + blocks(text) if EIGHT_STAGES.search(part)]
+
+
+class TheSkillNamesTheEightStages(TextCase):
+    """Scenario: The skill names the eight stages."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_the_skill_names_the_eight_stages_in_order(self):
+        self.assertTrue(stage_places(body(self.idea())),
+                        "no sentence, list or table of skills/idea/SKILL.md names the eight stages "
+                        "in order: Intake, Facts, Product design, Architecture design, Program "
+                        "design, Slices and tests, Write, Checks and gate")
+
+    def test_the_list_of_the_stages_names_no_side_work(self):
+        places = stage_places(body(self.idea()))
+        self.assertTrue(places, "skills/idea/SKILL.md names the eight stages nowhere")
+        bad = [p for p in places if SIDE_WORK.search(p)]
+        self.assertEqual(bad, [], "the list of the stages of skills/idea/SKILL.md names side work")
+
+    def test_no_sentence_says_that_the_phase_has_two_stages(self):
+        bad = []
+        for name, text in (("skills/idea/SKILL.md", self.idea()), ("skills/idea/WRITE.md", self.write()),
+                           ("skills/idea/LEVELS.md", self.levels())):
+            bad += ["%s: %s" % (name, s) for s in sentences(text)
+                    if re.search(r"\btwo stages\b", s, re.I)]
+        self.assertEqual(bad, [], "the Idea skill still says that the phase has two stages")
+
+    def test_the_skill_points_at_levels_md(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"LEVELS\.md", r"\blevels?\b")
+
+
+class TheLevelsInOrder(TextCase):
+    """Scenario: The levels in order."""
+
+    def test_levels_md_names_the_four_levels_in_order(self):
+        text = read_or_empty(LEVELS)
+        names = ("Product design", "Architecture design", "Program design", "Slices and tests")
+        places = [text.find(n) for n in names]
+        self.assertNotIn(-1, places, "skills/idea/LEVELS.md does not name each of %s" % (names,))
+        self.assertEqual(places, sorted(places),
+                         "skills/idea/LEVELS.md does not name the four levels in order")
+
+    def test_a_level_is_asked_only_when_no_decision_above_it_is_open(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"\bask", r"\bopen\b", r"\bonly\b|\bno\b",
+                        r"levels? above|above it|upper level|higher level")
+
+
+class ALevelWithNoOpenDecisionMakesNoStop(TextCase):
+    """Scenario: A level with no open decision makes no stop."""
+
+    def test_no_stop_and_no_question_between_two_levels_with_no_open_decision(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"\blevels?\b", r"no (open )?decision|no decision is open|nothing is open",
+                        r"no stop|not stop|does not stop|no question|asks? nothing")
+
+    def test_no_request_for_approval_after_a_level(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"\blevels?\b", r"\bapprov", r"\b(no|not|never)\b")
+
+    def test_the_session_settles_its_own_choices_of_a_level(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"`choice`|ledger\.py choice", r"\bown\b|yourself|itself")
+
+
+class ResearchFromTheLevelArchitectureDesign(TextCase):
+    """Scenario: Research from the level Architecture design (requirement Side work is a branch
+    from a level)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_side_work_is_a_branch_from_a_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        SIDE_WORK.pattern, r"\bbranch\b|from the level")
+
+    def test_research_runs_in_its_own_folder(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bresearch\b", r"own folder|folder of a side step|in a folder")
+
+    def test_the_other_open_points_of_the_level_are_asked_meanwhile(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bmeanwhile\b|in the meantime|\bwhile\b", r"\bask",
+                        r"\bopen\b", r"\bother\b")
+
+    def test_the_finding_settles_the_point_at_its_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bfinding\b", r"\blevel\b", r"\bsettles?\b|go(es)? on")
+
+
+class TheNameIsTakenByAnActiveChange(TextCase):
+    """Scenario: The name is taken by an active change."""
+
+    CHECK = (r"\bname\b", r"active change|change folder", r"\bbranch(es)?\b")
+    QUESTION = (r"\brefine\b", r"new name", r"\bask|\bquestion\b")
+
+    def test_the_name_is_checked_against_the_active_changes_and_the_branches(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", *self.CHECK)
+
+    def test_the_check_of_the_name_comes_before_the_run_folder_is_made(self):
+        text = self.idea()
+        pos = first_sentence_pos(text, *self.CHECK)
+        self.assertGreaterEqual(pos, 0, "skills/idea/SKILL.md checks the name of the run nowhere")
+        self.assertIn("ledger.py init", text)
+        self.assertLess(pos, text.index("ledger.py init"),
+                        "skills/idea/SKILL.md checks the name after the run folder is made")
+
+    def test_a_clash_asks_one_question_refine_that_change_or_take_a_new_name(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", *self.QUESTION)
+
+    def test_the_question_on_the_name_comes_before_any_write_of_the_run(self):
+        # The writes of a run start with the `started` event (run.yaml) and `ledger.py init`.
+        text = self.idea()
+        ask = first_sentence_pos(text, *self.QUESTION)
+        self.assertGreaterEqual(ask, 0, "skills/idea/SKILL.md asks no question on a name that "
+                                "an active change holds")
+        started = first_sentence_pos(text, r"ledger\.py event", r"`started`", r"--step idea")
+        self.assertGreaterEqual(started, 0, "skills/idea/SKILL.md appends no `started` event")
+        self.assertIn("ledger.py init", text)
+        self.assertLess(ask, min(started, text.index("ledger.py init")),
+                        "skills/idea/SKILL.md asks on the name after the first write of the run")
+
+
+class TheNameIsFree(TextCase):
+    """Scenario: The name is free."""
+
+    def test_a_free_name_makes_the_run_folder_with_no_question(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bno (active )?change( folder)?\b|\bfree\b|\bneither\b|\bno clash\b",
+                        r"\bname\b", r"no question|asks? nothing|with no question|without a question")
+
+
+class TheWriteStageAsksNoNameQuestion(TextCase):
+    """Scenario: The write stage asks no name question."""
+
+    def test_the_write_stage_asks_no_question_on_the_name_of_the_change(self):
+        bad = [s for s in sentences(self.write())
+               if re.search(r"\bask|\bquestion\b", s, re.I)
+               and re.search(r"same name|of (that|the) name exists|name (is )?taken|new name", s, re.I)]
+        self.assertEqual(bad, [], "skills/idea/WRITE.md still asks the owner on the name of the change")
+
+
+class AQuestionThatAnAnswerOpened(TextCase):
+    """Scenario: A question that an answer opened (question-ledger: Each entry of the grill names
+    its parent)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_each_entry_names_the_entry_whose_answer_opened_it(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"--opened-by|\bparent\b", r"\banswer\b", r"\bopened\b")
+
+    def test_an_entry_that_no_answer_opened_names_the_idea(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"--opened-by|\bparent\b", r"`idea`")
+
+    def test_an_entry_takes_the_scope_of_its_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bscope\b", r"\blevel\b", r"asked at|its level|of the level|that level")
+
+    def test_levels_md_names_the_scope_of_each_level(self):
+        text = self.levels()
+        missing = [s for s in ("`product`", "`architecture`", "`program-design`", "`slices`")
+                   if s not in text]
+        self.assertEqual(missing, [], "skills/idea/LEVELS.md names no scope %s" % missing)
+
+
+class ASeamHasTheScopeOfTheSlices(TextCase):
+    """Scenario: A seam has the scope of the slices."""
+
+    def test_a_seam_has_the_scope_slices(self):
+        self.assertRule(read(SEAM_MD), "skills/grilling/SEAM.md",
+                        r"\bseam\b", r"\bscope\b", r"`slices`")
+
+    def test_no_sentence_gives_a_seam_the_scope_program_design(self):
+        bad = [s for s in sentences(read(SEAM_MD))
+               if re.search(r"\bscope\b", s, re.I) and "`program-design`" in s]
+        self.assertEqual(bad, [], "skills/grilling/SEAM.md still gives a seam the scope "
+                         "`program-design`")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S7: the second look, the doubts and the refine
+# ---------------------------------------------------------------------------
+
+SECOND_LOOK = r"\bsecond look\b"
+LOOK_AGAIN = SECOND_LOOK + r"|\blooks? again\b"
+REPLACE = r"\breplac\w*|`replace`"
+KEEP_CMD = r"`keep`|ledger\.py keep|\bkeeps?\b|\bkept\b"
+DOUBT = r"`doubt`|ledger\.py doubt|\bdoubts?\b"
+ABOVE = r"\babove\b|upper level|higher level"
+NO_CHANGE_FILE = r"no change file|writes? nothing|no file of the change"
+
+
+def section_of(text, heading):
+    """The `##` section of text whose heading is the given words, up to the next `##` heading."""
+    m = re.search(r"(?ms)^## %s\s*\n(.*?)(?=^## |\Z)" % re.escape(heading), text)
+    return m.group(1) if m else ""
+
+
+class ALowerLevelFindsAnUpperDecisionWrong(TextCase):
+    """Scenario: A lower level finds an upper decision wrong (idea-phase, requirement A wrong
+    decision is replaced at its own level)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_a_wrong_decision_of_a_level_above_is_replaced_at_its_own_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        REPLACE, ABOVE + r"|upper decision",
+                        r"\bown level\b|\bat its level\b|\bat the level of (that|the) decision\b")
+
+    def test_the_replacing_entry_takes_the_scope_of_the_replaced_decision(self):
+        # The spec: Program design replaces a decision of Architecture design with an entry of
+        # the scope `architecture`, not of the level where the flaw was found.
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        REPLACE, r"\bscope\b",
+                        r"replaced (decision|entry)|of that decision|its own level|the level of "
+                        r"(that|the) decision|level (that|where) it (was|is) (asked|settled)")
+
+    def test_each_decision_that_the_replaced_one_opened_gets_a_second_look(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        LOOK_AGAIN, r"\bopened\b|`second_look`|\bmarked\b|\bmarks?\b")
+
+    def test_the_second_look_comes_before_another_choice_of_the_lower_level(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        LOOK_AGAIN, r"\bbefore\b",
+                        r"lower level|level below|another (choice|question)|next (choice|question)"
+                        r"|go(es)? on")
+
+
+class AMarkedEntryHoldsTheWriteBack(TextCase):
+    """Scenario: A marked entry holds the write back (idea-phase, requirement The write stage
+    waits for a settled ledger)."""
+
+    def test_settled_lists_each_entry_that_waits_for_a_second_look(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"ledger\.py settled|\blists?\b", SECOND_LOOK)
+
+    def test_on_exit_1_with_a_marked_entry_the_write_stage_writes_no_change_file(self):
+        text = self.write()
+        step = first_sentence_pos(text, r"ledger\.py settled", r"--run")
+        self.assertGreaterEqual(step, 0, "skills/idea/WRITE.md runs no `ledger.py settled`")
+        # Step 1 of WRITE.md: the run of `settled`, up to the next numbered step.
+        rest = text[step:]
+        end = re.search(r"(?m)^\d+\. ", rest[1:])
+        step_text = rest[:end.start() + 1] if end else rest
+        self.assertRegex(step_text, re.compile(EXIT_1, re.I))
+        self.assertRegex(step_text, re.compile(NO_CHANGE_FILE, re.I))
+        self.assertRegex(step_text, re.compile(SECOND_LOOK, re.I),
+                         "the step of WRITE.md that runs `ledger.py settled` names no entry that "
+                         "waits for a second look")
+
+    def test_the_write_starts_only_when_no_entry_is_open_and_none_waits(self):
+        self.assertRule(self.both(), "the idea skill",
+                        r"\bopen\b", SECOND_LOOK, r"\b(no|none|nothing)\b")
+
+
+class AMarkedChoiceHoldsTheWriteBack(TextCase):
+    """Scenario: A marked choice holds the write back (question-ledger, requirement A marked
+    decision gets a second look before the write)."""
+
+    def test_a_marked_choice_is_kept_or_replaced_before_the_change_is_written(self):
+        text = self.write() + "\n" + read_or_empty(LEVELS)
+        self.assertRule(text, "skills/idea/WRITE.md or skills/idea/LEVELS.md",
+                        SECOND_LOOK + r"|\bmarked\b", KEEP_CMD, REPLACE,
+                        NO_CHANGE_FILE + r"|write stage|\bbefore (the|you) write|\bthe write\b")
+
+
+class AChoiceOfTheAgentIsKept(TextCase):
+    """Scenario: A choice of the agent is kept (question-ledger)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_a_marked_choice_is_kept_with_one_sentence_why_or_replaced(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        KEEP_CMD, r"one sentence|--why|\bwhy\b", REPLACE)
+
+    def test_a_kept_choice_asks_the_owner_nothing(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        KEEP_CMD, r"\bchoices?\b|\bmarked\b|" + SECOND_LOOK,
+                        r"asks? (the owner )?nothing|no question|without a question|asks? no\b")
+
+    def test_a_marked_choice_of_a_rule_or_a_delegated_one_is_kept_the_same_way(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        KEEP_CMD, r"\brule\b", r"\bdelegated\b")
+
+
+class AnAnswerOfTheOwnerGoesBackToTheOwner(TextCase):
+    """Scenario: An answer of the owner goes back to the owner (question-ledger, requirement A
+    marked answer of the owner goes back to the owner)."""
+
+    OWNER = r"answer of the owner|owner's (earlier )?answer|answered by the owner"
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_a_marked_answer_of_the_owner_is_asked_again_as_a_replacing_question(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        self.OWNER, r"\bquestion\b|\basks?\b|\bagain\b", REPLACE)
+
+    def test_the_question_has_the_same_options_and_the_earlier_answer_recommended(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"same options", r"earlier answer|answer (it|that) (held|had)|"
+                        r"previous answer|first answer", r"\brecommend")
+
+    def test_the_session_never_keeps_an_answer_of_the_owner_by_itself(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        self.OWNER + r"|\bowner\b", r"\b(never|not|no)\b", KEEP_CMD)
+
+    def test_the_write_stage_starts_only_when_the_owner_has_answered_it(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bowner\b", r"\banswer", r"write stage|\bthe write\b|change file",
+                        r"\bonly\b|\buntil\b|\bbefore\b|\bwaits?\b|\bholds?\b")
+
+
+class TheSameAnswerEndsTheSecondLook(TextCase):
+    """Scenario: The same answer ends the second look (question-ledger)."""
+
+    def test_the_earlier_answer_given_again_leaves_no_entry_waiting(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"same answer|earlier answer again|answer again|same choice",
+                        r"no (entry|mark|second look)|marks? nothing|nothing (below )?waits|"
+                        r"none waits|waits? no\b")
+
+
+class TheAgentMadeChoicesOfItsOwn(TextCase):
+    """Scenario: The agent made choices of its own (idea-phase, requirement The agent marks its
+    least-confident choices)."""
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def test_at_the_end_of_program_design_the_agent_marks_its_least_sure_choices(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"end of (the level )?Program design|Program design ends|"
+                        r"close of Program design")
+
+    def test_the_doubts_fall_on_the_agent_s_own_choices_it_is_least_sure_of(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"own choices?|choices? of the agent|its own|your own",
+                        r"least (sure|confident)")
+
+    def test_at_least_one_and_at_most_five(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"at least one|one or more|between one",
+                        r"at most five|up to five|no more than five|and five\b")
+
+    def test_a_doubt_says_in_one_sentence_what_could_make_the_choice_wrong(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        DOUBT, r"one sentence", r"\bwrong\b")
+
+
+class EveryDecisionWasTheOwners(TextCase):
+    """Scenario: Every decision was the owner's (idea-phase)."""
+
+    def test_with_no_choice_of_the_agent_the_session_marks_nothing(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"no choice of (its|your|the agent's) own|no choice of the agent|"
+                        r"made no choice|every decision (was|is) the owner",
+                        r"marks? nothing|no doubt|marks? no\b|writes? no doubt")
+
+
+class ADesignFlawAtTheLevelArchitectureDesign(TextCase):
+    """Scenario: A design flaw at the level Architecture design (idea-phase, requirement A refine
+    goes on at the level of the replaced decision). The rule stands in the section
+    `## A written change` of skills/idea/SKILL.md."""
+
+    def refine(self):
+        return section_of(self.idea(), "A written change")
+
+    def test_the_refine_replaces_the_decision_that_the_flaw_names(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        REPLACE, r"\bdecision\b", r"\bflaw\b|\brefine\b")
+
+    def test_the_grill_of_the_refine_goes_on_at_the_level_of_that_decision(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        r"\blevel\b", r"replaced decision|that decision|the decision (that|which) "
+                        r"(the flaw|it) (names|replaces|puts)|level of the (replaced )?decision",
+                        r"go(es)? on|\bgrill\b|\bstarts?\b")
+
+    def test_the_refine_asks_no_question_of_a_level_above_it(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        r"no (product )?question|asks? nothing|asks? no\b", ABOVE)
+
+    def test_the_refine_gives_each_marked_decision_its_second_look(self):
+        self.assertRule(self.refine(), "## A written change of skills/idea/SKILL.md",
+                        LOOK_AGAIN)
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S8: the cut and the tests that a slice may affect
+# ---------------------------------------------------------------------------
+
+CUT_MD = SKILLS / "grilling" / "CUT.md"
+FIRST_SLICE = r"\bfirst slice\b|\bslice 1\b|\bS1\b"
+LATER_SLICE = (r"\b(each|every) later slice\b|\b(each|every) slice after the first\b"
+               r"|\blater slices?\b")
+TRACER = r"\btracer bullet\b"
+NO_TRACER = r"\bno tracer bullet\b|rule of the cut (does not|doesn't|never) appl"
+CUT = r"\bcut\b"
+MAY_AFFECT = r"`?May affect:?`?"
+
+
+def passages(text):
+    """Each sentence of text, and each list together with the lead line right above it (one
+    blank line may stand between them)."""
+    out = list(sentences(text))
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        if re.match(r"[ \t]*(?:[-*] |\d+\. )", lines[i]):
+            j = i
+            while j < len(lines) and (re.match(r"[ \t]*(?:[-*] |\d+\. )", lines[j])
+                                      or (lines[j].startswith("  ") and lines[j].strip())):
+                j += 1
+            k = i - 1
+            if k >= 0 and not lines[k].strip():
+                k -= 1
+            lead = lines[k] if k >= 0 and not re.match(r"[ \t]*(?:[-*] |\d+\. |#)", lines[k]) else ""
+            out.append(lead + "\n" + "\n".join(lines[i:j]))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def has_passage(text, *patterns):
+    pats = [re.compile(p, re.I) for p in patterns]
+    return any(all(p.search(s) for p in pats) for s in passages(text))
+
+
+class CutCase(TextCase):
+    def cut(self):
+        return read_or_empty(CUT_MD)
+
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+
+class TheFirstSliceCrossesEveryLayer(CutCase):
+    """Scenario: The first slice crosses every layer (idea-phase, requirement The cut starts with
+    a tracer bullet)."""
+
+    def test_the_first_slice_is_the_tracer_bullet(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md", FIRST_SLICE, TRACER)
+
+    def test_the_tracer_bullet_crosses_every_layer_that_the_change_touches(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        r"\b(every|each|all( the)?) layers?\b", r"\btouch")
+
+    def test_the_tracer_bullet_is_one_scenario_with_the_least_behaviour(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        r"\bone scenario\b|\ba single scenario\b|\bleast behaviou?r\b"
+                        r"|\bthinnest\b", FIRST_SLICE + "|" + TRACER)
+
+    def test_the_tracer_bullet_runs_on_real_code(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md", r"\breal code\b")
+
+    def test_the_first_slice_depends_on_no_slice(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        FIRST_SLICE + "|" + TRACER, r"\bdepends?\b|`Depends on`|Depends on:",
+                        r"\bno (other )?slice\b|\bnothing\b|`none`|\bnone\b")
+
+
+class ASliceMakesANewScenarioTrue(CutCase):
+    """Scenario: A slice makes a new scenario true (idea-phase, requirement The cut starts with a
+    tracer bullet)."""
+
+    def test_each_later_slice_adds_one_capability(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        LATER_SLICE, r"\bone capability\b")
+
+    def test_each_later_slice_names_a_scenario_that_no_earlier_slice_made_true(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md",
+                        LATER_SLICE + r"|\b(each|every) slice\b", r"\bscenario\b",
+                        r"\bno (earlier )?slice before it\b|\bno earlier slice\b")
+
+
+class AChangeOfOneSlice(CutCase):
+    """Scenario: A change of one slice (idea-phase, requirement Some changes have no tracer
+    bullet)."""
+
+    def test_a_change_of_one_slice_has_no_tracer_bullet(self):
+        self.assertTrue(has_passage(self.cut(), r"\b(one|a single) slice\b", NO_TRACER),
+                        "no passage of skills/grilling/CUT.md says that a change of one slice "
+                        "has no tracer bullet")
+
+    def test_a_change_of_one_slice_is_cut_nothing(self):
+        self.assertTrue(has_passage(self.cut(), r"\b(one|a single) slice\b",
+                                    r"\bcuts? nothing\b|\bno cut\b|\bnothing (is|to) cut\b"
+                                    r"|\bnot cut\b|" + NO_TRACER),
+                        "no passage of skills/grilling/CUT.md says that a change of one slice is "
+                        "cut nothing")
+
+    def test_the_three_kinds_with_no_tracer_bullet_stand_together(self):
+        self.assertTrue(has_passage(self.cut(), NO_TRACER, r"\b(one|a single) slice\b",
+                                    r"only adds tests|`Tests only:`|tests only",
+                                    r"\brefactor"),
+                        "no passage of skills/grilling/CUT.md names the change of one slice, the "
+                        "slice that only adds tests and the refactor as the kinds with no tracer "
+                        "bullet")
+
+
+class TheCutThenTheSeams(CutCase):
+    """Scenario: The cut, then the seams (idea-phase, requirement The cut comes before the
+    seams)."""
+
+    RECORD_CUT = (CUT, r"\bscope\b|--scope", r"`slices`")
+    ASK_SEAM = (r"\bask", r"\bseams?\b")
+
+    def test_the_stage_slices_and_tests_reads_cut_md(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md", r"CUT\.md")
+
+    def test_the_cut_is_an_entry_of_the_scope_slices(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md", *self.RECORD_CUT)
+
+    def test_the_cut_is_recorded_before_the_seams_are_asked(self):
+        text = body(self.levels())
+        cut = first_sentence_pos(text, *self.RECORD_CUT)
+        seam = first_sentence_pos(text, *self.ASK_SEAM)
+        self.assertNotEqual(cut, -1, "skills/idea/LEVELS.md records no cut with the scope `slices`")
+        self.assertNotEqual(seam, -1, "skills/idea/LEVELS.md asks no seam")
+        if cut == seam:
+            self.assertRule(text, "skills/idea/LEVELS.md", *self.RECORD_CUT, *self.ASK_SEAM,
+                            r"\bafter\b|\bthen\b")
+        else:
+            self.assertLess(cut, seam, "skills/idea/LEVELS.md asks a seam before it records the cut")
+
+    def test_each_seam_is_asked_with_the_cut_as_its_parent(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
+                        r"\bseams?\b", r"--opened-by|\bparent\b", CUT)
+
+    def test_guard_one_question_per_distinct_seam(self):
+        # Guard: SEAM.md asks one question per distinct seam before the change, and still must.
+        self.assertRule(read(SEAM_MD), "skills/grilling/SEAM.md",
+                        r"\bone question\b", r"\bdistinct seam\b")
+
+
+class ARepoWhoseRuleNamesTheField(TextCase):
+    """Scenario: A repo whose rule names the field (idea-phase, requirement A slice names the
+    tests it may affect)."""
+
+    def test_the_write_stage_writes_may_affect_where_the_rule_names_it(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT, r"\brules?\b", r"\bnames?\b|\bholds?\b")
+
+    def test_may_affect_holds_paths_of_existing_test_files_or_none(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT, r"\btest files?\b", r"\bexists?\b|\bexisting\b")
+        self.assertRule(self.write(), "skills/idea/WRITE.md", MAY_AFFECT, r"`none`")
+
+    def test_may_affect_stands_after_the_seam(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT, r"\bafter\b", r"`?Seam:?`?")
+
+
+class ARepoWithTheOlderRule(TextCase):
+    """Scenario: A repo with the older rule (idea-phase, requirement A slice names the tests it
+    may affect)."""
+
+    def test_the_write_stage_writes_no_may_affect_where_the_rule_names_no_such_field(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        MAY_AFFECT,
+                        r"names? no\b|does not name|no such field|four fields|older rule"
+                        r"|nowhere else|only where|no line|writes? none|leaves? (it )?out")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S9: the write stage prints the decisions file
+# ---------------------------------------------------------------------------
+
+DECISIONS_FILE = r"decisions\.md"
+DECISIONS_RUN = r"ledger\.py decisions\b|`decisions`"
+CHANGE_FOLDER_RE = r"change folder|openspec/changes/<(name|change)>"
+LEDGER_RE = r"\bledger\b|questions\.yaml"
+
+
+class ThePlanCommitHoldsTheDecisionsFile(TextCase):
+    """Scenario: The plan commit holds the decisions file (question-ledger, requirement The write
+    stage prints the decisions file)."""
+
+    def test_the_write_stage_runs_decisions_on_the_change_folder(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", DECISIONS_RUN, CHANGE_FOLDER_RE)
+
+    def test_decisions_runs_after_the_ledger_is_moved_into_the_change_folder(self):
+        text = self.write()
+        move = re.compile(r"\bmove\b", re.I)
+        run = re.compile(DECISIONS_RUN, re.I)
+        moved = first_sentence_pos(text, r"\bmove\b", r"questions\.yaml", r"change folder")
+        self.assertGreaterEqual(moved, 0, "skills/idea/WRITE.md moves no ledger into the change "
+                                          "folder")
+        after = False
+        for s in sentences(text):
+            if not (run.search(s) and re.search(CHANGE_FOLDER_RE, s, re.I)):
+                continue
+            pos = text.find(s)
+            if pos > moved:
+                after = True
+            elif pos == moved and run.search(s).start() > move.search(s).start():
+                after = True
+        self.assertTrue(after, "skills/idea/WRITE.md runs `decisions` on the change folder in no "
+                               "sentence after the move of the ledger")
+
+    def test_the_plan_commit_holds_the_decisions_file(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"plan commit", DECISIONS_FILE)
+
+
+class TheDesignNamesTheDecisionsFile(TextCase):
+    """Scenario: The design names the decisions file (question-ledger, requirement The design
+    file holds no decision of its own)."""
+
+    def test_the_decisions_heading_of_the_design_holds_one_line_that_names_the_file(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"## Decisions", r"design\.md", DECISIONS_FILE, r"\bline\b")
+
+    def test_the_design_holds_no_decision_of_its_own(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        r"design\.md", DECISIONS_FILE,
+                        r"\bno decisions?\b|\bno `?###`?|\bof its own\b|\bnothing else\b"
+                        r"|\bno other\b")
+
+    def test_no_sentence_keeps_each_decision_under_a_title_in_the_design(self):
+        bad = [s for s in sentences(self.write())
+               if re.search(r"\beach decision\b", s, re.I) and "###" in s]
+        self.assertEqual(bad, [], "skills/idea/WRITE.md still says that each decision in "
+                                  "`design.md` stands under a `###` title")
+
+
+class AnAnswerInTheBuildChangesTheFile(TextCase):
+    """Scenario: An answer in the build changes the file (question-ledger, requirement The write
+    stage prints the decisions file): the commit that carries the ledger after the plan carries
+    `decisions.md` too, and the file holds `## Changed in the build`."""
+
+    def test_after_the_plan_the_commit_of_the_ledger_carries_the_decisions_file(self):
+        text = section_of(read(LEDGER_MD), "After the plan")
+        self.assertTrue(text, "skills/grilling/LEDGER.md has no section `## After the plan`")
+        self.assertRule(text, "the section After the plan of skills/grilling/LEDGER.md",
+                        r"\bcommit", LEDGER_RE, DECISIONS_FILE)
+
+    def test_the_slice_build_commits_the_decisions_file_with_questions_yaml(self):
+        self.assertRule(read(SLICE_BUILD), "skills/slice-build/SKILL.md",
+                        r"\bcommit", r"questions\.yaml", DECISIONS_FILE)
+
+    def test_guard_the_file_holds_changed_in_the_build_after_a_replacement_in_the_build(self):
+        # Guard (S6): the section stands when an entry of the build or verify replaces an entry.
+        self.assertRule(read(LEDGER_MD), "skills/grilling/LEDGER.md",
+                        r"## Changed in the build", r"`build`|\bbuild\b", r"\breplaces?\b")
+
+
+def numbered_steps(text):
+    """The top-level numbered steps of a file, each with its sub-items, up to the next step."""
+    steps, current = [], None
+    for line in body(text).splitlines():
+        if re.match(r"\d+\. ", line):
+            current = [line]
+            steps.append(current)
+        elif current is not None and (line.startswith(" ") or not line.strip()):
+            current.append(line)
+        else:
+            current = None
+    return ["\n".join(s) for s in steps]
+
+
+class AnEntryOfTheWriteStageNamesItsParent(TextCase):
+    """Scenario: An entry of the write stage names its parent (question-ledger: Each entry of the
+    grill names its parent), fix round 2 after verify of idea-stages-and-ledger. The step of WRITE.md
+    that asks an open owner decision with `ledger.py ask` and records each other open choice with
+    `ledger.py choice` is found by its content, not by its number."""
+
+    def step(self):
+        steps = [s for s in numbered_steps(self.write()) if "ledger.py ask" in s and "ledger.py choice" in s]
+        self.assertEqual(len(steps), 1, "no single step of skills/idea/WRITE.md names both "
+                                        "`ledger.py ask` and `ledger.py choice`")
+        return steps[0]
+
+    def test_the_step_names_opened_by_for_ask_and_for_choice(self):
+        step = self.step()
+        for command in ("ledger.py ask", "ledger.py choice"):
+            with self.subTest(command=command):
+                self.assertRule(step, "the step of %s in skills/idea/WRITE.md" % command,
+                                re.escape(command), r"--opened-by")
+
+    def test_the_step_names_the_idea_as_the_parent_when_no_entry_opened_it(self):
+        self.assertRule(self.step(), "the step of ledger.py ask and choice in skills/idea/WRITE.md",
+                        r"--opened-by|\bparent\b", r"`idea`|--opened-by idea\b|\bthe idea\b")
 
 
 if __name__ == "__main__":

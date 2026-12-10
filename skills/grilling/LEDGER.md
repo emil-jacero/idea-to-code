@@ -21,10 +21,10 @@ claims:
 entries:
   - id: q3
     phase: idea                 # idea | build | verify
-    scope: program-design       # product | architecture | program-design | flow
+    scope: program-design       # product | architecture | program-design | flow | slices
     kind: question              # question (put to the owner) | choice (your own)
     status: settled             # open | settled | dropped | replaced
-    opened_by: q1               # the entry whose answer opened this one, or null
+    opened_by: q1               # the entry whose answer opened this one, or the word idea; null only in an entry from before
     replaces: null              # the entry that this one replaces, or null
     asked: 2026-11-27T09:58:00Z
     question: "Where does the retry count of the upload job live?"
@@ -35,7 +35,7 @@ entries:
     pros:                       # a pro and a con for each option
       a: "The count changes with no new release"
       b: "One place less to read"
-    cons:
+    cons:                       # for a choice of the agent: a con for each option not picked
       a: "A new key that every deploy must set"
       b: "Each change of the count is a release"
     recommended: a
@@ -54,6 +54,9 @@ entries:
     thoughts: "The owner wants no new config key before the service has users."
     evidence: "evidence/01-retry-backoff"   # the folder of the side step that settled it, or null
     leads_to: none              # adr | glossary | guide | idea | none
+    doubt: null                 # only a choice of the agent: what could make it wrong, or null
+    second_look: null           # the id of the entry whose other answer replaced this entry's parent; absent or null: no mark
+    kept: null                  # after keep: a list with one record for each keep, oldest first: after (the id of that entry), why and at
     observed: null              # leave null: a later review of the change fills it
 ```
 
@@ -75,15 +78,16 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 
 - `product`: what the work does for its user, and how anyone can tell that it works. No technical detail.
 - `architecture`: the parts and how they talk: a service, a flow, an endpoint, a stored format, a public contract, a dependency.
-- `program-design`: how the code is laid out: the file or package that holds a part, a type and its fields, a function signature, the call path, the seam where the tests go.
+- `program-design`: how the code is laid out: the file or package that holds a part, a type and its fields, a function signature, the call path.
 - `flow`: a question about the work itself, such as a track question, a capture offer or a gate.
+- `slices`: how the work is cut into slices and where the tests of each slice go, such as a seam.
 
 ## A question
 
 1. Check the facts of the entry first (SKILL.md, Facts are yours, decisions are the owner's): each fact that an option, the reason or a prediction rests on has a source that you read. Then run `ask`, with the `--background`, the options with a `--pro` and a `--con` for each, `--recommended`, `--reason` and both predictions. It writes the entry with `status: open` and then prints the question. A prediction counts only when it is written before the answer, so `ask` refuses a call without both.
 2. Show the question that `ask` printed, in the form of The question (SKILL.md): the same options in the same order, and the same recommendation. The entry and the question never differ.
 3. After the owner answers, run `answer`. It sets `status: settled`. "You decide" gives `--by delegated`, with your choice. An answer in words that picks no letter gives `--choice other`, with the owner's words in `--text`. An owner answer needs a why: the `idea-to-code:ledger` skill says how to get it.
-4. Run `ask` with `--opened-by` for each question that the answer opens. Run `drop` on each open entry that the answer makes pointless.
+4. Run `ask` with `--opened-by <id>` for each question that the answer opens, and `--opened-by idea` for a question that the idea itself opens. Run `drop` on each open entry that the answer makes pointless.
 
 - `predicted_answer` is the letter you expect the owner to pick. It may differ from `recommended`.
 - `predicted_outcome` is what the choice you recommend causes, as something that a test, a check, the verify step or a later change can see: "one slice", "no spec delta", "the upload test passes with no network". When no such thing exists, write `none`. Never write a hope, such as "easier to maintain".
@@ -94,16 +98,50 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 
 A choice that you make yourself gets an entry when the files of the change will state it: a choice that the owner would meet as an assumption, or a point of program design.
 
-- Run `choice`, with the options you weighed, your pick as `--pick`, and `--predicted-outcome` as for a question. It writes `kind: choice`, `by: agent` and no `predicted_answer`.
-- When a written rule settles the choice (a rules file of the repo, a decision record, the glossary, a spec), run it with `--by rule --rule <file>`, the file that holds the rule. One option is then enough.
+- Run `choice`, with the options you weighed, your pick as `--pick`, a `--con` for each option you did not pick (why it lost), and `--predicted-outcome` as for a question. It writes `kind: choice`, `by: agent`, the reasons in `cons` and no `predicted_answer`. A call with a missing `--con` exits 1.
+- Run `doubt --id <id> --text <text>` on a choice of the agent to write what could make the choice wrong, in one sentence, to `doubt`. A choice with no doubt holds `doubt: null`. `doubt` exits 1 for an answer of the owner, a choice by a rule and any entry that is not a settled choice of the agent.
+- When a written rule settles the choice (a rules file of the repo, a decision record, the glossary, a spec), run it with `--by rule --rule <file>`, the file that holds the rule. One option is then enough, and it needs no `--con`.
 - A choice rests on facts as a question does: look them up before you write the entry (A question, step 1). When a fact has no source, the choice is an assumption: say so in `reason`, with what settles it.
+
+## The decisions file
+
+`decisions --run <folder>` prints `decisions.md` beside the ledger, from the settled entries of the scopes `product`, `architecture`, `program-design` and `slices`, in the order of the ledger. It prints no `flow` entry, no entry that is open, dropped or replaced, and no entry that a settled entry replaces, and it names no id. The first lines say that the tool printed the file from the ledger. No one edits it. When a `decisions.md` stands beside the ledger, each command that writes the ledger prints it again in the same call, with no refusal for a missing doubt: when the agent made choices and none holds a doubt, `## Least confident` says that no choice holds a doubt. A ledger with no `decisions.md` gets none from a write. `check` fails when the file differs from the print of the ledger, so a hand edit fails it, and `lint` reads `decisions.md` as it reads the change files.
+
+The sections stand in this order: `## Least confident`, `## Changed in the build`, `## Product design`, `## Architecture design`, `## Program design`, `## Slices and tests`.
+
+- `## Least confident`: each choice of the agent that holds a `doubt`, with its question, what was decided and the doubt. A ledger with no choice of the agent says that the agent made no choice of its own. The command `decisions` exits 1 and writes nothing when the agent made choices at the four scopes and none holds a doubt.
+- `## Changed in the build`: stands only when a settled entry of the phase `build` or `verify` replaces an entry. It names the question, the decision before, the decision now and who decided.
+- A level section opens with the table `| Decision | Decided | By |`, one row for each decision, and holds a line that says so when the level has no decision. Below the table each decision stands under a `###` title of its question, with `---` between two decisions:
+
+```markdown
+### Where does the retry count of the upload job live?
+
+> A constant in the code
+
+**Why:** No new config key before the service has users.
+
+**Not chosen:**
+
+- A key in the service config, `upload.retries`: A new key that every deploy must set
+```
+
+The `**Why:**` line holds the why of the answer, or the reason of a choice of the agent. A decision kept after a second look holds a `**Kept:**` line with the reason of the newest keep.
 
 ## Nothing is deleted
 
-No entry is deleted, and no answer is overwritten. When an answer replaces an earlier one, run `replace`: it writes a new entry with `replaces`, and sets `status: replaced` on the old entry. A question that is asked again with a new option is a new entry too. `drop` retires an open entry.
+No entry is deleted, and no answer is overwritten. When an answer replaces an earlier one, run `replace`: it writes a new entry with `replaces`, and sets `status: replaced` on the old entry. A question that is asked again with a new option is a new entry too. Every new entry of `ask` and `choice` names its parent with `--opened-by`: the id of the entry whose answer opened it, or the word `idea`, which stands for an entry that the idea itself opened. An entry written before `--opened-by` was needed holds none (`null`), and `check` accepts it. `drop` retires an open entry.
+
+## A second look
+
+When an entry that replaces another entry is settled with another answer than the old one held (another letter, the same letter with another text of the option, or `other` with other words), the tool writes the id of the replacing entry to `second_look` on each settled entry whose `opened_by` is the old entry, or an entry that the old entry replaced, back through every earlier replacement of the decision. The call that settles the replacing entry writes it: `replace` with an answer, `answer` or `pull`. The status and the answer of a marked entry stay. The same answer marks nothing, and `replace` with no answer marks nothing yet. A mark reaches only the entries that the decision opened, not those below them.
+
+- `settled` lists a marked entry as waiting for a second look, and exits 1 until each one is kept or replaced.
+- `keep --id <id> --why <text>` takes the mark off and adds a record to the list `kept`, after the older records: the id of the replacing entry (`after`), the reason (`why`) and the time (`at`). The answer stays. A new mark leaves the list as it is, so each keep stays on record. A marked choice of the agent, of a rule or a delegated one is kept this way, or replaced.
+- An answer of the owner is not kept by the agent: `keep` on an entry whose answer is `by: owner` exits 1, because the owner answers it again. Ask the question again with `replace`, with the same options and the owner's earlier answer as the recommendation.
+- An entry that replaces an answer of the owner is settled only with `by: owner` or `by: delegated`. `replace` with an answer, and `answer`, exit 1 for `by: agent` and `by: rule` there.
 
 ## After the plan
 
 The build writes to the ledger in two cases: `claim update` at the claim check of Before the first slice, and an answer of the owner in the build or the fix round that changes what an entry settled. In the second case the owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
 
-Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. The commit that carries the edit of the change's files carries the ledger too. Every other answer of the build and of the fix round stays in `build-report.md`.
+Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. An entry that replaces a decision takes the parent of that entry when no `--opened-by` is given. The commit that carries the edit of the change's files carries the ledger and `decisions.md` too, which the tool prints again at the write. Every other answer of the build and of the fix round stays in `build-report.md`.

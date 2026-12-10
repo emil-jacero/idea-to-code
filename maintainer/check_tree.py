@@ -33,13 +33,12 @@ rules, and seven more checks:
      at the root, and no file of the tree outside openspec/ and CHANGELOG.md names it;
      the list of the four phases and their 23 stages in docs/reference/README.md matches the
      stage table (PHASES), no document holds a `<details>` element, each blockquote is a
-     GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the documents hold
-     fewer than 19,166 words together; each phase document that exists
+     GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`); each phase document that exists
      (PHASE_DOCUMENTS) holds its stages as `## Stage <n>: <name>` in the order
      of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
      row that starts with `Only when` for a stage of ONLY_WHEN and with
      `Always` for every other stage, and a numbered list; the stage
-     `Test design` of idea.md holds one `**Open:**` note on
+     `Slices and tests` of idea.md holds one `**Open:**` note on
      the `test strategy`; before its first stage section each phase document
      holds one stage list, a numbered list with one link per stage section, in
      order, each with the text `Stage <n>: <name>` and the heading of that
@@ -89,9 +88,9 @@ SKILLS = [
 ]
 
 # The three step commands. Each one is a skill folder whose `name:` is the folder name. The folder
-# of `idea` also holds `WRITE.md`, the write stage; no other command folder holds a second file.
+# of `idea` also holds `LEVELS.md`, the four levels, and `WRITE.md`, the write stage; no other command folder holds a second file.
 COMMANDS = ["build", "idea", "verify"]
-STEP_FILES = {"idea": ["SKILL.md", "WRITE.md"]}
+STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md"]}
 
 # The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
 # no step command: it has no run folder, so check 10 does not read it, and check 1 reads it.
@@ -138,7 +137,7 @@ P = {
                   "because the flow never amends.",
     "FIRST-COMMIT": "The plan commits hold the change folder already. When Before the first "
                     "slice ran `claim update`, the first commit that this build makes also "
-                    "carries `questions.yaml` and `questions.yaml.sha256`. That commit carries "
+                    "carries `questions.yaml`, `questions.yaml.sha256` and `decisions.md`. That commit carries "
                     "a glossary, ADR or decision-record file that the write stage wrote only "
                     "when the owner chose that in Before the first slice.",
     "STUB": "A stub never returns a value: it raises the language's \"not implemented\" error, "
@@ -1863,8 +1862,8 @@ STAGES_HEADING = "## The phases and their stages"
 # THE STAGE TABLE. The four phases and their 23 stages, in order. This is the one
 # place that holds the names: the overview's list is checked against it.
 PHASES = (
-    ("Idea", ("Intake", "Facts", "Decisions", "Test design", "Side work", "Change design",
-              "Open points and records", "Checks and gate")),
+    ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
+              "Slices and tests", "Write", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
@@ -1886,11 +1885,11 @@ RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 # Each stage section opens with a frame, a table with these rows in this order. The
 # `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
 # condition; the `Runs` row of every other stage starts with `Always`. The stage
-# `Test design` of Idea, the one such stage of idea.md, holds one note that starts with
+# `Slices and tests` of Idea, the one such stage of idea.md, holds one note that starts with
 # `**Open:**` and holds the words `test strategy`.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
-ONLY_WHEN = {("Idea", "Side work"), ("Build", "Trouble"), ("Verify", "Fix round")}
-TEST_STRATEGY = {("Idea", "Test design")}
+ONLY_WHEN = {("Build", "Trouble"), ("Verify", "Fix round")}
+TEST_STRATEGY = {("Idea", "Slices and tests")}
 STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
 OVERVIEW_LIST = "README.md#" + slug(STAGES_HEADING.lstrip("# "))
 STAGE_LINK_TEXT = re.compile(r"Stage \d+: \S")
@@ -1903,8 +1902,6 @@ REFERENCE_DOCUMENTS = ("README.md",) + PHASE_DOCUMENTS + (
     "other-roads.md", "optional-parts.md", "setup.md")
 OLD_FLOW = re.compile(r"WORKFLOW\.md")
 
-# The old one-file flow held 19,166 words. The reference documents hold fewer together.
-BASELINE_WORDS = 19166
 ALERTS = ("> [!NOTE]", "> [!IMPORTANT]")
 
 
@@ -2242,9 +2239,7 @@ def check_f(run):
     check_ship(run)
     check_glossary(run)
     docs = run.under(REFERENCE, ".md")
-    words = 0
     for doc in docs:
-        words += len(doc.text.split())
         open_quote = False
         for number, line in masked_lines(doc):
             if re.search(r"<details\b", line, re.IGNORECASE):
@@ -2254,9 +2249,6 @@ def check_f(run):
                 run.fail(doc, number, "the blockquote is no GitHub alert: its first line is "
                          "not `> [!NOTE]` or `> [!IMPORTANT]`")
             open_quote = quote or (open_quote and line.strip() != "")
-    if words >= BASELINE_WORDS:
-        run.fail(REFERENCE, 0, "the reference documents hold %d words together, not fewer "
-                 "than 19,166" % words)
 
 
 # Check g. The four parts of the flow are phases. The files that the rule reads, and

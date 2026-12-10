@@ -21,6 +21,16 @@ The contract (the writer of the skill text follows it):
   or at the end of a line. A test looks for one sentence that holds every key pattern of its
   rule, case ignored. A missing file reads as empty text, so each test fails on its assertion.
 - A test whose name starts with `test_guard_` holds before the change by design.
+
+Slice S8 of idea-stages-and-ledger adds the slice-build scenarios A slice with the field and A
+slice without the field: the input of the slice block of the test-writer brief names `May affect`
+beside Delivers, Seam and Done when, and says that the line goes in only where the block holds
+it; The input of skills/slice-build/SKILL.md names `May affect` as a field that a block may hold.
+
+Slice S9 of idea-stages-and-ledger adds the slice-build scenarios A change folder with a decisions
+file and A change folder from before: an input of each brief names the path of `decisions.md`
+beside the paths of `contextFiles`, only where the change folder holds the file, and one sentence
+of skills/slice-build/SKILL.md names `decisions.md` for the briefs.
 """
 
 import re
@@ -214,6 +224,121 @@ class TestTheExampleConfigSpeaksToTheBuild(unittest.TestCase):
                 if "idea-to-code:build" in g and "openspec-apply-change" in g]
         self.assertTrue(hits, "the apply guidance of examples/openspec-config.yaml lost the "
                               "build line")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S8: the test writer gets the tests that a slice may affect
+# ---------------------------------------------------------------------------
+
+MAY_AFFECT = r"`?May affect:?`?"
+SLICE_BLOCK_INPUT = r"\bslice block\b"
+
+
+class TheTestWriterGetsTheTestsThatASliceMayAffect(BriefCase):
+    """Scenarios A slice with the field and A slice without the field (slice-build, requirement
+    The test writer gets the tests that a slice may affect). The input of the slice block of the
+    test-writer brief holds `May affect` beside the Delivers, Seam and Done when of the slice,
+    only where the block holds that field."""
+
+    BRIEF = "Test writer"
+
+    def slice_block_inputs(self):
+        return [b for b in self.inputs if re.search(SLICE_BLOCK_INPUT, b, re.I)]
+
+    def test_the_slice_block_input_holds_may_affect_with_delivers_seam_and_done_when(self):
+        # Scenario: A slice with the field.
+        hits = [b for b in self.slice_block_inputs()
+                if all(re.search(p, b) for p in (r"\bDelivers\b", r"\bSeam\b", r"\bDone when\b",
+                                                 MAY_AFFECT))]
+        self.assertTrue(hits, "no input of the test-writer brief hands on the `May affect` line "
+                              "with the Delivers, Seam and Done when of the slice")
+
+    def test_the_may_affect_line_is_handed_on_only_where_the_block_holds_it(self):
+        # Scenario: A slice without the field: a block of four fields gives no `May affect:` line.
+        hits = [b for b in self.inputs
+                if re.search(MAY_AFFECT, b)
+                and re.search(r"\b(where|when|if)\b.*\b(holds?|has|names?)\b|\bonly\b"
+                              r"|\bfour fields\b|\bleave (it )?out\b|\bno line\b", b, re.I)]
+        self.assertTrue(hits, "no input of the test-writer brief says that the `May affect` line "
+                              "goes in only where the slice block holds it")
+
+    def test_guard_the_slice_block_input_holds_delivers_seam_and_done_when(self):
+        # Guard (scenario A slice without the field): the brief keeps the Delivers, Seam and
+        # Done when of the slice.
+        hits = [b for b in self.slice_block_inputs()
+                if all(re.search(p, b) for p in (r"\bDelivers\b", r"\bSeam\b", r"\bDone when\b"))]
+        self.assertTrue(hits, "no input of the test-writer brief holds the Delivers, Seam and "
+                              "Done when of the slice")
+
+
+class TheInputNamesTheMayAffectField(unittest.TestCase):
+    """Task 8.3 for scenario A slice with the field: The input of skills/slice-build/SKILL.md
+    names `May affect` as a field that a slice block may hold."""
+
+    def test_the_input_names_may_affect_as_a_field_a_block_may_hold(self):
+        text = section(read(SLICE_BUILD), r"^The input$")
+        self.assertTrue(has_sentence(text, MAY_AFFECT, r"\bmay (also )?hold\b|\bmay have\b"
+                                     r"|\boptional\b|\bwhere\b|\bwhen\b|\bfifth\b"),
+                        "no sentence of The input of skills/slice-build/SKILL.md names `May "
+                        "affect` as a field that a slice block may hold")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S9: the briefs of the writers name the decisions file
+# ---------------------------------------------------------------------------
+
+DECISIONS_FILE = r"decisions\.md"
+ONLY_WHERE = (r"\b(where|when|if)\b.*\b(holds?|has|exists?)\b|\bonly\b|\bleave (it )?out\b"
+              r"|\bno such file\b|\bnames? none\b")
+
+
+class BriefNamesTheDecisionsFile:
+    """Scenarios A change folder with a decisions file and A change folder from before
+    (slice-build, requirement The briefs of the writers name the decisions file). An input of the
+    brief names the path of `decisions.md`, in the bullet of `contextFiles` or in the bullet next
+    to it, and says that the path goes in only where the change folder holds the file."""
+
+    def decisions_inputs(self):
+        return [b for b in self.inputs if re.search(DECISIONS_FILE, b)]
+
+    def test_an_input_names_the_path_of_the_decisions_file(self):
+        # Scenario: A change folder with a decisions file.
+        self.assertInput(DECISIONS_FILE, "the path of `decisions.md`")
+
+    def test_the_decisions_file_stands_beside_the_paths_of_context_files(self):
+        # Scenario: A change folder with a decisions file: beside the paths of `contextFiles`.
+        files = [i for i, b in enumerate(self.inputs) if re.search(CONTEXT_FILES, b)]
+        decisions = [i for i, b in enumerate(self.inputs) if re.search(DECISIONS_FILE, b)]
+        self.assertTrue(files, "no input of the brief %s names `contextFiles`" % self.BRIEF)
+        self.assertTrue(any(abs(i - j) <= 1 for i in files for j in decisions),
+                        "the brief %s names `decisions.md` in no input beside the paths of "
+                        "`contextFiles`" % self.BRIEF)
+
+    def test_the_path_goes_in_only_where_the_change_folder_holds_the_file(self):
+        # Scenario: A change folder from before: the brief names no decisions file.
+        hits = [b for b in self.decisions_inputs() if re.search(ONLY_WHERE, b, re.I)]
+        self.assertTrue(hits, "no input of the brief %s says that the path of `decisions.md` goes "
+                              "in only where the change folder holds the file" % self.BRIEF)
+
+
+class TheTestWriterBriefNamesTheDecisionsFile(BriefNamesTheDecisionsFile, BriefCase):
+    BRIEF = "Test writer"
+
+
+class TheCodeWriterBriefNamesTheDecisionsFile(BriefNamesTheDecisionsFile, BriefCase):
+    BRIEF = "Code writer"
+
+
+class TheSliceBuildNamesTheDecisionsFileForTheBriefs(unittest.TestCase):
+    """Task 9.3 for scenario A change folder with a decisions file: one sentence of
+    skills/slice-build/SKILL.md names `decisions.md` beside the briefs or their placeholders. A
+    short form is enough, since the body of that file stands near the size limit of check d."""
+
+    def test_a_sentence_names_the_decisions_file_for_the_briefs(self):
+        self.assertTrue(has_sentence(read(SLICE_BUILD), DECISIONS_FILE,
+                                     r"\bbriefs?\b|\bplaceholders?\b|\bwriters?\b"),
+                        "no sentence of skills/slice-build/SKILL.md names `decisions.md` for the "
+                        "briefs of the writers")
 
 
 if __name__ == "__main__":

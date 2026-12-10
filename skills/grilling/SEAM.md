@@ -1,6 +1,6 @@
 # The seam question
 
-A **seam** is the public interface where the tests of a part of the work go. Every seam is agreed with the owner before the change is written. So a seam is always a question to the owner, and never a choice of your own. In the ledger, a seam has the scope `program-design`.
+A **seam** is the public interface where the tests of a part of the work go. Every seam is agreed with the owner before the change is written. So a seam is always a question to the owner, and never a choice of your own. In the ledger, a seam has the scope `slices`.
 
 - Ask a seam after the decisions that fix what is built, because a seam depends on them.
 - Ask one question per distinct seam, not one per slice.
