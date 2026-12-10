@@ -288,13 +288,18 @@ def standing(mark):
     return isinstance(mark, dict) and not mark.get("dropped_at")
 
 
+def mark_words(args):
+    """The behaviour of a mark call with its white space made single, and its stripped why (empty when none)."""
+    return " ".join((args.behaviour or "").split()), (args.why or "").strip()
+
+
 def cmd_critical_add(args):
     """Add a mark: a behaviour that is critical by one criterion, with its why; the list is created if it is missing."""
     refuse_archive(args.run)
-    behaviour = " ".join((args.behaviour or "").split())
+    behaviour, why = mark_words(args)
     if not behaviour:
         raise Refusal("critical add needs --behaviour: the name of a requirement of the change")
-    if not (args.why or "").strip():
+    if not why:
         raise Refusal("critical add needs --why: one sentence on why the behaviour is critical")
     with Locked(args.run):
         data = load(args.run)
@@ -302,7 +307,7 @@ def cmd_critical_add(args):
         if any(standing(m) and m.get("behaviour") == behaviour for m in marks):
             raise Refusal("the behaviour %r already holds a mark that stands" % behaviour)
         marks.append({
-            "behaviour": behaviour, "criterion": args.criterion, "why": args.why.strip(), "by": args.by,
+            "behaviour": behaviour, "criterion": args.criterion, "why": why, "by": args.by,
             "at": now(), "dropped_by": None, "dropped_why": None, "dropped_at": None,
         })
         data["critical"] = marks
@@ -314,8 +319,8 @@ def cmd_critical_add(args):
 def cmd_critical_drop(args):
     """Drop the mark that stands on a behaviour: the record stays, with who dropped it, why and when."""
     refuse_archive(args.run)
-    behaviour = " ".join((args.behaviour or "").split())
-    if not (args.why or "").strip():
+    behaviour, why = mark_words(args)
+    if not why:
         raise Refusal("critical drop needs --why: one sentence on why the behaviour is not critical")
     with Locked(args.run):
         data = load(args.run)
@@ -324,7 +329,7 @@ def cmd_critical_drop(args):
         if not found:
             raise Refusal("no mark that stands names the behaviour %r" % behaviour)
         found[0]["dropped_by"] = args.by
-        found[0]["dropped_why"] = args.why.strip()
+        found[0]["dropped_why"] = why
         found[0]["dropped_at"] = now()
         data["critical"] = marks
         write_ledger(args.run, data)
@@ -1191,6 +1196,26 @@ def cmd_lint(args):
 DESIGN_SECTIONS = ("## Seam map", "## Interface sheet", "## Libraries", "## Docs")
 
 
+def outside_code_blocks(lines):
+    """The lines of the design with each line of a fenced code block blanked, so that the line numbers stay.
+    A block runs from a line that starts with three backticks or three tildes, after any spaces, to the
+    next line that starts with the same mark; an unclosed block runs to the end."""
+    out = []
+    mark = None
+    for line in lines:
+        start = line.lstrip()[:3]
+        if mark is None and start in ("```", "~~~"):
+            mark = start
+            out.append("")
+        elif mark is not None:
+            if start == mark:
+                mark = None
+            out.append("")
+        else:
+            out.append(line)
+    return out
+
+
 def seam_map_names(lines):
     """The names of the rows of the seam map: the first cell of each table row under `## Seam map`, the header and the separator rows left out."""
     names = []
@@ -1282,7 +1307,7 @@ def lint_design(folder, data):
     path = Path(folder) / "design.md"
     if not path.is_file():
         return 0
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = outside_code_blocks(path.read_text(encoding="utf-8").splitlines())
     found = []
     if "## Seam map" in (line.strip() for line in lines):
         found += lint_seam_lines(lines)
@@ -1698,6 +1723,7 @@ def build_parser():
         "each mark of the ledger that stands on a name that is no requirement of a spec of the change folder, "
         "each name on a Seam line of design.md that is no row of its seam map, and each of the four sections "
         "of a new plan that is missing, out of order or after the Slices section; "
+        "the checks of design.md read no line inside a fenced code block; "
         "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
     sub.add_argument("folder", help="the change folder: it holds questions.yaml and the change files")
     sub.set_defaults(func=cmd_lint)
