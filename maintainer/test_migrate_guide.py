@@ -187,6 +187,38 @@ class TestARemovedAdrFolderIsShownToTheOwner(GuideCase):
                         "folder" % REL)
 
 
+class TestTheProgramNamesTheFormsOfAnAdrFolder(GuideCase):
+    """Fourth fix round of config-form, with the owner's answer after the third verify pass.
+    Requirement (config-migration): The first step finds the ADR folder of the old rule. The
+    step takes a folder only as a name in backticks, as a word that holds a slash, or as the
+    whole text of the rule. The part of the section of version 1 on what the program does
+    names those three forms in its point on `repo.adr_folder`."""
+
+    FORMS = {
+        "a name in backticks": r"\bbackticks?\b",
+        "a word that holds a slash": r"\bslash\b",
+        "the whole text of the rule": r"\bwhole text\b",
+    }
+
+    def program_part(self):
+        body = self.section_one()
+        m = re.search(r"^### [^\n]*\bprogram\b[^\n]*$(.*?)(?=^### |\Z)", body,
+                      re.M | re.S | re.I)
+        self.assertIsNotNone(m, "the section of version 1 of %s has no part on what the "
+                             "program does" % REL)
+        return m.group(1)
+
+    def test_the_point_on_the_adr_folder_names_the_three_forms(self):
+        found = [p for p in points(self.program_part()) if "`repo.adr_folder`" in p]
+        self.assertTrue(found, "no point of the part on what the program does in %s names "
+                        "`repo.adr_folder`" % REL)
+        for form, pattern in self.FORMS.items():
+            with self.subTest(form=form):
+                self.assertTrue([p for p in found if re.search(pattern, p, re.I)],
+                                "the point on `repo.adr_folder` of the part on what the "
+                                "program does in %s does not name %s" % (REL, form))
+
+
 class TestAStaleLineOfACopiedFile(GuideCase):
     """Scenario: A stale line of a copied file."""
 

@@ -930,17 +930,105 @@ def offer_off_lines(output):
             if "offer" in line.lower() and names(line, "off")]
 
 
+def folder_lines(output, folder):
+    """The lines of the output that name repo.adr_folder with the folder, with or without a
+    slash at its end, as a whole path: `docs` is not named by `docs/adr`."""
+    pattern = re.compile(r"(?<![\w./-])%s/?(?![\w/-])" % re.escape(folder))
+    return [line for line in lines_naming(output, "repo.adr_folder") if pattern.search(line)]
+
+
 class TestTheFirstStepFindsTheAdrFolderOfTheOldRule(MigrateTestCase):
-    """Third fix round of config-form, findings 1 to 3 and the gaps 2 to 4 of the audit
-    evidence/07-migration-audit/finding.md. Requirement The first step finds the ADR folder of
-    the old rule: the old rule is the text of rules.decision_records.adr_folder, or, with no such
-    key, the old default `adr/`. The step takes a folder only by a whole name that the rule
-    gives, never by a part of a name. A test reads the new value with the parser, with or
-    without a slash at its end.
+    """Third and fourth fix rounds of config-form, findings 1 to 3 and the gaps 2 to 4 of the
+    audit evidence/07-migration-audit/finding.md, and the owner's answers after the third
+    verify pass. Requirement The first step finds the ADR folder of the old rule: the old rule
+    is the text of rules.decision_records.adr_folder, or, with no such key, the old default
+    `adr/`. The step takes a folder only as a name in backticks, as a word that holds a slash, or
+    as the whole text of the rule: never a part of a name, and never another word of a sentence.
+    The output names the folder that the step took. A test reads the new value with the parser,
+    with or without a slash at its end.
     """
 
     GLOSSARY_ON = "glossary_and_decision_records: on"
     GLOSSARY_OFF = "glossary_and_decision_records: off"
+    BELOW_DOCS_RULE = 'adr_folder: "docs/adr"'
+    ONE_WORD_RULE = 'adr_folder: "decisions"'
+    SENTENCE = "Decision records go to docs/adr, beside the other docs"
+    ONE_WORD_SENTENCE = "Decision records go to decisions, beside the other docs"
+    BACKTICK_SENTENCE = "Decision records go to `decisions`, beside the other docs"
+
+    def migrate_copy(self, root):
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        return output
+
+    def sentence_in_docs_only(self):
+        """adr_folder_below_docs with the sentence as its rule, in a repo that holds the folder
+        `docs` and no folder `docs/adr`."""
+        root = self.copy_with("adr_folder_below_docs", self.BELOW_DOCS_RULE,
+                              'adr_folder: "%s"' % self.SENTENCE)
+        shutil.rmtree(root / "docs" / "adr")
+        self.assertTrue((root / "docs").is_dir())
+        return root
+
+    def test_a_word_of_a_sentence_is_no_folder(self):
+        # Scenario A word of a sentence is no folder: the new file holds no repo.adr_folder,
+        # never the folder `docs` that the sentence names as a word.
+        root = self.sentence_in_docs_only()
+        self.migrate_copy(root)
+        self.assertIsNone(adr_folder(read_config(self.config(root))),
+                          "repo.adr_folder is written from a word of the sentence")
+
+    def test_a_word_of_a_sentence_is_no_folder_and_the_sentence_is_printed_as_removed(self):
+        # Scenario A word of a sentence is no folder: the output holds the sentence in full as
+        # removed.
+        output = self.migrate_copy(self.sentence_in_docs_only())
+        lines = lines_naming(output, "rules.decision_records.adr_folder", "removed")
+        self.assertTrue([line for line in lines if self.SENTENCE in line],
+                        "no line names rules.decision_records.adr_folder as removed with the "
+                        "sentence in full:\n%s" % output)
+
+    def test_a_word_with_no_slash_and_no_backticks_is_no_folder(self):
+        # The requirement: never another word of a sentence. The rule names `decisions` as a
+        # plain word of a sentence, and the repo holds a folder `decisions`: no key.
+        root = self.copy_with("adr_folder_one_word", self.ONE_WORD_RULE,
+                              'adr_folder: "%s"' % self.ONE_WORD_SENTENCE)
+        self.assertTrue((root / "decisions").is_dir())
+        self.migrate_copy(root)
+        self.assertIsNone(adr_folder(read_config(self.config(root))),
+                          "repo.adr_folder is written from a plain word of the sentence")
+
+    def test_a_word_with_a_slash_in_a_sentence_is_a_folder(self):
+        # Guard: a word that holds a slash counts. The same sentence, in a repo that holds the
+        # folder `docs/adr`, gives `docs/adr`, and the output names it.
+        root = self.copy_with("adr_folder_below_docs", self.BELOW_DOCS_RULE,
+                              'adr_folder: "%s"' % self.SENTENCE)
+        output = self.migrate_copy(root)
+        self.assertEqual(adr_folder(read_config(self.config(root))), "docs/adr")
+        self.assertTrue(folder_lines(output, "docs/adr"),
+                        "no line names repo.adr_folder with docs/adr:\n%s" % output)
+
+    def test_a_name_in_backticks_in_a_sentence_is_a_folder(self):
+        # Guard: a name in backticks counts, also with no slash. The sentence names
+        # `decisions` in backticks, and the repo holds a folder `decisions`.
+        root = self.copy_with("adr_folder_one_word", self.ONE_WORD_RULE,
+                              'adr_folder: "%s"' % self.BACKTICK_SENTENCE)
+        self.migrate_copy(root)
+        self.assertEqual(adr_folder(read_config(self.config(root))), "decisions")
+
+    def test_the_output_names_the_folder_of_the_rule(self):
+        # Scenario The output names the folder: the old rule `docs/adr`. One line names
+        # repo.adr_folder with the folder docs/adr. Guard: built in the third round.
+        _, output = self.migrate("adr_folder_below_docs")
+        self.assertEqual(len(folder_lines(output, "docs/adr")), 1,
+                         "not one line names repo.adr_folder with docs/adr:\n%s" % output)
+
+    def test_the_output_names_the_folder_of_the_old_default(self):
+        # Scenario The output names the folder: the old default, and the repo holds a folder
+        # `adr`. One line names repo.adr_folder with the folder adr. Guard: built in the third
+        # round.
+        _, output = self.migrate("adr_folder_default")
+        self.assertEqual(len(folder_lines(output, "adr")), 1,
+                         "not one line names repo.adr_folder with adr:\n%s" % output)
 
     def test_the_old_default_gives_the_folder_adr(self):
         # Scenario The ADR folder of the old default: no rule on the ADR folder, and the repo

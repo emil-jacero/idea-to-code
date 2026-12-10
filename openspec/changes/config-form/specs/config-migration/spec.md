@@ -23,7 +23,7 @@ The setup skill SHALL hold a migration program that a session runs as a command 
 - **THEN** it writes nothing, exits 1 and names the update of the plugin
 
 ### Requirement: The program refuses an old file that misses a switch
-The program SHALL refuse a file from before the version that misses a switch of the block `parts` which the check script of the file's own release required. It SHALL write nothing, exit 1 and name each missing switch.
+The program SHALL refuse a file from before the version that misses a switch of the block `parts` which every release of the old form required: one of `enhancement_store`, `tracker_issues`, `many_repos`, `commit_type_releases`, `specs`, `side_steps`, `glossary_and_decision_records` and `check_scripts`, or the switch of Plannotator, which is `plannotator` or the older `review_tool`. It SHALL write nothing, exit 1 and name each missing switch.
 
 #### Scenario: An old file that misses a switch
 - **WHEN** the program runs on a file from before the version whose block `parts` holds no `commit_type_releases`
@@ -108,7 +108,7 @@ The step to version 1 SHALL move each key of the six blocks of the old form unde
 - **THEN** the new file is a repo file, and the output names `parts.many_repos` as removed
 
 ### Requirement: The first step turns five switches into places
-The step to version 1 SHALL write no switch for a part that a key names. A switch that was `on` SHALL give the key of its part: the path `GLOSSARY.md`, the folder of the old rule on decision records when the repo holds it, and a needed value for the store and for the tracker. A switch that was `off` SHALL give no key, and the values of its part SHALL be removed.
+The step to version 1 SHALL write no switch for a part that a key names. A switch that was `on` SHALL give the key of its part: the path `GLOSSARY.md`, the folder of the old rule on decision records when the repo holds it, and a needed value for the store and for the tracker. A switch that was `off` SHALL give no key, and the values of its part SHALL be removed. The ADR folder is the one exception, with a requirement of its own.
 
 #### Scenario: The glossary is on
 - **WHEN** the old file holds `parts.glossary_and_decision_records: on`
@@ -135,7 +135,7 @@ The step to version 1 SHALL write no switch for a part that a key names. A switc
 - **THEN** the new file holds no `repo.rules.release.releases`, and the output holds the text in full
 
 ### Requirement: The first step finds the ADR folder of the old rule
-The old rule on the ADR folder is the text of `rules.decision_records.adr_folder`, or, in a file with no such key, the old default: the folder `adr/`. The step to version 1 SHALL take a folder from that rule only by a whole name that the rule gives, such as `docs/adr` or `decisions`, and never by a part of a name.
+The old rule on the ADR folder is the text of `rules.decision_records.adr_folder`, or, in a file with no such key, the old default: the folder `adr/`. The step to version 1 SHALL take a folder from that rule only as a name in backticks, as a word that holds a slash, or as the whole text of the rule: never a part of a name, and never another word of a sentence. The output SHALL name the folder that the step took.
 
 #### Scenario: The ADR folder of the old default
 - **WHEN** the old file holds no rule on the ADR folder, and the repo holds a folder `adr`
@@ -148,6 +148,21 @@ The old rule on the ADR folder is the text of `rules.decision_records.adr_folder
 #### Scenario: An ADR folder named by one word
 - **WHEN** the old rule on the ADR folder is `decisions`, and the repo holds a folder `decisions`
 - **THEN** `repo.adr_folder` of the new file names the folder `decisions`
+
+#### Scenario: A word of a sentence is no folder
+- **WHEN** the old rule on the ADR folder is the sentence "Decision records go to docs/adr, beside the other docs", and the repo holds a folder `docs` and no folder `docs/adr`
+- **THEN** the new file holds no `repo.adr_folder`, and the output holds the sentence in full as removed
+
+#### Scenario: The output names the folder
+- **WHEN** the step writes `repo.adr_folder` from the old rule `docs/adr`, or from the old default
+- **THEN** one line of the output names `repo.adr_folder` with the folder that the step took
+
+### Requirement: The ADR folder is kept when the switch of the glossary was off
+The step to version 1 SHALL write `repo.adr_folder` when the repo holds the folder of the old rule, also when the old switch of the glossary was `off`: the old form read that folder whatever the switch said. The output SHALL then say that the offer to record a decision is now on.
+
+#### Scenario: An ADR folder with the glossary off
+- **WHEN** the old file holds `parts.glossary_and_decision_records: off`, and the repo holds the folder of the old rule on the ADR folder
+- **THEN** the new file holds `repo.adr_folder`, and one line of the output says that the offer to record a decision is now on
 
 ### Requirement: The first step says when the offer of a decision is lost
 When the old switch of the glossary was `on` and the new file names neither `repo.adr_folder` nor the rule of a decision home, the output of the step to version 1 SHALL say that the offer to record a decision is off, and SHALL name the two keys that turn it on.

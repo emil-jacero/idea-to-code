@@ -223,7 +223,7 @@ The step to version 1. A key that only moves keeps its value.
 | `parts.specs`, `parts.side_steps` | `repo.specs`, `repo.side_steps` |
 | `gates.*`, `commands.*` | `repo.gates.*`, `repo.commands.*` |
 | `rules.*`, apart from the three rows below | `repo.rules.*` |
-| `rules.decision_records.adr_folder` | `repo.adr_folder`, as the path of the folder that the old sentence names, when the repo holds that folder. Else no key. The sentence names a folder by a whole name, such as `docs/adr` or `decisions`, never by a part of one. With no such key in the old file, the old default holds: the folder `adr/`, when the repo holds it |
+| `rules.decision_records.adr_folder` | `repo.adr_folder`, as the path of the folder that the old sentence names, when the repo holds that folder. Else no key. The step takes a folder only as a name in backticks, as a word that holds a slash, or as the whole text of the rule: never a part of a name, and never another word of a sentence. Its line of the output shows the folder that it took. With no such key in the old file, the old default holds: the folder `adr/`, when the repo holds it |
 | `rules.tracking` | `repo.rules.own.tracking`, with its text, when the store or the tracker was on. With both off, it is removed and printed. A key `rules.own.tracking` of the old file keeps its value: the sentence is then removed and printed, and a line says that the track question now reads `repo.rules.own.tracking` |
 | `parts.glossary_and_decision_records: on` | `repo.glossary: "GLOSSARY.md"`. `off`: no key, and `rules.decision_records.decision_home`, `rules.decision_records.cross_repo_decisions` and `rules.decision_records.term_backing` are removed and printed |
 | `parts.enhancement_store: on` | `repo.openspec_store`, a needed value. `off`: no key |
@@ -232,7 +232,7 @@ The step to version 1. A key that only moves keeps its value.
 | `parts.commit_type_releases: off` | `rules.release.releases`, `rules.release.title_check` and `rules.release.typing` are removed and printed. `on`: they move |
 | `parts.many_repos` | removed and printed |
 | a file with the block `workspace` and no block of a repo | a workspace file: `workspace.plannotator` becomes `global.plannotator`, and `workspace` holds no key. A block `agents` in such a file is removed and printed: the old form did not read it there |
-| a file from before the version that misses a switch of `parts` which its release required | refused: exit 1, and each missing switch is named |
+| a file from before the version that misses a switch of `parts` which every release of the old form required: one of the eight switches of the parts, or the switch of Plannotator (`plannotator`, or the older `review_tool`) | refused: exit 1, and each missing switch is named |
 | the block `workspace` beside the blocks of a repo | removed and printed. The file is a repo file |
 
 Three rows are assumptions of this design:
