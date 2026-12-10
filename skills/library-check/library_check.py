@@ -12,6 +12,7 @@ Needs python3 only.
 """
 
 import argparse
+import calendar
 import http.client
 import json
 import re
@@ -89,6 +90,12 @@ def repo_url(url):
     url = re.sub(r"^(git|ssh)://(git@)?", "https://", url)
     url = re.sub(r"^git@([^:]+):", r"https://\1/", url)
     return re.sub(r"(\.git)?(#.*)?$", "", url)
+
+
+def months_before(late, months):
+    """The day `months` whole months before the day `late`; a day that month lacks becomes its last day."""
+    year, month = divmod(late.year * 12 + late.month - 1 - months, 12)
+    return date(year, month + 1, min(late.day, calendar.monthrange(year, month + 1)[1]))
 
 
 def months_between(early, late):
@@ -170,6 +177,134 @@ class Caller:
         (self.saved / filename).write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+NOT_READ = object()  # what a package system that the script does not read gives for a fact
+
+
+class Reading:
+    """How to read each fact from the saved answers of the registry of one package system.
+    This base is the system with no registry read: it gives no fact."""
+
+    def repository(self, check):
+        """The address of the source repository that the registry names, or None."""
+        return None
+
+    def version_repository(self, check):
+        """The address of the source repository that the answer for the version names, or None.
+        It comes before the address of the deps.dev source."""
+        return None
+
+    def release_dates(self, check):
+        """(first, last, this version) day of release from the registry, each None where it gives none."""
+        return None, None, None
+
+    def licence(self, check):
+        """The licence that the registry names for the version, or None."""
+        return None
+
+    def licence_read(self, check):
+        """Whether the registry was read for the licence: a none-declared answer holds only then."""
+        return True
+
+    def withdrawn(self, check):
+        """(reasons, answered): the reasons the publisher withdrew the version, and whether the registry answered."""
+        return [], False
+
+    def maintainers(self, check):
+        """The list of maintainers (None when the answer holds none), or NOT_READ."""
+        return NOT_READ
+
+    def install_scripts(self, check):
+        """The record of this version in the registry (None when it holds none), or NOT_READ."""
+        return NOT_READ
+
+
+class PypiReading(Reading):
+    def licence_read(self, check):
+        return check.registry_answered()
+
+    def repository(self, check):
+        urls = get(check.data("reg_pkg"), "info", "project_urls") or {}
+        return next((u for u in urls.values() if repo_id(u)), None)
+
+    def release_dates(self, check):
+        per_version = {}
+        for version, files in (get(check.data("reg_pkg"), "releases") or {}).items():
+            days = [day(f.get("upload_time_iso_8601")) for f in files if not f.get("yanked")]
+            days = [d for d in days if d]
+            if days:
+                per_version[version] = min(days)
+        first, last = min(per_version.values(), default=None), max(per_version.values(), default=None)
+        files = [day(f.get("upload_time_iso_8601")) for f in get(check.data("reg_ver"), "urls") or []]
+        return first, last, min([d for d in files if d], default=None) or per_version.get(check.version)
+
+    def licence(self, check):
+        info = get(check.data("reg_pkg"), "info") or {}
+        classifiers = [c.split(" :: ")[-1] for c in info.get("classifiers") or []
+                       if c.startswith("License :: ")]
+        text = info.get("license")
+        if isinstance(text, str) and 0 < len(text) <= 80 and "\n" not in text:
+            classifiers.append(text)
+        return info.get("license_expression") or (classifiers[0] if classifiers else None)
+
+    def withdrawn(self, check):
+        info = get(check.data("reg_ver"), "info")
+        if info is None:
+            return [], False
+        return ([info.get("yanked_reason") or "yanked, no reason given"] if info.get("yanked") else []), True
+
+
+class NpmReading(Reading):
+    def licence_read(self, check):
+        return check.registry_answered()
+
+    def repository(self, check):
+        repository = get(check.data("reg_pkg"), "repository")
+        return repository.get("url") if isinstance(repository, dict) else repository
+
+    def release_dates(self, check):
+        times = {v: day(t) for v, t in (get(check.data("reg_pkg"), "time") or {}).items()
+                 if v not in ("created", "modified")}
+        times = {v: d for v, d in times.items() if d}
+        return (min(times.values(), default=None), max(times.values(), default=None),
+                times.get(check.version))
+
+    def licence(self, check):
+        package = check.data("reg_pkg") or {}
+        node = get(package, "versions", check.version or "") or {}
+        for value in (node.get("license"), node.get("licenses"), package.get("license")):
+            value = value[0] if isinstance(value, list) and value else value
+            value = value.get("type") if isinstance(value, dict) else value
+            if isinstance(value, str) and value:
+                return value
+        return None
+
+    def withdrawn(self, check):
+        node = self.install_scripts(check)  # the record of this version
+        if node is None:
+            return [], False
+        return ([str(node["deprecated"])] if node.get("deprecated") else []), True
+
+    def maintainers(self, check):
+        return get(check.data("reg_pkg"), "maintainers")
+
+    def install_scripts(self, check):
+        return get(check.data("reg_pkg"), "versions", check.version or "")
+
+
+class GoReading(Reading):
+    def repository(self, check):
+        return get(check.data("reg_ver"), "Origin", "URL")
+
+    def version_repository(self, check):
+        return self.repository(check)
+
+    def release_dates(self, check):
+        return None, day(get(check.data("reg_pkg"), "Time")), day(get(check.data("reg_ver"), "Time"))
+
+
+READINGS = {"pypi": PypiReading(), "npm": NpmReading(), "go": GoReading()}
+
+
 class Check:
     """The calls of one check and what they gave."""
 
@@ -180,6 +315,7 @@ class Check:
         self.taken = version is None
         self.taken_from = None
         self.caller = caller
+        self.reading = READINGS.get(system, Reading())
         self.answers = {}
         self.not_found = []  # (service, what it does not know)
         self.silent = []  # services that gave no answer
@@ -188,9 +324,13 @@ class Check:
     def ask(self, key, service, filename, url, request=None):
         answer = self.caller.call(filename, url, request)
         self.answers[key] = answer
-        if answer.kind == "silent" and service not in self.silent:
-            self.silent.append(service)
+        self.note_silent(service, answer.kind == "silent")
         return answer
+
+    def note_silent(self, service, gave_none):
+        """Record a service that gave no answer, once."""
+        if gave_none and service not in self.silent:
+            self.silent.append(service)
 
     def data(self, key):
         answer = self.answers.get(key)
@@ -249,8 +389,7 @@ class Check:
         if latest.kind == "missing":
             return self.missing(service, self.name)
         listed = self.caller.call("registry-list.json", base + "/@v/list")  # plain text, no JSON
-        if listed.status != 200 and listed.status not in (404, 410) and service not in self.silent:
-            self.silent.append(service)
+        self.note_silent(service, listed.status != 200 and listed.status not in (404, 410))
         if self.version is None and latest.kind == "ok":
             self.take(latest.data.get("Version"), service)
         if self.version is not None:
@@ -297,15 +436,7 @@ class Check:
         return repo_id(url) if url else None
 
     def registry_repository(self):
-        if self.system == "go":
-            return get(self.data("reg_ver"), "Origin", "URL")
-        if self.system == "npm":
-            repository = get(self.data("reg_pkg"), "repository")
-            return repository.get("url") if isinstance(repository, dict) else repository
-        if self.system == "pypi":
-            urls = get(self.data("reg_pkg"), "info", "project_urls") or {}
-            return next((u for u in urls.values() if repo_id(u)), None)
-        return None
+        return self.reading.repository(self)
 
     def osv(self):
         if self.version is None:
@@ -320,26 +451,7 @@ class Check:
 
     def release_dates(self):
         """(first, last, this version) day of release, each None where no service gave it."""
-        first = last = this = None
-        if self.system == "pypi":
-            per_version = {}
-            for version, files in (get(self.data("reg_pkg"), "releases") or {}).items():
-                days = [day(f.get("upload_time_iso_8601")) for f in files if not f.get("yanked")]
-                days = [d for d in days if d]
-                if days:
-                    per_version[version] = min(days)
-            first, last = min(per_version.values(), default=None), max(per_version.values(), default=None)
-            files = [day(f.get("upload_time_iso_8601")) for f in get(self.data("reg_ver"), "urls") or []]
-            this = min([d for d in files if d], default=None) or per_version.get(self.version)
-        elif self.system == "npm":
-            times = {v: day(t) for v, t in (get(self.data("reg_pkg"), "time") or {}).items()
-                     if v not in ("created", "modified")}
-            times = {v: d for v, d in times.items() if d}
-            first, last = min(times.values(), default=None), max(times.values(), default=None)
-            this = times.get(self.version)
-        elif self.system == "go":
-            last = day(get(self.data("reg_pkg"), "Time"))
-            this = day(get(self.data("reg_ver"), "Time"))
+        first, last, this = self.reading.release_dates(self)
         published = [day(v.get("publishedAt")) for v in get(self.data("dd_pkg"), "versions") or []]
         published = [d for d in published if d]
         return (first or min(published, default=None), last or max(published, default=None),
@@ -351,23 +463,7 @@ class Check:
 
     def registry_licence(self):
         """The licence that the registry names for the version, or None."""
-        if self.system == "pypi":
-            info = get(self.data("reg_pkg"), "info") or {}
-            classifiers = [c.split(" :: ")[-1] for c in info.get("classifiers") or []
-                           if c.startswith("License :: ")]
-            text = info.get("license")
-            if isinstance(text, str) and 0 < len(text) <= 80 and "\n" not in text:
-                classifiers.append(text)
-            return info.get("license_expression") or (classifiers[0] if classifiers else None)
-        if self.system == "npm":
-            package = self.data("reg_pkg") or {}
-            node = get(package, "versions", self.version or "") or {}
-            for value in (node.get("license"), node.get("licenses"), package.get("license")):
-                value = value[0] if isinstance(value, list) and value else value
-                value = value.get("type") if isinstance(value, dict) else value
-                if isinstance(value, str) and value:
-                    return value
-        return None
+        return self.reading.licence(self)
 
     def licence(self):
         """(value, flag source): a licence, none declared, or unknown."""
@@ -375,26 +471,14 @@ class Check:
         declared = [d for d in declared if d]
         if declared:
             return ", ".join(declared), None
-        registry_read = self.system not in ("pypi", "npm") or self.registry_answered()
+        registry_read = self.reading.licence_read(self)
         if self.data("dd_ver") is not None and registry_read:
             return "none declared", "a library that declares no licence"
         return UNKNOWN, None
 
     def withdrawn(self):
         """(value, flag source): the reason where the publisher withdrew the version."""
-        reasons, answered = [], False
-        if self.system == "npm":
-            node = get(self.data("reg_pkg"), "versions", self.version or "")
-            if node is not None:
-                answered = True
-                if node.get("deprecated"):
-                    reasons.append(str(node["deprecated"]))
-        if self.system == "pypi":
-            info = get(self.data("reg_ver"), "info")
-            if info is not None:
-                answered = True
-                if info.get("yanked"):
-                    reasons.append(info.get("yanked_reason") or "yanked, no reason given")
+        reasons, answered = self.reading.withdrawn(self)
         dd = self.data("dd_ver")
         if dd is not None:
             answered = True
@@ -419,7 +503,7 @@ class Check:
         rows["Registry"] = (registry, None)
         source = get(self.data("dd_ver"), "links")
         source = next((l.get("url") for l in source or [] if l.get("label") == "SOURCE_REPO"), None)
-        source = (get(self.data("reg_ver"), "Origin", "URL") if self.system == "go" else None) or source \
+        source = self.reading.version_repository(self) or source \
             or self.registry_repository()
         rows["Source repository"] = (repo_url(source) if source else UNKNOWN, None)
         first, last, this = self.release_dates()
@@ -427,12 +511,7 @@ class Check:
         flag = None
         value = last or UNKNOWN
         if last:
-            cutoff_year = today.year - 1
-            try:
-                cutoff = today.replace(year=cutoff_year)
-            except ValueError:
-                cutoff = today.replace(year=cutoff_year, day=28)
-            if date.fromisoformat(last) < cutoff:
+            if date.fromisoformat(last) < months_before(today, OLD_MONTHS):
                 value = "%s, %d months before the check" % (last, months_between(date.fromisoformat(last), today))
                 flag = "%s: a release within %d months" % (GUIDE, OLD_MONTHS)
         rows["Last release"] = (value, flag)
@@ -451,9 +530,9 @@ class Check:
         return [(group, fact) + rows[fact] for group, names in GROUPS for fact in names]
 
     def maintainers(self):
-        if self.system != "npm":
+        names = self.reading.maintainers(self)
+        if names is NOT_READ:
             return "not read: the script reads the maintainers from npm only", None
-        names = get(self.data("reg_pkg"), "maintainers")
         if not isinstance(names, list):
             return UNKNOWN, None
         if len(names) == 1:
@@ -493,9 +572,9 @@ class Check:
         return (str(direct), None), (str(direct + indirect), None)
 
     def install_scripts(self):
-        if self.system != "npm":
+        node = self.reading.install_scripts(self)
+        if node is NOT_READ:
             return "not read: the script reads the install scripts from npm only", None
-        node = get(self.data("reg_pkg"), "versions", self.version or "")
         if node is None:
             return UNKNOWN, None
         scripts = [s for s in ("preinstall", "install", "postinstall") if s in (node.get("scripts") or {})]
