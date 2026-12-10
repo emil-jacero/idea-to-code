@@ -138,7 +138,7 @@ def is_inbox(line):
 def command_of(line):
     """The words of the command: `claim add`, `ask`, ..."""
     argv = shlex.split(line.replace("<", "_").replace(">", "_"))
-    if argv[2] in ("claim", "claims"):
+    if argv[2] in ("claim", "claims", "critical"):
         return argv[2] + " " + argv[3]
     return argv[2]
 
@@ -218,7 +218,7 @@ class TestExampleLines(SkillRunCase):
     def test_example_lines_cover_the_core_commands(self):
         commands = [command_of(l) for l, _ in self.lines()]
         for needed in ("init", "claim add", "claim update", "claims check", "ask", "answer",
-                       "choice", "check", "event", "settled"):
+                       "choice", "check", "event", "settled", "critical add"):
             self.assertIn(needed, commands)
         self.assertEqual(commands[0], "init")
 
@@ -425,6 +425,35 @@ class TestDecisionsFileInTheText(unittest.TestCase):
         for name in ("Least confident", "Changed in the build", "Product design", "Architecture design",
                      "Program design", "Slices and tests"):
             self.assertIn(name, form)
+
+
+class TestTheCriticalMarksInTheText(unittest.TestCase):
+    """Task 1.4 of idea-seams-and-program-design (slice S1): the ledger skill, the form in LEDGER.md
+    and examples/questions.yaml describe the list `critical`, the command and the block."""
+
+    CRITERIA = ("money", "lost-data", "security", "public-contract")
+
+    def test_the_form_holds_the_list_critical_after_claims_with_the_four_criteria(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        block = form.split("## The form", 1)[1].split("```yaml", 1)[1].split("```", 1)[0]
+        keys = [l.split(":")[0] for l in block.splitlines() if re.match(r"[a-z_]+:", l)]
+        self.assertIn("critical", keys, "the form of LEDGER.md holds no top key critical")
+        self.assertEqual(keys.index("critical"), keys.index("claims") + 1, keys)
+        for criterion in self.CRITERIA:
+            self.assertIn(criterion, block)
+        self.assertIn("### Critical behaviours", form)
+
+    def test_the_example_ledger_holds_a_list_critical(self):
+        data = yaml.safe_load(read(REPO_ROOT / "examples" / "questions.yaml"))
+        self.assertTrue("critical" in data, "examples/questions.yaml holds no list critical")
+        self.assertEqual(list(data).index("critical"), list(data).index("claims") + 1, list(data))
+        for mark in data["critical"]:
+            self.assertIn(mark["criterion"], self.CRITERIA)
+
+    def test_the_ledger_skill_names_the_command_and_the_block(self):
+        text = skill_text()
+        self.assertTrue("`critical add`" in text, "skills/ledger/SKILL.md does not name `critical add`")
+        self.assertTrue("### Critical behaviours" in text, "skills/ledger/SKILL.md does not name ### Critical behaviours")
 
 
 EACH_WRITE = re.compile(r"\b(each|every) (command that writes|write)\b", re.IGNORECASE)

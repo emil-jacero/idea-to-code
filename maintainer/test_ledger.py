@@ -4303,5 +4303,284 @@ class TestADoubtOnAQuestionThatTheAgentAnswered(DecisionsFileCase):
         self.assertIn(self.DOUBT, least)
 
 
+# ---------------------------------------------------------------------------
+# Slice S1 of idea-seams-and-program-design: a critical mark, from the command to the decisions file.
+#
+# Assumptions of these tests (the spec leaves them open; the code writer follows them):
+#
+# - `critical add --run <folder> --behaviour <name> --criterion <criterion> --why <text>`; the
+#   criterion is one of `money`, `lost-data`, `security` and `public-contract`. An unknown
+#   criterion is a wrong call of argparse: exit 2, and the output names `--criterion`.
+# - The `at` of a mark is the clock of the tool, which LEDGER_NOW overrides.
+# - A refusal (exit 1) names its cause: the word `why` for an empty why, and the behaviour for a
+#   second mark on it.
+# - `check` names a broken mark by its behaviour; a mark with no behaviour is named by the word
+#   `critical` and the word `behaviour` on one fail line.
+# - The criterion cell of the table holds the criterion as written in the ledger (`money`,
+#   `security`), and the `Marked by` cell holds the `by` of the mark.
+
+BEFORE_CRITICAL = "before_critical.yaml"
+BEFORE_CRITICAL_PRINT = "before_critical.decisions.md"
+CRITICAL_HEADER = ["Behaviour", "Criterion", "Why", "Marked by"]
+NO_MARK_LINE = "No behaviour of this change is marked as critical."
+MARK_KEYS = ["behaviour", "criterion", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at"]
+
+
+class CriticalCase(DecisionsFileCase):
+    """A run folder that `init` started; marks are written by `critical add`."""
+
+    READ = "Who may read a stored file"
+    READ_WHY = "A wrong check shows a private file to a stranger."
+    REFUND = "A refund of a failed upload"
+    REFUND_WHY = "A wrong sum pays out money that is not owed."
+
+    def critical_add(self, behaviour, criterion, why, *extra):
+        return self.tool("critical", "add", "--run", str(self.run_dir), "--behaviour", behaviour,
+                         "--criterion", criterion, "--why", why, *extra)
+
+    def marks(self):
+        data = self.load()
+        self.assertIn("critical", data, "the ledger holds no list critical")
+        return data["critical"]
+
+    def critical_block(self, text):
+        """The lines of `### Critical behaviours`, which must be the last `###` block of `## Product design`."""
+        product = self.section(text, "## Product design")
+        titles = [i for i, l in enumerate(product) if l.startswith("### ")]
+        self.assertTrue(titles, "## Product design holds no ### block:\n" + text)
+        self.assertEqual(product[titles[-1]].strip(), "### Critical behaviours",
+                         "## Product design does not end with ### Critical behaviours:\n" + "\n".join(product))
+        return product[titles[-1] + 1:]
+
+    def critical_rows(self, text):
+        rows = self.table(self.critical_block(text))
+        self.assertEqual(rows[0], CRITICAL_HEADER, rows)
+        return [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]
+
+    def assert_fail_names(self, out, *words):
+        """A `fail:` line of `check` holds each word."""
+        fails = [l for l in out.splitlines() if l.startswith("fail:")]
+        self.assertTrue(any(all(w in l for w in words) for l in fails),
+                        "no fail line names %s:\n%s" % (words, out))
+
+    def write_marks(self, *marks):
+        """A ledger written by hand with the list critical and a hash that matches it."""
+        data = {"idea": "Stored files are shared by link", "idea_history": [], "claims": [],
+                "critical": list(marks), "entries": []}
+        self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+        self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+
+    def mark(self, behaviour, criterion="security", by="agent"):
+        return {"behaviour": behaviour, "criterion": criterion, "why": "A wrong check leaks a file.",
+                "by": by, "at": "2026-12-06T12:00:00Z", "dropped_by": None, "dropped_why": None,
+                "dropped_at": None}
+
+
+class TestACriticalMarkIsARecordOfTheLedger(CriticalCase):
+    """ledger-tool: A critical mark is a record of the ledger."""
+
+    def test_a_mark_is_added_with_its_values_and_by_agent(self):
+        # Scenario: A mark is added
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 1, marks)
+        self.assertEqual(list(marks[0]), MARK_KEYS)
+        self.assertEqual(marks[0], {
+            "behaviour": self.READ, "criterion": "security", "why": self.READ_WHY, "by": "agent",
+            "at": self.T_ASK, "dropped_by": None, "dropped_why": None, "dropped_at": None})
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_each_of_the_four_criteria_is_taken(self):
+        # Requirement: the criterion is one of money, lost-data, security and public-contract
+        for number, criterion in enumerate(("money", "lost-data", "security", "public-contract")):
+            code, out = self.critical_add("Behaviour %d" % number, criterion, "It matters.")
+            self.assertEqual(code, 0, out)
+        self.assertEqual([m["criterion"] for m in self.marks()],
+                         ["money", "lost-data", "security", "public-contract"])
+        self.assertEqual(self.check()[0], 0)
+
+    def test_an_unknown_criterion_exits_2_and_writes_no_record(self):
+        # Scenario: An unknown criterion
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "important", self.READ_WHY)
+        self.assertEqual(code, 2, out)
+        self.assertIn("--criterion", out)
+        self.assertIn("important", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_mark_on_a_ledger_from_before_creates_the_list(self):
+        # Scenario: A mark on a ledger from before
+        self.place(BEFORE_CRITICAL)
+        self.assertNotIn("critical", self.load())
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 1, marks)
+        self.assertEqual((marks[0]["behaviour"], marks[0]["criterion"], marks[0]["why"], marks[0]["by"]),
+                         (self.READ, "security", self.READ_WHY, "agent"))
+        self.assertEqual(len(self.load()["entries"]), 2)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_the_list_critical_stands_after_claims(self):
+        # Names of the interface sheet: the list critical, after claims
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(list(self.load()), ["idea", "idea_history", "claims", "critical", "entries"])
+
+
+class TestAnEmptyOrDoubledMarkIsRefused(CriticalCase):
+    """ledger-tool: An empty or doubled mark is refused."""
+
+    def test_a_second_mark_on_one_behaviour_exits_1_and_changes_nothing(self):
+        # Scenario: A second mark on one behaviour
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "public-contract", "Clients rely on the answer.")
+        self.assertEqual(code, 1, out)
+        self.assertIn(self.READ, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_mark_with_no_why_exits_1_and_changes_nothing(self):
+        # Scenario: A mark with no why
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", "")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_why_of_white_space_only_is_empty(self):
+        # Scenario: A mark with no why (a why of blanks is empty)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", "   ")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestTheDecisionsFilePrintsTheCriticalBehaviours(CriticalCase):
+    """ledger-tool: The decisions file prints the critical behaviours."""
+
+    def test_two_marks_end_the_product_section_with_a_row_each(self):
+        # Scenario: Two marks
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(self.critical_add(self.REFUND, "money", self.REFUND_WHY)[0], 0)
+        text = self.printed()
+        rows = self.critical_rows(text)
+        self.assertEqual(rows, [[self.READ, "security", self.READ_WHY, "agent"],
+                                [self.REFUND, "money", self.REFUND_WHY, "agent"]])
+        # The block stands in Product design and in no other section.
+        self.assertEqual(text.count("### Critical behaviours"), 1, text)
+
+    def test_two_marks_stand_after_the_decisions_of_product_design(self):
+        # Scenario: Two marks (the block is the last block of a section that holds decisions)
+        self.place(BEFORE_CRITICAL)
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(self.critical_add(self.REFUND, "money", self.REFUND_WHY)[0], 0)
+        text = self.printed()
+        product = self.section(text, "## Product design")
+        self.assertEqual(self.table(product)[0], ["Decision", "Decided", "By"])
+        rows = self.critical_rows(text)
+        self.assertEqual([(r[0], r[1]) for r in rows], [(self.READ, "security"), (self.REFUND, "money")])
+
+    def test_a_mark_prints_the_file_again_in_the_same_call(self):
+        # Scenario: A mark prints the file again; Done when: a mark that `critical add` wrote
+        # stands in the table of a decisions.md that the same call printed
+        self.printed()
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "agent"]])
+        self.assertNotIn(NO_MARK_LINE, text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestALedgerFromBeforePrintsNoBlockOfMarks(CriticalCase):
+    """ledger-tool: A ledger from before prints no block of marks (guard tests)."""
+
+    def place_with_print(self):
+        self.place(BEFORE_CRITICAL)
+        shutil.copy(FIXTURES / BEFORE_CRITICAL_PRINT, self.decisions_file)
+
+    def test_check_passes_and_the_file_holds_no_block(self):
+        # Scenario: A ledger from before (guard)
+        self.place_with_print()
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("### Critical behaviours", self.decisions_file.read_text(encoding="utf-8"))
+
+    def test_a_print_again_is_the_print_of_the_earlier_version(self):
+        # Requirement: the file SHALL be the same as an earlier version of the tool printed it (guard)
+        self.place_with_print()
+        code, out = self.decisions()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.decisions_file.read_bytes(), (FIXTURES / BEFORE_CRITICAL_PRINT).read_bytes())
+
+
+class TestTheCheckReadsTheListOfMarks(CriticalCase):
+    """ledger-tool: The check reads the list of marks."""
+
+    def test_a_mark_with_a_broken_criterion_fails_and_is_named(self):
+        # Scenario: A mark with a broken criterion
+        self.write_marks(self.mark(self.READ), self.mark(self.REFUND, criterion="important"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, self.REFUND, "important")
+        self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
+
+    def test_a_mark_with_no_behaviour_fails_and_is_named(self):
+        # Scenario: A mark with no behaviour
+        self.write_marks(self.mark(self.READ), self.mark(""))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, "critical", "behaviour")
+
+    def test_a_mark_by_an_unknown_name_fails_and_is_named(self):
+        # Scenario: A mark by an unknown name
+        self.write_marks(self.mark(self.READ), self.mark(self.REFUND, by="robot"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, self.REFUND, "robot")
+        self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
+
+
+class TestALedgerStartsWithInitAndAnEmptyListOfMarks(CriticalCase):
+    """ledger-tool: A ledger starts with init."""
+
+    def fresh(self):
+        self.ledger.unlink()
+        self.hash_file.unlink()
+
+    def test_a_new_ledger_holds_the_lists_in_order_and_check_passes(self):
+        # Scenario: A new ledger
+        self.fresh()
+        code, out = self.init("Stored files are shared by link")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.ledger.is_file())
+        self.assertTrue(self.hash_file.is_file())
+        self.assertEqual(list(self.load()), ["idea", "idea_history", "claims", "critical", "entries"])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_init_on_a_ledger_from_before_exits_1_and_changes_nothing(self):
+        # Scenario: A ledger exists (guard): init leaves a ledger with no list critical as it is
+        self.place(BEFORE_CRITICAL)
+        before = self.snapshot(self.run_dir)
+        code, out = self.init("Another idea")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_new_ledger_holds_an_empty_list_and_the_file_says_no_mark(self):
+        # Scenario: A new ledger holds an empty list of marks
+        self.fresh()
+        self.assertEqual(self.init("Stored files are shared by link")[0], 0)
+        self.assertEqual(self.marks(), [])
+        block = [l.strip() for l in self.critical_block(self.printed()) if l.strip()]
+        self.assertEqual(block, [NO_MARK_LINE])
+
+
 if __name__ == "__main__":
     unittest.main()

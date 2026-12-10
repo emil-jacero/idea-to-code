@@ -1919,5 +1919,133 @@ class AnEntryOfTheWriteStageNamesItsParent(TextCase):
                         r"--opened-by|\bparent\b", r"`idea`|--opened-by idea\b|\bthe idea\b")
 
 
+# ---------------------------------------------------------------------------
+# idea-phase: The agent marks the critical behaviours of a change; A behaviour is critical by one
+# of four criteria (slice S1 of idea-seams-and-program-design). The seam is the text of
+# skills/idea/LEVELS.md, its section `## Critical behaviours`. A missing section reads as an
+# empty text, so each test fails on an assertion.
+# ---------------------------------------------------------------------------
+
+CRITICAL_HEADING = "Critical behaviours"
+CRITICAL_ADD = r"ledger\.py critical add|`critical add`"
+MONEY = r"\bmoney\b"
+LOST_DATA = r"\blost data\b|`lost-data`"
+SECURITY = r"\bsecurity\b"
+PUBLIC_CONTRACT = r"\bpublic contract\b|`public-contract`"
+
+
+class CriticalCase(TextCase):
+    def critical(self):
+        return section_of(read_or_empty(LEVELS), CRITICAL_HEADING)
+
+    def assertCriterion(self, criterion, *patterns):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md", criterion, *patterns)
+
+
+class ABehaviourThatDecidesWhoMayReadAFile(CriticalCase):
+    """Scenario: A behaviour that decides who may read a file (idea-phase, requirement The agent
+    marks the critical behaviours of a change)."""
+
+    def test_the_section_stands_in_levels(self):
+        self.assertTrue("## %s" % CRITICAL_HEADING in read_or_empty(LEVELS).splitlines(),
+                        "skills/idea/LEVELS.md holds no section ## Critical behaviours")
+
+    def test_a_mark_names_one_requirement_one_criterion_and_one_sentence_why(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bmark\b", r"\brequirement\b", r"\bcriterion\b", r"\bwhy\b", r"\bone sentence\b")
+
+    def test_the_mark_is_written_to_the_ledger_with_critical_add(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        CRITICAL_ADD, r"--behaviour|\brequirement\b")
+
+    def test_who_may_read_or_see_a_thing_is_security(self):
+        self.assertCriterion(SECURITY, r"\bwho may (see|read)\b")
+
+    def test_the_session_marks_at_product_design(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bProduct design\b", r"\bmarks?\b")
+
+    def test_the_session_asks_the_owner_nothing_for_a_mark(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bowner\b", r"\basks?\b.*\bnothing\b|\bno question\b|\bnever asks?\b",
+                        r"\bmarks?\b")
+
+
+class AChangeWithNoCriticalBehaviour(CriticalCase):
+    """Scenario: A change with no critical behaviour."""
+
+    def test_no_behaviour_that_meets_a_criterion_gets_no_mark(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bno behaviour\b|\bnone\b|\bnothing\b", r"\bcriterion\b",
+                        r"\bno mark\b|\bwrites? none\b|\bmarks? nothing\b|\bwrites? no\b")
+
+
+class Money(CriticalCase):
+    """Scenario: Money (idea-phase, requirement A behaviour is critical by one of four criteria)."""
+
+    def test_a_behaviour_that_moves_charges_refunds_or_computes_money_is_critical(self):
+        for verb in ("moves", "charges", "refunds", "computes"):
+            with self.subTest(verb=verb):
+                self.assertCriterion(MONEY, r"\b%s\b" % verb)
+
+
+class LostData(CriticalCase):
+    """Scenario: Lost data."""
+
+    def test_a_fault_that_destroys_corrupts_or_loses_a_write_is_critical(self):
+        for words in (r"\bdestroys\b", r"\bcorrupts\b", r"\bloses a write\b|\blost write\b"):
+            with self.subTest(words=words):
+                self.assertCriterion(LOST_DATA, r"\bfault\b", words)
+
+
+class Security(CriticalCase):
+    """Scenario: Security."""
+
+    def test_access_secrets_and_outside_input_are_critical(self):
+        for words in (r"\bwho may (see|read) or do\b|\bwho may see\b",
+                      r"\bsecret\b",
+                      r"\binput from outside\b|\boutside input\b",
+                      r"\bcommand\b", r"\bquery\b", r"\bfile path\b"):
+            with self.subTest(words=words):
+                self.assertCriterion(SECURITY, words)
+
+
+class APublicContract(CriticalCase):
+    """Scenario: A public contract."""
+
+    def test_a_form_that_outside_code_or_people_rely_on_is_critical(self):
+        for words in (r"\boutside the repo\b", r"\brel(y|ies)\b", r"\bpublic API\b",
+                      r"\bexit codes?\b", r"\bfile format\b", r"\bconfig(uration)? key\b"):
+            with self.subTest(words=words):
+                self.assertCriterion(PUBLIC_CONTRACT, words)
+
+
+class TheTextNamesTheFourCriteria(CriticalCase):
+    """Scenario: The text names the four criteria."""
+
+    def test_one_sentence_for_each_criterion(self):
+        """Each criterion stands in a sentence with one word of its scenario."""
+        text = self.critical()
+        scenario_words = {
+            MONEY: r"\b(moves|charges|refunds|computes)\b",
+            LOST_DATA: r"\b(destroys|corrupts|loses)\b",
+            SECURITY: r"\bwho may\b|\bsecret\b|\binput\b",
+            PUBLIC_CONTRACT: r"\brel(y|ies)\b|\boutside the repo\b",
+        }
+        for criterion, words in scenario_words.items():
+            with self.subTest(criterion=criterion):
+                defining = [s for s in sentences(text)
+                            if re.search(criterion, s, re.I) and re.search(words, s, re.I)]
+                self.assertTrue(defining, "no sentence of ## Critical behaviours defines %s" % criterion)
+
+    def test_the_four_criteria_are_named_together(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        MONEY, LOST_DATA, SECURITY, PUBLIC_CONTRACT)
+
+    def test_a_behaviour_is_marked_for_no_other_reason(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bno other reason\b", r"\bmark")
+
+
 if __name__ == "__main__":
     unittest.main()

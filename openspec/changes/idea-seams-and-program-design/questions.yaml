@@ -65,7 +65,7 @@ claims:
     claim: "Another run of this repo, config-form, plans a new form of i2c.yaml: the blocks global, repo and workspace in place of parts, a version number and a migration program; its change is not written yet"
     mark: false
     source: "the worktree of the run config-form, read on 2026-12-10: its change folder is written, its plan gate is recorded, and its build has started"
-    read_at: "d9dc1c3"
+    read_at: "8305fee"
   - id: "c14"
     claim: "The registries PyPI and npm and the service deps.dev answer 404 for a package name that does not exist, the service OSV answers 200 with an empty result, and no call needs a key"
     mark: true
@@ -80,7 +80,7 @@ claims:
     claim: "The points that this change builds were decided by the owner on 2026-12-09, in the Inbox threads Phases review and Phases review: Idea"
     mark: true
     source: "the first message of the Inbox thread Phases review: Idea, read on 2026-12-10"
-    read_at: "d9dc1c3"
+    read_at: "8305fee"
   - id: "c17"
     claim: "The spec of the Idea phase holds the requirement The plan gate is the only stop after the grill, with one scenario, The grill ends at step, and names a seam that is still open as a stop"
     mark: true
