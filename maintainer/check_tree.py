@@ -336,6 +336,9 @@ P = {
     "the key `rules.written_standards`": "`rules.written_standards`",
     "the key `rules.own`": "`rules.own`",
     "the key `rules.text`": "`rules.text`",
+    # The keys of the new form (config-form): CONFIG.md names these in place of the two above.
+    "the key `repo.rules.own`": "`repo.rules.own`",
+    "the key `repo.rules.text`": "`repo.rules.text`",
     "the key `word_cap`": "`word_cap`",
     "the list `added`": "`added`",
     "the list `read`": "`read`",
@@ -373,10 +376,15 @@ P = {
     "GATE-CHAT": "show the summary and ask the one question below in the chat",
     "VERDICT-LINE": "**Approve with line comments**",
     "VERDICT-FEEDBACK": "**Send feedback**",
-    # The phrases of the list of keys, CONFIG.md, which names the key `workspace.plannotator`.
+    # The phrases of the list of keys, CONFIG.md, which names the keys of the workspace file.
     "WS-FILE": "the `i2c.yaml` in the folder that holds the primary checkout of the repo",
     "the key `workspace.plannotator`": "`workspace.plannotator`",
     "CFG-WS-WINS": "wins over `parts.plannotator` of the repo",
+    # The new form: Plannotator is `global.plannotator`, and the workspace file wins for each
+    # key of `global`. CONFIG.md holds these in place of the two phrases above.
+    "the key `global.plannotator`": "`global.plannotator`",
+    "CFG-WS-WINS-GLOBAL": "The workspace file wins for each key of `global`",
+    "CFG-WS-SOURCE-VALUE": "the file that the value came from",
     "CFG-WS-SOURCE": "the file that the switch came from",
     "WS-BLOCK": "the `workspace` block",
     "WS-COMPLETE": "the `i2c.yaml` of each repo stays complete",
@@ -546,11 +554,11 @@ CHECK1 = [
     # The list of the keys of `i2c.yaml`. maintainer/test_config_doc.py checks that it names
     # every key of examples/i2c.yaml.
     ("skills/setup/CONFIG.md",
-     ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `rules.own`", "the key `rules.text`",
+     ["ABSENT-KEY-CONFIG", "TEXT-RULES", "the key `repo.rules.own`", "the key `repo.rules.text`",
       "the list `added`", "the list `read`", "the skill `idea-to-code:commit`",
       "the skill `idea-to-code:pr`", "the skill `idea-to-code:code-review`",
-      "the skill `idea-to-code:domain-modeling`", "the key `workspace.plannotator`", "WS-FILE",
-      "CFG-WS-WINS", "CFG-WS-SOURCE"]),
+      "the skill `idea-to-code:domain-modeling`", "the key `global.plannotator`", "WS-FILE",
+      "CFG-WS-WINS-GLOBAL", "CFG-WS-SOURCE-VALUE"]),
     # The conversion of the old places, which idea and setup load. It is the one
     # home of the list of the old places: the heading and the three items of the list.
     ("skills/setup/CONVERT.md",

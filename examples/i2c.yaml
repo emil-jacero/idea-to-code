@@ -1,103 +1,110 @@
+version: 1
+
 # Example `i2c.yaml` for a repo that runs the idea-to-code flow. It stands at the root of the
 # repo, and a commit carries it.
 #
-# This file shows every key with its default. The `parts` block and the `gates` block are
-# required, with each of their keys, except `parts.compaction_hooks`, which may be absent and
-# then means `on`. Every key of `commands`, `rules` and `agents` is optional: delete
-# a key that equals its default, because an absent key keeps the default of the skill that
-# reads it. Write `on` and `off` as those two words.
+# This file shows every key with its default. The `version` and the blocks `global` and `repo`
+# stand in each repo file. A repo file states `global.plannotator`, `repo.specs`,
+# `repo.side_steps`, `repo.gates.plan` and `repo.gates.result`. Every other key is optional:
+# delete a key that equals its default, because an absent key keeps the default of the skill
+# that reads it. A key that names a place or a command is the switch of its part: delete the
+# key and the repo has no such part. Write `on` and `off` as those two words.
+#
+# The form of this file is not final: a new version may stop the step commands until
+# `/idea-to-code:setup` has migrated the file.
 #
 # Check the file with: python3 <folder of the setup skill>/check_config.py --root <root of the repo>
 
-parts:
-  enhancement_store: off
-  tracker_issues: off
-  many_repos: off
-  commit_type_releases: off
-  specs: on
-  side_steps: on
-  glossary_and_decision_records: on
-  check_scripts: off
-  plannotator: on
-  compaction_hooks: on
-
-gates:
-  plan: on
-  result: on
-
-# A command has no default: a skill that needs a command the file does not name asks the owner.
-# Replace each placeholder with the repo's command, or delete the key.
-commands:
-  check: "<check command>"
-  test: "<test command>"
-  test_files: ["<test-file pattern>"]
-  slice_check: "<slice check command>"    # read only when parts.check_scripts is on
-  test_check: "<test check command>"      # read only when parts.check_scripts is on
-
-# Each value keeps the words of the project, as one YAML string. `word_cap` is a number, and
-# `types` is a list. Each section of labels may also hold `added`, a list of rules in free
-# words, and `read`, a list of pointer lines, each with `file` (a path inside the repo) and
-# `before` (the task before which the skill reads the file). The `## Text rules` section is
-# not here: it stays in the repo guide.
-rules:
-  commit:
-    form: "Conventional Commits, `type(scope): description`."
-    types: ["feat", "fix", "refactor", "docs", "chore", "test", "style", "ci", "build", "perf"]
-    scope: "A scope always, except for a repo-wide change."
-    subject: "Lowercase, imperative, no period, under 72 characters."
-    body: "No body, except in an unusual case (a trailer line is not a body)."
-    tests_commit: "`test(<scope>): <what the tests cover>`."
-    added: []
-    read: []
-  release:
-    release_tool: "No release tool."
-    releases: "Types carry no release meaning, so the type follows the kind of edit."
-    title_check: "No title check."
-    typing: "No typing rule."
-    squash_commit: "Whoever merges a breaking pull request gives the text of the footer block as the squash commit message."
-    breaking_footer: "The footer stands in the footer block of the pull request body, not in a commit body."
-    body_traps: "No body trap."
-    forced_version: "No rule of the repo."
-    prerelease_line: "No rule of the repo."
-    tags: "Create, move or delete no tag, unless the owner asks for it in this session."
-    release_branches: "No rule of the repo."
-    publishing: "Publish nothing, unless the owner asks for it in this session."
-    docs_fixes: "No rule of the repo."
-    added: []
-    read: []
-  pull_request:
-    word_cap: 250
-    not_counted: "Fenced code, URLs, trailer lines and the breaking footer block."
-    style: "Short sentences, one idea each, active voice, no hedging."
-    required_lines: "No required line."
-    exempt: "No exempt body."
-    added: []
-    read: []
-  merge: "The owner merges. The agent merges no pull request."
-  decision_records:
-    adr_folder: "`adr/` where it exists."
-    decision_home: "No decision home."
-    cross_repo_decisions: "A decision that binds several repos is not written into this repo. Name it to the owner as an open next step."
-    term_backing: "No backing rule for a term."
-    added: []
-    read: []
-  # Each path names one file inside the repo. The list adds to the default list of the code
-  # review and never shortens it.
-  written_standards: []
-  # How the repo names its enhancement store and its tracker issues, in free words.
-  tracking: "No enhancement store and no tracker issues."
-  # The sections of the project's own. Any key is accepted here.
-  own: {}
-
-# The autonomy of a run and the model of each size. Each key is optional.
-agents:
-  autonomy: step    # step | run | chief; read by idea-to-code:grilling and idea-to-code:chief-of-staff
-  models:           # read by each skill that starts a sub-agent
+global:
+  plannotator: on           # on | off; the questions, gates and reports go to the Plannotator Inbox or to the chat
+  compaction_hooks: on      # may be absent, and then means on
+  autonomy: step            # step | run | chief; read by idea-to-code:grilling and idea-to-code:chief-of-staff
+  models:                   # read by each skill that starts a sub-agent
     small: haiku
     medium: sonnet
     large: opus
 
+repo:
+  # What the repo keeps. A place is its own switch: delete the key and the repo has no such part.
+  specs: on
+  glossary: "GLOSSARY.md"
+  adr_folder: "adr/"
+  openspec_store: "<id of the OpenSpec store>"
+  tracker:
+    kind: issues
+    place: "<owner/repo that holds the issues>"
+
+  # How a run goes
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+
+  # The commands of the repo. A command has no default: a skill that needs a command the file
+  # does not name asks the owner. Replace each placeholder with the command of the repo, or delete the key.
+  commands:
+    check: "<check command>"
+    test: "<test command>"
+    test_files: ["<test-file pattern>"]
+    slice_check: "<slice check command>"    # present means the repo has a slice check script
+    test_check: "<test check command>"      # present means the repo has a test check script
+
+  # The rules of the repo. Each value keeps the words of the project, as one YAML string.
+  # `word_cap` is a number, and `types` is a list. Each section of labels may also hold `added`,
+  # a list of rules in free words, and `read`, a list of pointer lines, each with `file` (a path
+  # inside the repo) and `before` (the task before which the skill reads the file). The
+  # `## Text rules` section is not here: it stays in the repo guide.
+  rules:
+    commit:
+      form: "Conventional Commits, `type(scope): description`."
+      types: ["feat", "fix", "refactor", "docs", "chore", "test", "style", "ci", "build", "perf"]
+      scope: "A scope always, except for a repo-wide change."
+      subject: "Lowercase, imperative, no period, under 72 characters."
+      body: "No body, except in an unusual case (a trailer line is not a body)."
+      tests_commit: "`test(<scope>): <what the tests cover>`."
+      added: []
+      read: []
+    release:
+      release_tool: "No release tool."
+      releases: "Types carry no release meaning, so the type follows the kind of edit."
+      title_check: "No title check."
+      typing: "No typing rule."
+      squash_commit: "Whoever merges a breaking pull request gives the text of the footer block as the squash commit message."
+      breaking_footer: "The footer stands in the footer block of the pull request body, not in a commit body."
+      body_traps: "No body trap."
+      forced_version: "No rule of the repo."
+      prerelease_line: "No rule of the repo."
+      tags: "Create, move or delete no tag, unless the owner asks for it in this session."
+      release_branches: "No rule of the repo."
+      publishing: "Publish nothing, unless the owner asks for it in this session."
+      docs_fixes: "No rule of the repo."
+      added: []
+      read: []
+    pull_request:
+      word_cap: 250
+      not_counted: "Fenced code, URLs, trailer lines and the breaking footer block."
+      style: "Short sentences, one idea each, active voice, no hedging."
+      required_lines: "No required line."
+      exempt: "No exempt body."
+      added: []
+      read: []
+    merge: "The owner merges. The agent merges no pull request."
+    decision_records:
+      decision_home: "No decision home."
+      cross_repo_decisions: "A decision that binds several repos is not written into this repo. Name it to the owner as an open next step."
+      term_backing: "No backing rule for a term."
+      added: []
+      read: []
+    # Each path names one file inside the repo. The list adds to the default list of the code
+    # review and never shortens it.
+    written_standards: []
+    # The sections of the project's own. Any key is accepted here.
+    own: {}
+
 # Only in the i2c.yaml of the folder that holds the main checkout of a repo, such as a workspace:
-# its switch wins over `parts.plannotator` of each repo below. The block holds only this key.
-# workspace:
-#   plannotator: on    # on | off
+# the file holds `version`, `global` and the block `workspace`, and no `repo`. Each key of its
+# `global` wins over the same key of the repo below. The block `workspace` holds no key yet.
+# version: 1
+# global:
+#   plannotator: on
+# workspace: {}
