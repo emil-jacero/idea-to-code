@@ -6,14 +6,14 @@ The design of a change is settled in four levels, from the most abstract to the 
 | --- | --- | --- |
 | Product design | `product` | What the change does for its user, and what it leaves out |
 | Architecture design | `architecture` | The parts, their boundaries and the technology that the change rests on, and the seam of each part |
-| Program design | `program-design` | The files, types, signatures and call paths inside a part |
+| Program design | `program-design` | The interface of each part, its libraries and errors, and the files, types and names inside it |
 | Slices and tests | `slices` | The slices of the build, each with a seam from the seam map |
 
 ## The order
 
 - Ask the open decisions of a level only when no decision of a level above it is open. Among the questions that the frontier of the grill allows, the level that stands highest in the table goes first.
 - A level with no decision that needs the owner makes no stop. Settle its own choices yourself with `ledger.py choice`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
-- Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only when it has two real options and no written rule settles it: the guide of the repo, a decision record, the glossary or a spec. Otherwise decide it yourself, and run `choice`.
+- Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only as The topics of Program design below says.
 - In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one entry of the scope `slices`, with `--opened-by` the entry whose answer opened it. Each slice takes its seam from the seam map, as The seam map below says.
 
 ## The entries of a level
@@ -61,11 +61,24 @@ The session settles the seams at Architecture design, after the parts of the cha
 - The stage Slices and tests asks no seam.
 - A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no second time.
 
+## The topics of Program design
+
+Program design works through four topics: interfaces, libraries, errors, and layout and names. Each topic leaves its result in the plan. The form of the interface sheet stands in `SECTIONS.md`, which you read when Program design starts.
+
+- Interfaces: the result is the interface sheet, one block for each seam of the seam map that is an interface.
+- Libraries: the result is the Libraries section of the design.
+- Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
+- Layout and names: the result is choices in the ledger.
+- The session loads the `idea-to-code:codebase-design` skill before it settles the first block of the interface sheet.
+- No key of the config file switches a topic: each topic runs in each change.
+
+A point of a topic is a question to the owner only when it has two real options and no written rule settles it. The files of the written standards of the repo count as written rules: the guide of the repo, a decision record, the glossary, a spec, and each file of the list of written standards. A point that one of them settles is a choice by that rule: run `ledger.py choice --by rule --rule <file>`, naming the file of the standard that settles it, and ask the owner nothing. Otherwise, with only one sensible option, record a choice of your own with `ledger.py choice` and ask the owner nothing.
+
 ## The doubts
 
 - At the end of Program design, run `ledger.py doubt --id <id> --text "<one sentence>"` on the choices of your own that you are least sure of: at least one and at most five.
 - Each doubt is one sentence on what could make the choice wrong.
-- A replacing entry that the agent settles is a choice of the agent, and it can take a doubt.
+- Every settled entry that the agent answered can take a doubt, whichever command wrote it, a replacing entry included.
 - With no choice of the agent, because every decision was the owner's, the session marks nothing and writes no doubt.
 
 ## Side work
