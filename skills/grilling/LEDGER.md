@@ -88,10 +88,10 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 ## The scopes
 
 - `product`: what the work does for its user, and how anyone can tell that it works. No technical detail.
-- `architecture`: the parts and how they talk: a service, a flow, an endpoint, a stored format, a public contract, a dependency.
+- `architecture`: the parts and how they talk: a service, a flow, an endpoint, a stored format, a public contract, a dependency, and the seam of each part.
 - `program-design`: how the code is laid out: the file or package that holds a part, a type and its fields, a function signature, the call path.
 - `flow`: a question about the work itself, such as a track question, a capture offer or a gate.
-- `slices`: how the work is cut into slices and where the tests of each slice go, such as a seam.
+- `slices`: how the work is cut into slices. A seam entry from before keeps this scope.
 
 ## A question
 

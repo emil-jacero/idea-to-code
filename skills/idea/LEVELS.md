@@ -5,16 +5,16 @@ The design of a change is settled in four levels, from the most abstract to the 
 | Level | Scope of its entries | What it settles |
 | --- | --- | --- |
 | Product design | `product` | What the change does for its user, and what it leaves out |
-| Architecture design | `architecture` | The parts, their boundaries and the technology that the change rests on |
+| Architecture design | `architecture` | The parts, their boundaries and the technology that the change rests on, and the seam of each part |
 | Program design | `program-design` | The files, types, signatures and call paths inside a part |
-| Slices and tests | `slices` | The seams where the tests go, and the slices of the build |
+| Slices and tests | `slices` | The slices of the build, each with a seam from the seam map |
 
 ## The order
 
 - Ask the open decisions of a level only when no decision of a level above it is open. Among the questions that the frontier of the grill allows, the level that stands highest in the table goes first.
 - A level with no decision that needs the owner makes no stop. Settle its own choices yourself with `ledger.py choice`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
 - Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only when it has two real options and no written rule settles it: the guide of the repo, a decision record, the glossary or a spec. Otherwise decide it yourself, and run `choice`.
-- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one entry of the scope `slices`, with `--opened-by` the entry whose answer opened it. Then ask each seam, with the cut as its parent: run `ledger.py ask` with `--opened-by` the id of the entry of the cut. A seam is the public interface where tests go. Read the `SEAM.md` of the same skill, and ask each seam as it says: it has the scope `slices`.
+- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one entry of the scope `slices`, with `--opened-by` the entry whose answer opened it. Each slice takes its seam from the seam map, as The seam map below says.
 
 ## The entries of a level
 
@@ -51,6 +51,15 @@ At Product design, the session marks each behaviour of the change that is critic
 - Public contract: code or people outside the repo rely on the form of the behaviour, such as a public API, a command with its options and exit codes, a file format or a config key.
 
 A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
+
+## The seam map
+
+The session settles the seams at Architecture design, after the parts of the change are settled and before a choice of Program design. Read the `SEAM.md` of the `idea-to-code:grilling` skill when the parts are settled, and settle the seam of each part as it says.
+
+- Each seam entry has the scope `architecture`.
+- After the seams are settled, run the gap check of `SEAM.md`.
+- The stage Slices and tests asks no seam.
+- A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no second time.
 
 ## The doubts
 

@@ -1,6 +1,6 @@
 # The cut
 
-The **cut** divides a change into slices. A slice is one piece of the build that makes at least one scenario of the change true and leaves the tests green. The Slices and tests stage of the `idea-to-code:idea` command makes the cut, records it as an entry of the scope `slices`, and then asks each seam. Make the cut before any seam, because a seam belongs to a slice.
+The **cut** divides a change into slices. A slice is one piece of the build that makes at least one scenario of the change true and leaves the tests green. The Slices and tests stage of the `idea-to-code:idea` command makes the cut and records it as an entry of the scope `slices`. It asks no seam: each slice takes its seam from the seam map that Architecture design settled.
 
 Start from the layers that the change touches: list each layer that the change reaches, from the caller's side to the data or the file at the far end.
 
