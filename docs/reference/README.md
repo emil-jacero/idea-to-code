@@ -247,7 +247,7 @@ build and fix round append an entry only when an owner's answer replaces an earl
 - **Critical marks:** the ledger also holds the list `critical`. A *mark* names one requirement of
   the change as a critical behaviour, with one criterion and one sentence why
   (`ledger.py critical add`; the owner's correction at the plan gate is `critical drop`). The marks
-  end the section Product design of `decisions.md`, and the lint refuses a mark that names no
+  end the section Product design of `decisions.md`, and the lint lists a mark that names no
   requirement of the change ([Critical behaviours](idea.md#critical-behaviours)).
 - **An answer that became a rule:** an entry whose answer the owner kept as a rule of the repo
   takes `--leads-to rule` ([Keep an answer](idea.md#keep-an-answer)).
