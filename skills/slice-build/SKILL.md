@@ -20,7 +20,7 @@ The apply instructions of the CLI, `openspec instructions apply --change <change
 - `design.md` has a `## Slices` section with one block `### S<n>: <name>` per slice, each with the fields Delivers, Seam, Depends on and Done when. A block may also hold the field `May affect`, a line after `Seam` with the paths of existing test files that the slice may break, or `none`.
 - `tasks.md` has one `## <n>.` section per slice: S<n> is the section `## <n>.`.
 
-A small change is exempt: with no `design.md`, or a `design.md` with no `## Slices` section, each `## <n>.` section of `tasks.md` is a slice, built in order, and each depends on the section before it. Its sections have no Done when line, except a fix slice's section, which carries all four fields and depends only on the slice its Depends on line names (When a step fails). A section may hold a `Seam:` line directly under its heading: the seam that the owner agreed, which the write stage wrote there. A section without that line has no Seam.
+A small change is exempt: with no `design.md`, or a `design.md` with no `## Slices` section, each `## <n>.` section of `tasks.md` is a slice, built in order, and each depends on the section before it. Its sections have no Done when line, except a fix slice's section, which carries all four fields and depends only on the slice its Depends on line names (When a step fails). A section may hold a `Seam:` line directly under its heading: the seam that the Idea phase settled, which the write stage wrote there. A section without that line has no Seam.
 
 The config of the repo, `i2c.yaml` at its root, holds the switches of the build in its `parts` block. Read each switch before the other keys of its part; a switch that is off wins over each value of its part:
 

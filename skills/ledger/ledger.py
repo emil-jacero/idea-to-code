@@ -302,12 +302,33 @@ def cmd_critical_add(args):
         if any(standing(m) and m.get("behaviour") == behaviour for m in marks):
             raise Refusal("the behaviour %r already holds a mark that stands" % behaviour)
         marks.append({
-            "behaviour": behaviour, "criterion": args.criterion, "why": args.why.strip(), "by": "agent",
+            "behaviour": behaviour, "criterion": args.criterion, "why": args.why.strip(), "by": args.by,
             "at": now(), "dropped_by": None, "dropped_why": None, "dropped_at": None,
         })
         data["critical"] = marks
         write_ledger(args.run, data)
     print("marked %s as critical by %s" % (behaviour, args.criterion))
+    return 0
+
+
+def cmd_critical_drop(args):
+    """Drop the mark that stands on a behaviour: the record stays, with who dropped it, why and when."""
+    refuse_archive(args.run)
+    behaviour = " ".join((args.behaviour or "").split())
+    if not (args.why or "").strip():
+        raise Refusal("critical drop needs --why: one sentence on why the behaviour is not critical")
+    with Locked(args.run):
+        data = load(args.run)
+        marks = list(data.get("critical") or [])
+        found = [m for m in marks if standing(m) and m.get("behaviour") == behaviour]
+        if not found:
+            raise Refusal("no mark that stands names the behaviour %r" % behaviour)
+        found[0]["dropped_by"] = args.by
+        found[0]["dropped_why"] = args.why.strip()
+        found[0]["dropped_at"] = now()
+        data["critical"] = marks
+        write_ledger(args.run, data)
+    print("dropped the mark on %s" % behaviour)
     return 0
 
 
@@ -1163,6 +1184,7 @@ def cmd_lint(args):
                     print("%s:%d %s" % (path.relative_to(folder).as_posix(), number, found))
                     hits += 1
     hits += lint_design(folder, data)
+    hits += lint_marks(folder, data)
     return 1 if hits else 0
 
 
@@ -1230,6 +1252,29 @@ def lint_sections(lines):
         else:
             last = at
     return out
+
+
+def requirement_names(folder):
+    """The names of the requirements of the specs of a change folder: the text after `### Requirement:`."""
+    names = set()
+    for spec in sorted((Path(folder) / "specs").glob("*/spec.md")):
+        for line in spec.read_text(encoding="utf-8").splitlines():
+            found = re.match(r"###\s+Requirement:\s*(.*?)\s*$", line)
+            if found:
+                names.add(" ".join(found.group(1).split()))
+    return names
+
+
+def lint_marks(folder, data):
+    """Each mark that stands on a name that is no requirement of the change folder, as one line of output."""
+    marks = [m for m in data.get("critical") or [] if standing(m)]
+    if not marks:
+        return 0
+    names = requirement_names(folder)
+    found = [m for m in marks if m.get("behaviour") not in names]
+    for mark in found:
+        print("critical: the mark on %s names no requirement of the change folder" % mark.get("behaviour"))
+    return len(found)
 
 
 def lint_design(folder, data):
@@ -1650,6 +1695,7 @@ def build_parser():
 
     sub = commands.add_parser(
         "lint", help="list each ledger id (entry or claim) found in the change files of a change folder, "
+        "each mark of the ledger that stands on a name that is no requirement of a spec of the change folder, "
         "each name on a Seam line of design.md that is no row of its seam map, and each of the four sections "
         "of a new plan that is missing, out of order or after the Slices section; "
         "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
@@ -1789,7 +1835,17 @@ def build_parser():
     sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
     sub.add_argument("--criterion", required=True, choices=CRITERIA, help="why the behaviour is critical")
     sub.add_argument("--why", required=True, help="one sentence on why the behaviour meets the criterion")
+    sub.add_argument("--by", choices=MARK_BYS, default="agent", help="who marks the behaviour; agent when left out")
     sub.set_defaults(func=cmd_critical_add)
+
+    sub = critical_commands.add_parser(
+        "drop", help="drop the mark that stands on a behaviour, with a why; the record stays; exit 1 for an empty why "
+        "or a behaviour that holds no mark that stands")
+    run_option(sub)
+    sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
+    sub.add_argument("--why", required=True, help="one sentence on why the behaviour is not critical")
+    sub.add_argument("--by", choices=MARK_BYS, default="agent", help="who drops the mark; agent when left out")
+    sub.set_defaults(func=cmd_critical_drop)
 
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)
