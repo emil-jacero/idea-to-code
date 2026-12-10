@@ -25,6 +25,9 @@ corrections ([Opening the issue](#opening-the-issue), [Closing the issue](#closi
 **Without it.** The track question drops its first two questions; proposals name no entry line;
 tracker issues have no store correction line and use the project's repo list.
 
+The key `repo.openspec_store` of `i2c.yaml` names the store and is the switch of this part: a
+repo with the key has the part, and a repo without it has none.
+
 A person registers the store on each machine (never an agent), and each repo
 lists it under `references:` in `openspec/config.yaml` (checked on OpenSpec 2.1.1). If it is
 unregistered, the agent reports it and goes on.
@@ -83,6 +86,9 @@ no.](../../diagrams/track-question.svg)
 
 *Figure:* The track question with both parts: the questions in their order, and the track that
 each yes leads to.
+
+The key `repo.tracker` of `i2c.yaml` is the switch of this part: it holds the kind, `issues`, and
+the place of the issues. A repo without the key has no tracker issue.
 
 ### Opening the issue
 

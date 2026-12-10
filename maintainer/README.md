@@ -62,6 +62,21 @@ and writes only into the folder you give it. Run them from the repo root.
   letter), or `Step <n>:` with a number from 1 to 5. It matches whole
   words, so `step command`, `side step` and the page id
   `2-the-path-five-steps-from-an-idea-to-main` pass.
+  Check h compares the current version of the setup skill in four places:
+  `CURRENT_VERSION` in `skills/setup/check_config.py`, the last step of `STEPS` in
+  `skills/setup/migrate_config.py`, the last heading `## Version <n>` of `skills/setup/MIGRATE.md`
+  and the first line `version: <n>` of `examples/i2c.yaml`. It names each file that differs from the
+  check script.
+  Check i fails on a file of the kit that names a key or a block of the old form of `i2c.yaml`.
+  It reads `skills/`, `docs/reference/`, `examples/`, `profiles/`, `README.md` and `workflow.html`,
+  and leaves out the migration guide and the migration program.
+  The test `test_setup_version.py` keeps a stored record of the current version under
+  `maintainer/fixtures/setup-version/<n>/`: the keys that the check script accepts, and the SHA-256
+  of each example file that setup copies into a repo (`examples/openspec-config.yaml` and
+  `examples/verify.md`). The test fails when a key or one of those files differs from the record,
+  and its message names what the change owes: a new version, a step of the migration program and a
+  section of the migration guide. `test_migrate_config.py` runs the program on an example file from
+  before the version, and `test_migrate_guide.py` reads the guide.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
 - `check_page.py` checks the form of `workflow.html`, the walkthrough of one change. The
   screens `start`, `idea`, `build`, `verify`, `ship` and
