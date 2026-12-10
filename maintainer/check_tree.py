@@ -4,7 +4,7 @@
 Run:  python3 -I -B maintainer/check_tree.py [--tree DIR]
 
 The script reads and never writes. It runs ten checks of the plugin's text
-rules, and seven more checks:
+rules, and eight more checks:
 
   a  the leak grep, with an allow list of hits that were read; in checks 9 and
      a the address of the attribution line, `noreply@anthropic.com`, is no leak
@@ -51,6 +51,11 @@ rules, and seven more checks:
      (each also with a capital first letter) or `Step <n>:` with a number from
      1 to 5; each is matched as whole words, so the page id
      `2-the-path-five-steps-from-an-idea-to-main` is no hit
+  h  the current version of the setup skill stands in four places that agree:
+     `CURRENT_VERSION` in skills/setup/check_config.py, the last entry of `STEPS` in
+     skills/setup/migrate_config.py, the last `## Version <n>` heading of
+     skills/setup/MIGRATE.md and the first line `version: <n>` of examples/i2c.yaml;
+     each file that differs from the check script is named
 
 Without `--tree` the script reads the repo root, the parent of `maintainer/`.
 With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
@@ -337,6 +342,7 @@ P = {
     "the key `rules.own`": "`rules.own`",
     "the key `rules.text`": "`rules.text`",
     # The keys of the new form (config-form): CONFIG.md names these in place of the two above.
+    "the key `repo.rules.commit`": "`repo.rules.commit`",
     "the key `repo.rules.own`": "`repo.rules.own`",
     "the key `repo.rules.text`": "`repo.rules.text`",
     "the key `word_cap`": "`word_cap`",
@@ -434,7 +440,7 @@ P = {
     "MOVE-WORDS": "in the words of the project",
     "REMOVE-OLD": "remove each old line",
     "REMOVE-EMPTY": "a rules file that is then empty",
-    "REQUIRED-BLOCKS": "the required blocks with their defaults",
+    "REQUIRED-BLOCKS": "the required switches with their defaults",
     "KEY-BOTH": "change neither value before the answer",
     "the skill `idea-to-code:grilling`": "`idea-to-code:grilling`",
     "NOTICE": "each file that changed",
@@ -471,7 +477,7 @@ P = {
     "SETUP-WRITE-ASKED": "also when the answer equals the default",
     "SETUP-CHECK-EACH": "after each write of `i2c.yaml`",
     "SETUP-SHOW": "show the values that the repo holds",
-    "SETUP-AGAIN": "ask which choice to change",
+    "SETUP-AGAIN": "name how to change one choice",
     "SETUP-ONLY-NAMED": "no key that the owner did not name",
     # Scenario Text after the command: the text after the command names a choice.
     "SETUP-GO-TO": "go to that choice",
@@ -563,8 +569,8 @@ CHECK1 = [
     # home of the list of the old places: the heading and the three items of the list.
     ("skills/setup/CONVERT.md",
      ["OLD-HOME", "OLD-SECTIONS", "the `Rules file:` line", "OLD-LINES", "OLD-CONTEXT",
-      "the label `Tests:`", "MOVE-WORDS", "the key `rules.commit`",
-      "the list `added`", "the list `read`", "the key `rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
+      "the label `Tests:`", "MOVE-WORDS", "the key `repo.rules.commit`",
+      "the list `added`", "the list `read`", "the key `repo.rules.own`", "REMOVE-OLD", "REMOVE-EMPTY",
       "REQUIRED-BLOCKS", "CHECK-CALL", "KEY-BOTH", "the skill `idea-to-code:grilling`", "NOTICE",
       "COPIED", "NO-COMMIT", "CMD-VALUE", "REMOVE-TITLE"]),
     ("skills/code-review/SKILL.md", ["GLOSSARY", "SWITCH-REPOS"]),
@@ -2280,12 +2286,61 @@ def check_g(run):
                          "flow phases" % match.group(0))
 
 
+# Check h. The current version of the setup skill stands in four places. The check script is the
+# first of them: each other place that differs from it is named, and so is a place with no version.
+def version_of_check(text):
+    found = re.findall(r"^CURRENT_VERSION = (\d+)\s*$", text, re.M)
+    return int(found[0]) if found else None
+
+
+def version_of_program(text):
+    block = re.search(r"^STEPS = \[(.*?)^\]", text, re.M | re.S)
+    found = re.findall(r"^\s*\((\d+),", block.group(1), re.M) if block else []
+    return int(found[-1]) if found else None
+
+
+def version_of_guide(text):
+    found = re.findall(r"^## Version (\d+)\s*$", text, re.M)
+    return int(found[-1]) if found else None
+
+
+def version_of_example(text):
+    found = re.match(r"version: (\d+)\s*$", text.split("\n", 1)[0])
+    return int(found.group(1)) if found else None
+
+
+VERSION_PLACES = [
+    ("skills/setup/check_config.py", version_of_check, "the line `CURRENT_VERSION = <n>`"),
+    ("skills/setup/migrate_config.py", version_of_program,
+     "the last entry `(<n>, ...)` of the list `STEPS`"),
+    ("skills/setup/MIGRATE.md", version_of_guide, "the last heading `## Version <n>`"),
+    ("examples/i2c.yaml", version_of_example, "the first line `version: <n>`"),
+]
+
+
+def check_h(run):
+    """The version stands in four places that agree."""
+    versions = []
+    for rel, read, where in VERSION_PLACES:
+        doc = run.need(rel)
+        got = read(doc.text) if doc is not None else None
+        versions.append((doc, rel, where, got))
+        if doc is not None and got is None:
+            run.fail(doc, 1, "the file holds no current version: it needs %s" % where)
+    reference = versions[0][3]
+    for doc, rel, where, got in versions[1:]:
+        if doc is not None and got is not None and reference is not None and got != reference:
+            run.fail(doc, 1, "the version %d (%s) differs from the version %d of %s"
+                     % (got, where, reference, VERSION_PLACES[0][0]))
+
+
 CHECKS = [
     ("check 1", check_1), ("check 2", check_2), ("check 3", check_3), ("check 4", check_4),
     ("check 5", check_5), ("check 6", check_6), ("check 7", check_7), ("check 8", check_8),
     ("check 9", check_9), ("check 10", check_10),
     ("check a", check_a), ("check b", check_b), ("check c", check_c), ("check d", check_d),
     ("check e", check_e), ("check f", check_f), ("check g", check_g),
+    ("check h", check_h),
 ]
 
 

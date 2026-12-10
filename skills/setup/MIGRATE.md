@@ -1,0 +1,81 @@
+# The migration guide
+
+A migration takes a repo from the version that its `i2c.yaml` holds to the current version. The program `migrate_config.py` in this folder moves each key that is the same in every repo. This guide holds the rest: what needs a question to the owner, and what needs a judgement. Setup loads it when a file is from before the version or behind the current version. It has one section for each version, `## Version <n>`, in order. A file with no version is a file from before the version: read from the section of version 1.
+
+## Run the program
+
+```text
+python3 <folder of the setup skill>/migrate_config.py --root <folder> [--set <key>=<value> ...] [--dry-run]
+```
+
+`<folder>` holds the `i2c.yaml`: the root of the repo, or the folder above the main checkout for a workspace file. The program applies one step for each version up to the current one. It writes the whole file or nothing, and the new file passes the check script.
+
+| Exit | Meaning |
+|---|---|
+| 0 | The file is current: it was current, or the program migrated it. With `--dry-run` it printed its moves and wrote nothing. |
+| 1 | The file cannot be migrated: no valid YAML, ahead of the plugin, or a given value of the wrong kind. Show the message to the owner and stop. |
+| 2 | The folder holds no `i2c.yaml`. |
+| 3 | A value is needed. The program wrote nothing and printed each key that it needs. Ask, then run again with `--set`. |
+
+A second run on a current file changes no byte.
+
+## Read its output
+
+Each line of the output is one of these:
+
+- `old -> new`: the key moved and keeps its value. Ask no question.
+- `old: removed (reason). Value: <value>`: the old key has no home. The value is printed in full, and the new file does not hold it. A removed value is shown to the owner. The section of the version says what to do with it.
+- `needs: <key> ...`: a value that only the owner knows. The program exits 3 and writes nothing.
+- `note: ...`: a fact that the owner may want to know. Put it in your last answer.
+- `comment: line N, at <old key>: <text>`: a comment of the old file that the program did not keep. Put it back at the new key of that old key. A comment on the line of a key goes on the line of the new key. A note between two blocks goes above the new key. When the old key is removed, the comment has no new key: name it in your last answer with its text.
+- `N comment lines at the top of the old file stay below the version`: the program kept them. Do nothing.
+
+A dry run prints the same lines, and a last line that says nothing is written.
+
+## Version 1
+
+### Why version 1 exists
+
+The file `i2c.yaml` had six blocks and five switches that said nothing without a value. Version 1 gives it a `version`, the block `global` and one kind block, `repo` or `workspace`. A key that names a place or a command is now the switch of its part. A later version may change the form again, and a new version may stop the step commands until setup has run.
+
+### Does a file of the version before still work
+
+No. A file from before the version holds the old blocks, and the check script refuses it with one finding that names setup. There is no version before 1.
+
+### What the program does in version 1
+
+- It writes `version: 1` as the first line, and moves each key of `parts`, `agents`, `gates`, `commands` and `rules` under `global` or `repo`.
+- It turns `parts.review_tool` and `parts.chief_of_staff` into `global.plannotator` and `global.autonomy`.
+- A switch that was on gives the key of its part: `repo.glossary: "GLOSSARY.md"`, and `repo.adr_folder` when the repo holds the folder that the old rule names. A switch that was off gives no key, and its values are removed and printed.
+- It moves `rules.tracking` to `repo.rules.own.tracking`, and removes `parts.many_repos`.
+- It turns a file that holds only `workspace` into a workspace file: `workspace.plannotator` becomes `global.plannotator`.
+- It exits 3 when the old file says the part is on and holds no value for it.
+
+### What the session asks the owner in version 1
+
+- `repo.openspec_store`: when the old file had `parts.enhancement_store: on`, the program needs the id of the store. Look first in `openspec/config.yaml`, the repo guide (`AGENTS.md`, else `CLAUDE.md`) and the README for a store id. Recommend what you find, and ask one question. Give the answer with `--set repo.openspec_store=<id>`.
+- `repo.tracker.place`: when the old file had `parts.tracker_issues: on`, the program needs the place of the issues, such as `example-org/.github`. Ask one question, and give the answer with `--set repo.tracker.place=<place>`. `repo.tracker.kind` is `issues`.
+- A removed value: when the output says `removed` for a command or a rule whose switch was off, show the value to the owner. Ask whether to keep it. On a yes, add the key by hand, such as `repo.commands.slice_check`, and run the check script. A key that names a place or a command is its own switch, so adding the key turns the part on.
+- A glossary at another path: when the repo guide names a glossary that is not `GLOSSARY.md`, ask the owner for the path, and write it as `repo.glossary`.
+- A decision folder with the glossary off: when the output has a `note:` that `repo.adr_folder` is written, tell the owner that the offer to record a decision is now on. Ask nothing.
+- A comment of the old file: see Read its output. Put each printed comment back at its new key, and name each comment whose key is gone.
+
+### What the session changes in the other files in version 1
+
+The OpenSpec config that setup copied into `openspec/config.yaml` goes stale, because setup copies it once. Compare it with `examples/openspec-config.yaml`. Release 0.7.0 changed two lines, and release 0.8.0 changed one rule more:
+
+- The line that starts `When this guidance is read inside OpenSpec's apply skill` goes. Release 0.7.0 removed it from the block `operations.apply.guidance`.
+- In the same block, `Apply pushes nothing` became `The build pushes nothing`.
+- In `rules.design`, the rule on the `## Slices` section now says `exactly five fields`, not four, and names the field `May affect:` between `Seam:` and `Depends on:`. It is the paths of the existing test files that the slice may break, or `none`. Release 0.8.0 added it.
+
+Show the owner each line that differs from the example and is not a line of the project's own, and ask before you change one. A line that the project wrote for itself stays. On a yes, change that line to the words of the example. On a no, leave it.
+
+Change no other file of the repo in this migration.
+
+### When the migration of version 1 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- `i2c.yaml` holds no key of the old form and no block `parts`, `agents`, `gates`, `commands` or `rules` at the top.
+- Each value that the output removed was shown to the owner, and each comment is back at its new key or named.
+- Each stale line of `openspec/config.yaml` was shown to the owner, and the owner's answer is carried out.
+- A second run of the program says that the file is current.

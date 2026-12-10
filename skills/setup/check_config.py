@@ -16,7 +16,7 @@ this, and does not call git.
 The file holds `version`, the block `global` and exactly one of the blocks `repo` and
 `workspace`. A file with no `version` is a file from before the version: the script gives
 one finding for the whole file, names `/idea-to-code:setup`, and checks no key of the old form
-(such as `parts.review_tool`). A file whose version is below OLDEST_WORKING_VERSION gets the
+(such as a key of the block `parts`). A file whose version is below OLDEST_WORKING_VERSION gets the
 same one finding. A file whose version is above CURRENT_VERSION gets one finding that names
 the update of the plugin, and no key of it is checked.
 
