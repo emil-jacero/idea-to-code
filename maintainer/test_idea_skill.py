@@ -2833,5 +2833,70 @@ class AChangeThatRemovesAFeatureWithAPageOfItsOwn(FourSectionsCase):
                                r"\bno subject\b|\bnothing left\b")
 
 
+# ---------------------------------------------------------------------------
+# idea-phase: The interface sheet is checked against the scenarios (slice S8 of
+# idea-seams-and-program-design). The seam is the text of skills/idea/WRITE.md: the step that
+# checks the change folder (the one that runs `openspec validate`) holds the two checks, so they
+# run in the stage Checks and gate, before the step of the plan commit. The steps keep their
+# numbers: the check is step 9 and the plan commit step 10.
+# ---------------------------------------------------------------------------
+
+SHEET = r"\binterface sheet\b|\bsheet\b"
+
+
+class SheetCheckCase(TextCase):
+    def check_step(self):
+        steps = [s for s in numbered_steps(self.write()) if "Run `openspec validate" in s]
+        self.assertEqual(len(steps), 1, "no single step of skills/idea/WRITE.md runs "
+                                        "`openspec validate`")
+        return steps[0]
+
+    def assertStepRule(self, *patterns):
+        self.assertRule(self.check_step(), "the check step of skills/idea/WRITE.md", *patterns)
+
+
+class TheChecksOfTheSheetStandInTheCheckStep(SheetCheckCase):
+    """Requirement The interface sheet is checked against the scenarios: in the stage Checks and
+    gate, before the plan commit."""
+
+    def test_the_check_step_names_the_interface_sheet(self):
+        self.assertStepRule(r"\binterface sheet\b", r"\bscenarios?\b")
+
+    def test_the_check_step_is_step_9_and_the_plan_commit_is_step_10(self):
+        # Interface sheet of the change: the steps keep their numbers.
+        self.assertTrue(re.match(r"9\. ", self.check_step()), self.check_step()[:80])
+        commit = [s for s in numbered_steps(self.write()) if "That commit is the plan commit" in s]
+        self.assertEqual(len(commit), 1, "no single step of skills/idea/WRITE.md makes the plan "
+                                         "commit")
+        self.assertTrue(re.match(r"10\. ", commit[0]), commit[0][:80])
+
+
+class AScenarioThatTheInterfaceCannotShow(SheetCheckCase):
+    """Scenario: A scenario that the interface cannot show (idea-phase, requirement The interface
+    sheet is checked against the scenarios)."""
+
+    def test_each_scenario_of_a_part_is_checked_through_the_block_of_that_part(self):
+        self.assertStepRule(r"\b(each|every) scenario\b", r"\bpart\b", r"\bblock\b",
+                            r"\bthrough\b|\bchecked\b")
+
+    def test_where_one_cannot_the_session_adds_to_the_block_or_corrects_the_scenario(self):
+        self.assertStepRule(r"\badds?\b", r"\bblock\b", r"\bcorrects?\b", r"\bscenario\b")
+
+    def test_the_scenario_to_correct_is_one_about_the_inside(self):
+        self.assertStepRule(r"\bcorrects?\b", r"\bscenario\b", r"\binside\b|\bhides?\b")
+
+
+class AnErrorWithNoScenario(SheetCheckCase):
+    """Scenario: An error with no scenario (idea-phase, requirement The interface sheet is checked
+    against the scenarios)."""
+
+    def test_each_error_and_each_result_on_the_sheet_has_a_scenario(self):
+        self.assertStepRule(r"\b(each|every) error\b", r"\bresult\b", r"\bscenario\b", SHEET)
+
+    def test_where_one_has_none_the_session_adds_the_scenario(self):
+        self.assertStepRule(r"\b(adds?|writes?) (a|the) scenario\b",
+                            r"\bnone\b|\bno scenario\b|\bmissing\b|\bwithout\b|\blacks?\b")
+
+
 if __name__ == "__main__":
     unittest.main()

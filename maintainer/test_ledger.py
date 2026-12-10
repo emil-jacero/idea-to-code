@@ -4878,5 +4878,293 @@ class TestTheLintPassesOnThisChange(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
 
+# ---------------------------------------------------------------------------
+# Slice S8 of idea-seams-and-program-design: `critical add --by owner`, `critical drop`, the print
+# that leaves out a dropped mark, and the lint of a mark that names no requirement. Each test runs
+# the tool as a command on a scratch run folder, which is also the change folder of the lint.
+# Assumptions:
+# - `critical drop` takes `--run`, `--behaviour`, `--why` and `--by`, as the interface sheet names
+#   them; `--by` is `agent` when it is left out, and the time of the drop is the time of the call
+#   (LEDGER_NOW in the tests).
+# - A drop sets `dropped_by`, `dropped_why` and `dropped_at` and leaves each other key of the record
+#   as it was.
+# - A requirement is named by the text after `### Requirement:` in a `spec.md` under `specs/` of
+#   the change folder, with white space trimmed; a hit line of the lint names the behaviour of the
+#   mark.
+# ---------------------------------------------------------------------------
+
+DROP_WHY = "The owner says a wrong refund is fixed by hand within a day."
+
+
+class DropCase(CriticalCase):
+    """A run folder that `init` started, with the commands `critical add` and `critical drop`."""
+
+    def critical_drop(self, behaviour, why, *extra):
+        return self.tool("critical", "drop", "--run", str(self.run_dir), "--behaviour", behaviour,
+                         "--why", why, *extra)
+
+    def added(self, behaviour, criterion, why, *extra):
+        code, out = self.critical_add(behaviour, criterion, why, *extra)
+        self.assertEqual(code, 0, out)
+
+
+class TestAMarkOfTheOwner(DropCase):
+    """ledger-tool: A critical mark is a record of the ledger (the option --by)."""
+
+    def test_a_mark_with_by_owner_holds_by_owner(self):
+        # Scenario: A mark of the owner
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.marks(), [{
+            "behaviour": self.READ, "criterion": "security", "why": self.READ_WHY, "by": "owner",
+            "at": self.T_ASK, "dropped_by": None, "dropped_why": None, "dropped_at": None}])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_mark_with_by_agent_holds_by_agent(self):
+        # Requirement: the record holds `by: agent` (the option given as agent)
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "agent")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([m["by"] for m in self.marks()], ["agent"])
+
+    def test_the_mark_of_the_owner_is_printed_as_marked_by_owner(self):
+        # Requirement: the column Marked by of the block holds who marked it
+        self.printed()
+        self.added(self.READ, "security", self.READ_WHY, "--by", "owner")
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "owner"]])
+
+    def test_an_unknown_by_exits_2_and_writes_nothing(self):
+        # Interface sheet: exit 2 for a wrong call; --by is agent or owner
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "robot")
+        self.assertEqual(code, 2, out)
+        self.assertIn("robot", out)
+        # The refusal names the values that --by takes, not an unknown option.
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertIn("owner", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestAMarkIsDroppedAndNotDeleted(DropCase):
+    """ledger-tool: A mark is dropped and not deleted."""
+
+    def test_the_owner_drops_a_mark_and_the_record_stays(self):
+        # Scenario: The owner drops a mark
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.now = self.T_ANSWER
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 2, marks)
+        self.assertEqual(marks[1], {
+            "behaviour": self.REFUND, "criterion": "money", "why": self.REFUND_WHY, "by": "agent",
+            "at": self.T_ASK, "dropped_by": "owner", "dropped_why": DROP_WHY,
+            "dropped_at": self.T_ANSWER})
+        # The other mark is not touched.
+        self.assertEqual((marks[0]["behaviour"], marks[0]["dropped_by"], marks[0]["dropped_at"]),
+                         (self.READ, None, None))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_drop_with_no_by_is_by_agent(self):
+        # Interface sheet: --by is agent when it is left out
+        self.added(self.READ, "security", self.READ_WHY)
+        code, out = self.critical_drop(self.READ, "It is not critical after all.")
+        self.assertEqual(code, 0, out)
+        mark = self.marks()[0]
+        self.assertEqual((mark["dropped_by"], mark["dropped_why"]),
+                         ("agent", "It is not critical after all."))
+
+    def test_a_mark_that_is_dropped_already_exits_1_and_changes_nothing(self):
+        # Scenario: A mark that is dropped already
+        self.added(self.READ, "security", self.READ_WHY)
+        code, out = self.critical_drop(self.READ, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "Dropped a second time.", "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_behaviour_that_holds_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A behaviour that holds no mark
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_on_a_ledger_with_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A behaviour that holds no mark (the list is empty)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, DROP_WHY)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_with_no_why_exits_1_and_changes_nothing(self):
+        # Scenario: A drop with no why
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "", "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_with_a_why_of_blanks_exits_1_and_changes_nothing(self):
+        # Scenario: A drop with no why (a why of blanks is empty)
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "   ")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_behaviour_is_marked_again_after_a_drop(self):
+        # Scenario: A behaviour is marked again after a drop
+        self.added(self.READ, "security", self.READ_WHY)
+        self.now = self.T_ANSWER
+        self.assertEqual(self.critical_drop(self.READ, DROP_WHY, "--by", "owner")[0], 0)
+        code, out = self.critical_add(self.READ, "public-contract", "Clients rely on the answer.")
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 2, marks)
+        self.assertEqual([m["behaviour"] for m in marks], [self.READ, self.READ])
+        self.assertEqual((marks[0]["criterion"], marks[0]["dropped_by"], marks[0]["dropped_why"],
+                          marks[0]["dropped_at"]), ("security", "owner", DROP_WHY, self.T_ANSWER))
+        self.assertEqual(marks[1], {
+            "behaviour": self.READ, "criterion": "public-contract",
+            "why": "Clients rely on the answer.", "by": "agent", "at": self.T_ANSWER,
+            "dropped_by": None, "dropped_why": None, "dropped_at": None})
+        self.assertEqual(self.critical_rows(self.printed()),
+                         [[self.READ, "public-contract", "Clients rely on the answer.", "agent"]])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestTheDecisionsFileLeavesOutADroppedMark(DropCase):
+    """ledger-tool: The decisions file prints the critical behaviours (a dropped mark)."""
+
+    def test_a_dropped_mark_holds_no_row_and_the_block_says_no_mark(self):
+        # Scenario: A dropped mark
+        self.added(self.READ, "security", self.READ_WHY)
+        self.assertEqual(self.critical_drop(self.READ, DROP_WHY, "--by", "owner")[0], 0)
+        block = [l.strip() for l in self.critical_block(self.printed()) if l.strip()]
+        self.assertEqual(block, [NO_MARK_LINE])
+
+    def test_a_mark_that_the_owner_dropped_is_gone_from_the_printed_table(self):
+        # Done when: a mark that the owner dropped is gone from the table of decisions.md (the
+        # drop prints the file again in the same call, as each write of the ledger does)
+        self.printed()
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "agent"]])
+        self.assertNotIn(self.REFUND, text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+SPEC_READ = ("## ADDED Requirements\n\n### Requirement: %s\n\nThe service SHALL check who reads a "
+             "stored file.\n\n#### Scenario: A stranger\n\n- **WHEN** a stranger opens the link\n"
+             "- **THEN** the service refuses\n" % CriticalCase.READ)
+SPEC_REFUND = ("## ADDED Requirements\n\n### Requirement: %s\n\nThe service SHALL pay back a "
+               "failed upload once.\n" % CriticalCase.REFUND)
+SPEC_OTHER = ("## ADDED Requirements\n\n### Requirement: A link expires\n\nThe link SHALL expire "
+              "after a day.\n")
+
+
+class TestTheLintFindsAMarkThatNamesNoRequirement(DropCase):
+    """ledger-tool: The lint finds a mark that names no requirement. The run folder is the change
+    folder: it holds the ledger that `init` wrote, the change files and no design.md, so the lint
+    makes none of the checks of the design."""
+
+    def write(self, relative, text):
+        path = self.run_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def lint(self):
+        return self.tool("lint", str(self.run_dir))
+
+    def write_change(self, *specs):
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("tasks.md", "## 1. Slice\n\n- [ ] 1.1 Do it\n")
+        for capability, text in specs:
+            self.write("specs/%s/spec.md" % capability, text)
+
+    def hit_lines(self, out, behaviour):
+        return [l for l in out.splitlines() if behaviour in l]
+
+    def test_a_mark_on_a_requirement_of_the_change_exits_0(self):
+        # Scenario: A mark on a requirement of the change
+        self.added(self.READ, "security", self.READ_WHY)
+        # Control: the same mark, with no spec that holds its requirement, is a hit; so the
+        # lint reads the marks, and the exit 0 below means the mark names a requirement.
+        self.write_change(("sharing", SPEC_OTHER))
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check the marks:\n" + out)
+        self.assertTrue(self.hit_lines(out, self.READ), out)
+        self.write("specs/sharing/spec.md", SPEC_READ)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_marks_on_requirements_of_two_specs_exit_0(self):
+        # Scenario: A mark on a requirement of the change (each mark names a requirement that a
+        # spec of the change folder holds, in two specs)
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY, "--by", "owner")
+        self.write_change(("sharing", SPEC_READ), ("refunds", SPEC_REFUND))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+        # Control: the second spec gone, the mark of the refund is a hit.
+        (self.run_dir / "specs" / "refunds" / "spec.md").unlink()
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+
+    def test_a_mark_on_a_name_that_no_spec_holds_exits_1_and_names_it(self):
+        # Scenario: A mark on a name that no spec holds
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), "no line of the lint names %r:\n%s"
+                        % (self.REFUND, out))
+        self.assertFalse(self.hit_lines(out, self.READ), out)
+
+    def test_a_name_in_the_text_of_a_spec_is_no_requirement(self):
+        # Requirement: the behaviour is the name of a requirement, not a word of its text
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ + "\nThe text names %s once.\n" % self.REFUND))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+
+    def test_a_dropped_mark_on_a_name_that_no_spec_holds_exits_0(self):
+        # Scenario: A dropped mark on a name that no spec holds
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        # Control: while the mark stands, the lint names it.
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check the marks:\n" + out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+        self.assertEqual(self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")[0], 0)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_lint_of_a_mark_writes_nothing(self):
+        # Requirement of lint: it writes nothing
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        before = self.snapshot(self.run_dir)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -341,5 +341,88 @@ class TheSliceBuildNamesTheDecisionsFileForTheBriefs(unittest.TestCase):
                         "briefs of the writers")
 
 
+# ---------------------------------------------------------------------------
+# idea-seams-and-program-design, slice S8: the writers build from the seam map and the interface
+# sheet. The seam is the text of the briefs `## Test writer` and `## Code writer` of
+# skills/slice-build/BRIEFS.md, read whole (inputs and steps).
+# ---------------------------------------------------------------------------
+
+SEAM_MAP = r"\bseam map\b"
+INTERFACE_SHEET = r"\binterface sheet\b"
+SEAM_LINE = r"`Seam:?`|\bSeam (line|field)\b"
+WHERE_HOLDS = r"\b(where|when|if)\b|\bonly\b"
+NO_SEAM_MAP = (r"\bno seam map\b|\bwithout (a )?seam map\b|\bholds? no\b.*\bseam map\b"
+               r"|\bseam map\b.*\b(absent|missing)\b")
+
+
+class BriefTextCase(unittest.TestCase):
+    BRIEF = None
+
+    def brief(self):
+        text = section(read(BRIEFS), r"^%s$" % self.BRIEF)
+        self.assertTrue(text, "skills/slice-build/BRIEFS.md has no brief %s" % self.BRIEF)
+        return text
+
+    def assertBriefRule(self, *patterns):
+        self.assertTrue(has_sentence(self.brief(), *patterns),
+                        "no sentence of the brief %s holds all of %s" % (self.BRIEF, patterns))
+
+
+class AChangeWithASeamMap(BriefTextCase):
+    """Scenario: A change with a seam map (slice-build, requirement The writers build from the seam
+    map and the interface sheet)."""
+
+    BRIEF = "Test writer"
+
+    def test_the_seam_line_names_one_or_more_rows_of_the_seam_map(self):
+        self.assertBriefRule(SEAM_LINE, r"\brows?\b", SEAM_MAP)
+
+    def test_the_tests_are_built_from_the_block_of_each_row_in_the_interface_sheet(self):
+        self.assertBriefRule(r"\btests?\b", r"\bblock\b", r"\brows?\b", INTERFACE_SHEET)
+
+    def test_the_sentence_holds_only_where_the_design_holds_a_seam_map(self):
+        self.assertBriefRule(SEAM_MAP, r"\bdesign\b", WHERE_HOLDS)
+
+
+class TheCodeWriterKeepsTheNamesOfTheSheet(BriefTextCase):
+    """Scenario: The code writer keeps the names of the sheet (slice-build, requirement The writers
+    build from the seam map and the interface sheet)."""
+
+    BRIEF = "Code writer"
+
+    def test_the_names_on_the_sheet_are_the_names_of_the_code(self):
+        self.assertBriefRule(r"\bnames\b", INTERFACE_SHEET + r"|\bsheet\b", r"\bcode\b")
+
+    def test_the_sentence_holds_only_where_the_design_holds_a_sheet_or_a_seam_map(self):
+        self.assertBriefRule(INTERFACE_SHEET + "|" + SEAM_MAP, r"\bdesign\b", WHERE_HOLDS)
+
+
+class ADesignWithNoSeamMap(unittest.TestCase):
+    """Scenario: A design with no seam map (slice-build, requirement The writers build from the seam
+    map and the interface sheet): the briefs say neither sentence, and the `Seam` line of the slice
+    stays an interface in words."""
+
+    def test_the_briefs_leave_out_the_sentences_for_a_design_with_no_seam_map(self):
+        text = read(BRIEFS)
+        self.assertTrue(has_sentence(text, NO_SEAM_MAP), "no sentence of skills/slice-build/BRIEFS.md "
+                        "says what a brief holds for a design with no seam map")
+
+    def test_the_sentences_of_the_seam_map_stand_in_the_two_briefs(self):
+        for brief in ("Test writer", "Code writer"):
+            with self.subTest(brief=brief):
+                self.assertTrue(re.search(SEAM_MAP + "|" + INTERFACE_SHEET,
+                                          section(read(BRIEFS), r"^%s$" % brief), re.I),
+                                "the brief %s names neither the seam map nor the interface sheet"
+                                % brief)
+
+    def test_guard_the_slice_block_input_keeps_the_seam_line(self):
+        # Guard (scenario A design with no seam map): the brief of the test writer still holds the
+        # Seam of the slice block, the interface in words of a design with no seam map.
+        brief_inputs = inputs(section(read(BRIEFS), r"^Test writer$"))
+        hits = [b for b in brief_inputs if re.match(r"- The slice block\b", b, re.I)
+                and re.search(r"\bSeam\b", b)]
+        self.assertTrue(hits, "no input of the test-writer brief holds the Seam of the slice block")
+
+
 if __name__ == "__main__":
     unittest.main()

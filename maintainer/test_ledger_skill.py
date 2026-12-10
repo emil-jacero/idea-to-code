@@ -456,6 +456,30 @@ class TestTheCriticalMarksInTheText(unittest.TestCase):
         self.assertTrue("### Critical behaviours" in text, "skills/ledger/SKILL.md does not name ### Critical behaviours")
 
 
+class TestTheDropAndTheLintOfAMarkInTheText(unittest.TestCase):
+    """Task 8.4 of idea-seams-and-program-design (slice S8): skills/ledger/SKILL.md and
+    skills/grilling/LEDGER.md describe `critical drop`, the option `--by` of a mark and the lint of
+    a mark that names no requirement."""
+
+    def test_the_ledger_skill_names_critical_drop_and_by_owner(self):
+        text = skill_text()
+        self.assertTrue("`critical drop`" in text, "skills/ledger/SKILL.md does not name `critical drop`")
+        self.assertTrue(any("critical" in s and "--by owner" in s for s in sentences(text)),
+                        "no sentence of skills/ledger/SKILL.md names `--by owner` for a mark")
+
+    def test_the_lint_line_of_the_ledger_skill_names_the_mark_and_the_requirement(self):
+        lint = [l for l in skill_text().splitlines() if l.startswith("- `lint")]
+        self.assertEqual(len(lint), 1, "skills/ledger/SKILL.md has no single item of `lint`")
+        self.assertRegex(lint[0], r"(?i)\bmarks?\b")
+        self.assertRegex(lint[0], r"(?i)\brequirement\b")
+
+    def test_ledger_md_names_critical_drop_and_the_owner(self):
+        text = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertTrue("critical drop" in text, "skills/grilling/LEDGER.md does not name `critical drop`")
+        self.assertTrue(any("critical" in s and "--by owner" in s for s in sentences(text)),
+                        "no sentence of skills/grilling/LEDGER.md names `--by owner` for a mark")
+
+
 EACH_WRITE = re.compile(r"\b(each|every) (command that writes|write)\b", re.IGNORECASE)
 
 
