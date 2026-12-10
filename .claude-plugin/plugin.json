@@ -7,6 +7,6 @@
   "homepage": "https://github.com/emil-jacero/idea-to-code",
   "repository": "https://github.com/emil-jacero/idea-to-code",
   "license": "MIT",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "hooks": "./.claude-plugin/hooks.json"
 }
