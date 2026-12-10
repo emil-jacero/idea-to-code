@@ -59,11 +59,11 @@
 
 ## 7. The skills read the global block
 
-- [ ] 7.1 Rewrite the tests that read a key of the old form in `maintainer/test_chief_of_staff_skill.py`, `maintainer/test_models_table.py` and `maintainer/test_inbox_skill.py`, for the scenarios The autonomy is not chief, Plannotator is off for the chief, The rest of the plugin in agy, No model in the config, The project changes one size, A build in agy, No model for a size, Plannotator is off, The gate in the chat, The workspace wins, The workspace leaves a key out and A lone clone. Verify: the tests run with `python3 -m unittest`.
-- [ ] 7.2 Add tests for the scenario A build in a repo that is behind: each reads the start of `skills/idea/SKILL.md`, `skills/build/SKILL.md` and `skills/verify/SKILL.md`. Verify: the new tests run with `python3 -m unittest maintainer.test_setup_stop`.
-- [ ] 7.3 Correct the skills that read the `global` block: `skills/inbox/SKILL.md`, `skills/owner-gate/SKILL.md`, `skills/grilling/MODELS.md`, `skills/chief-of-staff/SKILL.md` and `skills/worker/SKILL.md`. Each names its key under `global` and points at the rule of `CONFIG.md` that the workspace file wins. Load the `writing-for-agents` skill first. Verify: the tests of 7.1 pass.
-- [ ] 7.4 Add one sentence to the start of the three step commands: a line of the check script that starts with `news:` is shown in the first answer, and the command goes on. Verify: the tests of 7.2 pass.
-- [ ] 7.5 Move the phrases that the tree check requires in these skills to their new words. Verify: the tree check passes.
+- [x] 7.1 Rewrite the tests that read a key of the old form in `maintainer/test_chief_of_staff_skill.py`, `maintainer/test_models_table.py` and `maintainer/test_inbox_skill.py`, for the scenarios The autonomy is not chief, Plannotator is off for the chief, The rest of the plugin in agy, No model in the config, The project changes one size, A build in agy, No model for a size, Plannotator is off, The gate in the chat, The workspace wins, The workspace leaves a key out and A lone clone. Verify: the tests run with `python3 -m unittest`.
+- [x] 7.2 Add tests for the scenario A build in a repo that is behind: each reads the start of `skills/idea/SKILL.md`, `skills/build/SKILL.md` and `skills/verify/SKILL.md`. Verify: the new tests run with `python3 -m unittest maintainer.test_setup_stop`.
+- [x] 7.3 Correct the skills that read the `global` block: `skills/inbox/SKILL.md`, `skills/owner-gate/SKILL.md`, `skills/grilling/MODELS.md`, `skills/chief-of-staff/SKILL.md` and `skills/worker/SKILL.md`. Each names its key under `global` and points at the rule of `CONFIG.md` that the workspace file wins. Load the `writing-for-agents` skill first. Verify: the tests of 7.1 pass.
+- [x] 7.4 Add one sentence to the start of the three step commands: a line of the check script that starts with `news:` is shown in the first answer, and the command goes on. Verify: the tests of 7.2 pass.
+- [x] 7.5 Move the phrases that the tree check requires in these skills to their new words. Verify: the tree check passes.
 
 ## 8. The skills read the repo block
 

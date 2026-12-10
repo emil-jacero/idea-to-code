@@ -384,10 +384,8 @@ P = {
     "VERDICT-FEEDBACK": "**Send feedback**",
     # The phrases of the list of keys, CONFIG.md, which names the keys of the workspace file.
     "WS-FILE": "the `i2c.yaml` in the folder that holds the primary checkout of the repo",
-    "the key `workspace.plannotator`": "`workspace.plannotator`",
-    "CFG-WS-WINS": "wins over `parts.plannotator` of the repo",
     # The new form: Plannotator is `global.plannotator`, and the workspace file wins for each
-    # key of `global`. CONFIG.md holds these in place of the two phrases above.
+    # key of `global`. CONFIG.md holds these.
     "the key `global.plannotator`": "`global.plannotator`",
     "CFG-WS-WINS-GLOBAL": "The workspace file wins for each key of `global`",
     "CFG-WS-SOURCE-VALUE": "the file that the value came from",

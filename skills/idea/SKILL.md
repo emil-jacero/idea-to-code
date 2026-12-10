@@ -4,7 +4,7 @@ description: "Take an idea to a reviewed OpenSpec change in the current repo. Us
 argument-hint: "[idea, topic, run name or change name]"
 ---
 
-Run the Idea phase of the Idea to Code flow in the current repo. It runs in eight stages: Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate. Intake is the checks of the start, Start the run and step 1 below. Facts is steps 2 and 3. The four stages from Product design to Slices and tests are the levels of the design, from the most abstract to the most concrete, and `LEVELS.md` beside this file holds the rules of the four levels. `WRITE.md` holds the last stages, Write, and Checks and gate. This command takes the place of the repo's `openspec-explore` skill and of its `openspec-propose` skill.
+Run the Idea phase of the Idea to Code flow in the current repo. A line of the check script that starts with `news:` is shown in the first answer, and the command goes on. It runs in eight stages: Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate. Intake is the checks of the start, Start the run and step 1 below. Facts is steps 2 and 3. The four stages from Product design to Slices and tests are the levels of the design, from the most abstract to the most concrete, and `LEVELS.md` beside this file holds the rules of the four levels. `WRITE.md` holds the last stages, Write, and Checks and gate. This command takes the place of the repo's `openspec-explore` skill and of its `openspec-propose` skill.
 
 The input of this command is the text that the owner typed after the command, if any. Claude Code also shows that text on an `ARGUMENTS:` line. The input picks the route:
 

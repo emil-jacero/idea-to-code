@@ -9,9 +9,9 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The switch
 
-- `parts.plannotator` in `i2c.yaml` at the root of the repo is `on` or `off`.
-- The file `i2c.yaml` in the folder that holds the main checkout of the repo (the parent of the primary checkout) holds the workspace block, and `workspace.plannotator` there wins over `parts.plannotator` of the repo.
-- With no `i2c.yaml` in the folder above the main checkout, as in a lone clone, the switch is `parts.plannotator` of the repo.
+- `global.plannotator` in `i2c.yaml` at the root of the repo is `on` or `off`.
+- The file `i2c.yaml` in the folder that holds the main checkout of the repo (the parent of the primary checkout) can hold the workspace block, and the rule of the `CONFIG.md` of the `idea-to-code:setup` skill applies: the workspace file wins for `global.plannotator`.
+- With no `i2c.yaml` in the folder above the main checkout, as in a lone clone, the switch is `global.plannotator` of the repo file.
 - Before the first message of a run, the session names the file that the switch came from, in one line.
 
 ## The tool
