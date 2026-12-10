@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on 33 choices of the agent that no answer of the owner and no checked fact settles. It also touches public contracts: two new commands of the ledger tool, the command line of a new script, and the form of a plan.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-10T12:49:21Z"
+  }
+}
