@@ -1,4 +1,6 @@
-workspace:
+version: 1
+global:
   plannotator: on
+workspace:
   gates:
     plan: off

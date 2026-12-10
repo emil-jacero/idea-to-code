@@ -13,7 +13,13 @@ of hooks/compaction.py.
 
 The tests of a linked worktree build their repos with git in a temporary folder: a
 primary checkout, a linked worktree of it in another folder (`git worktree add`), and
-the i2c.yaml of the workspace in the folder that holds the primary checkout.
+the workspace file in the folder that holds the primary checkout. Slice S2 of config-form
+gave the workspace file its new form: `version`, the block `global` and the block `workspace`
+with no key.
+
+The tests of slice S2 that need a version above the current one run a copy of the check
+script. The copy changes only the line `CURRENT_VERSION = <n>` (and, for a file that no longer
+works, the line `OLDEST_WORKING_VERSION = <n>`) at the top level of the script.
 
 The tests of fix slice S12 build a git submodule (`git submodule add`) and a repo made with
 `git init --separate-git-dir` the same way. They run the lines of Find the run folder in
@@ -38,10 +44,11 @@ CHECK_CONFIG = REPO_ROOT / "skills" / "setup" / "check_config.py"
 FIXTURES = REPO_ROOT / "maintainer" / "fixtures" / "check_config"
 
 
-def run_check(root, env=None):
-    """Run the check script on a repo root; return the exit code and all output."""
+def run_check(root, env=None, script=CHECK_CONFIG):
+    """Run the check script (or a copy of it) on a repo root; return the exit code and all
+    output."""
     result = subprocess.run(
-        [sys.executable, str(CHECK_CONFIG), "--root", str(root)],
+        [sys.executable, str(script), "--root", str(root)],
         capture_output=True,
         text=True,
         cwd=REPO_ROOT,
@@ -78,14 +85,26 @@ def git(cwd, *args):
 WORKSPACE_FOLDER = "the-workspace"
 WORKSPACE_FILE = str(Path(WORKSPACE_FOLDER) / "i2c.yaml")
 
-# The i2c.yaml of the folder that holds the primary checkout. Each holds a `workspace`
-# block only, the one block that is read there.
+# The workspace files of the folder that holds the primary checkout, in the new form.
 # Scenario Another key in the block: a `workspace` block holds a `gates` key.
-WORKSPACE_WITH_GATES = "workspace:\n  plannotator: on\n  gates:\n    plan: off\n"
+WORKSPACE_WITH_GATES = "version: 1\nglobal:\n  plannotator: on\nworkspace:\n  gates:\n    plan: off\n"
 # Plannotator is `on` or `off`: this value is neither (scenario Plannotator is no tool name).
-WORKSPACE_WITH_MISSPELT_TOOL = "workspace:\n  plannotator: none\n"
-# Scenario The workspace wins: a block that is well formed.
-WORKSPACE_WELL_FORMED = "workspace:\n  plannotator: off\n"
+WORKSPACE_WITH_MISSPELT_TOOL = "version: 1\nglobal:\n  plannotator: none\nworkspace: {}\n"
+# Scenario The workspace wins: a workspace file that is well formed.
+WORKSPACE_WELL_FORMED = "version: 1\nglobal:\n  plannotator: off\nworkspace: {}\n"
+
+
+def assert_one_line_names(test, output, key, value, file):
+    """One line of the output names `key`, and that line names `value` and the file `file`.
+
+    The line of a key that the workspace file states (requirement The check script checks the
+    workspace file: one line for each such key, with the key, its value and the file)."""
+    lines = [line for line in output.splitlines() if names(line, key)]
+    test.assertEqual(len(lines), 1, "not one line names %s:\n%s" % (key, output))
+    test.assertTrue(names(lines[0], value), "the line of %s does not name %s:\n%s"
+                    % (key, value, output))
+    test.assertIn(str(file), lines[0], "the line of %s does not name %s:\n%s"
+                  % (key, file, output))
 
 
 def make_checkouts(tmp, workspace_text):
@@ -528,18 +547,266 @@ class TestNoFile(CheckConfigTestCase):
         self.assertEqual(code, 2, output)
 
 
+# Change config-form, slice S2: the check script reads the workspace file and acts on the
+# version. Each test builds a temporary folder that holds a workspace file and a repo below
+# it, and runs the check script with the root of that repo.
+
+
+def make_workspace(tmp, above_text, below_text):
+    """Build a folder with a file above and a repo below it; return the repo and the file above.
+
+    <tmp>/the-workspace/i2c.yaml         the file above, when `above_text` is given
+    <tmp>/the-workspace/repo/i2c.yaml    the repo file, `below_text`
+    The repo is no git checkout, so the script counts it as the main checkout itself.
+    """
+    workspace = Path(tmp).resolve() / WORKSPACE_FOLDER
+    repo = workspace / "repo"
+    repo.mkdir(parents=True)
+    if above_text is not None:
+        (workspace / "i2c.yaml").write_text(above_text, encoding="utf-8")
+    (repo / "i2c.yaml").write_text(below_text, encoding="utf-8")
+    return repo, workspace / "i2c.yaml"
+
+
+def chief_reports(output):
+    """The lines that report that `chief` acts as `run` (requirement Chief with Plannotator off
+    is reported)."""
+    return [line for line in output.splitlines() if re.search(r"\bacts as\b", line)]
+
+
 class TestWorkspaceBlock(CheckConfigTestCase):
-    def test_another_key_in_the_block_one_folder_above_fails(self):
-        # Scenario: Another key in the block (the file in the folder above the root). The
-        # file above keeps its form of today: slice S2 changes how the script reads it.
-        self.assert_fails_naming(FIXTURES / "workspace_above_other_key" / "repo",
-                                 "workspace.gates")
+    def test_guard_another_key_in_the_block_one_folder_above_fails(self):
+        # Scenario Another key in the block, the file in the folder above the root (fixture
+        # workspace_above_other_key, in the new form): the script fails and names the key in
+        # a line that names the workspace file.
+        root = FIXTURES / "workspace_above_other_key" / "repo"
+        above = (FIXTURES / "workspace_above_other_key" / "i2c.yaml").resolve()
+        code, output = run_check(root)
+        self.assertEqual(code, 1, output)
+        lines = [line for line in output.splitlines()
+                 if names(line, "workspace.gates") and str(above) in line]
+        self.assertTrue(lines, "no line names workspace.gates in %s:\n%s" % (above, output))
+
+
+class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
+    """Requirement The check script checks the workspace file, and the scenario The file above
+    is a repo file of the requirement The workspace file wins for each key of global."""
+
+    def test_the_keys_that_win_are_named(self):
+        # Scenario The keys that win are named, and the Done when line of slice S2: on a repo
+        # below a workspace file that holds `global.autonomy: run`, the check script passes
+        # and prints one line that names `global.autonomy`, the value `run` and the
+        # workspace file.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(
+                tmp, "version: 1\nglobal:\n  autonomy: run\nworkspace: {}\n", repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        assert_one_line_names(self, output, "global.autonomy", "run", above)
+
+    def test_one_line_for_each_key_that_the_workspace_file_states(self):
+        # Requirement text: one line for each key of `global` that the workspace file
+        # states. Two keys give two lines, each with its value and the file. A key that the
+        # workspace file leaves out (`global.compaction_hooks`) gets no line.
+        text = "version: 1\nglobal:\n  plannotator: off\n  autonomy: step\nworkspace: {}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        assert_one_line_names(self, output, "global.plannotator", "off", above)
+        assert_one_line_names(self, output, "global.autonomy", "step", above)
+        self.assertFalse([line for line in output.splitlines()
+                          if names(line, "global.compaction_hooks")], output)
+
+    def test_guard_another_key_in_the_block_fails_and_names_the_key_and_the_file(self):
+        # Scenario Another key in the block: the `workspace` block holds a `gates` key.
+        # Guard: the script of today already refuses that key in the block above.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, WORKSPACE_WITH_GATES, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 1, output)
+        lines = [line for line in output.splitlines()
+                 if names(line, "workspace.gates") and str(above) in line]
+        self.assertTrue(lines, "no line names workspace.gates in %s:\n%s" % (above, output))
+
+    def test_a_workspace_file_from_before_the_version_fails_and_names_setup(self):
+        # Scenario A workspace file from before the version: the file above the main checkout
+        # holds `workspace.plannotator: on` and no `version`. The check script fails with one
+        # finding (design: one finding for the file, no key of the old form is checked) that
+        # names that file and `/idea-to-code:setup`. The repo file is well formed.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, "workspace:\n  plannotator: on\n", repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 1, output)
+        lines = [line for line in output.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 1, "not one finding:\n%s" % output)
+        self.assertIn(str(above), lines[0])
+        self.assertIn("/idea-to-code:setup", lines[0])
+
+    def test_guard_the_file_above_is_a_repo_file(self):
+        # Scenario The file above is a repo file, as far as the check script shows it: the
+        # file above holds the block `repo` and `global.plannotator: off`, and the repo below
+        # holds `global.plannotator: on` with `global.autonomy: chief`. Plannotator is on for
+        # the repo below, so the script reports no `chief` acting as `run`, and no line names
+        # the file above. Guard: the script of today reads only the block `workspace` above.
+        above_text = repo_text("off").replace("  plannotator: off\n",
+                                              "  plannotator: off\n  autonomy: run\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, above_text, repo_text("on", autonomy="chief"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(chief_reports(output), [], output)
+        self.assertNotIn(str(above), output)
+
+
+class TestChiefWithPlannotatorOffIsReported(CheckConfigTestCase):
+    """Requirement Chief with Plannotator off is reported. The design (task 2.5): the report
+    counts the value of the workspace file first, for `global.plannotator` and for
+    `global.autonomy`."""
+
+    def assert_reports_chief_as_run(self, output):
+        reports = chief_reports(output)
+        self.assertEqual(len(reports), 1, "not one report of chief acting as run:\n%s" % output)
+        line = reports[0]
+        self.assertTrue(names(line, "chief") and names(line, "run"), output)
+        self.assertRegex(line, r"(?i)plannotator")
+        self.assertTrue(names(line, "off"), output)
+
+    def test_guard_chief_with_plannotator_off_in_the_repo_file(self):
+        # Scenario Chief with Plannotator off: the repo file holds `global.autonomy: chief` and
+        # `global.plannotator: off`, with no file above. The script passes and reports that
+        # `chief` acts as `run` while Plannotator is off. Guard: slice S1 built this report.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, repo_text("off", autonomy="chief"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        self.assert_reports_chief_as_run(output)
+
+    def test_the_workspace_file_turns_plannotator_off(self):
+        # Scenario Chief with Plannotator off, with the value of the workspace file first:
+        # the repo file holds `chief` and `global.plannotator: on`, the workspace file holds
+        # `global.plannotator: off`. Plannotator is off for the repo, so the report is made.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, WORKSPACE_WELL_FORMED, repo_text("on", autonomy="chief"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        self.assert_reports_chief_as_run(output)
+
+    def test_the_workspace_file_turns_plannotator_on(self):
+        # The repo file holds `chief` and `global.plannotator: off`, the workspace file holds
+        # `global.plannotator: on`. Plannotator is on for the repo: no report.
+        text = "version: 1\nglobal:\n  plannotator: on\nworkspace: {}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, text, repo_text("off", autonomy="chief"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(chief_reports(output), [], output)
+
+    def test_the_workspace_file_sets_chief(self):
+        # The workspace file holds `global.autonomy: chief`, the repo file
+        # `global.plannotator: off` and no autonomy. The run has `chief`, so the report is made.
+        text = "version: 1\nglobal:\n  autonomy: chief\nworkspace: {}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, text, repo_text("off"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        self.assert_reports_chief_as_run(output)
+
+
+# The line of the current version in the check script, and the line of the oldest version
+# whose file still works. A test that needs another current version runs a copy of the script
+# in which only these lines change. While the script holds no such line, the copy is the
+# script as it is.
+CURRENT_VERSION_LINE = re.compile(r"(?m)^CURRENT_VERSION = (\d+)$")
+OLDEST_VERSION_LINE = re.compile(r"(?m)^OLDEST_WORKING_VERSION = (\d+)$")
+
+
+def script_copy(folder, raise_oldest=False):
+    """Write a copy of the check script into `folder` with its current version raised by one.
+
+    With `raise_oldest`, the oldest version that still works is raised to the same number.
+    Return the copy and the current version of the script itself (1 when it names none).
+    """
+    text = CHECK_CONFIG.read_text(encoding="utf-8")
+    match = CURRENT_VERSION_LINE.search(text)
+    current = int(match.group(1)) if match else 1
+    text = CURRENT_VERSION_LINE.sub("CURRENT_VERSION = %d" % (current + 1), text, count=1)
+    if raise_oldest:
+        text = OLDEST_VERSION_LINE.sub("OLDEST_WORKING_VERSION = %d" % (current + 1), text,
+                                       count=1)
+    copy = Path(folder) / "script" / "check_config.py"
+    copy.parent.mkdir()
+    copy.write_text(text, encoding="utf-8")
+    return copy, current
+
+
+def repo_text_of_version(version):
+    """The repo file of fixture `valid`, with its `version` set to the given number."""
+    text = repo_text("on")
+    assert text.startswith("version: 1\n"), "fixture valid no longer starts with version: 1"
+    return "version: %d\n" % version + text[len("version: 1\n"):]
+
+
+class TestTheCheckScriptActsOnTheVersion(CheckConfigTestCase):
+    """Requirement The check script acts on the version: the scenarios A file that is behind
+    and still works and A file that is ahead, and the file whose version no longer works."""
+
+    def test_a_file_that_is_behind_and_still_works_gives_a_line_of_news(self):
+        # Scenario A file that is behind and still works: a copy of the script whose current
+        # version is one above the file, and whose oldest version that still works is the
+        # version of the file. The script exits 0 and prints one line that starts with
+        # `news:` and names `/idea-to-code:setup`.
+        with tempfile.TemporaryDirectory() as tmp:
+            copy, current = script_copy(tmp)
+            root, _ = make_workspace(tmp, None, repo_text_of_version(current))
+            code, output = run_check(root, script=copy)
+        self.assertEqual(code, 0, output)
+        news = news_lines(output)
+        self.assertEqual(len(news), 1, "not one line of news:\n%s" % output)
+        self.assertIn("/idea-to-code:setup", news[0])
+
+    def test_a_file_whose_version_no_longer_works_fails_and_names_setup(self):
+        # Requirement text: on a file whose version no longer works, the script exits 1 and
+        # names `/idea-to-code:setup`. A copy of the script whose current version and oldest
+        # version that still works are both one above the file.
+        with tempfile.TemporaryDirectory() as tmp:
+            copy, current = script_copy(tmp, raise_oldest=True)
+            root, _ = make_workspace(tmp, None, repo_text_of_version(current))
+            code, output = run_check(root, script=copy)
+        self.assertEqual(code, 1, output)
+        self.assertIn("/idea-to-code:setup", output)
+        self.assertEqual(news_lines(output), [], output)
+
+    def assert_names_the_update_of_the_plugin(self, output, file):
+        lines = [line for line in output.splitlines()
+                 if str(file) in line and re.search(r"(?i)\bupdate\b", line)
+                 and re.search(r"(?i)\bplugin\b", line)]
+        self.assertTrue(lines, "no line names the update of the plugin for %s:\n%s"
+                        % (file, output))
+
+    def test_a_repo_file_that_is_ahead_fails_and_names_the_update_of_the_plugin(self):
+        # Scenario A file that is ahead: the repo file holds `version: 2`, one above the
+        # current version 1 of this change. Exit 1, and a line names the update of the plugin.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, repo_text_of_version(2))
+            code, output = run_check(root)
+        self.assertEqual(code, 1, output)
+        self.assert_names_the_update_of_the_plugin(output, (root / "i2c.yaml").resolve())
+
+    def test_a_workspace_file_that_is_ahead_fails_and_names_the_update_of_the_plugin(self):
+        # Scenario A file that is ahead, for the workspace file (task 2.4: the script checks
+        # its `version`): the finding names the workspace file and the update of the plugin.
+        text = "version: 2\nglobal:\n  plannotator: on\nworkspace: {}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 1, output)
+        self.assert_names_the_update_of_the_plugin(output, above)
 
 
 class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
-    """Requirement A workspace may override the switch of Plannotator: the owner gate reads the
-    `workspace` block of the i2c.yaml in the folder that holds the main (primary) checkout
-    of the repo, and the check script fails on any other key in that block. A step command
+    """Requirement The check script checks the workspace file: the script reads the workspace
+    file in the folder that holds the main (primary) checkout of the repo. A step command
     that runs in a linked worktree calls the script with the root of that worktree."""
 
     def assert_fails_on_the_workspace_file(self, root, key):
@@ -559,35 +826,40 @@ class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
             self.assert_fails_on_the_workspace_file(linked, "workspace.gates")
 
     def test_a_value_that_is_no_switch_fails_from_a_linked_worktree(self):
-        # Scenario: A wrong kind of value, in the block that the owner gate reads: the
-        # script names the key and the values that it accepts.
+        # Scenario Plannotator is no tool name, in the workspace file (requirement The check
+        # script checks the workspace file): `global.plannotator: none`. The script names the
+        # key, the values that it accepts and the workspace file.
         with tempfile.TemporaryDirectory() as tmp:
             _, linked = make_checkouts(tmp, WORKSPACE_WITH_MISSPELT_TOOL)
-            lines = self.assert_fails_on_the_workspace_file(linked, "workspace.plannotator")
+            lines = self.assert_fails_on_the_workspace_file(linked, "global.plannotator")
         self.assertTrue(
             any(re.search(r"\bon\b", line) and re.search(r"\boff\b", line)
                 for line in lines),
             lines,
         )
 
-    def test_guard_the_block_is_checked_from_the_primary_checkout(self):
-        # Guard: from the primary checkout, the script reads the same file as today.
+    def test_the_workspace_file_is_checked_from_the_primary_checkout(self):
+        # From the primary checkout, the script reads the same workspace file. The case of
+        # `workspace.gates` passes before slice S2; the case of `global.plannotator` does not.
         cases = [(WORKSPACE_WITH_GATES, "workspace.gates"),
-                 (WORKSPACE_WITH_MISSPELT_TOOL, "workspace.plannotator")]
+                 (WORKSPACE_WITH_MISSPELT_TOOL, "global.plannotator")]
         for text, key in cases:
             with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp:
                 primary, _ = make_checkouts(tmp, text)
                 self.assert_fails_on_the_workspace_file(primary, key)
 
-    def test_guard_a_well_formed_block_passes_from_both_checkouts(self):
-        # Guard, scenario The workspace wins: the file of the workspace holds its block
-        # and no other key, and the script reads no other key of that file.
+    def test_a_well_formed_workspace_file_passes_and_is_named_from_both_checkouts(self):
+        # Scenario The workspace wins: the workspace file is well formed. The script passes,
+        # and its line of `global.plannotator` names the value `off` and the workspace file,
+        # which shows that it found the file above the primary checkout.
         with tempfile.TemporaryDirectory() as tmp:
             for name, root in zip(("primary", "linked"),
                                   make_checkouts(tmp, WORKSPACE_WELL_FORMED)):
                 with self.subTest(root=name):
                     code, output = run_check(root, env=git_env())
                     self.assertEqual(code, 0, output)
+                    assert_one_line_names(self, output, "global.plannotator", "off",
+                                          (Path(tmp) / WORKSPACE_FOLDER / "i2c.yaml").resolve())
 
     def test_guard_a_lone_clone_passes_from_both_checkouts(self):
         # Guard, scenario A lone clone: the folder above the repo holds no i2c.yaml.
@@ -603,16 +875,20 @@ class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
 RUN_MD = REPO_ROOT / "skills" / "grilling" / "RUN.md"
 RUN_NAME = "the-run"
 
-# Scenario The workspace wins: the repo says `off`, the file of the workspace `on`.
-WORKSPACE_PLANNOTATOR = "workspace:\n  plannotator: on\n"
+# Scenario The workspace wins: the repo says `off`, the workspace file `on`.
+WORKSPACE_PLANNOTATOR = "version: 1\nglobal:\n  plannotator: on\nworkspace: {}\n"
 
 
-def repo_text(plannotator):
-    """The i2c.yaml of fixture `valid`, with its `global.plannotator` set to the given value."""
+def repo_text(plannotator, autonomy=None):
+    """The i2c.yaml of fixture `valid`, with its `global.plannotator` set to the given value,
+    and with `global.autonomy` when `autonomy` is given."""
     text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
     old = "  plannotator: on\n"
     assert old in text, "fixture valid no longer sets global.plannotator: on"
-    return text.replace(old, "  plannotator: %s\n" % plannotator)
+    new = "  plannotator: %s\n" % plannotator
+    if autonomy is not None:
+        new += "  autonomy: %s\n" % autonomy
+    return text.replace(old, new)
 
 
 def find_the_run_folder_lines():
@@ -800,9 +1076,9 @@ class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
 
     def test_the_workspace_wins_from_the_file_above_m(self):
         # Scenario The workspace wins: the repo's i2c.yaml holds `global.plannotator: off`,
-        # the i2c.yaml one folder above holds `workspace.plannotator: on`. The gate
-        # reads the file in the folder above `M`, so that file must be the one of the
-        # workspace, and the check script, called with `M` as its root, passes on it.
+        # the workspace file one folder above holds `global.plannotator: on`. The gate
+        # reads the file in the folder above `M`, so that file must be the workspace file,
+        # and the check script, called with `M` as its root, passes and names its value.
         for name, build in self.builds():
             with self.subTest(repo=name), tempfile.TemporaryDirectory() as tmp:
                 root = build(tmp, WORKSPACE_PLANNOTATOR, repo_text("off"))
@@ -813,38 +1089,44 @@ class TestGateAndCheckScriptReadOneFile(unittest.TestCase):
                 self.assertIn("plannotator: off", (m / "i2c.yaml").read_text(encoding="utf-8"))
                 code, output = run_check(m, env=git_env())
                 self.assertEqual(code, 0, output)
+                assert_one_line_names(self, output, "global.plannotator", "on", workspace_file)
 
 
 class TestCheckScriptFromSubmoduleAndSeparateGitDir(CheckConfigTestCase):
     """Fix slice S12, task 12.1: the check script, run with the root of a submodule or of a
-    repo made with `--separate-git-dir`, checks the `workspace` block of the i2c.yaml in the
-    folder above that root."""
+    repo made with `--separate-git-dir`, checks the workspace file in the folder above that
+    root."""
 
     assert_fails_on_the_workspace_file = (
         TestWorkspaceBlockAndLinkedWorktree.assert_fails_on_the_workspace_file)
 
     def roots(self, tmp, workspace_text):
-        _, sub = make_submodule(Path(tmp) / "a", workspace_text, repo_text("on"))
+        """Each kind of repo: its name, its root and the workspace file above it."""
+        workspace, sub = make_submodule(Path(tmp) / "a", workspace_text, repo_text("on"))
         checkout, _ = make_separate_git_dir(Path(tmp) / "b", workspace_text,
                                             repo_text("on"))
-        return [("submodule", sub), ("separate-git-dir", checkout)]
+        return [("submodule", sub, workspace / "i2c.yaml"),
+                ("separate-git-dir", checkout, checkout.parent / "i2c.yaml")]
 
     def test_guard_another_key_in_the_block_fails_from_both_roots(self):
         # Guard, scenario Another key in the block, in a submodule and in a repo made with
         # `--separate-git-dir`: the script already reads the folder above the root there.
         with tempfile.TemporaryDirectory() as tmp:
-            for name, root in self.roots(tmp, WORKSPACE_WITH_GATES):
+            for name, root, _ in self.roots(tmp, WORKSPACE_WITH_GATES):
                 with self.subTest(repo=name):
                     self.assert_fails_on_the_workspace_file(root, "workspace.gates")
 
-    def test_guard_the_workspace_wins_block_passes_from_both_roots(self):
-        # Guard, scenario The workspace wins, in a submodule and in a repo made with
-        # `--separate-git-dir`: a block that holds only `plannotator` passes.
+    def test_the_workspace_wins_file_passes_and_is_named_from_both_roots(self):
+        # Scenario The workspace wins, in a submodule and in a repo made with
+        # `--separate-git-dir`: a workspace file that holds only `global.plannotator: on`
+        # passes, and the line of that key names the value and the workspace file.
         with tempfile.TemporaryDirectory() as tmp:
-            for name, root in self.roots(tmp, WORKSPACE_PLANNOTATOR):
+            for name, root, above in self.roots(tmp, WORKSPACE_PLANNOTATOR):
                 with self.subTest(repo=name):
                     code, output = run_check(root, env=git_env())
                     self.assertEqual(code, 0, output)
+                    assert_one_line_names(self, output, "global.plannotator", "on",
+                                          above.resolve())
 
 
 # Fix slice S13: a linked worktree of a submodule.
@@ -911,9 +1193,10 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
 
     def test_the_workspace_wins_from_the_linked_worktree(self):
         # Scenario The workspace wins: the repo's i2c.yaml holds `global.plannotator: off`, the
-        # i2c.yaml one folder above `sub` holds `workspace.plannotator: on`. The gate
-        # reads the file in the folder above `M`, so from `<lw>` that file must be the one of
-        # the workspace, and the check script, called with `<lw>` as its root, passes on it.
+        # workspace file one folder above `sub` holds `global.plannotator: on`. The gate
+        # reads the file in the folder above `M`, so from `<lw>` that file must be the
+        # workspace file, and the check script, called with `<lw>` as its root, passes and
+        # names its value.
         with tempfile.TemporaryDirectory() as tmp:
             workspace, sub, linked = make_submodule_linked_worktree(
                 tmp, WORKSPACE_PLANNOTATOR, repo_text("off"))
@@ -923,6 +1206,8 @@ class TestLinkedWorktreeOfASubmodule(CheckConfigTestCase):
             self.assertIn("plannotator: off", (m / "i2c.yaml").read_text(encoding="utf-8"))
             code, output = run_check(linked, env=git_env())
             self.assertEqual(code, 0, output)
+            assert_one_line_names(self, output, "global.plannotator", "on",
+                                  (workspace / "i2c.yaml").resolve())
 
     def test_guard_the_s12_layouts_give_the_same_m(self):
         # Guard, Done when: a submodule, a repo made with `--separate-git-dir`, a normal clone
