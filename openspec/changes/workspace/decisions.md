@@ -495,14 +495,41 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 | Decision | Decided | By |
 | --- | --- | --- |
-| How is the change cut into slices? | Five slices: S1 tracer, a workspace file names its store at version 4; S2 the two kinds of the migration program, --kind workspace with its cleanup and --kind repo as its mirror (on S1); S3 setup in a workspace, which calls S2 (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass | agent |
+| When is the removal of the workspace guide sections by --kind repo built, and how does the program recognise them? | Move the repo-kind removal to S3: S2 keeps --kind workspace, --keep-openspec and the file conversion of --kind repo; the removal of the two sections and its scenario move to S3 after task 3.2, matched by the two headings and the fixed lines of the template | owner |
+| What do the two claims that changed their mark at the refine mean for the decisions that rest on them? | Nothing: the change itself made both facts false, as its decisions intend, so no decision changes | agent |
+| How is the change cut into slices? | Five slices: S1 tracer, a workspace file names its store at version 4 (closed); S2 the two kinds of the migration program, --kind workspace with its cleanup, --keep-openspec and the file conversion of --kind repo (on S1); S3 setup in a workspace, which writes the example guide and then gives --kind repo its removal of the two guide sections, matched by the two headings and the fixed lines of the template (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass | agent |
 
-### How is the change cut into slices?
+### When is the removal of the workspace guide sections by --kind repo built, and how does the program recognise them?
 
-> Five slices: S1 tracer, a workspace file names its store at version 4; S2 the two kinds of the migration program, --kind workspace with its cleanup and --kind repo as its mirror (on S1); S3 setup in a workspace, which calls S2 (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass
+> Move the repo-kind removal to S3: S2 keeps --kind workspace, --keep-openspec and the file conversion of --kind repo; the removal of the two sections and its scenario move to S3 after task 3.2, matched by the two headings and the fixed lines of the template
 
-**Why:** The owner's answer that the program has a repo mode as the mirror of the workspace mode; it shares the path of the workspace mode, so it joins S2.
+**Why:** recommendation: The removal reads the text of the template, so it belongs after the slice that writes the template; only b leaves no file built ahead of its tests and changes no requirement. The match rule is the test writer's judgement, not researched.
 
 **Not chosen:**
 
-- A sixth slice for the repo mode: The two kinds share the dry run, the yes and the write of the file, so a slice of its own would test the same path twice
+- Move the example guide into S2: task 3.2 moves ahead of 2.2, and the program matches the two headings and the fixed lines of the template, skipping the rows of the table of repos: The guide text is written in S2 but tested only by the text tests of S3, so it stands before its tests; S2 grows
+- Recognise the sections by heading only: the spec names the second heading now, and the program removes each of the two headings up to the next heading of the same level: A requirement changes, and a Workspace section that the owner wrote by hand is removed, against as setup wrote them
+
+---
+
+### What do the two claims that changed their mark at the refine mean for the decisions that rest on them?
+
+> Nothing: the change itself made both facts false, as its decisions intend, so no decision changes
+
+**Why:** The new marks are the outcome of the closed slice S1: the key workspace.openspec_store and version 4. The decisions were made knowing these facts would change.
+
+**Not chosen:**
+
+- Reopen the decisions that rest on them: It would ask again what S1 built on purpose, from the plan that the owner approved
+
+---
+
+### How is the change cut into slices?
+
+> Five slices: S1 tracer, a workspace file names its store at version 4 (closed); S2 the two kinds of the migration program, --kind workspace with its cleanup, --keep-openspec and the file conversion of --kind repo (on S1); S3 setup in a workspace, which writes the example guide and then gives --kind repo its removal of the two guide sections, matched by the two headings and the fixed lines of the template (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass
+
+**Why:** The owner's answer to the design flaw at S2: the removal of the two guide sections by --kind repo moves to S3, after the example guide, matched by the two headings and the fixed lines of the template.
+
+**Not chosen:**
+
+- Five slices as before, with the removal of the guide sections in S2: The removal reads the text of the template that S3 writes, so S2 cannot test or build it

@@ -5,27 +5,27 @@ claims:
     claim: "Setup stops in a folder that is no git repo"
     mark: true
     source: "skills/setup/SKILL.md:17"
-    read_at: "98992e8"
+    read_at: "c99bfeb"
   - id: "c2"
     claim: "Setup has one path: in any git folder it writes openspec/, the generated skills, the build line and the repo keys"
     mark: true
     source: "skills/setup/SKILL.md:17"
-    read_at: "98992e8"
+    read_at: "c99bfeb"
   - id: "c3"
     claim: "The workspace file is the i2c.yaml in the folder that holds the primary checkout of a repo, when it holds the block workspace"
     mark: true
     source: "skills/setup/CONFIG.md:32"
-    read_at: "98992e8"
+    read_at: "c99bfeb"
   - id: "c4"
     claim: "The check script accepts no key in the block workspace"
-    mark: true
-    source: "skills/setup/check_config.py:491"
-    read_at: "98992e8"
+    mark: false
+    source: "skills/setup/check_config.py:56"
+    read_at: "c99bfeb"
   - id: "c5"
     claim: "The current config version is 2"
     mark: false
-    source: "skills/setup/check_config.py:128"
-    read_at: "98992e8"
+    source: "skills/setup/check_config.py:130"
+    read_at: "c99bfeb"
   - id: "c6"
     claim: "A change of a key of i2c.yaml or of a file that setup writes raises the config version"
     mark: true
@@ -63,9 +63,9 @@ claims:
     read_at: "ee0eb69"
   - id: "c13"
     claim: "The current config version is 3, after the merge of the wider research rule"
-    mark: true
-    source: "skills/setup/check_config.py:128"
-    read_at: "98992e8"
+    mark: false
+    source: "skills/setup/check_config.py:130"
+    read_at: "c99bfeb"
 critical:
   - behaviour: "Setup removes what an earlier setup wrote into a workspace"
     criterion: "lost-data"
@@ -1690,7 +1690,7 @@ entries:
     phase: "idea"
     scope: "slices"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q39"
     replaces: "q40"
     asked: "2026-12-11T20:49:21Z"
@@ -1719,6 +1719,126 @@ entries:
       by: "agent"
       rule: null
       at: "2026-12-11T20:49:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q46"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q39"
+    replaces: null
+    asked: "2026-12-11T21:58:49Z"
+    question: "When is the removal of the workspace guide sections by --kind repo built, and how does the program recognise them?"
+    background: "In S2, --kind repo removes the two sections of the workspace guide as setup wrote them. Their text comes from examples/workspace-guide.md, which S3 writes after S2, and no file of the change names the heading of the second section or how to recognise a section whose table of repos setup filled in. So S2 can neither test nor build that removal; the rest of S2 can be built now."
+    options:
+      a: "Move the example guide into S2: task 3.2 moves ahead of 2.2, and the program matches the two headings and the fixed lines of the template, skipping the rows of the table of repos"
+      b: "Move the repo-kind removal to S3: S2 keeps --kind workspace, --keep-openspec and the file conversion of --kind repo; the removal of the two sections and its scenario move to S3 after task 3.2, matched by the two headings and the fixed lines of the template"
+      c: "Recognise the sections by heading only: the spec names the second heading now, and the program removes each of the two headings up to the next heading of the same level"
+    pros:
+      a: "S2 keeps its whole scope, and both kinds ship together"
+      b: "The template exists before the code that reads it, and the cleanup of a real workspace is not held up"
+      c: "The smallest change; S2 goes on almost as planned"
+    cons:
+      a: "The guide text is written in S2 but tested only by the text tests of S3, so it stands before its tests; S2 grows"
+      b: "S3 grows, and its Delivers and Done when change; the mirror ships one slice after its file conversion"
+      c: "A requirement changes, and a Workspace section that the owner wrote by hand is removed, against as setup wrote them"
+    recommended: "b"
+    reason: "The removal reads the text of the template, so it belongs after the slice that writes the template; only b leaves no file built ahead of its tests and changes no requirement. The match rule is the test writer's judgement, not researched."
+    stakes: "Slices S2 and S3 and the requirement of the repo kind"
+    stopped: "the build stopped on a design flaw at S2"
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The refine moves the removal and its scenario from S2 to S3, after the example guide"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The removal reads the text of the template, so it belongs after the slice that writes the template; only b leaves no file built ahead of its tests and changes no requirement. The match rule is the test writer's judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T22:01:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9KHX3ZVPY8KVKFB98ZNBAP4"
+      key: "q-81d92952"
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T21:59:33Z"
+    question: "What do the two claims that changed their mark at the refine mean for the decisions that rest on them?"
+    options:
+      a: "Nothing: the change itself made both facts false, as its decisions intend, so no decision changes"
+      b: "Reopen the decisions that rest on them"
+    cons:
+      b: "It would ask again what S1 built on purpose, from the plan that the owner approved"
+    recommended: "a"
+    reason: "The new marks are the outcome of the closed slice S1: the key workspace.openspec_store and version 4. The decisions were made knowing these facts would change."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T21:59:33Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q46"
+    replaces: "q45"
+    asked: "2026-12-11T22:01:51Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Five slices: S1 tracer, a workspace file names its store at version 4 (closed); S2 the two kinds of the migration program, --kind workspace with its cleanup, --keep-openspec and the file conversion of --kind repo (on S1); S3 setup in a workspace, which writes the example guide and then gives --kind repo its removal of the two guide sections, matched by the two headings and the fixed lines of the template (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass"
+      b: "Five slices as before, with the removal of the guide sections in S2"
+    pros:
+      a: "The template exists before the code that reads it"
+      b: "Both kinds of the program ship in one slice"
+    cons:
+      a: "S3 grows, and the mirror ships one slice after its file conversion"
+      b: "The removal reads the text of the template that S3 writes, so S2 cannot test or build it"
+    recommended: "a"
+    reason: "The owner's answer to the design flaw at S2: the removal of the two guide sections by --kind repo moves to S3, after the example guide, matched by the two headings and the fixed lines of the template."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:01:51Z"
     thoughts: null
     evidence: null
     leads_to: "none"

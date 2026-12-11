@@ -67,7 +67,7 @@ Settled at Program design.
 
 - Command: `python3 skills/setup/migrate_config.py --root <folder> [--kind workspace|repo] [--keep-openspec] [--dry-run] [--yes] [--set <key>=<value> ...]`.
 - `--kind workspace`: the file becomes a workspace file, and the cleanup list holds what setup writes only into a repo: the block `repo`, `openspec/`, the folders `openspec-*` and the file `.openspec-target` under `.agents/skills/`, the folders or links `openspec-*` under `.claude/skills/`, the build line and the verify line word for word in `AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty.
-- `--kind repo`: the file becomes a repo file, with the switches of a repo at the defaults of `examples/i2c.yaml`, and the list holds the two sections of the workspace guide as setup wrote them.
+- `--kind repo`: the file becomes a repo file, with the switches of a repo at the defaults of `examples/i2c.yaml`, and the list holds the two sections of the workspace guide as setup wrote them. A section counts as written by setup when its heading is one of the two headings of `examples/workspace-guide.md` and it holds each fixed line of that section of the template; the rows of the table of repos, which setup fills in for each workspace, are not compared. A section of the same heading that lacks a fixed line is the owner's, and stays.
 - `--keep-openspec`: `openspec/` stays out of the list.
 - Without `--kind`: the kind of the file stays, and there is no cleanup list.
 - Order: `--dry-run` prints the moves and the list, then `--yes` acts. A second run prints no list.
@@ -144,7 +144,7 @@ Evidence: evidence/03-store-at-workspace-root/README.md, that the skills name a 
 
 ### S2: The two kinds of the migration program
 
-Delivers: config-migration "The program turns a file into the kind of its folder", "The program removes what an earlier setup wrote into a workspace", "The cleanup waits for one yes", "The program keeps an openspec folder that holds work", "The repo kind turns a workspace file into a repo file", "The repo kind removes what setup writes only into a workspace", and "A migration guide holds one section per version" (The cleanup of version 4).
+Delivers: config-migration "The program turns a file into the kind of its folder", "The program removes what an earlier setup wrote into a workspace", "The cleanup waits for one yes", "The program keeps an openspec folder that holds work", "The repo kind turns a workspace file into a repo file", and "A migration guide holds one section per version" (The cleanup of version 4). The removal of the two guide sections by `--kind repo` is built in S3, after the template that it reads.
 Seam: The migration program; The migration guide
 May affect: maintainer/test_migrate_config.py, maintainer/test_migrate_guide.py
 Depends on: S1
@@ -153,11 +153,11 @@ Evidence: evidence/01-workspace-inventory/README.md, what an earlier setup wrote
 
 ### S3: Setup in a workspace
 
-Delivers: setup-command "Setup names the kind of a folder first", "Setup asks three choices in a workspace", "Setup writes only the files of a workspace", "Setup names the child repos that are not set up", "Setup converts a folder of the wrong kind", "Setup recommends the store of the workspace in a repo below".
-Seam: The setup skill
-May affect: maintainer/test_setup_choices.py, maintainer/test_setup_stop.py, maintainer/test_setup_trim.py, maintainer/test_setup_version.py, maintainer/test_config_doc.py, maintainer/test_repo_block.py
+Delivers: setup-command "Setup names the kind of a folder first", "Setup asks three choices in a workspace", "Setup writes only the files of a workspace", "Setup names the child repos that are not set up", "Setup converts a folder of the wrong kind", "Setup recommends the store of the workspace in a repo below"; config-migration "The repo kind removes what setup writes only into a workspace".
+Seam: The setup skill; The migration program
+May affect: maintainer/test_setup_choices.py, maintainer/test_setup_stop.py, maintainer/test_setup_trim.py, maintainer/test_setup_version.py, maintainer/test_config_doc.py, maintainer/test_repo_block.py, maintainer/test_migrate_config.py
 Depends on: S2
-Done when: the text tests find the kind of a folder before the first question, the three questions of a workspace, the files that setup writes and does not write there, and the conversion with the trial run and one yes.
+Done when: the text tests find the kind of a folder before the first question, the three questions of a workspace, the files that setup writes and does not write there, and the conversion with the trial run and one yes; and on a copy of a folder set up as a workspace by mistake, `--kind repo --yes` removes the two sections that `examples/workspace-guide.md` gives, with a filled table of repos, and leaves a section of the owner's own.
 Evidence: evidence/01-workspace-inventory/README.md, what setup wrote in three workspaces; evidence/02-agy-parent-guide/README.md, that a child repo in agy never reads the workspace guide (outside tool)
 
 ### S4: The routing from a workspace
