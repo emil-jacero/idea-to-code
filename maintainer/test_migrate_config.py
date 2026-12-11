@@ -326,6 +326,39 @@ class TestTheProgramWritesTheWholeFileOrNothing(MigrateTestCase):
         self.assertTrue(lines_naming(output, "repo.openspec_store"),
                         "the output does not name repo.openspec_store:\n%s" % output)
 
+    def assert_one_note_on_the_store(self, output):
+        notes = [line for line in lines_naming(output, "repo.openspec_store")
+                 if line.startswith("note:")]
+        self.assertEqual(len(notes), 1,
+                         "not one line starts with note: and names repo.openspec_store:\n%s"
+                         % output)
+
+    def test_a_value_that_a_file_from_before_the_version_does_not_need_gets_a_note(self):
+        # Scenario A value that the file does not need: a file from before the version whose
+        # migration needs no value (`parts.enhancement_store: off`), with `--set`.
+        root = self.copy_fixture("every_part_off")
+        code, output = run_migrate(root, "--set", "repo.openspec_store=%s" % STORE)
+        self.assertEqual(code, 0, output)
+        self.assert_one_note_on_the_store(output)
+        self.assertNotIn("openspec_store", read_config(self.config(root))["repo"])
+
+    def test_a_value_that_a_file_of_version_1_does_not_need_gets_a_note(self):
+        # Scenario A value that the file does not need: a file of version 1, with `--set`. The
+        # new file differs from the old one only in the line of the version.
+        root = self.copy_fixture("version_1")
+        old = self.config(root).read_bytes().splitlines(keepends=True)
+        code, output = run_migrate(root, "--set", "repo.openspec_store=%s" % STORE)
+        self.assertEqual(code, 0, output)
+        self.assert_one_note_on_the_store(output)
+        new = self.config(root).read_bytes().splitlines(keepends=True)
+        self.assertEqual(len(new), len(old), "the program changed the number of lines:\n%s"
+                         % b"".join(new).decode("utf-8"))
+        changed = [i for i, (a, b) in enumerate(zip(old, new)) if a != b]
+        self.assertEqual(changed, [old.index(b"version: 1\n")],
+                         "the lines that differ are not only the line of the version:\n%s"
+                         % b"".join(new).decode("utf-8"))
+        self.assertEqual(new[changed[0]], b"version: 2\n")
+
 
 # Requirement A second run changes nothing.
 

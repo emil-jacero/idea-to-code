@@ -16,6 +16,25 @@ The setup skill SHALL hold a migration program that a session runs as a command 
 - **WHEN** the program runs on a file whose version is higher than the current one
 - **THEN** it writes nothing, exits 1 and names the update of the plugin
 
+### Requirement: The program writes the whole file or nothing
+When a step needs a value that the old file does not hold, the program SHALL write nothing, SHALL print each value that it needs with its key, and SHALL exit 3. A call that gives each needed value with the option `--set` SHALL write the whole file once. The program SHALL never leave a file that is migrated in part. A value given with `--set` that the file does not need SHALL get one line of the output that starts with `note:` and names its key, and SHALL NOT be written into the file.
+
+#### Scenario: A value is needed
+- **WHEN** the program runs on an old file that holds `parts.enhancement_store: on`
+- **THEN** the bytes of the file are unchanged, the output names `repo.openspec_store`, and the program exits 3
+
+#### Scenario: The value is given
+- **WHEN** the program runs on that file with `--set repo.openspec_store=platform-enhancements`
+- **THEN** the file holds `repo.openspec_store` with that id, and the check script passes on it
+
+#### Scenario: A given value of the wrong kind
+- **WHEN** the program gets a value that its key does not accept
+- **THEN** it writes nothing and names the key
+
+#### Scenario: A value that the file does not need
+- **WHEN** the program runs with `--set repo.openspec_store=platform-enhancements` on a file whose migration needs no value, from before the version or of version 1
+- **THEN** the output holds one line that starts with `note:` and names `repo.openspec_store`, the new file holds no `repo.openspec_store`, and the program exits 0
+
 ### Requirement: The program reports each move
 The program SHALL print each key of the old file with its new key, or with the word removed. It SHALL print each value that it removed, in full. On a file from before the version, it SHALL keep the comment lines that stand above the first key of the old file, below the version, and SHALL print each other comment with its line and the old key that it stood at. On a file of version 1, each comment stays at its place, and the program SHALL print no comment.
 

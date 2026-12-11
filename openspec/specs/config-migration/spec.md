@@ -30,7 +30,7 @@ The program SHALL refuse a file from before the version that misses a switch of 
 - **THEN** it writes nothing, exits 1 and names `parts.commit_type_releases`
 
 ### Requirement: The program writes the whole file or nothing
-When a step needs a value that the old file does not hold, the program SHALL write nothing, SHALL print each value that it needs with its key, and SHALL exit 3. A call that gives each needed value with the option `--set` SHALL write the whole file once. The program SHALL never leave a file that is migrated in part.
+When a step needs a value that the old file does not hold, the program SHALL write nothing, SHALL print each value that it needs with its key, and SHALL exit 3. A call that gives each needed value with the option `--set` SHALL write the whole file once. The program SHALL never leave a file that is migrated in part. A value given with `--set` that the file does not need SHALL get one line of the output that starts with `note:` and names its key, and SHALL NOT be written into the file.
 
 #### Scenario: A value is needed
 - **WHEN** the program runs on an old file that holds `parts.enhancement_store: on`
@@ -43,6 +43,10 @@ When a step needs a value that the old file does not hold, the program SHALL wri
 #### Scenario: A given value of the wrong kind
 - **WHEN** the program gets a value that its key does not accept
 - **THEN** it writes nothing and names the key
+
+#### Scenario: A value that the file does not need
+- **WHEN** the program runs with `--set repo.openspec_store=platform-enhancements` on a file whose migration needs no value, from before the version or of version 1
+- **THEN** the output holds one line that starts with `note:` and names `repo.openspec_store`, the new file holds no `repo.openspec_store`, and the program exits 0
 
 ### Requirement: A second run changes nothing
 On a file of the current version the program SHALL write nothing, SHALL say that the file is current, and SHALL exit 0.
