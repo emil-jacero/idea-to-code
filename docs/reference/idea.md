@@ -110,6 +110,14 @@ there. It rewrites the change files, commits them on the change's own branch and
 3. It verifies every claim in an issue or report.
 4. It records each fact that the design rests on as a claim in the question ledger, before the
    first question ([The ledger](README.md#the-ledger)).
+   It also writes an `Unknowns:` list beside the `Checked claims:` list in its first answer: one
+   line for each fact that the work rests on and that it cannot state with a source yet (the word
+   `none` when nothing is unknown, also for a decided small change). Each line is a claim with the
+   mark `open`, worded as a guess, before its lookup. A read settles it; where reading gives no
+   source, a research run or an experiment does, unless `repo.side_steps` is `off`
+   ([The side step](#the-side-step)). Sources that conflict get one more pass; after it the claim
+   stays `open` and the grill asks the owner. The rule is in
+   [`skills/grilling/UNKNOWNS.md`](../../skills/grilling/UNKNOWNS.md).
 5. If the idea resumes a run: it checks each claim again. A changed mark opens one entry in the
    grill of the session; it stops nothing.
 6. If the idea is a design question: the agent loads the repo's `openspec-explore` skill, presents
@@ -241,8 +249,8 @@ check of Program design is side work too ([The library check](#the-library-check
 ### The side step
 
 > [!NOTE]
-> **Optional:** The side step. When only running code or a wider search can settle an open
-> assumption, the phase runs a *side step* apart from it, never inside it: a throwaway prototype
+> **Optional:** The side step. When reading the repo, the tools and the docs gives an unknown no
+> source, the phase runs a *side step* apart from it, never inside it: a throwaway prototype
 > ([`skills/prototype/SKILL.md`](../../skills/prototype/SKILL.md)) or primary-source research
 > ([`skills/research/SKILL.md`](../../skills/research/SKILL.md)). Research may run in the
 > background, several at once; owner-driven logic demos and UI prototypes run in the foreground,
