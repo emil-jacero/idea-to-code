@@ -10,5 +10,17 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-11T12:50:25Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed three fix rounds, after passes 1, 2 and 3, before pass 4 found nothing. Leads stand in the fix-round reports of build-report.md, such as the limit of the rule on a fact learned by a read.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-11T20:05:33Z"
   }
 }
