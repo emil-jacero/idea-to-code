@@ -393,5 +393,49 @@ class TestTheStaleRulesOfVersion3(GuideCase):
             "before it changes one" % REL)
 
 
+# Change workspace: version 4. The expected values come from its delta spec config-migration (A
+# migration guide holds one section per version: scenario The section of version 4; The step to
+# version 4: version 4 exists because the block `workspace` gained the optional key
+# `openspec_store`, the step changes no key and no value and needs no value, and a file of
+# version 1, 2 or 3 still works).
+
+
+class TestTheSectionOfVersion4(GuideCase):
+    """Scenario: The section of version 4."""
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        headings = re.findall(r"^### (.+)$", self.section_of(4), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 4 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def test_the_section_says_why_the_version_exists(self):
+        # The step to version 4: the block `workspace` gained the optional key
+        # `openspec_store`.
+        part = self.part_of(4, PARTS["why the version exists"])
+        self.assertTrue(re.search(r"`workspace\.openspec_store`|`openspec_store`", part),
+                        "the part on why version 4 exists, in %s, does not name the key "
+                        "`workspace.openspec_store`" % REL)
+
+    def test_the_section_says_that_a_file_of_version_1_2_or_3_still_works(self):
+        part = self.part_of(4, PARTS["whether a file of the version before still works"])
+        found = [s for s in sentences(part)
+                 if re.search(r"\bversions? 1\b", s, re.I) and re.search(r"\b2\b", s)
+                 and re.search(r"\b3\b", s) and re.search(r"still works?", s, re.I)
+                 and not NEGATION.search(s)]
+        self.assertTrue(found, "no sentence of the part on whether a file of the version before "
+                        "still works, in the section of version 4 of %s, says that a file of "
+                        "version 1, 2 or 3 still works" % REL)
+
+    def test_the_section_says_that_the_program_needs_no_value(self):
+        self.assertTrue(
+            has_sentence(self.section_of(4), r"\bprogram\b", r"\bneeds?\b",
+                         r"\bno (?:\w+ )?values?\b"),
+            "no sentence of the section of version 4 of %s says that the program needs no "
+            "value" % REL)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -53,10 +53,13 @@ CHECK_REL = "skills/setup/check_config.py"
 RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
 COPIED = ["examples/openspec-config.yaml", "examples/verify.md"]
 
-# The current version of the kit: version 3, because the change wider-research-rule changed two
-# rules of examples/openspec-config.yaml for the field `Evidence:`, a file that setup copies into
-# a repo (delta spec config-migration: The third step changes only the line of the version).
-CURRENT_VERSION = 3
+# The current version of the kit: version 4, because the change workspace gave the block
+# `workspace` of i2c.yaml the optional key `openspec_store` (delta spec config-migration: The
+# step to version 4).
+CURRENT_VERSION = 4
+
+# The one key that version 4 adds to the keys of version 3.
+KEY_OF_VERSION_4 = "workspace.openspec_store"
 
 VERSION_IN_CHECK = re.compile(r"^CURRENT_VERSION = (\d+)\s*$", re.M)
 VERSION_HEADING = re.compile(r"^## Version (\d+)\s*$", re.M)
@@ -275,17 +278,30 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         lines = owed(version, accepted_keys(), file_hashes(), *read_record(version))
         self.assertEqual(lines, [], "\n".join(lines))
 
-    def test_the_check_script_accepts_the_keys_of_the_record_of_version_1(self):
+    def test_the_records_of_version_1_and_2_hold_the_same_keys(self):
         # Requirement The second step changes only the line of the version: version 2 changes
-        # no key of i2c.yaml, so the check script accepts the keys of the record of version 1.
+        # no key of i2c.yaml, so the record of version 2 holds the keys of version 1.
         keys_1, _ = read_record(1)
-        self.assertEqual(sorted(accepted_keys()), sorted(keys_1))
-
-    def test_the_check_script_accepts_the_keys_of_the_record_of_version_2(self):
-        # Requirement The third step changes only the line of the version: version 3 changes
-        # no key of i2c.yaml, so the check script accepts the keys of the record of version 2.
         keys_2, _ = read_record(2)
-        self.assertEqual(sorted(accepted_keys()), sorted(keys_2))
+        self.assertEqual(sorted(keys_2), sorted(keys_1))
+
+    def test_the_check_script_accepts_the_keys_of_version_3_and_the_store_of_a_workspace(self):
+        # Requirement The step to version 4: version 4 exists because the block `workspace`
+        # gained the optional key `openspec_store`. The check script accepts each key of the
+        # record of version 3 and `workspace.openspec_store`, and no other new key. The line of
+        # the block `workspace` itself may go, now that the block holds a key.
+        keys_3, _ = read_record(3)
+        accepted = accepted_keys()
+        self.assertEqual(sorted(set(accepted) - set(keys_3)), [KEY_OF_VERSION_4])
+        self.assertEqual(sorted(set(keys_3) - set(accepted) - {"workspace"}), [])
+
+    def test_the_record_of_version_4_holds_the_keys_of_version_3_and_the_store(self):
+        # Task 1.3: the record folder 4 holds the keys of version 4, which are the keys of
+        # version 3 and `workspace.openspec_store`.
+        keys_3, _ = read_record(3)
+        keys_4, _ = read_record(4)
+        self.assertEqual(sorted(set(keys_4) - set(keys_3)), [KEY_OF_VERSION_4])
+        self.assertEqual(sorted(set(keys_3) - set(keys_4) - {"workspace"}), [])
 
     def test_the_record_of_version_3_holds_the_keys_of_version_2(self):
         # Task 2.3 and decision "How is the step to version 3 laid out": the record folder 3

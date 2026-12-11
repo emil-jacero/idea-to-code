@@ -1,0 +1,21 @@
+version: 3
+
+global:
+  plannotator: on
+  autonomy: run
+  models:
+    small: haiku
+
+repo:
+  specs: on
+  glossary: "GLOSSARY.md"
+  openspec_store: "platform-enhancements"
+  side_steps: on
+  gates:
+    plan: on
+    result: off
+  commands:
+    check: "make check"
+    test: "make test"
+  rules:
+    merge: "The owner merges after a review."
