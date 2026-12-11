@@ -78,7 +78,7 @@ An unknown SHALL count as settled when the session can state its claim with a so
 The write stage SHALL settle each unknown that it meets before it writes the change, as the grill does. It SHALL write the unknown into the ledger as a claim with the mark `open` before its lookup.
 
 #### Scenario: A new unknown in the write stage
-- **WHEN** the write stage meets a fact that the design rests on and that no claim of the ledger states
+- **WHEN** the write stage meets a fact that the design rests on, that no claim of the ledger states, and that the session cannot state with a source yet
 - **THEN** it writes the fact as a claim with the mark `open`, and settles it before it writes the change
 
 ### Requirement: One file holds the rule of the unknowns

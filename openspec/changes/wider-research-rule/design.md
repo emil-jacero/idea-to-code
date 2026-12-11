@@ -59,7 +59,7 @@ The verify report gives each of the three points its result. A point that does n
 - [The check of a note is one more sub-agent of the size `large`] → it runs only for a note that a slice names, and only on the claims that the plan rests on.
 - [A writer still copies code from a prototype] → the brief states the limit, and the code review reads the diff against the written standards as before.
 - [The words `outside tool` are left out of a field] → the test writer then gets no evidence, which is the state of today, and the plan gate shows the field.
-- [A repo that is set up keeps the rule of five fields] → its check script prints a line of news that names setup, the migration guide of version 3 names the two changed rules, and the build reads a block of five fields as a slice with no evidence.
+- [A repo that is set up keeps the rule of five fields] → its check script prints a line of news that names setup, the migration guide of version 3 names the two changed rules, and the build reads a block with no `Evidence` line as a slice with no evidence.
 - [The kit itself stays at version 1 with a line of news] → a run of setup after the release migrates it; on main before the release, a file at version 3 would stop each session on the released plugin.
 
 ## Seam map

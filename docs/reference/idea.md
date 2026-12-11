@@ -564,8 +564,8 @@ The `## Slices` section of `design.md` holds one *slice block* per slice, headed
   path inside the change folder with a few words on what the file settles, or holds `none`. A
   research note is named by the path of its `README.md`, a file on a library or a tool outside
   the repo carries the words `outside tool`, and no file of a library check is named. A plan from
-  before the field has five fields, and the build reads a block without `Evidence` as a slice
-  with no evidence.
+  before the field has no `Evidence` line, and the build reads such a block as a slice with no
+  evidence.
 
 ### The task sections
 
