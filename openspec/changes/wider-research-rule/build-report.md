@@ -42,7 +42,7 @@ Leads for verify:
 
 - A sentence in `skills/grilling/SKILL.md`, Facts are yours, reads awkwardly: two colons and an unclear "it" in the sentence that names `UNKNOWNS.md`.
 - The two sentences that S5 cut from `skills/slice-build/SKILL.md` to stay under the byte cap: the first said how the build command may load (the description of the build command and `AGENTS.md` still say so), the second said that the build report names the default branch (The report still asks for the line `Base:`).
-- The tree check of the owner's checkout, with the private-words list, flags the word `cue` in `evidence/01-evidence-reads-by-subagents/scan_evidence_reads.py`. The owner adds an allow rule to that list, as the owner answered at the plan gate.
+- The tree check of the owner's checkout, with the private-words list, flags the private project word in `evidence/01-evidence-reads-by-subagents/scan_evidence_reads.py`. The owner adds an allow rule to that list, as the owner answered at the plan gate.
 
 ## Disputed tests
 
