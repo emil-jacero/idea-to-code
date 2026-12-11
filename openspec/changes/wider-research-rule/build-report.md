@@ -118,3 +118,40 @@ Every red check, test lock, test command and check command of the round passed o
 
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 Check command: `python3 -I -B maintainer/check_tree.py`, 19 checks, 0 failed, at `67b1340`, `3fbd886` and `7b705a4`
+
+## Fix round
+
+Base: main. The round after verify pass 2 (on `57933ed`), which reported two findings and seven leads. The live check was judged from its results; the live result of point 1 predates `7b705a4`, and the owner chose no live run after it.
+
+### Findings and routes
+
+1. **`skills/setup/CONFIG.md` said "The current version is 2."** (Owner, then Fix.) The owner chose to fix it in this change. It now says 3.
+2. **The proposal, the design and `docs/reference/build.md` said that the code review, the docs writer and the verify sub-agent "get no evidence".** Both the code review and verify read the evidence files, because the files are in the diff they review. (Owner, then Fix.) The owner chose to narrow the wording to what the spec asks: no prompt and no brief of the code review, the docs writer or the verify sub-agent names an evidence file, and the evidence folder stays in the diff they read. The spec stays as it is.
+3. **Lead 2: `skills/idea/WRITE.md` step 3 defined an unknown without the exception of `7b705a4`.** (Owner, then Fix.) It now uses the words of Idea step 2: a fact that you cannot state with a source yet.
+4. **Lead 3: the build counted the fields of a slice block.** (Owner, then Fix.) `skills/slice-build/SKILL.md` and `BRIEFS.md` now name the missing field instead of a count.
+5. **Leads 1 and 4 to 7:** no change.
+
+### Questions to the owner
+
+- Finding 1: fix it in this change.
+- Finding 2: narrow the wording, "no prompt and no brief names an evidence file".
+- Leads 2 and 3: fix them with findings 1 and 2.
+
+### Commits
+
+- `c80b1f7` docs(setup): correct four stale lines that verify pass 2 found
+
+### Checks
+
+The test files were unchanged since `57933ed`; the full suite OK at `c80b1f7` (2207 tests, 8 skipped, `markdown_it`).
+
+### Leads
+
+- The rule of `7b705a4` leaves it to the session to say whether it guessed before it read; the ledger keeps only the last mark, so a skipped guess and a fact learned by a read look the same afterwards.
+- The description of `skills/prototype/SKILL.md` still triggers on "an assumption that only running code can settle", narrower than rule 3 of `UNKNOWNS.md`.
+- `StepToTwo` and `StepToThree` in `skills/setup/migrate_config.py` differ only in the number; task 2.3 asked for this layout.
+- `maintainer/test_unknowns.py` has three blank lines before `class AFactLearnedByARead`.
+- The spec heading "The other sub-agents get no evidence" keeps its short form; its requirement text already says that no brief names an evidence file.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+Check command: `python3 -I -B maintainer/check_tree.py`, 19 checks, 0 failed, at `c80b1f7`
