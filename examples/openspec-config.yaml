@@ -52,11 +52,12 @@ rules:
   design:
     # Flow: the Slices section. The build reads it, slice by slice.
     - "End the design with a `## Slices` section. It holds one block per slice, headed
-      `### S<n>: <name>`, with exactly five fields, one per line: `Delivers:` (the scenarios the
+      `### S<n>: <name>`, with exactly six fields, one per line: `Delivers:` (the scenarios the
       slice makes true), `Seam:` (the name of each row of the seam map that its tests go through, word for word, with a semicolon between two names), `May affect:` (the
       paths of the existing test files that the slice may break, or `none`), `Depends on:` (the
       slices it needs first, or `none`) and `Done when:` (one checkable sentence, which gets a
-      test too)."
+      test too) and `Evidence:` (each evidence file the slice rests on, as a path inside the change
+      folder with what it settles and the words `outside tool` where it fits, or `none`)."
     # Flow: the four sections of the design.
     - "Before the `## Slices` section, write four sections in this order: `## Seam map`,
       `## Interface sheet`, `## Libraries` and `## Docs`. The first line of each names the level
@@ -79,6 +80,8 @@ rules:
     # Flow: the seam of a change with no Slices section.
     - "In a change with no Slices section, put each slice's seam on a `Seam:` line
       directly under its `## N.` heading."
+    - "In a change with no Slices section, put the `Evidence:` line of each slice directly under
+      its `## N.` heading, after the `Seam:` line."
     - "Write no task for a commit, a push, a pull request, a tag or a release. The build makes
       the commits, and a slice closes with its code commit."
     # Flow: the red check of the build decides why a new test fails.

@@ -125,7 +125,7 @@ RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
 # file still works. A file below the first is behind; a file below the second must migrate.
 # Version 2 changes no key: it holds the same keys as version 1, so a file of version 1 still
 # works and gets a line of news.
-CURRENT_VERSION = 2
+CURRENT_VERSION = 3
 OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"

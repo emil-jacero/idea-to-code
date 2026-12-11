@@ -87,7 +87,8 @@ change of its config: the write stage writes the Seam map, the Interface sheet, 
 the Docs before `## Slices` in every repo, whatever its `design` rule says
 ([The four sections of a design](idea.md#the-four-sections-of-a-design)). The migration of
 that repo's `i2c.yaml` to version 2 shows the owner the four changed rules of the copied OpenSpec
-config.
+config, and the migration to version 3 shows the two rules that name the field `Evidence:` (the
+design rule on the Slices section and the tasks rule on a change with no Slices section).
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
