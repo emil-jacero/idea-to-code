@@ -26,8 +26,9 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   A copy of the tree fails with a new FAIL line when it holds `skills/explore/` or
   `skills/propose/`, when it lacks `skills/idea/`, when a file under skills/ names
   `/idea-to-code:explore` or `/idea-to-code:propose`, when skills/idea/SKILL.md lacks the stop
-  that names the setup command, the pointer at `CONVERT.md` or the switch of the enhancement
-  store, and when skills/idea/WRITE.md lacks the switch of the check scripts.
+  that names the setup command, the pointer at `CONVERT.md` or the key of the OpenSpec store
+  (`repo.openspec_store`), and when skills/idea/WRITE.md lacks the key of the slice check script
+  (`repo.commands.slice_check`). Slice S8 of config-form replaced the two old switches here.
 - Slice S3 adds the idea-phase scenarios The run starts on the default branch, The build picks
   up the branch, The plan gate waits and The plan gate has its outcome. WRITE.md creates or
   switches to the change's own branch before it loads `openspec-propose`, and commits the change
@@ -191,10 +192,14 @@ START_FILE = "no `i2c.yaml` at the root of the repo"
 CHECK_CALL = "python3 <folder of the setup skill>/check_config.py --root <root of the repo>"
 CHECK_FAIL = "show the messages of the script and stop"
 STOP_SETUP = "stop and name `/idea-to-code:setup`"
-SWITCH_STORE = "`parts.enhancement_store` is `off`"
-SWITCH_CHECKS = "`parts.check_scripts` is `off`"
-SWITCH_SIDE_STEPS = "`parts.side_steps` is `off`"
+# The keys of the block `repo` that the Idea phase reads (config-form, slice S8): a key that
+# names a place or a command is the switch of its part, and `repo.side_steps` is a switch.
+STORE_KEY = "`repo.openspec_store`"
+TRACKER_KEY = "`repo.tracker`"
+SLICE_CHECK_KEY = "`repo.commands.slice_check`"
+SWITCH_SIDE_STEPS = "`repo.side_steps` is `off`"
 STORE_OFF = "no track question for a store"
+TRACKER_OFF = "no track question for a tracker issue"
 SIDE_KEPT_MOVE = "each folder of the run folder's `evidence/`"
 
 
@@ -926,7 +931,9 @@ class TheIdeaPhaseRunsSideSteps(TextCase):
                         r"idea-to-code:prototype", r"idea-to-code:research", r"\bfinding\b")
 
     def test_the_write_stage_reads_the_switch_of_the_side_steps(self):
-        self.assertIn(SWITCH_SIDE_STEPS, self.write())
+        # config-form S8: the switch is `repo.side_steps`.
+        self.assertTrue(SWITCH_SIDE_STEPS in self.write(),
+                        "skills/idea/WRITE.md does not name %s" % SWITCH_SIDE_STEPS)
 
     def test_a_finding_that_contradicts_a_settled_entry_writes_a_replacing_entry(self):
         self.assertRule(self.both(), "the idea skill",
@@ -1033,29 +1040,72 @@ class AMethodSkillRunsAlone(unittest.TestCase):
                 self.assertNotIn("four step commands", text)
 
 
-class TheSwitchesOfTheIdeaPhase(TextCase):
-    """Scenarios: The enhancement store is off; A switch disagrees with a value."""
+class ThePlacesOfTheIdeaPhase(TextCase):
+    """config-form S8, requirement: A key that names a place or a command is the switch of its
+    part. Scenarios: The repo names no store; The repo names a store; A check script is named;
+    No check script is named."""
 
-    def test_the_store_switch_stands_before_the_words_of_rules_tracking(self):
-        self.assertIn(STORE_OFF, self.idea())
-        self.assertBefore(self.idea(), "skills/idea/SKILL.md", SWITCH_STORE, "`rules.tracking`")
+    def test_with_no_store_key_the_grill_asks_no_track_question_for_a_store(self):
+        # Scenario: The repo names no store.
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        re.escape(STORE_KEY), re.escape(STORE_OFF))
 
-    def test_the_check_scripts_switch_stands_before_the_slice_check_script(self):
-        self.assertBefore(self.write(), "skills/idea/WRITE.md", SWITCH_CHECKS, "`commands.slice_check`")
+    def test_with_a_store_key_the_grill_asks_one_track_question_by_its_id(self):
+        # Scenario: The repo names a store.
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        re.escape(STORE_KEY), r"\bone track question\b", r"\bid\b")
+
+    def test_with_no_tracker_key_the_grill_asks_no_track_question_for_a_tracker_issue(self):
+        # The requirement names `repo.tracker` as the switch of its part, as the store.
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        re.escape(TRACKER_KEY), re.escape(TRACKER_OFF))
+
+    def test_the_track_question_reads_no_switch_and_no_old_words_of_tracking(self):
+        # The old switches of tracking and `rules.tracking` are gone (design.md, What the first
+        # step does with each key: `rules.tracking` moves to `repo.rules.own.tracking`).
+        text = self.idea()
+        for old in ("parts.enhancement_store", "parts.tracker_issues", "`rules.tracking`"):
+            with self.subTest(old=old):
+                self.assertFalse(old in text, "skills/idea/SKILL.md still names %s" % old)
+
+    def test_the_write_stage_runs_the_slice_check_script_of_the_key(self):
+        # Scenario: A check script is named.
+        self.assertRule(self.write(), "skills/idea/WRITE.md",
+                        re.escape(SLICE_CHECK_KEY), r"\brun")
+
+    def test_the_write_stage_reads_no_switch_of_the_check_scripts(self):
+        # Scenario: No check script is named. The key is its own switch: no second switch.
+        text = self.write()
+        self.assertFalse("parts.check_scripts" in text,
+                         "skills/idea/WRITE.md still names parts.check_scripts")
+        self.assertFalse(re.search(r"(?i)check scripts? (are|is) (on|off)", text),
+                         "skills/idea/WRITE.md still names a switch of the check scripts")
 
 
 class GuardsOfTheProjectConfig(unittest.TestCase):
-    """Scenarios that stay as they are: Verify runs the test command; A gate is off; Build finds
-    old places."""
+    """Scenarios of the project config: Verify runs the test command; A gate is off; Build finds
+    old places. config-form S8 moved the first two to the keys of the block `repo`."""
 
-    def test_guard_verify_runs_the_test_command_once(self):
-        self.assertIn("The test command (`commands.test` in `i2c.yaml`), once.",
-                      flat(read(SKILLS / "verify" / "SKILL.md")))
+    def test_verify_runs_the_test_command_of_the_repo_block_once(self):
+        # Scenario: Verify runs the test command.
+        self.assertTrue(has_sentence(read(SKILLS / "verify" / "SKILL.md"),
+                                     r"`repo\.commands\.test`", r"\bonce\b"),
+                        "no sentence of skills/verify/SKILL.md runs `repo.commands.test` once")
 
     def test_guard_a_gate_that_is_off_has_the_outcome_off_and_names_the_config_file(self):
+        # Scenario: A gate is off. The two phrases stay as they are.
         text = flat(read(SKILLS / "owner-gate" / "SKILL.md"))
         self.assertIn("A gate whose key is `off` has the outcome `off`", text)
         self.assertIn("the source is `i2c.yaml`", text)
+
+    def test_the_owner_gate_reads_the_gates_of_the_repo_block(self):
+        # Scenario: A gate is off. The gate reads `repo.gates.plan` and `repo.gates.result`.
+        text = read(SKILLS / "owner-gate" / "SKILL.md")
+        for key in ("`repo.gates.plan`", "`repo.gates.result`"):
+            with self.subTest(key=key):
+                self.assertTrue(key in text, "skills/owner-gate/SKILL.md does not name %s" % key)
+        self.assertFalse("`gates` block" in text,
+                         "skills/owner-gate/SKILL.md still reads the `gates` block")
 
     def test_guard_build_does_not_convert_and_names_setup(self):
         text = flat(read(SKILLS / "build" / "SKILL.md"))
@@ -1214,16 +1264,16 @@ class TheTreeCheckOnAPlantedFault(unittest.TestCase):
             lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", CONVERT_POINTER),
             "skills/idea/SKILL.md")
 
-    def test_idea_without_the_switch_of_the_enhancement_store_fails(self):
-        # Scenario: The enhancement store is off.
+    def test_idea_without_the_key_of_the_openspec_store_fails(self):
+        # config-form S8, scenario: The repo names no store.
         self.assertNewFailure(
-            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", SWITCH_STORE),
+            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", STORE_KEY),
             "skills/idea/SKILL.md")
 
-    def test_the_write_stage_without_the_switch_of_the_check_scripts_fails(self):
-        # Scenario: A switch disagrees with a value.
+    def test_the_write_stage_without_the_key_of_the_slice_check_script_fails(self):
+        # config-form S8, scenario: A check script is named.
         self.assertNewFailure(
-            lambda tree: scrub(tree / "skills" / "idea" / "WRITE.md", SWITCH_CHECKS),
+            lambda tree: scrub(tree / "skills" / "idea" / "WRITE.md", SLICE_CHECK_KEY),
             "skills/idea/WRITE.md")
 
 

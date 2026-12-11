@@ -1,0 +1,7 @@
+workspace:
+  plannotator: on
+
+agents:
+  autonomy: run
+  models:
+    small: haiku

@@ -1,0 +1,14 @@
+version: 1
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+
+parts:
+  specs: on

@@ -105,4 +105,4 @@ A prototype, a research run, a record of a term or of a decision, and a diagnosi
 - When the finding is back, it settles the point at its level: write the finding into the entry of the point, in the level where the point was opened, and go on.
 - A logic demo or a UI prototype pauses the grill until its finding is back.
 - The library check of the `idea-to-code:library-check` skill is side work of Program design. It runs in a folder of the evidence of the run that you name before the check starts, and it runs before the question on the library.
-- When `parts.side_steps` is `off` in `i2c.yaml`, run no side work: put each open assumption to the owner as one question at its level.
+- When `repo.side_steps` is `off` in `i2c.yaml`, run no side work: put each open assumption to the owner as one question at its level.

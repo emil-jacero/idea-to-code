@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.0](https://github.com/emil-jacero/idea-to-code/compare/v0.8.0...v0.9.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** i2c.yaml has a new form. It holds a version, the block global, and one of the blocks repo and workspace. The blocks parts, gates, commands, rules and agents are refused. Run /idea-to-code:setup once in each repo that is set up: it migrates the file and asks only what it cannot know.
+
+### Features
+
+* **config:** give the config file a version and kind blocks ([#48](https://github.com/emil-jacero/idea-to-code/issues/48)) ([ae86f7a](https://github.com/emil-jacero/idea-to-code/commit/ae86f7a10d4472f99571d4b1c885518b2b48b0e8))
+
 ## [0.8.0](https://github.com/emil-jacero/idea-to-code/compare/v0.7.0...v0.8.0) (2026-12-10)
 
 

@@ -2260,6 +2260,25 @@ class TestLintSkillText(unittest.TestCase):
         self.assertTrue(lines, "no line of the idea skill says that the record names no ledger id")
 
 
+def repo_file_text(autonomy=None):
+    """A repo file of the new form (config-form): the version, the block `global` and the block
+    `repo` with its required switches, with `global.autonomy` when `autonomy` is given."""
+    text = "version: 1\nglobal:\n  plannotator: on\n"
+    if autonomy is not None:
+        text += "  autonomy: %s\n" % autonomy
+    return text + ("repo:\n  specs: on\n  side_steps: on\n"
+                   "  gates:\n    plan: on\n    result: on\n")
+
+
+def workspace_file_text(autonomy=None):
+    """A workspace file of the new form (config-form), with `global.autonomy` when `autonomy` is
+    given."""
+    text = "version: 1\nglobal:\n  plannotator: on\n"
+    if autonomy is not None:
+        text += "  autonomy: %s\n" % autonomy
+    return text + "workspace: {}\n"
+
+
 class TestAutonomy(LedgerCase):
     """Slice S6 of run-ladder: `autonomy set` and `autonomy show` on a temp run folder and a temp repo.
 
@@ -2274,6 +2293,17 @@ class TestAutonomy(LedgerCase):
       (with `chief` where the default is chief).
     - The run file exists (made by `event`) when `set` runs; the key `autonomy` has `value` and
       `source`, and stands before `events`, so `events` stays the last key.
+
+    Slice S4 of config-form: `autonomy show` reads `global.autonomy`, first in the workspace file
+    and then in the repo file. The repo file of each test has the new form (`version: 1`, the
+    block `global` and the block `repo` with its switches). The repo is `<tmp>/repo`, so the
+    folder above the main checkout is `<tmp>`, and the workspace file is `<tmp>/i2c.yaml`.
+    Assumptions of S4 (the spec leaves the form of the line open; the code writer follows them):
+    - The first word is still the value.
+    - A value from the workspace file names the path of that file. The tests accept the path
+      as written or resolved.
+    - A value from the repo file names `i2c.yaml` and not the path of the file above.
+    - A file above that holds the block `repo` is not read, and its path is not named.
     """
 
     def setUp(self):
@@ -2288,8 +2318,24 @@ class TestAutonomy(LedgerCase):
     def run_yaml(self):
         return self.run_dir / "run.yaml"
 
+    @property
+    def above(self):
+        """The i2c.yaml in the folder above the main checkout."""
+        return self.tmp / "i2c.yaml"
+
     def config(self, text):
         (self.repo / "i2c.yaml").write_text(text, encoding="utf-8")
+
+    def repo_file(self, autonomy=None):
+        """A repo file of the new form, with `global.autonomy` when `autonomy` is given."""
+        self.config(repo_file_text(autonomy))
+
+    def workspace_file(self, autonomy=None):
+        """A workspace file above the repo, with `global.autonomy` when `autonomy` is given."""
+        self.above.write_text(workspace_file_text(autonomy), encoding="utf-8")
+
+    def names_path(self, out, path):
+        return str(path) in out or str(path.resolve()) in out
 
     def set(self, value, source="owner"):
         return self.tool(
@@ -2304,8 +2350,9 @@ class TestAutonomy(LedgerCase):
         return out.split()[0] if out.split() else ""
 
     def test_no_value_anywhere_prints_step_as_the_default_of_the_flow(self):
-        # Scenario: No value anywhere
-        self.config("gates:\n  plan: on\n")
+        # Scenario: No value anywhere (a repo file of the new form with no global.autonomy, and
+        # no workspace file)
+        self.repo_file()
         code, out = self.show()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "step")
@@ -2317,9 +2364,18 @@ class TestAutonomy(LedgerCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "step")
 
+    def test_no_value_anywhere_also_holds_with_a_workspace_file_that_states_no_autonomy(self):
+        # Scenario: No value anywhere (the workspace file leaves global.autonomy out)
+        self.repo_file()
+        self.workspace_file()
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("default", out.lower())
+
     def test_the_default_of_the_project_prints_run_and_names_i2c_yaml(self):
         # Scenario: The default of the project
-        self.config("agents:\n  autonomy: run\n")
+        self.repo_file("run")
         code, out = self.show()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "run")
@@ -2327,7 +2383,20 @@ class TestAutonomy(LedgerCase):
 
     def test_the_run_file_wins_over_the_default_of_the_project(self):
         # Scenario: Both places hold a value
-        self.config("agents:\n  autonomy: run\n")
+        self.repo_file("run")
+        code, out = self.set("step", "owner")
+        self.assertEqual(code, 0, out)
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("run.yaml", out)
+        self.assertIn("owner", out)
+
+    def test_the_run_file_wins_over_the_workspace_file(self):
+        # Requirement Where the value of a run comes from: the run file comes before the
+        # workspace file
+        self.repo_file("run")
+        self.workspace_file("run")
         code, out = self.set("step", "owner")
         self.assertEqual(code, 0, out)
         code, out = self.show()
@@ -2338,7 +2407,7 @@ class TestAutonomy(LedgerCase):
 
     def test_a_run_started_as_a_new_inbox_thread_holds_run_with_source_thread(self):
         # Scenario: A run started as a new Inbox thread
-        self.config("gates:\n  plan: on\n")
+        self.repo_file()
         code, out = self.set("run", "thread")
         self.assertEqual(code, 0, out)
         autonomy = yaml.safe_load(self.run_yaml.read_text())["autonomy"]
@@ -2349,13 +2418,80 @@ class TestAutonomy(LedgerCase):
         self.assertIn("thread", out)
 
     def test_a_default_of_chief_prints_run_and_names_chief_in_i2c_yaml(self):
-        # Scenario: A default of chief
-        self.config("agents:\n  autonomy: chief\n")
+        # Scenario: A default of chief; and A run in a repo at chief, at the print command
+        self.repo_file("chief")
         code, out = self.show()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "run")
         self.assertIn("chief", out)
         self.assertIn("i2c.yaml", out)
+
+    def test_the_workspace_file_states_a_value_prints_run_and_names_the_workspace_file(self):
+        # Scenario: The workspace file states a value; Done when of slice S4
+        self.repo_file("step")
+        self.workspace_file("run")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertTrue(self.names_path(out, self.above),
+                        "the output does not name the workspace file %s:\n%s" % (self.above, out))
+
+    def test_a_workspace_file_that_states_no_autonomy_leaves_the_value_of_the_repo(self):
+        # Requirement Where the value of a run comes from: with no global.autonomy in the
+        # workspace file, the default of the project holds
+        self.repo_file("run")
+        self.workspace_file()
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertIn("i2c.yaml", out)
+        self.assertFalse(self.names_path(out, self.above),
+                         "the output names the workspace file, which states no autonomy:\n%s" % out)
+
+    def test_chief_in_the_workspace_file_reads_as_run_and_names_the_workspace_file(self):
+        # Requirement Where the value of a run comes from: in both files chief is read as run
+        self.repo_file("step")
+        self.workspace_file("chief")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertIn("chief", out)
+        self.assertTrue(self.names_path(out, self.above),
+                        "the output does not name the workspace file %s:\n%s" % (self.above, out))
+
+    def test_a_file_above_that_holds_the_block_repo_does_not_count(self):
+        # Design: a file above that holds the block repo is another repo; its global.autonomy
+        # does not count, and the repo file gives the value
+        self.repo_file("step")
+        self.above.write_text(repo_file_text("run"), encoding="utf-8")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("i2c.yaml", out)
+        self.assertFalse(self.names_path(out, self.above),
+                         "the output names the file above, which is another repo:\n%s" % out)
+
+    def test_from_a_linked_worktree_the_workspace_file_above_the_main_checkout_counts(self):
+        # Scenario: The workspace file states a value, run from a linked worktree. The folder
+        # above the linked worktree holds no i2c.yaml; the folder above the main checkout does.
+        main = self.tmp / "ws" / "main"
+        main.mkdir(parents=True)
+        (main / "i2c.yaml").write_text(repo_file_text("step"), encoding="utf-8")
+        workspace = self.tmp / "ws" / "i2c.yaml"
+        workspace.write_text(workspace_file_text("run"), encoding="utf-8")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@localhost"]
+        subprocess.run(git + ["init", "-q"], cwd=main, env=self.env(), check=True)
+        subprocess.run(git + ["add", "i2c.yaml"], cwd=main, env=self.env(), check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "first"], cwd=main, env=self.env(), check=True)
+        linked = self.tmp / "elsewhere" / "linked"
+        linked.parent.mkdir()
+        subprocess.run(git + ["worktree", "add", "-q", "--detach", str(linked)], cwd=main,
+                       env=self.env(), check=True)
+        code, out = self.tool("autonomy", "show", "--run", str(self.run_dir), cwd=linked)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertTrue(self.names_path(out, workspace),
+                        "the output does not name the workspace file %s:\n%s" % (workspace, out))
 
     def test_a_value_that_is_none_of_the_values_is_refused_and_the_file_stays(self):
         # Scenario: A value that is none of the values

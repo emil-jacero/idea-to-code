@@ -92,10 +92,10 @@ The session sets up once, before the first slice
    ([Stage 5: Trouble](#stage-5-trouble)).
 
 > [!NOTE]
-> The *test command* is `commands.test` and the check command ([The repo's own
-> files](setup.md#the-repos-own-files)) is `commands.check` in `i2c.yaml`. Because `commit` runs
-> the check command before every non-tests commit, the build does not repeat it. If
-> `commands.test` is absent (or `commands.check` in a repo without specs), the session asks the
+> The *test command* is `repo.commands.test` and the check command ([The repo's own
+> files](setup.md#the-repos-own-files)) is `repo.commands.check` in `i2c.yaml`. Because `commit`
+> runs the check command before every non-tests commit, the build does not repeat it. If
+> `repo.commands.test` is absent (or `repo.commands.check` in a repo without specs), the session asks the
 > owner once before the first slice with the command it found in build files as recommendation,
 > never guessing.
 
@@ -169,9 +169,10 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > 1.17.0 and 2.1.0), so the gate reads `design.md` and `tasks.md` directly.
 
 > [!NOTE]
-> **Optional:** Check scripts in place of checks by hand. With `parts.check_scripts` on in
-> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run in the write stage of the Idea phase,
-> at verify, and as each slice's gate) and a test check script (`commands.test_check`, run as each
+> **Optional:** Check scripts in place of checks by hand. Each script has its own key in
+> `i2c.yaml`, and the key is its switch: a present key means that the repo has the script. A repo may
+> provide a slice check script (`repo.commands.slice_check`, run in the write stage of the Idea phase,
+> at verify, and as each slice's gate) and a test check script (`repo.commands.test_check`, run as each
 > slice's red check and test-lock check). Verify and its fix round do not run the test check
 > script (verify uses its own whole-branch test-lock check, and the fix round checks by hand).
 > Without scripts, the session runs all checks by hand

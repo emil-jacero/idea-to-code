@@ -1647,6 +1647,65 @@ def cmd_autonomy_set(args):
     return 0
 
 
+def core_worktree(config):
+    """The value of `core.worktree` in a git config file, or None (as check_config.py reads it)."""
+    if not config.is_file():
+        return None
+    value = None
+    in_core = False
+    for line in config.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        section = re.match(r"^\[\s*([A-Za-z0-9.-]+)\s*(\"[^\"]*\")?\s*\]", line)
+        if section:
+            in_core = section.group(1).lower() == "core" and section.group(2) is None
+            line = line[section.end():].strip()
+        key = in_core and re.match(r"^worktree\s*=\s*(.*)$", line, re.IGNORECASE)
+        if key:
+            text = key.group(1)
+            if text.startswith('"'):
+                text = text[1:].split('"', 1)[0]
+            else:
+                text = re.split(r"\s[#;]", text, 1)[0].strip()
+            value = text
+    return value or None
+
+
+def primary_checkout(root):
+    """The root of the primary checkout that `root` belongs to, as `primary_checkout` in
+    skills/setup/check_config.py finds it: the ledger tool is a program of its own skill, so it
+    repeats the lookup. The `.git` file of a linked worktree names a folder with a file `commondir`
+    that holds the shared git folder. Any other root is returned as it is."""
+    root = root.resolve()
+    try:
+        first = (root / ".git").read_text(encoding="utf-8").splitlines()[0]
+        if not first.startswith("gitdir:"):
+            return root
+        git_dir = root / first[len("gitdir:"):].strip()
+        common = (git_dir / (git_dir / "commondir").read_text(encoding="utf-8").strip()).resolve()
+        worktree = core_worktree(common / "config")
+    except (OSError, UnicodeDecodeError, IndexError):
+        return root
+    if worktree:
+        return (common / worktree).resolve()
+    return common.parent if common.name == ".git" else common
+
+
+def global_autonomy(config, kind):
+    """`global.autonomy` of an i2c.yaml, or None. `kind` is the block that the file must hold
+    (`workspace`), or None for no demand. The file is not checked: the check script does that."""
+    if not config.is_file():
+        return None
+    try:
+        data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    except yaml.YAMLError as err:
+        raise Refusal("%s does not parse: %s" % (config, err))
+    if not isinstance(data, dict) or (kind and kind not in data):
+        return None
+    block = data.get("global")
+    value = block.get("autonomy") if isinstance(block, dict) else None
+    return value if value in AUTONOMY_VALUES or value == "chief" else None
+
+
 def cmd_autonomy_show(args):
     path = Path(args.run) / RUN_NAME
     if path.is_file():
@@ -1654,20 +1713,24 @@ def cmd_autonomy_show(args):
         if isinstance(held, dict) and held.get("value") in AUTONOMY_VALUES:
             print("%s run.yaml (source %s)" % (held["value"], held.get("source")))
             return 0
-    config = Path(args.root or ".") / "i2c.yaml"
-    if config.is_file():
-        try:
-            data = yaml.safe_load(config.read_text(encoding="utf-8"))
-        except yaml.YAMLError as err:
-            raise Refusal("%s does not parse: %s" % (config, err))
-        agents = data.get("agents") if isinstance(data, dict) else None
-        value = agents.get("autonomy") if isinstance(agents, dict) else None
-        if value in AUTONOMY_VALUES:
-            print("%s i2c.yaml (agents.autonomy)" % value)
-            return 0
+    root = Path(args.root or ".")
+    # The workspace file is the i2c.yaml above the main checkout, and counts only with the block
+    # `workspace`: a file above with the block `repo` is another repo.
+    places = (
+        (primary_checkout(root).parent / "i2c.yaml", "workspace"),
+        (root / "i2c.yaml", None),
+    )
+    for config, kind in places:
+        value = global_autonomy(config, kind)
+        if value is None:
+            continue
+        shown = config if kind else "i2c.yaml"
+        place = "%s (global.autonomy)" % shown
         if value == "chief":
-            print("run i2c.yaml (agents.autonomy chief)")
-            return 0
+            print("run %s (global.autonomy chief)" % shown)
+        else:
+            print("%s %s" % (value, place))
+        return 0
     print("step default")
     return 0
 

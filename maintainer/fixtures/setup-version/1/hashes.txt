@@ -1,0 +1,2 @@
+a3ee42656f450907e712c38500bd0267de7491eba62e6dd7ba657ba121a252d8  examples/openspec-config.yaml
+31206671fc80c414bf885fb90a6891c10d7d5d3b55868c3ddedcd39b45542531  examples/verify.md

@@ -9,7 +9,7 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 
 This skill writes loop code and instrumentation, so it never runs inside the grill or a read-only step such as OpenSpec explore: name the bug, pause that step, and resume it with the finding.
 
-When exploring the codebase, read the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names), where it has one, to get a clear mental model of the relevant modules, and check the ADRs in the repo's ADR folder, the `ADR folder:` of the repo's `## Decision records` (the `idea-to-code:domain-modeling` skill says where the section sits; default: `adr/` where it exists), where it has one, for the area you're touching. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
+When exploring the codebase, read the repo's glossary (`GLOSSARY.md`, or the glossary file the repo guide names), where it has one, to get a clear mental model of the relevant modules, and check the ADRs in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`), where it has one, for the area you're touching. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
 ## Redact
 

@@ -233,7 +233,7 @@ is only one track (one change in one repo), so the agent skips the question.
 
 Side work is a branch from the level that needs it, and no stage: a side step, a record of a term or
 a decision, or a diagnosis of a bug. The grill pauses at that level, runs it, and goes on there with
-the finding. With `parts.side_steps` `off`, each open assumption is one question at its level.
+the finding. With `repo.side_steps` `off`, each open assumption is one question at its level.
 `diagnosing-bugs` ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)) runs
 apart from the phase, because it writes loop code ([A bug](other-roads.md#a-bug)). The library
 check of Program design is side work too ([The library check](#the-library-check)).
@@ -272,7 +272,7 @@ check of Program design is side work too ([The library check](#the-library-check
 > only for an owner's answer to an architecture question that changes a named quality attribute,
 > binds the system or a core component, meets a significance criterion, and chose among real
 > options. One ADR holds one decision; a larger change supersedes it with a new ADR. Repos without
-> an ADR folder use the *decision home* named in `rules.decision_records` of `i2c.yaml`; agents
+> an ADR folder use the *decision home* named in `repo.rules.decision_records` of `i2c.yaml`; agents
 > never create the ADR folder. Cross-repo decisions belong in the store or tracker, not an ADR.
 >
 > The plan commit holds the files that the write stage wrote from captures, so a parked change
