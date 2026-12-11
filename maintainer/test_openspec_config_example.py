@@ -9,8 +9,14 @@ Slice S8 of idea-stages-and-ledger adds the idea-phase scenario The example conf
 field: the rule for the Slices section in examples/openspec-config.yaml, and in
 openspec/config.yaml, names the five fields Delivers, Seam, May affect, Depends on and Done when,
 each as a code span with its colon, in that order.
+
+Slice S2 of wider-research-rule adds the evidence-for-writers scenario The example config
+(requirement The config rules name the field): the rule names six fields, with `Evidence:` last,
+says what the field holds, and the tasks rule names the `Evidence:` line of a change with no
+Slices section. The same holds for openspec/config.yaml.
 """
 
+import re
 import unittest
 from pathlib import Path
 
@@ -58,9 +64,11 @@ class TestOpenSpecConfigExampleHoldsNoCommandOrGate(unittest.TestCase):
 
 # Slice S8 of idea-stages-and-ledger: the rule of the Slices section names five fields, with
 # `May affect` after `Seam` (idea-phase, requirement The example config names the five fields of a
-# slice). The rule is the item of `rules.design` that names the `## Slices` section.
+# slice). The rule is the item of `rules.design` that names the `## Slices` section. Slice S2 of
+# wider-research-rule adds `Evidence:` as the sixth and last field (evidence-for-writers,
+# scenario The example config).
 CONFIG = REPO_ROOT / "openspec" / "config.yaml"
-FIVE_FIELDS = ["Delivers:", "Seam:", "May affect:", "Depends on:", "Done when:"]
+SIX_FIELDS = ["Delivers:", "Seam:", "May affect:", "Depends on:", "Done when:", "Evidence:"]
 
 
 def design_rules(path):
@@ -76,8 +84,9 @@ def slices_rules(path):
     return [rule for rule in design_rules(path) if "## Slices" in rule and "### S<n>" in rule]
 
 
-class TheSlicesRuleNamesFiveFields:
-    """Scenario: The example config names the field. The same rule holds for openspec/config.yaml."""
+class TheSlicesRuleNamesSixFields:
+    """Scenarios: The example config names the field (idea-phase) and The example config
+    (evidence-for-writers). The same rule holds for openspec/config.yaml."""
 
     PATH = None
 
@@ -87,25 +96,54 @@ class TheSlicesRuleNamesFiveFields:
                          % self.PATH.relative_to(REPO_ROOT))
         return rules[0]
 
-    def test_the_rule_names_the_five_fields_in_order(self):
+    def test_the_rule_names_the_six_fields_in_order(self):
         rule = self.rule()
-        places = [rule.find("`%s`" % field) for field in FIVE_FIELDS]
+        places = [rule.find("`%s`" % field) for field in SIX_FIELDS]
         self.assertNotIn(-1, places, "the Slices rule of %s does not name each of %s"
-                         % (self.PATH.relative_to(REPO_ROOT), FIVE_FIELDS))
-        self.assertEqual(places, sorted(places), "the Slices rule of %s does not name the five "
-                         "fields in the order %s" % (self.PATH.relative_to(REPO_ROOT), FIVE_FIELDS))
+                         % (self.PATH.relative_to(REPO_ROOT), SIX_FIELDS))
+        self.assertEqual(places, sorted(places), "the Slices rule of %s does not name the six "
+                         "fields in the order %s" % (self.PATH.relative_to(REPO_ROOT), SIX_FIELDS))
 
-    def test_the_rule_no_longer_says_four_fields(self):
-        self.assertNotRegex(self.rule(), r"\bfour fields\b",
-                            "the Slices rule of %s still names four fields"
+    def test_the_rule_says_six_fields(self):
+        rule = self.rule()
+        self.assertRegex(rule, r"\bsix fields\b", "the Slices rule of %s does not say six fields"
+                         % self.PATH.relative_to(REPO_ROOT))
+        self.assertNotRegex(rule, r"\b(?:four|five) fields\b",
+                            "the Slices rule of %s still names four or five fields"
                             % self.PATH.relative_to(REPO_ROOT))
 
+    def evidence_field(self):
+        """The words of the rule from `Evidence:` to its end."""
+        rule = self.rule()
+        start = rule.find("`Evidence:`")
+        self.assertGreaterEqual(start, 0, "the Slices rule of %s names no `Evidence:`"
+                                % self.PATH.relative_to(REPO_ROOT))
+        return rule[start:]
 
-class TheExampleConfigNamesTheField(TheSlicesRuleNamesFiveFields, unittest.TestCase):
+    def test_evidence_is_the_last_field(self):
+        field = self.evidence_field()
+        for other in SIX_FIELDS[:-1]:
+            self.assertNotIn("`%s`" % other, field, "the Slices rule of %s names `%s` after "
+                             "`Evidence:`" % (self.PATH.relative_to(REPO_ROOT), other))
+
+    def test_the_evidence_field_says_what_it_holds(self):
+        # Requirement A slice names the evidence it rests on: a path inside the change folder
+        # with what the file settles, the words `outside tool` for a file on an outside tool,
+        # or the one word `none`.
+        field = self.evidence_field()
+        for words, pattern in (("the change folder", r"\bchange folder\b"),
+                               ("outside tool", r"\boutside tool\b"),
+                               ("none", r"`none`")):
+            with self.subTest(words=words):
+                self.assertRegex(field, pattern, "the `Evidence:` field of the Slices rule of %s "
+                                 "does not name %s" % (self.PATH.relative_to(REPO_ROOT), words))
+
+
+class TheExampleConfigNamesTheField(TheSlicesRuleNamesSixFields, unittest.TestCase):
     PATH = EXAMPLE
 
 
-class TheConfigOfThisRepoNamesTheField(TheSlicesRuleNamesFiveFields, unittest.TestCase):
+class TheConfigOfThisRepoNamesTheField(TheSlicesRuleNamesSixFields, unittest.TestCase):
     PATH = CONFIG
 
 
@@ -160,6 +198,41 @@ class TheExampleConfigNamesTheSections(TheDesignRuleNamesTheFourSections, unitte
 
 
 class TheConfigOfThisRepoNamesTheSections(TheDesignRuleNamesTheFourSections, unittest.TestCase):
+    PATH = CONFIG
+
+
+# Slice S2 of wider-research-rule, requirement A change with no Slices section holds the line in
+# its tasks: one rule of `rules.tasks` says that a change with no Slices section puts the
+# `Evidence:` line of a slice directly under the heading of its tasks section.
+
+
+def tasks_rules(path):
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    tasks = (data.get("rules") or {}).get("tasks") or []
+    return [rule for rule in tasks if isinstance(rule, str)]
+
+
+class TheTasksRuleNamesTheEvidenceLine:
+    """Requirement The config rules name the field: the tasks rule. The same rule holds for
+    openspec/config.yaml."""
+
+    PATH = None
+
+    def test_a_tasks_rule_names_the_evidence_line_of_a_change_with_no_slices_section(self):
+        rules = [r for r in tasks_rules(self.PATH)
+                 if "`Evidence:`" in r and re.search(r"\bno (?:`## )?Slices`? section\b", r)
+                 and re.search(r"\bdirectly under\b", r)]
+        self.assertEqual(len(rules), 1, "%s holds no single tasks rule that puts the "
+                         "`Evidence:` line directly under the heading of a section in a change "
+                         "with no Slices section" % self.PATH.relative_to(REPO_ROOT))
+
+
+class TheExampleConfigNamesTheEvidenceLine(TheTasksRuleNamesTheEvidenceLine, unittest.TestCase):
+    PATH = EXAMPLE
+
+
+class TheConfigOfThisRepoNamesTheEvidenceLine(TheTasksRuleNamesTheEvidenceLine,
+                                              unittest.TestCase):
     PATH = CONFIG
 
 

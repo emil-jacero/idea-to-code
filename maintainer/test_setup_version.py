@@ -53,10 +53,10 @@ CHECK_REL = "skills/setup/check_config.py"
 RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
 COPIED = ["examples/openspec-config.yaml", "examples/verify.md"]
 
-# The current version of the kit: version 2, because the change idea-seams-and-program-design
-# changed four rules of examples/openspec-config.yaml, a file that setup copies into a repo
-# (delta spec config-migration: The second step changes only the line of the version).
-CURRENT_VERSION = 2
+# The current version of the kit: version 3, because the change wider-research-rule changed two
+# rules of examples/openspec-config.yaml for the field `Evidence:`, a file that setup copies into
+# a repo (delta spec config-migration: The third step changes only the line of the version).
+CURRENT_VERSION = 3
 
 VERSION_IN_CHECK = re.compile(r"^CURRENT_VERSION = (\d+)\s*$", re.M)
 VERSION_HEADING = re.compile(r"^## Version (\d+)\s*$", re.M)
@@ -280,6 +280,32 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         # no key of i2c.yaml, so the check script accepts the keys of the record of version 1.
         keys_1, _ = read_record(1)
         self.assertEqual(sorted(accepted_keys()), sorted(keys_1))
+
+    def test_the_check_script_accepts_the_keys_of_the_record_of_version_2(self):
+        # Requirement The third step changes only the line of the version: version 3 changes
+        # no key of i2c.yaml, so the check script accepts the keys of the record of version 2.
+        keys_2, _ = read_record(2)
+        self.assertEqual(sorted(accepted_keys()), sorted(keys_2))
+
+    def test_the_record_of_version_3_holds_the_keys_of_version_2(self):
+        # Task 2.3 and decision "How is the step to version 3 laid out": the record folder 3
+        # holds the keys of version 2.
+        keys_2, _ = read_record(2)
+        keys_3, _ = read_record(3)
+        self.assertEqual(sorted(keys_3), sorted(keys_2))
+
+    def test_the_record_of_version_3_holds_the_hash_of_the_new_example(self):
+        # The Done when line of slice S2: the record of version 3 holds the hash of the new
+        # examples/openspec-config.yaml, and that hash differs from the one in the record of
+        # version 2, because version 3 exists for a change of that file.
+        rel = "examples/openspec-config.yaml"
+        _, hashes_2 = read_record(2)
+        _, hashes_3 = read_record(3)
+        self.assertEqual(hashes_3.get(rel), file_hashes()[rel],
+                         "the record of version 3 does not hold the hash of %s" % rel)
+        self.assertNotEqual(hashes_3.get(rel), hashes_2.get(rel),
+                            "the hash of %s in the record of version 3 is the one of version 2"
+                            % rel)
 
     def test_a_key_is_added_and_the_version_stays(self):
         # Scenario: A key is added and the version stays.

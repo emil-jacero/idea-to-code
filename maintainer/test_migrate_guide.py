@@ -320,5 +320,78 @@ class TestTheStaleRulesOfVersion2(GuideCase):
             "before it changes one" % REL)
 
 
+# Change wider-research-rule: version 3. The expected values come from its delta spec
+# config-migration (A migration guide holds one section per version: scenarios The section of
+# version 3 and The stale rules of version 3; The third step changes only the line of the
+# version). The two rules of examples/openspec-config.yaml that version 3 changed are the rule on
+# the Slices section (`rules.design`) and the rule on a change with no Slices section
+# (`rules.tasks`), both for the field `Evidence:`. They are named by words that each rule holds,
+# case ignored; no test asks for a whole sentence of the guide.
+
+
+class TestTheSectionOfVersion3(GuideCase):
+    """Scenario: The section of version 3."""
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        headings = re.findall(r"^### (.+)$", self.section_of(3), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 3 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def test_the_section_says_that_a_file_of_version_1_or_2_still_works(self):
+        part = self.part_of(3, PARTS["whether a file of the version before still works"])
+        found = [s for s in sentences(part)
+                 if re.search(r"\bversions? 1\b", s, re.I) and re.search(r"\b2\b", s)
+                 and re.search(r"still works?", s, re.I) and not NEGATION.search(s)]
+        self.assertTrue(found, "no sentence of the part on whether a file of the version before "
+                        "still works, in the section of version 3 of %s, says that a file of "
+                        "version 1 or 2 still works" % REL)
+
+    def test_the_section_says_that_the_program_needs_no_value(self):
+        self.assertTrue(
+            has_sentence(self.section_of(3), r"\bprogram\b", r"\bneeds?\b",
+                         r"\bno (?:\w+ )?values?\b"),
+            "no sentence of the section of version 3 of %s says that the program needs no "
+            "value" % REL)
+
+
+class TestTheStaleRulesOfVersion3(GuideCase):
+    """Scenario: The stale rules of version 3."""
+
+    def test_the_section_names_the_openspec_config(self):
+        body = self.section_of(3)
+        self.assertTrue(re.search(r"openspec/config\.yaml|openspec-config\.yaml", body),
+                        "the section of version 3 of %s names no OpenSpec config" % REL)
+
+    def test_the_section_names_the_field(self):
+        self.assertIn("`Evidence:`", self.section_of(3),
+                      "the section of version 3 of %s does not name the field `Evidence:`" % REL)
+
+    def test_the_section_names_the_rule_on_the_slices_section(self):
+        body = self.section_of(3)
+        # The rule of `rules.design` that gives the `## Slices` section its slice blocks.
+        body = re.sub(r"\bno (?:`## )?Slices`? section\b", "", body, flags=re.I)
+        self.assertTrue(re.search(r"## Slices|\bSlices section\b|\bslice blocks?\b|"
+                                  r"\bdesign rule\b|`rules\.design`", body, re.I),
+                        "the section of version 3 of %s does not name the rule on the Slices "
+                        "section" % REL)
+
+    def test_the_section_names_the_rule_on_a_change_with_no_slices_section(self):
+        body = self.section_of(3)
+        # The rule of `rules.tasks` on the line of a change with no Slices section.
+        self.assertTrue(re.search(r"\bno (?:`## )?Slices`? section\b", body, re.I),
+                        "the section of version 3 of %s does not name the rule on a change "
+                        "with no Slices section" % REL)
+
+    def test_the_session_shows_the_rules_to_the_owner_before_it_changes_one(self):
+        self.assertTrue(
+            has_sentence(self.section_of(3), r"\bshow", r"\bowner\b", r"\bbefore\b",
+                         r"\bchang"),
+            "no sentence of the section of version 3 of %s shows a stale rule to the owner "
+            "before it changes one" % REL)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,20 @@
+version: 2
+
+global:
+  plannotator: off
+  autonomy: step
+
+repo:
+  specs: on
+  glossary: "GLOSSARY.md"
+  side_steps: off
+  gates:
+    plan: on
+    result: on
+  commands:
+    check: "make lint"
+    test: "make test"
+    test_files:
+      - "tests/test_*.py"
+  rules:
+    merge: "The owner merges after a review."
