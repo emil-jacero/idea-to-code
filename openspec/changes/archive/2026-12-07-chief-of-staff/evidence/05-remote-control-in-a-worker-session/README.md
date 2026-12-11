@@ -104,7 +104,7 @@ Session URLs and bridge session ids are replaced by `<url>` and `session_<id>`.
 11. `find $HOME/.claude/projects -maxdepth 2 -name "*0a1c3855*"`
 
     ```
-    $HOME/.claude/projects/-var-home-emil--cache-claude-tmp-tmp-HsxgpqNEok/0a1c3855-b72f-451b-bc95-b96645b61bf6.jsonl
+    $HOME/.claude/projects/-<home>--cache-claude-tmp-tmp-HsxgpqNEok/0a1c3855-b72f-451b-bc95-b96645b61bf6.jsonl
     ```
 
 ## Limits of this check
@@ -117,6 +117,6 @@ Session URLs and bridge session ids are replaced by `<url>` and `session_<id>`.
 
 - No background session: `claude agents --json --all` for the folder is empty.
 - The throwaway folder is removed.
-- One transcript file stays, with its project folder: `$HOME/.claude/projects/-var-home-emil--cache-claude-tmp-tmp-HsxgpqNEok/0a1c3855-b72f-451b-bc95-b96645b61bf6.jsonl`. `claude rm` did not remove it, and this check did not delete it. It holds the bridge session id in the tool output.
+- One transcript file stays, with its project folder: `$HOME/.claude/projects/-<home>--cache-claude-tmp-tmp-HsxgpqNEok/0a1c3855-b72f-451b-bc95-b96645b61bf6.jsonl`. `claude rm` did not remove it, and this check did not delete it. It holds the bridge session id in the tool output.
 - A Remote Control session record may remain on the claude.ai side (the session list on the web or the phone). This was not checked.
 - No settings file was changed. Nothing was committed.

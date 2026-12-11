@@ -158,7 +158,7 @@ Nothing was refused by the guard or by Claude Code.
 
 ## Left behind on the machine
 
-- `$HOME/.claude/projects/-var-home-emil--cache-claude-tmp-tmp-Cm5cRc1Afk/`: the transcript `b442a254-5fb8-4037-aa7b-ad9f7031364a.jsonl` (348,899 bytes) and an empty `memory/` folder. `claude rm` keeps the conversation by design ("Its conversation is kept: `claude --resume` lists it"). `claude purge <path>` would delete it; not run.
+- `$HOME/.claude/projects/-<home>--cache-claude-tmp-tmp-Cm5cRc1Afk/`: the transcript `b442a254-5fb8-4037-aa7b-ad9f7031364a.jsonl` (348,899 bytes) and an empty `memory/` folder. `claude rm` keeps the conversation by design ("Its conversation is kept: `claude --resume` lists it"). `claude purge <path>` would delete it; not run.
 - One project entry in `$HOME/.claude.json` for `$HOME/.cache/claude-tmp/tmp.Cm5cRc1Afk` (it records `"hasTrustDialogAccepted": false` and the cost of the one turn, about 0.14). The start was still not refused for trust; why was not looked into.
 - Removed: the throwaway folder itself (`rmdir`, it was empty); `$HOME/.claude/jobs/b442a254` no longer exists.
 - No worktree, no git change, no Remote Control session.
