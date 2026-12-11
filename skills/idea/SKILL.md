@@ -22,6 +22,8 @@ Where this command asks the owner, names a thread or reports, follow the `idea-t
 
 While the grill runs, the session writes only the run folder. Three writes of the checkout are the exceptions: the conversion of an old place at the start, the move forward of the fresh base in step 1, and, in the grill of a refine, the ledger `openspec/changes/<change>/questions.yaml`, the one file of the checkout that a refine writes before the write stage. The run folder holds the ledger, the folder of each side step (as The folder of a side step in `RUN.md` says) and each capture that the `idea-to-code:domain-modeling` skill or the `KEEP.md` of the `idea-to-code:grilling` skill writes into `captures/`. Write no code and no change folder, and run no `openspec new change`: the write stage writes the change.
 
+Where the folder that the session starts in is a workspace (its `i2c.yaml` holds the block `workspace`), read `WORKSPACE.md` of the `idea-to-code:grilling` skill first, before the checks of the start and before any git command. It names where the idea goes, and the checks of the start and every command then run at the root of the repo of the work.
+
 Make the three checks of the start before any other write, in this order:
 
 - **Old places.** Look for an old place. What an old place is, in the `CONVERT.md` of the `idea-to-code:setup` skill, lists each one: read that section before you look. When the repo holds one, convert it as that file says, and go on.

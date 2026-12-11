@@ -44,6 +44,20 @@ To list the runs that hold a ledger, in the new place and in the old place, run 
 P=$(printf '%s' "$M" | tr / -); for D in "$HOME/.i2c/runs/$P" "$M/.i2c/runs"; do for F in "$D"/*/questions.yaml; do [ -f "$F" ] && basename "${F%/*}"; done; done | sort -u
 ```
 
+## A run of the workspace
+
+A run of the workspace (`WORKSPACE.md`) has a run folder like any run, and it needs no git. The project of a run of the workspace is the path of the workspace folder, also when that folder is a plain folder with no git: `M` is the folder that the session started in. Run this one line in place of the four lines of Find the run folder, with the `<name>` of the run:
+
+```sh
+M=$(pwd -P); P=$(printf '%s' "$M" | tr / -); N="$HOME/.i2c/runs/$P/<name>"; mkdir -p "$N"; echo "Run folder: $N"
+```
+
+The run folder of a run of the workspace holds `run.yaml` and the ledger `questions.yaml`, and the rest of this file holds for it (A run in work, the layout, `run.yaml`). The run writes no change folder, so the write stage does not move the ledger and the run folder is not renamed: the ledger of a run of the workspace stays in its run folder.
+
+### The thread of a run of the workspace
+
+The thread of a run of the workspace is named `<workspace>/<name>`, where `<workspace>` is the folder name of the workspace folder and `<name>` is the name of the run.
+
 ## The layout
 
 ```text
