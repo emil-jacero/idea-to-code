@@ -1,6 +1,6 @@
 # The migration guide
 
-A migration takes a repo from the version that its `i2c.yaml` holds to the current version. The program `migrate_config.py` in this folder moves each key that is the same in every repo. This guide holds the rest: what needs a question to the owner, and what needs a judgement. Setup loads it when a file is from before the version or behind the current version. It has one section for each version, `## Version <n>`, in order. A file with no version is a file from before the version: read from the section of version 1.
+A migration takes a repo from the version that its `i2c.yaml` holds to the current version. The program `migrate_config.py` in this folder moves each key that is the same in every repo. This guide holds the rest: what needs a question to the owner, and what needs a judgement. Setup loads it when a file is from before the version or behind the current version. It has one section for each version, `## Version <n>`, in order. Read the section of each version above the version of the file, up to the current version: a file of version 1 reads the section of version 2 only. A file with no version is a file from before the version: read from the section of version 1.
 
 ## Run the program
 
@@ -30,8 +30,9 @@ Each line of the output is one of these:
 - `note: ...`: a fact that the owner may want to know. Put it in your last answer.
 - `comment: line N, at <old key>: <text>`: a comment of the old file that the program did not keep. Put it back at the new key of that old key. A comment on the line of a key goes on the line of the new key. A note between two blocks goes above the new key. When the old key is removed, the comment has no new key: name it in your last answer with its text.
 - `N comment lines at the top of the old file stay below the version`: the program kept them. Do nothing.
+- `migrated: <file> is at version <n>`: the program wrote the file. For a file of version 1 or above it is the only line, apart from a `note:` line for a value given with `--set`, because the program changes the number of the version and keeps each other byte, each comment included. It then prints no `comment:` line.
 
-A dry run prints the same lines, and a last line that says nothing is written.
+A dry run prints the same lines, apart from the `migrated:` line. In its place it prints a last line that says the file would be at the version and that nothing is written.
 
 ## Version 1
 
@@ -45,7 +46,7 @@ No. A file from before the version holds the old blocks, and the check script re
 
 ### What the program does in version 1
 
-- It writes `version: 1` as the first line, and moves each key of `parts`, `agents`, `gates`, `commands` and `rules` under `global` or `repo`.
+- It writes the file anew with `version: 2` as the first line, because the step to version 2 follows this one, and moves each key of `parts`, `agents`, `gates`, `commands` and `rules` under `global` or `repo`.
 - It turns `parts.review_tool` and `parts.chief_of_staff` into `global.plannotator` and `global.autonomy`.
 - It refuses an old file that misses a switch of `parts` that every release required: exit 1, nothing written, each missing switch named.
 - A switch that was on gives the key of its part: `repo.glossary: "GLOSSARY.md"`, and `repo.adr_folder` when the repo holds a folder that the old rule names. The program takes a name in backticks, else the whole text of the rule, else a word that holds a slash. A plain word of a sentence never counts. With no rule, the old default is the folder `adr`, where it exists.
@@ -87,4 +88,43 @@ Change no other file of the repo in this migration.
 - `i2c.yaml` holds no key of the old form and no block `parts`, `agents`, `gates`, `commands` or `rules` at the top.
 - Each value that the output removed was shown to the owner, and each comment is back at its new key or named.
 - Each stale line of `openspec/config.yaml` was shown to the owner, and the owner's answer is carried out.
+- A second run of the program says that the file is current.
+
+## Version 2
+
+### Why version 2 exists
+
+The example OpenSpec config, `examples/openspec-config.yaml`, changed four rules, and setup copies that file once, so a repo that is set up holds the old rules. Version 2 changes no key of `i2c.yaml`.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 2
+
+- It writes `version: 2` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it.
+- A file from before the version goes through the step to version 1 first, and ends at `version: 2`.
+
+### What the session asks the owner in version 2
+
+No value. The session asks only before it changes a rule of the copied OpenSpec config, as the next part says.
+
+### What the session changes in the other files in version 2
+
+The OpenSpec config that setup copied into `openspec/config.yaml` holds the old form of four rules. Compare it with `examples/openspec-config.yaml`:
+
+- In `rules.design`, the rule on the `## Slices` section: the field `Seam:` was the public interface where its tests go. It now names each row of the seam map that its tests go through, word for word, with a semicolon between two names.
+- In `rules.design`, a new rule: before the `## Slices` section stand four sections in this order, `## Seam map`, `## Interface sheet`, `## Libraries` and `## Docs`.
+- In `rules.design`, the rule on a small change has a sentence more: a small change that adds a library or changes a version has a design with the Libraries section.
+- In `rules.tasks`, the rule on a change with no Slices section now says `each slice's seam`, not `each slice's agreed seam`.
+
+Show the owner each line that differs from the example and is not a line of the project's own, and ask before you change one. A line that the project wrote for itself stays. On a yes, change that line to the words of the example. On a no, leave it.
+
+Change no other file of the repo in this migration.
+
+### When the migration of version 2 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- Each stale rule of `openspec/config.yaml` was shown to the owner, and the owner's answer is carried out.
 - A second run of the program says that the file is current.

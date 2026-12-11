@@ -77,8 +77,9 @@ and writes only into the folder you give it. Run them from the repo root.
   of each example file that setup copies into a repo (`examples/openspec-config.yaml` and
   `examples/verify.md`). The test fails when a key or one of those files differs from the record,
   and its message names what the change owes: a new version, a step of the migration program and a
-  section of the migration guide. `test_migrate_config.py` runs the program on an example file from
-  before the version, and `test_migrate_guide.py` reads the guide.
+  section of the migration guide. `test_migrate_config.py` runs each step of the program on an old
+  example file: a file from before the version for the step to version 1, and a file of version 1
+  for the step to version 2. `test_migrate_guide.py` reads the guide.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
 - `check_page.py` checks the form of `workflow.html`, the walkthrough of one change. The
   screens `start`, `idea`, `build`, `verify`, `ship` and

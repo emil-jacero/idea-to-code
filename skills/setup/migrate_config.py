@@ -9,10 +9,15 @@ needs a value that the old file does not hold, it prints each key that it needs 
 nothing. A call that gives each value with `--set` writes the file once. The new file must
 pass the check script, or the program writes nothing.
 
+A file from before the version goes through the step to version 1, which moves each key, and
+the step to version 2. The program writes it anew, with `version: 2` as its first line. A
+file of version 1 or above needs no move: the program changes the number on the line of the
+version and keeps each other byte of the file, each comment and each line end included.
+
 The program prints each key of the old file with its new key or the word removed, each
 removed value in full, each value that it needs, and each comment of the old file with its
 line and the old key that it stood at. The comment lines above the first key stay, below
-the version.
+the version. It prints no comment for a file that it does not write anew.
 
 Exit 0: the file is current: it was current, or the program migrated it. With `--dry-run`
         the moves are printed and nothing is written.
@@ -447,9 +452,7 @@ class StepToOne:
         for block in ("global", "repo", "workspace"):
             if block in self.tree:
                 new[block] = ordered(self.tree[block], BLOCK_LAYOUTS.get(block))
-        for key in self.given:
-            if key not in self.used:
-                self.report.append("note: --set %s is not needed by this file: ignored" % key)
+        self.report.extend(not_needed_notes(self.given, self.used))
         return new
 
     def require_switches(self):
@@ -685,10 +688,27 @@ OFF_WITH_SWITCH = {
 }
 
 
+# The step to version 2.
+
+
+class StepToTwo:
+    """Version 2 changes no key: the state of the file stays, and its version becomes 2."""
+
+    def __init__(self, old, root, given, report, spelling=None):
+        self.old = old
+        self.needs = []
+
+    def run(self):
+        new = dict(self.old)
+        new["version"] = 2
+        return new
+
+
 # The steps of the program: one entry for each version, in order. The current version is the
 # number of the last entry.
 STEPS = [
     (1, StepToOne),
+    (2, StepToTwo),
 ]
 CURRENT_VERSION = STEPS[-1][0]
 
@@ -718,6 +738,23 @@ def parse_given(pairs):
                                % (key, key, NEEDED_VALUES[key]))
         given[key] = value
     return given
+
+
+def not_needed_notes(given, used=()):
+    """The note on each value of --set that the file does not need."""
+    return ["note: --set %s is not needed by this file: ignored" % key
+            for key in given if key not in used]
+
+
+def set_version_line(yaml, loader, text, number):
+    """The text with the number of the top-level key `version` changed; each other byte stays."""
+    root = yaml.compose(text, Loader=loader)
+    if root is not None and root.id == "mapping":
+        for key_node, value_node in root.value:
+            if key_node.id == "scalar" and key_node.value == "version":
+                start, end = value_node.start_mark.index, value_node.end_mark.index
+                return text[:start] + str(number) + text[end:]
+    raise Unmigratable("the line of the version cannot be found")
 
 
 def write_file(path, text):
@@ -764,7 +801,10 @@ def migrate(path, args):
                            "(install it with `python3 -m pip install pyyaml`)")
     loader = CHECK.make_loader(yaml)
     try:
-        text = path.read_text(encoding="utf-8")
+        with open(str(path), encoding="utf-8", newline="") as stream:
+            raw = stream.read()
+        # The steps read the text with each line end as one newline, as they always did.
+        text = raw.replace("\r\n", "\n").replace("\r", "\n")
         old = yaml.load(text, Loader=loader)
     except (OSError, UnicodeDecodeError) as error:
         raise Unmigratable("the file cannot be read: %s" % error)
@@ -798,16 +838,22 @@ def migrate(path, args):
         state = runner.run()
         needs.extend(runner.needs)
 
-    comments = Comments(yaml, loader, text)
-    top = comments.top()
-    for line, key, comment in comments.others():
-        if key is None:
-            report.append("comment: line %d, at the end of the file: %s" % (line, comment))
-        else:
-            report.append("comment: line %d, at %s: %s" % (line, key, comment))
-    if top:
-        report.append("%d comment line%s at the top of the old file stay below the version"
-                      % (len(top), "" if len(top) == 1 else "s"))
+    top = []
+    if version == 0:
+        comments = Comments(yaml, loader, text)
+        top = comments.top()
+        for line, key, comment in comments.others():
+            if key is None:
+                report.append("comment: line %d, at the end of the file: %s" % (line, comment))
+            else:
+                report.append("comment: line %d, at %s: %s" % (line, key, comment))
+        if top:
+            report.append("%d comment line%s at the top of the old file stay below the version"
+                          % (len(top), "" if len(top) == 1 else "s"))
+    else:
+        # A file with a version is not written anew, and the step to version 2 uses no given
+        # value: each one gets the note.
+        report.extend(not_needed_notes(given))
     for line in report:
         print(line)
 
@@ -818,7 +864,10 @@ def migrate(path, args):
         print("%s is not changed: a value is needed" % path)
         return 3
 
-    new_text = render(state, top)
+    if version == 0:
+        new_text = render(state, top)
+    else:
+        new_text = set_version_line(yaml, loader, raw, CURRENT_VERSION)
     problems = verify(yaml, loader, path, state, new_text)
     if problems:
         for problem in problems:

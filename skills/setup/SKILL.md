@@ -81,7 +81,7 @@ The folder of the setup skill is the folder of this file. Three files there hold
 
    Done when each choice of the list has its answer or is skipped.
 
-6. **The writes.** Write each answer as it comes. Write each key that you asked about, also when the answer equals the default: an answer of 250 on the word cap writes `repo.rules.pull_request.word_cap: 250`. An answer of `GLOSSARY.md` on the glossary writes `repo.glossary: "GLOSSARY.md"`. With no `i2c.yaml`, the first write puts `version: 1` as the first line, then `global.plannotator` and the four switches `repo.specs`, `repo.side_steps`, `repo.gates.plan` and `repo.gates.result` with their defaults from `examples/i2c.yaml`, because the check script needs them, and then the answer. A point of `## Text rules` goes into the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`), in the form of `examples/project-rules.md`. An answer of no attribution line writes `- Attribution: no attribution line.` there.
+6. **The writes.** Write each answer as it comes. Write each key that you asked about, also when the answer equals the default: an answer of 250 on the word cap writes `repo.rules.pull_request.word_cap: 250`. An answer of `GLOSSARY.md` on the glossary writes `repo.glossary: "GLOSSARY.md"`. With no `i2c.yaml`, the first write puts `version: 2` as the first line, then `global.plannotator` and the four switches `repo.specs`, `repo.side_steps`, `repo.gates.plan` and `repo.gates.result` with their defaults from `examples/i2c.yaml`, because the check script needs them, and then the answer. A point of `## Text rules` goes into the `## Text rules` section of the repo guide (`AGENTS.md`, else `CLAUDE.md`), in the form of `examples/project-rules.md`. An answer of no attribution line writes `- Attribution: no attribution line.` there.
 
    Run `python3 <folder of the setup skill>/check_config.py --root <root of the repo>` after each write of `i2c.yaml`. When it does not exit 0, show the messages of the script, correct the key that the script names, and run it again. A repo file with no `global.autonomy` is well formed: the script exits 0 on it, and setup asks no question for that key. Done when the last run exits 0.
 
@@ -92,7 +92,7 @@ The folder of the setup skill is the folder of this file. Three files there hold
 A program moves each key that is the same in every repo, and `MIGRATE.md` holds what needs a question or a judgement. Run it for a file from before the version or behind the current version, the workspace file included.
 
 1. Run `python3 <folder of the setup skill>/migrate_config.py --root <root of the repo>`. It writes the whole file or nothing. Read its output as `MIGRATE.md` says.
-2. Read `MIGRATE.md`: its section for each version from the version of the file up to the current version. A file with no version starts at version 1.
+2. Read `MIGRATE.md`: its section for each version above the version of the file, up to the current version. A file of version 1 reads the section of version 2 only. A file with no version starts at version 1.
 3. A key that only moves needs no question.
 4. When the program exits 3, it has written nothing and names each value that it needs. Ask the owner one question for each value that the program needs, in the form of the `idea-to-code:grilling` skill. Run the program again with `--set <key>=<value>` for each answer. Ask also each question that the sections of the guide name.
 5. Put each printed comment back at its new key, as `MIGRATE.md` says. A comment whose key is gone goes to The end.
