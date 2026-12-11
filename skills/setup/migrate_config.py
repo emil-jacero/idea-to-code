@@ -1,6 +1,7 @@
 """Migrate the i2c.yaml of a folder to the current version.
 
-Call: python3 migrate_config.py --root <folder> [--set <key>=<value> ...] [--dry-run]
+Call: python3 migrate_config.py --root <folder> [--kind workspace|repo] [--keep-openspec]
+          [--dry-run] [--yes] [--set <key>=<value> ...]
 
 The program reads <folder>/i2c.yaml with the loader of the check script, finds its version
 (a file with no `version` is a file from before the version), and applies one step for each
@@ -8,6 +9,18 @@ version up to the current one, in order. It writes the whole file or nothing: wh
 needs a value that the old file does not hold, it prints each key that it needs and writes
 nothing. A call that gives each value with `--set` writes the file once. The new file must
 pass the check script, or the program writes nothing.
+
+With `--kind` the program also turns the file into the kind of its folder. `--kind workspace`
+makes a workspace file: `global` stays, `repo.openspec_store` becomes `workspace.openspec_store`,
+and each other value of `repo` is removed and printed. It also lists what an earlier setup wrote
+into the folder as a repo and a workspace does not hold: the block `repo`, `openspec/` (refused,
+with exit 1, when it holds a change or a spec, unless `--keep-openspec`), the folders
+`openspec-*` and the file `.openspec-target` under `.agents/skills/`, the folders or links
+`openspec-*` under `.claude/skills/`, the build line and the verify line word for word in
+`AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty. `--kind repo` makes a
+repo file, with the switches of a repo at the defaults of examples/i2c.yaml; its list stays
+empty. Without `--kind` the kind of the file stays and the program lists nothing. A list that
+is not empty is printed, and it is removed only with `--yes`.
 
 A file from before the version goes through the step to version 1, which moves each key, and
 the steps to versions 2, 3 and 4. The program writes it anew, with `version: 4` as its first line. A
@@ -19,14 +32,18 @@ removed value in full, each value that it needs, and each comment of the old fil
 line and the old key that it stood at. The comment lines above the first key stay, below
 the version. It prints no comment for a file that it does not write anew.
 
-Exit 0: the file is current: it was current, or the program migrated it. With `--dry-run`
-        the moves are printed and nothing is written.
+Exit 0: the file is current: it was current, or the program migrated it, and the list is
+        empty or removed. With `--dry-run` the moves and the list are printed and nothing is
+        written.
 Exit 1: the file cannot be migrated: it is no valid YAML, it is ahead of the plugin, it
         holds a key that the old form did not know, it misses a switch of `parts` that every
         old release required, a given value is of the wrong kind, the new file would fail the
-        check script, or the call is wrong.
+        check script, the folder `openspec/` holds a change or a spec and `--keep-openspec` is
+        missing, or the call is wrong.
 Exit 2: the folder holds no i2c.yaml.
-Exit 3: a value is needed. Nothing is written.
+Exit 3: a value is needed, or the list is not empty and `--yes` is missing: the program prints
+        `needs: --yes`. Nothing is written. A trial run with `--dry-run` and no `--yes` exits 3
+        on a list that is not empty; with `--yes` it exits 0.
 """
 
 import argparse
@@ -35,6 +52,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -94,6 +112,22 @@ SLICE_AND_TEST_CHECK = ["slice_check", "test_check"]
 # that spelling is written in quotes.
 KEY_WORDS_QUOTED = {"on", "off", "true", "false", "null", "yes", "no", "y", "n"}
 PLAIN_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
+
+# The cleanup of the kind workspace: what setup writes into a repo and not into a workspace.
+GUIDE_FILES = ["AGENTS.md", "CLAUDE.md"]
+SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
+OPENSPEC_PREFIX = "openspec-"
+OPENSPEC_TARGET = ".agents/skills/.openspec-target"
+# The build line and the verify line of the repo guide, word for word as setup writes them.
+GUIDE_LINES = [
+    ("build line", "A request in words to build, apply or implement an OpenSpec change, or to work "
+                   "through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`."),
+    ("verify line", "A verify run on an OpenSpec change also applies `openspec/verify.md`, because "
+                    "the generated verify skill does not name that file."),
+]
+# The switches of a repo file at the defaults of examples/i2c.yaml.
+REPO_DEFAULTS = {"specs": True, "side_steps": True, "gates": {"plan": True, "result": True}}
+DEFAULT_PLANNOTATOR = True
 
 
 class Unmigratable(Exception):
@@ -747,6 +781,204 @@ STEPS = [
 CURRENT_VERSION = STEPS[-1][0]
 
 
+# The kind of the folder.
+
+
+def removed_leaves(block, name, report, why):
+    """Print each value of a block as removed, with the value in full."""
+    for path, value in leaves(block):
+        report.append("%s: removed (%s). Value: %s" % (dotted((name,) + path), why, show(value)))
+
+
+def to_workspace(state, report):
+    """The state as a workspace file, and whether it changed: `global` stays,
+    `repo.openspec_store` becomes `workspace.openspec_store`, each other value of `repo` goes."""
+    if "repo" not in state:
+        return state, False
+    repo = state["repo"] if isinstance(state["repo"], dict) else {}
+    new = {key: item for key, item in state.items() if key != "repo"}
+    workspace = dict(state["workspace"]) if isinstance(state.get("workspace"), dict) else {}
+    others = {key: item for key, item in repo.items() if key != "openspec_store"}
+    if "openspec_store" in repo:
+        workspace.setdefault("openspec_store", repo["openspec_store"])
+        report.append("repo.openspec_store -> workspace.openspec_store")
+    new["workspace"] = workspace
+    if others or not repo:
+        removed_leaves(others, "repo", report, "a workspace file holds no block repo")
+    return new, True
+
+
+def to_repo(state, report):
+    """The state as a repo file, and whether it changed: the switches of a repo at the defaults
+    of examples/i2c.yaml, and `workspace.openspec_store` becomes `repo.openspec_store`."""
+    if "workspace" not in state:
+        return state, False
+    workspace = state["workspace"] if isinstance(state["workspace"], dict) else {}
+    old_repo = state["repo"] if isinstance(state.get("repo"), dict) else {}
+    new = {key: item for key, item in state.items() if key != "workspace"}
+    repo = json.loads(json.dumps(REPO_DEFAULTS))
+    repo.update(old_repo)
+    for key, value in REPO_DEFAULTS.items():
+        if key not in old_repo:
+            for path, leaf in leaves({key: value}):
+                report.append("%s: written at the default of examples/i2c.yaml: %s"
+                              % (dotted(("repo",) + path), show(leaf)))
+    if "openspec_store" in workspace:
+        repo.setdefault("openspec_store", workspace["openspec_store"])
+        report.append("workspace.openspec_store -> repo.openspec_store")
+    others = {key: item for key, item in workspace.items() if key != "openspec_store"}
+    if others:
+        removed_leaves(others, "workspace", report, "a repo file holds no block workspace")
+    glob = dict(new["global"]) if isinstance(new.get("global"), dict) else {}
+    if "plannotator" not in glob:
+        glob["plannotator"] = DEFAULT_PLANNOTATOR
+        report.append("global.plannotator: written at the default of examples/i2c.yaml: %s"
+                      % show(DEFAULT_PLANNOTATOR))
+    new["global"] = glob
+    new["repo"] = ordered(repo, REPO_LAYOUT)
+    return new, True
+
+
+# The cleanup list of the kind workspace.
+
+
+class Cleanup:
+    """The items that the kind workspace removes from the folder, and their removal.
+
+    Each item is (what, path, label): what is `block`, `path`, `line` or `empty`. The label of
+    a `path` is its last slash, when it is a folder or a link.
+    """
+
+    def __init__(self, root, keep_openspec):
+        self.root = root
+        self.keep_openspec = keep_openspec
+        self.items = []
+
+    def find(self, has_repo_block):
+        """Fill the list; an `openspec/` folder that holds work is Unmigratable."""
+        if has_repo_block:
+            self.items.append(("block", "i2c.yaml", "the block `repo`"))
+        removed = []
+        if not self.keep_openspec and os.path.lexists(str(self.root / "openspec")):
+            self.refuse_work()
+            removed.append("openspec")
+        for folder in SKILL_FOLDERS:
+            top = self.root / folder
+            if not top.is_dir():
+                continue
+            for name in sorted(os.listdir(str(top))):
+                if name.startswith(OPENSPEC_PREFIX) and (top / name).is_dir():
+                    removed.append("%s/%s" % (folder, name))
+            if folder == SKILL_FOLDERS[0] and os.path.lexists(str(self.root / OPENSPEC_TARGET)):
+                removed.append(OPENSPEC_TARGET)
+        for rel in removed:
+            path = self.root / rel
+            self.items.append(("path", rel, "/" if path.is_dir() or path.is_symlink() else ""))
+        for guide in GUIDE_FILES:
+            for number, label in self.guide_lines(guide):
+                self.items.append(("line", guide, "the %s, line %d" % (label, number)))
+        for rel in self.empty_folders(removed):
+            self.items.append(("empty", rel, "/"))
+        return self.items
+
+    def refuse_work(self):
+        """An openspec folder that holds a change or a spec is refused, and each one named."""
+        top = self.root / "openspec"
+        if not top.is_dir():
+            return
+        found = []
+        for sub, label, skip in (("changes", "change", "archive"), ("specs", "spec", None)):
+            folder = top / sub
+            if folder.is_dir():
+                found.extend("%s %s" % (label, name) for name in sorted(os.listdir(str(folder)))
+                             if name != skip and (folder / name).is_dir())
+        if found:
+            raise Unmigratable(
+                "openspec/ holds work (%s); nothing is written. Move the work to its store, or "
+                "keep the folder with --keep-openspec" % "; ".join(found))
+
+    def read_lines(self, path):
+        try:
+            with open(str(path), encoding="utf-8", newline="") as stream:
+                return stream.read().splitlines(keepends=True)
+        except (OSError, UnicodeDecodeError) as error:
+            raise Unmigratable("%s cannot be read: %s" % (path, error))
+
+    def guide_lines(self, guide):
+        """The (line number, label) of each build line and verify line of a guide."""
+        path = self.root / guide
+        if not path.is_file():
+            return []
+        found = []
+        for number, line in enumerate(self.read_lines(path), start=1):
+            for label, text in GUIDE_LINES:
+                if line.rstrip("\r\n") == text:
+                    found.append((number, label))
+        return found
+
+    def empty_folders(self, removed):
+        """The folders that the removal leaves empty, from the deepest up."""
+        gone = set(removed)
+        candidates = set()
+        for rel in removed:
+            parts = PurePosixPath(rel).parts
+            for length in range(1, len(parts)):
+                candidates.add("/".join(parts[:length]))
+        empty = []
+        for rel in sorted(candidates, key=lambda item: -item.count("/")):
+            folder = self.root / rel
+            if folder.is_dir() and not folder.is_symlink() and all(
+                    "%s/%s" % (rel, child) in gone for child in os.listdir(str(folder))):
+                empty.append(rel)
+                gone.add(rel)
+        return empty
+
+    def lines(self):
+        """One printed line for each item."""
+        out = []
+        for what, rel, label in self.items:
+            if what == "path" or what == "empty":
+                out.append("remove: %s%s" % (rel, label))
+            else:
+                out.append("remove: %s: %s" % (rel, label))
+        return out
+
+    def apply(self):
+        """Remove each item. The block `repo` went with the write of the file."""
+        for guide in GUIDE_FILES:
+            if any(what == "line" and rel == guide for what, rel, _ in self.items):
+                self.strip_guide(self.root / guide)
+        for what, rel, _ in self.items:
+            path = self.root / rel
+            if what == "path":
+                if path.is_symlink() or path.is_file():
+                    os.remove(str(path))
+                elif path.is_dir():
+                    shutil.rmtree(str(path))
+            elif what == "empty":
+                os.rmdir(str(path))
+
+    def strip_guide(self, path):
+        """Delete the build line and the verify line, and the blank lines that they leave."""
+        lines = self.read_lines(path)
+        texts = {text for _, text in GUIDE_LINES}
+        kept = []
+        index = 0
+        while index < len(lines):
+            if lines[index].rstrip("\r\n") not in texts:
+                kept.append(lines[index])
+                index += 1
+                continue
+            index += 1
+            if not kept or not kept[-1].strip():
+                while index < len(lines) and not lines[index].strip():
+                    index += 1
+            elif index >= len(lines):
+                while kept and not kept[-1].strip():
+                    kept.pop()
+        write_file(path, "".join(kept))
+
+
 # The program.
 
 
@@ -813,8 +1045,16 @@ def run(argv=None):
     parser.add_argument("--root", default=".", help="the folder that holds i2c.yaml")
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                         help="a value that the migration needs, as plain text")
+    parser.add_argument("--kind", choices=["workspace", "repo"],
+                        help="turn the file into the kind of its folder; workspace also lists "
+                             "what a repo setup wrote there")
+    parser.add_argument("--keep-openspec", action="store_true",
+                        help="leave openspec/ out of the list of --kind workspace")
+    parser.add_argument("--yes", action="store_true",
+                        help="remove the items of the list; without it a list that is not "
+                             "empty exits 3 and removes nothing")
     parser.add_argument("--dry-run", action="store_true",
-                        help="print the moves and write nothing")
+                        help="print the moves and the list and write nothing")
     args = parser.parse_args(argv)
 
     path = Path(args.root) / FILE_NAME
@@ -856,7 +1096,7 @@ def migrate(path, args):
         print("%s is at version %d, above version %d of this plugin: update the plugin, "
               "and write nothing" % (path, version, CURRENT_VERSION))
         return 1
-    if version == CURRENT_VERSION:
+    if version == CURRENT_VERSION and not args.kind:
         print("%s is current (version %d): nothing to do" % (path, version))
         return 0
 
@@ -872,8 +1112,22 @@ def migrate(path, args):
         state = runner.run()
         needs.extend(runner.needs)
 
+    converted = False
+    cleanup = Cleanup(path.parent, args.keep_openspec)
+    if args.kind == "workspace":
+        # The block `repo` goes, so the place of its issues is no value that the file needs.
+        needs = [need for need in needs if need[0] != "repo.tracker.place"]
+        cleanup.find("repo" in state)
+        state, converted = to_workspace(state, report)
+    elif args.kind == "repo":
+        state, converted = to_repo(state, report)
+    if version == CURRENT_VERSION and not converted and not cleanup.items:
+        print("%s is current (version %d): nothing to do" % (path, version))
+        return 0
+
     top = []
-    if version == 0:
+    rewrite = version == 0 or converted
+    if rewrite:
         comments = Comments(yaml, loader, text)
         top = comments.top()
         for line, key, comment in comments.others():
@@ -890,6 +1144,11 @@ def migrate(path, args):
         report.extend(not_needed_notes(given))
     for line in report:
         print(line)
+    if cleanup.items:
+        print("cleanup: %d item%s to remove" % (len(cleanup.items),
+                                                "" if len(cleanup.items) == 1 else "s"))
+        for line in cleanup.lines():
+            print(line)
 
     if needs:
         for key, why in needs:
@@ -898,8 +1157,10 @@ def migrate(path, args):
         print("%s is not changed: a value is needed" % path)
         return 3
 
-    if version == 0:
+    if rewrite:
         new_text = render(state, top)
+    elif version == CURRENT_VERSION:
+        new_text = raw
     else:
         new_text = set_version_line(yaml, loader, raw, CURRENT_VERSION)
     problems = verify(yaml, loader, path, state, new_text)
@@ -908,10 +1169,20 @@ def migrate(path, args):
             print(problem)
         raise Unmigratable("the new file would not pass the check script; nothing is written")
 
+    if cleanup.items and not args.yes:
+        print("needs: --yes: the cleanup removes the %d item%s above; run again with --yes"
+              % (len(cleanup.items), "" if len(cleanup.items) == 1 else "s"))
+        print("%s is not changed: the cleanup needs a yes" % path)
+        return 3
     if args.dry_run:
         print("dry run: %s would be at version %d; nothing is written" % (path, CURRENT_VERSION))
         return 0
-    write_file(path, new_text)
+    if new_text != raw:
+        write_file(path, new_text)
+    try:
+        cleanup.apply()
+    except OSError as error:
+        raise Unmigratable("the cleanup stopped: %s" % error)
     print("migrated: %s is at version %d" % (path, CURRENT_VERSION))
     return 0
 
