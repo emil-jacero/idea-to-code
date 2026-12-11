@@ -18,8 +18,9 @@ with exit 1, when it holds a change or a spec, unless `--keep-openspec`), the fo
 `openspec-*` and the file `.openspec-target` under `.agents/skills/`, the folders or links
 `openspec-*` under `.claude/skills/`, the build line and the verify line word for word in
 `AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty. `--kind repo` makes a
-repo file, with the switches of a repo at the defaults of examples/i2c.yaml; its list stays
-empty. Without `--kind` the kind of the file stays and the program lists nothing. A list that
+repo file, with the switches of a repo at the defaults of examples/i2c.yaml; its list holds the
+two sections of the workspace guide that setup wrote into `AGENTS.md` and `CLAUDE.md`, as
+examples/workspace-guide.md gives them. Without `--kind` the kind of the file stays and the program lists nothing. A list that
 is not empty is printed, and it is removed only with `--yes`.
 
 A file from before the version goes through the step to version 1, which moves each key, and
@@ -125,6 +126,12 @@ GUIDE_LINES = [
     ("verify line", "A verify run on an OpenSpec change also applies `openspec/verify.md`, because "
                     "the generated verify skill does not name that file."),
 ]
+# The template of the two sections that setup writes into the guide of a workspace. The plugin
+# root, which holds `examples/`, is two folders above this file's folder.
+GUIDE_TEMPLATE = Path(__file__).resolve().parent.parent.parent / "examples" / "workspace-guide.md"
+TABLE_LINE = re.compile(r"^\s*\|.*\|\s*$")
+FENCE = re.compile(r"^\s*(```|~~~)")
+HEADING = re.compile(r"^#{1,2} ")
 # The switches of a repo file at the defaults of examples/i2c.yaml.
 REPO_DEFAULTS = {"specs": True, "side_steps": True, "gates": {"plan": True, "result": True}}
 DEFAULT_PLANNOTATOR = True
@@ -839,14 +846,55 @@ def to_repo(state, report):
     return new, True
 
 
-# The cleanup list of the kind workspace.
+# The cleanup lists of the kinds workspace and repo.
+
+
+def split_sections(lines):
+    """The `## ` sections of a text, as (heading line, first index, index after the last
+    non-blank line). A section runs to the next heading of level 1 or 2; a heading inside a
+    fenced block is no heading."""
+    heads = []
+    fenced = False
+    for number, line in enumerate(lines):
+        if FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and HEADING.match(line):
+            heads.append(number)
+    found = []
+    for position, start in enumerate(heads):
+        if not lines[start].startswith("## "):
+            continue
+        end = heads[position + 1] if position + 1 < len(heads) else len(lines)
+        while end > start + 1 and not lines[end - 1].strip():
+            end -= 1
+        found.append((lines[start].rstrip(), start, end))
+    return found
+
+
+def fixed_lines(body):
+    """The lines of a section of the template that setup writes as they are: each non-blank
+    line, the header row and the separator row of the table of repos included. The rows after
+    them are filled in for each workspace and are not compared."""
+    fixed = []
+    table = 0
+    for line in body:
+        if not line.strip():
+            table = 0
+        elif TABLE_LINE.match(line):
+            table += 1
+            if table <= 2:
+                fixed.append(line.strip())
+        else:
+            table = 0
+            fixed.append(line.strip())
+    return fixed
 
 
 class Cleanup:
-    """The items that the kind workspace removes from the folder, and their removal.
+    """The items that the kinds workspace and repo remove from the folder, and their removal.
 
-    Each item is (what, path, label): what is `block`, `path`, `line` or `empty`. The label of
-    a `path` is its last slash, when it is a folder or a link.
+    Each item is (what, path, label): what is `block`, `path`, `line`, `section` or `empty`. The
+    label of a `path` is its last slash, when it is a folder or a link.
     """
 
     def __init__(self, root, keep_openspec):
@@ -880,6 +928,40 @@ class Cleanup:
         for rel in self.empty_folders(removed):
             self.items.append(("empty", rel, "/"))
         return self.items
+
+    def template_sections(self):
+        """The sections of examples/workspace-guide.md: (heading, fixed lines)."""
+        try:
+            with open(str(GUIDE_TEMPLATE), encoding="utf-8") as stream:
+                lines = stream.read().splitlines()
+        except (OSError, UnicodeDecodeError) as error:
+            raise Unmigratable("%s cannot be read: %s" % (GUIDE_TEMPLATE, error))
+        return [(heading, fixed_lines(lines[start + 1:end]))
+                for heading, start, end in split_sections(lines)]
+
+    def find_sections(self):
+        """Fill the list with the sections that setup wrote into a workspace guide."""
+        for guide in GUIDE_FILES:
+            for heading, start, end in self.guide_sections(guide):
+                self.items.append(("section", guide, "the section `%s`, line %d to %d"
+                                   % (heading, start + 1, end)))
+        return self.items
+
+    def guide_sections(self, guide):
+        """The (heading, first index, index after the last line) of each section of a guide
+        whose heading is a heading of the template and that holds each fixed line of it."""
+        path = self.root / guide
+        if not path.is_file():
+            return []
+        lines = [line.rstrip("\r\n") for line in self.read_lines(path)]
+        templates = self.template_sections()
+        found = []
+        for heading, start, end in split_sections(lines):
+            have = {line.strip() for line in lines[start + 1:end]}
+            if any(heading == name and all(line in have for line in fixed)
+                   for name, fixed in templates):
+                found.append((heading, start, end))
+        return found
 
     def refuse_work(self):
         """An openspec folder that holds a change or a spec is refused, and each one named."""
@@ -946,7 +1028,7 @@ class Cleanup:
     def apply(self):
         """Remove each item. The block `repo` went with the write of the file."""
         for guide in GUIDE_FILES:
-            if any(what == "line" and rel == guide for what, rel, _ in self.items):
+            if any(what in ("line", "section") and rel == guide for what, rel, _ in self.items):
                 self.strip_guide(self.root / guide)
         for what, rel, _ in self.items:
             path = self.root / rel
@@ -959,13 +1041,20 @@ class Cleanup:
                 os.rmdir(str(path))
 
     def strip_guide(self, path):
-        """Delete the build line and the verify line, and the blank lines that they leave."""
+        """Delete the build line and the verify line, and the sections of the workspace guide
+        that the list names, and the blank lines that they leave."""
         lines = self.read_lines(path)
         texts = {text for _, text in GUIDE_LINES}
+        if not any(what == "line" and rel == path.name for what, rel, _ in self.items):
+            texts = set()
+        gone = set()
+        if any(what == "section" and rel == path.name for what, rel, _ in self.items):
+            for _, start, end in self.guide_sections(path.name):
+                gone.update(range(start, end))
         kept = []
         index = 0
         while index < len(lines):
-            if lines[index].rstrip("\r\n") not in texts:
+            if index not in gone and lines[index].rstrip("\r\n") not in texts:
                 kept.append(lines[index])
                 index += 1
                 continue
@@ -1120,6 +1209,7 @@ def migrate(path, args):
         cleanup.find("repo" in state)
         state, converted = to_workspace(state, report)
     elif args.kind == "repo":
+        cleanup.find_sections()
         state, converted = to_repo(state, report)
     if version == CURRENT_VERSION and not converted and not cleanup.items:
         print("%s is current (version %d): nothing to do" % (path, version))
