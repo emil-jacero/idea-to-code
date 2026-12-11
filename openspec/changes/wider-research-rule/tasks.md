@@ -19,9 +19,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 3. The field in the write stage and the build
 
-- [ ] 3.1 Add `maintainer/test_evidence_field.py`: text tests of `skills/idea/WRITE.md` and `skills/slice-build/SKILL.md` for the evidence-for-writers scenarios A slice that rests on a research note, A slice with no evidence, A file on an outside tool, A named file is missing, A slice that uses a checked library, A small change and A plan with five fields
-- [ ] 3.2 In `skills/idea/WRITE.md` (step 5, the form of the flow), write the `Evidence:` field as the last line of each slice block, in the form of the rule, name no file of a library check in it, and in step 9 check before the plan commit that each named path is a file of the change folder; in `skills/slice-build/SKILL.md` (The input), list the field, read a block with no `Evidence:` field as a slice with no evidence, and read the `Evidence:` line of a tasks section in a change with no Slices section. Verify that the tests of 3.1 and the tree check pass
-- [ ] 3.3 In `docs/reference/idea.md` (the Slices section and Slices and tests), name the six fields and what `Evidence:` holds. Verify that the tree check and `python3 -m unittest` pass
+- [x] 3.1 Add `maintainer/test_evidence_field.py`: text tests of `skills/idea/WRITE.md` and `skills/slice-build/SKILL.md` for the evidence-for-writers scenarios A slice that rests on a research note, A slice with no evidence, A file on an outside tool, A named file is missing, A slice that uses a checked library, A small change and A plan with five fields
+- [x] 3.2 In `skills/idea/WRITE.md` (step 5, the form of the flow), write the `Evidence:` field as the last line of each slice block, in the form of the rule, name no file of a library check in it, and in step 9 check before the plan commit that each named path is a file of the change folder; in `skills/slice-build/SKILL.md` (The input), list the field, read a block with no `Evidence:` field as a slice with no evidence, and read the `Evidence:` line of a tasks section in a change with no Slices section. Verify that the tests of 3.1 and the tree check pass
+- [x] 3.3 In `docs/reference/idea.md` (the Slices section and Slices and tests), name the six fields and what `Evidence:` holds. Verify that the tree check and `python3 -m unittest` pass
 
 ## 4. The check of a research note
 

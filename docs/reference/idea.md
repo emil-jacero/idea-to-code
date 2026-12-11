@@ -541,7 +541,7 @@ Libraries.
 ### The Slices section
 
 The `## Slices` section of `design.md` holds one *slice block* per slice, headed
-`### S<n>: <name>`, with five fields:
+`### S<n>: <name>`, with six fields:
 
 - `Delivers`: what the slice delivers, such as the scenarios it makes true.
 - `Seam`: the names of the rows of the seam map that the slice's tests go through, word for word,
@@ -550,6 +550,12 @@ The `## Slices` section of `design.md` holds one *slice block* per slice, headed
 - `Depends on`: the slices it needs first, or "none".
 - `Done when`: when the slice is done. This *Done when line* needs a test too unless it only
   restates that the delivered scenarios pass.
+- `Evidence`: the last line of the block. It names each evidence file that the slice rests on, as a
+  path inside the change folder with a few words on what the file settles, or holds `none`. A
+  research note is named by the path of its `README.md`, a file on a library or a tool outside
+  the repo carries the words `outside tool`, and no file of a library check is named. A plan from
+  before the field has five fields, and the build reads a block without `Evidence` as a slice
+  with no evidence.
 
 ### The task sections
 
@@ -592,6 +598,7 @@ nothing else. The slice's code commit ticks its boxes
 > May affect: none
 > Depends on: none
 > Done when: scenario Empty file name passes
+> Evidence: none
 >
 > // tasks.md
 > ## 1. Refuse an empty file name
