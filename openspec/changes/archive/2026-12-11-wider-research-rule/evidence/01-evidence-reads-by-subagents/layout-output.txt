@@ -1,0 +1,31 @@
+transcript file shapes below <home>/.claude/projects (count, shape):
+  4783 <project>/<session>/subagents/workflows/<wf id>/agent-*.meta.json
+  4783 <project>/<session>/subagents/workflows/<wf id>/agent-*.jsonl
+  829 <project>/<session>/subagents/agent-*.meta.json
+  826 <project>/<session>/subagents/agent-*.jsonl
+  383 <project>/<id>.jsonl
+  271 <project>/<session>/subagents/workflows/<wf id>/<id>.jsonl
+
+SAMPLE of shape <project>/<id>.jsonl
+  record types {'custom-title': 223, 'agent-name': 223, 'mode': 223, 'atis-latch': 223, 'artifact-comment-monitor': 2, 'file-history-snapshot': 34, 'attachment': 645, 'user': 501, 'system': 119, 'last-prompt': 225, 'api-request-shape': 9, 'api-request-blob': 225, 'api-request': 396, 'artifact-autoreact-ledger': 54, 'queue-operation': 489, 'cost-state': 5, 'session-owner': 220, 'permission-mode': 219, 'tools-used': 13, 'assistant': 698, 'pr-link': 209, 'file-history-delta': 2}
+  isSidechain values {None: 2994, False: 1963}
+  record keys ['accountUuid', 'advisorModel', 'agentName', 'apiBlockIndex', 'artifacts', 'atis', 'attachment', 'attributionSkill', 'backup', 'base', 'cacheControl', 'commandRun', 'commandUuid', 'compactMetadata', 'content', 'customTitle', 'cwd', 'deliveryId', 'durationMs', 'effort', 'entrypoint', 'explicit', 'gitBranch', 'hasUnknownModelCost', 'hash', 'id', 'isCompactSummary', 'isMeta', 'isSidechain', 'isSnapshotUpdate', 'isVisibleInTranscriptOnly', 'keep', 'lastPrompt', 'leafUuid', 'level', 'logicalParentUuid', 'message', 'messageCount', 'messageId', 'mode', 'modelUsage', 'operation', 'organizationUuid', 'origin', 'params', 'parentUuid', 'pendingBackgroundAgentCount', 'perTurnEffort', 'permissionDecision', 'permissionMode', 'prNumber', 'prRepository', 'prUrl', 'promptCacheRequested', 'promptId', 'promptSource', 'querySource', 'queuePriority', 'queueSkipAttachments', 'queueSkipSlashCommands', 'queueTranscriptOnly', 'reason', 'rendered', 'renderedBesideToolResult', 'renderedInHumanTurn', 'renderedRole', 'requestDigest', 'requestId', 'requestRef', 'requestedModel', 'sandboxed', 'serverClassifierContext', 'serverClassifierRequest', 'sessionId', 'session_id', 'shape', 'shapeHash', 'slug', 'snapshot', 'snapshotMessageId', 'sourceToolAssistantUUID', 'startTime', 'subtype', 'tail', 'thinkingDisplay', 'thinkingDurationMs', 'timestamp', 'toolDenialKind', 'toolUseResult', 'tools', 'totalAPIDuration', 'totalAPIDurationWithoutRetries', 'totalCostUSD', 'totalDuration', 'totalLinesAdded', 'totalLinesRemoved', 'totalToolDuration', 'trackingPath', 'turnCompanion', 'turnOrigin', 'turnPosition', 'type', 'userType', 'uuid', 'v', 'version', 'wireIngestContext', 'wireToolInputs']
+  first user/assistant record: type=user role=user content=str has agentId=False
+SAMPLE of shape <project>/<session>/subagents/agent-*.jsonl
+  record types {'user': 50, 'attachment': 27, 'api-request-shape': 1, 'api-request-blob': 16, 'api-request': 42, 'assistant': 72}
+  isSidechain values {True: 149, None: 59}
+  record keys ['advisorModel', 'agentId', 'apiBlockIndex', 'attachment', 'attributionAgent', 'base', 'cacheControl', 'cwd', 'effort', 'entrypoint', 'gitBranch', 'hash', 'id', 'isMeta', 'isSidechain', 'joinedNoticeLengths', 'joinedNoticeOwn', 'joinedNoticeRunIds', 'keep', 'message', 'origin', 'params', 'parentUuid', 'perTurnEffort', 'permissionDecision', 'promptCacheRequested', 'promptId', 'querySource', 'rendered', 'renderedBesideToolResult', 'renderedInHumanTurn', 'renderedRole', 'requestDigest', 'requestId', 'requestRef', 'requestedModel', 'sandboxed', 'serverClassifierContext', 'serverClassifierRequest', 'sessionId', 'shape', 'shapeHash', 'sourceToolAssistantUUID', 'sourceToolUseID', 'tail', 'thinkingDisplay', 'thinkingDurationMs', 'timestamp', 'toolEndsTurn', 'toolUseResult', 'turnCompanion', 'type', 'userType', 'uuid', 'version', 'wireToolInputs']
+  first user/assistant record: type=user role=user content=str has agentId=True
+  meta.json keys ['agentType', 'description', 'finished', 'isBuiltIn', 'launchedWithDefaults', 'pickedEffortModel', 'requestNonInteractive', 'requestShape', 'spawnDepth', 'toolUseId']
+SAMPLE of shape <project>/<session>/subagents/workflows/<wf id>/<id>.jsonl
+  record types {'launched': 1, 'started': 15, 'result': 15}
+  isSidechain values {None: 31}
+  record keys ['agentId', 'key', 'label', 'phase', 'remoteControlDeviceReport', 'result', 'sessionId', 'toolsUsed', 'type']
+SAMPLE of shape <project>/<session>/subagents/workflows/<wf id>/agent-*.jsonl
+  record types {'user': 17, 'attachment': 20, 'api-request-shape': 1, 'api-request-blob': 6, 'api-request': 3, 'assistant': 17}
+  isSidechain values {True: 54, None: 10}
+  record keys ['advisorModel', 'agentId', 'apiBlockIndex', 'attachment', 'attributionAgent', 'base', 'cacheControl', 'cwd', 'effort', 'entrypoint', 'gitBranch', 'hash', 'id', 'isMeta', 'isSidechain', 'keep', 'madeBy', 'message', 'params', 'parentUuid', 'perTurnEffort', 'permissionDecision', 'promptCacheRequested', 'promptId', 'querySource', 'rendered', 'renderedBesideToolResult', 'renderedRole', 'requestDigest', 'requestId', 'requestRef', 'requestedModel', 'sandboxed', 'serverClassifierContext', 'serverClassifierRequest', 'sessionId', 'shape', 'shapeHash', 'sourceToolAssistantUUID', 'tail', 'thinkingDisplay', 'thinkingDurationMs', 'timestamp', 'toolEndsTurn', 'toolInputStreamMs', 'toolUseResult', 'type', 'userType', 'uuid', 'version', 'wireToolInputs']
+  first user/assistant record: type=user role=user content=str has agentId=True
+  meta.json keys ['agentType', 'description', 'inWorkflowRun', 'isBuiltIn', 'model', 'pickedEffortModel', 'requestNonInteractive', 'requestShape', 'spawnDepth', 'workflowPhase']
+
+top-level transcripts: 383; with isSidechain:true records: 0; such records: 0

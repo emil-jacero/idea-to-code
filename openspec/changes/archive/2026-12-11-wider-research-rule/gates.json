@@ -1,0 +1,26 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "The refined plan rests on choices that no answer of the owner and no checked fact settles, such as the cut into five slices and the words that mark a file for the test writer. It changes the example OpenSpec config that setup copies into other repos, and raises the version of i2c.yaml to 3.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-11T12:50:25Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed three fix rounds, after passes 1, 2 and 3, before pass 4 found nothing. Leads stand in the fix-round reports of build-report.md, such as the limit of the rule on a fact learned by a read.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-11T20:05:33Z"
+  }
+}

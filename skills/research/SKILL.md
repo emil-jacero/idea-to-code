@@ -26,3 +26,16 @@ Its job:
 2. Write the findings to a single Markdown file, citing each claim's source.
 3. Save it as `README.md` in the folder that the brief names. Write no file outside that folder, write no ledger entry, and commit nothing.
 4. Report the full path and a one-line answer, so the step that started the research goes on with it and the design can cite it. **Done when** every claim in the note cites its primary source or is marked `not settled`.
+
+## The check of a research note
+
+The check of a research note runs only for a note that an `Evidence:` field of a slice names or will name; a note that no slice names gets no check.
+
+1. The check of a note is a fresh sub-agent of the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of that size, and you name no model.
+2. Its brief names the full path of the note. The brief names the claims of the ledger that cite the note and that the plan rests on, and no other claim.
+3. The sub-agent opens the sources of each such claim and marks the claim `confirmed` or `not confirmed`.
+4. It writes one file, `CHECK.md`, beside the `README.md` of the note: it lists each checked claim, the source that was opened and its mark `confirmed` or `not confirmed`.
+5. The check changes no word of the note and writes no ledger entry; the step that started it records the marks.
+6. The check covers research notes only, not the files of a prototype, of a runnable check or of a library check.
+
+**Done when** `CHECK.md` holds a mark for each claim of the brief.

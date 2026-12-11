@@ -7,7 +7,7 @@ Defines the size of each sub-agent that the flow starts, and the model that a si
 ## Requirements
 
 ### Requirement: Each sub-agent of the flow has a size
-Each sub-agent that a skill of the flow starts SHALL have one of three sizes: `small`, `medium` or `large`. One table of the plugin SHALL give each role its size: a lookup and a research run are small; the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the result-gate guide are medium; the test writer, the code review and the sub-agent that runs verify are large. A writer of a fix round SHALL have the size of its role in the build.
+Each sub-agent that a skill of the flow starts SHALL have one of three sizes, and one table of the plugin SHALL give each role its size: `small` for a lookup and a research run; `medium` for the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the result-gate guide; `large` for the test writer, the code review, the sub-agent that runs verify and the check of a research note. A fix-round writer SHALL have the size of its role in the build.
 
 #### Scenario: The writers of a slice
 - **WHEN** a build starts the test writer and then the code writer of a slice
@@ -24,6 +24,10 @@ Each sub-agent that a skill of the flow starts SHALL have one of three sizes: `s
 #### Scenario: The reader of a library check
 - **WHEN** the Idea phase starts the reader of a library check
 - **THEN** the reader is started at the size `medium`
+
+#### Scenario: The check of a research note
+- **WHEN** the write stage starts the sub-agent that checks a research note
+- **THEN** that sub-agent is started at the size `large`
 
 ### Requirement: Only the table names a model
 Each skill text that starts a sub-agent SHALL name the size of that sub-agent, and no skill text other than the table SHALL name the model of a sub-agent. The session itself SHALL keep the model that it was started with.

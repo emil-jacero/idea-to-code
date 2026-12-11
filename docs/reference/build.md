@@ -144,6 +144,9 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    implemented" error and never return a value; exact stub rules in
    [`skills/slice-build/BRIEFS.md`](../../skills/slice-build/BRIEFS.md)). When deepening a module,
    it removes replaced tests (`codebase-design`).
+   When the `Evidence` field of the slice names files, the test writer gets only the files with
+   the words `outside tool`: the stand-ins and fixtures for that tool may follow them, and every
+   expected value of the product still comes from the spec.
 3. **(c) Red check.** Every new test must fail before production code exists, on a behaviour
    assertion or a stub's "not implemented" error (never a syntax, build, import, or fixture
    error). A passing test or an uncovered scenario fails the *red check*. Exception: a *guard
@@ -203,6 +206,10 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    unexplained failures it may load `diagnosing-bugs`
    ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)). It reports every
    bug it finds ([A bug found during the build](#a-bug-found-during-the-build)).
+   It gets each file of the `Evidence` field of the slice, with what each settles: facts and exact
+   values come from the file, and no code of a prototype or of a check script goes into the
+   product. A slice with `none` or with no `Evidence` field gives the writers no such input; the
+   code review, the docs writer and the verify sub-agent get no brief or prompt that names an evidence file.
 2. **(f) Test-lock check.** Any test file changed, added, deleted or renamed since the slice's
    newest tests commit, committed or not, fails the *test-lock check* (details in
    [`skills/slice-build/CHECKS.md#test-lock`](../../skills/slice-build/CHECKS.md#test-lock)). No

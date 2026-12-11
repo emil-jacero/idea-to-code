@@ -7,7 +7,7 @@ Defines where the question ledger of a run lives and which checked facts it hold
 ## Requirements
 
 ### Requirement: The ledger holds the checked claims
-The ledger SHALL hold a list `claims`. Each claim SHALL hold its text, its mark (`true`, `false` or `open`), its source, and the commit that the checkout was at when the claim was read. The Idea phase SHALL write each claim of its `Checked claims:` list there before the first question, and each later fact that the design rests on when it is looked up.
+The ledger SHALL hold a list `claims`. Each claim SHALL hold its text, its mark (`true`, `false` or `open`), its source, and the commit that the checkout was at when the claim was read. The Idea phase SHALL write each claim of its `Checked claims:` list there before the first question, and each later fact that the design rests on when it is looked up. It SHALL write each line of its `Unknowns:` list there as an `open` claim, worded as a guess, before the lookup.
 
 #### Scenario: A claim checked in the code
 - **WHEN** the Idea phase checks a claim in a file of the repo
@@ -16,6 +16,11 @@ The ledger SHALL hold a list `claims`. Each claim SHALL hold its text, its mark 
 #### Scenario: A claim settled by a side step
 - **WHEN** a side step settles a claim
 - **THEN** the source of the claim is the folder of that side step
+
+#### Scenario: An unknown before its lookup
+- **WHEN** the Idea phase writes a line of its `Unknowns:` list
+- **THEN** the ledger holds that line as a claim with the mark `open` before any lookup of it
+- **AND** after the lookup the same claim holds the mark `true` or `false` and its source
 
 ### Requirement: An entry names the folder of its side step
 An entry that a side step settled SHALL hold the path of the folder of that side step, relative to the folder that holds the ledger.

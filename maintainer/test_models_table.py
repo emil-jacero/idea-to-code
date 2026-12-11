@@ -107,6 +107,10 @@ class ModelsTableCase(RuleCase):
         self.assertRule(r"code review", r"`large`")
         self.assertRule(r"\bverify\b", r"`large`")
 
+    # The check of a research note (wider-research-rule S4)
+    def test_the_check_of_a_research_note_has_the_size_large(self):
+        self.assertRule(r"\bcheck(s|ed)? (of )?(a |the )?research notes?\b", r"`large`")
+
     # No model in the config
     def test_small_defaults_to_haiku(self):
         self.assertRule(r"`small`", r"\bhaiku\b")
@@ -169,6 +173,12 @@ class SkillTextCase(unittest.TestCase):
     def test_research_starts_its_agent_at_the_size_small(self):
         text = read(SKILLS / "research/SKILL.md")
         self.assertTrue(has_sentence(text, r"\bagent\b", r"`small`"))
+
+    # The check of a research note (wider-research-rule S4)
+    def test_research_starts_the_check_of_a_note_at_the_size_large(self):
+        text = read(SKILLS / "research/SKILL.md")
+        self.assertTrue(has_sentence(text, r"\bcheck", r"\bnotes?\b|\bsub-agent\b", r"`large`"),
+                        "skills/research/SKILL.md names no size `large` for the check of a note")
 
     # A size in each skill that starts a sub-agent
     def test_code_review_names_large(self):

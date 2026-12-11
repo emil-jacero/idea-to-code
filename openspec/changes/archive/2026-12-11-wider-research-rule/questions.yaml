@@ -1,0 +1,1775 @@
+idea: "Explore and propose research any assumption or unclear topic and run an experiment when one can run and the answer is not clear; the evidence they write reaches the sub-agents of the later steps"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Explore looks up facts by reading, sends a claim to a prototype only when it rests on what a library or a tool does at run time, and treats an open claim as an assumption only when the design rests on it"
+    mark: true
+    source: "skills/idea/SKILL.md:48"
+    read_at: "ed8d304"
+  - id: "c2"
+    claim: "The grill starts research for a wide search, starts a prototype only when only running code can settle a fact, and lets a question name a fact with no source as an open assumption"
+    mark: true
+    source: "skills/grilling/SKILL.md:21"
+    read_at: "ed8d304"
+  - id: "c3"
+    claim: "Propose runs a side step only for a fact that the design rests on and that only running code or a wider search can settle, and the side-steps spec states the same condition"
+    mark: true
+    source: "skills/idea/WRITE.md:12"
+    read_at: "ed8d304"
+  - id: "c4"
+    claim: "Propose moves each evidence folder into the change folder, and the design of the change points at each folder"
+    mark: true
+    source: "skills/idea/WRITE.md:18"
+    read_at: "ed8d304"
+  - id: "c5"
+    claim: "The briefs of the test writer and of the code writer give the change folder as an input and list proposal, delta specs, design and tasks; neither names the evidence folders, which stand inside that change folder"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:16"
+    read_at: "ed8d304"
+  - id: "c6"
+    claim: "The code-review sub-agent gets the diff, the commit list and the standards files of the repo, on one axis (written standards and smells); its prompt names no evidence and no change folder"
+    mark: true
+    source: "skills/code-review/SKILL.md:66"
+    read_at: "ed8d304"
+  - id: "c7"
+    claim: "The flow has a spec-writer sub-agent"
+    mark: false
+    source: "skills/slice-build/BRIEFS.md:3"
+    read_at: "ed8d304"
+  - id: "c8"
+    claim: "Two written rules limit what a writer may do with evidence: a test writer takes expected values from the spec and never from running code, and prototype code is never folded into product code"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:37"
+    read_at: "ed8d304"
+  - id: "c9"
+    claim: "Side steps are an optional part: with the switch off, explore, the grill and propose start no research run and no prototype, and this repo has the switch on"
+    mark: true
+    source: "skills/setup/CONFIG.md:47"
+    read_at: "ed8d304"
+  - id: "c10"
+    claim: "The reference docs state today's condition for a side step in their own words, so a change of the rule changes them too"
+    mark: true
+    source: "docs/reference/idea.md:244"
+    read_at: "ed8d304"
+  - id: "c11"
+    claim: "The field research of the front-desk run says: a fresh sub-agent sees only its brief, every line of a brief costs tokens in every worker, files with a pointer lose less than a summary, and a reviewer finds more when it shares no context with the author"
+    mark: true
+    source: "docs/research/chief-of-staff/orchestration-field.md:153"
+    read_at: "28d641a"
+  - id: "c12"
+    claim: "The sub-agents of the build and of verify open the evidence folders of a change today, through the link in its design"
+    mark: false
+    source: "evidence/01-evidence-reads-by-subagents"
+    read_at: "67c372c"
+  - id: "c13"
+    claim: "Earlier changes test a change of skill wording at one seam: the text of the skill files, read by a unit test under maintainer/ or by the fixed phrases of maintainer/check_tree.py"
+    mark: true
+    source: "openspec/changes/archive/2026-12-07-decision-log-tool/design.md:169"
+    read_at: "28d641a"
+  - id: "c14"
+    claim: "More research and experiment output, shared as files, improves the work of the sub-agents that read it"
+    mark: false
+    source: "evidence/02-context-volume-and-agent-quality"
+    read_at: "67c372c"
+  - id: "c15"
+    claim: "A sub-agent that lacks a fact its work depends on does better when it gets that fact, and invents one when it does not; volume beyond such facts adds cost and often lowers quality; files that an agent wrote and nobody checked scored below no files in the nearest two studies; a reviewer that hunts defects works best without the reasoning of the author"
+    mark: true
+    source: "evidence/02-context-volume-and-agent-quality"
+    read_at: "67c372c"
+  - id: "c16"
+    claim: "In past builds, a writer whose brief names a file of the evidence reads it (28 of 39), a writer whose brief names nothing does not (3 of 167), build sessions already name evidence in 52 of 219 briefs unasked, and writers that read evidence copy from it: 5 of 15 test writers took a test value or a fixture from it, and 8 of 18 code writers took code or values from it"
+    mark: true
+    source: "evidence/01-evidence-reads-by-subagents"
+    read_at: "67c372c"
+  - id: "c17"
+    claim: "A research run is written by a background agent of the size small, which is Haiku by default, and a runnable check by a sub-agent of the size medium; the research skill asks only that each claim of the note cites its source or is marked not settled, and no step checks a note after it is written"
+    mark: true
+    source: "skills/research/SKILL.md:8"
+    read_at: "28d641a"
+  - id: "c18"
+    claim: "The build and verify start two more sub-agents than the test writer, the code writer and the code review: a docs writer, whose brief gives the change folder and the diff, and at the autonomy run a fresh sub-agent that runs verify, whose brief names the change, the working branch and the verify command and nothing of the build; neither brief names the evidence"
+    mark: true
+    source: "skills/grilling/AUTONOMY.md:47"
+    read_at: "ed8d304"
+  - id: "c19"
+    claim: "The slice block of a design has exactly four fields (Delivers, Seam, Depends on, Done when) by a rule in the OpenSpec config of the repo and in the example config that setup copies into other repos; the brief of the test writer takes the slice block, and the brief of the code writer takes the tasks section of the slice"
+    mark: false
+    source: "examples/openspec-config.yaml:55"
+    read_at: "ed8d304"
+  - id: "c20"
+    claim: "The briefs of the writers take the context text and the contextFiles paths of the apply instructions of the OpenSpec CLI, which hold the planning files of the change and no evidence file"
+    mark: true
+    source: "skills/slice-build/SKILL.md:18"
+    read_at: "ed8d304"
+  - id: "c21"
+    claim: "The Idea phase has no fast path: a decided small change gets the same grill with no question, and the session still looks up the facts and writes the claims"
+    mark: true
+    source: "skills/idea/SKILL.md:53"
+    read_at: "ed8d304"
+  - id: "c22"
+    claim: "The reference documents hold 19,127 words together, against a cap of fewer than 19,166"
+    mark: false
+    source: "maintainer/check_tree.py:1"
+    read_at: "ed8d304"
+  - id: "c23"
+    claim: "The side-steps spec holds the requirement The Idea phase runs side steps, with the scenarios An assumption shows up in the write stage and A finding overturns a settled entry"
+    mark: true
+    source: "openspec/specs/side-steps/spec.md:41"
+    read_at: "456779d"
+  - id: "c24"
+    claim: "The question-ledger spec holds the requirement The ledger holds the checked claims, with the scenarios A claim checked in the code and A claim settled by a side step"
+    mark: true
+    source: "openspec/specs/question-ledger/spec.md:9"
+    read_at: "ed8d304"
+  - id: "c25"
+    claim: "The sub-agent-models spec holds the requirement Each sub-agent of the flow has a size, with three scenarios, and gives the size large to the test writer, the code review and the sub-agent that runs verify"
+    mark: false
+    source: "openspec/specs/sub-agent-models/spec.md:10"
+    read_at: "ed8d304"
+  - id: "c26"
+    claim: "The slice block of a design has exactly five fields since the change idea-seams-and-program-design: Delivers, Seam, May affect, Depends on and Done when, in the OpenSpec config of this repo and in the example config"
+    mark: true
+    source: "openspec/config.yaml:29"
+    read_at: "ed8d304"
+  - id: "c27"
+    claim: "A change that changes a file that setup writes into a repo raises the version of i2c.yaml, with a new step of the migration program, a new section of the migration guide and a new record under maintainer/fixtures/setup-version/"
+    mark: true
+    source: "AGENTS.md:7"
+    read_at: "ed8d304"
+  - id: "c28"
+    claim: "The current version of i2c.yaml is 2; version 2 exists only because the example OpenSpec config changed, and its step changes only the line of the version"
+    mark: true
+    source: "skills/setup/check_config.py:128"
+    read_at: "ed8d304"
+  - id: "c29"
+    claim: "An edit of examples/openspec-config.yaml fails the record test of the version until the record of the next version holds the new hash, so the edit and the version raise land in one slice"
+    mark: true
+    source: "maintainer/test_setup_version.py:272"
+    read_at: "ed8d304"
+  - id: "c30"
+    claim: "A design with a Slices section holds four sections before it, in this order: Seam map, Interface sheet, Libraries and Docs; a Seam line of a slice names a row of the seam map word for word"
+    mark: true
+    source: "openspec/config.yaml:35"
+    read_at: "ed8d304"
+  - id: "c31"
+    claim: "The library check writes sheet.md and facts.json into a folder of the evidence of the run, a reader of the size medium writes reader.md beside them for a new library, and the question on the library names that folder as its evidence"
+    mark: true
+    source: "skills/library-check/SKILL.md:60"
+    read_at: "ed8d304"
+  - id: "c32"
+    claim: "The Libraries section of a design names the version of each library and the path of its sheet"
+    mark: true
+    source: "skills/idea/SECTIONS.md:40"
+    read_at: "ed8d304"
+  - id: "c33"
+    claim: "The side-steps switch is the key repo.side_steps of i2c.yaml; the plan of 8 December names it parts.side_steps"
+    mark: true
+    source: "skills/setup/CONFIG.md:47"
+    read_at: "ed8d304"
+  - id: "c34"
+    claim: "The reference documents have no word cap: the tree check counts no words of them since the change idea-stages-and-ledger"
+    mark: true
+    source: "maintainer/check_tree.py:1"
+    read_at: "ed8d304"
+  - id: "c35"
+    claim: "The MODIFIED size requirement of this change holds 514 characters of text, over the 500 that openspec validate --strict warns on; the requirement on main holds 484"
+    mark: false
+    source: "openspec/specs/sub-agent-models/spec.md:10"
+    read_at: "ed8d304"
+  - id: "c36"
+    claim: "The page workflow.html holds 2208 words outside its pictures against a cap of 2500, and its line on the side step says that only running code can settle a point"
+    mark: true
+    source: "workflow.html:217"
+    read_at: "ed8d304"
+  - id: "c37"
+    claim: "The idea-phase spec holds the requirement The example config names the five fields of a slice, which a sixth field makes false"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:206"
+    read_at: "ed8d304"
+  - id: "c38"
+    claim: "The config-migration spec holds the requirement A migration program takes a config file to the current version, which the change modifies for version 3"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md:9"
+    read_at: "ed8d304"
+  - id: "c39"
+    claim: "The config-migration spec holds the requirement The first step moves each key to its home, which the change modifies for version 3"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md:91"
+    read_at: "ed8d304"
+  - id: "c40"
+    claim: "The config-migration spec holds the requirement A migration guide holds one section per version, which the change modifies for version 3"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md:193"
+    read_at: "ed8d304"
+  - id: "c41"
+    claim: "The config-migration spec holds the requirement Each step of the program has a test on an old file, which the change modifies for version 3"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md:230"
+    read_at: "ed8d304"
+  - id: "c42"
+    claim: "The config-migration spec holds the requirement The second step changes only the line of the version, which the change modifies for version 3"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md:241"
+    read_at: "ed8d304"
+  - id: "c43"
+    claim: "The setup-command spec holds the requirement Setup writes the current version, whose scenario names version: 2"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md:128"
+    read_at: "ed8d304"
+critical:
+  - behaviour: "The third step changes only the line of the version"
+    criterion: "lost-data"
+    why: "The step rewrites the i2c.yaml of each repo that runs setup, and a wrong step drops a key, a value or a comment of that file."
+    by: "agent"
+    at: "2026-12-11T12:43:01Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The build reads a plan from before the field"
+    criterion: "public-contract"
+    why: "Parked plans in repos that are set up hold slice blocks of five fields, and a build that refused them would stop each of those changes."
+    by: "agent"
+    at: "2026-12-11T12:43:01Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-06T20:05:26Z"
+    question: "How far do explore and propose go to settle an assumption or an unclear topic?"
+    options:
+      a: "They research every assumption and every unclear topic, and run an experiment where one can run and the answer is not clear"
+      b: "They settle only the facts that the design rests on, as today"
+    recommended: "a"
+    reason: "Not asked: the owner stated it outright, in two statements of 2026-12-06 that the brief of this run quotes."
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "I have seen greater success with swarms when the context is sharable. If we were to modify the explore and propose skill to always research and try and experiment more often, we gather and produce context that would be relevant to any subagent, thus improving their quality."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:05:31Z"
+    thoughts: "Stated before this run started, so the prediction was written after the answer and counts for nothing. The owner ties the rule to shared context, and said of who reads the evidence: we do not have to decide now."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-06T20:05:42Z"
+    question: "Does research also start when nothing looks unclear?"
+    options:
+      a: "Only on a trigger: a written assumption, or a topic that the session cannot state a claim about. An explore that reads the code and finds nothing open starts no research run"
+      b: "Always: every explore starts one research run on the topic of the idea before its first question, also when nothing looks unclear"
+      c: "On a trigger, and the session must look for triggers: the first answer of explore holds an Unknowns list beside the Checked claims list, and each line of it gets a read, a research run or a check"
+    recommended: "c"
+    reason: "A reacts only to what the session notices, and a session does not notice what it does not know. B pays for a research run on every idea, also where it changes no decision: the grill's rule against padding speaks against that (skills/grilling/SKILL.md:108), and every line of context costs tokens in each sub-agent that reads it (field research of the front-desk run, orchestration-field.md:156). C makes the search for unclear topics a list that the owner sees and a check can find. My judgement on the choice among the three, not researched."
+    predicted_answer: "c"
+    predicted_outcome: "The explore skill text names an Unknowns list in the first answer, a unit test under maintainer/ finds that phrase, and the first answer of the next explore run shows the list with a source or a side step folder on each line"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: A reacts only to what the session notices, and a session does not notice what it does not know. B pays for a research run on every idea, also where it changes no decision: the grill's rule against padding speaks against that (skills/grilling/SKILL.md:108), and every line of context costs tokens in each sub-agent that reads it (field research of the front-desk run, orchestration-field.md:156). C makes the search for unclear topics a list that the owner sees and a check can find. My judgement on the choice among the three, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:11:24Z"
+    thoughts: "The prediction of the answer held. The owner took the list with no note, so the open points are where the list is stored and whether the fast path of propose writes it too."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-06T20:11:31Z"
+    question: "Where is the Unknowns list stored?"
+    options:
+      a: "As open claims in the ledger: each unknown is written as a claim with the mark open, worded as the guess of the session, before it is settled. Example: the claim \"No released config holds the old key\", open, then true or false with its source"
+      b: "As a list of its own in the ledger: a new part named unknowns, each line with a question, a status, an answer and a source"
+      c: "In the chat only: the list stands in the first answer, and only what gets settled is written to the ledger, as a claim"
+    recommended: "a"
+    reason: "The ledger already holds claims with the mark open, and the tool already updates a mark and checks a claim again when its source file changed (skills/grilling/LEDGER.md:52, skills/ledger/SKILL.md:46). So A needs no change to the ledger tool, which merged today and whose spec is not archived yet. A guess written before the lookup follows the same rule as the predictions of a question, and the repo's own research note on method asks for it (docs/research/scientific-method-in-software-engineering.md:147). B fits a pure topic question better but changes the tool and its form. C leaves no trace of an unknown that is never settled. My judgement on the choice, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The diff of the change touches no file under skills/ledger/, and the ledger of the next explore run holds one or more claims that were written with the mark open and updated later"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The ledger already holds claims with the mark open, and the tool already updates a mark and checks a claim again when its source file changed (skills/grilling/LEDGER.md:52, skills/ledger/SKILL.md:46). So A needs no change to the ledger tool, which merged today and whose spec is not archived yet. A guess written before the lookup follows the same rule as the predictions of a question, and the repo's own research note on method asks for it (docs/research/scientific-method-in-software-engineering.md:147). B fits a pure topic question better but changes the tool and its form. C leaves no trace of an unknown that is never settled. My judgement on the choice, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:31:56Z"
+    thoughts: "The prediction of the answer held. The ledger tool stays out of the change, so an unknown is always worded as a guess, and a pure topic question needs a rule for that wording in the skill text."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-06T20:32:02Z"
+    question: "How much goes into this change?"
+    options:
+      a: "Both halves in one change: the research rule of explore and propose, and the briefs of the build that name the evidence to the writers"
+      b: "The research rule only. The briefs of the build stay as they are, and a later change makes the evidence reach the writers"
+      c: "Both halves, as two changes: the research rule is proposed and built first, and the briefs follow as a second change with its own explore"
+    recommended: "a"
+    reason: "The count of past builds shows that the evidence does not reach a writer unless the brief names it: 3 of 167 read it where the brief named nothing, 28 of 39 where it named a file (evidence/01-evidence-reads-by-subagents). So the research rule alone does not give the benefit that the owner named. The form of the evidence and the rules for its readers also depend on each other: the same count shows writers copying values and code from evidence. The two halves change different files and stay small. My judgement on the size, not researched."
+    predicted_answer: "a"
+    predicted_outcome: "The diff of the change touches skills/explore/SKILL.md, skills/propose/SKILL.md and skills/slice-build/BRIEFS.md, and the plan has three to five slices"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The count of past builds shows that the evidence does not reach a writer unless the brief names it: 3 of 167 read it where the brief named nothing, 28 of 39 where it named a file (evidence/01-evidence-reads-by-subagents). So the research rule alone does not give the benefit that the owner named. The form of the evidence and the rules for its readers also depend on each other: the same count shows writers copying values and code from evidence. The two halves change different files and stay small. My judgement on the size, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-06T20:38:47Z"
+    thoughts: "The prediction of the answer held. With both halves in one change, the open decisions are per reader of the evidence and how a brief names a file of it."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T20:59:25Z"
+    question: "Does propose on its fast path write the list of unknowns too?"
+    options:
+      a: "Yes: a propose that runs with no explore writes the list from its own lookup, before its checks"
+      b: "No: only explore writes the list"
+    recommended: "a"
+    reason: "The owner's statement names explore and propose. The side-step rule of propose holds on both paths (skills/propose/SKILL.md:35), and a change on the fast path has no explore, so without the list nothing looks for its unknowns. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "The propose skill text names the list of unknowns for the fast path, and a unit test under maintainer/ finds that phrase"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T20:59:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T20:59:25Z"
+    question: "Does the side-steps switch still stop every research run and every prototype when it is off?"
+    options:
+      a: "Yes: with the switch off, no side step starts, and each unknown that reading cannot settle goes to the owner as a question"
+    recommended: "a"
+    reason: "The grill's rule on side steps says so (skills/grilling/SKILL.md:21), and the config lists the three skills that read the switch (skills/setup/CONFIG.md:24). The wider rule changes when a side step starts, not whether the switch holds."
+    predicted_answer: null
+    predicted_outcome: "The diff of the change removes no sentence on the switch parts.side_steps"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/grilling/SKILL.md"
+      at: "2026-12-07T20:59:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T20:59:25Z"
+    question: "What happens to a line of the list of unknowns that no reading and no side step can settle?"
+    options:
+      a: "It stays an open claim, and the grill asks the owner"
+    recommended: "a"
+    reason: "Step 3 of explore says that a claim that stays open and that the design rests on is an assumption, and that the grill asks it (skills/explore/SKILL.md:33)."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/explore/SKILL.md"
+      at: "2026-12-07T20:59:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T20:59:25Z"
+    question: "What may the code writer take from the evidence that its brief names?"
+    options:
+      a: "Facts and exact values, such as a version, a hash or the shape of an answer of a tool; no code of a prototype or of a check script"
+      b: "Anything: the brief names the files and sets no limit"
+    recommended: "a"
+    reason: "The owner settled that the briefs of the build name the evidence to the writers. The prototype skill says: capture the answer, never fold the code (skills/prototype/SKILL.md:39). In past builds, 8 of 18 code writers that read evidence took code or values from it (evidence/01-evidence-reads-by-subagents, section 5). Sources say that the code writer gains from exact facts that its edit depends on (evidence/02-context-volume-and-agent-quality, section 5.3)."
+    predicted_answer: null
+    predicted_outcome: "The code-writer brief in skills/slice-build/BRIEFS.md holds an input line for the evidence that states this limit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T20:59:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T20:59:25Z"
+    question: "Do the docs writer and the sub-agent that runs verify get the evidence?"
+    options:
+      a: "No: neither brief names the evidence"
+      b: "Yes: both briefs name it"
+    recommended: "a"
+    reason: "The brief of the verify sub-agent names the change, the working branch and the verify command, and nothing of the build (skills/grilling/AUTONOMY.md:37), and a verifier needs criteria, not the story of the design (evidence/02-context-volume-and-agent-quality, section 5.5). The docs writer works from the diff. No finding shows that either lacks a fact, and each line of a brief costs tokens in its reader (docs/research/chief-of-staff/orchestration-field.md:156). My judgement on the docs writer, not researched."
+    predicted_answer: null
+    predicted_outcome: "The diff of the change does not touch the Docs writer section of skills/slice-build/BRIEFS.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T20:59:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-07T20:59:25Z"
+    question: "May the test writer read the evidence?"
+    background: "The build starts a test writer for each slice, and its tests are locked before the code is written. Its brief says that every expected value comes from the spec, never from running code. In past builds, 5 of 15 test writers that read the evidence of a change took a test value or a fixture from it."
+    options:
+      a: "No: the test writer gets the spec only, and propose writes each fact that a test needs into the spec or the design"
+      b: "Only for facts on outside tools: its brief names the evidence files that show how a library or a tool behaves, and every expected value of the product still comes from the spec"
+      c: "Yes, with no limit: its brief names every evidence file that the slice rests on"
+    pros:
+      a: "No line of a research note reaches a locked test unless it stands in the plan that you read at the plan gate"
+      b: "The test writer builds its stand-ins from what a check showed, and does not invent the shape"
+      c: "The simplest rule, and the same for both writers"
+    cons:
+      a: "A fact on an outside tool, such as the shape of an error that a library returns, is copied into the plan by hand, and the copy can differ from what the check showed"
+      b: "A wrong line in a note can still reach a locked test, as the shape of a stand-in"
+      c: "It gives up the rule that expected values come from the spec; tests written from an implementation found fewer faults in two studies (read as abstracts)"
+    recommended: "b"
+    reason: "A sub-agent that lacks a fact invents one, and one test writer of the past builds built an error value from what a check showed of a library: that use is worth keeping. An expected value of the product taken from a note breaks the written rule of the test-writer brief (skills/slice-build/BRIEFS.md:30). Sources: the scan of past builds (evidence/01-evidence-reads-by-subagents, section 5) and the source note (evidence/02-context-volume-and-agent-quality, sections 2.4 and 5.2). The choice among the three is my judgement."
+    stakes: "Whether a research note can change a locked test"
+    stopped: null
+    holds_up: "the propose step of this change"
+    predicted_answer: "b"
+    predicted_outcome: "The test-writer brief in skills/slice-build/BRIEFS.md holds an input line for evidence on outside tools, and its step 2 still says that expected values come from the spec"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A sub-agent that lacks a fact invents one, and one test writer of the past builds built an error value from what a check showed of a library: that use is worth keeping. An expected value of the product taken from a note breaks the written rule of the test-writer brief (skills/slice-build/BRIEFS.md:30). Sources: the scan of past builds (evidence/01-evidence-reads-by-subagents, section 5) and the source note (evidence/02-context-volume-and-agent-quality, sections 2.4 and 5.2). The choice among the three is my judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:01:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M994X2KDKQK52XP9ZZ5N88X9"
+      key: "q-902d1842"
+  - id: "q11"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-07T20:59:25Z"
+    question: "Does the code review get the evidence?"
+    background: "Verify runs one code review per run, in a fresh sub-agent that gets the diff and the written standards of the repo, and nothing from the session that wrote the code. Your idea names any sub-agent as a reader of the evidence. Two vendors report that a reviewer finds more when it has not seen the reasoning of the author."
+    options:
+      a: "No: the code review stays as it is, with no evidence"
+      b: "Yes: the prompt of the code review names the evidence files of the change"
+    pros:
+      a: "The reviewer judges the code without the case that the notes make for the design"
+      b: "The reviewer can check the code against what the research and the checks showed"
+    cons:
+      a: "A reviewer that lacks a fact from a note can report a finding that the note would have answered"
+      b: "The notes argue for the chosen design, and framing moved the verdict of review models in one study (read as an abstract)"
+    recommended: "a"
+    reason: "The review skill says that the diff is read without the context that wrote it (skills/code-review/SKILL.md:6), and Cognition and Anthropic both report that a fresh reviewer finds more (evidence/02-context-volume-and-agent-quality, section 5.1). No source measured research notes given to a reviewer: that part is not settled."
+    stakes: "Whether this change edits the code review"
+    stopped: null
+    holds_up: "the propose step of this change"
+    predicted_answer: "a"
+    predicted_outcome: "The diff of the change does not touch skills/code-review/SKILL.md"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The review skill says that the diff is read without the context that wrote it (skills/code-review/SKILL.md:6), and Cognition and Anthropic both report that a fresh reviewer finds more (evidence/02-context-volume-and-agent-quality, section 5.1). No source measured research notes given to a reviewer: that part is not settled."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:01:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M994X2KDKQK52XP9ZZ5N88X9"
+      key: "q-4b3495e4"
+  - id: "q12"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-07T20:59:26Z"
+    question: "When does the research on one unknown stop?"
+    background: "You settled that explore and propose research every assumption and every unclear topic, from a list of unknowns. Nothing says yet how deep the research on one line of that list goes. In one vendor benchmark, exploration that never ended was the most common way a coding agent failed."
+    options:
+      a: "A test per line: a line is settled when the session can state the claim with a source; when the sources conflict, one more pass, and then the line stays open and the grill asks you"
+      b: "A budget per research run: its brief gives a limit of tool calls by the size of the question, such as 5, 10 or 15"
+      c: "No stop rule: each research run ends when its agent judges the question answered, as today"
+    pros:
+      a: "The research ends at a state that a reader of the ledger can check, with no number to tune"
+      b: "The cost of each run has a ceiling"
+      c: "Nothing to write and nothing to check"
+    cons:
+      a: "A session can call a line settled on a thin source"
+      b: "The numbers are a guess for this flow, and Anthropic reports that removing a large budget lowered cost at equal performance"
+      c: "With research on every unknown, nothing bounds the time and the tokens of an explore"
+    recommended: "a"
+    reason: "OpenAI's guide stops research when the agent can name the exact content to change, and escalates once when signals conflict; that maps onto a claim with a source. The one stop rule with a measurement is a turn cap for whole runs, not for research (evidence/02-context-volume-and-agent-quality, section 4). My judgement on the choice."
+    stakes: "The time and the tokens of every explore and propose"
+    stopped: null
+    holds_up: "the propose step of this change"
+    predicted_answer: "a"
+    predicted_outcome: "The explore skill text states the test for a settled line, and a unit test under maintainer/ finds that phrase"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: OpenAI's guide stops research when the agent can name the exact content to change, and escalates once when signals conflict; that maps onto a claim with a source. The one stop rule with a measurement is a turn cap for whole runs, not for research (evidence/02-context-volume-and-agent-quality, section 4). My judgement on the choice."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:01:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M994X2KDKQK52XP9ZZ5N88X9"
+      key: "q-e20126df"
+  - id: "q13"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-07T20:59:26Z"
+    question: "Who checks a research note before a writer reads it?"
+    background: "A research note is written by a background agent on the small model (Haiku by default), and no step checks it after that. With this change, the briefs of the build name such notes to the writers. In the two nearest studies, context files that an agent wrote and nobody checked scored below no files (clearly in one, slightly in the other); neither tested research notes for one change."
+    options:
+      a: "A fresh sub-agent: before propose names a note to a writer, a sub-agent opens the sources of the claims that the plan rests on, and marks each as confirmed or not"
+      b: "The session: it opens the source of each claim that the plan rests on before it writes the finding into the ledger"
+      c: "You: the plan gate lists each note that a brief names, and you read them before the build"
+      d: "Nobody: a note is used as written, as today"
+    pros:
+      a: "An independent check of the lines that will reach a writer, with no load on you"
+      b: "No new sub-agent; the session reads the note anyway"
+      c: "A person reads the research, as in the method with the best reports"
+      d: "No cost"
+    cons:
+      a: "One more sub-agent per note, and it can pass a wrong line too"
+      b: "The session asked the question and wants the answer, so it is the weakest checker of it"
+      c: "More reading for you at each plan gate, and a run at the autonomy run waits on it"
+      d: "A wrong line in a note reaches every writer whose brief names it"
+    recommended: "a"
+    reason: "The sources point to a check of the research, not to its volume (evidence/02-context-volume-and-agent-quality, sections 2.3 and 3.2), and a checker that neither wrote nor ordered the work is the form that the flow already uses for the code review. No source measured a sub-agent check of research notes: my judgement."
+    stakes: "Whether an unchecked note can reach a writer"
+    stopped: null
+    holds_up: "the propose step of this change"
+    predicted_answer: "a"
+    predicted_outcome: "The propose skill text names the check, and each note that a brief names holds the mark of that check"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The sources point to a check of the research, not to its volume (evidence/02-context-volume-and-agent-quality, sections 2.3 and 3.2), and a checker that neither wrote nor ordered the work is the form that the flow already uses for the code review. No source measured a sub-agent check of research notes: my judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:01:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M994X2KDKQK52XP9ZZ5N88X9"
+      key: "q-4ac5eb6f"
+  - id: "q14"
+    type: "decision"
+    phase: "explore"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-07T20:59:26Z"
+    question: "Where does the plan say which evidence file a slice rests on?"
+    background: "In past builds a writer read the evidence when its brief named a file (28 of 32 writers), and rarely when it named only the folder (3 of 13 sub-agents) or nothing (3 of 167). So a brief must name files, and the build session needs a place to take them from. Today a slice of the design has exactly four fields, by a rule that setup also copies into other repos."
+    options:
+      a: "A fifth field of the slice: an Evidence line in the slice block of the design, which propose writes and the build copies into the briefs"
+      b: "A line in the tasks: an Evidence line under the heading of the slice's tasks section, which the build copies into the briefs"
+      c: "No fixed place: the build session picks the files for each brief when it writes it, from the design and the evidence folder"
+    pros:
+      a: "You see at the plan gate which notes each slice rests on, and a check can find a slice that names a missing file"
+      b: "No change to the slice block; the tasks rule already allows an extra line under the heading"
+      c: "No change to the form of the plan"
+    cons:
+      a: "It changes the form of the slice block: the rule of four fields in the OpenSpec config of this repo and in the example config, and a repo that is set up keeps the old rule until its config is updated"
+      b: "The pointer stands apart from the design that it supports, and the test writer does not get the tasks section today"
+      c: "It is what happens today in 52 of 219 briefs: you do not see the choice at the plan gate, and it differs from session to session"
+    recommended: "a"
+    reason: "The pointer belongs to the plan, where you read it, and propose is the step that knows what each note settled. Sources: the scan of past builds for the read rates (evidence/01-evidence-reads-by-subagents, section 4); openspec/config.yaml:29 and examples/openspec-config.yaml:55 for the rule of four fields. My judgement on the place."
+    stakes: "The form of the plan that every later change is written in"
+    stopped: null
+    holds_up: "the propose step of this change"
+    predicted_answer: "a"
+    predicted_outcome: "The diff touches the design rule in openspec/config.yaml and in examples/openspec-config.yaml, and both briefs in skills/slice-build/BRIEFS.md hold an input line that takes the Evidence field"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The pointer belongs to the plan, where you read it, and propose is the step that knows what each note settled. Sources: the scan of past builds for the read rates (evidence/01-evidence-reads-by-subagents, section 4); openspec/config.yaml:29 and examples/openspec-config.yaml:55 for the rule of four fields. My judgement on the place."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:01:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M994X2KDKQK52XP9ZZ5N88X9"
+      key: "q-ded90efd"
+  - id: "q15"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:15:37Z"
+    question: "Which size does the sub-agent that checks a research note have?"
+    options:
+      a: "Large, the size of the code review and of the verify sub-agent"
+      b: "Medium, the size of the code writer"
+      c: "Small, the size of the research run itself"
+    recommended: "a"
+    reason: "The check judges the work of another agent, as the code review and the verify sub-agent do, and both have the size large (skills/grilling/MODELS.md:11). The note comes from the small model, so a check at the same size adds little. The check reads only the claims that the plan rests on, which bounds its cost. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "The table of skills/grilling/MODELS.md lists the check of a research note in the row of the size large"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:15:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:15:37Z"
+    question: "Where does the check of a research note write its result?"
+    options:
+      a: "In a file of its own beside the note, in the evidence folder of the note: each checked claim, the source that was opened, and confirmed or not confirmed"
+      b: "In the note itself, as a mark on each claim"
+    recommended: "a"
+    reason: "A checker that edits the note it checks leaves no trace of what the note said before. A side step writes only into its folder and writes no ledger entry (skills/grilling/RUN.md, The folder of a side step), so the session writes the result into the ledger. My judgement, not researched."
+    predicted_answer: null
+    predicted_outcome: "After the next propose with a research note, the evidence folder of the note holds the file of the check beside README.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:15:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "explore"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:15:37Z"
+    question: "What happens to a claim that the check of a research note does not confirm?"
+    options:
+      a: "The claim goes back to open: one more research pass, and when that does not settle it, the grill asks the owner; no brief names the note for that claim before it is settled"
+      b: "The claim stays as the note wrote it, with the result of the check beside it"
+    recommended: "a"
+    reason: "It is the stop test that the owner settled for one unknown, applied to a claim that lost its source. Propose already writes a new entry when a finding contradicts what a settled entry rests on (skills/propose/SKILL.md:35)."
+    predicted_answer: null
+    predicted_outcome: "The propose skill text says that a claim which the check does not confirm is an open claim again"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:15:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:15:37Z"
+    question: "What does the Evidence field of a slice hold?"
+    options:
+      a: "Each evidence file that the slice rests on, as a path inside the change folder with a few words on what it settles, or the word none; a change with no Slices section puts the same line under the heading of its tasks section; the build reads a slice with no such field as none"
+      b: "The names of the evidence folders only"
+    recommended: "a"
+    reason: "In past builds a brief that named a file was followed by 28 of 32 writers, and a brief that named only the folder by 3 of 13 sub-agents (evidence/01-evidence-reads-by-subagents, section 4). The word none follows the Depends on field, and the line under the tasks heading follows the Seam line of a change with no Slices section (openspec/config.yaml:29). A change that was planned before this one has four fields, so the build must read it too."
+    predicted_answer: null
+    predicted_outcome: "The design rule in openspec/config.yaml and in examples/openspec-config.yaml names five fields, and the build skill text says how a slice with no Evidence field is read"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-07T21:15:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "explore"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-07T21:15:38Z"
+    question: "Test seam of the skill wording: where do the tests of this change go?"
+    background: "This change is wording: the texts of the explore, propose, research and build skills, the rule on the slice block in the two OpenSpec config files, and the reference docs. The build writes the tests at this seam before the wording, and then locks them. The tests of every part go there: the list of unknowns, the stop test, the check of a note, the Evidence field and the briefs."
+    options:
+      a: "The text of the files: unit tests under maintainer/ read each skill file, the two config files and the reference docs, and look for one sentence per rule"
+      b: "The text of the files, plus one live check by hand at verify: a real explore on a small idea and one built slice in a scratch repo, read for the list of unknowns and for the evidence line of the briefs"
+      c: "A trial as an automated test: the test command starts a real session in a scratch repo and reads its ledger and its briefs"
+    pros:
+      a: "Catches a rule that is missing, in the wrong section or contradicted, on every test run and with no session"
+      b: "Catches the same as the text tests, and once for this change whether a session writes the list and a writer opens the named file"
+      c: "Catches what agents do with the text, on every test run"
+    cons:
+      a: "Misses whether a session that reads the text follows it"
+      b: "Misses every later change: the live check runs once, by hand, and nothing repeats it"
+      c: "Misses nothing in principle, but it costs tokens on every test run and its result varies from run to run"
+    recommended: "b"
+    reason: "Earlier changes test skill wording at the text of the files, and the docs pass of the build left one live check by hand to verify (maintainer/test_docs_pass.py:1). The scan of past builds shows that words in a file do not prove that an agent acts on them: a link in the design led to a read in 1 of 33 cases (evidence/01-evidence-reads-by-subagents, section 4). So one live check is worth its cost for this change. My judgement."
+    stakes: "What the locked tests of this change can show and what they cannot"
+    stopped: null
+    holds_up: "the propose step of this change"
+    predicted_answer: "b"
+    predicted_outcome: "The plan holds text tests under maintainer/ for each slice and one task for a live check at verify, and the verify report shows the result of that check"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Earlier changes test skill wording at the text of the files, and the docs pass of the build left one live check by hand to verify (maintainer/test_docs_pass.py:1). The scan of past builds shows that words in a file do not prove that an agent acts on them: a link in the design led to a read in 1 of 33 cases (evidence/01-evidence-reads-by-subagents, section 4). So one live check is worth its cost for this change. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:20:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M995SZQXPGTJRYHDVYSTYK85"
+      key: "q-528e1759"
+  - id: "q20"
+    type: "decision"
+    phase: "explore"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-07T21:15:38Z"
+    question: "Does the glossary get the new word of this change?"
+    background: "This change gives the flow a new word: an unknown, a fact that the work rests on and that the session cannot state with a source yet. The glossary of the repo holds three words today, each written when its change settled it. Propose would write the entry, and the writers and the reviewer of the build then read it."
+    options:
+      a: "Yes, the word Unknown: a fact that the work rests on and that the session cannot state with a source yet; it stands in the ledger as an open claim, worded as a guess, until a lookup or the owner settles it"
+      b: "Yes, the words Unknown and Evidence: also the kept files of a research run or a prototype that settled a claim"
+      c: "No entry"
+    pros:
+      a: "The skills and later changes use one word for it, told apart from an assumption, which is an unknown that stayed open"
+      b: "The Evidence field of the slice block gets its definition in the glossary too"
+      c: "Nothing to write"
+    cons:
+      a: "One more entry to keep true"
+      b: "The side-steps spec defines evidence already, so the glossary repeats it"
+      c: "The skills use the word with no definition outside their own text"
+    recommended: "a"
+    reason: "The domain-modeling skill asks that a new word is written when it is settled. Unknown is new with this change; evidence is not. My judgement."
+    stakes: "Whether propose writes an entry into GLOSSARY.md"
+    stopped: null
+    holds_up: "the propose step of this change"
+    predicted_answer: "a"
+    predicted_outcome: "GLOSSARY.md holds the entry Unknown after the propose of this change"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The domain-modeling skill asks that a new word is written when it is settled. Unknown is new with this change; evidence is not. My judgement."
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:22:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M995SZQXPGTJRYHDVYSTYK85"
+      key: "q-3243af7d"
+  - id: "q21"
+    type: "decision"
+    phase: "propose"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-07T21:28:59Z"
+    question: "Which of the two runs is written and built first?"
+    background: "The run Merge explore and propose waits for this run, by the owner's earlier answer there, and the owner now asks this run to wait for that one. Both change the explore and propose skills and the reference documents explore.md and propose.md. The merge run also waits for runbook-road, which is proposed and not built."
+    options:
+      a: "The merge first: this run waits, and you tell the session of the merge run to write its proposal without this run"
+      b: "This run first, as the merge run planned: I finish this plan now and build it, and the merge run picks it up"
+    pros:
+      a: "This plan is written once, against the one merged phase; no text of explore and propose is written here and then rewritten there"
+      b: "No wait, and every decision here is settled; the overlap is small, because the new rule lives in one new file and the two step skills only point at it"
+    cons:
+      a: "This run waits for the build of runbook-road and for the whole merge run; until then explore keeps the narrow research rule"
+      b: "The merge run rewrites the pointers, the tests and the two reference documents that this run just changed"
+    recommended: "b"
+    reason: "The merge run already plans to be written on top of this run's text, and it cannot start before runbook-road is built anyway. The rule of this run sits in one new file, so the rework there is small, and the wider research rule then serves the merge run's own proposal. My judgement, not researched."
+    stakes: "Which run is delayed, and how much text is written twice"
+    stopped: "the propose step of this run"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The run file of this run holds a stopped event of propose until main holds the merged phase, and the plan of this run then names the skill file of the merged phase"
+    answer:
+      choice: "a"
+      text: null
+      why: "I just told the merge thread to finish first"
+      by: "owner"
+      rule: null
+      at: "2026-12-07T21:29:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M996HCVZ9638N06DVRJ8D9A2"
+      key: "q-7f2d7a58"
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T18:10:39Z"
+    question: "Which file holds the rule of the unknowns?"
+    options:
+      a: "A new file UNKNOWNS.md in the grilling skill, beside LEDGER.md and RUN.md; the Idea skill, its write stage and the grilling skill point at it"
+      b: "The text of the Idea skill, repeated in the write stage and in the grilling skill"
+    recommended: "a"
+    reason: "Three texts settle a fact today, each in its own words. One file keeps the stop rule in one place, and the grilling skill already holds the other shared rule files."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T18:10:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T18:10:39Z"
+    question: "How does the Evidence field mark a file that the test writer may read?"
+    options:
+      a: "The words outside tool in the few words of that file, in the same field"
+      b: "A sixth field of the slice that lists the files for the test writer"
+    recommended: "a"
+    reason: "One field stays one line to read at the plan gate, and the build picks the files of the test writer by two fixed words."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T18:10:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A session may leave out the words outside tool, and then the test writer gets no file on the tool and guesses the shape of its answer."
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T18:10:39Z"
+    question: "What is the name of the file that holds the result of the check of a research note?"
+    options:
+      a: "CHECK.md, beside the README.md of the note"
+      b: "A section at the end of the note"
+    recommended: "a"
+    reason: "The entry on where the check writes settled a file of its own beside the note. A fixed name lets a test and the build find it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T18:10:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T18:10:39Z"
+    question: "Which evidence files does the check cover?"
+    options:
+      a: "Research notes only"
+      b: "Every evidence file, also the files of a prototype and of a runnable check"
+    recommended: "a"
+    reason: "The files of a prototype or of a runnable check hold the command and its output, so a reader can run them again. A research note holds sentences of an agent about sources, and unchecked files of that kind scored below no files (evidence/02-context-volume-and-agent-quality)."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T18:10:39Z"
+    thoughts: null
+    evidence: "evidence/02-context-volume-and-agent-quality"
+    leads_to: "none"
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T18:10:40Z"
+    question: "When does the check of a research note run?"
+    options:
+      a: "In the write stage, before the design names the note in an Evidence field"
+      b: "At once when each research run reports, in the grill"
+    recommended: "a"
+    reason: "Only a note that a slice rests on reaches a writer, so only such a note costs a large sub-agent. A note that only answered a grill question is read by the session and the owner, not by a writer."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-08T18:10:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "replaced"
+    opened_by: null
+    replaces: null
+    asked: "2026-12-08T18:10:40Z"
+    question: "Does the design of this change itself hold the Evidence field?"
+    options:
+      a: "No: its slice blocks hold the four fields of the rule in force, and the design names the two evidence folders in its text"
+      b: "Yes: its slice blocks hold five fields already"
+    recommended: "a"
+    reason: "The design rule of the OpenSpec config in force says exactly four fields, and the build of this change runs with the briefs as they are before the change."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/config.yaml"
+      at: "2026-12-08T18:10:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q5"
+    asked: "2026-12-08T18:10:49Z"
+    question: "Does a decided small change, whose grill asks no question, write the list of unknowns too?"
+    background: null
+    options:
+      a: "Yes: every run of the Idea phase writes the list in its first answer, also a decided small change"
+      b: "No: only a run whose grill asks a question writes the list"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The merged Idea phase has no fast path: a decided small change gets the same grill with no question, and the session still looks up the facts and writes the claims. The list belongs to that lookup."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/idea/SKILL.md"
+      at: "2026-12-08T18:10:49Z"
+    thoughts: "The entry it replaces rested on the fast path of the propose command. The merge of explore and propose removed that path, so the question of that entry no longer exists in its old form. The outcome is the same: the list is always written."
+    evidence: null
+    leads_to: "none"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q4"
+    replaces: "q14"
+    asked: "2026-12-11T12:21:01Z"
+    question: "Where does the plan say which evidence file a slice rests on, now that a slice block has five fields?"
+    background: "On 7 December you chose a fifth field of the slice block: an Evidence line that names the files a slice rests on, so the build can name them in the briefs of the writers. Since then main added the field May affect, so a slice block has five fields today, and Evidence would be the sixth. Only the count and the place in the block change; what the field holds stays as you approved it."
+    options:
+      a: "A sixth field of the slice: an Evidence line, the last line of the slice block after Done when, which the write stage writes and the build copies into the briefs"
+      b: "A line in the tasks: an Evidence line under the heading of the slice's tasks section, which the build copies into the briefs"
+      c: "No fixed place: the build session picks the files for each brief when it writes it, from the design and the evidence folder"
+    pros:
+      a: "You see at the plan gate which notes each slice rests on, and a check can find a slice that names a missing file"
+      b: "No change to the slice block; the tasks rule already allows an extra line under the heading"
+      c: "No change to the form of the plan"
+    cons:
+      a: "The rule of five fields in both OpenSpec configs becomes six, and the example config that setup copies into other repos changes, which raises the version of i2c.yaml to 3"
+      b: "The pointer stands apart from the design that it supports, and the test writer does not get the tasks section"
+      c: "It is what happens today in 52 of 219 briefs: you do not see the choice at the plan gate, and it differs from session to session"
+    recommended: "a"
+    reason: "Your answer of 7 December stands; only the count follows main. The last place keeps the five fields of main in their order, so a block from before this change differs only by a missing last line. Sources: openspec/config.yaml:29 for the five fields; evidence/01-evidence-reads-by-subagents, section 4, for the read rates. My judgement on the place in the block."
+    stakes: "the form of the slice block in every later plan"
+    stopped: null
+    holds_up: "the rewrite of the plan"
+    predicted_answer: "a"
+    predicted_outcome: "Both OpenSpec configs name six fields with Evidence last, and the text tests look for six"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: "q14"
+    asked: "2026-12-11T12:21:15Z"
+    question: "Where does the plan say which evidence file a slice rests on, now that a slice block has five fields?"
+    background: "On 7 December you chose a fifth field of the slice block: an Evidence line that names the files a slice rests on, so the build can name them in the briefs of the writers. Since then main added the field May affect, so a slice block has five fields today, and Evidence would be the sixth. Only the count and the place in the block change; what the field holds stays as you approved it."
+    options:
+      a: "A sixth field of the slice: an Evidence line, the last line of the slice block after Done when, which the write stage writes and the build copies into the briefs"
+      b: "A line in the tasks: an Evidence line under the heading of the slice's tasks section, which the build copies into the briefs"
+      c: "No fixed place: the build session picks the files for each brief when it writes it, from the design and the evidence folder"
+    pros:
+      a: "You see at the plan gate which notes each slice rests on, and a check can find a slice that names a missing file"
+      b: "No change to the slice block; the tasks rule already allows an extra line under the heading"
+      c: "No change to the form of the plan"
+    cons:
+      a: "The rule of five fields in both OpenSpec configs becomes six, and the example config that setup copies into other repos changes, which raises the version of i2c.yaml to 3"
+      b: "The pointer stands apart from the slice block that both briefs quote, and a design with a Slices section has two places to read for one slice"
+      c: "It is what happens today in 52 of 219 briefs: you do not see the choice at the plan gate, and it differs from session to session"
+    recommended: "a"
+    reason: "Your answer of 7 December stands; only the count follows main. The last place keeps the five fields of main in their order, so a block from before this change differs only by a missing last line, as a block of four fields does today for May affect. Sources: openspec/config.yaml:29 for the five fields; skills/slice-build/BRIEFS.md:20 for how the build reads an older block; evidence/01-evidence-reads-by-subagents, section 4, for the read rates. My judgement on the place in the block."
+    stakes: "the form of the slice block in every later plan"
+    stopped: null
+    holds_up: "the rewrite of the plan"
+    predicted_answer: "a"
+    predicted_outcome: "Both OpenSpec configs name six fields with Evidence last, and the text tests look for six"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your answer of 7 December stands; only the count follows main. The last place keeps the five fields of main in their order, so a block from before this change differs only by a missing last line, as a block of four fields does today for May affect. Sources: openspec/config.yaml:29 for the five fields; skills/slice-build/BRIEFS.md:20 for how the build reads an older block; evidence/01-evidence-reads-by-subagents, section 4, for the read rates. My judgement on the place in the block."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T12:41:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9JGTYF42F96B9X0TZ5NG1EF"
+      key: "q-f7f8f565"
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-11T12:21:25Z"
+    question: "Does the folder of a library check reach the writers of the build?"
+    background: "Since 10 December a plan checks each library that it adds: a script fetches the public facts of the library into a sheet (version, license, health, known vulnerabilities), and for a new library a second agent judges the flags of the sheet. The folder of that check is evidence of the plan, like a research note. This plan's rules say which evidence a writer gets and which notes a second agent checks first, but they do not name this kind of folder."
+    options:
+      a: "No: the Evidence field never names a library check, and the check of a research note does not run on it; the writers get the version of the library from the Libraries section of the design, which both briefs already pass on"
+      b: "The code writer only: a slice that uses the library names its sheet in its Evidence field, and the code writer takes the version and other exact values from it; no check of a research note on it, because a script fetched the facts"
+      c: "Both writers: as b, and the sheet also carries the words outside tool, so the test writer gets it for the stand-ins of that library"
+    pros:
+      a: "No new rule, and no file in a brief that holds no fact the code depends on: the sheet serves your decision on the library, and the version stands in the design"
+      b: "The code writer reads the exact version and license where the script fetched them"
+      c: "The test writer sees the version the stand-ins must match"
+    cons:
+      a: "A fact of the sheet that the code would need beyond the version reaches a writer only if the design copies it"
+      b: "The sheet is mostly health facts and flags that no code needs, and the source note found that volume beyond the facts a writer depends on lowers quality"
+      c: "As b, and the sheet shows nothing of how the library behaves, so it gives a stand-in no shape; a runnable check marked outside tool does that already"
+    recommended: "a"
+    reason: "The one exact value a writer needs from a library check is its version, and the Libraries section of the design holds it (skills/idea/SECTIONS.md:40), which both writers get through contextFiles (skills/slice-build/BRIEFS.md:16). How a library behaves at run time is settled by a runnable check, which this plan already passes to the test writer. The source note: evidence/02-context-volume-and-agent-quality. My judgement on the sheet."
+    stakes: "which files of a plan reach the writers"
+    stopped: null
+    holds_up: "the rewrite of the plan"
+    predicted_answer: "a"
+    predicted_outcome: "One sentence in the rule of the Evidence field and one in the check of a research note say that a library check is not named and not checked; no new scenario of a brief"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The one exact value a writer needs from a library check is its version, and the Libraries section of the design holds it (skills/idea/SECTIONS.md:40), which both writers get through contextFiles (skills/slice-build/BRIEFS.md:16). How a library behaves at run time is settled by a runnable check, which this plan already passes to the test writer. The source note: evidence/02-context-volume-and-agent-quality. My judgement on the sheet."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T12:42:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9JGTYF42F96B9X0TZ5NG1EF"
+      key: "q-cdcbe25c"
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T12:22:40Z"
+    question: "Does the design of this change take the four sections of a plan on main?"
+    options:
+      a: "Yes: Seam map, Interface sheet, Libraries and Docs, in that order before the Slices section, each with the level that settled it"
+    cons: null
+    recommended: "a"
+    reason: "The design rule of openspec/config.yaml:35 asks for the four sections before the Slices section, and the lint of the ledger tool checks them where the ledger holds critical marks."
+    predicted_answer: null
+    predicted_outcome: "ledger.py lint finds no missing section in design.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/config.yaml"
+      at: "2026-12-11T12:22:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T12:22:40Z"
+    question: "What does the end of the word cap of the reference documents mean for the docs tasks?"
+    options:
+      a: "No docs task replaces words to stay under a cap; each says what the docs must learn, and the plan drops its sentences on the cap"
+      b: "Keep the old habit: each docs task still replaces words, with no cap to hold"
+    cons:
+      b: "It cuts docs for a number that no check holds any more, against the rule that reference docs have no word limit"
+    recommended: "a"
+    reason: "The tree check counts no words of the reference documents since the change idea-stages-and-ledger (maintainer/check_tree.py); the cap was a constraint of the plan of 8 December, not a decision."
+    predicted_answer: null
+    predicted_outcome: "No task, risk or constraint of the plan names a word cap of the reference documents"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:22:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-11T12:22:40Z"
+    question: "How does the size requirement with the check of a research note stay under the 500 characters of strict validation?"
+    options:
+      a: "Reword the MODIFIED requirement: one table gives small to a lookup and a research run, medium to its five roles and large to its four roles, in a shorter form that keeps every role and every scenario name"
+      b: "Leave the requirement as on main, and add a requirement of its own: the check of a research note has the size large"
+      c: "Keep the text and accept the warning of strict validation"
+    cons:
+      b: "The table that the requirement names would list every role but one, and a reader looks in two requirements for one table"
+      c: "The write stage runs openspec validate --strict, and a warning at each run hides a new one"
+    recommended: "a"
+    reason: "The MODIFIED text is 514 characters, 14 over the warning of openspec validate --strict; the requirement on main holds 484 (claim on specs/sub-agent-models/spec.md:6). A shorter form of the list of roles keeps one requirement for one table."
+    predicted_answer: null
+    predicted_outcome: "openspec validate wider-research-rule --strict shows no warning"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:22:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T12:22:41Z"
+    question: "Does this change migrate the kit's own i2c.yaml to the new version?"
+    options:
+      a: "No: the kit's i2c.yaml stays at version 1, and a later run of setup migrates it after a release"
+      b: "Yes: the slice of the version also writes version 3 into the kit's i2c.yaml"
+    cons:
+      b: "On main before the release, the kit's file would be ahead of the released plugin, which knows version 2, and every session on the released plugin would stop in this repo"
+    recommended: "a"
+    reason: "The installed plugin follows the branch stable, the last release, and the check script refuses a file whose version is above its own; the kit's file at version 1 already passes with a line of news (check_config.py run of 2026-12-11)."
+    predicted_answer: null
+    predicted_outcome: "The diff of the change holds no edit of the kit's i2c.yaml"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:22:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The kit stays at version 1 with a line of news on each step command until someone runs setup after the release, and that line may be read as noise and never acted on."
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: null
+    replaces: "q27"
+    asked: "2026-12-11T12:22:46Z"
+    question: "Does the design of this change itself hold the Evidence field?"
+    background: null
+    options:
+      a: "No: its slice blocks hold the five fields of the rule in force, and the design names the two evidence folders in its text"
+      b: "Yes: its slice blocks hold the Evidence field already"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The design rule of the OpenSpec config in force names exactly five fields (openspec/config.yaml:29), and the build of this change runs with the briefs as they are before the change, so a field would name files that no brief passes on."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The slice blocks of this design hold five fields"
+    answer:
+      choice: "a"
+      text: null
+      why: "The rule in force names five fields; the build of this change runs with today's briefs."
+      by: "rule"
+      rule: "openspec/config.yaml"
+      at: "2026-12-11T12:22:46Z"
+    thoughts: "The rule in force changed from four fields to five on main; the reason of the choice stays."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-11T12:23:01Z"
+    question: "Seam of the rule of the unknowns: where do its tests go?"
+    options:
+      a: "The text of the skill files: unit tests under maintainer/ read skills/grilling/UNKNOWNS.md and the three texts that point at it, and look for the sentence of each rule"
+    cons: null
+    recommended: "a"
+    reason: "Your answer on the test seam of the skill wording: the text of the files, plus one live check by hand at verify. The repo tests skill wording at this one seam (claim on the design of decision-log-tool)."
+    predicted_answer: null
+    predicted_outcome: "The tests of the unknowns read skill files only and start no session"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:23:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-11T12:23:02Z"
+    question: "Seam of the Evidence field: where do its tests go?"
+    options:
+      a: "The text of the files: unit tests under maintainer/ read both OpenSpec configs, the write stage and the input of the build"
+    cons: null
+    recommended: "a"
+    reason: "Your answer on the test seam of the skill wording; the rule of the field is wording in two config files and two skill files."
+    predicted_answer: null
+    predicted_outcome: "The tests of the field read config and skill files only"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:23:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-11T12:23:02Z"
+    question: "Seam of the check of a research note: where do its tests go?"
+    options:
+      a: "The text of the files: unit tests under maintainer/ read the research skill, the write stage and the table of the models"
+    cons: null
+    recommended: "a"
+    reason: "Your answer on the test seam of the skill wording; the check is a sub-agent that a skill text starts, and no code runs it."
+    predicted_answer: null
+    predicted_outcome: "The tests of the check read skill files only"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:23:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-11T12:23:02Z"
+    question: "Seam of the evidence in the briefs: where do its tests go?"
+    options:
+      a: "The text of the files: unit tests under maintainer/ read the briefs, the input of the build, the code review and the rule on the verify sub-agent"
+    cons: null
+    recommended: "a"
+    reason: "Your answer on the test seam of the skill wording; the briefs are text that the session fills."
+    predicted_answer: null
+    predicted_outcome: "The tests of the briefs read skill files only"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:23:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-11T12:23:03Z"
+    question: "Seam of what a real session does with the new text: where is it proven?"
+    options:
+      a: "Not proven by a test: one live check by hand at verify, in a scratch repo, reads the first answer, the ledger, the slice block and the two briefs"
+    cons: null
+    recommended: "a"
+    reason: "Your answer on the test seam: an automated trial would start a real session at each test run, so it was not chosen; words in a file do not prove that an agent acts on them (evidence/01-evidence-reads-by-subagents)."
+    predicted_answer: null
+    predicted_outcome: "The verify report gives each of the three points of the live check its result"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:23:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q30"
+    replaces: null
+    asked: "2026-12-11T12:42:39Z"
+    question: "Does the sixth field raise the version of i2c.yaml?"
+    options:
+      a: "Yes: version 3, with a step of the migration program that changes only the line of the version, a section of the migration guide that names the two changed rules of the example OpenSpec config, and a record under maintainer/fixtures/setup-version/3/"
+    cons: null
+    recommended: "a"
+    reason: "The repo guide says that a change of a file that setup writes into a repo raises the version (AGENTS.md:7); setup copies examples/openspec-config.yaml, whose design rule and tasks rule the field changes. Version 2 is the precedent: the same kind of change, and a step that changes only the line of the version."
+    predicted_answer: null
+    predicted_outcome: "check_config.py and migrate_config.py report version 3, and the record test of maintainer/test_setup_version.py passes"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "AGENTS.md"
+      at: "2026-12-11T12:42:39Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q42"
+    replaces: null
+    asked: "2026-12-11T12:42:52Z"
+    question: "Seam of the version 3 of setup: where do its tests go?"
+    options:
+      a: "The command lines of the migration program and of the check script, run as commands on example files by tests under maintainer/, and the record test of the version, which reads the four places of the version and the hashes of the copied files"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests each step of the migration program as a command on an old example file (openspec/specs/config-migration/spec.md, Each step of the program has a test on an old file), and the four places of the version through the tree check and the record test (maintainer/test_setup_version.py). One seam, the one the repo uses."
+    predicted_answer: null
+    predicted_outcome: "A test runs migrate_config.py on a file of version 2 and sees version 3, a pass of the check script and an unchanged file at a second run"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:42:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q42"
+    replaces: null
+    asked: "2026-12-11T12:42:52Z"
+    question: "Which version is the oldest that still works after version 3?"
+    options:
+      a: "Version 1 stays the oldest that works: a file of version 1 or 2 passes the check script with a line of news"
+      b: "Version 2 becomes the oldest that works: a file of version 1 fails the check script until setup migrates it"
+    cons:
+      b: "Version 3 changes no key, yet every repo at version 1, this kit among them, would stop at each step command until its owner runs setup"
+    recommended: "a"
+    reason: "Version 3 changes no key of i2c.yaml, as version 2 did not (skills/setup/check_config.py:126); a file of an older version holds every key that the plugin reads."
+    predicted_answer: null
+    predicted_outcome: "check_config.py holds OLDEST_WORKING_VERSION = 1, and the kit's i2c.yaml at version 1 passes with one line of news"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:42:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q42"
+    replaces: null
+    asked: "2026-12-11T12:42:52Z"
+    question: "How is the step to version 3 laid out in the migration program?"
+    options:
+      a: "As the step to version 2: a class of its own that copies the state of the file and sets the version to 3, needs no value, and stands as the third entry of STEPS; the record folder 3 holds the keys of version 2 and the new hash of the example OpenSpec config"
+      b: "One generic step for each version that changes no key, used for version 2 and version 3"
+    cons:
+      b: "It changes the step to version 2, which the tests of version 2 hold as it is, for a saving of a few lines"
+    recommended: "a"
+    reason: "The step to version 2 is the pattern (skills/setup/migrate_config.py:691), and its tests and spec name it; a third entry adds the least to read."
+    predicted_answer: null
+    predicted_outcome: "migrate_config.py holds three entries in STEPS, and the step to version 2 is unchanged"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:42:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-11T12:43:02Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Five slices: S1 the unknowns; S2 the sixth field in both OpenSpec configs with version 3 of setup; S3 the field in the write stage and the build; S4 the check of a research note; S5 the evidence in the briefs"
+      b: "Four slices as in the plan of 8 December, with version 3 added to the slice of the Evidence field"
+      c: "Five slices with version 3 as a slice of its own after the Evidence field"
+    cons:
+      b: "One slice of about ten tasks across the configs, two skill files, the migration program, its guide and two reference documents"
+      c: "The slice of the field leaves the tests red: the record test of the version fails as soon as the example config changes (maintainer/test_setup_version.py:272)"
+    recommended: "a"
+    reason: "The edit of the example config and the version raise must land in one slice, so they form S2; the field in the write stage and the build is its own capability on top of the rule. S1 needs no other slice; S4 and S5 build on S3."
+    predicted_answer: null
+    predicted_outcome: "tasks.md holds five task sections, and the record test passes after each slice"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T12:43:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "S1 only touches the Idea texts and crosses no layer of the build, so the first slice is no true tracer bullet of the whole change."
+    observed: null

@@ -43,3 +43,7 @@ _Avoid_: Schema version, release number, alpha and beta names
 **Seam map**:
 The table of a plan that says, for each part of a change, through which interface its tests go, what those tests catch and miss, and what stands in for each outside system. The Idea phase writes it at Architecture design.
 _Avoid_: Test plan, test matrix
+
+**Unknown**:
+A fact that the work rests on and that the session cannot state with a source yet. It stands in the ledger as an open claim, worded as a guess, until a lookup or the owner settles it.
+_Avoid_: Open question, gap, open point

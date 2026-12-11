@@ -193,25 +193,26 @@ class TestSetupCanRunAgain(SetupSkillCase):
 class TestSetupWritesTheCurrentVersion(SetupSkillCase):
     """Requirement: Setup writes the current version."""
 
-    def test_the_first_write_puts_version_2_as_the_first_line(self):
+    def test_the_first_write_puts_version_3_as_the_first_line(self):
         # Scenario: A fresh repo: the first line is the line of the current version,
-        # `version: 2`.
-        self.assertRule(r"`version: 2`", r"first line")
+        # `version: 3` (change wider-research-rule).
+        self.assertRule(r"`version: 3`", r"first line")
 
-    def test_the_conversion_writes_version_2_as_the_first_line(self):
-        self.assertRule(r"`version: 2`", r"first line", text=read(CONVERT),
+    def test_the_conversion_writes_version_3_as_the_first_line(self):
+        self.assertRule(r"`version: 3`", r"first line", text=read(CONVERT),
                         where="skills/setup/CONVERT.md")
 
-    def test_no_text_writes_version_1_as_the_first_line(self):
+    def test_no_text_writes_an_older_version_as_the_first_line(self):
         # The requirement: each file that setup or the conversion creates holds the current
-        # version. No sentence of SKILL.md or CONVERT.md still names `version: 1` as the
-        # first line.
+        # version. No sentence of SKILL.md or CONVERT.md still names `version: 1` or
+        # `version: 2` as the first line.
         for where, text in (("skills/setup/SKILL.md", self.text),
                             ("skills/setup/CONVERT.md", read(CONVERT))):
-            with self.subTest(text=where):
-                self.assertFalse(has_sentence(text, r"`version: 1`", r"first line"),
-                                 "a sentence of %s still names `version: 1` as the first line"
-                                 % where)
+            for old in ("1", "2"):
+                with self.subTest(text=where, version=old):
+                    self.assertFalse(has_sentence(text, r"`version: %s`" % old, r"first line"),
+                                     "a sentence of %s still names `version: %s` as the first "
+                                     "line" % (where, old))
 
 
 class TestSetupAsksThePlaces(SetupSkillCase):

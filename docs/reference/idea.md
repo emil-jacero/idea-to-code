@@ -110,6 +110,16 @@ there. It rewrites the change files, commits them on the change's own branch and
 3. It verifies every claim in an issue or report.
 4. It records each fact that the design rests on as a claim in the question ledger, before the
    first question ([The ledger](README.md#the-ledger)).
+   It also writes an `Unknowns:` list beside the `Checked claims:` list in its first answer: one
+   line for each fact that the work rests on and that it cannot state with a source yet, also one
+   that a read settled before the answer (the word `none` only when no unknown was found, also for
+   a decided small change). The list is not a list of what is still open: each line holds its mark
+   and its source. Each unknown is written as a claim with the mark `open`, worded as a guess, the
+   moment it is found, before the file, doc or tool that settles it is read (a fact learned by a read with no guess before it is no unknown: its claim holds its mark and source from the start, and the list has no line for it). A read settles it; where reading gives no
+   source, a research run or an experiment does, unless `repo.side_steps` is `off`
+   ([The side step](#the-side-step)). Sources that conflict get one more pass; after it the claim
+   stays `open` and the grill asks the owner. The rule is in
+   [`skills/grilling/UNKNOWNS.md`](../../skills/grilling/UNKNOWNS.md).
 5. If the idea resumes a run: it checks each claim again. A changed mark opens one entry in the
    grill of the session; it stops nothing.
 6. If the idea is a design question: the agent loads the repo's `openspec-explore` skill, presents
@@ -241,8 +251,8 @@ check of Program design is side work too ([The library check](#the-library-check
 ### The side step
 
 > [!NOTE]
-> **Optional:** The side step. When only running code or a wider search can settle an open
-> assumption, the phase runs a *side step* apart from it, never inside it: a throwaway prototype
+> **Optional:** The side step. When reading the repo, the tools and the docs gives an unknown no
+> source, the phase runs a *side step* apart from it, never inside it: a throwaway prototype
 > ([`skills/prototype/SKILL.md`](../../skills/prototype/SKILL.md)) or primary-source research
 > ([`skills/research/SKILL.md`](../../skills/research/SKILL.md)). Research may run in the
 > background, several at once; owner-driven logic demos and UI prototypes run in the foreground,
@@ -255,6 +265,14 @@ check of Program design is side work too ([The library check](#the-library-check
 > ledger, and in the change folder after that). Other side steps sit in `scratch/<name>/` of the
 > run folder. Prototype files never become product code; the design cites the folder. Outside a
 > run, research writes to `<home>/.i2c/research/<project>/<name>/` outside the repo.
+>
+> Before the write stage names a research note in an `Evidence` field, a fresh sub-agent of the
+> size `large` checks the note against its sources ([`skills/research/SKILL.md`](../../skills/research/SKILL.md),
+> The check of a research note). It writes `CHECK.md` beside the note, with a mark `confirmed` or
+> `not confirmed` for each claim of the ledger that cites the note, and it changes no word of the
+> note. A claim that is `not confirmed` is `open` again and gets one more research pass; if that
+> does not settle it, the owner is asked, and no field names the note for that claim. The check
+> covers research notes only, not a prototype, a runnable check or a library check.
 
 ### Glossary and decision records
 
@@ -533,7 +551,7 @@ Libraries.
 ### The Slices section
 
 The `## Slices` section of `design.md` holds one *slice block* per slice, headed
-`### S<n>: <name>`, with five fields:
+`### S<n>: <name>`, with six fields:
 
 - `Delivers`: what the slice delivers, such as the scenarios it makes true.
 - `Seam`: the names of the rows of the seam map that the slice's tests go through, word for word,
@@ -542,6 +560,12 @@ The `## Slices` section of `design.md` holds one *slice block* per slice, headed
 - `Depends on`: the slices it needs first, or "none".
 - `Done when`: when the slice is done. This *Done when line* needs a test too unless it only
   restates that the delivered scenarios pass.
+- `Evidence`: the last line of the block. It names each evidence file that the slice rests on, as a
+  path inside the change folder with a few words on what the file settles, or holds `none`. A
+  research note is named by the path of its `README.md`, a file on a library or a tool outside
+  the repo carries the words `outside tool`, and no file of a library check is named. A plan from
+  before the field has no `Evidence` line, and the build reads such a block as a slice with no
+  evidence.
 
 ### The task sections
 
@@ -584,6 +608,7 @@ nothing else. The slice's code commit ticks its boxes
 > May affect: none
 > Depends on: none
 > Done when: scenario Empty file name passes
+> Evidence: none
 >
 > // tasks.md
 > ## 1. Refuse an empty file name

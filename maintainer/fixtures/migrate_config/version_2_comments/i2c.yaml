@@ -1,0 +1,16 @@
+# The config of the service repo.
+# Ask the owner before a change.
+version: 2
+
+global:
+  plannotator: on    # the owner reads the Inbox
+
+# The repo block: the switches, the gates and the commands.
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: off    # the owner trusts verify
+  commands:
+    check: "make check"

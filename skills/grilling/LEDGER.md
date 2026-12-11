@@ -75,7 +75,7 @@ entries:
 
 ## Claims
 
-A claim is a fact that the design rests on, with the mark that a lookup gave it. The Idea phase writes each claim of its `Checked claims:` list with `claim add` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read: the tool writes it.
+A claim is a fact that the design rests on, with the mark that a lookup gave it. Each line of the `Unknowns:` list is a claim with the mark `open`, worded as a guess. The Idea phase writes each claim of its `Checked claims:` list with `claim add` before the first question, and each later fact that the design rests on when it looks the fact up. `source` is the file and the line that you read, or the folder of the side step that settled the claim. `read_at` is the commit of the checkout at the read: the tool writes it.
 
 The folder of the side step that settled an entry is named relative to the folder that holds the ledger. Write it in the `--evidence` of the entry that it settles, or in the `--source` of the claim. The path stays true after the write stage moves the ledger and the evidence into the change folder together.
 
