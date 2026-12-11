@@ -529,3 +529,19 @@ New leads of the fourth verify pass, none with a written rule behind it:
 The leads of the earlier rounds and of the build that no round touched stand in the sections above.
 
 Closed by this round: the note on a value that the file does not need.
+
+## The fifth verify pass
+
+The fifth verify pass ran on the tree of the fourth round, at `3b02b10`, with the limits of the fourth pass. It gave no finding, so verify has passed.
+
+- The test command ran 2,066 tests with no failure and 8 skipped, and the check command passed with 19 checks.
+- The test lock listed no commit, and the docs check and the code review gave nothing.
+- A requirement asks for each behaviour of the commits after the merge, the note on a value that the file does not need included.
+- Each of the 26 scenarios of the two delta specs of the third and fourth rounds has a test, and each requirement stands in its main spec word for word.
+
+The pass listed two new leads.
+
+- `openspec validate --specs` passed and printed one warning: the requirement "The first step moves each key to its home" of the migration spec was 559 characters long, past the 500 that the tool allows without a warning. The edit of the third round had made it longer. The session shortened the sentence that it had added, in the delta spec and in the main spec (`b5d2c65` docs(openspec): shorten one requirement of the migration spec). The requirement now says that the program writes the version as the first line, and no longer that the step gives the file a version which each later step raises. No scenario changed. The validation passes with no warning. The commit holds the two spec files and nothing else, no test reads the text of a main spec, and the check command passed before it. This commit came after the fifth pass.
+- Open: the guard `test_the_check_script_accepts_the_keys_of_the_record_of_version_1` in `maintainer/test_setup_version.py` compares the keys that the check script accepts with the record of version 1, with no bound on the version. A later version that adds a key makes it fail, and the author of that version must retire it.
+
+The other leads of the pass stand in the sections of the third and fourth rounds.
