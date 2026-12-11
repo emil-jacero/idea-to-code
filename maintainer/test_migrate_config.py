@@ -2204,5 +2204,189 @@ class TestTheRepoKindTurnsAWorkspaceFileIntoARepoFile(CleanupCase):
         self.assert_check_passes(root)
 
 
+# Slice S3 of the change workspace: the kind repo removes the two sections that setup writes
+# into the guide of a workspace (delta spec config-migration: The repo kind removes what setup
+# writes only into a workspace). The match rule is the block "The migration program" of the
+# interface sheet, line `--kind repo`: a section counts as written by setup when its heading is
+# one of the two headings of examples/workspace-guide.md and it holds each fixed line of that
+# section of the template; the rows of the table of repos are not compared.
+#
+# The fixture repo_set_up_as_workspace is a repo whose file is a workspace file of version 4
+# that names its store, with an AGENTS.md of the owner's own (a title, the section
+# `## Local development` and `## Text rules`) and a CLAUDE.md with the line `@AGENTS.md`. The
+# tests build the two sections at run time from the template, with the table of repos filled
+# with two rows of their own, and write them into a copy of the fixture, so that the tests
+# follow the template and its fixed lines are never copied into a test.
+
+REPO_AS_WORKSPACE = "repo_set_up_as_workspace"
+GUIDE_TEMPLATE_REL = "examples/workspace-guide.md"
+GUIDE_TEMPLATE = REPO_ROOT / GUIDE_TEMPLATE_REL
+# The heading of the owner's own section in the AGENTS.md of the fixture.
+OWNER_HEADING = "## Local development"
+# The two child repos of the rows that the tests fill into the table of repos.
+TABLE_REPOS = ["orders-service", "billing-service"]
+TABLE_LINE = re.compile(r"^\s*\|.*\|\s*$")
+TABLE_SEPARATOR = re.compile(r"^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$")
+
+
+class RepoKindCase(CleanupCase):
+    def template_sections(self):
+        """The `## ` sections of the template, as (heading line, body): the body runs to the
+        next `## ` heading or the end of the file. Fails when the template is missing."""
+        self.assertTrue(GUIDE_TEMPLATE.is_file(), "%s does not exist" % GUIDE_TEMPLATE_REL)
+        parts = re.split(r"^(## .*)$", GUIDE_TEMPLATE.read_text(encoding="utf-8"), flags=re.M)
+        found = [(parts[i].rstrip(), parts[i + 1]) for i in range(1, len(parts) - 1, 2)]
+        headings = [heading for heading, _ in found]
+        self.assertEqual(len(found), 2, "%s holds the headings %s" % (GUIDE_TEMPLATE_REL,
+                                                                      headings))
+        self.assertIn("## Workspace", headings)
+        return found
+
+    def table_of(self, lines):
+        """The index of the header row and the index after the last row of the table."""
+        rows = [n for n, line in enumerate(lines) if TABLE_LINE.match(line)]
+        self.assertTrue(len(rows) >= 2 and TABLE_SEPARATOR.match(lines[rows[1]]),
+                        "the section `## Workspace` of %s holds no table with a header and a "
+                        "separator row" % GUIDE_TEMPLATE_REL)
+        end = rows[1] + 1
+        while end < len(lines) and TABLE_LINE.match(lines[end]):
+            end += 1
+        return rows[0], end
+
+    def filled(self, heading, body):
+        """A section of the template as setup writes it: in `## Workspace`, the rows of the
+        table of repos are two rows of the tests' own, with as many cells as the header."""
+        lines = body.split("\n")
+        if heading == "## Workspace":
+            header, end = self.table_of(lines)
+            cells = len(lines[header].strip().strip("|").split("|"))
+            rows = ["| " + " | ".join([name] + ["%s, cell %d" % (name, n)
+                                                for n in range(2, cells + 1)]) + " |"
+                    for name in TABLE_REPOS]
+            lines = lines[:header + 2] + rows + lines[end:]
+        return heading + "\n".join(lines).rstrip("\n") + "\n\n"
+
+    def guide_sections_text(self):
+        """The two sections of a workspace guide, as setup writes them."""
+        return "".join(self.filled(heading, body) for heading, body in self.template_sections())
+
+    def workspace_without_a_fixed_line(self):
+        """The section `## Workspace`, filled, with its first fixed line that is no row of the
+        table left out; the header of the table when the section holds no other line."""
+        heading, body = next(s for s in self.template_sections() if s[0] == "## Workspace")
+        lines = body.split("\n")
+        fixed = [n for n, line in enumerate(lines)
+                 if line.strip() and not TABLE_LINE.match(line)]
+        drop = fixed[0] if fixed else self.table_of(lines)[0]
+        return self.filled(heading, "\n".join(lines[:drop] + lines[drop + 1:]))
+
+    def with_guide(self, sections, guide="AGENTS.md"):
+        """Copy the fixture and write `sections` into its guide: into AGENTS.md before the
+        owner's section, or into CLAUDE.md after the line `@AGENTS.md`. Return the root."""
+        root = self.copy_fixture(REPO_AS_WORKSPACE)
+        path = root / guide
+        text = path.read_text(encoding="utf-8")
+        if guide == "AGENTS.md":
+            self.assertIn(OWNER_HEADING, text)
+            text = text.replace(OWNER_HEADING, sections + OWNER_HEADING, 1)
+        else:
+            text = text + "\n" + sections
+        path.write_text(text, encoding="utf-8")
+        return root
+
+    def fixture_lines(self, rel):
+        return self.non_blank_lines(FIXTURES / REPO_AS_WORKSPACE / rel)
+
+    def section_lines(self, output, guide, heading):
+        """The lines of the output that name the guide and the words of a heading."""
+        words = heading[3:].strip()
+        return [line for line in output.splitlines() if names(line, guide) and words in line]
+
+
+class TestTheRepoKindRemovesTheSectionsOfAWorkspaceGuide(RepoKindCase):
+    """Requirement The repo kind removes what setup writes only into a workspace."""
+
+    def test_a_folder_set_up_as_a_workspace_by_mistake_loses_the_two_sections(self):
+        # Scenario A folder set up as a workspace by mistake, and the Done when line of slice
+        # S3: with `--kind repo --yes`, the section `## Workspace` and the section on shared
+        # terms and decisions are gone, and the owner's section and every other line stay.
+        root = self.with_guide(self.guide_sections_text())
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.non_blank_lines(root / "AGENTS.md"), self.fixture_lines("AGENTS.md"),
+                         "AGENTS.md after the run:\n%s" % (root / "AGENTS.md").read_text(
+                             encoding="utf-8"))
+
+    def test_a_folder_set_up_as_a_workspace_by_mistake_holds_a_repo_file(self):
+        # Scenario A folder set up as a workspace by mistake: the file `i2c.yaml` is a repo file.
+        root = self.with_guide(self.guide_sections_text())
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        data = read_config(self.config(root))
+        self.assertNotIn("workspace", data)
+        self.assertEqual(data["repo"].get("openspec_store"), STORE)
+        self.assert_check_passes(root)
+
+    def test_the_trial_run_lists_the_two_sections_and_changes_no_byte(self):
+        # The requirement: `--dry-run` lists the two sections, and writes nothing.
+        root = self.with_guide(self.guide_sections_text())
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "repo", "--dry-run")
+        self.assertIn(code, (0, 3), output)
+        for heading, _ in self.template_sections():
+            with self.subTest(section=heading):
+                self.assertTrue(self.section_lines(output, "AGENTS.md", heading),
+                                "the list does not name the section %r of AGENTS.md:\n%s"
+                                % (heading, output))
+        self.assertEqual(self.section_lines(output, "AGENTS.md", OWNER_HEADING), [],
+                         "the list names the owner's section:\n%s" % output)
+        self.assertEqual(snapshot(root), before, "the trial run changed the folder:\n%s"
+                         % output)
+
+    def test_no_yes_exits_3_and_changes_no_byte(self):
+        # The requirement: without `--yes`, exit 3 with `needs: --yes`, and nothing written.
+        root = self.with_guide(self.guide_sections_text())
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "repo")
+        self.assertEqual(code, 3, output)
+        self.assertTrue(needs_yes_lines(output), "no line `needs: --yes`:\n%s" % output)
+        self.assertEqual(snapshot(root), before, "the program changed the folder:\n%s" % output)
+
+    def test_the_two_sections_in_claude_md_are_removed(self):
+        # The requirement: where `AGENTS.md` or `CLAUDE.md` holds them. The line `@AGENTS.md`
+        # stays, and AGENTS.md, which holds no section of the template, is unchanged.
+        root = self.with_guide(self.guide_sections_text(), guide="CLAUDE.md")
+        agents = (root / "AGENTS.md").read_bytes()
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.non_blank_lines(root / "CLAUDE.md"), ["@AGENTS.md"])
+        self.assertEqual((root / "AGENTS.md").read_bytes(), agents)
+
+    def test_a_workspace_section_that_lacks_a_fixed_line_stays(self):
+        # The interface sheet, line `--kind repo`: a section of the same heading that lacks a
+        # fixed line of the template is the owner's, and stays (task 3.1, the second test).
+        root = self.with_guide(self.workspace_without_a_fixed_line())
+        before = (root / "AGENTS.md").read_bytes()
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        self.assertEqual((root / "AGENTS.md").read_bytes(), before,
+                         "the program changed the owner's section `## Workspace`:\n%s" % output)
+
+    def test_a_second_run_lists_nothing(self):
+        # The requirement: the kind repo treats its list as the kind workspace does; after the
+        # yes, a second run lists nothing, needs no yes, and changes no byte.
+        root = self.with_guide(self.guide_sections_text())
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("## Workspace", self.non_blank_lines(root / "AGENTS.md"),
+                         "the first run kept the section `## Workspace`:\n%s" % output)
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "repo")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(needs_yes_lines(output), [], output)
+        self.assertEqual(snapshot(root), before, "the second run changed the folder:\n%s"
+                         % output)
+
+
 if __name__ == "__main__":
     unittest.main()

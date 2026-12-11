@@ -25,8 +25,10 @@ The record of a version stands under `maintainer/fixtures/setup-version/<n>/`, i
   lines are ignored.
 - `hashes.txt`: one line per example file that setup copies into a repo, in the form of
   `sha256sum`: the SHA-256 of the bytes of the file in lower-case hex, two spaces, and the
-  path from the repo root. The files are `examples/openspec-config.yaml` and
-  `examples/verify.md`.
+  path from the repo root. The files are `examples/openspec-config.yaml`,
+  `examples/verify.md` and, since slice S3 of the change workspace, `examples/workspace-guide.md`,
+  the template of the two sections that setup writes into the guide of a workspace (task 3.2 of
+  that change: its hash goes into the record of version 4).
 
 `owed` below is the comparison of the design. The record test calls it with the real values;
 the two scenario tests call it with the real record and one value changed.
@@ -51,7 +53,8 @@ GUIDE_REL = "skills/setup/MIGRATE.md"
 EXAMPLE_REL = "examples/i2c.yaml"
 CHECK_REL = "skills/setup/check_config.py"
 RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
-COPIED = ["examples/openspec-config.yaml", "examples/verify.md"]
+WORKSPACE_GUIDE_REL = "examples/workspace-guide.md"
+COPIED = ["examples/openspec-config.yaml", "examples/verify.md", WORKSPACE_GUIDE_REL]
 
 # The current version of the kit: version 4, because the change workspace gave the block
 # `workspace` of i2c.yaml the optional key `openspec_store` (delta spec config-migration: The
@@ -220,7 +223,9 @@ def sha256(data):
 
 
 def file_hashes():
-    return {rel: sha256((REPO_ROOT / rel).read_bytes()) for rel in COPIED}
+    """The hash of each copied file that exists; a missing file has no hash."""
+    return {rel: sha256((REPO_ROOT / rel).read_bytes()) for rel in COPIED
+            if (REPO_ROOT / rel).is_file()}
 
 
 def read_record(version):
@@ -322,6 +327,17 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         self.assertNotEqual(hashes_3.get(rel), hashes_2.get(rel),
                             "the hash of %s in the record of version 3 is the one of version 2"
                             % rel)
+
+    def test_the_record_of_version_4_holds_the_hash_of_the_workspace_guide(self):
+        # Task 3.2 of the change workspace: setup writes the sections of
+        # examples/workspace-guide.md into the guide of a workspace, so the record of version 4
+        # holds the hash of that file.
+        path = REPO_ROOT / WORKSPACE_GUIDE_REL
+        self.assertTrue(path.is_file(), "%s does not exist" % WORKSPACE_GUIDE_REL)
+        _, hashes_4 = read_record(4)
+        self.assertEqual(hashes_4.get(WORKSPACE_GUIDE_REL), sha256(path.read_bytes()),
+                         "the record of version 4 does not hold the hash of %s"
+                         % WORKSPACE_GUIDE_REL)
 
     def test_a_key_is_added_and_the_version_stays(self):
         # Scenario: A key is added and the version stays.
