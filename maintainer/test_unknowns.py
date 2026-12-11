@@ -38,6 +38,16 @@ The contract (the writer of the skill text follows it):
 - Guards: the write stage still goes on with the finding of a side step, still writes a new entry
   with `replaces` when a finding contradicts or overturns a settled entry, and still asks an owner
   decision before it writes the change. These pass before the change by design.
+- Fix round after verify (the live check found a first answer with "Unknowns: none still open",
+  and lookups of the facts step that came before the open guess):
+  - UNKNOWNS.md says that the `Unknowns:` list keeps a line for an unknown that a lookup settled
+    before the first answer; that each line of the list holds its mark and its source; that the
+    list is not (only) a list of what is still open; and that `none` stands only when the session
+    found no unknown.
+  - UNKNOWNS.md says that the guess is written the moment the unknown is found, before the file,
+    doc or tool that settles it is read, and that this holds for the lookups of the facts step too.
+  - Step 2 of skills/idea/SKILL.md says, in one sentence, that each unknown is written as an open
+    guess (or as UNKNOWNS.md says) before it is looked up.
 """
 
 import re
@@ -363,6 +373,70 @@ class ATextOfTheFlowSettlesAFact(TextCase):
             for marks in (STOP_CONFLICT, STOP_NO_FURTHER):
                 found += [f"{rel(path)}: {s}" for s in matching_sentences(text, *marks)]
         self.assertEqual(found, [], "the stop rule stands outside UNKNOWNS.md")
+
+
+# ---------------------------------------------------------------------------
+# Fix round after verify: the live check of the Idea phase
+# unknowns: The Idea phase lists the unknowns; An unknown is written as a guess before its lookup
+# ---------------------------------------------------------------------------
+
+
+def idea_step_2(text):
+    """Step 2 of the Idea skill (the facts step): from the line `2. ` up to the line `3. `."""
+    match = re.search(r"(?ms)^2\. (.*?)(?=^3\. |\Z)", text)
+    return match.group(1) if match else ""
+
+
+class TheListKeepsASettledUnknown(TextCase):
+    """Scenarios: An idea with a written assumption; A topic with no claim. The list of the first
+    answer holds one line for the assumption or the topic, also when a lookup settled it before
+    the first answer (the live check wrote "Unknowns: none still open")."""
+
+    def test_the_list_keeps_a_line_for_an_unknown_that_a_lookup_settled(self):
+        self.assertUnknownsRule(r"`Unknowns:`|\blist\b", r"\blines?\b",
+                                r"\bsettled\b|\bsettles\b|\blookups?\b|\blooked up\b",
+                                r"\balso\b|\beven\b|\bstill\b|\bkeeps?\b|\bevery\b")
+
+    def test_each_line_of_the_list_holds_its_mark_and_its_source(self):
+        self.assertUnknownsRule(r"`Unknowns:`|\blist\b", r"\bmarks?\b", r"\bsources?\b")
+
+    def test_the_list_is_not_a_list_of_what_is_still_open(self):
+        self.assertUnknownsRule(r"`Unknowns:`|\blist\b", r"\bnot\b|\bnever\b|\bno\b",
+                                r"\bstill open\b|\bonly\b.*\bopen\b|\bopen ones?\b")
+
+
+class NothingIsUnknownMeansNoneFound(TextCase):
+    """Scenario: Nothing is unknown. `none` stands only when the Idea phase found no unknown, not
+    when it found unknowns and settled them."""
+
+    def test_none_stands_only_when_no_unknown_was_found(self):
+        self.assertUnknownsRule(r"`none`", r"\bonly\b|\bnever\b|\bnot\b",
+                                r"\bfound\b|\bfinds?\b")
+
+
+class TheGuessComesBeforeEveryLookup(TextCase):
+    """Scenario: The guess comes first. The ledger holds the claim with the mark `open` before any
+    lookup of it: the guess is written the moment the unknown is found, before the read that
+    settles it, the reads of the facts step (step 2 of the Idea skill) included."""
+
+    def test_the_guess_is_written_the_moment_the_unknown_is_found_before_the_read(self):
+        self.assertUnknownsRule(r"\bguess|`open`",
+                                r"\bfound\b|\bfinds?\b|\bmoment\b|\bas soon as\b|\bwhen\b.*\bmeets?\b",
+                                r"\bbefore\b",
+                                r"\bread\b|\breads\b|\bopens?\b")
+
+    def test_the_guess_comes_first_also_for_the_lookups_of_the_facts_step(self):
+        self.assertUnknownsRule(r"\bguess|`open`", r"\bfacts\b|\bstep 2\b",
+                                r"\bbefore\b|\bincluded\b|\balso\b|\beven\b|\bfirst\b")
+
+    def test_step_2_of_the_idea_skill_writes_the_open_guess_before_the_lookup(self):
+        step = idea_step_2(read(IDEA))
+        self.assertTrue(step, f"{rel(IDEA)} has no step 2")
+        self.assertRule(step, f"step 2 of {rel(IDEA)}",
+                        r"\bunknowns?\b",
+                        r"\bguess|`open`|UNKNOWNS\.md",
+                        r"\bbefore\b",
+                        r"\blook\w* (\w+ ){0,2}up\b|\blookups?\b|\breads?\b")
 
 
 if __name__ == "__main__":
