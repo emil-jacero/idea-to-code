@@ -18,11 +18,13 @@ So the rule is widened in two halves that depend on each other: more unknowns ar
 - Each unknown is settled: by reading where that gives a source, else by a research run, and by an experiment where one can run and the answer is not clear. The write stage does the same for an unknown that it meets.
 - The research on one unknown stops when the session can state the claim with a source. When sources conflict, one more pass follows; then the claim stays open and the owner is asked.
 - One new file, `skills/grilling/UNKNOWNS.md`, holds this rule. The Idea skill, its write stage and the grilling skill point at it.
-- A slice of a design gets a fifth field, `Evidence:`, that names each evidence file the slice rests on, with what it settles, or `none`. The design rule and the tasks rule of the OpenSpec config of this repo and of the example config say so.
+- A slice of a design gets a sixth field, `Evidence:`, as the last line of its block, that names each evidence file the slice rests on, with what it settles, or `none`. It names no file of a library check: the Libraries section of the design already holds the version of each library. The design rule and the tasks rule of the OpenSpec config of this repo and of the example config say so.
+- The example config is a file that setup copies into a repo, so the version of `i2c.yaml` goes to 3: a step of the migration program that changes only the line of the version, a section of the migration guide that names the two changed rules, and a record of version 3. A file of version 1 or 2 still works, with a line of news.
 - Before the write stage names a research note in an `Evidence:` field, a fresh sub-agent of the size `large` checks the note against its sources and writes its result into `CHECK.md` beside the note. A claim that it does not confirm is open again.
 - The brief of the code writer names the evidence of its slice, and says that the code writer takes facts and exact values from it, and no code.
 - The brief of the test writer names only the evidence on outside tools, for stand-ins and fixtures. Every expected value of the product still comes from the spec.
 - The code review, the docs writer and the sub-agent that runs verify get no evidence.
+- The check of a research note covers no prototype, no runnable check and no library check.
 - The glossary gets the word Unknown.
 
 Out of scope:
@@ -53,12 +55,16 @@ Out of scope:
 - `side-steps`: the Idea phase runs a side step for each unknown that reading does not settle, in place of only a fact that only running code or a wider search can settle.
 - `question-ledger`: the ledger holds each line of the list of unknowns as an open claim, worded as a guess, before its lookup.
 - `sub-agent-models`: the table gives the check of a research note the size `large`.
+- `config-migration`: the step to version 3, its section of the migration guide and its test; the program takes an older file to version 3.
+- `setup-command`: setup writes `version: 3` into a new file.
+- `idea-phase`: the requirement on the five fields of a slice goes; the rule of six fields in `evidence-for-writers` takes its place.
 
 ## Impact
 
-- Skill texts: `skills/idea/SKILL.md`, `skills/idea/WRITE.md`, `skills/grilling/SKILL.md`, `skills/grilling/LEDGER.md`, `skills/grilling/MODELS.md`, `skills/research/SKILL.md`, `skills/slice-build/SKILL.md` and `skills/slice-build/BRIEFS.md`. One new file: `skills/grilling/UNKNOWNS.md`.
-- Config: the design rule and the tasks rule in `openspec/config.yaml` and in `examples/openspec-config.yaml`. A repo that is set up keeps its own copy of the old rule until its owner updates it; the build reads a slice with four fields as a slice with no evidence.
-- Docs: `docs/reference/idea.md`, `docs/reference/build.md`, `workflow.html` and `GLOSSARY.md`. The reference documents are 39 words under their cap, so each docs task replaces words.
-- Tests: new text tests under `maintainer/`, and the phrases of `maintainer/check_tree.py` that a changed sentence carries.
+- Skill texts: `skills/idea/SKILL.md`, `skills/idea/WRITE.md`, `skills/grilling/SKILL.md`, `skills/grilling/LEDGER.md`, `skills/grilling/MODELS.md`, `skills/research/SKILL.md`, `skills/slice-build/SKILL.md`, `skills/slice-build/BRIEFS.md`, `skills/setup/SKILL.md`, `skills/setup/CONVERT.md` and `skills/setup/MIGRATE.md`. One new file: `skills/grilling/UNKNOWNS.md`.
+- Setup programs: `skills/setup/migrate_config.py` (the step to version 3) and `skills/setup/check_config.py` (the current version).
+- Config: the design rule and the tasks rule in `openspec/config.yaml` and in `examples/openspec-config.yaml`; the version line of `examples/i2c.yaml`. A repo that is set up gets a line of news from the check script, and the migration guide names the two changed rules; the build reads a slice with five fields as a slice with no evidence. The kit's own `i2c.yaml` stays at version 1 until a run of setup after the release.
+- Docs: `docs/reference/idea.md`, `docs/reference/build.md`, `docs/reference/setup.md` and `workflow.html`. `GLOSSARY.md` holds the word Unknown already.
+- Tests: new text tests under `maintainer/`, the record `maintainer/fixtures/setup-version/3/`, an example file of version 2 for the step test, and the phrases of `maintainer/check_tree.py` that a changed sentence carries.
 - Cost: more research runs in the Idea phase, and one sub-agent of the size `large` for each research note that a slice names.
-- No change to `skills/ledger/`, to the code review, to the gates or to `i2c.yaml`.
+- No change to `skills/ledger/`, to the code review, to the gates or to a key of `i2c.yaml`.

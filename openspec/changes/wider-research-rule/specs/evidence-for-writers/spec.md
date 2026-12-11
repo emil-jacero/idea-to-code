@@ -7,7 +7,7 @@ Defines how the evidence of a change reaches the sub-agents of the build: the fi
 ## ADDED Requirements
 
 ### Requirement: A slice names the evidence it rests on
-Each slice block that the write stage writes into a design SHALL hold a fifth field, `Evidence:`, on one line after `Done when:`. The field SHALL name each evidence file that the slice rests on, as a path inside the change folder with a few words on what the file settles, or SHALL hold the one word `none`. A file that shows how a library or a tool outside the repo behaves SHALL carry the words `outside tool`.
+Each slice block that the write stage writes into a design SHALL hold a sixth field, `Evidence:`, as the last line of the block, after `Done when:`. The field SHALL name each evidence file that the slice rests on, as a path inside the change folder with a few words on what the file settles, or SHALL hold the one word `none`. A file that shows how a library or a tool outside the repo behaves SHALL carry the words `outside tool`.
 
 #### Scenario: A slice that rests on a research note
 - **WHEN** the write stage writes a slice whose design rests on a finding of the note in `evidence/02-retry-backoff/`
@@ -25,6 +25,13 @@ Each slice block that the write stage writes into a design SHALL hold a fifth fi
 - **WHEN** the write stage checks the change folder, and an `Evidence:` field names a path that is no file of the change folder
 - **THEN** it corrects the field before the plan commit
 
+### Requirement: A slice names no library check
+The `Evidence:` field SHALL name no file of a library check. The Libraries section of the design holds the version of each library, and both writers read the design.
+
+#### Scenario: A slice that uses a checked library
+- **WHEN** the write stage writes a slice whose code uses a library that the plan checked with a library check
+- **THEN** the `Evidence:` field of that slice names no file of the folder of that check, and the Libraries section of the design names the version of the library
+
 ### Requirement: A change with no Slices section holds the line in its tasks
 In a change with no `## Slices` section, a slice that rests on evidence SHALL hold the `Evidence:` line directly under the heading of its tasks section, in the form of the field.
 
@@ -37,17 +44,17 @@ The design rule and the tasks rule of the OpenSpec config of this repo, and of t
 
 #### Scenario: The example config
 - **WHEN** setup copies the example OpenSpec config into a repo
-- **THEN** its design rule names the five fields Delivers, Seam, Depends on, Done when and Evidence
+- **THEN** its design rule names the six fields Delivers, Seam, May affect, Depends on, Done when and Evidence
 
 ### Requirement: The build reads a plan from before the field
 The build SHALL read a slice with no `Evidence:` field as a slice that rests on no evidence, and SHALL build it.
 
-#### Scenario: A plan with four fields
-- **WHEN** the build reads a slice block that holds Delivers, Seam, Depends on and Done when, and no Evidence
+#### Scenario: A plan with five fields
+- **WHEN** the build reads a slice block that holds Delivers, Seam, May affect, Depends on and Done when, and no Evidence
 - **THEN** it builds the slice, and the briefs of its writers name no evidence
 
 ### Requirement: A research note is checked before a writer reads it
-Before the write stage names a research note in an `Evidence:` field, a fresh sub-agent SHALL check the note. For each claim of the ledger that cites the note and that the plan rests on, the sub-agent SHALL open the sources that the note gives for it, and SHALL mark the claim `confirmed` or `not confirmed`. The check SHALL cover research notes only: the files of a prototype or of a runnable check need none.
+Before the write stage names a research note in an `Evidence:` field, a fresh sub-agent SHALL check the note. For each claim of the ledger that cites the note and that the plan rests on, the sub-agent SHALL open the sources that the note gives for it, and SHALL mark the claim `confirmed` or `not confirmed`. The check SHALL cover research notes only: the files of a prototype, of a runnable check or of a library check need none.
 
 #### Scenario: A note that a slice rests on
 - **WHEN** the write stage is about to name the note of `evidence/02-retry-backoff/` in an `Evidence:` field
@@ -61,6 +68,10 @@ Before the write stage names a research note in an `Evidence:` field, a fresh su
 #### Scenario: The files of a runnable check
 - **WHEN** an `Evidence:` field names the files of a runnable check
 - **THEN** no check of a note runs for them
+
+#### Scenario: The folder of a library check
+- **WHEN** the run holds the folder of a library check, with its sheet and the file of its reader
+- **THEN** no check of a note runs for that folder
 
 ### Requirement: The check writes one file of its own
 The sub-agent that checks a research note SHALL write its result into a file of its own, `CHECK.md`, beside the note. It SHALL change no word of the note, and SHALL write no ledger entry.

@@ -37,7 +37,7 @@ The session SHALL write each line of the list into the ledger before it looks th
 - **THEN** the claim holds the mark `false` and the file and the line that show it
 
 ### Requirement: Each unknown is settled by a read, a research run or an experiment
-The session SHALL settle each unknown. It SHALL read the repo, the tools or the docs where that gives a source. Where reading gives none, it SHALL start a research run. Where an experiment can run and the answer is not clear from reading, it SHALL run the experiment: a prototype or a runnable check. With `parts.side_steps` set to `off`, the session SHALL start no research run and no experiment, and SHALL put each unknown that reading does not settle to the owner as a question.
+The session SHALL settle each unknown. It SHALL read the repo, the tools or the docs where that gives a source. Where reading gives none, it SHALL start a research run. Where an experiment can run and the answer is not clear from reading, it SHALL run the experiment: a prototype or a runnable check. With `repo.side_steps` set to `off`, the session SHALL start no research run and no experiment, and SHALL put each unknown that reading does not settle to the owner as a question.
 
 #### Scenario: Reading settles it
 - **WHEN** a file of the repo answers an unknown
@@ -52,7 +52,7 @@ The session SHALL settle each unknown. It SHALL read the repo, the tools or the 
 - **THEN** the session runs a runnable check, and the claim names the folder of that check as its source
 
 #### Scenario: Side steps are off
-- **WHEN** `parts.side_steps` is `off` and reading does not settle an unknown
+- **WHEN** `repo.side_steps` is `off` and reading does not settle an unknown
 - **THEN** no research run and no prototype starts, and the grill puts the unknown to the owner as a question
 
 ### Requirement: The research on one unknown stops at a source

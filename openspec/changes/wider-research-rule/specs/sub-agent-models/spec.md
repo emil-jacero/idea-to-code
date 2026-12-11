@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Each sub-agent of the flow has a size
-Each sub-agent that a skill of the flow starts SHALL have one of three sizes: `small`, `medium` or `large`. One table of the plugin SHALL give each role its size: a lookup and a research run are small; the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the result-gate guide are medium; the test writer, the code review, the sub-agent that runs verify and the check of a research note are large. A writer of a fix round SHALL have the size of its role in the build.
+Each sub-agent that a skill of the flow starts SHALL have one of three sizes, and one table of the plugin SHALL give each role its size: `small` for a lookup and a research run; `medium` for the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the result-gate guide; `large` for the test writer, the code review, the sub-agent that runs verify and the check of a research note. A fix-round writer SHALL have the size of its role in the build.
 
 #### Scenario: The writers of a slice
 - **WHEN** a build starts the test writer and then the code writer of a slice

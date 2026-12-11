@@ -10,14 +10,16 @@ Three texts say today when a fact gets a side step, each in its own words:
 
 All three react to a fact that the session noticed. None asks the session to look for what it does not know.
 
-A kept side step writes into `evidence/<nn>-<name>/`, and the write stage moves that folder into the change folder. The briefs of the build take the `context` text and the `contextFiles` paths of `openspec instructions apply`, which hold the proposal, the delta specs, the design and the tasks. No brief names an evidence file. A research run is a sub-agent of the size `small`, and nothing checks its note.
+A kept side step writes into `evidence/<nn>-<name>/`, and the write stage moves that folder into the change folder. The briefs of the build take the `context` text and the `contextFiles` paths of `openspec instructions apply`, which hold the proposal, the delta specs, the design and the tasks, and the path of `decisions.md`. No brief names an evidence file. A research run is a sub-agent of the size `small`, and nothing checks its note. A library check writes a sheet, its facts and, for a new library, the file of a reader into a folder of the evidence; the Libraries section of the design names the version of each library and the path of its sheet.
 
 Two side steps of this run measured what follows from that. Their folders are part of this change:
 
 - `evidence/01-evidence-reads-by-subagents/`: a scan of the sub-agents of past builds. Of 219 sub-agents whose change held evidence, 34 read a file of it. A brief that named a file led to a read by 28 of 32 writers; a brief that named nothing, by 3 of 167; a brief that named only the folder, by 3 of 13. A link in the design led to a read in 1 of 33 cases. Of the writers that read evidence, 5 of 15 test writers took a test value or a fixture from it, and 8 of 18 code writers took code or values.
 - `evidence/02-context-volume-and-agent-quality/`: a source note on context and agent quality. A fact that a sub-agent lacks and that its work depends on helps it. Volume beyond such facts adds cost and often lowers quality. Files that an agent wrote and nobody checked scored below no files. A reviewer does best without the reasoning of the author, and a test writer needs the spec and not the reasoning behind it.
 
-Constraints: the ledger tool stays as it is. The reference documents hold 19,127 words against a cap of fewer than 19,166, so a docs task replaces words. `maintainer/check_tree.py` holds fixed phrases of the skill texts, so a sentence that carries one keeps it, or the phrase changes in the same task.
+The slice block of a design has five fields on main: Delivers, Seam, May affect, Depends on and Done when. Setup copies `examples/openspec-config.yaml` into each repo it sets up, so a change of its rules raises the version of `i2c.yaml`, which stands at 2: the version raise lands in the slice that changes the example, because the record test of the version fails as soon as the file differs from its hash.
+
+Constraints: the ledger tool stays as it is. `maintainer/check_tree.py` holds fixed phrases of the skill texts, so a sentence that carries one keeps it, or the phrase changes in the same task. The page `workflow.html` holds 2208 of its 2500 words.
 
 ## Goals / Non-Goals
 
@@ -27,110 +29,25 @@ Constraints: the ledger tool stays as it is. The reference documents hold 19,127
 - A writer of the build reads the file that holds a fact its work depends on, because its brief names that file.
 - No line of a research note reaches a writer before a second agent has opened its sources.
 - The code review, the docs writer and the sub-agent that runs verify stay without the evidence.
+- A repo that is set up learns of the new rules through version 3 and its migration guide.
 
 **Non-Goals:**
 - A change of `skills/ledger/ledger.py` or of the form of `questions.yaml`.
-- A check of the files of a prototype or of a runnable check.
+- A check of the files of a prototype, of a runnable check or of a library check.
 - A budget of tool calls or of time for a research run.
 - Giving a writer the whole evidence folder.
+- A migration of the kit's own `i2c.yaml`: it stays at version 1 until a run of setup after the release.
 
 ## Decisions
 
-### Every unknown is researched, and an experiment runs where one can
-
-The Idea phase settles each unknown: by reading where that gives a source, else by a research run, and by a prototype or a runnable check where one can run and the answer is not clear from reading. This is the owner's answer. The condition of today (only what running code or a wider search can settle, and only when the session names it) was not chosen, because it leaves every guess that the session did not notice.
-
-### The trigger is a list, not a judgement
-
-The first answer of the Idea phase holds an `Unknowns:` list beside the `Checked claims:` list: each written assumption, and each topic on which the session can state no claim with a source. The list stands also when it holds the one word `none`. A list makes the session look, and gives the owner one place to see what was not known. This is the owner's answer. A rule that research starts whenever something looks unclear was not chosen: it depends on the session noticing. Research on every topic of the idea, unclear or not, was not chosen: it costs without a bound.
-
-### An unknown is an open claim, worded as a guess
-
-Each line of the list goes into the ledger as a claim with the mark `open` before its lookup, and it states what the session guesses. The lookup then sets `true` or `false` and the source. The guess written first shows later how often the session guessed wrong, and the ledger tool writes such a claim today, so no tool change is needed. This is the owner's answer. A new list in the ledger beside `claims` was not chosen: it needs a tool change and a second place to read.
-
-### A decided small change writes the list too
-
-The Idea phase has no fast path: a decided small change gets the same grill with no question, and the session still looks up the facts and writes the claims. The list belongs to that lookup, so it is written there too. The rule of `skills/idea/SKILL.md` settles this. An exemption for small changes was not chosen: a small change rests on guesses as easily as a large one.
-
-### The side-steps switch still stops every side step
-
-With `parts.side_steps` set to `off`, no research run and no experiment starts. Each unknown that reading does not settle goes to the owner as a question. The rule of `skills/grilling/SKILL.md` settles this. A widened rule that starts research in a repo that switched side steps off was not chosen: the switch is the owner's.
-
-### The research on one unknown stops at a source
-
-An unknown is settled when the session can state its claim with a source. When the sources conflict, one more pass follows. When that pass does not settle it, the claim keeps the mark `open`, no third pass starts, and the grill asks the owner. This is the owner's answer. It gives each line an end that can be checked. A budget of tool calls was not chosen: a number does not say whether the fact is known. Research until the session is sure was not chosen: it has no end.
-
-### An unknown that nothing settles is asked
-
-A line that no reading and no side step can settle stays an open claim, and the grill puts it to the owner, as `skills/idea/SKILL.md` says for an open claim that the design rests on. Recording it as settled with a note was not chosen: the grilling skill forbids recording an open assumption as settled.
-
-### One file holds the rule
-
-A new file, `skills/grilling/UNKNOWNS.md`, holds what an unknown is, the list, how a line is settled and when the research on a line stops. `skills/idea/SKILL.md`, `skills/idea/WRITE.md` and `skills/grilling/SKILL.md` each point at it where they settle a fact, and keep their own sentence on what they do with the finding. `skills/grilling/` holds the other shared rule files (`LEDGER.md`, `RUN.md`, `SEAM.md`). Repeating the rule in the three texts was not chosen: they differ in their wording today.
-
-### Both halves go into one change
-
-The wider research and the way its evidence reaches the writers are one change. More research with no way to the writers adds notes that 3 of 167 sub-agents read. A way to the writers with no check hands them unchecked notes. This is the owner's answer. Two changes were not chosen for that reason.
-
-### A slice names its evidence in a fifth field
-
-A slice block gets the field `Evidence:` on one line after `Done when:`. It holds each evidence file that the slice rests on, as a path inside the change folder with a few words on what the file settles, or the one word `none`. The field is the owner's answer; what it holds is an assumption of this design. The scan showed that only a named file is read, and that a link in the design text is not. The owner also reads the field at the plan gate. The names of the evidence folders alone were not chosen: a brief that named only the folder led to a read by 3 of 13 sub-agents. A list in the design text was not chosen: the build reads the slice block, not the text.
-
-In a change with no `## Slices` section, a slice that rests on evidence holds the same line directly under the heading of its tasks section, as the `Seam:` line does. The check of the change folder in the write stage finds a named path that is no file, and the field is corrected before the plan commit.
-
-### The words `outside tool` pick the files of the test writer
-
-A file that shows how a library or a tool outside the repo behaves carries the words `outside tool` in its few words. The build gives the test writer only those files. One field stays one line, and two fixed words can be found by the session and by a test. A sixth field for the test writer was not chosen: it doubles the lines of a block for a case that most slices do not have. This is an assumption of this design.
-
-### A plan from before the field still builds
-
-The build reads a slice with no `Evidence:` field as a slice that rests on no evidence. A repo that is set up keeps its own copy of the design rule with four fields until its owner updates it, and a parked change keeps its blocks. A refusal of a block with four fields was not chosen: it would stop every parked change. This is an assumption of this design.
-
-### A fresh sub-agent checks a research note before a writer reads it
-
-Before the write stage names a research note in an `Evidence:` field, a fresh sub-agent checks it: for each claim of the ledger that cites the note and that the plan rests on, it opens the sources that the note gives, and marks the claim `confirmed` or `not confirmed`. This is the owner's answer. A research run is a sub-agent of the size `small`, and unchecked files of an agent scored below no files in the source note. A check by the session that started the research was not chosen: it holds the question and expects the answer. No check was not chosen for the reason above.
-
-Four points of the check are assumptions of this design:
-
-- The sub-agent has the size `large`, because it judges, as the code review does. `skills/grilling/MODELS.md` gets the role.
-- It writes its result into `CHECK.md` beside the `README.md` of the note, and changes no word of the note. A mark inside the note was not chosen: the note stays what the research wrote.
-- It covers research notes only. The files of a prototype or of a runnable check hold the command and its output, so a reader can run them again.
-- It runs in the write stage, and only for a note that a slice names. A check of every note at the moment its research run reports was not chosen: a note that only answered a question of the grill reaches no writer.
-
-### A claim that the check does not confirm is open again
-
-The session sets that claim to `open`, makes one more research pass, and asks the owner when that pass does not settle it. No `Evidence:` field names the note for that claim before it is settled. Keeping the claim as the note wrote it, with the result of the check beside it, was not chosen: a writer would read both and pick one. This is an assumption of this design.
-
-### The code writer takes facts and exact values, and no code
-
-The brief of the code writer names each file of the `Evidence:` field of its slice with what it settles, and says that facts and exact values come from the file (a version, a hash, the shape of an answer of a tool) and that no code of a prototype or of a check script goes into the product. The scan found that 8 of 18 code writers that read evidence took code or values from it, and the prototype skill says that prototype code never becomes product code. A brief with no limit was not chosen for that reason. This is an assumption of this design.
-
-### The test writer gets only the evidence on outside tools
-
-The brief of the test writer names the files that carry the words `outside tool`, for its stand-ins and fixtures. Every expected value of the product still comes from the spec or its worked examples. This is the owner's answer. A stand-in for an outside tool is right only when it has the shape of the real answer, which the spec does not hold. The whole evidence of the slice was not chosen: 5 of 15 test writers that read evidence took a test value from it, and a test that takes its value from the reasoning of the design tests the design, not the spec. No evidence was not chosen: the test writer would guess the shape.
-
-### The code review, the docs writer and the verify sub-agent get no evidence
-
-The prompt of the code review names no evidence: this is the owner's answer, and the source note says that a reviewer does best without the reasoning of the author. The docs writer reads the diff and the planning files, and the sub-agent that runs verify gets nothing of the build by the rule of `skills/grilling/AUTONOMY.md`; neither gets evidence, which is an assumption of this design. These three texts do not change. The build tests them as they are.
-
-### The tests read the text of the files, and one live check runs at verify
-
-The unit tests under `maintainer/` read each skill file, the two config files and the reference documents, and look for the sentence of each rule. One live check by hand at verify runs the changed texts in a real session (The live check, below). This is the owner's answer. The scan showed that words in a file do not prove that an agent acts on them, so text tests alone were not chosen. A trial as an automated test was not chosen: the test command would start a real session at each run.
-
-### The glossary gets the word Unknown
-
-`GLOSSARY.md` defines Unknown: a fact that the work rests on and that the session cannot state with a source yet. This is the owner's answer. The write stage wrote the term, and the plan commit carries it.
-
-### This design keeps four fields
-
-The slice blocks below hold the four fields of the design rule in force. The briefs of the build of this change are the briefs from before the change, so a fifth field would name files that no brief passes on. The two evidence folders are named in the Context section. This follows the rule of `openspec/config.yaml`.
+Each decision of this change, with its reason and what was not chosen, stands in `decisions.md`.
 
 ## The live check
 
 Verify runs it once, by hand, in a scratch repo with the plugin of this branch:
 
 1. Start `/idea-to-code:idea` on a small idea that holds one written assumption and rests on one outside tool. The first answer must hold the `Unknowns:` list with a line for each, and the ledger must hold each line as a claim with the mark `open` before its lookup.
-2. Let the run write its change, with one slice that rests on a research note and on a runnable check of the outside tool. The slice block must hold the `Evidence:` field, the note must have a `CHECK.md` beside it, and the runnable check must carry the words `outside tool`.
+2. Let the run write its change, with one slice that rests on a research note and on a runnable check of the outside tool. The slice block must hold the `Evidence:` field as its sixth line, the note must have a `CHECK.md` beside it, and the runnable check must carry the words `outside tool`.
 3. Build that slice. The brief of the code writer must name both files; the brief of the test writer must name the runnable check only.
 
 The verify report gives each of the three points its result. A point that does not hold is a finding.
@@ -142,35 +59,125 @@ The verify report gives each of the three points its result. A point that does n
 - [The check of a note is one more sub-agent of the size `large`] → it runs only for a note that a slice names, and only on the claims that the plan rests on.
 - [A writer still copies code from a prototype] → the brief states the limit, and the code review reads the diff against the written standards as before.
 - [The words `outside tool` are left out of a field] → the test writer then gets no evidence, which is the state of today, and the plan gate shows the field.
-- [A repo that is set up keeps the design rule with four fields] → the build reads such a block as a slice with no evidence, and setup copies the new rule into a new repo.
-- [The reference documents are 39 words under their cap] → each docs task replaces words, and the tree check fails at the cap.
+- [A repo that is set up keeps the rule of five fields] → its check script prints a line of news that names setup, the migration guide of version 3 names the two changed rules, and the build reads a block of five fields as a slice with no evidence.
+- [The kit itself stays at version 1 with a line of news] → a run of setup after the release migrates it; on main before the release, a file at version 3 would stop each session on the released plugin.
+
+## Seam map
+
+Settled at Architecture design.
+
+| Part | Its tests go through | Catches | Misses | Outside systems |
+| --- | --- | --- | --- | --- |
+| The rule of the unknowns | The text of the skill files: unit tests under `maintainer/` read `skills/grilling/UNKNOWNS.md` and the three texts that point at it | A rule that is missing, in the wrong file or stated twice | Whether a session writes the list | None |
+| The Evidence field | The text of the files: unit tests under `maintainer/` read both OpenSpec configs, the write stage and the input of the build | A config rule or a reading rule that is missing or names the wrong count | Whether a session fills the field right | None |
+| The check of a research note | The text of the files: unit tests under `maintainer/` read the research skill, the write stage and the table of the models | A check, its file or its size that is missing | Whether the sub-agent opens the sources | None |
+| The evidence in the briefs | The text of the files: unit tests under `maintainer/` read the briefs, the input of the build, the code review and the rule on the verify sub-agent | An input that is missing, or evidence named in a brief that must hold none | Whether a writer reads the named file | None |
+| The version 3 of setup | The command lines of `skills/setup/migrate_config.py` and `skills/setup/check_config.py`, run as commands on example files by tests under `maintainer/`, and the record test of the version | A step that changes more than the line of the version, a version that differs between its four places, a hash of the example that the record does not hold | What a session asks the owner during a migration | None: the files are local |
+| What a real session does with the text | Not proven by a test | Nothing on each run | An automated trial would start a real session at each test run; one live check by hand at verify covers it once, as The live check says | A real session of the harness, by hand |
+
+## Interface sheet
+
+Settled at Program design.
+
+### The rule of the unknowns
+
+- Names: the file `skills/grilling/UNKNOWNS.md`; the list `Unknowns:` in the first answer of the Idea phase, beside `Checked claims:`; `ledger.py claim add --mark open` for each line.
+- What a caller must know: each line is a claim with the mark `open`, worded as a guess, written before its lookup; the list holds `none` when nothing is unknown; a line ends as a claim with a source, or open and asked; with `repo.side_steps` `off` no side step starts.
+- Hidden: how the session finds a topic with no claim.
+
+### The Evidence field
+
+- Names: the line `Evidence:` of a slice block, its sixth and last line; the same line under the heading of a tasks section in a change with no `## Slices` section.
+- What a caller must know: the field holds paths inside the change folder, each with a few words on what it settles, or the one word `none`; the words `outside tool` mark a file on a library or a tool outside the repo; it names no file of a library check, and no note for a claim that the check of a note did not confirm. A block with no such field reads as `none`. A named path that is no file of the change folder is corrected before the plan commit.
+- Hidden: how the write stage picks the files.
+
+### The check of a research note
+
+- Names: a fresh sub-agent of the size `large`; the file `CHECK.md` beside the `README.md` of the note; the marks `confirmed` and `not confirmed`.
+- What a caller must know: it runs in the write stage, before a field names the note; its brief names the full path of the note and the claims of the ledger that cite it and that the plan rests on; it writes `CHECK.md` only, changes no word of the note and writes no ledger entry. A claim that it does not confirm goes back to `open`, gets one more research pass, and goes to the owner when that pass does not settle it.
+- Hidden: the order in which the sub-agent opens the sources.
+
+### The evidence in the briefs
+
+- Names: one input line of the code writer that names each file of the `Evidence:` field; one input line of the test writer that names each file with the words `outside tool`.
+- What a caller must know: each path is given from the repo root with what it settles; the code writer takes facts and exact values and no code; the test writer takes the shape of the answer of the outside tool for its stand-ins and fixtures, and every expected value still comes from the spec; a brief leaves the line out when the field holds `none`, when the block has no field, or, for the test writer, when no file carries `outside tool`. The docs writer, the code review and the verify sub-agent get no evidence.
+- Hidden: how the session reads the field.
+
+### The version 3 of setup
+
+- Names: `python3 skills/setup/migrate_config.py <folder>` with its options `--set`, `--dry-run`; `python3 skills/setup/check_config.py --root <folder>`; the section `## Version 3` of `skills/setup/MIGRATE.md`; the record `maintainer/fixtures/setup-version/3/` with `keys.txt` and `hashes.txt`; the first line `version: 3` of `examples/i2c.yaml`.
+- What a caller must know: on a file of version 2 the program writes `version: 3` and keeps each other byte; on a file of version 1 it goes through the steps to 2 and 3; it needs no value for this step and exits 0; `--dry-run` writes nothing and says the file would be at version 3. The check script exits 0 on a file of version 1 or 2 with one line that starts with `news:` and names `/idea-to-code:setup`, exits 0 with no news on version 3, and exits 1 on version 4 and names the update of the plugin.
+- Hidden: the code of the step.
+
+## Libraries
+
+Settled at Program design.
+
+none
+
+## Docs
+
+Settled at Slices and tests.
+
+### New
+
+- What the list of unknowns is and how each line ends: `docs/reference/idea.md`.
+- The field `Evidence:` of a slice, and the check of a research note: `docs/reference/idea.md`.
+- Which evidence each writer of the build gets and what it may take from it: `docs/reference/build.md`.
+- Version 3 and what its migration shows the owner: `docs/reference/setup.md`.
+
+### Changed
+
+- When a side step runs: search the docs for "only running code" and "wider search" (`docs/reference/idea.md`, `workflow.html`).
+- The count of the fields of a slice block: search the docs for "five fields" and "May affect".
+- The current version of `i2c.yaml`: search the docs for "version 2".
+
+### Retired
+
+none
+
+### Removed
+
+none
 
 ## Slices
 
 ### S1: The unknowns
 
 Delivers: the unknowns scenarios An idea with a written assumption, A topic with no claim, Nothing is unknown, A decided small change, The guess comes first, The lookup settles the guess, Reading settles it, Reading does not settle it, An experiment can run, Side steps are off, A source is found, The sources conflict, The second pass does not settle it, A new unknown in the write stage and A text of the flow settles a fact; the side-steps scenarios An assumption shows up in the write stage and A finding overturns a settled entry; and the question-ledger scenario An unknown before its lookup.
-Seam: the text of `skills/grilling/UNKNOWNS.md`, `skills/idea/SKILL.md`, `skills/idea/WRITE.md`, `skills/grilling/SKILL.md`, `skills/grilling/LEDGER.md`, `docs/reference/idea.md` and `workflow.html`, read by unit tests under `maintainer/`
+Seam: The rule of the unknowns
+May affect: maintainer/test_idea_skill.py, maintainer/test_ledger_skill.py, maintainer/test_inbox_skill.py, maintainer/test_skill_links.py, maintainer/test_workflow_html.py, maintainer/test_check_page.py
 Depends on: none
 Done when: the text tests find the list, the guess before the lookup, the three ways to settle a line and the stop rule in `skills/grilling/UNKNOWNS.md`, find its name in the three texts that settle a fact, and find the stop rule in no other skill file
 
-### S2: The Evidence field
+### S2: The sixth field in the config, with version 3
 
-Delivers: the evidence-for-writers scenarios A slice that rests on a research note, A slice with no evidence, A file on an outside tool, A small change, The example config, A named file is missing and A plan with four fields.
-Seam: the text of `openspec/config.yaml`, `examples/openspec-config.yaml`, `skills/idea/WRITE.md`, `skills/slice-build/SKILL.md` and `docs/reference/idea.md`, read by unit tests under `maintainer/`
+Delivers: the evidence-for-writers scenario The example config; the config-migration scenarios A file from before the version, A workspace file, The section of version 3, The stale rules of version 3, The step to version 3, A file of version 1, A trial run on a file of version 1, A file of version 2, A file of version 2 with comments, A trial run on a file of version 2 and A file of version 2 before its migration; and the setup-command scenario A fresh repo.
+Seam: The Evidence field; The version 3 of setup
+May affect: maintainer/test_openspec_config_example.py, maintainer/test_setup_version.py, maintainer/test_migrate_config.py, maintainer/test_migrate_guide.py, maintainer/test_check_config.py, maintainer/test_setup_choices.py, maintainer/test_ledger_skill.py, maintainer/test_writer_context.py
 Depends on: none
-Done when: the text tests find the five fields in the design rule of both config files, the `Evidence:` line in the tasks rule of both, the field and its check in the write stage, and the sentence of the build that reads a block with no such field as a slice with no evidence
+Done when: both OpenSpec configs name the six fields with `Evidence:` last, the check script, the migration program, the migration guide and `examples/i2c.yaml` all hold version 3, the record of version 3 holds the hash of the new example, and the program takes a file of version 2 to version 3 with no other byte changed
 
-### S3: The check of a research note
+### S3: The field in the write stage and the build
 
-Delivers: the evidence-for-writers scenarios A note that a slice rests on, The note stays as it was written, A note that no slice names, The files of a runnable check, One claim is not confirmed, The field leaves the claim out and The second pass on a claim that was not confirmed; and the sub-agent-models scenario The check of a research note.
-Seam: the text of `skills/research/SKILL.md`, `skills/idea/WRITE.md` and `skills/grilling/MODELS.md`, read by unit tests under `maintainer/`
+Delivers: the evidence-for-writers scenarios A slice that rests on a research note, A slice with no evidence, A file on an outside tool, A named file is missing, A slice that uses a checked library, A small change and A plan with five fields.
+Seam: The Evidence field
+May affect: maintainer/test_idea_skill.py, maintainer/test_writer_context.py, maintainer/test_build_progress.py, maintainer/test_slice_ticks.py, maintainer/test_design_flaw.py
 Depends on: S2
-Done when: the text tests find the check before the field names a note, its brief, the file `CHECK.md`, the size `large` in the table of the models, and the claim that goes back to `open`
+Done when: the text tests find the field and its check of named paths in the write stage, the sentence that names no library check, and the sentence of the build that reads a block with no such field as a slice with no evidence
 
-### S4: The evidence in the briefs
+### S4: The check of a research note
+
+Delivers: the evidence-for-writers scenarios A note that a slice rests on, A note that no slice names, The files of a runnable check, The folder of a library check, The note stays as it was written, One claim is not confirmed, The field leaves the claim out and The second pass on a claim that was not confirmed; and the sub-agent-models scenario The check of a research note.
+Seam: The check of a research note
+May affect: maintainer/test_models_table.py, maintainer/test_idea_skill.py, maintainer/test_library_check_skill.py
+Depends on: S3
+Done when: the text tests find the check before the field names a note, its brief, the file `CHECK.md`, the size `large` in the table of the models, the claim that goes back to `open`, and that the check covers no prototype, runnable check or library check
+
+### S5: The evidence in the briefs
 
 Delivers: the evidence-for-writers scenarios A slice with evidence, A slice with none, The limit on what the code writer takes, A slice with a file on an outside tool, A note on the design, Expected values stay with the spec, The code review of a change with evidence and The docs writer and the verify sub-agent.
-Seam: the text of `skills/slice-build/BRIEFS.md`, `skills/slice-build/SKILL.md`, `skills/code-review/SKILL.md`, `skills/grilling/AUTONOMY.md` and `docs/reference/build.md`, read by unit tests under `maintainer/`
-Depends on: S2
+Seam: The evidence in the briefs
+May affect: maintainer/test_writer_context.py, maintainer/test_design_flaw.py, maintainer/test_docs_pass.py, maintainer/test_models_table.py, maintainer/test_reference_docs.py
+Depends on: S3
 Done when: the text tests find the evidence input with its limit in the brief of the code writer, the input for files on outside tools in the brief of the test writer, and no path under `evidence/` in the brief of the docs writer, in the prompt of the code review and in the rule on the brief of the verify sub-agent
