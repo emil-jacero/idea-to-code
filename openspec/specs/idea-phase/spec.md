@@ -203,13 +203,6 @@ Where the rule of the repo for the Slices section names the field `May affect`, 
 - **WHEN** the write stage writes the plan of a change in a repo whose rule names four fields
 - **THEN** no slice block holds a line `May affect:`
 
-### Requirement: The example config names the five fields of a slice
-The example config of the kit, `examples/openspec-config.yaml`, and the config of this repo, `openspec/config.yaml`, SHALL hold the rule for the Slices section with five fields: Delivers, Seam, May affect, Depends on and Done when.
-
-#### Scenario: The example config names the field
-- **WHEN** `examples/openspec-config.yaml` is read
-- **THEN** its rule for the Slices section names the five fields Delivers, Seam, May affect, Depends on and Done when
-
 ### Requirement: The agent marks its least-confident choices
 At the end of the level Program design, the session SHALL mark with a doubt each of its own choices that it is least sure of: at least one when it made a choice of its own at a level of the design, and at most five. A doubt SHALL say in one sentence what could make the choice wrong. Every settled entry that the agent answered SHALL be able to take a doubt, whichever command wrote it, and the text of the levels SHALL say so.
 
