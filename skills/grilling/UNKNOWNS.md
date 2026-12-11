@@ -5,13 +5,15 @@ An unknown is a fact that the work rests on and that the session cannot state wi
 ## The list
 
 - Write the `Unknowns:` list in the first answer of the Idea phase, beside the `Checked claims:` list, before the first question.
-- The `Unknowns:` list holds one line for each unknown.
-- When nothing is unknown, the list holds the one word `none`.
+- The `Unknowns:` list holds one line for each unknown found, also for an unknown that a lookup settled before the first answer. Each line of the list holds its mark and its source.
+- The list is not a list of what is still open: a settled line keeps its place with the mark `true` or `false`.
+- The list holds the one word `none` only when the session found no unknown. A session that found unknowns and settled them all writes their lines, never `none`.
 - A decided small change also gets the list, although its grill asks no question.
 
 ## The guess comes first
 
 - Write each line as a guess, a claim with the mark `open`, before its lookup, with `ledger.py claim add --mark open`.
+- Write the guess the moment the unknown is found, before the file, doc or tool that settles it is read. This holds for the lookups of the facts step (step 2 of the Idea skill) too: the guess comes first, then the read.
 - After the lookup, record the same claim with `ledger.py claim update`, with the mark `true` or `false` and its source.
 
 ## Three ways to settle a line

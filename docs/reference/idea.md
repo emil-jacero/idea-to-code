@@ -111,9 +111,11 @@ there. It rewrites the change files, commits them on the change's own branch and
 4. It records each fact that the design rests on as a claim in the question ledger, before the
    first question ([The ledger](README.md#the-ledger)).
    It also writes an `Unknowns:` list beside the `Checked claims:` list in its first answer: one
-   line for each fact that the work rests on and that it cannot state with a source yet (the word
-   `none` when nothing is unknown, also for a decided small change). Each line is a claim with the
-   mark `open`, worded as a guess, before its lookup. A read settles it; where reading gives no
+   line for each fact that the work rests on and that it cannot state with a source yet, also one
+   that a read settled before the answer (the word `none` only when no unknown was found, also for
+   a decided small change). The list is not a list of what is still open: each line holds its mark
+   and its source. Each unknown is written as a claim with the mark `open`, worded as a guess, the
+   moment it is found, before the file, doc or tool that settles it is read. A read settles it; where reading gives no
    source, a research run or an experiment does, unless `repo.side_steps` is `off`
    ([The side step](#the-side-step)). Sources that conflict get one more pass; after it the claim
    stays `open` and the grill asks the owner. The rule is in
