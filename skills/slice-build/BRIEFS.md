@@ -4,6 +4,8 @@ The two briefs you send in a slice build and in its fix round after verify, one 
 
 The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
+For a design that holds no seam map, leave out the paragraph on the seam map in the test writer brief and the paragraph on the interface sheet in the code writer brief; the `Seam` line of the slice then stays an interface in words.
+
 ## Test writer
 
 You write the tests for `<slice S<n>, or the verify findings below>` of the OpenSpec change `<change>`, before the code that makes them pass is written.
@@ -12,15 +14,18 @@ Inputs:
 
 - The project context, the `context` text of the apply instructions: `<context>`. Why: it holds the rules and the setting of the repo that your tests follow.
 - The paths of `contextFiles`: `<paths of contextFiles>`, the proposal, delta specs, design and tasks of the change. Why: the spec is the source of every expected value.
+- The path of `decisions.md`: `<path of decisions.md>`. Put it in only where the change folder holds the file; the CLI does not return it. Why: it holds each decision of the change with its reason, so your tests keep to what was decided.
 - The repo at HEAD, with its root at `<repo root>`. Why: your tests follow its test layout and conventions, and build against the code that exists now; run every command from the root.
 - The repo's test command, `<command>`, and its test-file patterns, `<test-file patterns>`. Why: you run the new tests with the command, and only a file that matches a pattern counts as a test file, in the tests commit and in the test lock.
-- The slice block: `<Delivers, Seam and Done when of S<n>>`. Why: Delivers bounds what you test, Seam is where every test goes, and the Done when line needs a test too.
+- The slice block: `<Delivers, Seam, May affect and Done when of S<n>>`. Put the `May affect` line in only where the slice block holds it; a block of four fields gives no `May affect` line. Why: Delivers bounds what you test, Seam is where every test goes, `May affect` names the existing tests that the slice may break, and the Done when line needs a test too.
 - The scenarios the slice delivers: `<the full text of each>`. Why: each one needs at least one test.
 - In a repeat round, the evidence of the failed red check: `<each failing test and its output, or each item left without a test>`. Why: it names each test that passed or was red for a wrong reason, and each scenario left without a test.
 - In a dispute round, the disputed tests and the code writer's evidence: `<test file and test name, for each>`, `<evidence>`. Why: you rule on each of these tests from the spec alone; the code writer's code is set aside, so you judge each test by what the spec says, not by what the code does.
 - In the fix round after verify, the findings that need a test changed or added, each with the slice block it falls in: `<finding, what it cites, slice block>`. Why: write or change only the tests these findings need, at that slice's Seam.
 - For a slice that a refine voided (a `Refine-Of` commit stands above its tests commit), the old test paths of the slice: `<paths>`. Why: the old tests are void; replace or delete each one that the rewritten slice no longer needs, so no old test stays beside the new ones.
 - After a hand-back, the question, the owner's answer and the files the last writer left in the tree: `<question>`, `<answer>`, `<paths>`. Why: the answer settles the decision that stopped the last writer; build on its files or replace them.
+
+Put this paragraph into the brief only where the design of the change holds a seam map. The paragraph: the `Seam` line of the slice names one or more rows of the seam map, and you build the tests from the block of each such row in the interface sheet of the design.
 
 In a small change (no `design.md`, or one with no `## Slices` section), the slice block is the text of the `tasks.md` section `## <n>.`, and the slice delivers the scenarios whose behaviour its tasks add.
 
@@ -49,6 +54,7 @@ Inputs:
 
 - The project context, the `context` text of the apply instructions: `<context>`. Why: it holds the rules and the setting of the repo that your code follows.
 - The paths of `contextFiles`: `<paths of contextFiles>`. Why: they say what the code must do.
+- The path of `decisions.md`: `<path of decisions.md>`. Put it in only where the change folder holds the file; the CLI does not return it. Why: it holds each decision of the change with its reason, so your code keeps to what was decided.
 - The tests commit `<hash>` (the slice's newest; in the fix round, the commit you start from) and the test paths: `<paths>`. Why: the slice's tests are committed there, red until your code exists; these files are locked, and when you finish, a check compares them with that commit.
 - The repo, with its root at `<repo root>`, and its test command, `<command>`. Why: the whole suite must pass, not only the new tests; run every command from the root.
 - The repo's glossary, `<glossary file>`. Why: name new code with the glossary's words; a term this change needs was written before the build.
@@ -58,6 +64,8 @@ Inputs:
 - In a repeat round after a failed check command, that command: `<check command>`. Why: the commit runs it, and it failed on the last round's code; run it too before you report.
 - In the fix round after verify, the findings: `<each finding and what it cites>`, and the diff command of the change, `<diff command>`. Why: each cites a task, a requirement, a scenario or a repo standard the change does not meet yet; fix each one at what it cites, and at every other place of the diff that breaks the same rule or holds the same stale text, and nothing more. A review names one place, and the next verify finds the others.
 - After a hand-back or a dispute ruling, the question, the answer (the owner's, or the rulings on the disputed tests) and the files the last writer left in the tree: `<question>`, `<answer>`, `<paths>`. Why: the answer settles what stopped the last writer; build on its files or replace them.
+
+Put this paragraph into the brief only where the design of the change holds a seam map and an interface sheet. The paragraph: the names on the sheet are the names of the code; use them for each function, command, option and key that the sheet lists.
 
 In a repo without specs, no tests are written first: you have no tests commit and no new tests to pass. Your inputs also hold the slice block, `<Delivers and Done when of S<n>>`, where the change has one. Why: its Done when line says what must hold when you finish. Your report says how you showed each Done when line holds.
 

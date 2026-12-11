@@ -1,0 +1,12 @@
+version: 2
+
+global:
+  plannotator: on
+  speed: fast
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on

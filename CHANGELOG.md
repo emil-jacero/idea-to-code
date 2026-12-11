@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.9.0](https://github.com/emil-jacero/idea-to-code/compare/v0.8.0...v0.9.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** i2c.yaml has a new form. It holds a version, the block global, and one of the blocks repo and workspace. The blocks parts, gates, commands, rules and agents are refused. Run /idea-to-code:setup once in each repo that is set up: it migrates the file and asks only what it cannot know.
+
+### Features
+
+* **config:** give the config file a version and kind blocks ([#48](https://github.com/emil-jacero/idea-to-code/issues/48)) ([ae86f7a](https://github.com/emil-jacero/idea-to-code/commit/ae86f7a10d4472f99571d4b1c885518b2b48b0e8))
+
+## [0.8.0](https://github.com/emil-jacero/idea-to-code/compare/v0.7.0...v0.8.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **idea:** ledger.py choice, and ask with no --replaces, refuse a call with no --opened-by; pass the id of the entry that opened the new one, or the word idea. choice refuses more than one option with no --con for each option that was not picked. The slice block of a plan gets a fifth field, May affect. A repo keeps four fields until its owner copies the new rule of examples/openspec-config.yaml into its openspec/config.yaml. A ledger written before stays valid.
+
+### Features
+
+* **idea:** run the idea phase in eight stages with a linked ledger ([#46](https://github.com/emil-jacero/idea-to-code/issues/46)) ([d76e56c](https://github.com/emil-jacero/idea-to-code/commit/d76e56c7290ee766fcb681b67a1274c624f2272f))
+
+## [0.7.0](https://github.com/emil-jacero/idea-to-code/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **idea:** /idea-to-code:explore and /idea-to-code:propose are removed. Use /idea-to-code:idea.
+
+### Features
+
+* **hooks:** keep the state of a session across a compaction ([#41](https://github.com/emil-jacero/idea-to-code/issues/41)) ([8af5774](https://github.com/emil-jacero/idea-to-code/commit/8af57745a584feb0f4a1388f744d3ea641c3b580))
+* **idea:** merge explore and propose into one idea phase ([#43](https://github.com/emil-jacero/idea-to-code/issues/43)) ([456779d](https://github.com/emil-jacero/idea-to-code/commit/456779de09acc0f95d64029143dd5b89d772212a))
+
 ## [0.6.0](https://github.com/emil-jacero/idea-to-code/compare/v0.5.0...v0.6.0) (2026-12-07)
 
 

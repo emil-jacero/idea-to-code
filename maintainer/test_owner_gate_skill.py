@@ -25,6 +25,11 @@ The contract (the writer of the skill text follows it):
 - An assumption of this slice: the plan record of `gates.json` is a plan commit too, made before
   the push, since the build no longer commits the change folder. No sentence says "do not commit
   the plan record".
+
+Slice S9 of idea-stages-and-ledger adds the idea-phase scenarios A guided review of a plan and A
+summary in the chat: the section `## Apply a gate` names the `## Least confident` section of
+`decisions.md`, and opens the overview of the guide and the summary in the chat with it, before
+the summary says what the change does.
 """
 
 import re
@@ -177,6 +182,134 @@ class ThePushCheckHasOneException(GateCase):
                and not re.search(r"plan commit", s, re.I)]
         self.assertEqual(bad, [], "skills/owner-gate/SKILL.md still pushes nothing before the "
                          "result gate, with no exception for the plan commits")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S9: the plan gate shows the least-confident choices first
+# ---------------------------------------------------------------------------
+
+LEAST = r"Least confident|least-confident"
+OPENS = r"\bopens?\b|\bfirst\b|\btop\b|\bstarts?\b|\bbefore\b"
+WHAT_IT_DOES = r"what the change does"
+
+
+class ThePlanGateShowsTheLeastConfidentChoicesFirst(GateCase):
+    """Scenarios A guided review of a plan and A summary in the chat (idea-phase, requirement The
+    plan gate shows the least-confident choices first). The step Show the work of Apply a gate
+    opens the overview of the guide, and the summary in the chat, with the section
+    `## Least confident` of `decisions.md`. A short form is enough: one sentence may hold both."""
+
+    def apply(self):
+        body = section(self.text(), "Apply a gate")
+        self.assertTrue(body, "skills/owner-gate/SKILL.md has no section `## Apply a gate`")
+        return body
+
+    def test_the_gate_shows_the_least_confident_section_of_the_decisions_file(self):
+        self.assertRule(r"decisions\.md", LEAST, text=self.apply())
+
+    def test_the_overview_of_the_guided_review_opens_with_the_least_confident_choices(self):
+        # Scenario: A guided review of a plan.
+        self.assertRule(LEAST, r"\boverview\b|\bguide\b", OPENS, text=self.apply())
+
+    def test_the_summary_in_the_chat_opens_with_the_least_confident_choices(self):
+        # Scenario: A summary in the chat.
+        self.assertRule(LEAST, r"\bsummary\b", OPENS, text=self.apply())
+
+    def test_the_least_confident_choices_stand_before_what_the_change_does(self):
+        # Scenario: A summary in the chat: the choices come before what the change does.
+        text = self.apply()
+        least = what = -1
+        for s in sentences(text):
+            if not re.search(r"\bsummary\b", s, re.I):
+                continue
+            pos = text.find(s)
+            m = re.search(LEAST, s, re.I)
+            if m and least < 0:
+                least = pos + m.start()
+            m = re.search(WHAT_IT_DOES, s, re.I)
+            if m and what < 0:
+                what = pos + m.start()
+        self.assertGreaterEqual(least, 0, "no sentence of the summary names the least-confident "
+                                          "choices")
+        self.assertGreaterEqual(what, 0, "no sentence of the summary says what the change does")
+        self.assertLess(least, what, "the summary says what the change does before it names the "
+                                     "least-confident choices")
+
+
+# ---------------------------------------------------------------------------
+# idea-seams-and-program-design, slice S8: the plan gate shows the critical behaviours and what no
+# test proves, right after `## Least confident`; a mark that the owner corrects is written to the
+# ledger as the owner's.
+# ---------------------------------------------------------------------------
+
+CRITICAL = r"Critical behaviours"
+NOT_PROVEN = r"Not proven by a test"
+OVERVIEW = r"\boverview\b|\bguide\b"
+
+
+class ThePlanGateShowsTheCriticalBehaviours(GateCase):
+    """Scenario A plan with two critical behaviours (idea-phase, requirement The plan gate shows the
+    critical behaviours and what no test proves). The section Apply a gate names
+    `## Critical behaviours`, each with its criterion, and `## Not proven by a test`, after
+    `## Least confident`, in the overview of the guide and in the summary in the chat."""
+
+    def apply(self):
+        body = section(self.text(), "Apply a gate")
+        self.assertTrue(body, "skills/owner-gate/SKILL.md has no section `## Apply a gate`")
+        return body
+
+    def test_the_overview_shows_each_critical_behaviour_with_its_criterion(self):
+        self.assertRule(CRITICAL, r"\bcriterion\b", OVERVIEW, text=self.apply())
+
+    def test_the_overview_shows_what_no_test_proves(self):
+        self.assertRule(NOT_PROVEN, OVERVIEW, text=self.apply())
+
+    def test_the_summary_in_the_chat_shows_both(self):
+        self.assertRule(CRITICAL, r"\bsummary\b", text=self.apply())
+        self.assertRule(NOT_PROVEN, r"\bsummary\b", text=self.apply())
+
+    def test_the_critical_behaviours_stand_after_the_least_confident_choices(self):
+        text = self.apply()
+        least = re.search(LEAST, text, re.I)
+        critical = re.search(CRITICAL, text, re.I)
+        not_proven = re.search(NOT_PROVEN, text, re.I)
+        self.assertTrue(least and critical and not_proven,
+                        "Apply a gate does not name Least confident, Critical behaviours and Not "
+                        "proven by a test")
+        self.assertLess(least.start(), critical.start())
+        self.assertLess(least.start(), not_proven.start())
+
+    def test_the_critical_behaviours_stand_before_what_the_change_does(self):
+        # Scenario: A plan with two critical behaviours: after the least-confident choices and
+        # before it says what the change does. Either the text names them first, or one sentence
+        # puts them before what the change does.
+        text = self.apply()
+        critical = re.search(CRITICAL, text, re.I)
+        what = re.search(WHAT_IT_DOES, text, re.I)
+        self.assertTrue(critical, "Apply a gate does not name the critical behaviours")
+        before = has_sentence(text, CRITICAL, r"\bbefore\b", WHAT_IT_DOES)
+        self.assertTrue(before or (what and critical.start() < what.start()),
+                        "Apply a gate says what the change does before it shows the critical "
+                        "behaviours")
+
+
+class TheOwnerRemovesAMark(GateCase):
+    """Scenario The owner removes a mark (idea-phase, requirement The plan gate shows the critical
+    behaviours and what no test proves): a mark that the owner corrects is written with
+    `critical drop` or `critical add` and `--by owner`, and the next plan commit holds the decisions
+    file that the call printed."""
+
+    def test_a_mark_that_the_owner_removes_is_dropped_with_by_owner(self):
+        self.assertRule(r"critical drop", r"--by owner")
+
+    def test_a_mark_that_the_owner_adds_is_added_with_by_owner(self):
+        self.assertRule(r"critical add", r"--by owner")
+
+    def test_the_drop_holds_the_reason_of_the_owner(self):
+        self.assertRule(r"critical drop", r"\bowner'?s? (reason|why|word)|--why")
+
+    def test_the_next_plan_commit_holds_the_printed_decisions_file(self):
+        self.assertRule(r"plan commit", r"decisions\.md|decisions file", r"\bprint")
 
 
 if __name__ == "__main__":

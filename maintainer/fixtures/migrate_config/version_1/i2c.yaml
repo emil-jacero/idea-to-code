@@ -1,0 +1,20 @@
+version: 1
+
+global:
+  plannotator: on
+  autonomy: run
+
+repo:
+  specs: on
+  glossary: "GLOSSARY.md"
+  side_steps: on
+  gates:
+    plan: on
+    result: off
+  commands:
+    check: "make check"
+    test: "make test"
+    test_files:
+      - "tests/**/*.py"
+  rules:
+    merge: "The owner merges."

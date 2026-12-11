@@ -55,7 +55,7 @@ Each of the four phase documents SHALL hold one section per stage of its phase, 
 
 #### Scenario: Each phase document holds its stages in order
 - **WHEN** the four phase documents are inspected and `maintainer/check_tree.py` runs on the repo tree
-- **THEN** `idea.md` holds the stages Intake, Facts, Decisions, Test design, Side work, Change design, Open points and records, Checks and gate, in that order, with one stage `Test design` and no second `Intake`
+- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order, with no stage `Test design`, no stage `Side work` and no second `Intake`
 - **AND** `build.md` holds the stages Intake, Set-up, Tests first, Code, Trouble, Report and hand-off
 - **AND** `verify.md` holds the stages Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off
 - **AND** `ship.md` holds the stages Archive, Pull request, Merge
@@ -97,7 +97,7 @@ Each phase document SHALL hold a stage list before its first stage section: a nu
 - **THEN** the check fails, names `docs/reference/verify.md` and the stage, and exits non-zero
 
 #### Scenario: A stage list out of order fails check_tree.py
-- **GIVEN** a copy of the repo tree where the stage list of `docs/reference/idea.md` holds the item of `Decisions` before the item of `Facts`
+- **GIVEN** a copy of the repo tree where the stage list of `docs/reference/idea.md` holds the item of `Product design` before the item of `Facts`
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `docs/reference/idea.md` and the stage list, and exits non-zero
 
@@ -107,11 +107,11 @@ Each phase document SHALL hold a stage list before its first stage section: a nu
 - **THEN** the check fails, names `docs/reference/ship.md` and the link, and exits non-zero
 
 ### Requirement: A stage says when it runs
-The `Runs` row of each stage frame SHALL start with `Always` or with `Only when`. The stages `Side work` of Idea, `Trouble` of Build and `Fix round` of Verify SHALL start with `Only when` and name the condition. Every other stage SHALL start with `Always`. `maintainer/check_tree.py` SHALL fail on a `Runs` row that breaks this rule.
+The `Runs` row of each stage frame SHALL start with `Always` or with `Only when`. The stages `Trouble` of Build and `Fix round` of Verify SHALL start with `Only when` and name the condition. Every other stage SHALL start with `Always`. `maintainer/check_tree.py` SHALL fail on a `Runs` row that breaks this rule.
 
 #### Scenario: The conditional stages name their condition
 - **WHEN** `maintainer/check_tree.py` runs on the repo tree
-- **THEN** it passes, and the `Runs` rows of `Side work`, `Trouble` and `Fix round` start with `Only when`
+- **THEN** it passes, and the `Runs` rows of `Trouble` and `Fix round` start with `Only when`, and each `Runs` row of `idea.md` starts with `Always`
 
 #### Scenario: A conditional stage marked as always fails check_tree.py
 - **GIVEN** a copy of the repo tree where the `Runs` row of the stage `Fix round` in `docs/reference/verify.md` starts with `Always`
@@ -130,28 +130,6 @@ Each document under `docs/reference/` SHALL be pure Markdown with zero `<details
 - **GIVEN** a copy of the repo tree where `docs/reference/other-roads.md` holds a blockquote whose first line is `> **Note:** text`
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `docs/reference/other-roads.md` and the line, and exits non-zero
-
-### Requirement: Skill mechanics stay in the skills
-The documents under `docs/reference/` SHALL keep the rules of the flow and its optional parts, and SHALL give exact shell check lines, git trailer syntax and JSON fields by a relative link to the owning file under `skills/`. Together the eight documents SHALL hold fewer words than the 19,166-word baseline of the old `WORKFLOW.md`. `maintainer/check_tree.py` SHALL check every relative link of every reference document, and SHALL fail when the documents reach the baseline.
-
-#### Scenario: The reference documents link to the owning skill files
-- **WHEN** `maintainer/check_tree.py` runs on the repo tree
-- **THEN** it passes, the reference documents link to at least four files under `skills/` in at least three skill folders, and together they hold fewer than 19,166 words
-
-#### Scenario: A link to a missing skill file fails check_tree.py
-- **GIVEN** a copy of the repo tree where `docs/reference/build.md` links to `../../skills/slice-build/MISSING.md`
-- **WHEN** `maintainer/check_tree.py` runs on that copy
-- **THEN** the check fails, names `docs/reference/build.md`, the line and the link, and exits non-zero
-
-#### Scenario: A link to a missing heading fails check_tree.py
-- **GIVEN** a copy of the repo tree where `docs/reference/README.md` links to `build.md#no-such-heading`
-- **WHEN** `maintainer/check_tree.py` runs on that copy
-- **THEN** the check fails, names `docs/reference/README.md`, the line and the link, and exits non-zero
-
-#### Scenario: Reference documents at the baseline size fail check_tree.py
-- **GIVEN** a copy of the repo tree where the documents under `docs/reference/` hold 19,166 words or more together
-- **WHEN** `maintainer/check_tree.py` runs on that copy
-- **THEN** the check fails, names the word count and exits non-zero
 
 ### Requirement: Tree checker reads the reference documents
 `maintainer/check_tree.py` SHALL require each fixed phrase in one named document: the phrase on routing commands in `docs/reference/optional-parts.md`, and the other five in `docs/reference/setup.md`. The sentence of `setup.md` on the commands SHALL name the three step commands, `idea`, `build` and `verify`, and setup. It SHALL require a link from the reference documents to `examples/project-rules.md`, `examples/verify.md` and `profiles/TEMPLATE.md`.
@@ -295,7 +273,7 @@ Each stage map SHALL be valid XML and use the light and dark colour tokens of th
 
 #### Scenario: Only the conditional stages are dashed
 - **WHEN** the stage boxes of the four stage maps are read
-- **THEN** the boxes of `Side work` of Idea, `Trouble` of Build and `Fix round` of Verify are dashed, and no other box is dashed
+- **THEN** the boxes of `Trouble` of Build and `Fix round` of Verify are dashed, and no other box is dashed
 
 #### Scenario: A stage map draws a loop
 - **WHEN** each stage map is parsed
@@ -359,18 +337,6 @@ The repository SHALL hold the workflow reference as eight Markdown documents und
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `workflow.html` and the line, and exits non-zero
 
-### Requirement: The Test design stage marks the missing test strategy
-The stage `Test design` of `docs/reference/idea.md`, the one such stage of the document, SHALL tell what the flow does today for tests, and SHALL hold one note that starts with `**Open:**` and holds the words `test strategy`. `maintainer/check_tree.py` SHALL fail when the stage has no such note.
-
-#### Scenario: The Test design stage holds the Open note
-- **WHEN** `maintainer/check_tree.py` runs on the repo tree
-- **THEN** it passes, and the stage `Test design` of `idea.md` holds one note that starts with `**Open:**` and holds the words `test strategy`
-
-#### Scenario: A Test design stage without the Open note fails check_tree.py
-- **GIVEN** a copy of the repo tree where the stage `Test design` of `docs/reference/idea.md` holds no note that starts with `**Open:**`
-- **WHEN** `maintainer/check_tree.py` runs on that copy
-- **THEN** the check fails, names `docs/reference/idea.md` and the stage, and exits non-zero
-
 ### Requirement: The Ship phase document says what Ship does
 `docs/reference/ship.md` SHALL say that Ship archives the change first, then pushes the branch, then marks the draft pull request ready for review, and that Ship opens no pull request, because the draft was opened after the plan gate. It SHALL say that no step command starts Ship. `maintainer/check_tree.py` SHALL fail when `ship.md` leaves out the words `ready for review` or says that Ship opens a pull request.
 
@@ -399,3 +365,64 @@ The stage `Test design` of `docs/reference/idea.md`, the one such stage of the d
 - **GIVEN** a copy of the repo tree where `GLOSSARY.md` holds no definition of `Parked change`
 - **WHEN** `maintainer/check_tree.py` runs on that copy
 - **THEN** the check fails, names `GLOSSARY.md` and the term `Parked change`, and exits non-zero
+
+### Requirement: The stage Slices and tests marks the missing test strategy
+The stage `Slices and tests` of `docs/reference/idea.md` SHALL tell what the flow does today for tests, and SHALL hold one note that starts with `**Open:**` and holds the words `test strategy document`: the note says that a repo has no test strategy document yet. `maintainer/check_tree.py` SHALL fail when the stage has no such note.
+
+#### Scenario: The stage Slices and tests holds the Open note
+- **WHEN** `maintainer/check_tree.py` runs on the repo tree
+- **THEN** it passes, and the stage `Slices and tests` of `idea.md` holds one note that starts with `**Open:**` and holds the words `test strategy document`
+
+#### Scenario: A stage Slices and tests without the Open note fails check_tree.py
+- **GIVEN** a copy of the repo tree where the stage `Slices and tests` of `docs/reference/idea.md` holds no note that starts with `**Open:**`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/idea.md` and the stage, and exits non-zero
+
+#### Scenario: An Open note that names no document fails check_tree.py
+- **GIVEN** a copy of the repo tree where the Open note of the stage `Slices and tests` holds the words `test strategy` and not the words `test strategy document`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/idea.md` and the stage, and exits non-zero
+
+### Requirement: The reference documents link to the skills and have no word limit
+The documents under `docs/reference/` SHALL keep the rules of the flow and its optional parts, and SHALL give exact shell check lines, git trailer syntax and JSON fields by a relative link to the owning file under `skills/`. `maintainer/check_tree.py` SHALL check every relative link of every reference document. The reference documents SHALL have no word limit: `maintainer/check_tree.py` SHALL NOT fail on the number of words that they hold.
+
+#### Scenario: The reference documents link to the owning skill files
+- **WHEN** `maintainer/check_tree.py` runs on the repo tree
+- **THEN** it passes, and the reference documents link to at least four files under `skills/` in at least three skill folders
+
+#### Scenario: A link to a missing skill file fails check_tree.py
+- **GIVEN** a copy of the repo tree where `docs/reference/build.md` links to `../../skills/slice-build/MISSING.md`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/build.md`, the line and the link, and exits non-zero
+
+#### Scenario: A link to a missing heading fails check_tree.py
+- **GIVEN** a copy of the repo tree where `docs/reference/README.md` links to `build.md#no-such-heading`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/README.md`, the line and the link, and exits non-zero
+
+#### Scenario: Reference documents of any size pass check_tree.py
+- **GIVEN** a copy of the repo tree where the documents under `docs/reference/` hold 19,166 words or more together
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check passes and names no word count
+
+### Requirement: The reference of the Idea phase tells the test work of each level
+`docs/reference/idea.md` SHALL tell the test work of the Idea phase at the stage that does it: the critical behaviours at `Product design`, the seam map at `Architecture design`, the interface sheet at `Program design`, and at `Slices and tests` that a slice names a row of the seam map. `maintainer/check_tree.py` SHALL fail when one of these stages does not hold its words, whatever their case.
+
+#### Scenario: Each stage holds its words
+- **WHEN** `maintainer/check_tree.py` runs on the repo tree
+- **THEN** it passes, and the stages Product design, Architecture design, Program design and Slices and tests of `idea.md` hold the words `critical behaviour`, `seam map`, `interface sheet` and `seam map`
+
+#### Scenario: Words with a capital letter count
+- **GIVEN** a copy of the repo tree where the stage `Architecture design` of `docs/reference/idea.md` holds `Seam map` with a capital letter and in no other form
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check passes
+
+#### Scenario: A stage Architecture design without the seam map fails check_tree.py
+- **GIVEN** a copy of the repo tree where the stage `Architecture design` of `docs/reference/idea.md` does not hold the words `seam map`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/idea.md` and the stage, and exits non-zero
+
+#### Scenario: A stage Program design without the interface sheet fails check_tree.py
+- **GIVEN** a copy of the repo tree where the stage `Program design` of `docs/reference/idea.md` does not hold the words `interface sheet`
+- **WHEN** `maintainer/check_tree.py` runs on that copy
+- **THEN** the check fails, names `docs/reference/idea.md` and the stage, and exits non-zero

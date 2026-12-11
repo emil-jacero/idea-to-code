@@ -1,0 +1,6 @@
+{
+ "url": "https://api.osv.dev/v1/query",
+ "request": "{\"package\":{\"name\":\"wrappy\",\"ecosystem\":\"npm\"},\"version\":\"1.0.2\"}",
+ "status": 200,
+ "body": "{}"
+}

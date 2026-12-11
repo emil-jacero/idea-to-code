@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/npm/packages/path-is-absolute",
+ "request": null,
+ "status": 200,
+ "body": "{\"packageKey\":{\"system\":\"NPM\",\"name\":\"path-is-absolute\"},\"versions\":[{\"versionKey\":{\"system\":\"NPM\",\"name\":\"path-is-absolute\",\"version\":\"1.0.0\"},\"publishedAt\":\"2015-02-17T03:11:44Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"NPM\",\"name\":\"path-is-absolute\",\"version\":\"1.0.1\"},\"publishedAt\":\"2016-09-30T04:42:03Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"NPM\",\"name\":\"path-is-absolute\",\"version\":\"2.0.0\"},\"publishedAt\":\"2018-11-08T11:03:52Z\",\"isDefault\":true,\"isDeprecated\":true,\"deprecatedReason\":\"This package is no longer relevant as Node.js 0.12 is unmaintained.\"}]}"
+}

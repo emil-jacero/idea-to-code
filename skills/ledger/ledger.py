@@ -31,22 +31,26 @@ PHASES = ("idea", "build", "verify")  # the phase or step of a new write
 # `check` and `run.yaml` also read the values of a run made before the Idea phase existed.
 OLD_PHASES = ("explore", "propose")
 READ_PHASES = OLD_PHASES + PHASES
-SCOPES = ("product", "architecture", "program-design", "flow")
+SCOPES = ("product", "architecture", "program-design", "flow", "slices")
 KINDS = ("question", "choice")
 STATUSES = ("open", "settled", "dropped", "replaced")
 TYPES = ("decision",)
-LEADS_TO = ("adr", "glossary", "guide", "idea", "none")
+LEADS_TO = ("adr", "glossary", "guide", "idea", "rule", "none")
+CRITERIA = ("money", "lost-data", "security", "public-contract")  # why a behaviour is critical
+MARK_BYS = ("agent", "owner")  # who marks a behaviour as critical
+IDEA_PARENT = "idea"  # the parent of an entry that the idea itself opened
 BYS = ("owner", "delegated", "agent", "rule")
 
 # The key order of the form (skills/grilling/LEDGER.md), with `type` after `id` and `why`
 # in the answer. A key that the form does not know goes last, in its own order.
-TOP_ORDER = ("idea", "idea_history", "claims", "entries")
+TOP_ORDER = ("idea", "idea_history", "claims", "critical", "entries")
 CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
+CRITICAL_ORDER = ("behaviour", "criterion", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at")
 ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
     "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
     "holds_up", "predicted_answer", "predicted_outcome",
-    "answer", "thoughts", "evidence", "leads_to", "observed",
+    "answer", "thoughts", "evidence", "leads_to", "doubt", "second_look", "kept", "observed",
 )
 ASKED_IN_ORDER = ("via", "message", "key")
 ANSWER_ORDER = ("choice", "text", "why", "by", "rule", "at")
@@ -109,6 +113,9 @@ def normalize(data):
     data.setdefault("idea_history", [])
     data["idea_history"] = [to_text(v) for v in (data["idea_history"] or [])]
     data["claims"] = [ordered(c, CLAIM_ORDER) for c in (data.get("claims") or [])]
+    if "critical" in data:  # a ledger from before holds no list, and gets none from a write
+        data["critical"] = [ordered(m, CRITICAL_ORDER) if isinstance(m, dict) else m
+                            for m in (data["critical"] or [])]
     entries = []
     for entry in data.get("entries") or []:
         entry = dict(entry)
@@ -215,6 +222,14 @@ def write_ledger(run, data):
     yaml.safe_load(ledger.read_text(encoding="utf-8"))
     digest = hashlib.sha256(ledger.read_bytes()).hexdigest()
     hash_file.write_text(digest + "\n", encoding="utf-8")
+    reprint_decisions(run)
+
+
+def reprint_decisions(run):
+    """Print decisions.md again when one stands beside the ledger; a missing doubt is no refusal here."""
+    target = Path(run) / DECISIONS_NAME
+    if target.is_file():
+        write_atomic(target, render_decisions(load(run), need_doubt=False))
 
 
 def refuse_archive(run):
@@ -232,7 +247,7 @@ def cmd_init(args):
     with Locked(args.run):
         if ledger.exists():
             raise Refusal("%s exists: init does not replace a ledger" % ledger)
-        write_ledger(args.run, {"idea": args.idea, "idea_history": [], "claims": [], "entries": []})
+        write_ledger(args.run, {"idea": args.idea, "idea_history": [], "claims": [], "critical": [], "entries": []})
     print("created %s" % ledger)
     return 0
 
@@ -265,6 +280,60 @@ def cmd_claim_add(args):
         ]
         write_ledger(args.run, data)
     print("added claim: %s" % args.claim)
+    return 0
+
+
+def standing(mark):
+    """True for a mark that is not dropped."""
+    return isinstance(mark, dict) and not mark.get("dropped_at")
+
+
+def mark_words(args):
+    """The behaviour of a mark call with its white space made single, and its stripped why (empty when none)."""
+    return " ".join((args.behaviour or "").split()), (args.why or "").strip()
+
+
+def cmd_critical_add(args):
+    """Add a mark: a behaviour that is critical by one criterion, with its why; the list is created if it is missing."""
+    refuse_archive(args.run)
+    behaviour, why = mark_words(args)
+    if not behaviour:
+        raise Refusal("critical add needs --behaviour: the name of a requirement of the change")
+    if not why:
+        raise Refusal("critical add needs --why: one sentence on why the behaviour is critical")
+    with Locked(args.run):
+        data = load(args.run)
+        marks = list(data.get("critical") or [])
+        if any(standing(m) and m.get("behaviour") == behaviour for m in marks):
+            raise Refusal("the behaviour %r already holds a mark that stands" % behaviour)
+        marks.append({
+            "behaviour": behaviour, "criterion": args.criterion, "why": why, "by": args.by,
+            "at": now(), "dropped_by": None, "dropped_why": None, "dropped_at": None,
+        })
+        data["critical"] = marks
+        write_ledger(args.run, data)
+    print("marked %s as critical by %s" % (behaviour, args.criterion))
+    return 0
+
+
+def cmd_critical_drop(args):
+    """Drop the mark that stands on a behaviour: the record stays, with who dropped it, why and when."""
+    refuse_archive(args.run)
+    behaviour, why = mark_words(args)
+    if not why:
+        raise Refusal("critical drop needs --why: one sentence on why the behaviour is not critical")
+    with Locked(args.run):
+        data = load(args.run)
+        marks = list(data.get("critical") or [])
+        found = [m for m in marks if standing(m) and m.get("behaviour") == behaviour]
+        if not found:
+            raise Refusal("no mark that stands names the behaviour %r" % behaviour)
+        found[0]["dropped_by"] = args.by
+        found[0]["dropped_why"] = why
+        found[0]["dropped_at"] = now()
+        data["critical"] = marks
+        write_ledger(args.run, data)
+    print("dropped the mark on %s" % behaviour)
     return 0
 
 
@@ -356,6 +425,28 @@ def parse_per_option(items, options, name):
     return {k: found[k] for k in options}
 
 
+def parse_cons_not_picked(items, options, pick):
+    """`--con` of a choice as {letter: text}: one for each option that is not picked, in the order of
+    `options`. A choice of one option needs none."""
+    found = {}
+    for item in items or []:
+        letter, sep, text = item.partition("=")
+        if not sep or letter not in options or not text.strip():
+            raise Refusal("con %r is not <letter>=<text> with a letter of the options (%s) and a text"
+                          % (item, ", ".join(options)))
+        if letter == pick:
+            raise Refusal("con %s names the picked option: a con is for an option that was not picked" % letter)
+        if letter in found:
+            raise Refusal("con %s is given twice" % letter)
+        found[letter] = text
+    if len(options) > 1:
+        missing = [k for k in options if k != pick and k not in found]
+        if missing:
+            raise Refusal("a choice needs a con for each option not picked: none for option %s"
+                          % ", ".join(missing))
+    return {k: found[k] for k in options if k in found} or None
+
+
 def need_letter(options, letter, what):
     if letter not in options:
         raise Refusal("%s %r is not one of the options: %s" % (what, letter, ", ".join(options)))
@@ -399,6 +490,7 @@ def new_entry(data, args, kind):
         "thoughts": None,
         "evidence": None,
         "leads_to": "none",
+        "doubt": None,
         "observed": None,
     }
 
@@ -448,6 +540,21 @@ def render_inbox(entry):
     return "\n".join(lines)
 
 
+def parent_of(data, opened_by, replaces=None):
+    """The parent of a new entry: the id of an entry or the word `idea`.
+
+    A replacing entry that names none takes the parent of the entry it replaces, which may hold
+    none. Any other entry that names none is refused."""
+    if opened_by is None:
+        if replaces is None:
+            raise Refusal("--opened-by is needed: the id of the entry whose answer opened this one, or idea")
+        return find_entry(data, replaces).get("opened_by")
+    known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
+    if opened_by != IDEA_PARENT and opened_by not in known:
+        raise Refusal("--opened-by names %s, which is no entry and not the word idea" % opened_by)
+    return opened_by
+
+
 def need_predictions(args, late_replacement):
     for value, name in ((args.predicted_answer, "predicted answer"), (args.predicted_outcome, "predicted outcome")):
         if not (value or "").strip() and not late_replacement:
@@ -462,9 +569,9 @@ def make_question(data, args, replaces):
     if (args.predicted_answer or "").strip():
         need_letter(options, args.predicted_answer, "predicted answer")
     known = {e.get("id") for e in data.get("entries") or [] if isinstance(e, dict)}
-    for flag, value in (("--replaces", replaces), ("--opened-by", args.opened_by)):
-        if value is not None and value not in known:
-            raise Refusal("%s names %s, which is no entry" % (flag, value))
+    if replaces is not None and replaces not in known:
+        raise Refusal("--replaces names %s, which is no entry" % replaces)
+    parent = parent_of(data, args.opened_by, replaces)
     background, stakes = (args.background or "").strip(), (args.stakes or "").strip()
     stopped, holds_up = (args.stopped or "").strip(), (args.holds_up or "").strip()
     if args.command == "ask":
@@ -482,7 +589,7 @@ def make_question(data, args, replaces):
     entry["stakes"], entry["stopped"], entry["holds_up"] = stakes or None, stopped or None, holds_up or None
     entry["recommended"] = args.recommended
     entry["replaces"] = replaces
-    entry["opened_by"] = args.opened_by
+    entry["opened_by"] = parent
     entry["predicted_answer"] = (args.predicted_answer or "").strip() or None
     entry["predicted_outcome"] = (args.predicted_outcome or "").strip() or None
     entry["asked_in"] = {"via": "chat", "message": None, "key": None}
@@ -689,7 +796,9 @@ def cmd_pull(args):
         with Locked(args.run):
             data = load(args.run)
             for entry_id, answer, at in plan:
-                settle(find_entry(data, entry_id), answer, at)
+                entry = find_entry(data, entry_id)
+                settle(entry, answer, at)
+                mark_second_look(data, entry)
             write_ledger(args.run, data)
     for entry_id, answer, _ in plan:
         print("%s: settled %s" % (entry_id, answer.choice))
@@ -721,7 +830,9 @@ def cmd_choice(args):
     with Locked(args.run):
         data = load(args.run)
         entry = new_entry(data, args, "choice")
+        entry["opened_by"] = parent_of(data, args.opened_by)
         need_letter(entry["options"], args.pick, "pick")
+        entry["cons"] = parse_cons_not_picked(args.con, entry["options"], args.pick)
         entry["status"] = "settled"
         entry["recommended"] = args.pick
         entry["predicted_outcome"] = args.predicted_outcome
@@ -733,6 +844,23 @@ def cmd_choice(args):
         data["entries"] = list(data.get("entries") or []) + [entry]
         write_ledger(args.run, data)
     print("recorded choice %s: %s" % (entry["id"], args.pick))
+    return 0
+
+
+def cmd_doubt(args):
+    refuse_archive(args.run)
+    text = (args.text or "").strip()
+    if not text:
+        raise Refusal("doubt needs --text: one sentence on what could make the choice wrong")
+    with Locked(args.run):
+        data = load(args.run)
+        entry = find_entry(data, args.id)
+        answer = entry.get("answer")
+        if entry.get("status") != "settled" or not isinstance(answer, dict) or answer.get("by") != "agent":
+            raise Refusal("entry %s is not a settled choice of the agent: only that takes a doubt" % args.id)
+        entry["doubt"] = text
+        write_ledger(args.run, data)
+    print("doubt on %s: %s" % (args.id, text))
     return 0
 
 
@@ -767,6 +895,60 @@ def settle(entry, args, at=None):
     }
 
 
+def replaced_entry(data, entry):
+    """The entry that `entry` replaces, or None when it replaces none."""
+    replaces = entry.get("replaces")
+    if replaces is None:
+        return None
+    return next((e for e in data.get("entries") or [] if isinstance(e, dict) and e.get("id") == replaces), None)
+
+
+def answer_words(entry):
+    """The pick of an answer and its words: what a second answer is compared on (the why is not).
+    The words are the text of the picked option, or the text of the owner for `other`."""
+    answer = entry["answer"]
+    choice = answer.get("choice")
+    source = answer.get("text") if choice == "other" else (entry.get("options") or {}).get(choice)
+    return choice, " ".join(str(source or "").split())
+
+
+def check_owner_replacement(data, entry, args):
+    """An entry that replaces an answer of the owner is settled only by the owner or as delegated."""
+    old = replaced_entry(data, entry)
+    old_answer = old.get("answer") if old else None
+    if isinstance(old_answer, dict) and old_answer.get("by") == "owner" and args.by in ("agent", "rule"):
+        raise Refusal(
+            "entry %s replaces an answer of the owner: only the owner (--by owner) or a delegation "
+            "(--by delegated) settles it, not --by %s" % (entry.get("id"), args.by)
+        )
+
+
+def decision_ids(data, entry):
+    """The ids of `entry` and of each entry that it replaced, back through every earlier replacement."""
+    ids, seen = [], set()
+    while entry is not None and entry.get("id") not in seen:
+        seen.add(entry.get("id"))
+        ids.append(entry.get("id"))
+        entry = replaced_entry(data, entry)
+    return ids
+
+
+def mark_second_look(data, entry):
+    """After `entry` was settled: when it replaces an entry and its answer differs (another pick, or
+    another text of the picked option), write its id to `second_look` of each settled entry that the
+    replaced entry, or an entry that it replaced in turn, opened. Status, answer and the list `kept` stay."""
+    old = replaced_entry(data, entry)
+    if old is None or not isinstance(old.get("answer"), dict) or not isinstance(entry.get("answer"), dict):
+        return
+    if answer_words(old) == answer_words(entry):
+        return
+    opened = set(decision_ids(data, old))
+    for below in data.get("entries") or []:
+        if (isinstance(below, dict) and below.get("status") == "settled"
+                and below.get("opened_by") in opened and below is not entry):
+            below["second_look"] = entry["id"]
+
+
 def cmd_answer(args):
     refuse_archive(args.run)
     check_answer_args(args)
@@ -774,8 +956,11 @@ def cmd_answer(args):
     with Locked(args.run):
         data = load(args.run)
         entry = find_entry(data, args.id)
+        if entry.get("status") == "open":
+            check_owner_replacement(data, entry, args)
         settle(entry, args)
         apply_fields(entry, args)
+        mark_second_look(data, entry)
         write_ledger(args.run, data)
     print("answered %s: %s" % (args.id, args.choice))
     return 0
@@ -797,10 +982,13 @@ def cmd_replace(args):
             raise Refusal("entry %s is %s: only a settled entry is replaced" % (args.id, old.get("status")))
         entry = make_question(data, args, args.id)
         if args.choice is not None:
+            check_owner_replacement(data, entry, args)
             settle(entry, args)
             apply_fields(entry, args)
         old["status"] = "replaced"
         data["entries"] = list(data.get("entries") or []) + [entry]
+        if args.choice is not None:
+            mark_second_look(data, entry)
         write_ledger(args.run, data)
     print("replaced %s with %s" % (args.id, entry["id"]))
     return 0
@@ -816,6 +1004,33 @@ def cmd_drop(args):
         entry["status"] = "dropped"
         write_ledger(args.run, data)
     print("dropped %s: %s" % (args.id, "dropped"))
+    return 0
+
+
+def cmd_keep(args):
+    """Take the mark off a marked entry and add a record (after, why, at) to its list `kept`, after the older ones."""
+    refuse_archive(args.run)
+    if not (args.why or "").strip():
+        raise Refusal("keep needs --why: one sentence on why the choice still stands")
+    with Locked(args.run):
+        data = load(args.run)
+        entry = find_entry(data, args.id)
+        after = entry.get("second_look")
+        if entry.get("status") != "settled" or not after:
+            raise Refusal("entry %s waits for no second look: keep takes the mark off a marked entry only" % args.id)
+        if (entry.get("answer") or {}).get("by") == "owner":
+            raise Refusal(
+                "entry %s holds an answer of the owner: the owner answers it again; "
+                "run replace with the same options and the earlier answer as the recommendation" % args.id
+            )
+        entry.pop("second_look")
+        records = entry.get("kept")
+        if not isinstance(records, list):
+            records = []
+        records.append({"after": str(after), "why": args.why.strip(), "at": now()})
+        entry["kept"] = records
+        write_ledger(args.run, data)
+    print("kept %s after %s" % (args.id, after))
     return 0
 
 
@@ -862,7 +1077,8 @@ def cmd_check(args):
             )
         enum(entry, "leads_to", LEADS_TO)
         for key in ("opened_by", "replaces"):
-            if entry.get(key) is not None and entry[key] not in seen:
+            if entry.get(key) is not None and entry[key] not in seen and not (
+                    key == "opened_by" and entry[key] == IDEA_PARENT):
                 failures.append("entry %s: %s names %s, which is no entry" % (eid, key, entry[key]))
         status, answer = entry.get("status"), entry.get("answer")
         if status == "replaced" and eid not in replaced_by:
@@ -890,6 +1106,33 @@ def cmd_check(args):
         if "evidence" not in entry:
             warnings.append("entry %s: the evidence key is missing" % eid)
 
+    for place, mark in enumerate(data.get("critical") or [], 1):
+        if not isinstance(mark, dict):
+            failures.append("critical: mark %d is not a mapping" % place)
+            continue
+        name = one_line(mark.get("behaviour"))
+        if name:
+            label = "the mark on %s" % name
+        else:
+            label = "mark %d" % place
+            failures.append("critical: mark %d holds no behaviour" % place)
+        if mark.get("criterion") not in CRITERIA:
+            failures.append("critical: %s holds the criterion %r, which is not one of %s"
+                            % (label, mark.get("criterion"), ", ".join(CRITERIA)))
+        if mark.get("by") not in MARK_BYS:
+            failures.append("critical: %s is by %r, which is not one of %s"
+                            % (label, mark.get("by"), ", ".join(MARK_BYS)))
+
+    decisions = Path(args.run) / DECISIONS_NAME
+    if decisions.is_file():
+        try:
+            printed = render_decisions(data, need_doubt=False)
+        except Exception as err:
+            failures.append("%s: the print from the ledger failed: %s" % (DECISIONS_NAME, err))
+        else:
+            if decisions.read_bytes().decode("utf-8", "replace") != printed:
+                failures.append("%s differs from the print of the ledger: run decisions to print it again, and never edit it" % DECISIONS_NAME)
+
     for warning in warnings:
         print("warning: %s" % warning)
     if failures:
@@ -904,21 +1147,31 @@ def cmd_check(args):
 # The lint of a change folder
 
 CHANGE_FILES = ("proposal.md", "design.md", "tasks.md")
+DECISIONS_NAME = "decisions.md"
 
 
 def change_files(folder):
-    """The files a lint reads: the three change files and each spec, in a stable order."""
-    files = [folder / name for name in CHANGE_FILES]
+    """The files a lint reads: the three change files, decisions.md when it stands there, and each spec."""
+    files = [folder / name for name in CHANGE_FILES + (DECISIONS_NAME,)]
     files += sorted((folder / "specs").glob("**/spec.md"))
     return [f for f in files if f.is_file()]
 
 
 def cmd_settled(args):
     data = load(args.run)
-    open_entries = [e for e in (data.get("entries") or []) if isinstance(e, dict) and e.get("status") == "open"]
-    for entry in open_entries:
-        print("%s: open (%s) %s" % (entry.get("id"), entry.get("phase"), " ".join(str(entry.get("question") or "").split())))
-    return 1 if open_entries else 0
+    listed = 0
+    for entry in data.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        text = " ".join(str(entry.get("question") or "").split())
+        if entry.get("status") == "open":
+            print("%s: open (%s) %s" % (entry.get("id"), entry.get("phase"), text))
+        elif entry.get("status") == "settled" and entry.get("second_look"):
+            print("%s: second look after %s (%s) %s" % (entry.get("id"), entry.get("second_look"), entry.get("phase"), text))
+        else:
+            continue
+        listed += 1
+    return 1 if listed else 0
 
 
 def cmd_lint(args):
@@ -935,7 +1188,296 @@ def cmd_lint(args):
                 if pattern.search(line):
                     print("%s:%d %s" % (path.relative_to(folder).as_posix(), number, found))
                     hits += 1
+    hits += lint_design(folder, data)
+    hits += lint_marks(folder, data)
     return 1 if hits else 0
+
+
+DESIGN_SECTIONS = ("## Seam map", "## Interface sheet", "## Libraries", "## Docs")
+
+
+def outside_code_blocks(lines):
+    """The lines of the design with each line of a fenced code block blanked, so that the line numbers stay.
+    A block runs from a line that starts with three backticks or three tildes, after any spaces, to the
+    next line that starts with the same mark; an unclosed block runs to the end."""
+    out = []
+    mark = None
+    for line in lines:
+        start = line.lstrip()[:3]
+        if mark is None and start in ("```", "~~~"):
+            mark = start
+            out.append("")
+        elif mark is not None:
+            if start == mark:
+                mark = None
+            out.append("")
+        else:
+            out.append(line)
+    return out
+
+
+def seam_map_names(lines):
+    """The names of the rows of the seam map: the first cell of each table row under `## Seam map`, the header and the separator rows left out."""
+    names = []
+    inside = False
+    header_seen = False
+    for line in lines:
+        if line.startswith("## "):
+            inside = line.strip() == "## Seam map"
+            continue
+        text = line.strip()
+        if not inside or not text.startswith("|"):
+            continue
+        cells = [c.strip() for c in text.strip("|").split("|")]
+        if not header_seen:
+            header_seen = True
+            continue
+        if cells[0] and not set(cells[0]) <= set("-: "):
+            names.append(cells[0])
+    return names
+
+
+def lint_seam_lines(lines):
+    """Each name of a `Seam:` line of a slice block that is no row of the seam map, as one line of output."""
+    rows = set(seam_map_names(lines))
+    out = []
+    slices = False
+    block = ""
+    for number, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            slices = line.strip() == "## Slices"
+        elif slices and line.startswith("### "):
+            block = line[4:].split(":")[0].strip()
+        found = re.match(r"Seam:\s*(.*)$", line) if slices and block else None
+        if not found:
+            continue
+        for name in (n.strip() for n in found.group(1).split(";")):
+            if name and name not in rows:
+                out.append("design.md:%d %s: the name %s is no row of the seam map" % (number, block, name))
+    return out
+
+
+def lint_sections(lines):
+    """Each of the four sections of a new plan that is missing, out of order or after `## Slices`, as one line of output."""
+    headings = [line.strip() for line in lines]
+    if "## Slices" not in headings:
+        return []
+    slices_at = headings.index("## Slices")
+    out = []
+    last = -1
+    for section in DESIGN_SECTIONS:
+        if section not in headings:
+            out.append("design.md: the section %s is missing" % section)
+            continue
+        at = headings.index(section)
+        if at > slices_at:
+            out.append("design.md:%d the section %s stands after ## Slices" % (at + 1, section))
+        elif at < last:
+            out.append("design.md:%d the section %s is out of order" % (at + 1, section))
+        else:
+            last = at
+    return out
+
+
+def requirement_names(folder):
+    """The names of the requirements of the specs of a change folder: the text after `### Requirement:`."""
+    names = set()
+    for spec in sorted((Path(folder) / "specs").glob("*/spec.md")):
+        for line in spec.read_text(encoding="utf-8").splitlines():
+            found = re.match(r"###\s+Requirement:\s*(.*?)\s*$", line)
+            if found:
+                names.add(" ".join(found.group(1).split()))
+    return names
+
+
+def lint_marks(folder, data):
+    """Each mark that stands on a name that is no requirement of the change folder, as one line of output."""
+    marks = [m for m in data.get("critical") or [] if standing(m)]
+    if not marks:
+        return 0
+    names = requirement_names(folder)
+    found = [m for m in marks if m.get("behaviour") not in names]
+    for mark in found:
+        print("critical: the mark on %s names no requirement of the change folder" % mark.get("behaviour"))
+    return len(found)
+
+
+def lint_design(folder, data):
+    """The two checks of the design: the `Seam:` lines against the seam map, and the four sections of a new plan, which only a ledger with the list `critical` has."""
+    path = Path(folder) / "design.md"
+    if not path.is_file():
+        return 0
+    lines = outside_code_blocks(path.read_text(encoding="utf-8").splitlines())
+    found = []
+    if "## Seam map" in (line.strip() for line in lines):
+        found += lint_seam_lines(lines)
+    if "critical" in data:
+        found += lint_sections(lines)
+    for line in found:
+        print(line)
+    return len(found)
+
+
+# ---------------------------------------------------------------------------
+# The decisions file (decisions.md)
+
+LEVELS = (
+    ("product", "Product design"),
+    ("architecture", "Architecture design"),
+    ("program-design", "Program design"),
+    ("slices", "Slices and tests"),
+)
+
+
+def one_line(text):
+    return " ".join(str(text or "").split())
+
+
+def cell(text):
+    return one_line(text).replace("|", "\\|")
+
+
+def decided_text(entry):
+    """The words of what an answer decided: the picked option, or the words of `other`."""
+    answer = entry.get("answer") or {}
+    if answer.get("choice") == "other":
+        return one_line(answer.get("text"))
+    return one_line((entry.get("options") or {}).get(answer.get("choice")))
+
+
+def why_text(entry):
+    """The why of an answer; a choice of the agent has none of its own: its reason is the why."""
+    answer = entry.get("answer") or {}
+    return one_line(answer.get("why") or entry.get("reason"))
+
+
+def not_chosen(entry):
+    """One line for each option that the answer did not pick, with its con."""
+    picked = (entry.get("answer") or {}).get("choice")
+    cons = entry.get("cons") or {}
+    items = []
+    for letter, text in (entry.get("options") or {}).items():
+        if letter == picked:
+            continue
+        item = "- %s" % one_line(text)
+        if one_line(cons.get(letter)):
+            item += ": %s" % one_line(cons[letter])
+        items.append(item)
+    return items
+
+
+def printed_entries(data):
+    """The settled entries of the four levels that no settled entry replaces, in the order of the ledger."""
+    entries = [e for e in data.get("entries") or [] if isinstance(e, dict)]
+    superseded = {e.get("replaces") for e in entries if e.get("status") == "settled" and e.get("replaces")}
+    scopes = [scope for scope, _ in LEVELS]
+    return [e for e in entries if e.get("status") == "settled" and e.get("scope") in scopes
+            and isinstance(e.get("answer"), dict) and e.get("id") not in superseded]
+
+
+def is_agent_choice(entry):
+    return entry["answer"].get("by") == "agent"
+
+
+def least_confident_section(printed):
+    choices = [e for e in printed if is_agent_choice(e)]
+    lines = ["## Least confident", ""]
+    if not choices:
+        return lines + ["The agent made no choice of its own."]
+    if not any(one_line(e.get("doubt")) for e in choices):
+        return lines + ["No choice of the agent holds a doubt."]
+    for entry in (e for e in choices if one_line(e.get("doubt"))):
+        lines += ["### %s" % one_line(entry["question"]), "",
+                  "> %s" % decided_text(entry), "",
+                  "**Doubt:** %s" % one_line(entry["doubt"]), ""]
+    return lines[:-1]
+
+
+def changed_section(data, printed):
+    """The settled entries of the phase build or verify that replace an entry: before, now and by whom."""
+    by_id = {e.get("id"): e for e in data.get("entries") or [] if isinstance(e, dict)}
+    lines = []
+    for entry in printed:
+        old = by_id.get(entry.get("replaces"))
+        if entry.get("phase") not in ("build", "verify") or not isinstance(old, dict):
+            continue
+        before = decided_text(old) if isinstance(old.get("answer"), dict) else ""
+        if one_line(old.get("question")) != one_line(entry["question"]):
+            before = "%s: %s" % (one_line(old.get("question")), before)
+        lines += ["### %s" % one_line(entry["question"]), "",
+                  "- **Before:** %s" % before,
+                  "- **Now:** %s" % decided_text(entry),
+                  "- **Decided by:** %s" % entry["answer"].get("by"), ""]
+    return ["## Changed in the build", ""] + lines[:-1] if lines else []
+
+
+def decision_block(entry):
+    lines = ["### %s" % one_line(entry["question"]), "", "> %s" % decided_text(entry), "",
+             "**Why:** %s" % why_text(entry)]
+    kept = entry.get("kept")
+    if isinstance(kept, list) and kept and isinstance(kept[-1], dict) and one_line(kept[-1].get("why")):
+        lines += ["", "**Kept:** %s" % one_line(kept[-1]["why"])]
+    items = not_chosen(entry)
+    if items:
+        lines += ["", "**Not chosen:**", ""] + items
+    return lines
+
+
+def critical_block(marks):
+    """The block `### Critical behaviours`: a row for each mark that stands, or the line that says there is none."""
+    lines = ["### Critical behaviours", ""]
+    rows = [m for m in marks if standing(m)]
+    if not rows:
+        return lines + ["No behaviour of this change is marked as critical."]
+    lines += ["| Behaviour | Criterion | Why | Marked by |", "| --- | --- | --- | --- |"]
+    for mark in rows:
+        lines.append("| %s | %s | %s | %s |" % (cell(mark.get("behaviour")), cell(mark.get("criterion")),
+                                               cell(mark.get("why")), cell(mark.get("by"))))
+    return lines
+
+
+def level_section(printed, scope, title, marks=None):
+    """A level of the file; `marks` (a list, maybe empty) adds the block of critical behaviours at its end."""
+    entries = [e for e in printed if e["scope"] == scope]
+    lines = ["## %s" % title, ""]
+    if not entries:
+        lines.append("This level holds no decision.")
+    else:
+        lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
+        for entry in entries:
+            lines.append("| %s | %s | %s |" % (cell(entry["question"]), cell(decided_text(entry)), entry["answer"].get("by")))
+        for number, entry in enumerate(entries):
+            lines += [""] + (["---", ""] if number else []) + decision_block(entry)
+    if marks is not None:
+        lines += [""] + (["---", ""] if entries else []) + critical_block(marks)
+    return lines
+
+
+def render_decisions(data, need_doubt=True):
+    """The text of decisions.md from the ledger; with need_doubt it refuses when the agent made choices and none holds a doubt."""
+    printed = printed_entries(data)
+    choices = [e for e in printed if is_agent_choice(e)]
+    if need_doubt and choices and not any(one_line(e.get("doubt")) for e in choices):
+        raise Refusal("no choice of the agent holds a doubt: run doubt on the choices that are least sure")
+    sections = [least_confident_section(printed), changed_section(data, printed)]
+    marks = [m for m in data.get("critical") or []] if "critical" in data else None
+    sections += [level_section(printed, scope, title, marks if scope == "product" else None)
+                 for scope, title in LEVELS]
+    lines = ["# Decisions", "",
+             "The ledger tool printed this file from %s. Do not edit it: the next print writes it again." % LEDGER_NAME]
+    for section in sections:
+        if section:
+            lines += [""] + section
+    return "\n".join(lines) + "\n"
+
+
+def cmd_decisions(args):
+    refuse_archive(args.run)
+    with Locked(args.run):
+        text = render_decisions(load(args.run))
+        write_atomic(Path(args.run) / DECISIONS_NAME, text)
+    print("printed %s" % DECISIONS_NAME)
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -1105,6 +1647,65 @@ def cmd_autonomy_set(args):
     return 0
 
 
+def core_worktree(config):
+    """The value of `core.worktree` in a git config file, or None (as check_config.py reads it)."""
+    if not config.is_file():
+        return None
+    value = None
+    in_core = False
+    for line in config.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        section = re.match(r"^\[\s*([A-Za-z0-9.-]+)\s*(\"[^\"]*\")?\s*\]", line)
+        if section:
+            in_core = section.group(1).lower() == "core" and section.group(2) is None
+            line = line[section.end():].strip()
+        key = in_core and re.match(r"^worktree\s*=\s*(.*)$", line, re.IGNORECASE)
+        if key:
+            text = key.group(1)
+            if text.startswith('"'):
+                text = text[1:].split('"', 1)[0]
+            else:
+                text = re.split(r"\s[#;]", text, 1)[0].strip()
+            value = text
+    return value or None
+
+
+def primary_checkout(root):
+    """The root of the primary checkout that `root` belongs to, as `primary_checkout` in
+    skills/setup/check_config.py finds it: the ledger tool is a program of its own skill, so it
+    repeats the lookup. The `.git` file of a linked worktree names a folder with a file `commondir`
+    that holds the shared git folder. Any other root is returned as it is."""
+    root = root.resolve()
+    try:
+        first = (root / ".git").read_text(encoding="utf-8").splitlines()[0]
+        if not first.startswith("gitdir:"):
+            return root
+        git_dir = root / first[len("gitdir:"):].strip()
+        common = (git_dir / (git_dir / "commondir").read_text(encoding="utf-8").strip()).resolve()
+        worktree = core_worktree(common / "config")
+    except (OSError, UnicodeDecodeError, IndexError):
+        return root
+    if worktree:
+        return (common / worktree).resolve()
+    return common.parent if common.name == ".git" else common
+
+
+def global_autonomy(config, kind):
+    """`global.autonomy` of an i2c.yaml, or None. `kind` is the block that the file must hold
+    (`workspace`), or None for no demand. The file is not checked: the check script does that."""
+    if not config.is_file():
+        return None
+    try:
+        data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    except yaml.YAMLError as err:
+        raise Refusal("%s does not parse: %s" % (config, err))
+    if not isinstance(data, dict) or (kind and kind not in data):
+        return None
+    block = data.get("global")
+    value = block.get("autonomy") if isinstance(block, dict) else None
+    return value if value in AUTONOMY_VALUES or value == "chief" else None
+
+
 def cmd_autonomy_show(args):
     path = Path(args.run) / RUN_NAME
     if path.is_file():
@@ -1112,20 +1713,24 @@ def cmd_autonomy_show(args):
         if isinstance(held, dict) and held.get("value") in AUTONOMY_VALUES:
             print("%s run.yaml (source %s)" % (held["value"], held.get("source")))
             return 0
-    config = Path(args.root or ".") / "i2c.yaml"
-    if config.is_file():
-        try:
-            data = yaml.safe_load(config.read_text(encoding="utf-8"))
-        except yaml.YAMLError as err:
-            raise Refusal("%s does not parse: %s" % (config, err))
-        agents = data.get("agents") if isinstance(data, dict) else None
-        value = agents.get("autonomy") if isinstance(agents, dict) else None
-        if value in AUTONOMY_VALUES:
-            print("%s i2c.yaml (agents.autonomy)" % value)
-            return 0
+    root = Path(args.root or ".")
+    # The workspace file is the i2c.yaml above the main checkout, and counts only with the block
+    # `workspace`: a file above with the block `repo` is another repo.
+    places = (
+        (primary_checkout(root).parent / "i2c.yaml", "workspace"),
+        (root / "i2c.yaml", None),
+    )
+    for config, kind in places:
+        value = global_autonomy(config, kind)
+        if value is None:
+            continue
+        shown = config if kind else "i2c.yaml"
+        place = "%s (global.autonomy)" % shown
         if value == "chief":
-            print("run i2c.yaml (agents.autonomy chief)")
-            return 0
+            print("run %s (global.autonomy chief)" % shown)
+        else:
+            print("%s %s" % (value, place))
+        return 0
     print("step default")
     return 0
 
@@ -1177,7 +1782,11 @@ def build_parser():
     sub.set_defaults(func=cmd_claims_check)
 
     sub = commands.add_parser(
-        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder; "
+        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder, "
+        "each mark of the ledger that stands on a name that is no requirement of a spec of the change folder, "
+        "each name on a Seam line of design.md that is no row of its seam map, and each of the four sections "
+        "of a new plan that is missing, out of order or after the Slices section; "
+        "the checks of design.md read no line inside a fenced code block; "
         "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
     sub.add_argument("folder", help="the change folder: it holds questions.yaml and the change files")
     sub.set_defaults(func=cmd_lint)
@@ -1196,7 +1805,7 @@ def build_parser():
         sub.add_argument("--reason", required=True, help="the reason of the recommendation or the pick")
         sub.add_argument("--background", help="one to three sentences that a reader who has seen nothing needs; ask needs it")
         sub.add_argument("--pro", action="append", metavar="LETTER=TEXT", help="a pro of an option; repeat it, one per option; ask needs one for each")
-        sub.add_argument("--con", action="append", metavar="LETTER=TEXT", help="a con of an option; repeat it, one per option; ask needs one for each")
+        sub.add_argument("--con", action="append", metavar="LETTER=TEXT", help="a con of an option; repeat it, one per option; ask needs one for each; choice needs one for each option not picked")
         sub.add_argument("--stakes", help="what hangs on the question; --stopped and --holds-up need it")
         sub.add_argument("--stopped", help="what the question stops")
         sub.add_argument("--holds-up", help="what the question holds up")
@@ -1208,7 +1817,7 @@ def build_parser():
     sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
     sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
     sub.add_argument("--replaces", help="the entry that this one replaces")
-    sub.add_argument("--opened-by", help="the entry whose answer opened this one")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one, or idea; needed unless --replaces is given")
     sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="the printed form")
     sub.add_argument("--via", choices=("chat", "inbox"), default="chat",
                      help="where the question is asked; inbox sends it with plannotator")
@@ -1227,15 +1836,22 @@ def build_parser():
     sub.add_argument("--key", required=True, help="the question key that the send returned")
     sub.set_defaults(func=cmd_place)
 
-    sub = commands.add_parser("choice", help="write a settled choice of the agent or of a rule")
+    sub = commands.add_parser("choice", help="write a settled choice of the agent or of a rule; a --con for each option not picked")
     run_option(sub)
     entry_options(sub)
     sub.add_argument("--pick", required=True, help="the letter of the picked option")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one, or idea; needed")
     sub.add_argument("--predicted-outcome", help="what the pick causes, or none")
     field_options(sub)
     sub.add_argument("--by", choices=("agent", "rule"), default="agent")
     sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
     sub.set_defaults(func=cmd_choice)
+
+    sub = commands.add_parser("doubt", help="mark a settled choice of the agent with what could make it wrong")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the settled choice of the agent")
+    sub.add_argument("--text", required=True, help="one sentence on what could make the choice wrong")
+    sub.set_defaults(func=cmd_doubt)
 
     sub = commands.add_parser("answer", help="settle an open entry with an answer")
     run_option(sub)
@@ -1243,7 +1859,8 @@ def build_parser():
     sub.add_argument("--choice", required=True, help="a letter of the options, or other")
     sub.add_argument("--text", help="the words of the owner, for the choice other")
     sub.add_argument("--why", help="why the answer was given")
-    sub.add_argument("--by", required=True, choices=BYS)
+    sub.add_argument("--by", required=True, choices=BYS,
+                     help="who answered; an entry that replaces an answer of the owner takes owner or delegated only")
     sub.add_argument("--rule", help="the file that holds the rule, for --by rule")
     field_options(sub)
     sub.add_argument("--no-note", action="store_true",
@@ -1254,14 +1871,16 @@ def build_parser():
     run_option(sub)
     sub.set_defaults(func=cmd_pull)
 
-    sub = commands.add_parser("replace", help="replace the answer of a settled entry with a new entry")
+    sub = commands.add_parser(
+        "replace", help="replace the answer of a settled entry with a new entry; an answer that differs "
+        "marks the settled entries that the old entry opened")
     run_option(sub)
     sub.add_argument("--id", required=True, help="the id of the settled entry to replace")
     entry_options(sub)
     sub.add_argument("--recommended", required=True, help="the letter of the recommended option")
     sub.add_argument("--predicted-answer", help="the letter that the owner is predicted to pick")
     sub.add_argument("--predicted-outcome", help="what the predicted answer causes, or none")
-    sub.add_argument("--opened-by", help="the entry whose answer opened this one")
+    sub.add_argument("--opened-by", help="the entry whose answer opened this one, or idea; default: the parent of the replaced entry")
     sub.add_argument("--format", choices=("chat", "inbox"), default="chat", help="unused: replace prints the new id")
     sub.add_argument("--choice", help="the answer to the new entry: a letter of the options, or other")
     sub.add_argument("--text", help="the words of the owner, for the choice other")
@@ -1278,9 +1897,44 @@ def build_parser():
     sub.add_argument("--id", required=True, help="the id of the open entry")
     sub.set_defaults(func=cmd_drop)
 
-    sub = commands.add_parser("settled", help="list the open entries; exit 1 when one is open, 2 with no questions.yaml; writes nothing")
+    sub = commands.add_parser("keep", help="keep a marked choice after a second look, with a reason")
+    run_option(sub)
+    sub.add_argument("--id", required=True, help="the id of the settled entry that holds a second_look")
+    sub.add_argument("--why", help="one sentence on why the choice still stands; needed")
+    sub.set_defaults(func=cmd_keep)
+
+    sub = commands.add_parser(
+        "settled", help="list each open entry and each settled entry that waits for a second look; "
+        "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
     run_option(sub)
     sub.set_defaults(func=cmd_settled)
+
+    sub = commands.add_parser(
+        "decisions", help="print decisions.md beside the ledger from its settled decisions; "
+        "exit 1 and write nothing when choices of the agent hold no doubt (a write prints it with no such refusal)")
+    run_option(sub)
+    sub.set_defaults(func=cmd_decisions)
+
+    critical = commands.add_parser("critical", help="mark the behaviours of the change that are critical")
+    critical_commands = critical.add_subparsers(dest="critical_command", required=True, parser_class=Parser)
+    sub = critical_commands.add_parser(
+        "add", help="add a mark: a behaviour, one criterion and one sentence why; exit 1 for an empty behaviour, "
+        "an empty why or a behaviour that holds a mark already")
+    run_option(sub)
+    sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
+    sub.add_argument("--criterion", required=True, choices=CRITERIA, help="why the behaviour is critical")
+    sub.add_argument("--why", required=True, help="one sentence on why the behaviour meets the criterion")
+    sub.add_argument("--by", choices=MARK_BYS, default="agent", help="who marks the behaviour; agent when left out")
+    sub.set_defaults(func=cmd_critical_add)
+
+    sub = critical_commands.add_parser(
+        "drop", help="drop the mark that stands on a behaviour, with a why; the record stays; exit 1 for an empty why "
+        "or a behaviour that holds no mark that stands")
+    run_option(sub)
+    sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
+    sub.add_argument("--why", required=True, help="one sentence on why the behaviour is not critical")
+    sub.add_argument("--by", choices=MARK_BYS, default="agent", help="who drops the mark; agent when left out")
+    sub.set_defaults(func=cmd_critical_drop)
 
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)

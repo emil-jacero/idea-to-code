@@ -1,0 +1,90 @@
+idea: "Stored files are shared by link"
+idea_history: []
+claims: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-01T09:00:00Z"
+    question: "Who may read a stored file?"
+    background: "A stored file is reached by a link. Today any holder of the link reads it."
+    options:
+      a: "Only its owner and the people it is shared with"
+      b: "Any holder of the link"
+    pros:
+      a: "No stranger reads a private file"
+      b: "No sign-in to read a file"
+    cons:
+      a: "Each reader signs in"
+      b: "A leaked link shows the file"
+    recommended: "a"
+    reason: "A private file stays private."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "Files hold private data."
+      by: "owner"
+      rule: null
+      at: "2026-12-01T09:00:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-01T09:00:00Z"
+    question: "Where is the list of readers kept?"
+    background: "The check of a reader needs the list of the people a file is shared with."
+    options:
+      a: "In the record of the file"
+      b: "In a table of its own"
+    pros:
+      a: "One read per check"
+      b: "A file record stays small"
+    cons:
+      a: "The record grows with each share"
+      b: "A join on each check"
+    recommended: "a"
+    reason: "One read per check is enough."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "The record travels with the file."
+      by: "owner"
+      rule: null
+      at: "2026-12-01T09:00:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

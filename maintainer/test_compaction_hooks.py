@@ -1,10 +1,17 @@
 """Tests for hooks/compaction.py and the hook config of the plugin, slices S3 and S4 of
-compaction-hooks.
+compaction-hooks, and slice S5 of config-form.
 
 Each test of a mode runs `hooks/compaction.py pre`, `start` or `post` as a command, with the
 input that Claude Code gives a hook as JSON on standard input, in a temporary git checkout.
 The expected texts are the two texts of the design of the change, word for word ("The two
-texts are fixed"); the checkouts copy an i2c.yaml of maintainer/fixtures/check_config/.
+texts are fixed"); the checkouts copy an i2c.yaml of maintainer/fixtures/check_config/, or
+hold a text of this file.
+
+The switch is `global.compaction_hooks`, first in the workspace file and then in the repo
+file (config-form, design.md, "The compaction hook reads the old place in a file from before
+the version"). The workspace file is the i2c.yaml in the folder above the main checkout, when
+it holds the block `workspace`. Only the tests of the scenario "A file from before the
+version" hold a file of the old form.
 A test of the mode `post` gives the command a temporary home folder through HOME, and
 writes the run files there with the ledger tool.
 
@@ -35,10 +42,37 @@ CLAUDE_MANIFEST = REPO_ROOT / ".claude-plugin" / "plugin.json"
 ANTIGRAVITY_MANIFEST = REPO_ROOT / ".antigravity-plugin" / "plugin.json"
 HOOK_CONFIG = REPO_ROOT / ".claude-plugin" / "hooks.json"
 
-# An i2c.yaml with no `parts.compaction_hooks`, one with `on` and one with `off`.
+# A repo file of the new form with no `global.compaction_hooks`, one with `on` and one with `off`.
 KEY_ABSENT = FIXTURES / "valid" / "i2c.yaml"
-SWITCH_ON = FIXTURES / "compaction_hooks_on" / "i2c.yaml"
-SWITCH_OFF = FIXTURES / "compaction_hooks_off" / "i2c.yaml"
+SWITCH_ON = FIXTURES / "compaction_hooks_stated_on" / "i2c.yaml"
+SWITCH_OFF = FIXTURES / "compaction_hooks_stated_off" / "i2c.yaml"
+
+# A file from before the version, with `parts.compaction_hooks: on` and with `off`.
+OLD_SWITCH_ON = FIXTURES / "compaction_hooks_on" / "i2c.yaml"
+OLD_SWITCH_OFF = FIXTURES / "compaction_hooks_off" / "i2c.yaml"
+
+
+def repo_file_text(global_extra="", repo_extra="", repo_first=False):
+    """A repo file of the new form (examples/i2c.yaml), with its required switches.
+
+    `global_extra` holds lines that go at the end of the block `global`, `repo_extra` lines
+    that go at the end of the block `repo`. With `repo_first`, the block `repo` stands
+    above the block `global`.
+    """
+    global_block = "global:\n  plannotator: on\n" + global_extra
+    repo_block = ("repo:\n  specs: on\n  side_steps: on\n  gates:\n    plan: on\n"
+                  "    result: on\n" + repo_extra)
+    blocks = (repo_block, global_block) if repo_first else (global_block, repo_block)
+    return "version: 1\n\n" + "\n".join(blocks)
+
+
+def workspace_file_text(global_extra=""):
+    """A workspace file of the new form (design.md, "Each key stands with its subject")."""
+    return "version: 1\nglobal:\n  plannotator: on\n" + global_extra + "workspace: {}\n"
+
+
+SWITCH_OFF_LINE = "  compaction_hooks: off\n"
+SWITCH_ON_LINE = "  compaction_hooks: on\n"
 
 # The text of the mode `pre`, from design.md, "The two texts are fixed".
 PRE_TEXT = """\
@@ -136,14 +170,17 @@ class CheckoutCase(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="compaction-hooks-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
-    def checkout(self, name, config=None):
-        """A git checkout under the temporary folder, with a copy of `config` as i2c.yaml."""
+    def checkout(self, name, config=None, text=None):
+        """A git checkout under the temporary folder, with a copy of `config` as i2c.yaml,
+        or with `text` as i2c.yaml. `name` may name a path of folders."""
         root = self.tmp / name
-        root.mkdir()
+        root.mkdir(parents=True)
         subprocess.run(["git", "init", "-q", str(root)], env=git_env(), check=True,
                        capture_output=True, text=True)
         if config is not None:
             shutil.copyfile(config, root / "i2c.yaml")
+        if text is not None:
+            (root / "i2c.yaml").write_text(text, encoding="utf-8")
         return root
 
     def assert_prints(self, result, text):
@@ -226,7 +263,7 @@ class StartTextTest(CheckoutCase):
 
 
 class SwitchTest(CheckoutCase):
-    """The switch `parts.compaction_hooks` and the i2c.yaml that holds it."""
+    """The switch `global.compaction_hooks` and the repo file that holds it."""
 
     def test_the_switch_is_off(self):
         """Scenario The switch is off: neither hook prints a text; with `on` both do."""
@@ -274,6 +311,185 @@ class SwitchTest(CheckoutCase):
         self.assert_silent(run_hook("pre", pre_input(sub), sub))
         shutil.copyfile(SWITCH_ON, root / "i2c.yaml")
         self.assert_prints(run_hook("pre", pre_input(sub), sub), PRE_TEXT)
+
+
+# The layouts of the switch `off` in the block `global` of a repo file, each with its name.
+# The migration program writes the first; a person writes the others.
+LAYOUTS_OFF = (
+    ("the key on its own line", repo_file_text(SWITCH_OFF_LINE)),
+    ("a comment behind the value",
+     repo_file_text("  compaction_hooks: off    # off while the hooks are tried\n")),
+    ("the value in double quotes", repo_file_text('  compaction_hooks: "off"\n')),
+    ("the value in single quotes", repo_file_text("  compaction_hooks: 'off'\n")),
+    ("the key below the models of the block",
+     repo_file_text("  models:\n    small: haiku\n    large: opus\n" + SWITCH_OFF_LINE)),
+    ("the block global below the block repo",
+     repo_file_text(SWITCH_OFF_LINE, repo_first=True)),
+)
+
+# The layouts where no key `global.compaction_hooks` is `off`: the hooks run.
+LAYOUTS_NOT_OFF = (
+    ("the value on with a comment behind it",
+     repo_file_text("  compaction_hooks: on    # on since the update\n")),
+    ("the value on in double quotes", repo_file_text('  compaction_hooks: "on"\n')),
+    ("the key off as a comment line", repo_file_text("  # compaction_hooks: off\n")),
+    ("a key of the same name in the rules of the project's own",
+     repo_file_text(repo_extra="  rules:\n    own:\n      compaction_hooks: off\n")),
+    ("a key of the same name in the block repo",
+     repo_file_text(repo_extra=SWITCH_OFF_LINE)),
+    ("a key of the same name in the block repo, above the block global",
+     repo_file_text(SWITCH_ON_LINE, repo_extra=SWITCH_OFF_LINE, repo_first=True)),
+)
+
+
+class SwitchLayoutTest(CheckoutCase):
+    """The hook finds its switch by a line pattern: the layouts that a person and the
+    migration program write (design.md, Risks, "The hook finds its switch by a line pattern")."""
+
+    def test_each_layout_of_the_switch_off_silences_the_hooks(self):
+        """Scenario The switch is off: in each layout, neither hook prints a text."""
+        for index, (name, text) in enumerate(LAYOUTS_OFF):
+            root = self.checkout("repo-%d" % index, text=text)
+            for mode, make in (("pre", pre_input), ("start", start_input)):
+                with self.subTest(layout=name, mode=mode):
+                    self.assert_silent(run_hook(mode, make(root), root))
+
+    def test_a_layout_with_no_switch_off_in_the_global_block_runs_the_hooks(self):
+        """Scenario The key is absent: a key of the same name outside the block `global`,
+        a comment line, and the value `on` leave the hooks on."""
+        for index, (name, text) in enumerate(LAYOUTS_NOT_OFF):
+            root = self.checkout("repo-%d" % index, text=text)
+            with self.subTest(layout=name):
+                self.assert_prints(run_hook("pre", pre_input(root), root), PRE_TEXT)
+
+
+class FileBeforeTheVersionTest(CheckoutCase):
+    """Scenario A file from before the version: the hook reads `parts.compaction_hooks`."""
+
+    def test_a_file_from_before_the_version(self):
+        """Scenario A file from before the version: `parts.compaction_hooks: off` gives no
+        text; the same file with `on` gives the text."""
+        off = self.checkout("off", OLD_SWITCH_OFF)
+        on = self.checkout("on", OLD_SWITCH_ON)
+        for mode, make, text in (("pre", pre_input, PRE_TEXT),
+                                 ("start", start_input, START_TEXT)):
+            with self.subTest(mode=mode):
+                self.assert_silent(run_hook(mode, make(off), off))
+                self.assert_prints(run_hook(mode, make(on), on), text)
+
+    def test_the_workspace_file_turns_off_the_hooks_of_a_file_from_before_the_version(self):
+        """Scenario The workspace file turns the hooks off: the repo file below is of the old
+        form, with `parts.compaction_hooks: on`. The workspace file is read first."""
+        root = self.checkout("ws/repo", OLD_SWITCH_ON)
+        self.assert_prints(run_hook("pre", pre_input(root), root), PRE_TEXT)
+        (self.tmp / "ws" / "i2c.yaml").write_text(workspace_file_text(SWITCH_OFF_LINE),
+                                                  encoding="utf-8")
+        self.assert_silent(run_hook("pre", pre_input(root), root))
+
+
+class WorkspaceFileTest(CheckoutCase):
+    """The workspace file, the i2c.yaml in the folder above the main checkout with the block
+    `workspace`: its `global.compaction_hooks` wins over the one of the repo file."""
+
+    def write_above(self, root, text):
+        (root.parent / "i2c.yaml").write_text(text, encoding="utf-8")
+
+    def test_the_workspace_file_turns_the_hooks_off(self):
+        """Scenario The workspace file turns the hooks off, and the Done when line of S5: the
+        repo file holds no such key; the hook before a compaction prints no text.
+
+        The control: with no workspace file, the same repo gives the text.
+        """
+        root = self.checkout("ws/repo", KEY_ABSENT)
+        self.assert_prints(run_hook("pre", pre_input(root), root), PRE_TEXT)
+        self.write_above(root, workspace_file_text(SWITCH_OFF_LINE))
+        self.assert_silent(run_hook("pre", pre_input(root), root))
+
+    def test_the_workspace_file_turns_the_hook_at_the_start_of_a_session_off(self):
+        """Scenario The workspace file turns the hooks off: the hook at the start of a session
+        prints no text either."""
+        root = self.checkout("ws/repo", KEY_ABSENT)
+        self.write_above(root, workspace_file_text(SWITCH_OFF_LINE))
+        self.assert_silent(run_hook("start", start_input(root), root))
+        self.write_above(root, workspace_file_text())
+        self.assert_prints(run_hook("start", start_input(root), root), START_TEXT)
+
+    def test_the_workspace_file_turns_the_hooks_off_in_a_subfolder(self):
+        """Scenario The workspace file turns the hooks off, with the session in a subfolder of
+        the repo: the folder above the root of the checkout counts."""
+        root = self.checkout("ws/repo", SWITCH_ON)
+        sub = root / "docs" / "notes"
+        sub.mkdir(parents=True)
+        self.write_above(root, workspace_file_text(SWITCH_OFF_LINE))
+        self.assert_silent(run_hook("pre", pre_input(sub), sub))
+
+    def test_the_value_of_the_workspace_file_wins(self):
+        """Requirement A switch turns the hooks off: the value of the workspace file wins.
+
+        The repo file holds `off`, and the hooks are silent; a workspace file with `on` turns
+        them on.
+        """
+        root = self.checkout("ws/repo", SWITCH_OFF)
+        self.assert_silent(run_hook("pre", pre_input(root), root))
+        self.write_above(root, workspace_file_text(SWITCH_ON_LINE))
+        self.assert_prints(run_hook("pre", pre_input(root), root), PRE_TEXT)
+
+    def test_a_workspace_file_with_no_key_leaves_the_value_of_the_repo(self):
+        """Scenario The key is absent, in the workspace file: the value of the repo file holds.
+
+        With `off` in the repo file the hooks are silent; with no key in either file they run.
+        """
+        root = self.checkout("ws/repo", SWITCH_OFF)
+        self.write_above(root, workspace_file_text())
+        self.assert_silent(run_hook("pre", pre_input(root), root))
+        shutil.copyfile(KEY_ABSENT, root / "i2c.yaml")
+        self.assert_prints(run_hook("pre", pre_input(root), root), PRE_TEXT)
+
+    def test_a_file_above_with_the_block_repo_is_another_repo(self):
+        """A file above that holds the block `repo` is another repo: its switch does not count
+        (design.md, "The workspace file wins for each key of global").
+
+        The control: the same switch in a workspace file silences the hook.
+        """
+        root = self.checkout("ws/repo", KEY_ABSENT)
+        self.write_above(root, repo_file_text(SWITCH_OFF_LINE))
+        self.assert_prints(run_hook("pre", pre_input(root), root), PRE_TEXT)
+        self.write_above(root, workspace_file_text(SWITCH_OFF_LINE))
+        self.assert_silent(run_hook("pre", pre_input(root), root))
+
+    def test_the_layouts_of_the_switch_off_in_the_workspace_file(self):
+        """Scenario The workspace file turns the hooks off: a comment behind the value and a
+        value in quotes count there too."""
+        lines = ("  compaction_hooks: off    # off for every repo of the workspace\n",
+                 '  compaction_hooks: "off"\n')
+        root = self.checkout("ws/repo", KEY_ABSENT)
+        for line in lines:
+            with self.subTest(line=line):
+                self.write_above(root, workspace_file_text(line))
+                self.assert_silent(run_hook("pre", pre_input(root), root))
+
+    def test_from_a_linked_worktree_the_file_above_the_main_checkout_counts(self):
+        """Scenario The workspace file turns the hooks off, in a linked worktree: the folder
+        above the main checkout holds the workspace file, not the folder above the worktree.
+
+        First the workspace file stands above the main checkout: no text. Then it stands
+        above the linked worktree alone: the text.
+        """
+        main = self.checkout("ws/main", KEY_ABSENT)
+        for args in (["add", "-A"],
+                     ["-c", "user.name=Test", "-c", "user.email=test.invalid",
+                      "commit", "-q", "-m", "set up"]):
+            subprocess.run(["git", "-C", str(main), *args], env=git_env(), check=True,
+                           capture_output=True)
+        linked = self.tmp / "elsewhere" / "linked"
+        linked.parent.mkdir()
+        subprocess.run(["git", "-C", str(main), "worktree", "add", "-q", "--detach",
+                        str(linked)], env=git_env(), check=True, capture_output=True)
+        self.write_above(main, workspace_file_text(SWITCH_OFF_LINE))
+        self.assert_silent(run_hook("pre", pre_input(linked), linked))
+        (main.parent / "i2c.yaml").unlink()
+        self.write_above(linked, workspace_file_text(SWITCH_OFF_LINE))
+        self.assert_prints(run_hook("pre", pre_input(linked), linked), PRE_TEXT)
 
 
 class SilenceTest(CheckoutCase):
@@ -632,6 +848,18 @@ class SavedSummarySilenceTest(SavedSummaryCase):
         before = self.files()
         self.assert_writes_nothing(before, self.post(post_input(root), root))
         shutil.copyfile(SWITCH_ON, root / "i2c.yaml")
+        self.assert_saves(self.post(post_input(root), root), run_dir)
+
+    def test_no_summary_is_saved_with_the_switch_off_in_the_workspace_file(self):
+        """Scenario No summary is saved with the switch off, with `off` in the workspace file
+        and no key in the repo file; with no workspace file the file is written."""
+        root = self.checkout("ws/repo", KEY_ABSENT)
+        run_dir = self.run_folder(root, "build-compaction-hooks")
+        workspace = self.tmp / "ws" / "i2c.yaml"
+        workspace.write_text(workspace_file_text(SWITCH_OFF_LINE), encoding="utf-8")
+        before = self.files()
+        self.assert_writes_nothing(before, self.post(post_input(root), root))
+        workspace.unlink()
         self.assert_saves(self.post(post_input(root), root), run_dir)
 
     def test_no_summary_is_saved_in_a_checkout_that_is_not_set_up(self):

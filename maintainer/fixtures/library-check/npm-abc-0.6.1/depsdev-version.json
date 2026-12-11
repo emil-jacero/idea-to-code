@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/npm/packages/abc/versions/0.6.1",
+ "request": null,
+ "status": 200,
+ "body": "{\"versionKey\":{\"system\":\"NPM\",\"name\":\"abc\",\"version\":\"0.6.1\"},\"publishedAt\":\"2013-07-31T06:56:16Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[],\"advisoryKeys\":[],\"links\":[{\"label\":\"ORIGIN\",\"url\":\"https://registry.npmjs.org/abc/0.6.1\"},{\"label\":\"SOURCE_REPO\",\"url\":\"git://github.com/gregof/abc.git\"}],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[\"https://registry.npmjs.org/\"],\"relatedProjects\":[{\"projectKey\":{\"id\":\"github.com/gregof/abc\"},\"relationProvenance\":\"UNVERIFIED_METADATA\",\"relationType\":\"SOURCE_REPO\"}]}"
+}

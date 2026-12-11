@@ -51,7 +51,7 @@ After the session ticks the boxes of a slice and before the code commit, it SHAL
 - **THEN** the session corrects the box at its source line, checks again, and only then commits
 
 ### Requirement: The writers get the context of the CLI
-The session SHALL give each writer the `context` text and the `contextFiles` paths that `openspec instructions apply --change <change> --json` returns, in place of fixed paths of the change folder. The `operationGuidance` SHALL stay with the session.
+The session SHALL give each writer the `context` text and the `contextFiles` paths that `openspec instructions apply --change <change> --json` returns, in place of fixed paths of the files that the CLI returns. The `operationGuidance` SHALL stay with the session.
 
 #### Scenario: The brief of a writer
 - **WHEN** the session starts a test writer for a slice
@@ -63,3 +63,51 @@ When a slice closes, the session SHALL report a progress line in the form `S<n> 
 #### Scenario: The second of four slices closes
 - **WHEN** the code commit of S2 of a change with four slices and sixteen tasks is made, and seven tasks are done
 - **THEN** the message of the closed slice holds `S2 of 4 done · 7/16 tasks`
+
+### Requirement: The briefs of the writers name the decisions file
+Where the change folder holds a file `decisions.md`, the brief of each writer SHALL hold the path of that file beside the paths of `contextFiles`, because the CLI does not return it. Where the change folder holds no such file, the brief SHALL name none.
+
+#### Scenario: A change folder with a decisions file
+- **WHEN** the session starts a code writer for a slice of a change whose folder holds `decisions.md`
+- **THEN** the brief holds the path of `decisions.md` beside the paths of `contextFiles`
+
+#### Scenario: A change folder from before
+- **WHEN** the session starts a writer for a slice of a change whose folder holds no `decisions.md`
+- **THEN** the brief names no decisions file
+
+### Requirement: The entry of a design flaw names its parent
+When the build writes the open entry of a design flaw, it SHALL name as the parent of the entry the decision of the plan that the flaw puts in question, or the idea when the flaw names no decision.
+
+#### Scenario: A flaw in a decision of the plan
+- **WHEN** a writer hands back a design flaw that puts a decision of the plan in question, and the build writes its entry
+- **THEN** the entry names that decision as its parent
+
+#### Scenario: A flaw that names no decision
+- **WHEN** a writer hands back a design flaw that no decision of the ledger covers
+- **THEN** the entry names the idea as its parent
+
+### Requirement: The test writer gets the tests that a slice may affect
+Where the slice block holds a field `May affect`, the brief of the test writer SHALL hold that field with the other fields of the block.
+
+#### Scenario: A slice with the field
+- **WHEN** the session starts a test writer for a slice whose block holds a line `May affect:`
+- **THEN** the brief holds that line with the Delivers, Seam and Done when of the slice
+
+#### Scenario: A slice without the field
+- **WHEN** the session starts a test writer for a slice whose block holds four fields
+- **THEN** the brief holds the Delivers, Seam and Done when of the slice, and no line `May affect:`
+
+### Requirement: The writers build from the seam map and the interface sheet
+Where the design of a change holds a seam map, the brief of the test writer SHALL say that the `Seam` line of the slice names one or more rows of the seam map, and that the tests are built from the block of each such row in the interface sheet. The brief of the code writer SHALL say that the names on the sheet are the names of the code. Where the design holds no seam map, the briefs SHALL say neither.
+
+#### Scenario: A change with a seam map
+- **WHEN** the session starts a test writer for a slice of a change whose design holds a seam map and an interface sheet
+- **THEN** the brief says that the `Seam` line names one or more rows of the seam map, and that the tests are built from the block of each such row in the interface sheet
+
+#### Scenario: The code writer keeps the names of the sheet
+- **WHEN** the session starts a code writer for a slice of a change whose design holds an interface sheet
+- **THEN** the brief says that the names on the sheet are the names of the code
+
+#### Scenario: A design with no seam map
+- **WHEN** the session starts a writer for a slice of a change whose design holds no seam map
+- **THEN** the brief names no seam map and no interface sheet, and holds the `Seam` line of the slice as an interface in words

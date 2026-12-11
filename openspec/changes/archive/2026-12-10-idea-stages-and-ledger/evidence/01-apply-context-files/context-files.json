@@ -1,0 +1,35 @@
+{
+ "contextFiles": {
+  "proposal": [
+   "changes/runbook-road/proposal.md"
+  ],
+  "specs": [
+   "changes/runbook-road/specs/docs-site/spec.md",
+   "changes/runbook-road/specs/ledger-tool/spec.md",
+   "changes/runbook-road/specs/question-ledger/spec.md",
+   "changes/runbook-road/specs/run-folder/spec.md",
+   "changes/runbook-road/specs/runbook-road/spec.md",
+   "changes/runbook-road/specs/workflow-docs/spec.md"
+  ],
+  "design": [
+   "changes/runbook-road/design.md"
+  ],
+  "tasks": [
+   "changes/runbook-road/tasks.md"
+  ]
+ },
+ "keys": [
+  "changeDir",
+  "changeName",
+  "context",
+  "contextFiles",
+  "instruction",
+  "operationGuidance",
+  "progress",
+  "root",
+  "schemaName",
+  "state",
+  "taskTrackingConfigured",
+  "tasks"
+ ]
+}

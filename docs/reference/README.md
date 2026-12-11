@@ -67,12 +67,11 @@ profile](setup.md#the-projects-profile)).
    pull request.
    1. Intake
    2. Facts
-   3. Decisions
-   4. Test design
-   5. Side work (only when an open assumption needs a side step, the grill settles a new term or
-      an architectural decision, or a reported bug needs a diagnosis loop)
-   6. Change design
-   7. Open points and records
+   3. Product design
+   4. Architecture design
+   5. Program design
+   6. Slices and tests
+   7. Write
    8. Checks and gate
 2. Build: the change folder goes in; every slice comes out closed, with its commits, and nothing
    is pushed.
@@ -96,8 +95,8 @@ profile](setup.md#the-projects-profile)).
    2. Pull request
    3. Merge
 
-Every other stage always runs. The Idea phase may run a side step, which settles an open
-assumption. The side step is not a fifth phase. The build loops while slices are left. Verify
+Every other stage always runs. The Idea phase may run side work, which settles an open
+assumption. Side work is a branch from a level, no stage and no fifth phase. The build loops while slices are left. Verify
 loops once, for the fix round.
 
 ## Who does what
@@ -106,7 +105,7 @@ The owner decides. The agent finds the facts and does the work.
 
 The *autonomy* of a run is `step` (the owner starts each step), `run` (the agent goes on to the
 draft pull request marked ready) or `chief` (a worker runs each run). It comes from the owner's words, a new Inbox
-thread, `agents.autonomy` in `i2c.yaml`, or `step`:
+thread, `global.autonomy` in `i2c.yaml`, or `step`:
 [`AUTONOMY.md`](../../skills/grilling/AUTONOMY.md).
 
 The *owner* is the person who decides: the owner answers every question, and approves what the
@@ -241,6 +240,17 @@ build and fix round append an entry only when an owner's answer replaces an earl
   after the answer, it records what was decided, what it learned, and any newly opened questions.
 - **Agent choices and append-only history:** agent choices record the options weighed and any
   governing rule file; replacing an earlier decision appends a new entry without deleting the old.
+- **Opened by, second look and doubts:** every new entry names the entry whose answer opened it
+  (`--opened-by`), and a choice names a `--con` for each option not picked. When an answer replaces
+  another with a different answer, each entry that the old one opened gets a second look: `keep` with a reason, or replace.
+  The least sure choices get a `doubt`, and `decisions` prints `decisions.md` from the ledger.
+- **Critical marks:** the ledger also holds the list `critical`. A *mark* names one requirement of
+  the change as a critical behaviour, with one criterion and one sentence why
+  (`ledger.py critical add`; the owner's correction at the plan gate is `critical drop`). The marks
+  end the section Product design of `decisions.md`, and the lint lists a mark that names no
+  requirement of the change ([Critical behaviours](idea.md#critical-behaviours)).
+- **An answer that became a rule:** an entry whose answer the owner kept as a rule of the repo
+  takes `--leads-to rule` ([Keep an answer](idea.md#keep-an-answer)).
 
 The `observed` field stays empty for later review so decisions can be judged against predicted
 outcomes. [`skills/grilling/LEDGER.md`](../../skills/grilling/LEDGER.md) holds the exact YAML

@@ -4,25 +4,28 @@ Idea turns an idea into a written, checked change, and parks it for the build. T
 with the idea command, `/idea-to-code:idea`
 ([`skills/idea/SKILL.md`](../../skills/idea/SKILL.md)). An idea, in the owner's own words, goes in.
 A change folder comes out, committed on the change's own branch, with the decisions in its question
-ledger. The ledger and the run folder are rules of every phase, in the overview:
-[The ledger](README.md#the-ledger) and [The run folder](README.md#the-run-folder).
+ledger and printed in `decisions.md`. The ledger and the run folder are in the overview: [The ledger](README.md#the-ledger) and
+[The run folder](README.md#the-run-folder).
 
-The phase has two parts and no stop between them. First the *grill* settles every decision, and
-writes only the run folder. When the grill's stop rule ends the questions, the *write stage*
-starts in the same session ([`skills/idea/WRITE.md`](../../skills/idea/WRITE.md)). It plans only
-and writes no project code. The owner acts at each question of the grill, and at the plan gate when
-its criteria hold ([Owner gates](optional-parts.md#owner-gates), on by default).
+The phase has two parts and no stop between them. First the *grill* settles every decision through
+the four levels of the design, and writes only the run folder. When the grill's stop rule ends the
+questions, the *write stage* starts in the same session
+([`skills/idea/WRITE.md`](../../skills/idea/WRITE.md)). It plans only and writes no project code.
+The owner acts at each question of the grill, and at the plan gate when its criteria hold
+([Owner gates](optional-parts.md#owner-gates), on by default).
 
 The stages follow, and the overview lists the stages of every phase
-([The phases and their stages](README.md#the-phases-and-their-stages)).
+([The phases and their stages](README.md#the-phases-and-their-stages)). Product design,
+Architecture design, Program design and Slices and tests are the *levels* of the design, from the
+most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/LEVELS.md)).
 
 1. [Stage 1: Intake](#stage-1-intake)
 2. [Stage 2: Facts](#stage-2-facts)
-3. [Stage 3: Decisions](#stage-3-decisions)
-4. [Stage 4: Test design](#stage-4-test-design)
-5. [Stage 5: Side work](#stage-5-side-work)
-6. [Stage 6: Change design](#stage-6-change-design)
-7. [Stage 7: Open points and records](#stage-7-open-points-and-records)
+3. [Stage 3: Product design](#stage-3-product-design)
+4. [Stage 4: Architecture design](#stage-4-architecture-design)
+5. [Stage 5: Program design](#stage-5-program-design)
+6. [Stage 6: Slices and tests](#stage-6-slices-and-tests)
+7. [Stage 7: Write](#stage-7-write)
 8. [Stage 8: Checks and gate](#stage-8-checks-and-gate)
 
 ![Idea stages](../../diagrams/idea-stages.svg)
@@ -34,9 +37,9 @@ The stages follow, and the overview lists the stages of every phase
 | Runs | Always |
 | Goes in | An idea, in the owner's own words; or the name of a run to resume, or of a written change to refine. |
 | Who acts | The agent. |
-| Checks | The fresh-base check. |
+| Checks | The fresh-base check; the name check. |
 | Comes out | A started run: the run folder, with the event `started` in its `run.yaml`. |
-| Stops for the owner | When the run is in work: one question, go on or stop. |
+| Stops for the owner | When the run is in work: one question, go on or stop. When the name is taken: one question. |
 
 1. The idea command routes its input: an idea or a topic goes to the facts and the grill, a design
    question to the design-question step ([Stage 2](#stage-2-facts)), a run name resumes the run, a
@@ -50,17 +53,19 @@ The stages follow, and the overview lists the stages of every phase
    ([The rules of every phase](README.md#the-rules-of-every-phase)).
 4. The agent runs the fresh-base check
    ([`CHECKS.md`, Fresh base](../../skills/slice-build/CHECKS.md#fresh-base)).
-5. The agent starts the run in its run folder ([The run folder](README.md#the-run-folder)). If the
+5. The agent checks the name against the change folders and the branches. If one holds it and the
+   input did not name that change: it asks the owner to refine that change or take a new name.
+6. The agent starts the run in its run folder ([The run folder](README.md#the-run-folder)). If the
    last event of the run is `started`, it asks the owner one question first: go on, or stop.
-6. If the input names a written change: the phase is a refine ([Refine a written
+7. If the input names a written change: the phase is a refine ([Refine a written
    change](#refine-a-written-change)).
 
 ### The idea command
 
 The idea command runs OpenSpec's generated `openspec-propose` skill at the write stage, and its
-`openspec-explore` skill only for a design question. It layers on the grill, the question form, the
-question ledger and the hand-offs to side steps and record files. It does so outside the generated
-skills ([OpenSpec](setup.md#openspec) says why).
+`openspec-explore` skill only for a design question. It layers the grill, the question form, the
+question ledger and the hand-offs on them, outside the generated skills
+([OpenSpec](setup.md#openspec) says why).
 
 > [!NOTE]
 > OpenSpec's generated explore skill lets the session write change files when the owner confirms
@@ -81,10 +86,10 @@ It keeps each closed slice, rewrites the open ones, and puts the trailer `Refine
 plan commit; the resumed build treats the tests commits of open slices below it as void. A finding
 of verify is no refine: the fix round is its road ([The fix round](verify.md#the-fix-round)).
 The refine appends `started` to the run folder named after the change, reads the ledger in the
-change folder, checks each claim again, and opens one grill
-entry for a claim whose mark changed ([The ledger](README.md#the-ledger)). It reopens the grill
-only for the owner's new input and each open entry, rewrites the change files, commits them on the
-change's own branch and applies the plan gate again
+change folder, and checks each claim again ([The ledger](README.md#the-ledger)). It reopens the grill
+only for the owner's new input, each open entry and each entry that waits for a second look. It
+replaces the decision that the flaw names at its own level ([The grill](#the-grill)) and goes on
+there. It rewrites the change files, commits them on the change's own branch and applies the plan gate again
 ([`skills/idea/SKILL.md`](../../skills/idea/SKILL.md)).
 
 ## Stage 2: Facts
@@ -117,7 +122,7 @@ change's own branch and applies the plan gate again
 > store](optional-parts.md#an-enhancement-store)), branch or pull request comes before the owner
 > approves the design.
 
-## Stage 3: Decisions
+## Stage 3: Product design
 
 | | |
 | --- | --- |
@@ -125,42 +130,70 @@ change's own branch and applies the plan gate again
 | Goes in | The facts and the claims. |
 | Who acts | Both: the agent asks; the owner decides. |
 | Checks | No script check. The grill's stop rule ends the questions ([The grill](#the-grill)). |
-| Comes out | Decisions in the question ledger, and the work on a track. |
-| Stops for the owner | Each question of the grill. |
+| Comes out | Entries of the scope `product` in the question ledger: what the change does for its user, and what it leaves out; and a mark on each critical behaviour of the change. |
+| Stops for the owner | Each question of the grill at this level. |
 
 1. The grill asks the owner one question per message, or one Inbox message per round with
    Plannotator on, in the question form
    ([How the agent asks a question](README.md#how-the-agent-asks-a-question)).
 2. The agent writes each question to the ledger before it asks, and records the answer and each
-   agent choice after it ([The ledger](README.md#the-ledger)).
-3. Optional: Where an optional part adds tracks, the agent asks the track question
+   agent choice after it ([The ledger](README.md#the-ledger)). Each entry names its parent and
+   its scope, here `product`.
+3. A level with no decision that needs the owner makes no stop.
+4. Optional: Where an optional part adds tracks, the agent asks the track question
    ([The track question](#the-track-question)).
-4. The grill stops when no open decision remains ([The grill](#the-grill)). A small change that is
-   decided gets the same grill with no question: the facts, the claims and the seams are still
-   written.
+5. The agent marks each *critical behaviour* of the change ([Critical behaviours](#critical-behaviours)).
+6. The grill stops when no open decision remains ([The grill](#the-grill)).
 
-> [!IMPORTANT]
-> **Stops for the owner when** the grill asks a question.
+### Critical behaviours
+
+A *critical behaviour* is a behaviour of the change that must never be wrong. The agent marks a
+behaviour as critical by one of four criteria, and for no other reason:
+
+- Money: the behaviour moves, charges, refunds or computes an amount of money.
+- Lost data: a fault in the behaviour destroys or corrupts stored data, or loses a write.
+- Security: the behaviour decides who may see or do something, handles a secret, or passes input
+  from outside to a command, a query or a file path.
+- Public contract: code or people outside the repo rely on the form of the behaviour, such as a
+  public API, a command with its options and exit codes, a file format or a config key.
+
+A mark names one requirement of the change, one criterion and one sentence that says why. The
+agent writes the mark with the ledger tool and asks the owner nothing for it. When no behaviour of
+the change meets a criterion, it writes no mark, and `decisions.md` says that no behaviour of the
+change is marked as critical. The marks end the section Product design of `decisions.md`.
+
+The owner corrects the marks at the plan gate ([Stage 8: Checks and
+gate](#stage-8-checks-and-gate)): the owner may say that a marked behaviour is not critical, or
+mark one that the agent missed.
 
 ### The grill
 
 The *grill* is the run of questions in this phase. Facts come first
 ([Who does what](README.md#who-does-what)). Then `grilling`
 ([`skills/grilling/SKILL.md`](../../skills/grilling/SKILL.md)) asks one decision per question,
-skipping any question that cannot change the outcome. Among questions whose prerequisites are
-answered, it asks first the one that opens the most other questions, across three *scopes*:
-product, then architecture, then program design. Program design is asked only when two real options
-exist and no written rule settles it; otherwise the agent decides and logs the choice. All five
-kinds of owner decision are always asked. After decisions fix what is built, it asks the *seams*
-([Stage 4: Test design](#stage-4-test-design)).
+skipping any question that cannot change the outcome, through the four levels in order. The open
+decisions of a level are asked only when no decision of a level above is open. All five kinds of owner
+decision are always asked.
 
 Every decision is recorded as the owner's answer, delegated ("You decide"), or the agent's
-assumption; an open assumption is never recorded as settled. The grill stops when no open decision
-remains. After two exchanges with nothing settled, it stops and names the blocker: a missing fact
-(the agent finds it), options nobody likes (the agent finds new ones), or an unready decision (the
-agent offers "decide later"). The write stage starts only when the ledger tool reports the ledger
-settled ([The ledger](README.md#the-ledger)); an open entry sends the session back to the
-grill.
+choice; an open assumption is never recorded as settled. After two exchanges with nothing settled,
+the grill stops and names the blocker: a missing fact (the agent finds it), options nobody likes
+(the agent finds new ones), or an unready decision (the agent offers "decide later"). A small
+change that is decided gets the same grill with no question. The write stage starts only when the
+ledger tool reports the ledger settled ([The ledger](README.md#the-ledger)).
+
+Each entry of a level names the entry whose answer opened it (the word `idea` when none did) and
+takes the scope of its level.
+
+*A wrong decision of a level above.* A level that finds such a decision wrong replaces it at the
+level of that decision, never where the flaw showed, with the scope of the replaced entry; it asks
+the owner only when the replaced decision was an owner decision. The grill goes on at that level and
+asks no question of a level above it.
+
+*The second look.* When a replacement settles with another answer, each settled entry that the
+replaced decision opened is marked, and the ledger is not settled until each marked entry is kept
+(`ledger.py keep`, with a reason) or replaced. A marked answer of the owner is asked again, as a
+question that replaces it, and the session never keeps it.
 
 ### The track question
 
@@ -186,69 +219,24 @@ is only one track (one change in one repo), so the agent skips the question.
 > question form, with the agent's recommended track.
 
 > [!NOTE]
-> **Example:** The owner's idea: "An upload with an empty file name should be refused." The agent
-> looks up two facts: the handler stores such a file and answers 201, and existing errors name
-> their field. It asks three questions, one per message: the refusal text (A: 400 with `filename
-> must not be empty`), whether whitespace counts as empty (A: yes), and the test seam (A: `POST
-> /files`). With no optional tracks, the work is one change in `upload-service`, and the three
-> entries stand in the question ledger.
+> **Example:** The owner's idea: "An upload with an empty file name should be refused." In Stage 2:
+> Facts the agent looks up two facts: the handler stores such a file and answers 201, and existing
+> errors name their field. In Stage 3: Product design it asks two questions, one per message: the
+> refusal text (A: 400 with `filename must not be empty`) and whether whitespace counts as empty
+> (A: yes). It marks the refusal as a critical behaviour, by the criterion public contract. In
+> Stage 4: Architecture design it settles the test seam of the refusal (`POST /files`) itself: that
+> is the one sensible seam, so it asks nothing and writes one row of the seam map. With no
+> optional tracks, the work is one change in `upload-service`, and the three entries stand in the
+> question ledger.
 
-## Stage 4: Test design
+### Side work
 
-| | |
-| --- | --- |
-| Runs | Always |
-| Goes in | The decisions that fix what is built. |
-| Who acts | Both: the agent proposes the seams; the owner decides. |
-| Checks | No script check. |
-| Comes out | One agreed seam per distinct seam, a seam for each slice, and the behaviours as requirements with scenarios. |
-| Stops for the owner | A seam is open: one question per distinct seam, in the grill or before the write. |
-
-1. After decisions fix what is built, the grill asks the *seams* (the public interface where a
-   slice's tests go), one question per distinct seam, stating what each option catches and misses
-   ([`skills/grilling/SEAM.md`](../../skills/grilling/SEAM.md)). The agent records each agreed
-   seam in the ledger. The owner agrees every seam before the change is written.
-2. If a seam is still open when the write starts, the session asks it before it writes.
-3. The agent states each behaviour of the change as a requirement with WHEN/THEN scenarios, in the
-   delta specs ([The change folder](#the-change-folder)).
-4. The agent gives each slice its `Seam` and its `Done when` line, which needs a test too unless it
-   only restates that the delivered scenarios pass ([The Slices section](#the-slices-section)).
-5. If a slice only adds tests for behaviour that exists: its `Delivers:` line starts with
-   `Tests only:`, a *tests-only slice*, so that the build runs a break check in place of the red
-   check.
-6. Later, in the build, a fresh test writer loads `tdd`
-   ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam
-   ([Stage 3: Tests first of build](build.md#stage-3-tests-first)).
-
-> [!IMPORTANT]
-> **Stops for the owner when** a seam is open: one question per distinct seam.
-
-> [!NOTE]
-> **Open:** The flow has no test strategy yet. This phase settles where the tests go (the seam)
-> and what they show (the scenarios and the Done when line); how to test sits in the `tdd` skill,
-> which the test writer loads in the build. Until a test strategy is decided, the flow works with
-> these steps.
-
-## Stage 5: Side work
-
-| | |
-| --- | --- |
-| Runs | Only when an open assumption needs a side step, the grill settles a new term or an architectural decision, or a reported bug needs a diagnosis loop |
-| Goes in | An open assumption, a settled term or decision, or a reported bug. |
-| Who acts | The agent; the owner drives logic demos and UI prototypes and answers the capture question. |
-| Checks | No script check. |
-| Comes out | The folder of each side step, its finding in the ledger, and captures in `captures/` of the run folder. |
-| Stops for the owner | The capture question. |
-
-1. If only running code or a wider search can settle an open assumption: the agent runs a side
-   step apart from the phase ([The side step](#the-side-step)), and records its finding in the
-   ledger.
-2. If the grill settles a new term or an architectural decision: `domain-modeling` asks the
-   capture question, and on the owner's yes writes a capture
-   ([Glossary and decision records](#glossary-and-decision-records)).
-3. If a reported bug needs a diagnosis loop: `diagnosing-bugs`
-   ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)) runs apart from
-   the phase, because it writes loop code ([A bug](other-roads.md#a-bug)).
+Side work is a branch from the level that needs it, and no stage: a side step, a record of a term or
+a decision, or a diagnosis of a bug. The grill pauses at that level, runs it, and goes on there with
+the finding. With `repo.side_steps` `off`, each open assumption is one question at its level.
+`diagnosing-bugs` ([`skills/diagnosing-bugs/SKILL.md`](../../skills/diagnosing-bugs/SKILL.md)) runs
+apart from the phase, because it writes loop code ([A bug](other-roads.md#a-bug)). The library
+check of Program design is side work too ([The library check](#the-library-check)).
 
 ### The side step
 
@@ -259,7 +247,7 @@ is only one track (one change in one repo), so the agent skips the question.
 > ([`skills/research/SKILL.md`](../../skills/research/SKILL.md)). Research may run in the
 > background, several at once; owner-driven logic demos and UI prototypes run in the foreground,
 > one at a time. The side step commits nothing and writes no ledger entry: the agent records the
-> finding, appending a replacement entry if a finding in the write stage overturns a settled one.
+> finding, with a replacement entry if it overturns a settled one.
 >
 > Before starting a side step, the agent creates and names its folder so two side steps never
 > share one. A kept side step that settles an entry or claim lives in the *evidence folder*
@@ -276,53 +264,212 @@ is only one track (one change in one repo), so the agent skips the question.
 > ([`skills/domain-modeling/SKILL.md`](../../skills/domain-modeling/SKILL.md)) asks the *capture
 > question* and, on the owner's yes, writes a *capture* in `captures/` of the run folder (its
 > first line names the target repo file). The write stage writes each capture into that file and
-> assigns ADR numbers there so concurrent runs never collide, making them readable by later
-> sub-agents. A capture waits only while the write stage can still write it; later, and outside a run,
-> the skill writes the repo file immediately. Terms go into the repo's *glossary* and ship in the
-> same pull request as their backing spec or code.
+> assigns ADR numbers there, so concurrent runs never collide. Terms go into the repo's *glossary*
+> and ship in the same pull request as their backing spec or code.
 >
-> A *decision record* (an ADR, as https://adr.github.io/ and Nygard define it; format in
+> A *decision record* (an ADR; format in
 > [`skills/domain-modeling/ADR-FORMAT.md`](../../skills/domain-modeling/ADR-FORMAT.md)) is offered
 > only for an owner's answer to an architecture question that changes a named quality attribute,
 > binds the system or a core component, meets a significance criterion, and chose among real
-> options. One ADR holds one decision; once on main, a larger change supersedes it with a new ADR.
-> Repos without an ADR folder use the *decision home* named in `rules.decision_records` of
-> `i2c.yaml`; agents never create the ADR folder. Cross-repo decisions belong in the store or
-> tracker, not an ADR
-> ([An enhancement store](optional-parts.md#an-enhancement-store) and
-> [A tracker issue for several repos](optional-parts.md#a-tracker-issue-for-several-repos)).
+> options. One ADR holds one decision; a larger change supersedes it with a new ADR. Repos without
+> an ADR folder use the *decision home* named in `repo.rules.decision_records` of `i2c.yaml`; agents
+> never create the ADR folder. Cross-repo decisions belong in the store or tracker, not an ADR.
 >
-> The plan commit holds the change folder and the files that the write stage wrote from captures,
-> so a term or decision record that the grill captured is on the pushed branch of a parked change. When the phase ends with no change,
-> captures stay in the run folder.
+> The plan commit holds the files that the write stage wrote from captures, so a parked change
+> keeps them. When the phase ends with no change, captures stay in the run folder.
 
-## Stage 6: Change design
+## Stage 4: Architecture design
 
 | | |
 | --- | --- |
 | Runs | Always |
-| Goes in | The settled ledger: the decisions, the claims and the seams. |
+| Goes in | The settled decisions of Product design. |
+| Who acts | Both: the agent asks; the owner decides. |
+| Checks | No script check. |
+| Comes out | Entries of the scope `architecture`: the parts, their boundaries and the technology that the change rests on; and the seam map, one row for each part. |
+| Stops for the owner | Each question of the grill at this level, a row of the seam map with a real alternative included. |
+
+1. The grill asks the open decisions of this level only when no decision of Product design is open.
+   Each entry names its parent and takes the scope `architecture`.
+2. If this level finds a decision of Product design wrong: the agent replaces it at that level
+   ([The grill](#the-grill)).
+3. A decision that needs no owner is a choice of the agent.
+4. When the parts are settled, the agent settles the seam of each part ([The seam
+   map](#the-seam-map)).
+5. After the seams are settled, the agent runs the gap check ([The seam map](#the-seam-map)).
+
+### The seam map
+
+A *seam* is the public interface where the tests of a part of the work go. The *seam map* has one
+row for each part of the change. A row names the part and the interface that its tests go
+through, says what those tests catch and what they miss, and says what stands in for each outside
+system that the tests reach: the real thing, a fake or a contract test. A part that is reached
+only through another part has no seam of its own, and its row names the row through which it is
+proven.
+
+Each row is an entry of the ledger with the scope `architecture`. A row with a *real alternative*
+is a question to the owner: two or more seams that could each hold the tests of the part, where
+each catches what the other misses. Each option says what its tests catch and what they miss
+([`skills/grilling/SEAM.md`](../../skills/grilling/SEAM.md)). Every other row has one sensible
+option, so the agent chooses it and asks nothing. A seam that the owner gave with the idea is the
+owner's answer, and the agent asks no second time.
+
+The *gap check* holds each critical behaviour, and each answer of the owner that says what the
+code must hold, against the rows: does a seam catch it? Each behaviour that no row catches is a
+gap, and each gap is one entry of the ledger. The agent closes a gap with a new row, with a new
+scenario, or with the words that no test proves the behaviour, and gives the reason for those
+words. A row of that kind says `Not proven by a test` and the reason.
+
+## Stage 5: Program design
+
+| | |
+| --- | --- |
+| Runs | Always |
+| Goes in | The settled decisions of Architecture design. |
+| Who acts | Both: the agent decides, and asks only when two real options exist or a library is new to the repo. |
+| Checks | No script check. |
+| Comes out | Entries of the scope `program-design`: the interface sheet, the libraries of the change, the errors, and the files and names inside a part; and a doubt on each of the least sure choices of the agent. |
+| Stops for the owner | A point with two real options that no written rule settles, and a library that is new to the repo. |
+
+1. Program design works through four topics: interfaces, libraries, errors, and layout and names.
+   Each topic leaves its result in the plan ([The four topics](#the-four-topics-of-program-design)).
+2. The agent asks a point of a topic only when it has two real options and no written rule settles
+   it: the repo guide, a decision record, the glossary, a spec or a file of the list of written
+   standards. Otherwise the agent decides it and records the choice, by the rule where a rule
+   settles it.
+3. After an answer of the owner on a point that a later change could meet again, the agent offers to
+   keep the answer as a rule of the repo ([Keep an answer](#keep-an-answer)).
+4. At the end of the level, the agent writes a *doubt*, one sentence on what could make the choice
+   wrong, on each of the choices of its own that it is least sure of: at least one, at most five.
+   With no choice of the agent, it writes none.
+
+### The four topics of Program design
+
+- Interfaces: the result is the *interface sheet*. It holds one block for each row of the seam map
+  that is an interface. A block holds the exact names that a caller uses (routes, functions,
+  commands, options and files), what a caller must know (inputs, results, errors and order), and
+  what the part hides. The sheet holds nothing of the inside of a part: the files, types and
+  functions that no caller names stay out of it. The agent loads `codebase-design`
+  ([`skills/codebase-design/SKILL.md`](../../skills/codebase-design/SKILL.md)) before it settles
+  the first block.
+- Libraries: the result is the section Libraries of the design. Where no rule of the repo says
+  otherwise, the agent prefers what the language gives, then what the repo already has, then the
+  best new library that passes the checks, then own code where the need is small. A library that is
+  new to the repo is a question to the owner, with its sheet, one alternative, and own code with its
+  rough size among the options. The library check runs first ([The library
+  check](#the-library-check)).
+- Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
+- Layout and names: the result is choices in the ledger.
+
+Each topic runs in each change. No key of the config file switches a topic.
+
+### The library check
+
+The *library check* is side work of Program design
+([`skills/library-check/SKILL.md`](../../skills/library-check/SKILL.md)). It runs for each library
+that the change adds or whose version it changes, and it runs before the question on the library.
+A script, `library_check.py`, fetches the public facts of one library from the open service
+deps.dev, from the vulnerability database OSV and, for the systems `pypi`, `npm` and `go`, from the
+registry of the system. It writes the *library sheet*, `sheet.md`, and the facts, `facts.json`.
+A fact that looks bad gets a `FLAG` line on the sheet, and a flag never fails the script.
+
+What leaves the machine is the system, the name and the version of the library, and the client
+name `library-check`: no other text of the repo, of the project or of the person. A check makes at
+most eight calls and waits at most 20 seconds for each. With `--answers` the script calls no
+service and reads saved answers.
+
+For a library that is new to the repo, a *reader* judges the facts after the script. It looks for a
+look-alike name that is more popular than the library, reads how the project handles security
+reports, and says for each flag whether it is real, with its source. A changed version of a library
+that the repo already has gets the script only.
+
+The check does not run, and the plan says so with the words that the library was not checked, in
+three cases: side steps are off, the owner names the library as private, or the config of the
+package manager in the repo names a registry of its own ([The side step](#the-side-step)).
+
+### Keep an answer
+
+An answer of the owner can outlive its change. After an answer of the owner on a point of Program
+design that a later change could meet again, such as how a command reports a failure, the agent
+offers once to keep it: for this change only, or as a rule of the repo. The question shows the
+sentence of the rule and the file that it would go into. An answer that fits only this change gets
+no offer, and the same answer gets no second offer. A kept rule waits as a capture in the run
+folder, and the write stage writes it into the first file of the list of written standards of the
+repo, or into `CODING_STANDARDS.md` where that list is empty
+([Glossary and decision records](#glossary-and-decision-records)).
+
+## Stage 6: Slices and tests
+
+| | |
+| --- | --- |
+| Runs | Always |
+| Goes in | The settled decisions of the levels above. |
+| Who acts | The agent: it cuts the change and takes the seam of each slice from the seam map. |
+| Checks | No script check. |
+| Comes out | The cut, one entry of the scope `slices`; and for each slice the rows of the seam map that its tests go through. |
+| Stops for the owner | None. This stage asks no seam question. |
+
+1. The agent makes the *cut*: slices that each make at least one scenario true and leave the tests
+   green ([`skills/grilling/CUT.md`](../../skills/grilling/CUT.md)).
+   Slice 1 is the *tracer bullet*: one scenario with the least behaviour that crosses every layer
+   that the change touches. A later slice adds one capability and a scenario that no earlier slice
+   made true. The cut is one ledger entry.
+2. Each slice takes its seam from the seam map of Architecture design ([The seam
+   map](#the-seam-map)): the slice names the rows that its tests go through. This stage asks the
+   owner no seam question. A slice that no row can hold sends the agent back to Architecture
+   design, to settle the missing seam there and then write the slice again from the new row.
+3. A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no
+   second time.
+4. If a slice only adds tests for behaviour that exists: its `Delivers:` line starts with
+   `Tests only:`, a *tests-only slice*, which gets a break check in place of the red check.
+5. Later, in the build, a fresh test writer loads `tdd`
+   ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam
+   ([Stage 3: Tests first of build](build.md#stage-3-tests-first)).
+
+> [!NOTE]
+> **Open:** A repo has no test strategy document yet. Today the flow works with these steps: the
+> seam map takes its seams from the tests that the repo holds, this phase settles what the tests
+> show (the scenarios and the Done when line), and how to test sits in the `tdd` skill, which the
+> test writer loads in the build. Until a test strategy document exists, a project works with them.
+
+## Stage 7: Write
+
+| | |
+| --- | --- |
+| Runs | Always |
+| Goes in | The settled ledger: the decisions, the claims, the critical marks and the seams. |
 | Who acts | The agent. |
 | Checks | The ledger tool's `settled` command, before the first file is written. |
-| Comes out | The change's own branch, and the change folder: proposal, delta specs, design with its Slices section, and tasks. |
-| Stops for the owner | None |
+| Comes out | The change's own branch, and the change folder: proposal, delta specs, design with its four sections and its Slices section, tasks, the ledger and `decisions.md`; each capture written into its repo file. |
+| Stops for the owner | An owner decision is open, or a seam with a real alternative. |
 
-1. The agent asks the ledger tool whether the ledger is settled. On an open entry it writes no
-   file and goes back to the grill. It checks the claims once more; a changed mark goes back to
-   the grill too.
+1. The agent asks the ledger tool whether the ledger is settled. On an open entry or a second look
+   that waits, it writes no file and goes back to the grill, as it does for a changed claim mark.
 2. The agent creates or switches to the branch named after the change, unless the repo's apply
    guidance names another form, and never commits on the default branch. The build takes this
    branch as its working branch ([Stage 2: Set-up of build](build.md#stage-2-set-up)).
 3. The agent searches every spec for affected behaviour or workflow rules, also in specs that the
-   decisions do not name, so that every broken requirement gets a delta.
-4. For each requirement that the change modifies, the agent adds one claim with the spec file as
-   its source. A modified requirement replaces the whole text at the archive, so a changed source
-   shows a delta written on old text.
-5. The agent writes the change folder following the repo's artifact rules
-   ([OpenSpec](setup.md#openspec)): the proposal, the delta specs, `design.md` and `tasks.md`
-   ([The change folder](#the-change-folder)).
-6. The agent ends `design.md` with the `## Slices` section ([The Slices section](#the-slices-section)).
-7. The agent writes one task section per slice ([The task sections](#the-task-sections)).
+   decisions do not name, so that every broken requirement gets a delta. For each requirement that
+   the change modifies, it adds one claim with the spec file as its source.
+4. The agent states each behaviour as a requirement with WHEN/THEN scenarios and writes the change
+   folder following the repo's artifact rules ([OpenSpec](setup.md#openspec)): the proposal, the
+   delta specs, `design.md` and `tasks.md` ([The change folder](#the-change-folder)).
+5. The agent writes the four sections of `design.md` ([The four sections of a
+   design](#the-four-sections-of-a-design)), ends `design.md` with the `## Slices` section ([The
+   Slices section](#the-slices-section)), and writes one task section per slice ([The task
+   sections](#the-task-sections)). Under `## Decisions`, `design.md` holds one line that names
+   `decisions.md`.
+6. If an assumption is open: the agent settles it in a side step ([The side step](#the-side-step)).
+   If an owner decision or a seam with a real alternative is open: it asks it as one question.
+7. The agent renames the run folder to the change name, moves the question ledger and the kept
+   evidence folders into the change folder ([The run folder](README.md#the-run-folder)), and prints
+   `decisions.md` from the ledger there.
+8. The agent writes each capture of the run into its repo file
+   ([Glossary and decision records](#glossary-and-decision-records)).
+
+> [!IMPORTANT]
+> **Stops for the owner when** an owner decision is open (the agent asks it as one question), or a
+> seam with a real alternative is still open.
 
 ### The change folder
 
@@ -332,15 +479,20 @@ The *change folder* sits at `openspec/changes/<name>/` and holds:
 - Delta specs (`specs/<capability>/spec.md`): ADDED, MODIFIED or REMOVED requirements using SHALL
   or MUST with WHEN/THEN scenarios; archive folds them into the repo's *main specs* (delivered
   behaviour only).
-- `design.md`: the design, including `## Slices` ([The Slices section](#the-slices-section)).
+- `design.md`: the design, with its four sections and `## Slices` ([The four sections of a
+  design](#the-four-sections-of-a-design), [The Slices section](#the-slices-section)).
 - `tasks.md`: one task section per slice ([The task sections](#the-task-sections)).
-- `evidence/<nn>-<name>/`: present only when a side step ran ([The side step](#the-side-step)).
 - `questions.yaml`: the question ledger ([The ledger](README.md#the-ledger)).
+- `decisions.md`: the decisions of the ledger, printed by the ledger tool, which no one edits. It
+  opens with the least-confident choices, then holds a section for each level with its decisions:
+  what was decided, why, and what was not chosen. The section Product design ends with the
+  critical behaviours.
+- `evidence/<nn>-<name>/`: present only when a side step ran ([The side step](#the-side-step)).
 
 > [!NOTE]
 > **Optional:** User stories. `proposal.md` holds a `## User stories` list (at most about seven
-> lines by default, `As a <actor>, I want <feature>, so that <benefit>`). Changes with no
-> user-visible behaviour write none. Verify then runs the *user-story check* to ensure a
+> lines, `As a <actor>, I want <feature>, so that <benefit>`). Changes with no user-visible
+> behaviour write none. Verify then runs the *user-story check* to ensure a
 > requirement covers each story.
 
 > [!NOTE]
@@ -353,18 +505,43 @@ The *change folder* sits at `openspec/changes/<name>/` and holds:
 > the kit skills ([The kit](setup.md#the-kit)) give them input and check them. Until it is
 > settled, a project works with that split.
 
+### The four sections of a design
+
+A design that has a Slices section holds four sections before it, in this order: Seam map,
+Interface sheet, Libraries and Docs. The write stage writes them in every repo, also where the
+rule of the repo does not name them. The first line of each section names the level that settled
+it, such as `Settled at Architecture design.`
+
+- Seam map: the table of the seam map, one row for each part, with the columns Part, Its tests go
+  through, Catches, Misses and Outside systems ([The seam map](#the-seam-map)).
+- Interface sheet: one block for each row that is an interface ([The four topics of Program
+  design](#the-four-topics-of-program-design)).
+- Libraries: one line for each library that the change adds or whose version it changes, with its
+  package system, its name, its version, the word `new` or `known`, and the path of its sheet. A
+  library that the plan could not check stands with the words that it was not checked. A change
+  with no library holds the word `none`.
+- Docs: what the docs of the repo must learn from the change, in four lists: New (what a reader
+  must learn, and the doc that will say it), Changed (a behaviour that changes, and the words to
+  search the docs for), Retired (a name that must be gone from the docs) and Removed (a doc, or a
+  section of one, that has no subject left). A list with no item holds the word `none`.
+
+A small change (one repo, at most two task sections) may have no design and none of the four
+sections. Its seam stands on a `Seam:` line under the heading of each task section. A small change
+that adds a library or changes a version is written with a design that holds the section
+Libraries.
+
 ### The Slices section
 
 The `## Slices` section of `design.md` holds one *slice block* per slice, headed
-`### S<n>: <name>`, with four fields:
+`### S<n>: <name>`, with five fields:
 
 - `Delivers`: what the slice delivers, such as the scenarios it makes true.
-- `Seam`: the public interface where the slice's tests go, agreed with the owner.
+- `Seam`: the names of the rows of the seam map that the slice's tests go through, word for word,
+  with a semicolon between two names.
+- `May affect`: the paths of the existing test files that the slice may break, or "none".
 - `Depends on`: the slices it needs first, or "none".
 - `Done when`: when the slice is done. This *Done when line* needs a test too unless it only
   restates that the delivered scenarios pass.
-
-Every slice is a real slice; a try-out is the side step's job.
 
 ### The task sections
 
@@ -380,9 +557,10 @@ nothing else. The slice's code commit ticks its boxes
 > 1.17.0 and 2.1.0).
 
 > [!NOTE]
-> **Example:** The write stage creates the branch `refuse-empty-file-name` and writes
+> **Example:** Stage 7: Write creates the branch `refuse-empty-file-name` and writes
 > `openspec/changes/refuse-empty-file-name/` (no evidence folder) with one slice and its task
-> section; the slice check script passes. The delta spec, slice block and task section:
+> section; the slice check script passes. The change folder also holds `questions.yaml` and
+> `decisions.md`. The delta spec, slice block and task section:
 >
 > ```text
 > // specs/upload/spec.md
@@ -394,10 +572,16 @@ nothing else. The slice's code commit ticks its boxes
 > - THEN the service answers 400 with an error that names `filename`
 > - AND it stores no file
 >
+> // design.md, section ## Seam map
+> | Part | Its tests go through | Catches | Misses | Outside systems |
+> | --- | --- | --- | --- | --- |
+> | The upload API | `POST /files` | The 400 answer, and that no file is stored | Which check refused | None |
+>
 > // design.md, section ## Slices
 > ### S1: Refuse an empty file name
 > Delivers: scenario Empty file name
-> Seam: the upload API, POST /files
+> Seam: The upload API
+> May affect: none
 > Depends on: none
 > Done when: scenario Empty file name passes
 >
@@ -407,31 +591,6 @@ nothing else. The slice's code commit ticks its boxes
 > - [ ] 1.2 Answer 400 with an error that names `filename`
 > ```
 
-## Stage 7: Open points and records
-
-| | |
-| --- | --- |
-| Runs | Always |
-| Goes in | The change folder, the question ledger, the evidence folders and the captures of the run folder. |
-| Who acts | The agent; the owner answers an open owner decision. |
-| Checks | No script check. |
-| Comes out | The ledger and the kept evidence folders in the change folder; each capture written into its repo file. |
-| Stops for the owner | A change of the same name exists; an owner decision is open. |
-
-1. If a change of the same name exists (and the input does not name it as a refine): the agent
-   asks the owner. If an owner decision is open: the agent asks it as one question.
-2. If an assumption is open: the agent settles it in a side step and goes on
-   ([The side step](#the-side-step)).
-3. The agent renames the run folder to the change name, and moves the question ledger and the kept
-   evidence folders into the change folder ([The run folder](README.md#the-run-folder)). It
-   records any new choices in the ledger.
-4. The agent writes each capture of the run into its repo file
-   ([Glossary and decision records](#glossary-and-decision-records)).
-
-> [!IMPORTANT]
-> **Stops for the owner when** a change of the same name exists, or an owner decision is open
-> (the agent asks it as one question).
-
 ## Stage 8: Checks and gate
 
 | | |
@@ -439,7 +598,7 @@ nothing else. The slice's code commit ticks its boxes
 | Runs | Always |
 | Goes in | The written change folder. |
 | Who acts | The agent; the owner at the plan gate when its criteria hold. |
-| Checks | OpenSpec's validate; the *slice check* script where it is configured; the ledger lint, which finds ledger ids in the change files; the plan gate. |
+| Checks | OpenSpec's validate; the *slice check* script where it is configured; the ledger lint, which finds ledger ids in the change files and in `decisions.md`, marks that name no requirement, names on a `Seam:` line that are no row of the seam map, and sections of the design that are missing or out of order; the two checks of the interface sheet; the plan gate. |
 | Comes out | The plan commit, a pushed branch with a draft pull request, and the change, built next or parked. |
 | Stops for the owner | Optional: at the plan gate, when its criteria hold. |
 
@@ -448,13 +607,24 @@ nothing else. The slice's code commit ticks its boxes
    [Stage 3: Tests first of build](build.md#stage-3-tests-first)).
 3. The agent runs the ledger lint on the change folder. It lists each ledger id that stands in a
    change file, and the agent corrects each hit. Change files name no option letter, step number
-   or decision number either, and each decision in `design.md` stands under a `###` title with a
-   plain explanation of what it is, why, and what was not chosen.
+   or decision number either, and `decisions.md` holds each decision with a plain explanation of
+   what it is, why, and what was not chosen. The lint also lists each critical mark that names no
+   requirement of the change, each name on a `Seam:` line that is no row of the seam map, and each
+   of the four sections that is missing, out of order or after `## Slices`.
+   Then the agent holds the interface sheet against the scenarios of the change in two checks.
+   First, each scenario of a part can be checked through the block of that part: where one cannot,
+   the agent adds what is missing to the block, or corrects the scenario when it is about the inside
+   of the part. Second, each error and each result on the sheet has a scenario: where one has none,
+   the agent adds a scenario to the spec delta.
 4. The agent commits the change folder on the change's own branch. This *plan commit* holds the
-   change folder and the files that the write stage wrote from captures.
+   change folder, `decisions.md` included, and the files that the write stage wrote from captures.
 5. Optional: With owner gates ([Owner gates](optional-parts.md#owner-gates)), the plan gate
-   reviews the diff of the plan commits, and may stop for the owner. A change that the owner asks
-   for there is a further commit.
+   reviews the diff of the plan commits, and may stop for the owner. Its overview and its summary
+   open with the section `Least confident` of `decisions.md`. Right after it they show each
+   critical behaviour with its criterion, then each behaviour that the plan records as not proven
+   by a test. The owner corrects the marks there: a behaviour that the owner says is not critical
+   loses its mark, and a behaviour that the owner marks gets one. A change that the owner asks for
+   there is a further commit.
 6. When the plan gate has its outcome, at every outcome and every autonomy, the session pushes the
    branch and opens a *draft pull request* that holds only the change folder and the files
    written from captures

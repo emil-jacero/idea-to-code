@@ -12,13 +12,23 @@ claims:
     mark: true
     source: "upload/errors.py:12"
     read_at: "9c41e2b"
+critical:
+  - behaviour: "An upload with an empty file name is refused"
+    criterion: public-contract
+    why: "Uploaders and clients outside the repo rely on the refusal and on its message."
+    by: agent
+    at: 2026-11-23T08:10:00Z
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
 entries:
   - id: q1
+    type: decision
     phase: idea
     scope: product
     kind: question
     status: settled
-    opened_by: null
+    opened_by: idea
     replaces: null
     asked: 2026-11-23T08:01:00Z
     question: "What does the refusal tell the uploader?"
@@ -32,6 +42,7 @@ entries:
     answer:
       choice: a
       text: null
+      why: "The message is part of the public contract."
       by: owner
       rule: null
       at: 2026-11-23T08:03:00Z
@@ -41,6 +52,7 @@ entries:
     observed: null
 
   - id: q2
+    type: decision
     phase: idea
     scope: product
     kind: question
@@ -59,6 +71,7 @@ entries:
     answer:
       choice: a
       text: null
+      why: "A name of spaces is no name."
       by: owner
       rule: null
       at: 2026-11-23T08:05:00Z
@@ -68,6 +81,7 @@ entries:
     observed: null
 
   - id: q3
+    type: decision
     phase: idea
     scope: program-design
     kind: choice
@@ -93,8 +107,9 @@ entries:
     observed: null
 
   - id: q4
+    type: decision
     phase: idea
-    scope: program-design
+    scope: slices
     kind: question
     status: settled
     opened_by: q2
@@ -111,10 +126,71 @@ entries:
     answer:
       choice: a
       text: null
+      why: "Only the API shows the 400 answer."
       by: owner
       rule: null
       at: 2026-11-23T08:09:00Z
     thoughts: null
     evidence: null
     leads_to: none
+    observed: null
+
+  - id: q5
+    type: decision
+    phase: idea
+    scope: program-design
+    kind: choice
+    status: settled
+    opened_by: q3
+    replaces: null
+    asked: 2026-11-23T08:10:00Z
+    question: "How does the name check treat a name of only spaces?"
+    options:
+      a: "Trim the name, then refuse it when it is empty"
+      b: "Refuse only a name of length zero"
+    cons:
+      b: "A name of spaces passes the check and cannot be found again in a file listing."
+    recommended: a
+    reason: "The owner answered q2 with a trimmed name, so the check follows that answer."
+    predicted_outcome: "One call of `strip` in the handler, and no new file"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-11-23T08:10:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    doubt: "A file name with a leading space may be wanted by a client that I have not read."
+    observed: null
+
+  - id: q6
+    type: decision
+    phase: idea
+    scope: slices
+    kind: choice
+    status: settled
+    opened_by: q4
+    replaces: null
+    asked: 2026-11-23T08:11:00Z
+    question: "How is the work cut into slices?"
+    options:
+      a: "One slice for the refusal, with its tests at the upload API"
+      b: "One slice for the check and one for the error message"
+    cons:
+      b: "The message has no test of its own: it shows only in the answer of the API."
+    recommended: a
+    reason: "Both parts change one answer of one endpoint, so one seam holds all the tests."
+    predicted_outcome: "One slice in the task list"
+    answer:
+      choice: a
+      text: null
+      by: agent
+      rule: null
+      at: 2026-11-23T08:11:00Z
+    thoughts: null
+    evidence: null
+    leads_to: none
+    doubt: null
     observed: null

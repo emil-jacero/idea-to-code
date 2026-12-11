@@ -1,9 +1,11 @@
-"""Check the i2c.yaml of a repo: its blocks, its keys and the kind of each value.
+"""Check the i2c.yaml of a repo: its version, its blocks, its keys and the kind of each value.
 
 Call: python3 check_config.py --root <root of the repo>
+      python3 check_config.py --keys
 
-It reads <root>/i2c.yaml, and the `workspace` block of the i2c.yaml in the
-folder that holds the primary checkout of the repo, when that file exists.
+It reads <root>/i2c.yaml, and the i2c.yaml in the folder that holds the primary checkout
+of the repo, when that file holds the block `workspace` (the workspace file). A file above
+with no block `workspace` is not read past its top level.
 When the root is the top of a linked worktree, the primary checkout is the
 one that the worktree belongs to; for a linked worktree of a submodule, that
 is the checkout of the submodule. Every other root counts as the primary
@@ -11,9 +13,23 @@ checkout itself, so the folder is the one above the root. The script reads
 the `.git` file of the worktree and the config of the shared git folder for
 this, and does not call git.
 
-Exit 0: the file is well formed. One line for each key of a part that is off, one for
-`agents.autonomy: chief` while `parts.plannotator` is off, and one warning for each folder or
-link of the seven unused OpenSpec skills that the repo holds (`/idea-to-code:setup` deletes them).
+The file holds `version`, the block `global` and exactly one of the blocks `repo` and
+`workspace`. A file with no `version` is a file from before the version: the script gives
+one finding for the whole file, names `/idea-to-code:setup`, and checks no key of the old form
+(such as a key of the block `parts`). A file whose version is below OLDEST_WORKING_VERSION gets the
+same one finding. A file whose version is above CURRENT_VERSION gets one finding that names
+the update of the plugin, and no key of it is checked.
+
+With `--keys` the script prints each key that it accepts, one per line, with its kind of
+value and the word required or optional, and reads no config file.
+
+Exit 0: the file is well formed. The script then prints, in this order: one line that starts
+with `news:` for each file that is behind and still works (its version is below CURRENT_VERSION
+and not below OLDEST_WORKING_VERSION); one line for each key of `global` that the workspace
+file states, with the key, its value and the file; one line for `chief` acting as `run` while
+Plannotator is off, counting the value of the workspace file first; and one warning for each
+folder or link of the seven unused OpenSpec skills that the repo holds (`/idea-to-code:setup`
+deletes them).
 Exit 1: one line per finding, with the file, the key and what it accepts.
 Exit 2: the root holds no i2c.yaml.
 """
@@ -25,35 +41,32 @@ from pathlib import Path, PurePosixPath
 
 FILE_NAME = "i2c.yaml"
 
-SWITCHES = [
-    "enhancement_store",
-    "tracker_issues",
-    "many_repos",
-    "commit_type_releases",
-    "specs",
-    "side_steps",
-    "glossary_and_decision_records",
-    "check_scripts",
-    "plannotator",
-]
-# The keys of the `parts` block that a file may leave out; an absent one means `on`.
-OPTIONAL_SWITCHES = ["compaction_hooks"]
-# The keys that an earlier version of the file held, each with the key that replaces it.
-OLD_KEYS = {
-    "parts.review_tool": "parts.plannotator",
-    "parts.chief_of_staff": "agents.autonomy",
-    "workspace.review_tool": "workspace.plannotator",
-}
+# The blocks of the top level, apart from `version`.
+BLOCKS = ["global", "repo", "workspace"]
+TOP_LEVEL = ["version"] + BLOCKS
+# The keys of the block `global`.
+GLOBAL_KEYS = ["plannotator", "compaction_hooks", "autonomy", "models"]
+GLOBAL_SWITCHES = ["plannotator", "compaction_hooks"]
+# The keys of the block `repo`.
+REPO_KEYS = ["specs", "glossary", "adr_folder", "openspec_store", "tracker", "side_steps",
+             "gates", "commands", "rules"]
+# The switches that a repo file must state, under `repo`.
+REPO_SWITCHES = ["specs", "side_steps"]
+# The keys that name a path inside the repo.
+REPO_PATHS = ["glossary", "adr_folder"]
+TRACKER_KINDS = ["issues"]
 AUTONOMIES = ["step", "run", "chief"]
 MODEL_SIZES = ["small", "medium", "large"]
 GATES = ["plan", "result"]
-BLOCKS = ["parts", "gates", "commands", "rules", "workspace", "agents"]
 
 # The kinds of value.
 TEXT = "text"
 NUMBER = "number"
 TEXT_LIST = "list of text"
 PATH_LIST = "list of paths"
+SWITCH = "switch"
+PATH = "path"
+MAPPING = "mapping"
 
 COMMANDS = {
     "check": TEXT,
@@ -96,7 +109,6 @@ SECTIONS = {
         "exempt": TEXT,
     },
     "decision_records": {
-        "adr_folder": TEXT,
         "decision_home": TEXT,
         "cross_repo_decisions": TEXT,
         "term_backing": TEXT,
@@ -106,25 +118,18 @@ SECTION_EXTRAS = ["added", "read"]
 PLAIN_RULES = {
     "merge": TEXT,
     "written_standards": PATH_LIST,
-    "tracking": TEXT,
 }
 RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
 
-# The keys that a part that is off leaves unread. Each entry: the switches
-# that must all be off, and the dotted keys that are then reported.
-OFF_KEYS = [
-    (["check_scripts"], ["commands.slice_check", "commands.test_check"]),
-    (["commit_type_releases"],
-     ["rules.release.releases", "rules.release.title_check", "rules.release.typing"]),
-    # Only the capture of idea-to-code:domain-modeling reads these three keys.
-    # Other skills still read rules.decision_records.adr_folder.
-    (["glossary_and_decision_records"],
-     ["rules.decision_records.decision_home", "rules.decision_records.cross_repo_decisions",
-      "rules.decision_records.term_backing"]),
-    (["enhancement_store", "tracker_issues"], ["rules.tracking"]),
-]
+# The version of the form of i2c.yaml that this script knows, and the oldest version whose
+# file still works. A file below the first is behind; a file below the second must migrate.
+# Version 2 changes no key: it holds the same keys as version 1, so a file of version 1 still
+# works and gets a line of news.
+CURRENT_VERSION = 2
+OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"
+SETUP = "/idea-to-code:setup"
 # The generated OpenSpec skills that the flow never loads; setup deletes them from the repo.
 UNUSED_SKILLS = [
     "openspec-apply-change",
@@ -138,6 +143,46 @@ UNUSED_SKILLS = [
 SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
 
 READ_WORDS = "a pointer line with `file` (a path inside the repo) and `before` (the task)"
+
+
+def key_lines():
+    """The keys that the script accepts: a list of (key, kind, required, note)."""
+    keys = [("version", "whole number of 1 or more", True, "")]
+    keys.append(("global.plannotator", SWITCH, True, "a workspace file may leave it out"))
+    keys.append(("global.compaction_hooks", SWITCH, False, "absent means on"))
+    keys.append(("global.autonomy", "one of " + ", ".join(AUTONOMIES), False, ""))
+    for size in MODEL_SIZES:
+        keys.append(("global.models.%s" % size, TEXT, False, "the name of a model"))
+    keys.append(("repo.specs", SWITCH, True, ""))
+    keys.append(("repo.glossary", PATH, False, "present means the repo has a glossary"))
+    keys.append(("repo.adr_folder", PATH, False, "present means the repo has a folder of decision records"))
+    keys.append(("repo.openspec_store", TEXT, False, "present means the repo has an OpenSpec store"))
+    keys.append(("repo.tracker.kind", "one of " + ", ".join(TRACKER_KINDS), False,
+                 "required with repo.tracker"))
+    keys.append(("repo.tracker.place", TEXT, False, "required with repo.tracker"))
+    keys.append(("repo.side_steps", SWITCH, True, ""))
+    for gate in GATES:
+        keys.append(("repo.gates.%s" % gate, SWITCH, True, ""))
+    for name, kind in COMMANDS.items():
+        keys.append(("repo.commands.%s" % name, kind, False, ""))
+    for section, labels in SECTIONS.items():
+        for name, kind in labels.items():
+            keys.append(("repo.rules.%s.%s" % (section, name), kind, False, ""))
+        keys.append(("repo.rules.%s.added" % section, TEXT_LIST, False, ""))
+        keys.append(("repo.rules.%s.read" % section, "list of pointer lines", False, ""))
+    for name, kind in PLAIN_RULES.items():
+        keys.append(("repo.rules.%s" % name, kind, False, ""))
+    keys.append(("repo.rules.own", MAPPING, False, "any key is accepted"))
+    keys.append(("workspace", MAPPING, False, "only in a workspace file; holds no key"))
+    return keys
+
+
+def print_keys():
+    for key, kind, required, note in key_lines():
+        line = "%s: %s, %s" % (key, kind, "required" if required else "optional")
+        if note:
+            line += " (%s)" % note
+        print(line)
 
 
 def load_yaml_module():
@@ -195,21 +240,12 @@ def switch_is_off(value):
     return value is False or value == "off"
 
 
-def has_key(data, dotted):
-    node = data
-    for part in dotted.split("."):
-        if not isinstance(node, dict) or part not in node:
-            return False
-        node = node[part]
-    return True
-
-
 class Checker:
-    """Collects the findings (exit 1) and the reports of a part that is off."""
+    """Collects the findings (exit 1) and the reports."""
 
     def __init__(self):
         self.findings = []
-        self.reports = []
+        self.news = []
 
     def fail(self, file, key, accepts):
         self.findings.append("%s: %s: %s" % (file, key, accepts))
@@ -260,76 +296,149 @@ class Checker:
         if data is None:
             data = {}
         if not isinstance(data, dict):
-            self.fail(file, "(top level)", "accepts a mapping of the blocks %s" % ", ".join(BLOCKS))
+            self.fail(file, "(top level)", "accepts a mapping of the keys %s" % ", ".join(TOP_LEVEL))
+            return
+        if "version" not in data:
+            self.fail(file, "version", "is missing: this file is from before the version, so no key "
+                      "is checked; run %s to migrate it" % SETUP)
+            return
+        if not self.version(file, data["version"]):
             return
         for key in data:
-            if key not in BLOCKS:
-                self.unknown(file, key, BLOCKS)
-        for block in ("parts", "gates"):
-            if block not in data:
-                self.fail(file, block, "is required; accepts a mapping of keys")
-        if "parts" in data:
-            self.parts(file, data["parts"])
-        if "gates" in data:
-            self.gates(file, data["gates"])
-        if "commands" in data:
-            self.commands(file, data["commands"])
-        if "rules" in data:
-            self.rules(file, data["rules"])
-        if "workspace" in data:
-            self.workspace(file, data["workspace"])
-        if "agents" in data:
-            self.agents(file, data["agents"])
-        if not self.findings:
-            self.report_off_keys(file, data)
+            if key not in TOP_LEVEL:
+                self.unknown(file, key, TOP_LEVEL)
+        has_repo = "repo" in data
+        has_workspace = "workspace" in data
+        if has_repo and has_workspace:
+            self.fail(file, "workspace", "stands beside `repo`: a file holds one of the blocks "
+                      "repo and workspace, not both")
+        elif not has_repo and not has_workspace:
+            self.fail(file, "repo", "is required unless the file holds `workspace`: a file holds "
+                      "exactly one of the blocks repo and workspace")
+        if "global" in data:
+            self.global_block(file, data["global"], has_repo)
+        elif has_repo:
+            self.fail(file, "global.plannotator", "is required; accepts %s" % SWITCH_WORDS)
+        else:
+            self.fail(file, "global", "is required; accepts a mapping of keys")
+        if has_repo:
+            self.repo(file, data["repo"])
+        if has_workspace:
+            self.workspace_block(file, data["workspace"])
+        return data
 
-    def parts(self, file, parts):
-        if not self.mapping(file, "parts", parts):
+    def version(self, file, value):
+        """Return True when the keys of the file are to be checked."""
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            self.fail(file, "version", "accepts a whole number of 1 or more")
+            return True
+        if value > CURRENT_VERSION:
+            self.fail(file, "version", "is %d, above version %d of this plugin: update the plugin; "
+                      "no key is checked" % (value, CURRENT_VERSION))
+            return False
+        if value < OLDEST_WORKING_VERSION:
+            self.fail(file, "version", "is %d, and version %d is the oldest that still works: run %s "
+                      "to migrate it; no key is checked" % (value, OLDEST_WORKING_VERSION, SETUP))
+            return False
+        if value < CURRENT_VERSION:
+            self.news.append("news: %s is version %d, and this plugin is at version %d: run %s to "
+                             "migrate it, or go on as it is" % (file, value, CURRENT_VERSION, SETUP))
+        return True
+
+    def global_block(self, file, block, plannotator_required):
+        if not self.mapping(file, "global", block):
             return
-        for key in parts:
-            if "parts.%s" % key in OLD_KEYS:
-                self.old_key(file, "parts.%s" % key)
-            elif key not in SWITCHES and key not in OPTIONAL_SWITCHES:
-                self.unknown(file, "parts.%s" % key, SWITCHES + OPTIONAL_SWITCHES)
-        for key in OPTIONAL_SWITCHES:
-            if key in parts and not is_switch(parts[key]):
-                self.fail(file, "parts.%s" % key, "accepts %s" % SWITCH_WORDS)
-        for key in SWITCHES:
-            if key not in parts:
-                self.fail(file, "parts.%s" % key, "is required; accepts %s" % SWITCH_WORDS)
-            elif not is_switch(parts[key]):
-                self.fail(file, "parts.%s" % key, "accepts %s" % SWITCH_WORDS)
+        for key in block:
+            if key not in GLOBAL_KEYS:
+                self.unknown(file, "global.%s" % key, GLOBAL_KEYS)
+        for key in GLOBAL_SWITCHES:
+            if key in block and not is_switch(block[key]):
+                self.fail(file, "global.%s" % key, "accepts %s" % SWITCH_WORDS)
+        if plannotator_required and "plannotator" not in block:
+            self.fail(file, "global.plannotator", "is required; accepts %s" % SWITCH_WORDS)
+        if "autonomy" in block:
+            value = block["autonomy"]
+            if not isinstance(value, str) or value not in AUTONOMIES:
+                self.fail(file, "global.autonomy", "accepts %s" % ", ".join(AUTONOMIES))
+        if "models" in block:
+            self.models(file, block["models"])
 
-    def old_key(self, file, key):
-        self.fail(file, key, "is refused: it is now %s; run /idea-to-code:setup to mend the file"
-                  % OLD_KEYS[key])
-
-    def gates(self, file, gates):
-        if not self.mapping(file, "gates", gates):
+    def models(self, file, models):
+        if not self.mapping(file, "global.models", models):
             return
+        for key, value in models.items():
+            if key not in MODEL_SIZES:
+                self.unknown(file, "global.models.%s" % key, MODEL_SIZES)
+            else:
+                self.value(file, "global.models.%s" % key, TEXT, value)
+
+    def repo(self, file, repo):
+        if not self.mapping(file, "repo", repo):
+            return
+        for key in repo:
+            if key not in REPO_KEYS:
+                self.unknown(file, "repo.%s" % key, REPO_KEYS)
+        for key in REPO_SWITCHES:
+            dotted = "repo.%s" % key
+            if key not in repo:
+                self.fail(file, dotted, "is required; accepts %s" % SWITCH_WORDS)
+            elif not is_switch(repo[key]):
+                self.fail(file, dotted, "accepts %s" % SWITCH_WORDS)
+        for key in REPO_PATHS:
+            if key in repo:
+                self.path(file, "repo.%s" % key, repo[key])
+        if "openspec_store" in repo:
+            self.value(file, "repo.openspec_store", TEXT, repo["openspec_store"])
+        if "tracker" in repo:
+            self.tracker(file, repo["tracker"])
+        self.gates(file, repo.get("gates"), "gates" in repo)
+        if "commands" in repo:
+            self.commands(file, repo["commands"])
+        if "rules" in repo:
+            self.rules(file, repo["rules"])
+
+    def tracker(self, file, tracker):
+        if not self.mapping(file, "repo.tracker", tracker):
+            return
+        for key in tracker:
+            if key not in ("kind", "place"):
+                self.unknown(file, "repo.tracker.%s" % key, ["kind", "place"])
+        if "kind" not in tracker:
+            self.fail(file, "repo.tracker.kind", "is required; accepts %s" % ", ".join(TRACKER_KINDS))
+        elif tracker["kind"] not in TRACKER_KINDS or not isinstance(tracker["kind"], str):
+            self.fail(file, "repo.tracker.kind", "accepts %s" % ", ".join(TRACKER_KINDS))
+        if "place" not in tracker:
+            self.fail(file, "repo.tracker.place", "is required; accepts one text value (a YAML string)")
+        else:
+            self.value(file, "repo.tracker.place", TEXT, tracker["place"])
+
+    def gates(self, file, gates, present):
+        if present and not self.mapping(file, "repo.gates", gates):
+            return
+        gates = gates or {}
         for key in gates:
             if key not in GATES:
-                self.unknown(file, "gates.%s" % key, GATES)
+                self.unknown(file, "repo.gates.%s" % key, GATES)
         for key in GATES:
             if key not in gates:
-                self.fail(file, "gates.%s" % key, "is required; accepts %s" % SWITCH_WORDS)
+                self.fail(file, "repo.gates.%s" % key, "is required; accepts %s" % SWITCH_WORDS)
             elif not is_switch(gates[key]):
-                self.fail(file, "gates.%s" % key, "accepts %s" % SWITCH_WORDS)
+                self.fail(file, "repo.gates.%s" % key, "accepts %s" % SWITCH_WORDS)
 
     def commands(self, file, commands):
-        if not self.mapping(file, "commands", commands):
+        if not self.mapping(file, "repo.commands", commands):
             return
         for key, value in commands.items():
             if key in COMMANDS:
-                self.value(file, "commands.%s" % key, COMMANDS[key], value)
+                self.value(file, "repo.commands.%s" % key, COMMANDS[key], value)
             else:
-                self.unknown(file, "commands.%s" % key, list(COMMANDS))
+                self.unknown(file, "repo.commands.%s" % key, list(COMMANDS))
 
     def rules(self, file, rules):
-        if not self.mapping(file, "rules", rules):
+        if not self.mapping(file, "repo.rules", rules):
             return
         for key, value in rules.items():
-            dotted = "rules.%s" % key
+            dotted = "repo.rules.%s" % key
             if key == "text":
                 self.fail(file, dotted, "is refused: the `## Text rules` section stays in the "
                           "repo guide; this place accepts: %s" % ", ".join(RULE_KEYS))
@@ -379,53 +488,54 @@ class Checker:
             elif not isinstance(item["before"], str):
                 self.fail(file, item_dotted + ".before", "accepts %s" % before_words)
 
-    def workspace(self, file, workspace):
+    def workspace_block(self, file, workspace):
+        """The block `workspace` of the file at the root: it holds no key."""
         if not self.mapping(file, "workspace", workspace):
             return
         for key in workspace:
-            if "workspace.%s" % key in OLD_KEYS:
-                self.old_key(file, "workspace.%s" % key)
-            elif key != "plannotator":
-                self.unknown(file, "workspace.%s" % key, ["plannotator"])
-        if "plannotator" in workspace and not is_switch(workspace["plannotator"]):
-            self.fail(file, "workspace.plannotator", "accepts %s" % SWITCH_WORDS)
+            self.unknown(file, "workspace.%s" % key, [])
 
-    def agents(self, file, agents):
-        if not self.mapping(file, "agents", agents):
-            return
-        for key, value in agents.items():
-            if key == "autonomy":
-                if value not in AUTONOMIES or not isinstance(value, str):
-                    self.fail(file, "agents.autonomy", "accepts %s" % ", ".join(AUTONOMIES))
-            elif key == "models":
-                self.models(file, value)
-            else:
-                self.unknown(file, "agents.%s" % key, ["autonomy", "models"])
 
-    def models(self, file, models):
-        if not self.mapping(file, "agents.models", models):
-            return
-        for key, value in models.items():
-            if key not in MODEL_SIZES:
-                self.unknown(file, "agents.models.%s" % key, MODEL_SIZES)
-            else:
-                self.value(file, "agents.models.%s" % key, TEXT, value)
+def switch_word(value):
+    return "off" if switch_is_off(value) else "on"
 
-    def report_off_keys(self, file, data):
-        parts = data.get("parts") or {}
-        if (data.get("agents") or {}).get("autonomy") == "chief" \
-                and switch_is_off(parts.get("plannotator")):
-            self.reports.append("%s: agents.autonomy: chief acts as run, because "
-                                "parts.plannotator is off" % file)
-        for switches, keys in OFF_KEYS:
-            if not all(switch_is_off(parts.get(name)) for name in switches):
-                continue
-            names = " and ".join("parts.%s" % name for name in switches)
-            verb = "are" if len(switches) > 1 else "is"
-            for dotted in keys:
-                if has_key(data, dotted):
-                    self.reports.append("%s: %s: not read, because %s %s off"
-                                        % (file, dotted, names, verb))
+
+def states_of_workspace(file, data):
+    """One line for each key of `global` that the workspace file states."""
+    block = data.get("global")
+    if not isinstance(block, dict):
+        return []
+    lines = []
+    for key in GLOBAL_KEYS:
+        if key not in block:
+            continue
+        if key == "models":
+            for size in MODEL_SIZES:
+                if size in block["models"]:
+                    lines.append(win_line(file, "global.models.%s" % size, block["models"][size]))
+        elif key in GLOBAL_SWITCHES:
+            lines.append(win_line(file, "global.%s" % key, switch_word(block[key])))
+        else:
+            lines.append(win_line(file, "global.%s" % key, block[key]))
+    return lines
+
+
+def win_line(file, key, value):
+    return "%s: %s: %s (the workspace file wins over the repo file)" % (file, key, value)
+
+
+def report_chief(file, repo_data, workspace_data):
+    """One line when `chief` acts as `run`: the value of the workspace file counts first."""
+    def effective(key):
+        for data in (workspace_data, repo_data):
+            block = (data or {}).get("global")
+            if isinstance(block, dict) and key in block:
+                return block[key]
+        return None
+
+    if effective("autonomy") == "chief" and switch_is_off(effective("plannotator")):
+        return ["%s: chief acts as run, because Plannotator is off" % file]
+    return []
 
 
 def unused_skill_warnings(root):
@@ -520,7 +630,13 @@ def run(argv=None):
     parser = argparse.ArgumentParser(description="Check the i2c.yaml of a repo.")
     parser.add_argument("--root", default=".",
                         help="the root of the repo (default: the current folder)")
+    parser.add_argument("--keys", action="store_true",
+                        help="print each key that the script accepts, and read no config file")
     args = parser.parse_args(argv)
+
+    if args.keys:
+        print_keys()
+        return 0
 
     root = Path(args.root)
     path = root / FILE_NAME
@@ -538,16 +654,17 @@ def run(argv=None):
     checker = Checker()
     data = load(yaml, loader, path, checker)
     if not checker.findings:
-        checker.whole_file(path, data)
+        data = checker.whole_file(path, data)
 
-    # The folder that holds the primary checkout: only the workspace block of its file is read.
+    # The folder that holds the primary checkout: its file counts only with the block `workspace`.
     above = primary_checkout(root).parent / FILE_NAME
+    above_data = None
     if above.is_file() and above != path.resolve():
-        above_data = load(yaml, loader, above, checker)
-        if isinstance(above_data, dict):
-            if "workspace" in above_data:
-                checker.workspace(above, above_data["workspace"])
-        elif above_data is not None:
+        loaded = load(yaml, loader, above, checker)
+        if isinstance(loaded, dict):
+            if "workspace" in loaded:
+                above_data = checker.whole_file(above, loaded)
+        elif loaded is not None:
             checker.fail(above, "(top level)", "accepts a mapping of the blocks %s"
                          % ", ".join(BLOCKS))
 
@@ -555,9 +672,12 @@ def run(argv=None):
         for line in checker.findings:
             print(line)
         return 1
-    for line in checker.reports:
-        print(line)
-    for line in unused_skill_warnings(root):
+    lines = list(checker.news)
+    if above_data is not None:
+        lines += states_of_workspace(above.resolve(), above_data)
+    lines += report_chief(path, data, above_data)
+    lines += unused_skill_warnings(root)
+    for line in lines:
         print(line)
     return 0
 

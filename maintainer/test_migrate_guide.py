@@ -1,0 +1,324 @@
+"""Text tests of the migration guide, skills/setup/MIGRATE.md, for slice S6 of config-form.
+
+The expected values come from the delta spec config-migration (A migration guide holds one
+section per version: scenarios The section of version 1 and A stale line of a copied file)
+and from design.md (The migration guide and its section of version 1), and the two stale
+lines from evidence/04-versioned-setup/facts.md.
+
+The form of the guide (the writer of the guide follows it):
+
+- One section per version, under the heading `## Version <n>`, in the order of the versions.
+  The tree check reads the last such heading as the version of the guide.
+- A section holds its six parts, each under a `### ` heading of its own. Each heading holds
+  the words of its part: `why` (why the version exists), `still work` (whether a file of the
+  version before still works), `program` (what the program does), `ask` (what the session
+  asks the owner), `other files` (what the session changes in the other files that setup
+  wrote) and `done` (when the migration is done).
+- A rule stands in one sentence, as in maintainer/test_inbox_skill.py.
+
+A missing guide fails each test on an assertion that names the file.
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+from maintainer.test_inbox_skill import has_sentence, read, sentences
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+MIGRATE = REPO_ROOT / "skills" / "setup" / "MIGRATE.md"
+REL = "skills/setup/MIGRATE.md"
+
+# The six parts of a section (config-migration: A migration guide holds one section per
+# version), each as the pattern that its `### ` heading holds.
+PARTS = {
+    "why the version exists": r"\bwhy\b",
+    "whether a file of the version before still works": r"still works?",
+    "what the program does": r"\bprogram\b",
+    "what the session asks the owner": r"\bask",
+    "what the session changes in the other files": r"other files",
+    "when the migration is done": r"\bdone\b",
+}
+
+# The two lines of the OpenSpec config that release 0.7.0 changed in the example
+# (evidence/04-versioned-setup/facts.md, 1).
+REMOVED_LINE = "inside OpenSpec's apply skill"
+OLD_WORDS = "Apply pushes nothing"
+NEW_WORDS = "The build pushes nothing"
+
+
+def version_sections(text):
+    """Each `## Version <n>` section of the guide, as a list of (n, body)."""
+    found = list(re.finditer(r"^## Version (\d+)\s*$", text, re.M))
+    out = []
+    for i, m in enumerate(found):
+        end = found[i + 1].start() if i + 1 < len(found) else len(text)
+        body = text[m.end():end]
+        nxt = re.search(r"^## ", body, re.M)
+        out.append((int(m.group(1)), body[:nxt.start()] if nxt else body))
+    return out
+
+
+class GuideCase(unittest.TestCase):
+    def setUp(self):
+        self.assertTrue(MIGRATE.is_file(),
+                        "%s does not exist: the setup skill holds no migration guide" % REL)
+        self.text = read(MIGRATE)
+
+    def section_of(self, version):
+        sections = dict(version_sections(self.text))
+        self.assertTrue(version in sections, "%s has no section `## Version %d`" % (REL, version))
+        return sections[version]
+
+    def section_one(self):
+        return self.section_of(1)
+
+    def part_of(self, version, pattern):
+        """The body of the `### ` part of a section whose heading matches `pattern`."""
+        body = self.section_of(version)
+        found = list(re.finditer(r"^### (.+)$", body, re.M))
+        for i, m in enumerate(found):
+            if re.search(pattern, m.group(1), re.I):
+                end = found[i + 1].start() if i + 1 < len(found) else len(body)
+                return body[m.end():end]
+        self.fail("the section of version %d of %s has no `### ` heading that matches %r"
+                  % (version, REL, pattern))
+
+
+class TestTheSectionOfVersion1(GuideCase):
+    """Scenario: The section of version 1."""
+
+    def test_the_guide_holds_one_section_per_version_in_order(self):
+        numbers = [n for n, _ in version_sections(self.text)]
+        self.assertTrue(numbers, "%s has no section `## Version <n>`" % REL)
+        self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        headings = re.findall(r"^### (.+)$", self.section_one(), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 1 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def asks_part(self):
+        body = self.section_one()
+        m = re.search(r"^### [^\n]*\bask[^\n]*$(.*?)(?=^### |\Z)", body, re.M | re.S | re.I)
+        self.assertIsNotNone(m, "the section of version 1 of %s has no part on what the "
+                             "session asks" % REL)
+        return m.group(1)
+
+    def test_the_session_asks_the_id_of_the_store(self):
+        self.assertIn("`repo.openspec_store`", self.asks_part())
+
+    def test_the_session_asks_the_place_of_the_tracker(self):
+        self.assertIn("`repo.tracker.place`", self.asks_part())
+
+
+class TestTheOldTextOfNoDecisionHome(GuideCase):
+    """Verify finding 1 of config-form. Requirement (project-config): The offers to write a
+    term or a decision follow the places: a present `repo.rules.decision_records.decision_home`
+    turns the offer of a decision on. The old example wrote `No decision home.` as its default,
+    and the program moves that text as it is. What the session does with it is a judgement, so
+    the section of version 1 names it in one sentence with the key and the text."""
+
+    def test_the_section_names_the_decision_home_that_says_none(self):
+        self.assertTrue(
+            has_sentence(self.section_one(), r"`repo\.rules\.decision_records\.decision_home`",
+                         r"No decision home"),
+            "no sentence of the section of version 1 of %s names "
+            "`repo.rules.decision_records.decision_home` with the old text `No decision home.`"
+            % REL)
+
+
+class TestNoDecisionHomeMovesWithTheGlossaryOff(GuideCase):
+    """Second verify finding of config-form, with the owner's answer. Requirement
+    (config-migration): The first step turns five switches into places. With
+    `parts.glossary_and_decision_records: off` the program removes and prints
+    `rules.decision_records.decision_home`, so no decision home moves with that switch off.
+    The section of version 1 says no such case."""
+
+    def test_no_sentence_says_that_a_decision_home_moves_with_the_glossary_off(self):
+        found = [s for s in sentences(self.section_one())
+                 if re.search(r"decision_home", s)
+                 and re.search(r"glossary_and_decision_records`?:? *`?off\b", s)
+                 and re.search(r"\bmove[ds]?\b", s, re.I)]
+        self.assertEqual(found, [],
+                         "the section of version 1 of %s says that a decision home moves with "
+                         "the old switch `parts.glossary_and_decision_records: off`" % REL)
+
+
+def points(body):
+    """The points of a list in a part of the guide: each line that starts with `- `."""
+    return [line for line in body.splitlines() if line.startswith("- ")]
+
+
+class TestADeletedNoDecisionHomeTurnsTheOfferOff(GuideCase):
+    """Third fix round of config-form, finding 5 and gap 1 of the audit
+    evidence/07-migration-audit/finding.md. The moved text `No decision home.` stands in a file
+    whose old switch of the glossary was on, so the offer to record a decision was on before.
+    The key does not now turn the offer on: deleting it turns the offer off. The point of the
+    section of version 1 that names `No decision home` says so."""
+
+    WRONG = r"\bnow turns the offer to record a decision on\b"
+
+    def no_decision_home_points(self):
+        found = [p for p in points(self.section_one()) if re.search(r"No decision home", p)]
+        self.assertTrue(found, "no point of the section of version 1 of %s names the text "
+                        "`No decision home.`" % REL)
+        return found
+
+    def test_no_point_says_that_the_key_now_turns_the_offer_on(self):
+        found = [s for p in self.no_decision_home_points() for s in sentences(p)
+                 if re.search(self.WRONG, s, re.I)]
+        self.assertEqual(found, [],
+                         "the point on `No decision home.` of %s says that the key now turns "
+                         "the offer to record a decision on" % REL)
+
+    def test_the_point_says_that_a_deleted_key_turns_the_offer_off(self):
+        self.assertTrue(
+            [p for p in self.no_decision_home_points()
+             if has_sentence(p, r"\bdelet", r"\boffer\b", r"\boff\b")],
+            "no sentence of the point on `No decision home.` of %s says that deleting the key "
+            "turns the offer to record a decision off" % REL)
+
+
+class TestARemovedAdrFolderIsShownToTheOwner(GuideCase):
+    """Third fix round of config-form, finding 6 and gap 4 of the audit. The program removes
+    `rules.decision_records.adr_folder` when the repo holds no folder that the old rule names.
+    The section of version 1 tells the session to show that removed value to the owner and to
+    ask for the folder."""
+
+    def test_a_point_shows_a_removed_adr_folder_to_the_owner_and_asks_for_the_folder(self):
+        found = [p for p in points(self.section_one())
+                 if re.search(r"(?<![\w.])rules\.decision_records\.adr_folder\b", p)
+                 and re.search(r"\bremoved?\b", p)
+                 and has_sentence(p, r"\bshow", r"\bowner\b")
+                 and has_sentence(p, r"\bask", r"\bfolder\b")]
+        self.assertTrue(found,
+                        "no point of the section of version 1 of %s shows a removed "
+                        "`rules.decision_records.adr_folder` to the owner and asks for the "
+                        "folder" % REL)
+
+
+class TestTheProgramNamesTheFormsOfAnAdrFolder(GuideCase):
+    """Fourth fix round of config-form, with the owner's answer after the third verify pass.
+    Requirement (config-migration): The first step finds the ADR folder of the old rule. The
+    step takes a folder only as a name in backticks, as a word that holds a slash, or as the
+    whole text of the rule. The part of the section of version 1 on what the program does
+    names those three forms in its point on `repo.adr_folder`."""
+
+    FORMS = {
+        "a name in backticks": r"\bbackticks?\b",
+        "a word that holds a slash": r"\bslash\b",
+        "the whole text of the rule": r"\bwhole text\b",
+    }
+
+    def program_part(self):
+        body = self.section_one()
+        m = re.search(r"^### [^\n]*\bprogram\b[^\n]*$(.*?)(?=^### |\Z)", body,
+                      re.M | re.S | re.I)
+        self.assertIsNotNone(m, "the section of version 1 of %s has no part on what the "
+                             "program does" % REL)
+        return m.group(1)
+
+    def test_the_point_on_the_adr_folder_names_the_three_forms(self):
+        found = [p for p in points(self.program_part()) if "`repo.adr_folder`" in p]
+        self.assertTrue(found, "no point of the part on what the program does in %s names "
+                        "`repo.adr_folder`" % REL)
+        for form, pattern in self.FORMS.items():
+            with self.subTest(form=form):
+                self.assertTrue([p for p in found if re.search(pattern, p, re.I)],
+                                "the point on `repo.adr_folder` of the part on what the "
+                                "program does in %s does not name %s" % (REL, form))
+
+
+class TestAStaleLineOfACopiedFile(GuideCase):
+    """Scenario: A stale line of a copied file."""
+
+    def test_the_section_names_the_openspec_config(self):
+        self.assertIn("openspec/config.yaml", self.section_one())
+
+    def test_the_section_names_the_line_that_went(self):
+        self.assertIn(REMOVED_LINE, self.section_one())
+
+    def test_the_section_names_the_changed_words(self):
+        body = self.section_one()
+        self.assertIn(OLD_WORDS, body)
+        self.assertIn(NEW_WORDS, body)
+
+    def test_the_session_shows_a_stale_line_to_the_owner_before_it_changes_one(self):
+        self.assertTrue(
+            has_sentence(self.section_one(), r"\bshow", r"\bowner\b", r"\bbefore\b",
+                         r"\bchang"),
+            "no sentence of the section of version 1 of %s shows a stale line to the owner "
+            "before it changes one" % REL)
+
+
+# Change idea-seams-and-program-design: version 2. The expected values come from its delta spec
+# config-migration (A migration guide holds one section per version: scenarios The section of
+# version 2 and The stale rules of version 2; The second step changes only the line of the
+# version). The four rules of examples/openspec-config.yaml that version 2 changed are named by
+# words that each rule holds, case ignored; no test asks for a whole sentence of the guide.
+
+NEGATION = re.compile(r"\b(?:not|no longer|never|n't)\b|^\s*no\b", re.I)
+
+
+class TestTheSectionOfVersion2(GuideCase):
+    """Scenario: The section of version 2."""
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        headings = re.findall(r"^### (.+)$", self.section_of(2), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 2 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def test_the_section_says_that_a_file_of_version_1_still_works(self):
+        part = self.part_of(2, PARTS["whether a file of the version before still works"])
+        found = [s for s in sentences(part)
+                 if re.search(r"\bversion 1\b", s, re.I) and re.search(r"still works?", s, re.I)
+                 and not NEGATION.search(s)]
+        self.assertTrue(found, "no sentence of the part on whether a file of the version before "
+                        "still works, in the section of version 2 of %s, says that a file of "
+                        "version 1 still works" % REL)
+
+    def test_the_section_says_that_the_program_needs_no_value(self):
+        self.assertTrue(
+            has_sentence(self.section_of(2), r"\bprogram\b", r"\bneeds?\b",
+                         r"\bno (?:\w+ )?values?\b"),
+            "no sentence of the section of version 2 of %s says that the program needs no "
+            "value" % REL)
+
+
+class TestTheStaleRulesOfVersion2(GuideCase):
+    """Scenario: The stale rules of version 2."""
+
+    # The words of each of the four rules that version 2 changed, case ignored.
+    WORDS = ["seam map", "## Interface sheet", "## Libraries", "## Docs", "small change",
+             "agreed seam"]
+
+    def test_the_section_names_the_openspec_config(self):
+        body = self.section_of(2)
+        self.assertTrue(re.search(r"openspec/config\.yaml|openspec-config\.yaml", body),
+                        "the section of version 2 of %s names no OpenSpec config" % REL)
+
+    def test_the_section_names_each_of_the_four_rules(self):
+        body = self.section_of(2).lower()
+        for words in self.WORDS:
+            with self.subTest(words=words):
+                self.assertIn(words.lower(), body,
+                              "the section of version 2 of %s does not name %r"
+                              % (REL, words))
+
+    def test_the_session_shows_the_rules_to_the_owner_before_it_changes_one(self):
+        self.assertTrue(
+            has_sentence(self.section_of(2), r"\bshow", r"\bowner\b", r"\bbefore\b",
+                         r"\bchang"),
+            "no sentence of the section of version 2 of %s shows a stale rule to the owner "
+            "before it changes one" % REL)
+
+
+if __name__ == "__main__":
+    unittest.main()

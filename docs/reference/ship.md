@@ -81,7 +81,7 @@ The stages follow; the overview lists all phases
    Under the default merge rule, the owner merges.
 
 > [!NOTE]
-> `pr` states defaults such as its word cap. A key of `rules.pull_request` in `i2c.yaml`, or a
+> `pr` states defaults such as its word cap. A key of `repo.rules.pull_request` in `i2c.yaml`, or a
 > labeled point in `## Text rules`, replaces its own default, an added rule overrides an unlabeled
 > default, and universal flow rules (such as no bare `@name`) always win.
 
@@ -91,12 +91,12 @@ The stages follow; the overview lists all phases
 | --- | --- |
 | Runs | Always |
 | Goes in | The pull request marked ready for review. |
-| Who acts | By the merge rule: by default the owner; the agent where `rules.merge` allows it. |
+| Who acts | By the merge rule: by default the owner; the agent where `repo.rules.merge` allows it. |
 | Checks | An agent merge checks green CI, a passed verify, closed reviews and the text rules. |
 | Comes out | The change squash-merged to main. |
 | Stops for the owner | A breaking pull request; a pull request that the merge rule makes wait for the owner; an open review finding. |
 
-1. The project's *merge rule* (`rules.merge` in `i2c.yaml`) says who merges. By default, the owner
+1. The project's *merge rule* (`repo.rules.merge` in `i2c.yaml`) says who merges. By default, the owner
    merges and the agent merges nothing.
 2. If the merge rule allows an agent merge
    ([`skills/pr/SKILL.md`](../../skills/pr/SKILL.md)): the agent merges only a pull
@@ -104,7 +104,7 @@ The stages follow; the overview lists all phases
    is closed, and the text rules hold. It uses a plain squash merge that respects branch
    protection.
 3. If the pull request is breaking: by default, whoever merges it passes the breaking-change footer
-   text (without the fence lines) as the squash commit message; `rules.release` may name
+   text (without the fence lines) as the squash commit message; `repo.rules.release` may name
    another way.
 4. Optional: With release rules
    ([Release rules tied to commit types](optional-parts.md#release-rules-tied-to-commit-types)),
@@ -125,7 +125,7 @@ Squash merging ensures that commits with failing tests never reach main.
 
 ## After main
 
-Releases follow the project's release process (`rules.release` in `i2c.yaml`) for tags and
+Releases follow the project's release process (`repo.rules.release` in `i2c.yaml`) for tags and
 publishing. Where a release tool cuts releases, nobody tags or publishes by hand.
 
 > [!NOTE]

@@ -21,6 +21,16 @@ The contract (the writer of the skill text follows it):
   or at the end of a line. A test looks for one sentence that holds every key pattern of its
   rule, case ignored. A missing file reads as empty text, so each test fails on its assertion.
 - A test whose name starts with `test_guard_` holds before the change by design.
+
+Slice S8 of idea-stages-and-ledger adds the slice-build scenarios A slice with the field and A
+slice without the field: the input of the slice block of the test-writer brief names `May affect`
+beside Delivers, Seam and Done when, and says that the line goes in only where the block holds
+it; The input of skills/slice-build/SKILL.md names `May affect` as a field that a block may hold.
+
+Slice S9 of idea-stages-and-ledger adds the slice-build scenarios A change folder with a decisions
+file and A change folder from before: an input of each brief names the path of `decisions.md`
+beside the paths of `contextFiles`, only where the change folder holds the file, and one sentence
+of skills/slice-build/SKILL.md names `decisions.md` for the briefs.
 """
 
 import re
@@ -214,6 +224,204 @@ class TestTheExampleConfigSpeaksToTheBuild(unittest.TestCase):
                 if "idea-to-code:build" in g and "openspec-apply-change" in g]
         self.assertTrue(hits, "the apply guidance of examples/openspec-config.yaml lost the "
                               "build line")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S8: the test writer gets the tests that a slice may affect
+# ---------------------------------------------------------------------------
+
+MAY_AFFECT = r"`?May affect:?`?"
+SLICE_BLOCK_INPUT = r"\bslice block\b"
+
+
+class TheTestWriterGetsTheTestsThatASliceMayAffect(BriefCase):
+    """Scenarios A slice with the field and A slice without the field (slice-build, requirement
+    The test writer gets the tests that a slice may affect). The input of the slice block of the
+    test-writer brief holds `May affect` beside the Delivers, Seam and Done when of the slice,
+    only where the block holds that field."""
+
+    BRIEF = "Test writer"
+
+    def slice_block_inputs(self):
+        return [b for b in self.inputs if re.search(SLICE_BLOCK_INPUT, b, re.I)]
+
+    def test_the_slice_block_input_holds_may_affect_with_delivers_seam_and_done_when(self):
+        # Scenario: A slice with the field.
+        hits = [b for b in self.slice_block_inputs()
+                if all(re.search(p, b) for p in (r"\bDelivers\b", r"\bSeam\b", r"\bDone when\b",
+                                                 MAY_AFFECT))]
+        self.assertTrue(hits, "no input of the test-writer brief hands on the `May affect` line "
+                              "with the Delivers, Seam and Done when of the slice")
+
+    def test_the_may_affect_line_is_handed_on_only_where_the_block_holds_it(self):
+        # Scenario: A slice without the field: a block of four fields gives no `May affect:` line.
+        hits = [b for b in self.inputs
+                if re.search(MAY_AFFECT, b)
+                and re.search(r"\b(where|when|if)\b.*\b(holds?|has|names?)\b|\bonly\b"
+                              r"|\bfour fields\b|\bleave (it )?out\b|\bno line\b", b, re.I)]
+        self.assertTrue(hits, "no input of the test-writer brief says that the `May affect` line "
+                              "goes in only where the slice block holds it")
+
+    def test_guard_the_slice_block_input_holds_delivers_seam_and_done_when(self):
+        # Guard (scenario A slice without the field): the brief keeps the Delivers, Seam and
+        # Done when of the slice.
+        hits = [b for b in self.slice_block_inputs()
+                if all(re.search(p, b) for p in (r"\bDelivers\b", r"\bSeam\b", r"\bDone when\b"))]
+        self.assertTrue(hits, "no input of the test-writer brief holds the Delivers, Seam and "
+                              "Done when of the slice")
+
+
+class TheInputNamesTheMayAffectField(unittest.TestCase):
+    """Task 8.3 for scenario A slice with the field: The input of skills/slice-build/SKILL.md
+    names `May affect` as a field that a slice block may hold."""
+
+    def test_the_input_names_may_affect_as_a_field_a_block_may_hold(self):
+        text = section(read(SLICE_BUILD), r"^The input$")
+        self.assertTrue(has_sentence(text, MAY_AFFECT, r"\bmay (also )?hold\b|\bmay have\b"
+                                     r"|\boptional\b|\bwhere\b|\bwhen\b|\bfifth\b"),
+                        "no sentence of The input of skills/slice-build/SKILL.md names `May "
+                        "affect` as a field that a slice block may hold")
+
+
+# ---------------------------------------------------------------------------
+# idea-stages-and-ledger, slice S9: the briefs of the writers name the decisions file
+# ---------------------------------------------------------------------------
+
+DECISIONS_FILE = r"decisions\.md"
+ONLY_WHERE = (r"\b(where|when|if)\b.*\b(holds?|has|exists?)\b|\bonly\b|\bleave (it )?out\b"
+              r"|\bno such file\b|\bnames? none\b")
+
+
+class BriefNamesTheDecisionsFile:
+    """Scenarios A change folder with a decisions file and A change folder from before
+    (slice-build, requirement The briefs of the writers name the decisions file). An input of the
+    brief names the path of `decisions.md`, in the bullet of `contextFiles` or in the bullet next
+    to it, and says that the path goes in only where the change folder holds the file."""
+
+    def decisions_inputs(self):
+        return [b for b in self.inputs if re.search(DECISIONS_FILE, b)]
+
+    def test_an_input_names_the_path_of_the_decisions_file(self):
+        # Scenario: A change folder with a decisions file.
+        self.assertInput(DECISIONS_FILE, "the path of `decisions.md`")
+
+    def test_the_decisions_file_stands_beside_the_paths_of_context_files(self):
+        # Scenario: A change folder with a decisions file: beside the paths of `contextFiles`.
+        files = [i for i, b in enumerate(self.inputs) if re.search(CONTEXT_FILES, b)]
+        decisions = [i for i, b in enumerate(self.inputs) if re.search(DECISIONS_FILE, b)]
+        self.assertTrue(files, "no input of the brief %s names `contextFiles`" % self.BRIEF)
+        self.assertTrue(any(abs(i - j) <= 1 for i in files for j in decisions),
+                        "the brief %s names `decisions.md` in no input beside the paths of "
+                        "`contextFiles`" % self.BRIEF)
+
+    def test_the_path_goes_in_only_where_the_change_folder_holds_the_file(self):
+        # Scenario: A change folder from before: the brief names no decisions file.
+        hits = [b for b in self.decisions_inputs() if re.search(ONLY_WHERE, b, re.I)]
+        self.assertTrue(hits, "no input of the brief %s says that the path of `decisions.md` goes "
+                              "in only where the change folder holds the file" % self.BRIEF)
+
+
+class TheTestWriterBriefNamesTheDecisionsFile(BriefNamesTheDecisionsFile, BriefCase):
+    BRIEF = "Test writer"
+
+
+class TheCodeWriterBriefNamesTheDecisionsFile(BriefNamesTheDecisionsFile, BriefCase):
+    BRIEF = "Code writer"
+
+
+class TheSliceBuildNamesTheDecisionsFileForTheBriefs(unittest.TestCase):
+    """Task 9.3 for scenario A change folder with a decisions file: one sentence of
+    skills/slice-build/SKILL.md names `decisions.md` beside the briefs or their placeholders. A
+    short form is enough, since the body of that file stands near the size limit of check d."""
+
+    def test_a_sentence_names_the_decisions_file_for_the_briefs(self):
+        self.assertTrue(has_sentence(read(SLICE_BUILD), DECISIONS_FILE,
+                                     r"\bbriefs?\b|\bplaceholders?\b|\bwriters?\b"),
+                        "no sentence of skills/slice-build/SKILL.md names `decisions.md` for the "
+                        "briefs of the writers")
+
+
+# ---------------------------------------------------------------------------
+# idea-seams-and-program-design, slice S8: the writers build from the seam map and the interface
+# sheet. The seam is the text of the briefs `## Test writer` and `## Code writer` of
+# skills/slice-build/BRIEFS.md, read whole (inputs and steps).
+# ---------------------------------------------------------------------------
+
+SEAM_MAP = r"\bseam map\b"
+INTERFACE_SHEET = r"\binterface sheet\b"
+SEAM_LINE = r"`Seam:?`|\bSeam (line|field)\b"
+WHERE_HOLDS = r"\b(where|when|if)\b|\bonly\b"
+NO_SEAM_MAP = (r"\bno seam map\b|\bwithout (a )?seam map\b|\bholds? no\b.*\bseam map\b"
+               r"|\bseam map\b.*\b(absent|missing)\b")
+
+
+class BriefTextCase(unittest.TestCase):
+    BRIEF = None
+
+    def brief(self):
+        text = section(read(BRIEFS), r"^%s$" % self.BRIEF)
+        self.assertTrue(text, "skills/slice-build/BRIEFS.md has no brief %s" % self.BRIEF)
+        return text
+
+    def assertBriefRule(self, *patterns):
+        self.assertTrue(has_sentence(self.brief(), *patterns),
+                        "no sentence of the brief %s holds all of %s" % (self.BRIEF, patterns))
+
+
+class AChangeWithASeamMap(BriefTextCase):
+    """Scenario: A change with a seam map (slice-build, requirement The writers build from the seam
+    map and the interface sheet)."""
+
+    BRIEF = "Test writer"
+
+    def test_the_seam_line_names_one_or_more_rows_of_the_seam_map(self):
+        self.assertBriefRule(SEAM_LINE, r"\brows?\b", SEAM_MAP)
+
+    def test_the_tests_are_built_from_the_block_of_each_row_in_the_interface_sheet(self):
+        self.assertBriefRule(r"\btests?\b", r"\bblock\b", r"\brows?\b", INTERFACE_SHEET)
+
+    def test_the_sentence_holds_only_where_the_design_holds_a_seam_map(self):
+        self.assertBriefRule(SEAM_MAP, r"\bdesign\b", WHERE_HOLDS)
+
+
+class TheCodeWriterKeepsTheNamesOfTheSheet(BriefTextCase):
+    """Scenario: The code writer keeps the names of the sheet (slice-build, requirement The writers
+    build from the seam map and the interface sheet)."""
+
+    BRIEF = "Code writer"
+
+    def test_the_names_on_the_sheet_are_the_names_of_the_code(self):
+        self.assertBriefRule(r"\bnames\b", INTERFACE_SHEET + r"|\bsheet\b", r"\bcode\b")
+
+    def test_the_sentence_holds_only_where_the_design_holds_a_sheet_or_a_seam_map(self):
+        self.assertBriefRule(INTERFACE_SHEET + "|" + SEAM_MAP, r"\bdesign\b", WHERE_HOLDS)
+
+
+class ADesignWithNoSeamMap(unittest.TestCase):
+    """Scenario: A design with no seam map (slice-build, requirement The writers build from the seam
+    map and the interface sheet): the briefs say neither sentence, and the `Seam` line of the slice
+    stays an interface in words."""
+
+    def test_the_briefs_leave_out_the_sentences_for_a_design_with_no_seam_map(self):
+        text = read(BRIEFS)
+        self.assertTrue(has_sentence(text, NO_SEAM_MAP), "no sentence of skills/slice-build/BRIEFS.md "
+                        "says what a brief holds for a design with no seam map")
+
+    def test_the_sentences_of_the_seam_map_stand_in_the_two_briefs(self):
+        for brief in ("Test writer", "Code writer"):
+            with self.subTest(brief=brief):
+                self.assertTrue(re.search(SEAM_MAP + "|" + INTERFACE_SHEET,
+                                          section(read(BRIEFS), r"^%s$" % brief), re.I),
+                                "the brief %s names neither the seam map nor the interface sheet"
+                                % brief)
+
+    def test_guard_the_slice_block_input_keeps_the_seam_line(self):
+        # Guard (scenario A design with no seam map): the brief of the test writer still holds the
+        # Seam of the slice block, the interface in words of a design with no seam map.
+        brief_inputs = inputs(section(read(BRIEFS), r"^Test writer$"))
+        hits = [b for b in brief_inputs if re.match(r"- The slice block\b", b, re.I)
+                and re.search(r"\bSeam\b", b)]
+        self.assertTrue(hits, "no input of the test-writer brief holds the Seam of the slice block")
 
 
 if __name__ == "__main__":

@@ -17,13 +17,11 @@ CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 REFERENCE = Path("docs") / "reference"
 OVERVIEW = REFERENCE / "README.md"
 
-BASELINE_WORD_COUNT = 19166
-
-# The four phases and their 23 stages, in order (spec of merge-explore-propose, "Each
+# The four phases and their 23 stages, in order (spec of idea-stages-and-ledger, "Each
 # phase document holds its stages in order").
 PHASES = (
-    ("Idea", ("Intake", "Facts", "Decisions", "Test design", "Side work", "Change design",
-              "Open points and records", "Checks and gate")),
+    ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
+              "Slices and tests", "Write", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
@@ -211,23 +209,95 @@ class TestReferenceFaultsFailCheckTree(unittest.TestCase):
         res = run_check_tree(copy.root)
         self.assertFailNames(res, "docs/reference/README.md:%d" % line, target)
 
-    def test_reference_documents_at_the_baseline_size_fail(self):
-        """Scenario: Reference documents at the baseline size fail check_tree.py."""
+
+# The size of the old one-file flow, the word limit that the reference documents had before
+# the owner took it out (spec of idea-stages-and-ledger, "Reference documents of any size
+# pass check_tree.py").
+OLD_LIMIT_WORDS = 19166
+
+# A plain sentence of ten words, planted to grow a reference document.
+PLAIN_SENTENCE = "The flow keeps its rules in plain words for readers."
+
+
+def reference_words(root: Path) -> int:
+    """The words of the documents under docs/reference/ of a tree, split on white space."""
+    return sum(len(path.read_text(encoding="utf-8").split())
+               for path in sorted((root / REFERENCE).rglob("*.md")))
+
+
+class TestReferenceSizePassesCheckTree(unittest.TestCase):
+    """Scenario: Reference documents of any size pass check_tree.py."""
+
+    def test_reference_documents_of_any_size_pass(self):
+        """Scenario: Reference documents of any size pass check_tree.py; and the Done when
+        part `check_tree.py` counts no words of the reference documents."""
         copy = TreeCopy(self)
-        reference = copy.path(REFERENCE)
-        if reference.exists():
-            shutil.rmtree(reference)
-        reference.mkdir(parents=True)
-        words = ["word"] * BASELINE_WORD_COUNT
-        body = "\n".join(" ".join(words[i:i + 20]) for i in range(0, len(words), 20))
-        (reference / "README.md").write_text(body + "\n", encoding="utf-8")
+        path = copy.path(REFERENCE / "other-roads.md")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        # The plain paragraph goes into the last section, before its closing alert, so the
+        # headings, the links and the alert of the document keep their form.
+        alert = max(i for i, line in enumerate(lines) if line.strip() == "> [!IMPORTANT]")
+        missing = OLD_LIMIT_WORDS - reference_words(copy.root)
+        count = max(missing, 0) // 10 + 50
+        paragraph = [PLAIN_SENTENCE] * count
+        lines[alert:alert] = paragraph + [""]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        total = reference_words(copy.root)
+        self.assertGreaterEqual(total, OLD_LIMIT_WORDS,
+                                "the copy holds %d words, not 19,166 or more" % total)
         res = run_check_tree(copy.root)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = fail_lines(res.stdout)
-        self.assertTrue(
-            any("19166" in line or "19,166" in line for line in fails),
-            "no FAIL line names the word count 19166; FAIL lines:\n%s" % "\n".join(fails),
-        )
+        output = res.stdout + res.stderr
+        self.assertEqual(fail_lines(res.stdout), [], msg=output)
+        self.assertEqual(res.returncode, 0, msg=output)
+        for number in (str(total), "{:,}".format(total), "19166", "19,166"):
+            self.assertNotIn(number, output, "the output names a word count")
+        self.assertIsNone(re.search(r"\d[\d,]* words", output),
+                          "the output names a word count:\n" + output)
+
+
+def unwrapped_sentences(text: str) -> list[str]:
+    """The sentences of a Markdown text whose paragraphs wrap over lines.
+
+    The lines of a paragraph are joined first, so a sentence may wrap. A sentence ends at a
+    full stop, a question mark or an exclamation mark.
+    """
+    out = []
+    for para in re.split(r"\n\s*\n", text):
+        joined = " ".join(line.strip() for line in para.splitlines())
+        out += [part for part in re.split(r"(?<=[.!?])\s+", joined) if part]
+    return out
+
+
+def setup_doc_has_sentence(*patterns: str) -> bool:
+    path = REPO_ROOT / REFERENCE / "setup.md"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    pats = [re.compile(p, re.I) for p in patterns]
+    return any(all(p.search(s) for p in pats) for s in unwrapped_sentences(text))
+
+
+class TestTheReferenceSaysTheFormIsNotFinal(unittest.TestCase):
+    """config-form S9, requirement (project-config): The reference says that the form is not
+    final. A test looks for one sentence of docs/reference/setup.md that holds each pattern
+    of its point, case ignored. The words around the patterns are free."""
+
+    def assertSentence(self, *patterns: str) -> None:
+        self.assertTrue(setup_doc_has_sentence(*patterns),
+                        "no sentence of docs/reference/setup.md holds all of %s" % (patterns,))
+
+    def test_a_new_version_may_stop_the_step_commands_until_setup_has_run(self):
+        # Scenario: The reference document of setup.
+        self.assertSentence(r"\bversion\b", r"\bstops?\b", r"\bstep commands\b", r"\buntil\b",
+                            r"\bsetup\b")
+
+    def test_the_form_of_the_config_file_is_not_final(self):
+        self.assertSentence(r"`i2c\.yaml`", r"\bform\b", r"\bnot final\b")
+
+    def test_setup_can_run_again_at_any_time(self):
+        self.assertSentence(r"\bsetup\b", r"\bagain\b", r"\bany time\b")
+
+    def test_a_run_in_a_current_repo_changes_nothing(self):
+        self.assertSentence(r"\bcurrent\b", r"\brepo\b",
+                            r"\bchanges nothing\b|\bnothing changes\b|\bmakes no change")
 
 
 if __name__ == "__main__":

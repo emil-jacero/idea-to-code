@@ -33,7 +33,7 @@ Each write of the tool SHALL write each text value in double quotes, SHALL write
 - **THEN** the ledger and its hash file are byte for byte the same as before the command
 
 ### Requirement: A ledger starts with init
-`init` SHALL create `questions.yaml` in the run folder with the idea, an empty `idea_history`, an empty `claims` list and an empty `entries` list. It SHALL refuse when the file exists.
+`init` SHALL create `questions.yaml` in the run folder with the idea, an empty `idea_history`, an empty `claims` list, an empty `critical` list and an empty `entries` list. It SHALL refuse when the file exists.
 
 #### Scenario: A new ledger
 - **WHEN** a session runs `init` with an idea on a run folder that holds no ledger
@@ -43,11 +43,15 @@ Each write of the tool SHALL write each text value in double quotes, SHALL write
 - **WHEN** a session runs `init` on a run folder that holds a ledger
 - **THEN** the exit code is 1, and the ledger is not changed
 
+#### Scenario: A new ledger holds an empty list of marks
+- **WHEN** a session runs `init` and then `decisions` on a run folder
+- **THEN** the ledger holds an empty list `critical`, and the decisions file says that no behaviour of the change is marked as critical
+
 ### Requirement: A question is written before it is shown, with both predictions
 `ask` SHALL write the entry with the status `open` and SHALL print the question only after the write. It SHALL print the question in the form of the grilling skill, with the options in the same order and the same recommendation as the entry. It SHALL refuse a question that lacks the predicted answer or the predicted outcome. The predicted outcome MAY be `none`. An entry of the phase `build` or `verify` that replaces another entry MAY hold no prediction.
 
 #### Scenario: A question with both predictions
-- **WHEN** a session runs `ask` with a question, its options, a recommendation, a reason and both predictions
+- **WHEN** a session runs `ask` with a question, its parent, its options, a recommendation, a reason and both predictions
 - **THEN** the ledger holds an open entry with those values and a time from the clock
 - **AND** the output holds the same question and the same options
 
@@ -101,7 +105,7 @@ Each entry written by the tool SHALL hold `type: decision`. `check` SHALL accept
 `choice` SHALL write a settled entry of `kind: choice`, with the options weighed, the pick, and `by: agent`. With `--by rule` it SHALL require the file that holds the rule. It SHALL write no predicted answer, and SHALL require the predicted outcome.
 
 #### Scenario: A choice of the agent
-- **WHEN** a session runs `choice` with options, a pick and a predicted outcome
+- **WHEN** a session runs `choice` with its parent, two options, a pick, a reason for the option that was not picked, and a predicted outcome
 - **THEN** the entry is settled with `by: agent` and its predicted answer is `null`
 
 #### Scenario: A choice by a rule with no rule file
@@ -109,7 +113,7 @@ Each entry written by the tool SHALL hold `type: decision`. `check` SHALL accept
 - **THEN** the exit code is 1 and the ledger holds no new entry
 
 ### Requirement: An answer writes its thoughts, evidence and outcome document
-`answer`, `choice` and `replace` SHALL take the options `--thoughts`, `--evidence` and `--leads-to`, and SHALL write their values to the fields `thoughts`, `evidence` and `leads_to` of the entry that holds the answer. With none of these options, the entry SHALL hold `thoughts: null`, `evidence: null` and `leads_to: none`.
+`answer`, `choice` and `replace` SHALL take the options `--thoughts`, `--evidence` and `--leads-to`, and SHALL write their values to the fields `thoughts`, `evidence` and `leads_to` of the entry that holds the answer. `--leads-to` SHALL take `rule`, for an answer that the owner kept as a rule of the repo, beside the values that it took before. With none of these options, the entry SHALL hold `thoughts: null`, `evidence: null` and `leads_to: none`.
 
 #### Scenario: An answer with thoughts, evidence and a document
 - **WHEN** a session runs `answer --by owner` with a choice, a why, `--thoughts`, `--evidence evidence/01-retry-backoff` and `--leads-to adr`
@@ -118,6 +122,10 @@ Each entry written by the tool SHALL hold `type: decision`. `check` SHALL accept
 #### Scenario: An answer with none of the three options
 - **WHEN** a session runs `answer`, `choice` or `replace` with none of the three options
 - **THEN** the entry holds `thoughts: null`, `evidence: null` and `leads_to: none`
+
+#### Scenario: An answer that became a rule
+- **WHEN** a session runs `answer --by owner` with `--leads-to rule`
+- **THEN** the entry holds `leads_to: rule`, and `check` exits 0
 
 ### Requirement: An evidence path is relative to the ledger
 `--evidence` SHALL be a path relative to the folder that holds the ledger. The tool SHALL refuse an absolute path and change no file. `--leads-to` SHALL take only a value that `check` accepts for `leads_to`.
@@ -176,7 +184,7 @@ After each write the tool SHALL write the SHA-256 of the ledger to `questions.ya
 - **THEN** the exit code is 1 and the output names the hash file
 
 ### Requirement: The check finds a broken ledger
-`check` SHALL fail on an unknown value of `phase`, `scope`, `kind`, `status`, `type` or `leads_to`, on an id that stands twice, and on `opened_by` or `replaces` that names no entry. The values of `phase` SHALL be `idea`, `build` and `verify`, and `check` SHALL also accept `explore` and `propose` in a ledger written before the Idea phase existed.
+`check` SHALL fail on an unknown value of `phase`, `scope`, `kind`, `status`, `type` or `leads_to`, on an id that stands twice, on `replaces` that names no entry, and on `opened_by` that names neither an entry nor the word `idea`. The values of `phase` SHALL be `idea`, `build` and `verify`, and `check` SHALL also accept `explore` and `propose` in a ledger written before the Idea phase existed.
 
 #### Scenario: A duplicate id
 - **WHEN** `check` runs on a ledger in which two entries hold the id `dup`
@@ -185,6 +193,10 @@ After each write the tool SHALL write the SHA-256 of the ledger to `questions.ya
 #### Scenario: An old ledger with the phase explore
 - **WHEN** `check` runs on a ledger whose entries hold `phase: explore` and `phase: propose`
 - **THEN** the exit code is 0
+
+#### Scenario: A parent that no entry holds
+- **WHEN** `check` runs on a ledger in which one entry holds an `opened_by` that is neither the id of an entry nor the word `idea`
+- **THEN** the exit code is 1 and the output names the entry
 
 ### Requirement: The check finds a broken history
 `check` SHALL fail on a replaced entry with no successor, on a status move other than open to settled, dropped or replaced, on an answer time earlier than the time asked, and on `by: rule` with no `rule`. A missing prediction, a missing why or a missing `evidence` key on an entry from the old form SHALL be a warning that leaves the exit code 0.
@@ -310,7 +322,7 @@ A selected label with no note SHALL give the marked why when it is the recommend
 - **THEN** the entry stays open and the output lists it as needing a why
 
 ### Requirement: A lint finds ledger ids in change files
-`lint <change folder>` SHALL read the ledger of the change folder and take the id of each entry and each claim. It SHALL search `proposal.md`, `design.md`, `tasks.md` and each spec of the change for each id as a whole word. It SHALL exit 1 and list each hit with its file and line when it finds one, and SHALL exit 0 when it finds none. It SHALL NOT read the ledger itself or the folder `evidence/`.
+`lint <change folder>` SHALL read the ledger of the change folder and take the id of each entry and each claim. It SHALL search `proposal.md`, `design.md`, `tasks.md`, `decisions.md` and each spec of the change for each id as a whole word. It SHALL exit 1 and list each hit with its file and line when it finds one, and SHALL exit 0 when it finds none. It SHALL NOT read the ledger itself or the folder `evidence/`.
 
 #### Scenario: A clean change folder
 - **WHEN** no change file names an id of the ledger and `lint` runs
@@ -327,6 +339,10 @@ A selected label with no note SHALL give the marked why when it is the recommend
 #### Scenario: A change folder with no ledger
 - **WHEN** `lint` runs on a folder that holds no ledger
 - **THEN** the exit code is 2 and the output names the missing file
+
+#### Scenario: An id in the decisions file
+- **WHEN** the reason of an entry names the id of another entry, `decisions` has printed the file, and `lint` runs
+- **THEN** the exit code is 1 and the output names `decisions.md` and the line
 
 ### Requirement: A question needs its background and a pro and a con per option
 `ask` SHALL take the background of the question, a pro and a con for each option, and optionally the stakes with what the question stops or holds up. It SHALL refuse a question with no background, an option with no pro or no con, and a stop or a hold-up with no stakes, SHALL exit 1 and SHALL write nothing. `ask` SHALL print the chat form of the question with the background and the pro and the con of each option.
@@ -410,10 +426,10 @@ Each `pull` SHALL save the full read of each thread that it read, as one file pe
 - **THEN** the exit code is 2, the output names the phase, and the ledger holds no new entry
 
 ### Requirement: The settled command finds the open entries
-`settled --run <run folder>` SHALL read the ledger of the run folder and exit 0 when no entry holds the status `open`. It SHALL exit 1 and list each open entry when one or more are open. It SHALL write nothing. It SHALL exit 2 and name the missing file when the run folder holds no `questions.yaml`.
+`settled --run <run folder>` SHALL read the ledger of the run folder and exit 0 when no entry holds the status `open` and no settled entry holds a `second_look`. It SHALL exit 1 and list each such entry otherwise, and SHALL say for each whether it is open or waits for a second look. It SHALL write nothing. It SHALL exit 2 and name the missing file when the run folder holds no `questions.yaml`.
 
 #### Scenario: No entry is open
-- **WHEN** a session runs `settled --run <run folder>` on a temporary run folder whose entries are all settled, dropped or replaced
+- **WHEN** a session runs `settled --run <run folder>` on a temporary run folder whose entries are all settled, dropped or replaced, and none holds a `second_look`
 - **THEN** the exit code is 0
 
 #### Scenario: Two entries are open
@@ -424,3 +440,452 @@ Each `pull` SHALL save the full read of each thread that it read, as one file pe
 #### Scenario: No ledger
 - **WHEN** a session runs `settled --run <run folder>` on a run folder with no `questions.yaml`
 - **THEN** the exit code is 2 and the output names the missing file
+
+#### Scenario: An entry waits for a second look
+- **WHEN** a session runs `settled --run <run folder>` on a run folder with no open entry and one settled entry that holds a `second_look`
+- **THEN** the exit code is 1 and the output lists that entry as waiting for a second look
+
+#### Scenario: A kept entry no longer waits
+- **WHEN** a session runs `keep` on the one marked entry of a run folder and then `settled`
+- **THEN** the exit code is 0
+
+### Requirement: Every new entry names its parent
+`ask` and `choice` SHALL take the option `--opened-by`, with the id of an entry of the ledger or the word `idea`, and SHALL write its value to the field `opened_by` of the new entry. The word `idea` SHALL stand for an entry that the idea itself opened. `choice`, and `ask` with no `--replaces`, SHALL exit 1 and write nothing when the option is missing.
+
+#### Scenario: A question with no parent is refused
+- **WHEN** a session runs `ask` with every other option that it needs and no `--opened-by`
+- **THEN** the exit code is 1 and the output names `--opened-by`
+- **AND** `questions.yaml` and its hash file are byte for byte the same
+
+#### Scenario: A first question names the idea
+- **WHEN** a session runs `ask --opened-by idea` on a ledger with no entry
+- **THEN** the new entry holds `opened_by: idea`
+
+#### Scenario: A choice names its parent
+- **WHEN** a session runs `choice --opened-by` with the id of a settled entry
+- **THEN** the new entry holds that id in `opened_by`
+
+#### Scenario: A choice with no parent is refused
+- **WHEN** a session runs `choice` with every other option that it needs and no `--opened-by`
+- **THEN** the exit code is 1 and the ledger holds no new entry
+
+#### Scenario: A parent that is no entry
+- **WHEN** a session runs `choice --opened-by` with an id that no entry of the ledger holds
+- **THEN** the exit code is 1 and the output names the id
+
+### Requirement: A replacing entry takes the parent of the old entry
+`replace` SHALL take the option `--opened-by` in the same form. An entry that replaces another, written by `replace` or by `ask` with `--replaces`, SHALL take the `opened_by` of the entry that it replaces when no `--opened-by` is given, also when that entry holds none.
+
+#### Scenario: A replace with no parent named
+- **WHEN** a session runs `replace` with no `--opened-by` on a settled entry whose `opened_by` names another entry
+- **THEN** the new entry holds the same `opened_by` as the entry that it replaces
+
+#### Scenario: A replace with a parent of its own
+- **WHEN** a session runs `replace --opened-by` with the id of a third entry
+- **THEN** the new entry holds the id of the third entry in `opened_by`
+
+#### Scenario: A question asked again takes the parent
+- **WHEN** a session runs `ask` with the phase `build`, `--replaces` with the id of a settled entry, and no `--opened-by`
+- **THEN** the new entry holds the same `opened_by` as the entry that it names in `replaces`
+
+### Requirement: A ledger from before stays valid
+`check` SHALL accept the word `idea` as a value of `opened_by`. It SHALL accept an entry that holds no `opened_by`, as the entries of a ledger from before hold none.
+
+#### Scenario: A ledger from before still passes the check
+- **WHEN** `check` runs on a ledger whose entries hold no `opened_by`
+- **THEN** the exit code is 0
+
+#### Scenario: A ledger whose first entry names the idea
+- **WHEN** `check` runs on a ledger whose first entry holds `opened_by: idea`
+- **THEN** the exit code is 0
+
+### Requirement: A replaced decision marks what it opened
+When an entry that replaces another entry is settled with another answer than the replaced entry held, the tool SHALL write the id of the replacing entry to the field `second_look` of each settled entry whose `opened_by` names the replaced entry, or names an entry that the replaced entry itself replaced, back through every earlier replacement of the same decision. It SHALL NOT change the status or the answer of a marked entry.
+
+#### Scenario: Another answer marks the entries below
+- **WHEN** a settled entry has opened two settled entries, and a session replaces it with an entry that is settled with another answer
+- **THEN** each of the two entries holds `second_look` with the id of the replacing entry
+- **AND** the status and the answer of each are unchanged
+
+#### Scenario: Only the entries that the replaced entry opened are marked
+- **WHEN** a settled entry is replaced by another answer, and a third entry names one of its marked children in `opened_by`
+- **THEN** the third entry holds no `second_look`
+
+#### Scenario: A decision replaced twice marks what its first entry opened
+- **WHEN** a settled entry has opened one settled entry, a session replaces it with an entry that is settled with the same answer, and then replaces that entry with an entry that is settled with another answer
+- **THEN** the entry that the first entry opened holds `second_look` with the id of the last replacing entry
+
+### Requirement: The same answer marks nothing
+When the replacing entry is settled with the same choice in the same words as the replaced entry held, the tool SHALL mark no entry. The tool SHALL write the marks in the call that settles the replacing entry: `replace` with an answer, `answer` or `pull`.
+
+#### Scenario: The same answer marks nothing
+- **WHEN** a session replaces a settled entry that has opened one settled entry, and the replacing entry is settled with the same choice in the same words
+- **THEN** no entry holds a `second_look`
+
+#### Scenario: The mark comes with the answer
+- **WHEN** a session runs `replace` with no answer on a settled entry that has opened one settled entry, and then runs `answer` on the replacing entry with another choice
+- **THEN** the entry below holds no `second_look` after `replace`, and holds it after `answer`
+
+### Requirement: The agent keeps a marked choice with a reason
+`keep --run <run folder> --id <id> --why <text>` SHALL take the mark off a settled entry that waits for a second look, and SHALL add to the list `kept` of the entry a record with the id of the replacing entry, the reason and the time. It SHALL exit 1 and write nothing for an entry that holds no mark, for a call with no `--why`, and for an entry whose answer is `by: owner`.
+
+#### Scenario: A marked choice is kept
+- **WHEN** a session runs `keep` with a reason on a marked choice of the agent
+- **THEN** the entry holds no `second_look`, and `kept` holds one record with the id of the replacing entry and the reason
+- **AND** its answer is unchanged
+
+#### Scenario: A keep with no mark
+- **WHEN** a session runs `keep` on a settled entry that holds no mark
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: A keep of an answer of the owner
+- **WHEN** a session runs `keep` on a marked entry whose answer is `by: owner`
+- **THEN** the exit code is 1, the output says that the owner answers the entry again, and the ledger is not changed
+
+### Requirement: Every keep of an entry stays on record
+An entry that was kept SHALL hold in `kept` a list with one record for each keep, the oldest first. A new mark on an entry SHALL leave each record of `kept` as it is, and a later `keep` SHALL add its record after them.
+
+#### Scenario: A kept entry is marked again
+- **WHEN** an entry was kept after a replacement of the decision that opened it, and that decision is replaced once more with another answer
+- **THEN** the entry holds `second_look` with the id of the newest replacing entry, and `kept` still holds the record of the first keep, with its id and its reason
+
+#### Scenario: A second keep adds a record
+- **WHEN** a session runs `keep` with a reason on an entry that was kept once and is marked again
+- **THEN** `kept` holds two records, the first keep first, each with the id of its replacing entry and its own reason
+
+### Requirement: An answer of the owner is replaced only by the owner
+An entry that replaces an entry whose answer is `by: owner` SHALL be settled only with `by: owner` or `by: delegated`. `replace` with an answer and `answer` SHALL exit 1 and write nothing when they settle such an entry with `by: agent` or `by: rule`.
+
+#### Scenario: The agent settles the replacement of an owner's answer
+- **WHEN** a session runs `replace` with a choice and `--by agent` on an entry whose answer is `by: owner`
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: The owner answers again
+- **WHEN** a session runs `replace` with no answer on an entry whose answer is `by: owner`, and then `answer --by owner` on the replacing entry
+- **THEN** the replacing entry is settled, and the old entry holds the status `replaced`
+
+#### Scenario: The owner delegates the answer
+- **WHEN** a session runs `answer --by delegated` on an entry that replaces an entry whose answer is `by: owner`
+- **THEN** the replacing entry is settled
+
+### Requirement: A choice holds the reason for each option not picked
+`choice` SHALL take the option `--con <letter>=<text>` for an option, and SHALL write each to the field `cons` of the entry. A `choice` with more than one option SHALL exit 1 and write nothing when an option that was not picked holds no `--con`. A `choice` with one option SHALL need no `--con`. `choice` SHALL exit 1 and write nothing for a `--con` that names the picked option, and for two `--con` that name the same option.
+
+#### Scenario: A choice with its reasons
+- **WHEN** a session runs `choice` with three options, a pick, and a `--con` for each of the two options that were not picked
+- **THEN** the entry is settled, and `cons` holds the two texts under their letters
+
+#### Scenario: A choice with no reason for an option not picked
+- **WHEN** a session runs `choice` with two options and no `--con` for the option that was not picked
+- **THEN** the exit code is 1, the output names the letter of that option, and the ledger holds no new entry
+
+#### Scenario: A choice of one option by a rule
+- **WHEN** a session runs `choice --by rule` with one option, its rule file and no `--con`
+- **THEN** the entry is settled
+
+#### Scenario: A reason against the picked option
+- **WHEN** a session runs `choice` with two options, a pick, a `--con` for the option that was not picked and a `--con` for the picked option
+- **THEN** the exit code is 1, the output names the letter of the picked option, and the ledger holds no new entry
+
+#### Scenario: Two reasons against one option
+- **WHEN** a session runs `choice` with two options, a pick and two `--con` for the option that was not picked
+- **THEN** the exit code is 1, the output names the letter of that option, and the ledger holds no new entry
+
+### Requirement: The agent marks a choice with a doubt
+`doubt --run <run folder> --id <id> --text <text>` SHALL write the text to the field `doubt` of a choice of the agent: a settled entry whose answer is `by: agent`, whichever command wrote the entry. It SHALL exit 1 and write nothing for another entry and for an empty text. An entry with no doubt SHALL hold `doubt: null`.
+
+#### Scenario: A doubt on a choice of the agent
+- **WHEN** a session runs `doubt` with a text on a settled choice of the agent
+- **THEN** the entry holds the text in `doubt`, and its answer is unchanged
+
+#### Scenario: A doubt on a question that the agent answered
+- **WHEN** a session runs `doubt` with a text on an entry that `ask` wrote and `answer` settled with `by: agent`
+- **THEN** the entry holds the text in `doubt`, and its answer is unchanged
+
+#### Scenario: A doubt on an answer of the owner
+- **WHEN** a session runs `doubt` on an entry whose answer is `by: owner`
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: A doubt on a choice by a rule
+- **WHEN** a session runs `doubt` on a choice whose answer is `by: rule`
+- **THEN** the exit code is 1 and the ledger is not changed
+
+### Requirement: The level Slices and tests has a scope
+`ask`, `choice` and `replace` SHALL take `slices` as a value of `--scope`, beside `product`, `architecture`, `program-design` and `flow`. `check` SHALL accept an entry with the scope `slices`.
+
+#### Scenario: A seam with the scope of the slices
+- **WHEN** a session runs `ask --scope slices`
+- **THEN** the new entry holds `scope: slices`, and `check` exits 0
+
+#### Scenario: An unknown scope
+- **WHEN** a session runs `ask --scope tests`
+- **THEN** the exit code is 2 and the ledger holds no new entry
+
+### Requirement: The tool prints the decisions file
+`decisions --run <folder>` SHALL write the file `decisions.md` beside the ledger, from the settled entries of the scopes `product`, `architecture`, `program-design` and `slices`, in the order of the ledger. It SHALL print no entry of the scope `flow`, no entry that is open, dropped or replaced, and no entry that a settled entry replaces. The file SHALL say in its first lines that the tool printed it from the ledger, and SHALL name no id of the ledger.
+
+#### Scenario: Every settled decision stands in the file
+- **WHEN** `decisions` runs on a ledger with settled entries of the four scopes, one entry of the scope `flow`, one dropped entry and one replaced entry
+- **THEN** `decisions.md` holds each settled entry of the four scopes once, in the order of the ledger
+- **AND** it holds no line of the `flow` entry, of the dropped entry or of the replaced entry
+
+#### Scenario: The file names no id
+- **WHEN** `decisions` runs on a ledger whose texts name no id
+- **THEN** `decisions.md` holds no id of an entry and no id of a claim
+
+#### Scenario: A decision that was asked again
+- **WHEN** `decisions` runs on a ledger in which a settled entry, written by `ask` with `--replaces`, names a settled entry
+- **THEN** `decisions.md` holds the new decision, and not the decision that it replaces
+
+### Requirement: The decisions command refuses an archived change
+`decisions` SHALL exit 1 and write nothing for a change folder inside `openspec/changes/archive/`.
+
+#### Scenario: An archived change folder
+- **WHEN** `decisions` runs on a ledger inside `openspec/changes/archive/`
+- **THEN** the exit code is 1, and the folder holds no `decisions.md`
+
+### Requirement: Each level of the decisions file opens with a table
+The file SHALL hold the sections `## Product design`, `## Architecture design`, `## Program design` and `## Slices and tests`, in that order, for the scopes `product`, `architecture`, `program-design` and `slices`, and each decision SHALL stand in the section of its scope. Each section SHALL open with a table of the columns Decision, Decided and By. A section with no decision SHALL hold its heading and one line that says so.
+
+#### Scenario: A level opens with its table
+- **WHEN** `decisions` runs on a ledger with two settled product decisions, one by the owner and one by the agent
+- **THEN** the section `## Product design` holds a table with the header Decision, Decided, By and one row for each decision, with `owner` and `agent` in the last column
+
+#### Scenario: A seam stands under Slices and tests
+- **WHEN** `decisions` runs on a ledger with a settled entry of the scope `slices`
+- **THEN** that decision stands in the section `## Slices and tests`, after the section `## Program design`
+
+#### Scenario: A level with no decision
+- **WHEN** `decisions` runs on a ledger with no settled entry of the scope `slices`
+- **THEN** the section `## Slices and tests` holds its heading and one line that says that the level holds no decision
+
+### Requirement: A decision shows its answer, its why and what was not chosen
+Below the table of its level, each decision SHALL stand under a `###` title of its question, with what was decided as a quoted line, a `**Why:**` line, and a `**Not chosen:**` list of each option that was not picked with its reason. A `---` line SHALL stand between two decisions of a level. A decision that was kept after a second look SHALL show the reason of its newest keep.
+
+#### Scenario: A decision shows what was not chosen
+- **WHEN** `decisions` runs on a ledger with a question of three options that the owner answered
+- **THEN** the decision holds what was decided as a quoted line, a `**Why:**` line, and a `**Not chosen:**` list with the two other options and the con of each
+
+#### Scenario: A choice of the agent shows its reasons
+- **WHEN** `decisions` runs on a ledger with a choice of the agent of two options
+- **THEN** the decision holds the reason of the choice on its `**Why:**` line, and the option that was not picked with its con under `**Not chosen:**`
+
+#### Scenario: A kept decision shows why it was kept
+- **WHEN** `decisions` runs on a ledger with a choice that was kept after a second look
+- **THEN** the decision holds the reason of the keep
+
+#### Scenario: A decision kept twice shows its newest reason
+- **WHEN** `decisions` runs on a ledger with a choice that was kept twice
+- **THEN** the decision holds the reason of the second keep, and not the reason of the first
+
+### Requirement: The least-confident choices stand first
+Before the sections of the levels, the file SHALL hold a section `## Least confident` with each choice of the agent that holds a doubt: its question, what was decided and the doubt. `decisions` SHALL exit 1 and write nothing when the ledger holds a settled choice of the agent at one of the four scopes and none of those choices holds a doubt.
+
+#### Scenario: The least-confident choices come first
+- **WHEN** `decisions` runs on a ledger in which one of three choices of the agent holds a doubt
+- **THEN** the section `## Least confident` stands before `## Product design` and holds that choice with its doubt, and neither of the other two choices
+
+#### Scenario: A question that the agent answered is on the list
+- **WHEN** `decisions` runs on a ledger in which a question that `ask` wrote and the agent answered holds a doubt
+- **THEN** the section `## Least confident` holds that decision with its doubt
+
+#### Scenario: Choices with no doubt
+- **WHEN** `decisions` runs on a ledger with two settled choices of the agent at the scope `program-design` and no doubt
+- **THEN** the exit code is 1, the output says that no choice holds a doubt, and no `decisions.md` is written
+
+#### Scenario: A ledger with no choice of the agent
+- **WHEN** `decisions` runs on a ledger whose settled entries are all answers of the owner
+- **THEN** the exit code is 0, and the section `## Least confident` says that the agent made no choice of its own
+
+### Requirement: A decision changed in the build stands in its own section
+When a settled entry of the phase `build` or `verify` replaces an entry, the file SHALL hold a section `## Changed in the build` after `## Least confident`: the question, what was decided before, what is decided now and by whom. A file with no such entry SHALL hold no such section.
+
+#### Scenario: A decision changed in the build
+- **WHEN** `decisions` runs on a ledger in which a settled entry of the phase `build` replaces a product decision
+- **THEN** the section `## Changed in the build` names the question, the decision before and the decision now
+- **AND** the section `## Product design` holds the new decision and not the replaced one
+
+#### Scenario: No section for the build in a plan
+- **WHEN** `decisions` runs on a ledger whose entries all hold the phase `idea`
+- **THEN** the file holds no section `## Changed in the build`
+
+### Requirement: The decisions file follows the ledger
+When a `decisions.md` stands beside the ledger, each command that writes the ledger SHALL print the file again in the same call. The print at a write SHALL NOT refuse for a missing doubt. `check` SHALL fail when a `decisions.md` beside the ledger differs from what the tool prints from the ledger, and SHALL pass on a ledger with no `decisions.md` beside it.
+
+#### Scenario: A write prints the file again
+- **WHEN** a folder holds a ledger and its `decisions.md`, and a session runs `replace` with an answer on a product decision
+- **THEN** `decisions.md` holds the new decision after the call
+
+#### Scenario: A write that leaves no doubt
+- **WHEN** a folder holds a ledger and its `decisions.md`, and a session replaces the one choice that holds a doubt with a choice that holds none
+- **THEN** the exit code is 0, and `decisions.md` holds the new decision and a section `## Least confident` that says that no choice holds a doubt
+
+#### Scenario: A hand edit of the decisions file
+- **WHEN** a person changes one word of `decisions.md` with an editor and `check` runs
+- **THEN** the exit code is 1 and the output names `decisions.md`
+
+#### Scenario: A ledger with no decisions file
+- **WHEN** `check` runs on a sound ledger in a folder with no `decisions.md`
+- **THEN** the exit code is 0, and no `decisions.md` is written
+
+### Requirement: A critical mark is a record of the ledger
+`critical add` SHALL add one record to the list `critical` of the ledger: a behaviour, a criterion, a why, who marked it and the time. The criterion SHALL be one of `money`, `lost-data`, `security` and `public-contract`. The record SHALL hold `by: agent`, or `by: owner` when the call passes `--by owner`. On a ledger with no list `critical`, the command SHALL create the list.
+
+#### Scenario: A mark is added
+- **WHEN** a session runs `critical add` with a behaviour, the criterion `security` and a why
+- **THEN** the ledger holds one record in `critical` with those values and `by: agent`, and `check` exits 0
+
+#### Scenario: A mark of the owner
+- **WHEN** a session runs `critical add` with `--by owner`
+- **THEN** the record holds `by: owner`
+
+#### Scenario: An unknown criterion
+- **WHEN** a session runs `critical add --criterion important`
+- **THEN** the exit code is 2 and the ledger holds no new record
+
+#### Scenario: A mark on a ledger from before
+- **WHEN** a session runs `critical add` on a ledger that holds no list `critical`
+- **THEN** the ledger holds the list `critical` with one record, and `check` exits 0
+
+### Requirement: An empty or doubled mark is refused
+`critical add` SHALL exit 1 and write nothing for an empty behaviour, for an empty why, and for a behaviour that already holds a mark that is not dropped.
+
+#### Scenario: A second mark on one behaviour
+- **WHEN** a session runs `critical add` on a behaviour that already holds a mark that is not dropped
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: A mark with no why
+- **WHEN** a session runs `critical add` with an empty why
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: An add with an empty behaviour
+- **WHEN** a session runs `critical add` with an empty `--behaviour`
+- **THEN** the exit code is 1 and the ledger is not changed
+
+### Requirement: A mark is dropped and not deleted
+`critical drop` SHALL take the name of a behaviour and a why, and SHALL set the mark of that behaviour that is not dropped to dropped, with the why, who dropped it and the time. The record SHALL stay in the ledger. The command SHALL exit 1 and write nothing when no mark that is not dropped names the behaviour, and for an empty why.
+
+#### Scenario: The owner drops a mark
+- **WHEN** a session runs `critical drop --by owner` with the behaviour of a mark and a why
+- **THEN** the record of that mark holds that the owner dropped it, with the why, and its behaviour and criterion are unchanged
+
+#### Scenario: A mark that is dropped already
+- **WHEN** a session runs `critical drop` on a behaviour whose only mark is dropped
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: A behaviour that holds no mark
+- **WHEN** a session runs `critical drop` with a behaviour that no mark names
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: A drop with no why
+- **WHEN** a session runs `critical drop` with an empty why
+- **THEN** the exit code is 1 and the ledger is not changed
+
+#### Scenario: A behaviour is marked again after a drop
+- **WHEN** a session runs `critical add` on a behaviour whose only mark is dropped
+- **THEN** the ledger holds a second record for that behaviour, and the first record stays dropped
+
+### Requirement: The decisions file prints the critical behaviours
+For a ledger that holds the list `critical`, the section `## Product design` of the decisions file SHALL end with a block `### Critical behaviours`: a table with the columns Behaviour, Criterion, Why and Marked by, one row for each mark that is not dropped. With no such mark, the block SHALL say that no behaviour of the change is marked as critical.
+
+#### Scenario: Two marks
+- **WHEN** `decisions` runs on a ledger with two marks that are not dropped
+- **THEN** the section `## Product design` ends with the block `### Critical behaviours`, and its table holds one row for each mark with its criterion
+
+#### Scenario: A dropped mark
+- **WHEN** `decisions` runs on a ledger whose one mark is dropped
+- **THEN** the block holds no row for that mark, and says that no behaviour of the change is marked as critical
+
+#### Scenario: A mark prints the file again
+- **WHEN** a folder holds a ledger and its decisions file, and a session runs `critical add`
+- **THEN** the decisions file holds the new mark after the call
+
+### Requirement: A ledger from before prints no block of marks
+For a ledger with no list `critical`, the decisions file SHALL hold no block `### Critical behaviours`, and SHALL be the same as an earlier version of the tool printed it.
+
+#### Scenario: A ledger from before
+- **WHEN** a folder holds a ledger with no list `critical` and the decisions file that an earlier version printed, and `check` runs
+- **THEN** the exit code is 0, and the file holds no block `### Critical behaviours`
+
+### Requirement: The check reads the list of marks
+`check` SHALL fail on a mark with no behaviour, with a criterion that is none of the four, or with a `by` that is neither `agent` nor `owner`. It SHALL pass on a ledger with no list `critical`.
+
+#### Scenario: A mark with a broken criterion
+- **WHEN** a ledger holds a mark whose criterion was changed to another word, with a hash that matches, and `check` runs
+- **THEN** the exit code is 1 and the output names the mark
+
+#### Scenario: A mark with no behaviour
+- **WHEN** a ledger holds a mark with an empty behaviour, with a hash that matches, and `check` runs
+- **THEN** the exit code is 1 and the output names the mark
+
+#### Scenario: A mark by an unknown name
+- **WHEN** a ledger holds a mark whose `by` is neither `agent` nor `owner`, with a hash that matches, and `check` runs
+- **THEN** the exit code is 1 and the output names the mark
+
+### Requirement: The lint finds a mark that names no requirement
+`lint <change folder>` SHALL list each mark that is not dropped and whose behaviour is not the name of a requirement in a spec of the change folder, and SHALL exit 1 when it lists one.
+
+#### Scenario: A mark on a requirement of the change
+- **WHEN** each mark of the ledger names a requirement that a spec of the change folder holds, no change file names an id, and `lint` runs
+- **THEN** the exit code is 0
+
+#### Scenario: A mark on a name that no spec holds
+- **WHEN** a mark names a behaviour that no spec of the change folder holds as a requirement, and `lint` runs
+- **THEN** the exit code is 1 and the output names the behaviour of the mark
+
+#### Scenario: A dropped mark on a name that no spec holds
+- **WHEN** the only mark that names no requirement of the change folder is dropped, and `lint` runs
+- **THEN** the exit code is 0
+
+### Requirement: The lint checks the Seam lines against the seam map
+Where the `design.md` of the change folder holds a section `## Seam map`, `lint` SHALL list each name on a `Seam:` line of a slice block that is not the name of a row of the map, and SHALL exit 1 when it lists one. A semicolon SHALL divide two names on one line. Where the design holds no such section, `lint` SHALL NOT read the `Seam:` lines.
+
+#### Scenario: A Seam line that names a row
+- **WHEN** each name on each `Seam:` line of `design.md` equals the first cell of a row of its seam map, and `lint` runs
+- **THEN** the exit code is 0
+
+#### Scenario: A Seam line that names no row
+- **WHEN** the `Seam:` line of one slice holds a name that no row of the seam map holds, and `lint` runs
+- **THEN** the exit code is 1 and the output names the slice and the name
+
+#### Scenario: A Seam line with two rows
+- **WHEN** a `Seam:` line holds the names of two rows of the seam map with a semicolon between them, and `lint` runs
+- **THEN** the exit code is 0
+
+#### Scenario: A design with no seam map is not checked
+- **WHEN** `design.md` holds no section `## Seam map` and a `Seam:` line in plain words, and `lint` runs
+- **THEN** the exit code is 0
+
+### Requirement: The lint checks the four sections of a new plan
+For a ledger that holds the list `critical`, where the change folder holds a `design.md` with a section `## Slices`, `lint` SHALL list each of the sections `## Seam map`, `## Interface sheet`, `## Libraries` and `## Docs` that is missing, out of order or after `## Slices`, and SHALL exit 1 when it lists one. For a ledger with no list `critical`, and for a change folder with no `design.md`, `lint` SHALL NOT check the sections.
+
+#### Scenario: A new plan with the four sections
+- **WHEN** the ledger holds the list `critical`, `design.md` holds the four sections in order before `## Slices`, and `lint` runs
+- **THEN** the exit code is 0
+
+#### Scenario: A new plan with a section missing
+- **WHEN** the ledger holds the list `critical`, `design.md` holds `## Slices` and no section `## Libraries`, and `lint` runs
+- **THEN** the exit code is 1 and the output names the section `## Libraries`
+
+#### Scenario: A plan from before is not checked
+- **WHEN** the ledger holds no list `critical`, `design.md` holds `## Slices` and none of the four sections, and `lint` runs
+- **THEN** the exit code is 0
+
+#### Scenario: A small change with no design is not checked
+- **WHEN** the ledger holds the list `critical`, the change folder holds no `design.md`, and `lint` runs
+- **THEN** the exit code is 0
+
+### Requirement: The lint reads no line inside a code block of the design
+`lint` SHALL NOT read a line of `design.md` that stands inside a fenced code block. Such a line SHALL be no heading of a section, no heading of a slice block, no `Seam:` line and no row of the seam map. A fenced code block runs from a line that starts with three backticks or three tildes, after any spaces, to the next line that starts with the same mark.
+
+#### Scenario: A section heading inside a code block
+- **WHEN** the ledger holds the list `critical`, `design.md` holds `## Slices`, the line `## Libraries` stands only inside a fenced code block of the design, and `lint` runs
+- **THEN** the exit code is 1 and the output names the section `## Libraries`
+
+#### Scenario: A seam map inside a code block
+- **WHEN** the line `## Seam map` stands only inside a fenced code block of `design.md`, a `Seam:` line of a slice block holds plain words, and `lint` runs
+- **THEN** the exit code is 0
+
+#### Scenario: A row inside a code block
+- **WHEN** `design.md` holds a section `## Seam map`, a table row with the name `The old tool` stands only inside a fenced code block of that section, the `Seam:` line of one slice holds that name, and `lint` runs
+- **THEN** the exit code is 1 and the output names the slice and the name

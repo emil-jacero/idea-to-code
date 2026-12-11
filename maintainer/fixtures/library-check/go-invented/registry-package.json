@@ -1,0 +1,6 @@
+{
+ "url": "https://proxy.golang.org/github.com/requestz-auth-helper-9431/nope/@latest",
+ "request": null,
+ "status": 404,
+ "body": "not found: module github.com/requestz-auth-helper-9431/nope: git ls-remote -q --end-of-options https://github.com/requestz-auth-helper-9431/nope in /tmp/gopath/pkg/mod/cache/vcs/c01366e042611a921e9aaa1c953efccd81f43cfea74cdc59732310d1032a3bf3: exit status 128:\n\tfatal: could not read Username for 'https://github.com': terminal prompts disabled\nConfirm the import path was entered correctly.\nIf this is a private repository, see https://go.dev/doc/faq#git_https for additional information."
+}

@@ -114,7 +114,7 @@ verify rules and two verify checks:
 - **The code review.** `idea-to-code:code-review`
   ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)) reviews the change once per
   verify run against the repo's *written standards* (guide, standards files, and
-  `rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only It is callable by hand.
+  `repo.rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only It is callable by hand.
 - **The check for unasked work.** Every added behaviour must be asked for by a requirement,
   scenario, task, or Done when line; any unasked behaviour is a finding.
 

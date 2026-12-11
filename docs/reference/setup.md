@@ -12,7 +12,38 @@ The setup command, `/idea-to-code:setup`, sets up a repo. It runs each
 step of the setup that an agent can run, asks each choice of the project as one question per
 message, and writes the answers to `i2c.yaml` at the root of the repo
 ([The repo's own files](#the-repos-own-files)). It asks before a step that changes the machine,
-mends old keys, and makes no commit.
+migrates an `i2c.yaml` of an older version, and makes no commit.
+
+Setup can run again at any time. A run in a current repo changes nothing: it shows the values
+that the repo holds, and it changes a choice only when the owner names it. The form of `i2c.yaml`
+is not final: a new version may stop the step commands until setup has run.
+
+`i2c.yaml` holds a `version`, a whole number that starts at 1. Each later change to what setup
+writes into a repo raises it. A file with no version is the form from before. At the start of each
+step command, the check script reads the version:
+
+- A file from before the version, or one that is too old to work, stops the step command with one
+  finding that names the setup command.
+- A file that is behind the plugin and still works gives one line that starts with `news:`, and the
+  step command goes on. The line names the setup command, which migrates the file.
+- A file that is ahead of the plugin stops the step command, and the finding names the update of
+  the plugin. No key is checked.
+
+A *migration* takes a repo from the version that its `i2c.yaml` holds to the current version. The
+setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
+migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
+key that is the same in every repo, applies one step for each version up to the current one, writes
+the whole file or nothing, and changes nothing on a second run. For a file of version 1 it changes
+only the number on the line of the version. It exits 0 when the file is current or migrated, 1 when
+it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
+not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
+that would fail the check script, or a wrong call), 2 when the folder holds no `i2c.yaml`, and 3
+when it needs a value that only the owner knows: it writes nothing and prints each key that it
+needs, and the session asks and runs it again with the answers. It prints each old key with its new
+key, each value that has no new home, and each comment that it did not keep. The guide holds one
+section for each version: why the version exists, what the program does, what the session asks the
+owner, and what the session changes in the other files that setup wrote, such as the copy of the
+example OpenSpec config. The session asks only what the program cannot know.
 
 A step command stops in a repo with no `i2c.yaml`, and names the setup command. The flow needs
 `python3` with the YAML parser PyYAML, because each step command runs the check script of
@@ -50,6 +81,13 @@ artifact `rules:` (`design` asks for `## Slices`, `tasks` asks for one task sect
 `proposal` asks for `## User stories` where used), and `operations:` guidance (worded so that it
 does not clash with slice commits). Config text points only inside the repo; see
 [`examples/openspec-config.yaml`](../../examples/openspec-config.yaml).
+
+A repo that was set up before the seam map existed gets the four sections of a design with no
+change of its config: the write stage writes the Seam map, the Interface sheet, the Libraries and
+the Docs before `## Slices` in every repo, whatever its `design` rule says
+([The four sections of a design](idea.md#the-four-sections-of-a-design)). The migration of
+that repo's `i2c.yaml` to version 2 shows the owner the four changed rules of the copied OpenSpec
+config.
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
@@ -103,21 +141,26 @@ The repo also carries:
 
 - the repo guide (`AGENTS.md`, else `CLAUDE.md`; for Claude Code, add a `CLAUDE.md` with the one
   line `@AGENTS.md` when the guide is `AGENTS.md`, while `agy` reads `AGENTS.md` directly);
-- `i2c.yaml`, the *project config*: the switch of each optional part, Plannotator included
-  (`parts`), the owner gates (`gates`), the commands (`commands`) and the rules of the project
-  (`rules`: commit, release, pull request, merge, decision records, written standards). The
-  `agents` block holds the [autonomy](../../skills/grilling/AUTONOMY.md) and the models. A sixth block, `workspace`, is for the folder that holds the main checkouts of several repos
-  ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A switch that is
-  off wins over a value of its part. An absent key of `commands`, `rules` or `agents` uses the skill
+- `i2c.yaml`, the *project config*: a `version` and two kinds of block. The block `global` holds
+  the choices that a workspace file may state for each repo: Plannotator, the compaction hooks, the
+  [autonomy](../../skills/grilling/AUTONOMY.md) and the models. The block `repo` holds the choices
+  of one repo: the specs and side-step switches, the places (glossary, ADR folder, OpenSpec store,
+  tracker), the owner gates (`repo.gates`), the commands (`repo.commands`) and the rules of the
+  project (`repo.rules`: commit, release, pull request, merge, decision records, written
+  standards). A file holds exactly one of `repo` and `workspace`. The block `workspace` is for the
+  folder that holds the main checkouts of several repos
+  ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A key that names
+  a place or a command is the switch of its part: a present key means that the repo has the part,
+  and an absent key means that it has none. An absent key of any other kind uses the skill
   default. Example with every key: [`examples/i2c.yaml`](../../examples/i2c.yaml);
 - the `## Text rules` section of the repo guide (`Attribution:`, `Mentions:`), which stays there
   because a harness loads only the repo guide at session start. The value `none` is refused on
-  `Mentions:`, `rules.release.tags` and `rules.release.publishing` (their defaults are bans), and
+  `Mentions:`, `repo.rules.release.tags` and `repo.rules.release.publishing` (their defaults are bans), and
   the owner is asked to write a rule, remove the point, or stop. Template:
   [`examples/project-rules.md`](../../examples/project-rules.md);
 - written standards ([The verify rules file](verify.md#the-verify-rules-file));
-- a *check command* (`commands.check`, run by `commit` before every commit that is not a tests
-  commit) and a test command (`commands.test`);
+- a *check command* (`repo.commands.check`, run by `commit` before every commit that is not a tests
+  commit) and a test command (`repo.commands.test`);
 - where used, a glossary and an ADR folder or a decision home
   ([Glossary and decision records](idea.md#glossary-and-decision-records)).
 
@@ -152,7 +195,7 @@ installed from
 | `research` | Settles a fact from primary sources, in a cited note. | idea, side step | adapted |
 | `prototype` | Settles a design question with throwaway code. | idea, side step | adapted |
 | `domain-modeling` | Writes a term or a decision record, on the owner's yes. | idea | adapted |
-| `codebase-design` | A reference: the words for deep modules and seams. | idea, build | adapted |
+| `codebase-design` | A reference: the words for deep modules and seams; loaded before the first block of the interface sheet. | idea, build | adapted |
 | `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | build, verify | own |
 | `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |
 | `diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. | build, a bug | adapted |
@@ -160,6 +203,7 @@ installed from
 | `code-review` | Reviews the diff against written standards and smells. | verify, outside a change | adapted |
 | `pr` | Writes the pull request body and the breaking footer. | ship | adapted |
 | `owner-gate` | Applies the two owner gates, and records the outcome. | idea to ship, with owner gates | own |
+| `library-check` | Fetches the public facts of a library and writes its library sheet. | idea, side step | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before idea | upstream, not shipped |
 | The three step commands | Start idea, build and verify. | idea to verify | own |
 | `worker` | Rules of a worker session. | idea to verify | own |
@@ -178,7 +222,7 @@ The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `co
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
 `prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds fourteen method skills, three step commands and the setup command
+The plugin `idea-to-code` holds fifteen method skills, three step commands and the setup command
 ([The kit](#the-kit), [The kit in every repo](optional-parts.md#the-kit-in-every-repo)). In the
 plugin, a skill's full name starts with the plugin's name, for example `idea-to-code:commit`. These
 documents use the short names. With the plugin, a short skill name in prose means the plugin's

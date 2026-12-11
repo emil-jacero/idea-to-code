@@ -111,11 +111,11 @@ Slice S6 (the Inbox send) assumptions; its tests are in maintainer/test_ledger_i
 Slice S10 (the fields that no command wrote) assumptions:
 
 - `answer`, `choice` and `replace` take `[--thoughts <text>] [--evidence <folder>]
-  [--leads-to adr|glossary|guide|idea|none]` and write them to `thoughts`, `evidence` and
+  [--leads-to adr|glossary|guide|idea|none|rule]` and write them to `thoughts`, `evidence` and
   `leads_to` of the entry that holds the answer (on `replace`, the new entry). With none of
   them the entry holds `thoughts: null`, `evidence: null`, `leads_to: none`. `--evidence` is a
   path relative to the folder that holds the ledger; an absolute path is a refusal (exit 1,
-  the output names `evidence`). A value of `--leads-to` outside the five is a wrong call
+  the output names `evidence`). A value of `--leads-to` outside the six is a wrong call
   (argparse): exit 2, the output names the value, the files stay as they were. `replace` with
   one of the three options and no `--choice` is a refusal: exit 1, the output names `choice`.
   A refused command leaves questions.yaml and its hash file byte for byte the same.
@@ -159,6 +159,81 @@ TestEventsOfTheStepIdea:
   names the value, and no file changes. `check` still takes `explore` and `propose` in a ledger.
 - `event` appends to a `run.yaml` that holds events of `explore` and `propose` as to any other.
 - The earlier tests that wrote the phase or the step `explore` or `propose` now write `idea`.
+Slice S1 of idea-stages-and-ledger (every new entry names its parent) assumptions; the tests are in
+TestEveryNewEntryNamesItsParent, TestAReplacingEntryTakesTheParent and TestCheckOfTheParent:
+
+- `choice` takes `--opened-by <id|idea>` as `ask` and `replace` do. A missing `--opened-by` on
+  `choice`, or on `ask` with no `--replaces`, is a refusal (exit 1, not an argparse exit 2), and the
+  output names `--opened-by`. An unknown id is a refusal too (exit 1, the output names the id), and a
+  refusal leaves questions.yaml and its hash file byte for byte the same.
+- The word `idea` is stored as the text `idea` in `opened_by`. An entry that replaces another and
+  names no parent takes the `opened_by` of the old entry, null included.
+- The helpers `ask` and `choice` of DecisionCase, and each direct `ask` call of
+  maintainer/test_ledger_inbox.py, pass `--opened-by idea`; a test that wants no parent passes
+  `opened_by=None`. The helpers `replace` pass none, as `replace` does not need it.
+- "Hold no `opened_by`" in the scenario of a ledger from before is tested both ways: the key is
+  absent, and the key holds null.
+Slice S2 of idea-stages-and-ledger (a second look after a replacement) assumptions; the tests are in
+TestAReplacedDecisionMarksWhatItOpened, TestTheSameAnswerMarksNothing, TestKeep,
+TestOwnerAnswerReplacedOnlyByOwner, TestSettledFindsASecondLook and TestSettledAfterEachSecondLook,
+and in TestPullMarksTheEntriesBelow of maintainer/test_ledger_inbox.py:
+
+- `second_look` holds the id of the replacing entry as text. "Holds no `second_look`" means the
+  key is absent or null; the tests accept both, so the code writer may write `second_look: null`
+  on every entry.
+- "Another answer" compares the answer of the replacing entry with the answer of the replaced
+  entry: another letter, or `other` with other words in `text`. The why is not part of the answer
+  that is compared. The tests change only the letter.
+- `keep --run <folder> --id <id> --why <text>`. `--why` is not an argparse-required option: a call
+  with no `--why` exits 1 (not 2). `kept` is a list of records, the oldest first (fix round 2
+  after verify: every keep stays on record); each record is a mapping that holds the id of the
+  replacing entry, the reason and the time of the clock (LEDGER_NOW) among its values; the tests
+  read the values, not the keys. Suggested keys: `kept: [{after: <id>, why: <text>, at: <time>}]`.
+- A refused `keep`, `replace` or `answer` leaves questions.yaml and its hash file byte for byte
+  the same, and prints no Python traceback.
+- The refusal of `keep` on an answer of the owner holds the words `owner` and `again`.
+- `settled` prints one line for each listed entry, that names its id; the line of an open entry
+  holds the word `open`, and the line of a marked entry holds the words `second look`.
+- A marked entry whose answer is `by: delegated` can be kept (the requirement refuses only
+  `by: owner`).
+- The scenarios "The owner answers again" and "The owner delegates the answer" pass before the
+  code by design (they say what still works after the refusal of the agent); they are guards.
+Slice S4 of idea-stages-and-ledger (the printed decisions file) assumptions; the tests are in
+TestDecisionsFileHoldsTheSettledDecisions, TestEachLevelOpensWithATable, TestADecisionShowsItsAnswer,
+TestTheLeastConfidentChoicesStandFirst and TestADecisionChangedInTheBuild:
+
+- `decisions --run <folder>` writes `<folder>/decisions.md` and exits 0. A refusal exits 1 and
+  writes no `decisions.md`.
+- A section is a line that starts with `## ` and its exact heading text (`## Least confident`,
+  `## Changed in the build`, `## Product design`, `## Architecture design`, `## Program design`,
+  `## Slices and tests`), up to the next line that starts with `## `.
+- The first five lines of the file hold the words `ledger` and `print` (case ignored).
+- What was decided is the text of the picked option (or the words of `other`). It stands on a
+  line that starts with `>`.
+- The `**Why:**` line holds `answer.why` for an answer, and `reason` for a choice of the agent
+  (whose `answer.why` is null).
+- The `**Not chosen:**` line is followed by a list: one line that starts with `- ` for each option
+  that was not picked, which holds the text of the option and its con (from `cons`) on that line.
+- The table of a level: its first line that is not empty is the header row
+  `| Decision | Decided | By |`, then the separator row, then one row per decision in the order of
+  the ledger, with the value of `answer.by` in the last cell. No text of these tests holds a `|`.
+- A level with no decision holds one line that is not empty, which holds the words `no decision`.
+- The section `## Least confident` of a ledger with no choice of the agent holds the words `agent`
+  and `no choice`. The refusal for choices with no doubt holds the word `doubt`.
+- The tests build most ledgers by hand (PhaseLedgerCase.write_ledger) with texts that name no id,
+  and run the tool for `ask --replaces`, `replace` and `keep` where the scenario names them.
+
+Slice S5 of idea-stages-and-ledger (the decisions file follows the ledger) assumptions; the tests
+are in TestTheDecisionsFileFollowsTheLedger and TestAnIdInTheDecisionsFile:
+
+- A write that prints the file again exits 0 as it did before; the printed file then matches what
+  `decisions` prints, so `check` exits 0 right after the write.
+- When the agent made choices and none holds a doubt (allowed at a write only), the section
+  `## Least confident` holds the words `no choice` and `doubt` (case ignored).
+- `check` on a folder whose `decisions.md` differs from the print exits 1 and names
+  `decisions.md` in its output; it changes no file.
+- `lint` lists a hit in `decisions.md` as `decisions.md:<line>`, as it does for the other change
+  files.
 """
 
 
@@ -587,7 +662,7 @@ class DecisionCase(LedgerCase):
             phase="idea", scope="program-design", question=self.QUESTION,
             option={"a": self.OPT_A, "b": self.OPT_B}, recommended="a", reason=self.REASON,
             predicted_answer="a", predicted_outcome=self.OUTCOME,
-            background=self.BACKGROUND, pro=self.PROS, con=self.CONS,
+            background=self.BACKGROUND, pro=self.PROS, con=self.CONS, opened_by="idea",
         )
         return self.tool(*self.args("ask", defaults, **over))
 
@@ -595,7 +670,8 @@ class DecisionCase(LedgerCase):
         defaults = dict(
             phase="idea", scope="program-design", question="Which file holds the parser?",
             option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
-            predicted_outcome="One new test file",
+            predicted_outcome="One new test file", opened_by="idea",
+            con={"b": "util.py mixes the parser with the helpers."},
         )
         return self.tool(*self.args("choice", defaults, **over))
 
@@ -709,6 +785,7 @@ class TestAsk(DecisionCase):
         self.assertEqual(entry["reason"], self.REASON)
         self.assertEqual(entry["predicted_answer"], "a")
         self.assertEqual(entry["predicted_outcome"], self.OUTCOME)
+        self.assertEqual(entry["opened_by"], "idea")  # its parent (idea-stages-and-ledger S1)
         self.assertEqual(entry["asked"], self.T_ASK)
         self.assertIsNone(entry.get("answer"))
         self.assertEqual(self.check()[0], 0)
@@ -952,7 +1029,7 @@ class TestChoice(DecisionCase):
 
     def test_a_choice_by_rule_with_a_rule_file_holds_the_file(self):
         # Requirement: with --by rule the tool requires the file that holds the rule
-        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"})
+        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"}, con=None)
         self.assertEqual(code, 0, out)
         entry = self.entries()[-1]
         self.assertEqual(entry["answer"]["by"], "rule")
@@ -1641,9 +1718,9 @@ class FieldCase(DecisionCase):
         self.assertEqual(entry["evidence"], evidence)
         self.assertEqual(entry["leads_to"], leads_to)
 
-    def assert_lists_the_five(self, out):
+    def assert_lists_the_values(self, out):
         # the refusal of a value outside the set says which values are allowed
-        for value in ("adr", "glossary", "guide", "idea", "none"):
+        for value in ("adr", "glossary", "guide", "idea", "none", "rule"):
             self.assertIn(value, out)
 
     def assert_no_such_fields(self, entry):
@@ -1670,7 +1747,8 @@ class TestAnswerFields(FieldCase):
         self.assertEqual(self.answer(entry_id)[0], 0)
         self.assert_no_such_fields(self.entries()[-1])
 
-    def test_each_of_the_five_values_of_leads_to_is_written(self):
+    def test_each_value_of_leads_to_but_rule_is_written(self):
+        # the value rule has tests of its own in TestLeadsToRule
         for value in ("adr", "glossary", "guide", "idea", "none"):
             with self.subTest(leads_to=value):
                 entry_id = self.asked_id()
@@ -1679,13 +1757,13 @@ class TestAnswerFields(FieldCase):
                 self.assertEqual(self.entries()[-1]["leads_to"], value)
                 self.assertEqual(self.check()[0], 0)
 
-    def test_a_value_of_leads_to_outside_the_five_exits_2_names_it_and_changes_nothing(self):
+    def test_a_value_of_leads_to_outside_its_values_exits_2_names_it_and_changes_nothing(self):
         entry_id = self.asked_id()
         before = self.files()
         code, out = self.answer(entry_id, leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
         self.assertEqual(self.entries()[-1]["status"], "open")
 
@@ -1749,7 +1827,7 @@ class TestChoiceFields(FieldCase):
         code, out = self.choice(leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
         self.assertEqual(self.entries(), [])
 
@@ -1807,7 +1885,7 @@ class TestReplaceWithFields(FieldCase):
         code, out = self.replace(self.old, leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
 
     def test_the_fields_with_no_choice_are_a_refusal_that_names_choice(self):
@@ -1823,6 +1901,67 @@ class TestReplaceWithFields(FieldCase):
         code, out = self.replace(open_id, thoughts=self.THOUGHTS, leads_to="adr")
         self.assert_refused(code, out, "settled")
         self.assertEqual(self.files(), before)
+
+
+class TestLeadsToRule(FieldCase):
+    """Scenario: An answer that became a rule (ledger-tool, requirement An answer writes its
+    thoughts, evidence and outcome document), slice S6."""
+
+    replace = TestReplaceWithFields.replace
+    NEW_Q = TestReplaceWithFields.NEW_Q
+
+    def test_an_owner_answer_with_leads_to_rule_holds_rule_and_check_exits_0(self):
+        # Done when: `check` exits 0 on a ledger whose entry holds `leads_to: rule`
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, leads_to="rule")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["answer"]["by"], "owner")
+        self.assertEqual(entry["leads_to"], "rule")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_an_owner_answer_with_thoughts_evidence_and_leads_to_rule_holds_the_three(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, **self.fields(leads_to="rule"))
+        self.assertEqual(code, 0, out)
+        self.assert_fields(self.entries()[-1], self.THOUGHTS, self.EVIDENCE, "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_choice_with_leads_to_rule_holds_rule(self):
+        code, out = self.choice(leads_to="rule")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_replace_with_leads_to_rule_holds_rule(self):
+        old = self.asked_id()
+        self.assertEqual(self.answer(old)[0], 0)
+        code, out = self.replace(old, leads_to="rule")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_check_exits_0_on_a_ledger_written_with_leads_to_rule(self):
+        # Done when: `check` reads `leads_to: rule` as an allowed value, apart from the write
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id, leads_to="adr")[0], 0)
+        text = self.ledger.read_text()
+        self.assertEqual(text.count('leads_to: "adr"'), 1, text)
+        self.ledger.write_text(text.replace('leads_to: "adr"', 'leads_to: "rule"'))
+        digest = hashlib.sha256(self.ledger.read_bytes()).hexdigest()
+        self.hash_file.write_text(digest + "\n")
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_wrong_value_of_leads_to_names_rule_among_the_allowed_values(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        allowed = re.search(r"choose from ([^)]*)\)", out)
+        self.assertIsNotNone(allowed, out)
+        self.assertRegex(allowed.group(1), r"\brule\b")
 
 
 class TestIdeaCommand(LedgerCase):
@@ -2121,6 +2260,25 @@ class TestLintSkillText(unittest.TestCase):
         self.assertTrue(lines, "no line of the idea skill says that the record names no ledger id")
 
 
+def repo_file_text(autonomy=None):
+    """A repo file of the new form (config-form): the version, the block `global` and the block
+    `repo` with its required switches, with `global.autonomy` when `autonomy` is given."""
+    text = "version: 1\nglobal:\n  plannotator: on\n"
+    if autonomy is not None:
+        text += "  autonomy: %s\n" % autonomy
+    return text + ("repo:\n  specs: on\n  side_steps: on\n"
+                   "  gates:\n    plan: on\n    result: on\n")
+
+
+def workspace_file_text(autonomy=None):
+    """A workspace file of the new form (config-form), with `global.autonomy` when `autonomy` is
+    given."""
+    text = "version: 1\nglobal:\n  plannotator: on\n"
+    if autonomy is not None:
+        text += "  autonomy: %s\n" % autonomy
+    return text + "workspace: {}\n"
+
+
 class TestAutonomy(LedgerCase):
     """Slice S6 of run-ladder: `autonomy set` and `autonomy show` on a temp run folder and a temp repo.
 
@@ -2135,6 +2293,17 @@ class TestAutonomy(LedgerCase):
       (with `chief` where the default is chief).
     - The run file exists (made by `event`) when `set` runs; the key `autonomy` has `value` and
       `source`, and stands before `events`, so `events` stays the last key.
+
+    Slice S4 of config-form: `autonomy show` reads `global.autonomy`, first in the workspace file
+    and then in the repo file. The repo file of each test has the new form (`version: 1`, the
+    block `global` and the block `repo` with its switches). The repo is `<tmp>/repo`, so the
+    folder above the main checkout is `<tmp>`, and the workspace file is `<tmp>/i2c.yaml`.
+    Assumptions of S4 (the spec leaves the form of the line open; the code writer follows them):
+    - The first word is still the value.
+    - A value from the workspace file names the path of that file. The tests accept the path
+      as written or resolved.
+    - A value from the repo file names `i2c.yaml` and not the path of the file above.
+    - A file above that holds the block `repo` is not read, and its path is not named.
     """
 
     def setUp(self):
@@ -2149,8 +2318,24 @@ class TestAutonomy(LedgerCase):
     def run_yaml(self):
         return self.run_dir / "run.yaml"
 
+    @property
+    def above(self):
+        """The i2c.yaml in the folder above the main checkout."""
+        return self.tmp / "i2c.yaml"
+
     def config(self, text):
         (self.repo / "i2c.yaml").write_text(text, encoding="utf-8")
+
+    def repo_file(self, autonomy=None):
+        """A repo file of the new form, with `global.autonomy` when `autonomy` is given."""
+        self.config(repo_file_text(autonomy))
+
+    def workspace_file(self, autonomy=None):
+        """A workspace file above the repo, with `global.autonomy` when `autonomy` is given."""
+        self.above.write_text(workspace_file_text(autonomy), encoding="utf-8")
+
+    def names_path(self, out, path):
+        return str(path) in out or str(path.resolve()) in out
 
     def set(self, value, source="owner"):
         return self.tool(
@@ -2165,8 +2350,9 @@ class TestAutonomy(LedgerCase):
         return out.split()[0] if out.split() else ""
 
     def test_no_value_anywhere_prints_step_as_the_default_of_the_flow(self):
-        # Scenario: No value anywhere
-        self.config("gates:\n  plan: on\n")
+        # Scenario: No value anywhere (a repo file of the new form with no global.autonomy, and
+        # no workspace file)
+        self.repo_file()
         code, out = self.show()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "step")
@@ -2178,9 +2364,18 @@ class TestAutonomy(LedgerCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "step")
 
+    def test_no_value_anywhere_also_holds_with_a_workspace_file_that_states_no_autonomy(self):
+        # Scenario: No value anywhere (the workspace file leaves global.autonomy out)
+        self.repo_file()
+        self.workspace_file()
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("default", out.lower())
+
     def test_the_default_of_the_project_prints_run_and_names_i2c_yaml(self):
         # Scenario: The default of the project
-        self.config("agents:\n  autonomy: run\n")
+        self.repo_file("run")
         code, out = self.show()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "run")
@@ -2188,7 +2383,20 @@ class TestAutonomy(LedgerCase):
 
     def test_the_run_file_wins_over_the_default_of_the_project(self):
         # Scenario: Both places hold a value
-        self.config("agents:\n  autonomy: run\n")
+        self.repo_file("run")
+        code, out = self.set("step", "owner")
+        self.assertEqual(code, 0, out)
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("run.yaml", out)
+        self.assertIn("owner", out)
+
+    def test_the_run_file_wins_over_the_workspace_file(self):
+        # Requirement Where the value of a run comes from: the run file comes before the
+        # workspace file
+        self.repo_file("run")
+        self.workspace_file("run")
         code, out = self.set("step", "owner")
         self.assertEqual(code, 0, out)
         code, out = self.show()
@@ -2199,7 +2407,7 @@ class TestAutonomy(LedgerCase):
 
     def test_a_run_started_as_a_new_inbox_thread_holds_run_with_source_thread(self):
         # Scenario: A run started as a new Inbox thread
-        self.config("gates:\n  plan: on\n")
+        self.repo_file()
         code, out = self.set("run", "thread")
         self.assertEqual(code, 0, out)
         autonomy = yaml.safe_load(self.run_yaml.read_text())["autonomy"]
@@ -2210,13 +2418,80 @@ class TestAutonomy(LedgerCase):
         self.assertIn("thread", out)
 
     def test_a_default_of_chief_prints_run_and_names_chief_in_i2c_yaml(self):
-        # Scenario: A default of chief
-        self.config("agents:\n  autonomy: chief\n")
+        # Scenario: A default of chief; and A run in a repo at chief, at the print command
+        self.repo_file("chief")
         code, out = self.show()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.first_word(out), "run")
         self.assertIn("chief", out)
         self.assertIn("i2c.yaml", out)
+
+    def test_the_workspace_file_states_a_value_prints_run_and_names_the_workspace_file(self):
+        # Scenario: The workspace file states a value; Done when of slice S4
+        self.repo_file("step")
+        self.workspace_file("run")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertTrue(self.names_path(out, self.above),
+                        "the output does not name the workspace file %s:\n%s" % (self.above, out))
+
+    def test_a_workspace_file_that_states_no_autonomy_leaves_the_value_of_the_repo(self):
+        # Requirement Where the value of a run comes from: with no global.autonomy in the
+        # workspace file, the default of the project holds
+        self.repo_file("run")
+        self.workspace_file()
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertIn("i2c.yaml", out)
+        self.assertFalse(self.names_path(out, self.above),
+                         "the output names the workspace file, which states no autonomy:\n%s" % out)
+
+    def test_chief_in_the_workspace_file_reads_as_run_and_names_the_workspace_file(self):
+        # Requirement Where the value of a run comes from: in both files chief is read as run
+        self.repo_file("step")
+        self.workspace_file("chief")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertIn("chief", out)
+        self.assertTrue(self.names_path(out, self.above),
+                        "the output does not name the workspace file %s:\n%s" % (self.above, out))
+
+    def test_a_file_above_that_holds_the_block_repo_does_not_count(self):
+        # Design: a file above that holds the block repo is another repo; its global.autonomy
+        # does not count, and the repo file gives the value
+        self.repo_file("step")
+        self.above.write_text(repo_file_text("run"), encoding="utf-8")
+        code, out = self.show()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "step")
+        self.assertIn("i2c.yaml", out)
+        self.assertFalse(self.names_path(out, self.above),
+                         "the output names the file above, which is another repo:\n%s" % out)
+
+    def test_from_a_linked_worktree_the_workspace_file_above_the_main_checkout_counts(self):
+        # Scenario: The workspace file states a value, run from a linked worktree. The folder
+        # above the linked worktree holds no i2c.yaml; the folder above the main checkout does.
+        main = self.tmp / "ws" / "main"
+        main.mkdir(parents=True)
+        (main / "i2c.yaml").write_text(repo_file_text("step"), encoding="utf-8")
+        workspace = self.tmp / "ws" / "i2c.yaml"
+        workspace.write_text(workspace_file_text("run"), encoding="utf-8")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@localhost"]
+        subprocess.run(git + ["init", "-q"], cwd=main, env=self.env(), check=True)
+        subprocess.run(git + ["add", "i2c.yaml"], cwd=main, env=self.env(), check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "first"], cwd=main, env=self.env(), check=True)
+        linked = self.tmp / "elsewhere" / "linked"
+        linked.parent.mkdir()
+        subprocess.run(git + ["worktree", "add", "-q", "--detach", str(linked)], cwd=main,
+                       env=self.env(), check=True)
+        code, out = self.tool("autonomy", "show", "--run", str(self.run_dir), cwd=linked)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.first_word(out), "run")
+        self.assertTrue(self.names_path(out, workspace),
+                        "the output does not name the workspace file %s:\n%s" % (workspace, out))
 
     def test_a_value_that_is_none_of_the_values_is_refused_and_the_file_stays(self):
         # Scenario: A value that is none of the values
@@ -2631,6 +2906,2457 @@ class TestEventsOfTheStepIdea(LedgerCase):
             data["events"][-1], {"at": LATER, "step": "idea", "event": "started", "note": None, "session": None}
         )
         self.assertTrue(self.run_yaml.read_bytes().startswith(before))
+
+
+class ParentCase(DecisionCase, PhaseLedgerCase):
+    """Slice S1 of idea-stages-and-ledger: every new entry names its parent (`opened_by`).
+
+    The ledgers that a test starts from are written by the test (PhaseLedgerCase.write_ledger), so
+    that a red test fails on the parent and not on an earlier command of the tool.
+    """
+
+    def entry(self, entry_id):
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
+    def replace(self, old, **over):
+        defaults = dict(
+            id=old, phase="build", scope="program-design", question="Is it still fine?",
+            option={"a": "Yes", "b": "No"}, recommended="a", reason="It is simple.",
+            choice="a", by="owner", why="The owner moved the count into the config",
+        )
+        return self.tool(*self.args("replace", defaults, **over))
+
+    def parent_and_child(self):
+        """q1 settled with no parent, q2 settled and opened by q1, q3 settled with no parent."""
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled"),
+        )
+
+
+class TestEveryNewEntryNamesItsParent(ParentCase):
+    def test_a_question_with_no_parent_is_refused_and_writes_nothing(self):
+        # Scenario: A question with no parent is refused
+        before = self.files()
+        code, out = self.ask(opened_by=None)
+        self.assertEqual(code, 1, out)
+        self.assertIn("--opened-by", out)
+        self.assertEqual(self.files(), before)
+
+    def test_a_first_question_names_the_idea(self):
+        # Scenario: A first question names the idea
+        self.assertEqual(self.entries(), [])
+        code, out = self.ask(opened_by="idea")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["opened_by"], "idea")
+        self.assertIn("opened_by: idea", self.ledger.read_text().replace('"', ""))
+
+    def test_a_choice_names_its_parent(self):
+        # Scenario: A choice names its parent
+        self.write_ledger(ledger_entry("q1", "idea", "settled"))
+        code, out = self.choice(opened_by="q1")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["kind"], "choice")
+        self.assertEqual(new["opened_by"], "q1")
+
+    def test_a_choice_with_no_parent_is_refused_and_writes_no_entry(self):
+        # Scenario: A choice with no parent is refused
+        self.write_ledger(ledger_entry("q1", "idea", "settled"))
+        before = self.files()
+        code, out = self.choice(opened_by=None)
+        self.assertEqual(code, 1, out)
+        self.assertEqual([e["id"] for e in self.entries()], ["q1"])
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_whose_parent_is_no_entry_is_refused_and_names_the_id(self):
+        # Scenario: A parent that is no entry
+        self.write_ledger(ledger_entry("q1", "idea", "settled"))
+        before = self.files()
+        code, out = self.choice(opened_by="q9")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?<!\w)q9(?!\w)")
+        self.assertEqual(self.files(), before)
+
+
+class TestAReplacingEntryTakesTheParent(ParentCase):
+    def test_a_replace_with_no_parent_named_takes_the_parent_of_the_old_entry(self):
+        # Scenario: A replace with no parent named
+        self.parent_and_child()
+        code, out = self.replace("q2")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q2")
+        self.assertEqual(new["opened_by"], "q1")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_replace_with_a_parent_of_its_own_holds_that_parent(self):
+        # Scenario: A replace with a parent of its own
+        self.parent_and_child()
+        code, out = self.replace("q2", opened_by="q3")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q2")
+        self.assertEqual(new["opened_by"], "q3")
+
+    def test_a_question_asked_again_in_build_takes_the_parent(self):
+        # Scenario: A question asked again takes the parent
+        self.parent_and_child()
+        code, out = self.ask(
+            phase="build", replaces="q2", opened_by=None, predicted_answer=None, predicted_outcome=None,
+        )
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q2")
+        self.assertEqual(new["opened_by"], "q1")
+
+    def test_a_replace_of_an_entry_with_no_parent_writes_no_parent(self):
+        # Requirement: the replacing entry takes the parent "also when that entry holds none"
+        self.parent_and_child()
+        code, out = self.replace("q1")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]
+        self.assertEqual(new["replaces"], "q1")
+        self.assertIsNone(new["opened_by"])
+
+    def test_a_question_asked_again_of_an_entry_with_no_parent_is_not_refused(self):
+        # Requirement: `ask` with --replaces needs no --opened-by, also when the old entry holds none
+        self.parent_and_child()
+        code, out = self.ask(
+            phase="build", replaces="q1", opened_by=None, predicted_answer=None, predicted_outcome=None,
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(self.entries()[-1]["opened_by"])
+
+
+class TestCheckOfTheParent(ParentCase):
+    def test_a_ledger_from_before_with_no_parent_key_passes_the_check(self):
+        # Scenario: A ledger from before still passes the check (the key stands nowhere)
+        first, second = ledger_entry("q1", "idea", "settled"), ledger_entry("q2", "idea", "settled")
+        del first["opened_by"], second["opened_by"]
+        self.write_ledger(first, second)
+        self.assertNotIn("opened_by", self.ledger.read_text())
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_ledger_from_before_with_null_parents_passes_the_check(self):
+        # Scenario: A ledger from before still passes the check (the key holds null)
+        self.write_ledger(ledger_entry("q1", "idea", "settled"), ledger_entry("q2", "idea", "settled"))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_ledger_whose_first_entry_names_the_idea_passes_the_check(self):
+        # Scenario: A ledger whose first entry names the idea
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_parent_that_no_entry_holds_fails_the_check_and_names_the_entry(self):
+        # Scenario: A parent that no entry holds
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q7"),
+        )
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?<!\w)q2(?!\w)")
+
+
+def agent_answer(**over):
+    answer = {"choice": "a", "text": None, "why": "One concern per file.", "by": "agent", "rule": None,
+              "at": "2026-11-27T10:00:00Z"}
+    answer.update(over)
+    return answer
+
+
+def owner_answer(choice, why="The owner changed the plan."):
+    return {"choice": choice, "text": None, "why": why, "by": "owner", "rule": None, "at": "2026-11-27T10:10:00Z"}
+
+
+class SecondLookCase(ParentCase):
+    """Slice S2 of idea-stages-and-ledger: a second look after a replacement.
+
+    The ledgers that a test starts from are written by the test. Every entry of `ledger_entry` holds
+    the options a=Yes, b=No and, when settled, the owner's answer b; the `replace` helper of
+    ParentCase offers the same options.
+    """
+
+    KEEP_WHY = "The parser still stands alone after the change of the config."
+
+    def keep(self, entry_id, why=KEEP_WHY):
+        argv = ["keep", "--run", str(self.run_dir), "--id", entry_id]
+        if why is not None:
+            argv += ["--why", why]
+        return self.tool(*argv)
+
+    def look(self, entry_id):
+        return self.entry(entry_id).get("second_look")
+
+    def assert_unchanged_refusal(self, code, out, before):
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(self.files(), before)
+
+    def marked_ledger(self, by="agent", *more):
+        """q1 replaced by q3 with another answer; q2, opened by q1, waits for a second look after q3."""
+        if by == "owner":
+            child = ledger_entry("q2", "idea", "settled", opened_by="q1", second_look="q3")
+        else:
+            child = ledger_entry("q2", "idea", "settled", kind="choice", opened_by="q1", second_look="q3",
+                                 predicted_answer=None, answer=agent_answer(by=by))
+        self.write_ledger(
+            ledger_entry("q1", "idea", "replaced", opened_by="idea"),
+            child,
+            ledger_entry("q3", "idea", "settled", opened_by="idea", replaces="q1", answer=owner_answer("a")),
+            *more,
+        )
+
+    def line_of(self, out, entry_id):
+        lines = [l for l in out.splitlines() if re.search(r"(?<!\w)%s(?!\w)" % re.escape(entry_id), l)]
+        self.assertTrue(lines, "no line names %s:\n%s" % (entry_id, out))
+        return lines[0].lower()
+
+
+class TestAReplacedDecisionMarksWhatItOpened(SecondLookCase):
+    def test_another_answer_marks_the_two_entries_below_and_changes_neither(self):
+        # Scenario: Another answer marks the entries below
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", kind="choice", opened_by="q1", predicted_answer=None,
+                         answer=agent_answer()),
+            ledger_entry("q4", "idea", "settled", opened_by="idea"),
+        )
+        below = {i: (self.entry(i)["status"], self.entry(i)["answer"]) for i in ("q2", "q3")}
+        code, out = self.replace("q1", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(new)["replaces"], "q1")
+        for entry_id in ("q2", "q3"):
+            self.assertEqual(self.look(entry_id), new, entry_id)
+            self.assertEqual((self.entry(entry_id)["status"], self.entry(entry_id)["answer"]), below[entry_id])
+        self.assertIsNone(self.look("q4"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_only_the_entries_that_the_replaced_entry_opened_are_marked(self):
+        # Scenario: Only the entries that the replaced entry opened are marked
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", opened_by="q2"),
+        )
+        code, out = self.replace("q1", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.look("q2"), new)
+        self.assertIsNone(self.look("q3"))
+
+    def test_an_open_or_dropped_entry_below_is_not_marked(self):
+        # Requirement: the mark goes to "each settled entry" whose opened_by names the replaced entry
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "open", opened_by="q1"),
+            ledger_entry("q3", "idea", "dropped", opened_by="q1"),
+            ledger_entry("q4", "idea", "settled", opened_by="q1"),
+        )
+        code, out = self.replace("q1", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.look("q4"), self.entries()[-1]["id"])
+        self.assertIsNone(self.look("q2"))
+        self.assertIsNone(self.look("q3"))
+
+
+class TestTheSameAnswerMarksNothing(SecondLookCase):
+    def test_the_same_choice_in_the_same_words_marks_nothing(self):
+        # Scenario: The same answer marks nothing. q3 -> q4 is the control: another answer marks.
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", opened_by="idea"),
+            ledger_entry("q4", "idea", "settled", opened_by="q3"),
+        )
+        code, out = self.replace("q1", choice="b", by="owner", why="The owner keeps the answer.")
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(self.look("q2"))
+        code, out = self.replace("q3", choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.look("q4"), self.entries()[-1]["id"])
+        marked = [e["id"] for e in self.entries() if e.get("second_look") is not None]
+        self.assertEqual(marked, ["q4"])
+
+    def test_the_mark_comes_with_the_answer_and_not_with_the_replace(self):
+        # Scenario: The mark comes with the answer
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(new)["status"], "open")
+        self.assertIsNone(self.look("q2"))
+        code, out = self.answer(new, choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.look("q2"), new)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+
+
+class TestKeep(SecondLookCase):
+    def test_a_marked_choice_is_kept_with_the_replacing_entry_and_the_reason(self):
+        # Scenario: A marked choice is kept
+        self.marked_ledger()
+        answer = self.entry("q2")["answer"]
+        self.now = self.T_ANSWER
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        entry = self.entry("q2")
+        self.assertIsNone(entry.get("second_look"))
+        self.assertIsInstance(entry.get("kept"), list, entry)
+        self.assertEqual(len(entry["kept"]), 1, entry["kept"])
+        self.assertIsInstance(entry["kept"][0], dict, entry["kept"])
+        values = [norm(v) for v in entry["kept"][0].values()]
+        self.assertIn("q3", values)
+        self.assertIn(self.KEEP_WHY, values)
+        self.assertIn(self.T_ANSWER, values)
+        self.assertEqual(entry["answer"], answer)
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_keep_with_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A keep with no mark
+        self.marked_ledger("agent", ledger_entry(
+            "q4", "idea", "settled", kind="choice", opened_by="idea", predicted_answer=None, answer=agent_answer()))
+        before = self.files()
+        code, out = self.keep("q4")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_keep_with_no_why_exits_1_and_changes_nothing(self):
+        # Requirement: keep exits 1 and writes nothing for a call with no --why
+        self.marked_ledger()
+        before = self.files()
+        code, out = self.keep("q2", why=None)
+        self.assert_unchanged_refusal(code, out, before)
+        self.assertIn("why", out.lower())
+
+    def test_a_keep_of_an_answer_of_the_owner_says_the_owner_answers_again(self):
+        # Scenario: A keep of an answer of the owner
+        self.marked_ledger("owner")
+        before = self.files()
+        code, out = self.keep("q2")
+        self.assert_unchanged_refusal(code, out, before)
+        self.assertIn("owner", out.lower())
+        self.assertIn("again", out.lower())
+
+    def test_a_marked_delegated_answer_is_kept(self):
+        # Requirement: keep refuses only an answer by: owner; a delegated answer is the agent's to keep
+        self.marked_ledger("delegated")
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        self.assertIsNone(self.look("q2"))
+
+
+class TestOwnerAnswerReplacedOnlyByOwner(SecondLookCase):
+    def owner_entry(self):
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+
+    def test_a_replace_settled_by_the_agent_is_refused(self):
+        # Scenario: The agent settles the replacement of an owner's answer
+        self.owner_entry()
+        before = self.files()
+        code, out = self.replace("q1", choice="a", by="agent", why="It is simpler.")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_replace_settled_by_a_rule_is_refused(self):
+        # Requirement: replace with an answer by: rule on an owner's answer exits 1 and writes nothing
+        self.owner_entry()
+        before = self.files()
+        code, out = self.replace("q1", choice="a", by="rule", why="The rule says so.", rule="AGENTS.md")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_an_answer_by_the_agent_on_the_replacing_entry_is_refused(self):
+        # Requirement: answer by: agent on an entry that replaces an owner's answer exits 1
+        self.owner_entry()
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        before = self.files()
+        code, out = self.answer(new, choice="a", by="agent", why="It is simpler.")
+        self.assert_unchanged_refusal(code, out, before)
+        self.assertEqual(self.entry(new)["status"], "open")
+
+    def test_the_owner_answers_again(self):
+        # Scenario: The owner answers again (guard: this works before the change and stays)
+        self.owner_entry()
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        code, out = self.answer(new, choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(new)["status"], "settled")
+        self.assertEqual(self.entry(new)["answer"]["by"], "owner")
+        self.assertEqual(self.entry("q1")["status"], "replaced")
+
+    def test_the_owner_delegates_the_answer(self):
+        # Scenario: The owner delegates the answer (guard: this works before the change and stays)
+        self.owner_entry()
+        code, out = self.replace("q1", choice=None, by=None, why=None)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        code, out = self.answer(new, choice="a", by="delegated", why=None)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(new)["status"], "settled")
+        self.assertEqual(self.entry(new)["answer"]["by"], "delegated")
+
+
+class TestSettledFindsASecondLook(SecondLookCase):
+    def test_an_entry_that_waits_for_a_second_look_is_listed(self):
+        # Scenario: An entry waits for a second look
+        self.marked_ledger()
+        before = self.files()
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q2"))
+        self.assertEqual(self.files(), before)
+
+    def test_an_open_entry_and_a_marked_entry_are_told_apart(self):
+        # Requirement: settled says for each listed entry whether it is open or waits for a second look
+        self.marked_ledger("agent", ledger_entry("q4", "build", "open", opened_by="idea"))
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        self.assertIn("open", self.line_of(out, "q4"))
+        self.assertNotIn("second look", self.line_of(out, "q4"))
+        self.assertIn("second look", self.line_of(out, "q2"))
+
+    def test_a_kept_entry_no_longer_waits(self):
+        # Scenario: A kept entry no longer waits
+        self.marked_ledger()
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 0, out)
+
+
+class TestSettledAfterEachSecondLook(SecondLookCase):
+    def test_settled_exits_0_again_after_each_marked_entry_is_kept_or_replaced(self):
+        # Done when of S2: settled exits 0 again after each marked entry is kept or replaced
+        self.marked_ledger("agent", ledger_entry("q4", "idea", "settled", opened_by="q1", second_look="q3"))
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q4"))
+        self.assertNotRegex(out, r"(?<!\w)q2(?!\w)")
+        code, out = self.replace("q4", choice="a", by="owner", why="The owner looked again and changed it.")
+        self.assertEqual(code, 0, out)
+        code, out = self.tool("settled", "--run", str(self.run_dir))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check()[0], 0)
+
+
+class ChoiceReasonCase(SecondLookCase):
+    """Slice S3 of idea-stages-and-ledger: a choice with its reasons and its doubt.
+
+    The `choice` helper of DecisionCase gives a `--con` for the option b that it does not pick.
+    """
+
+    DOUBT = "The parser may need a second file once the config grows."
+
+    def doubt(self, entry_id, text=DOUBT):
+        argv = ["doubt", "--run", str(self.run_dir), "--id", entry_id]
+        if text is not None:
+            argv += ["--text", text]
+        return self.tool(*argv)
+
+    def chosen_id(self, **over):
+        code, out = self.choice(**over)
+        self.assertEqual(code, 0, out)
+        return self.entries()[-1]["id"]
+
+
+class TestAChoiceHoldsTheReasonForEachOptionNotPicked(ChoiceReasonCase):
+    THREE = {"a": "parse.py", "b": "util.py", "c": "A new package"}
+    CON_A = "parse.py would hold the config reader too."
+    CON_C = "A package is too much for one parser."
+
+    def test_a_choice_with_its_reasons_holds_the_two_cons_under_their_letters(self):
+        # Scenario: A choice with its reasons
+        code, out = self.choice(option=self.THREE, pick="b", con={"a": self.CON_A, "c": self.CON_C})
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["choice"], "b")
+        self.assertEqual(entry.get("cons"), {"a": self.CON_A, "c": self.CON_C})
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_choice_with_no_reason_for_the_option_not_picked_is_refused_and_names_it(self):
+        # Scenario: A choice with no reason for an option not picked
+        before = self.files()
+        code, out = self.choice(option={"a": "parse.py", "b": "util.py"}, pick="a", con=None)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])b(?![\w-])")
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_of_three_with_one_con_missing_is_refused_and_names_the_missing_letter(self):
+        # Requirement: refused when "an option that was not picked holds no --con"
+        before = self.files()
+        code, out = self.choice(option=self.THREE, pick="b", con={"a": self.CON_A})
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])c(?![\w-])")
+        self.assertEqual(self.files(), before)
+
+    def test_a_choice_of_one_option_by_a_rule_needs_no_con(self):
+        # Scenario: A choice of one option by a rule (guard: settles before the change and stays)
+        code, out = self.choice(by="rule", rule="AGENTS.md", option={"a": "parse.py"}, pick="a", con=None)
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["by"], "rule")
+
+    def test_a_choice_of_the_agent_is_settled_with_no_predicted_answer_and_holds_its_con(self):
+        # Scenario: A choice of the agent (with its parent, two options, a pick, a con, an outcome)
+        self.write_ledger(ledger_entry("q1", "idea", "settled", opened_by="idea"))
+        code, out = self.choice(
+            opened_by="q1", option={"a": "parse.py", "b": "util.py"}, pick="a",
+            con={"b": "util.py mixes the parser with the helpers."}, predicted_outcome="One new test file",
+        )
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["kind"], "choice")
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(entry["answer"]["by"], "agent")
+        self.assertIn("predicted_answer", entry)
+        self.assertIsNone(entry["predicted_answer"])
+        self.assertEqual(entry.get("cons"), {"b": "util.py mixes the parser with the helpers."})
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestTheAgentMarksAChoiceWithADoubt(ChoiceReasonCase):
+    def test_a_doubt_on_a_choice_of_the_agent_is_written_and_the_answer_stays(self):
+        # Scenario: A doubt on a choice of the agent
+        entry_id = self.chosen_id()
+        answer = self.entry(entry_id)["answer"]
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry.get("doubt"), self.DOUBT)
+        self.assertEqual(entry["answer"], answer)
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_doubt_on_a_choice_of_the_agent_written_by_replace_is_written(self):
+        # Requirement: a choice of the agent is "written by choice or by replace"
+        self.write_ledger(ledger_entry("q1", "idea", "settled", kind="choice", opened_by="idea",
+                                       predicted_answer=None, answer=agent_answer()))
+        code, out = self.replace("q1", choice="b", by="agent", why="The agent looked again.")
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        code, out = self.doubt(new)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(new).get("doubt"), self.DOUBT)
+        self.assertEqual(self.entry(new)["answer"]["choice"], "b")
+
+    def test_a_choice_with_no_doubt_holds_doubt_null(self):
+        # Requirement: an entry with no doubt SHALL hold `doubt: null`
+        entry_id = self.chosen_id()
+        entry = self.entry(entry_id)
+        self.assertIn("doubt", entry)
+        self.assertIsNone(entry["doubt"])
+
+    def test_a_doubt_on_an_answer_of_the_owner_is_refused_and_changes_nothing(self):
+        # Scenario: A doubt on an answer of the owner
+        self.write_ledger(ledger_entry("q1", "idea", "settled", opened_by="idea"))
+        before = self.files()
+        code, out = self.doubt("q1")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_doubt_on_a_choice_by_a_rule_is_refused_and_changes_nothing(self):
+        # Scenario: A doubt on a choice by a rule
+        self.write_ledger(ledger_entry("q1", "idea", "settled", kind="choice", opened_by="idea",
+                                       predicted_answer=None, answer=agent_answer(by="rule", rule="AGENTS.md")))
+        before = self.files()
+        code, out = self.doubt("q1")
+        self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_doubt_on_another_entry_is_refused_and_changes_nothing(self):
+        # Requirement: doubt exits 1 and writes nothing "for another entry": open, delegated
+        cases = {
+            "open": ledger_entry("q1", "idea", "open", opened_by="idea"),
+            "delegated": ledger_entry("q1", "idea", "settled", opened_by="idea",
+                                      answer=dict(agent_answer(), by="delegated")),
+        }
+        for name, entry in cases.items():
+            with self.subTest(entry=name):
+                self.write_ledger(entry)
+                before = self.files()
+                code, out = self.doubt("q1")
+                self.assert_unchanged_refusal(code, out, before)
+
+    def test_a_doubt_with_an_empty_text_is_refused_and_changes_nothing(self):
+        # Requirement: doubt exits 1 and writes nothing for an empty text
+        entry_id = self.chosen_id()
+        before = self.files()
+        for text in ("", "   "):
+            with self.subTest(text=text):
+                code, out = self.doubt(entry_id, text=text)
+                self.assert_unchanged_refusal(code, out, before)
+
+
+class TestTheScopeOfTheSlices(ChoiceReasonCase):
+    def test_a_seam_with_the_scope_of_the_slices_is_written_and_checked(self):
+        # Scenario: A seam with the scope of the slices
+        code, out = self.ask(scope="slices")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["scope"], "slices")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_choice_and_replace_take_the_scope_of_the_slices(self):
+        # Requirement: ask, choice and replace SHALL take `slices` as a value of --scope
+        entry_id = self.chosen_id(scope="slices")
+        self.assertEqual(self.entry(entry_id)["scope"], "slices")
+        code, out = self.replace(entry_id, scope="slices", choice="b", by="agent", why="The agent looked again.")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["scope"], "slices")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_check_accepts_an_entry_of_the_scope_of_the_slices(self):
+        # Requirement: check SHALL accept an entry with the scope `slices`
+        self.write_ledger(ledger_entry("q1", "idea", "settled", opened_by="idea", scope="slices"))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_an_unknown_scope_exits_2_and_writes_no_entry(self):
+        # Scenario: An unknown scope (guard: argparse refuses it before the change and still does)
+        before = self.files()
+        code, out = self.ask(scope="tests")
+        self.assertEqual(code, 2, out)
+        self.assertIn("tests", out)
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
+
+
+LEVELS = ("## Product design", "## Architecture design", "## Program design", "## Slices and tests")
+
+
+def owner_decision(entry_id, scope, question, options, pick, why, cons, phase="idea", status="settled", **over):
+    """A question of the owner in the form of the tool: one con per option, answered with `pick`."""
+    fields = dict(scope=scope, question=question, options=options, recommended=pick,
+                  reason="The recommendation rests on the plan.", opened_by="idea",
+                  background="The plan needs this answer.", cons=cons)
+    fields.update(over)
+    entry = ledger_entry(entry_id, phase, status, **fields)
+    if status in ("settled", "replaced"):
+        entry["answer"] = owner_answer(pick, why=why)
+    return entry
+
+
+def agent_decision(entry_id, scope, question, options, pick, reason, cons, doubt=None, **over):
+    """A settled choice of the agent: `reason` is its why, `cons` holds the options not picked."""
+    fields = dict(kind="choice", scope=scope, question=question, options=options, recommended=pick,
+                  reason=reason, predicted_answer=None, opened_by="idea", cons=cons,
+                  answer=agent_answer(choice=pick, why=None), doubt=doubt)
+    fields.update(over)
+    return ledger_entry(entry_id, "idea", "settled", **fields)
+
+
+class DecisionsFileCase(ChoiceReasonCase):
+    """Slice S4 of idea-stages-and-ledger: `decisions` prints `decisions.md` beside the ledger."""
+
+    @property
+    def decisions_file(self):
+        return self.run_dir / "decisions.md"
+
+    def write_checked(self, *entries):
+        """Write a ledger by hand and make sure the tool of today takes it as sound."""
+        self.write_ledger(*entries)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def decisions(self):
+        return self.tool("decisions", "--run", str(self.run_dir))
+
+    def printed(self):
+        """Run `decisions`, which must exit 0 and write the file; return the text of the file."""
+        code, out = self.decisions()
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.decisions_file.is_file(), "no decisions.md beside the ledger:\n" + out)
+        return self.decisions_file.read_text(encoding="utf-8")
+
+    def section(self, text, heading):
+        """The lines of the section `heading`, up to the next `## ` heading."""
+        lines = text.splitlines()
+        starts = [i for i, l in enumerate(lines) if l.strip() == heading]
+        self.assertEqual(len(starts), 1, "%s stands %d times:\n%s" % (heading, len(starts), text))
+        body = []
+        for line in lines[starts[0] + 1:]:
+            if line.startswith("## "):
+                break
+            body.append(line)
+        return body
+
+    def heading_index(self, text, heading):
+        lines = [l.strip() for l in text.splitlines()]
+        self.assertIn(heading, lines, text)
+        return lines.index(heading)
+
+    def titles(self, lines, question):
+        return [l for l in lines if l.startswith("### ") and question in l]
+
+    def block(self, lines, question):
+        """The lines of the decision under the `###` title of `question`, up to the next title or `---`."""
+        starts = [i for i, l in enumerate(lines) if l.startswith("### ") and question in l]
+        self.assertEqual(len(starts), 1, "the title of %r stands %d times:\n%s" % (question, len(starts), "\n".join(lines)))
+        body = []
+        for line in lines[starts[0] + 1:]:
+            if line.startswith("### ") or line.strip() == "---":
+                break
+            body.append(line)
+        return body
+
+    def quoted(self, block):
+        return [l for l in block if l.lstrip().startswith(">")]
+
+    def why_lines(self, block):
+        return [l for l in block if l.lstrip().startswith("**Why:**")]
+
+    def not_chosen(self, block):
+        """The items of the list under the `**Not chosen:**` line."""
+        starts = [i for i, l in enumerate(block) if l.lstrip().startswith("**Not chosen:**")]
+        self.assertEqual(len(starts), 1, "\n".join(block))
+        items = []
+        for line in block[starts[0] + 1:]:
+            if not line.strip():
+                if items:
+                    break
+                continue
+            if not line.lstrip().startswith("- "):
+                break
+            items.append(line)
+        return items
+
+    def table(self, lines):
+        """The rows of the table that opens a section, as lists of cells."""
+        filled = [l.strip() for l in lines if l.strip()]
+        self.assertTrue(filled and filled[0].startswith("|"), "the section opens with no table:\n" + "\n".join(lines))
+        rows = []
+        for line in filled:
+            if not line.startswith("|"):
+                break
+            rows.append([c.strip() for c in line.strip("|").split("|")])
+        return rows
+
+
+class TestDecisionsFileHoldsTheSettledDecisions(DecisionsFileCase):
+    def every_kind_of_entry(self):
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            owner_decision("q2", "flow", "Which name does the run take?",
+                           {"a": "upload-retries", "b": "retries-run"}, "a",
+                           "The run name tells the reader what it is for.",
+                           {"a": "A longer name", "b": "A name that hides the purpose"}),
+            owner_decision("q3", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.",
+                           {"a": "The record grows", "b": "A join on each retry"}),
+            owner_decision("q4", "product", "Does a user see the retry count?",
+                           {"a": "Shown on the status page", "b": "Kept internal"}, "a",
+                           "Users asked why uploads hang.",
+                           {"a": "One more number to explain", "b": "Users keep asking"}),
+            owner_decision("q5", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+            owner_decision("q6", "slices", "Which seam tests the retry?",
+                           {"a": "The command line of the worker", "b": "The queue client"}, "a",
+                           "The command line reaches the whole retry.",
+                           {"a": "A slower test", "b": "Misses the worker loop"}),
+            owner_decision("q7", "architecture", "Which queue carries the jobs?",
+                           {"a": "A Redis list", "b": "A Kafka topic"}, "a",
+                           "Redis already runs beside the service.",
+                           {"a": "No replay of old jobs", "b": "A new cluster to run"}, status="replaced"),
+            owner_decision("q8", "architecture", "Which queue carries the upload jobs from now on?",
+                           {"a": "A Postgres table", "b": "A cloud queue"}, "a",
+                           "The database already holds the jobs.",
+                           {"a": "Polling load on the database", "b": "A vendor to pay"}, replaces="q7"),
+            owner_decision("q9", "product", "Do retries pause at night?",
+                           {"a": "They pause from midnight", "b": "They never pause"}, "a",
+                           "Nobody watches at night.",
+                           {"a": "Uploads wait until morning", "b": "Silent failures at night"}, status="dropped",
+                           answer=None),
+        )
+
+    def test_each_settled_decision_of_the_four_scopes_stands_once_in_the_order_of_the_ledger(self):
+        # Scenario: Every settled decision stands in the file
+        self.every_kind_of_entry()
+        text = self.printed()
+        lines = text.splitlines()
+        for question in ("Who may change the retry count?", "Where does the retry state live?",
+                         "Does a user see the retry count?", "Which module holds the backoff?",
+                         "Which seam tests the retry?", "Which queue carries the upload jobs from now on?"):
+            self.assertEqual(len(self.titles(lines, question)), 1, "%r:\n%s" % (question, text))
+        first = text.index("### Who may change the retry count?")
+        second = text.index("### Does a user see the retry count?")
+        self.assertLess(first, second, "two product decisions out of the order of the ledger")
+        state = text.index("### Where does the retry state live?")
+        queue = text.index("### Which queue carries the upload jobs from now on?")
+        self.assertLess(state, queue, "two architecture decisions out of the order of the ledger")
+
+    def test_no_line_of_the_flow_the_dropped_or_the_replaced_entry_stands_in_the_file(self):
+        # Scenario: Every settled decision stands in the file (AND: no line of the three)
+        self.every_kind_of_entry()
+        text = self.printed()
+        for gone in ("Which name does the run take?", "upload-retries", "The run name tells the reader",
+                     "Which queue carries the jobs?", "A Redis list", "Redis already runs beside",
+                     "Do retries pause at night?", "They pause from midnight", "Nobody watches at night"):
+            self.assertNotIn(gone, text)
+
+    def test_a_choice_of_the_agent_at_the_scope_flow_needs_no_doubt_and_stays_out(self):
+        # Requirement: the refusal for no doubt counts the choices "at one of the four scopes"; flow is not printed
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            agent_decision("q2", "flow", "Which name does the run take?",
+                           {"a": "upload-retries", "b": "retries-run"}, "a",
+                           "The run name tells the reader what it is for.", {"b": "A name that hides the purpose"}),
+        )
+        text = self.printed()
+        self.assertNotIn("Which name does the run take?", text)
+
+    def test_the_file_names_no_id_of_an_entry_or_of_a_claim(self):
+        # Scenario: The file names no id
+        self.every_kind_of_entry()
+        data = yaml.safe_load(self.ledger.read_text())
+        data["claims"] = [{"id": "c1", "claim": "The worker retries three times", "mark": True,
+                           "source": "worker.py:12", "read_at": "abc1234"}]
+        self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+        self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+        self.assertEqual(self.check()[0], 0)
+        text = self.printed()
+        for entry_id in ["q%d" % n for n in range(1, 10)] + ["c1"]:
+            self.assertNotRegex(text, r"(?<!\w)%s(?!\w)" % entry_id)
+
+    def test_the_first_lines_say_that_the_tool_printed_the_file_from_the_ledger(self):
+        # Requirement: the file SHALL say in its first lines that the tool printed it from the ledger
+        self.every_kind_of_entry()
+        head = "\n".join(self.printed().splitlines()[:5]).lower()
+        self.assertIn("ledger", head)
+        self.assertIn("print", head)
+
+    def test_a_question_asked_again_shows_the_new_decision_and_not_the_one_it_replaces(self):
+        # Scenario: A decision that was asked again (ask --replaces leaves the old entry settled)
+        old = self.asked_id(scope="product")
+        code, out = self.answer(old, choice="b", why="No new key before the service has users")
+        self.assertEqual(code, 0, out)
+        new_options = {"a": "A key in the service config", "b": "An environment variable"}
+        new = self.asked_id(
+            scope="product", replaces=old, opened_by=None, option=new_options,
+            pro={"a": "Read with the rest of the config", "b": "Set per host"},
+            con={"a": "Each deploy sets the key", "b": "Hidden from the config review"})
+        code, out = self.answer(new, choice="a", why="The service has users now")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(old)["status"], "settled")
+        text = self.printed()
+        product = self.section(text, "## Product design")
+        block = self.block(product, self.QUESTION)
+        self.assertTrue(any("A key in the service config" in l for l in self.quoted(block)), "\n".join(block))
+        self.assertIn("The service has users now", text)
+        self.assertNotIn(self.OPT_B, text)
+        self.assertNotIn("No new key before the service has users", text)
+
+
+class TestEachLevelOpensWithATable(DecisionsFileCase):
+    def two_product_decisions(self):
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            agent_decision("q2", "product", "Does a user see the retry count?",
+                           {"a": "Shown on the status page", "b": "Kept internal"}, "a",
+                           "Users asked why uploads hang.", {"b": "Users keep asking"},
+                           doubt="Users may read the count as a fault."),
+        )
+
+    def test_the_product_section_opens_with_a_table_of_a_row_for_each_decision(self):
+        # Scenario: A level opens with its table
+        self.two_product_decisions()
+        rows = self.table(self.section(self.printed(), "## Product design"))
+        self.assertEqual(rows[0], ["Decision", "Decided", "By"])
+        data = [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]
+        self.assertEqual(len(data), 2, rows)
+        self.assertEqual([r[-1] for r in data], ["owner", "agent"])
+
+    def test_a_line_of_three_dashes_stands_between_two_decisions_of_a_level(self):
+        # Requirement: a `---` line SHALL stand between two decisions of a level
+        self.two_product_decisions()
+        product = self.section(self.printed(), "## Product design")
+        first = next(i for i, l in enumerate(product) if l.startswith("### ") and "Who may change" in l)
+        second = next(i for i, l in enumerate(product) if l.startswith("### ") and "Does a user see" in l)
+        self.assertIn("---", [l.strip() for l in product[first + 1:second]])
+
+    def test_the_four_levels_stand_in_order_and_each_opens_with_its_table(self):
+        # Requirement: the four sections in that order, each opening with a table of Decision, Decided, By
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            owner_decision("q2", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.",
+                           {"a": "The record grows", "b": "A join on each retry"}),
+            owner_decision("q3", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+            owner_decision("q4", "slices", "Which seam tests the retry?",
+                           {"a": "The command line of the worker", "b": "The queue client"}, "a",
+                           "The command line reaches the whole retry.",
+                           {"a": "A slower test", "b": "Misses the worker loop"}),
+        )
+        text = self.printed()
+        places = [self.heading_index(text, h) for h in LEVELS]
+        self.assertEqual(places, sorted(places))
+        for heading, question in zip(LEVELS, ("Who may change", "Where does the retry state", "Which module holds",
+                                              "Which seam tests")):
+            with self.subTest(level=heading):
+                lines = self.section(text, heading)
+                self.assertEqual(self.table(lines)[0], ["Decision", "Decided", "By"])
+                self.assertEqual(len(self.titles(lines, question)), 1, "\n".join(lines))
+
+    def test_a_seam_stands_under_slices_and_tests_after_program_design(self):
+        # Scenario: A seam stands under Slices and tests
+        self.write_checked(
+            owner_decision("q1", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+            owner_decision("q2", "slices", "Which seam tests the retry?",
+                           {"a": "The command line of the worker", "b": "The queue client"}, "a",
+                           "The command line reaches the whole retry.",
+                           {"a": "A slower test", "b": "Misses the worker loop"}),
+        )
+        text = self.printed()
+        self.assertLess(self.heading_index(text, "## Program design"), self.heading_index(text, "## Slices and tests"))
+        self.assertEqual(len(self.titles(self.section(text, "## Slices and tests"), "Which seam tests the retry?")), 1)
+        self.assertEqual(self.titles(self.section(text, "## Program design"), "Which seam tests the retry?"), [])
+
+    def test_a_level_with_no_decision_holds_its_heading_and_one_line(self):
+        # Scenario: A level with no decision
+        self.write_checked(
+            owner_decision("q1", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+        )
+        filled = [l for l in self.section(self.printed(), "## Slices and tests") if l.strip()]
+        self.assertEqual(len(filled), 1, filled)
+        self.assertIn("no decision", filled[0].lower())
+
+
+class TestADecisionShowsItsAnswer(DecisionsFileCase):
+    THREE = {"a": "A key in the service config", "b": "A constant in the code", "c": "A flag of the command line"}
+    PROS3 = {"a": "No release to change it", "b": "One place to read", "c": "Set per run"}
+    CONS3 = {"a": "Each deploy must set the key", "b": "Each change is a release", "c": "Easy to forget on a run"}
+    WHY = "The count must change with no release."
+
+    def test_an_owner_answer_shows_the_decision_the_why_and_the_two_options_not_chosen(self):
+        # Scenario: A decision shows what was not chosen
+        entry_id = self.asked_id(scope="product", option=self.THREE, pro=self.PROS3, con=self.CONS3)
+        code, out = self.answer(entry_id, choice="a", why=self.WHY)
+        self.assertEqual(code, 0, out)
+        block = self.block(self.section(self.printed(), "## Product design"), self.QUESTION)
+        self.assertTrue(any(self.THREE["a"] in l for l in self.quoted(block)), "\n".join(block))
+        self.assertTrue(any(self.WHY in l for l in self.why_lines(block)), "\n".join(block))
+        items = self.not_chosen(block)
+        self.assertEqual(len(items), 2, items)
+        for letter in ("b", "c"):
+            self.assertTrue(any(self.THREE[letter] in l and self.CONS3[letter] in l for l in items), items)
+        self.assertFalse(any(self.THREE["a"] in l for l in items), items)
+
+    def test_a_choice_of_the_agent_shows_its_reason_and_the_option_not_picked_with_its_con(self):
+        # Scenario: A choice of the agent shows its reasons
+        entry_id = self.chosen_id()
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        block = self.block(self.section(self.printed(), "## Program design"), "Which file holds the parser?")
+        self.assertTrue(any("One concern per file." in l for l in self.why_lines(block)), "\n".join(block))
+        items = self.not_chosen(block)
+        self.assertEqual(len(items), 1, items)
+        self.assertIn("util.py", items[0])
+        self.assertIn("util.py mixes the parser with the helpers.", items[0])
+
+    def test_a_kept_decision_shows_the_reason_of_the_keep(self):
+        # Scenario: A kept decision shows why it was kept
+        self.write_checked(
+            owner_decision("q1", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.",
+                           {"a": "The record grows", "b": "A join on each retry"}, status="replaced"),
+            agent_decision("q2", "program-design", "Which file holds the parser?",
+                           {"a": "parse.py", "b": "util.py"}, "a", "One concern per file.",
+                           {"b": "util.py mixes the parser with the helpers."}, doubt=self.DOUBT,
+                           opened_by="q1", second_look="q3"),
+            owner_decision("q3", "architecture", "Where does the retry state live now?",
+                           {"a": "In the job record", "b": "In a side table"}, "b",
+                           "The record grew too large.",
+                           {"a": "The record grows", "b": "A join on each retry"}, replaces="q1"),
+        )
+        code, out = self.keep("q2")
+        self.assertEqual(code, 0, out)
+        block = self.block(self.section(self.printed(), "## Program design"), "Which file holds the parser?")
+        self.assertIn(self.KEEP_WHY, "\n".join(block))
+
+
+class TestTheLeastConfidentChoicesStandFirst(DecisionsFileCase):
+    def test_the_least_confident_section_stands_first_with_the_one_choice_that_holds_a_doubt(self):
+        # Scenario: The least-confident choices come first
+        doubt = "The status page may not have room for one more number."
+        self.write_checked(
+            agent_decision("q1", "product", "Does a user see the retry count?",
+                           {"a": "Shown on the status page", "b": "Kept internal"}, "a",
+                           "Users asked why uploads hang.", {"b": "Users keep asking"}, doubt=doubt),
+            agent_decision("q2", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.", {"b": "A join on each retry"}),
+            agent_decision("q3", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.", {"a": "A copy in each job"}),
+        )
+        text = self.printed()
+        self.assertLess(self.heading_index(text, "## Least confident"), self.heading_index(text, "## Product design"))
+        least = "\n".join(self.section(text, "## Least confident"))
+        self.assertIn("Does a user see the retry count?", least)
+        self.assertIn("Shown on the status page", least)
+        self.assertIn(doubt, least)
+        self.assertNotIn("Where does the retry state live?", least)
+        self.assertNotIn("Which module holds the backoff?", least)
+
+    def test_choices_of_the_agent_with_no_doubt_are_refused_and_no_file_is_written(self):
+        # Scenario: Choices with no doubt
+        self.write_checked(
+            agent_decision("q1", "program-design", "Which file holds the parser?",
+                           {"a": "parse.py", "b": "util.py"}, "a", "One concern per file.",
+                           {"b": "util.py mixes the parser with the helpers."}),
+            agent_decision("q2", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.", {"a": "A copy in each job"}),
+        )
+        code, out = self.decisions()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("doubt", out.lower())
+        self.assertFalse(self.decisions_file.exists())
+
+    def test_a_ledger_of_owner_answers_only_says_that_the_agent_made_no_choice(self):
+        # Scenario: A ledger with no choice of the agent
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            owner_decision("q2", "program-design", "Which module holds the backoff?",
+                           {"a": "The upload worker", "b": "A shared helper module"}, "b",
+                           "Two jobs need the same backoff.",
+                           {"a": "A copy in each job", "b": "One more import"}),
+        )
+        code, out = self.decisions()
+        self.assertEqual(code, 0, out)
+        least = "\n".join(self.section(self.decisions_file.read_text(encoding="utf-8"), "## Least confident")).lower()
+        self.assertIn("agent", least)
+        self.assertIn("no choice", least)
+
+
+class TestADecisionChangedInTheBuild(DecisionsFileCase):
+    OPTIONS = {"a": "Only the service owner", "b": "Each operator"}
+    CONS = {"a": "One person waits on another", "b": "Too many hands on one value"}
+    QUESTION_P = "Who may change the retry count?"
+
+    def test_a_product_decision_replaced_in_the_build_stands_in_its_own_section(self):
+        # Scenario: A decision changed in the build
+        self.write_checked(
+            owner_decision("q1", "product", self.QUESTION_P, self.OPTIONS, "a",
+                           "Operators change too much at night.", self.CONS),
+        )
+        code, out = self.replace("q1", phase="build", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS, choice="b", by="owner",
+                                 why="The night shift needs to change it now.")
+        self.assertEqual(code, 0, out)
+        text = self.printed()
+        least = self.heading_index(text, "## Least confident")
+        changed_at = self.heading_index(text, "## Changed in the build")
+        self.assertLess(least, changed_at)
+        changed = "\n".join(self.section(text, "## Changed in the build"))
+        self.assertIn(self.QUESTION_P, changed)
+        self.assertIn(self.OPTIONS["a"], changed)
+        self.assertIn(self.OPTIONS["b"], changed)
+        self.assertIn("owner", changed)
+        product = self.section(text, "## Product design")
+        block = self.block(product, self.QUESTION_P)
+        quoted = self.quoted(block)
+        self.assertTrue(any(self.OPTIONS["b"] in l for l in quoted), "\n".join(block))
+        self.assertFalse(any(self.OPTIONS["a"] in l for l in quoted), "\n".join(block))
+        self.assertNotIn("Operators change too much at night.", "\n".join(product))
+
+    def test_a_plan_of_the_phase_idea_holds_no_section_for_the_build(self):
+        # Scenario: No section for the build in a plan (an idea-phase replacement included)
+        self.write_checked(
+            owner_decision("q1", "product", self.QUESTION_P, self.OPTIONS, "a",
+                           "Operators change too much at night.", self.CONS),
+        )
+        code, out = self.replace("q1", phase="idea", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS, choice="b", by="owner",
+                                 why="The night shift needs to change it now.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(all(e["phase"] == "idea" for e in self.entries()))
+        text = self.printed()
+        self.assertNotIn("## Changed in the build", [l.strip() for l in text.splitlines()])
+        self.assertIn("## Product design", [l.strip() for l in text.splitlines()])
+
+
+class TestTheDecisionsFileFollowsTheLedger(DecisionsFileCase):
+    """Slice S5 of idea-stages-and-ledger: each write prints decisions.md again, and check reads it."""
+
+    QUESTION_P = "Who may change the retry count?"
+    OPTIONS_P = {"a": "Only the service owner", "b": "Each operator"}
+    CONS_P = {"a": "One person waits on another", "b": "Too many hands on one value"}
+    QUESTION_D = "Which file holds the parser?"
+    OPTIONS_D = {"a": "parse.py", "b": "util.py"}
+    QUESTION_E = "Which module holds the backoff?"
+
+    def product_decision(self):
+        return owner_decision("q1", "product", self.QUESTION_P, self.OPTIONS_P, "a",
+                              "Operators change too much at night.", self.CONS_P)
+
+    def quoted_of(self, text, heading, question):
+        return self.quoted(self.block(self.section(text, heading), question))
+
+    def test_a_replace_with_an_answer_on_a_product_decision_prints_the_file_again(self):
+        # Scenario: A write prints the file again
+        self.write_checked(self.product_decision())
+        before = self.printed()
+        self.assertTrue(any(self.OPTIONS_P["a"] in l for l in self.quoted_of(before, "## Product design", self.QUESTION_P)))
+        code, out = self.replace("q1", phase="idea", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS_P, choice="b", by="owner",
+                                 why="The night shift needs to change it now.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        quoted = self.quoted_of(text, "## Product design", self.QUESTION_P)
+        self.assertTrue(any(self.OPTIONS_P["b"] in l for l in quoted), text)
+        self.assertFalse(any(self.OPTIONS_P["a"] in l for l in quoted), text)
+        self.assertIn("The night shift needs to change it now.", text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_replace_of_the_one_choice_with_a_doubt_prints_and_says_no_choice_holds_a_doubt(self):
+        # Scenario: A write that leaves no doubt
+        self.write_checked(
+            agent_decision("q1", "program-design", self.QUESTION_D, self.OPTIONS_D, "a",
+                           "One concern per file.", {"b": "util.py mixes the parser with the helpers."},
+                           doubt=self.DOUBT),
+            agent_decision("q2", "architecture", "Where does the retry state live?",
+                           {"a": "In the job record", "b": "In a side table"}, "a",
+                           "The job record already travels with the job.", {"b": "A join on each retry"}),
+        )
+        self.assertIn(self.DOUBT, "\n".join(self.section(self.printed(), "## Least confident")))
+        code, out = self.replace("q1", phase="idea", scope="program-design", question=self.QUESTION_D,
+                                 option=self.OPTIONS_D, choice="b", by="agent",
+                                 why="The helpers already parse the other files.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        quoted = self.quoted_of(text, "## Program design", self.QUESTION_D)
+        self.assertTrue(any(self.OPTIONS_D["b"] in l for l in quoted), text)
+        self.assertFalse(any(self.OPTIONS_D["a"] in l for l in quoted), text)
+        least = "\n".join(self.section(text, "## Least confident"))
+        self.assertNotIn(self.DOUBT, least)
+        self.assertIn("no choice", least.lower())
+        self.assertIn("doubt", least.lower())
+
+    def test_each_write_command_prints_the_file_again(self):
+        # Requirement: each command that writes the ledger prints the file again in the same call
+        self.write_checked(self.product_decision())
+        self.printed()
+        steps = [
+            ("ask", lambda: self.ask(scope="architecture", question="Where does the retry state live?",
+                                     option={"a": "In the job record", "b": "In a side table"})),
+            ("answer", lambda: self.answer("q2", choice="b", by="owner", why="The record grew too large.")),
+            ("choice", lambda: self.choice(scope="program-design", question=self.QUESTION_E,
+                                           option={"a": "The upload worker", "b": "A shared helper module"},
+                                           pick="b", con={"a": "A copy in each job"})),
+            ("doubt", lambda: self.doubt("q3")),
+        ]
+        for name, run in steps:
+            with self.subTest(command=name):
+                code, out = run()
+                self.assertEqual(code, 0, out)
+                code, out = self.check()
+                self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        architecture = self.block(self.section(text, "## Architecture design"), "Where does the retry state live?")
+        self.assertTrue(any("In a side table" in l for l in self.quoted(architecture)), text)
+        program = self.block(self.section(text, "## Program design"), self.QUESTION_E)
+        self.assertTrue(any("A shared helper module" in l for l in self.quoted(program)), text)
+        self.assertIn(self.DOUBT, "\n".join(self.section(text, "## Least confident")))
+
+    def test_a_hand_edit_of_one_word_of_the_decisions_file_fails_check_and_names_it(self):
+        # Scenario: A hand edit of the decisions file
+        self.write_checked(self.product_decision())
+        text = self.printed()
+        self.assertIn("Operators change too much at night.", text)
+        self.decisions_file.write_text(text.replace("Operators change too much at night.",
+                                                    "Operators change too much at noon."), encoding="utf-8")
+        edited = self.decisions_file.read_bytes()
+        before = self.files()
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("decisions.md", out)
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.decisions_file.read_bytes(), edited)
+
+    def test_check_on_a_sound_ledger_with_no_decisions_file_exits_0_and_writes_none(self):
+        # Scenario: A ledger with no decisions file (guard: check passes and writes no file today)
+        self.write_ledger(self.product_decision())
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertFalse(self.decisions_file.exists())
+
+    def test_a_write_on_a_ledger_with_no_decisions_file_writes_none(self):
+        # Requirement: the print follows a write only "when a decisions.md stands beside the ledger"
+        # (guard: no write prints the file today)
+        self.write_ledger(self.product_decision())
+        code, out = self.replace("q1", phase="idea", scope="product", question=self.QUESTION_P,
+                                 option=self.OPTIONS_P, choice="b", by="owner",
+                                 why="The night shift needs to change it now.",
+                                 predicted_answer="b", predicted_outcome="none")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(self.decisions_file.exists())
+        self.assertEqual(self.check()[0], 0)
+
+    def test_check_exits_0_right_after_decisions_has_printed_the_file(self):
+        # Done when: `check` exits 0 on a folder right after `decisions` has printed its file
+        # (guard: check does not read the file today)
+        self.write_checked(
+            self.product_decision(),
+            agent_decision("q2", "program-design", self.QUESTION_D, self.OPTIONS_D, "a",
+                           "One concern per file.", {"b": "util.py mixes the parser with the helpers."},
+                           doubt=self.DOUBT, opened_by="q1"),
+        )
+        self.printed()
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestAnIdInTheDecisionsFile(DecisionsFileCase, LintCase):
+    def test_lint_names_the_decisions_file_and_the_line_of_an_id_in_a_reason(self):
+        # Scenario: An id in the decisions file
+        reason = "It follows the answer of q1 on who may change the count."
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+            agent_decision("q2", "program-design", "Which file holds the parser?",
+                           {"a": "parse.py", "b": "util.py"}, "a", reason,
+                           {"b": "util.py mixes the parser with the helpers."}, doubt=self.DOUBT,
+                           opened_by="q1"),
+        )
+        lines = self.printed().splitlines()
+        hits = [n for n, l in enumerate(lines, 1) if re.search(r"(?<!\w)q1(?!\w)", l)]
+        self.assertEqual(len(hits), 1, "\n".join(lines))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"decisions\.md:%d\b" % hits[0])
+        self.assertIn("q1", out)
+
+
+class TestTheSameLetterWithOtherWordsMarks(SecondLookCase):
+    """Fix round after verify of idea-stages-and-ledger, finding 2: the tool compares the words of
+    the picked option, not only its letter."""
+
+    def stored_ledger(self):
+        """q1 picked a=Postgres; q2 is settled and opened by q1."""
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea", question="Store?",
+                         options={"a": "Postgres", "b": "MySQL"}, answer=owner_answer("a")),
+            ledger_entry("q2", "idea", "settled", opened_by="q1", question="Driver?"),
+        )
+
+    def replace_with_sqlite(self):
+        code, out = self.replace("q1", question="Store?", option={"a": "SQLite", "b": "MySQL"},
+                                 choice="a", by="owner", why="The owner wants one file and no server.")
+        self.assertEqual(code, 0, out)
+        return self.entries()[-1]["id"]
+
+    def test_the_same_letter_with_another_option_text_marks_the_entry_below(self):
+        # Requirement: A replaced decision marks what it opened ("settled with another answer than
+        # the replaced entry held"); Requirement: The same answer marks nothing (only "the same
+        # choice in the same words")
+        self.stored_ledger()
+        new = self.replace_with_sqlite()
+        self.assertEqual(self.entry(new)["replaces"], "q1")
+        self.assertEqual(self.look("q2"), new)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_settled_lists_the_entry_below_after_the_same_letter_with_other_words(self):
+        # Requirement: A replaced decision marks what it opened; a marked entry waits for a second look
+        self.stored_ledger()
+        self.replace_with_sqlite()
+        code, out = self.settled()
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q2"))
+
+
+class TestADecisionReplacedTwice(SecondLookCase):
+    """Fix round after verify of idea-stages-and-ledger, finding 3."""
+
+    def replace_twice(self):
+        """q1 is replaced with the same answer, and that entry with another answer; return its id."""
+        code, out = self.replace("q1", choice="b", by="owner", why="The owner keeps the answer.")
+        self.assertEqual(code, 0, out)
+        second = self.entries()[-1]["id"]
+        self.assertIsNone(self.look("q2"))
+        code, out = self.replace(second, choice="a", by="owner", why="The owner wants the change after all.")
+        self.assertEqual(code, 0, out)
+        last = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(last)["replaces"], second)
+        return last
+
+    def test_a_decision_replaced_twice_marks_what_its_first_entry_opened(self):
+        # Scenario: A decision replaced twice marks what its first entry opened
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+        )
+        last = self.replace_twice()
+        self.assertEqual(self.look("q2"), last)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+        code, out = self.settled()
+        self.assertEqual(code, 1, out)
+        self.assertIn("second look", self.line_of(out, "q2"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_after_two_replacements_an_entry_below_a_marked_child_holds_no_mark(self):
+        # Scenario: Only the entries that the replaced entry opened are marked (still true when the
+        # decision was replaced twice)
+        self.write_ledger(
+            ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            ledger_entry("q2", "idea", "settled", opened_by="q1"),
+            ledger_entry("q3", "idea", "settled", opened_by="q2"),
+        )
+        last = self.replace_twice()
+        self.assertEqual(self.look("q2"), last)
+        self.assertIsNone(self.look("q3"))
+
+
+class TestRefusalsOfAChoiceWithCons(ChoiceReasonCase):
+    """Fix round after verify of idea-stages-and-ledger, point 4: guards of refusals that exist."""
+
+    def test_a_reason_against_the_picked_option_is_refused_and_names_its_letter(self):
+        # Scenario: A reason against the picked option (guard)
+        before = self.files()
+        code, out = self.choice(option={"a": "parse.py", "b": "util.py"}, pick="a",
+                                con={"b": "util.py mixes the parser with the helpers.",
+                                     "a": "parse.py is one more file."})
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])a(?![\w-])")
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
+
+    def test_two_reasons_against_one_option_are_refused_and_name_its_letter(self):
+        # Scenario: Two reasons against one option (guard)
+        before = self.files()
+        argv = self.args("choice", dict(
+            phase="idea", scope="program-design", question="Which file holds the parser?",
+            option={"a": "parse.py", "b": "util.py"}, pick="a", reason="One concern per file.",
+            predicted_outcome="One new test file", opened_by="idea",
+        ))
+        argv += ["--con", "b=util.py mixes the parser with the helpers.",
+                 "--con", "b=util.py is read by every module."]
+        code, out = self.tool(*argv)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertRegex(out, r"(?<![\w-])b(?![\w-])")
+        self.assertEqual(self.entries(), [])
+        self.assertEqual(self.files(), before)
+
+
+class TestTheDecisionsCommandRefusesAnArchivedChange(DecisionsFileCase):
+    """Fix round after verify of idea-stages-and-ledger, point 4: a guard of a refusal that exists."""
+
+    def test_decisions_on_an_archived_change_folder_exits_1_and_writes_no_file(self):
+        # Scenario: An archived change folder (guard)
+        self.write_checked(
+            owner_decision("q1", "product", "Who may change the retry count?",
+                           {"a": "Each operator", "b": "Only the service owner"}, "b",
+                           "Operators change too much at night.",
+                           {"a": "Too many hands on one value", "b": "One person waits on another"}),
+        )
+        folder = self.tmp / "openspec" / "changes" / "archive" / "2026-01-01-old-change"
+        folder.mkdir(parents=True)
+        shutil.copy(self.ledger, folder / "questions.yaml")
+        shutil.copy(self.hash_file, folder / "questions.yaml.sha256")
+        before = self.snapshot(folder)
+        code, out = self.tool("decisions", "--run", str(folder))
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertFalse((folder / "decisions.md").exists())
+        self.assertEqual(self.snapshot(folder), before)
+
+
+class KeptRecordCase(DecisionsFileCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 1: every keep of an entry stays on
+    record. `kept` is a list of records, the oldest first; the tests read the values of a record,
+    not its keys.
+
+    The chain of the spec (scenario "A decision replaced twice marks what its first entry opened"):
+    q1 opens q2; q1 is replaced with another answer (the first replacing entry), q2 is kept; that
+    entry is replaced again with another answer (the second replacing entry), which marks q2 again.
+    """
+
+    T_KEEP_1 = "2026-12-06T12:05:00Z"
+    T_KEEP_2 = "2026-12-06T12:15:00Z"
+    KEEP_WHY_2 = "The parser still stands alone after the second change of the config."
+
+    def records(self, entry_id):
+        kept = self.entry(entry_id).get("kept")
+        self.assertIsInstance(kept, list, self.entry(entry_id))
+        for record in kept:
+            self.assertIsInstance(record, dict, kept)
+        return kept
+
+    def values(self, record):
+        return [norm(v) for v in record.values()]
+
+    def start(self, q1=None, q2=None):
+        """q1 settled by the owner; q2, a choice of the agent, opened by q1."""
+        self.write_ledger(
+            q1 or ledger_entry("q1", "idea", "settled", opened_by="idea"),
+            q2 or ledger_entry("q2", "idea", "settled", kind="choice", opened_by="q1",
+                               predicted_answer=None, answer=agent_answer()),
+        )
+
+    def replace_with_another_answer(self, old_id, choice, **over):
+        code, out = self.replace(old_id, choice=choice, by="owner",
+                                 why="The owner changed the answer again.", **over)
+        self.assertEqual(code, 0, out)
+        new = self.entries()[-1]["id"]
+        self.assertEqual(self.entry(new)["replaces"], old_id)
+        return new
+
+    def keep_at(self, entry_id, at, why):
+        self.now = at
+        code, out = self.keep(entry_id, why=why)
+        self.assertEqual(code, 0, out)
+
+    def kept_once(self, **over):
+        """q1 replaced with another answer, q2 kept; return the id of the first replacing entry."""
+        first = self.replace_with_another_answer("q1", "a", **over)
+        self.assertEqual(self.look("q2"), first)
+        self.keep_at("q2", self.T_KEEP_1, self.KEEP_WHY)
+        return first
+
+    def marked_again(self, first, **over):
+        """The first replacing entry is replaced once more with another answer; return its id."""
+        return self.replace_with_another_answer(first, "b", **over)
+
+
+class TestEveryKeepOfAnEntryStaysOnRecord(KeptRecordCase):
+    def test_after_one_keep_kept_holds_one_record_with_the_replacing_entry_and_the_reason(self):
+        # Scenario: A marked choice is kept (on the chain that the two scenarios below start from)
+        self.start()
+        first = self.kept_once()
+        records = self.records("q2")
+        self.assertEqual(len(records), 1, records)
+        values = self.values(records[0])
+        self.assertIn(first, values)
+        self.assertIn(self.KEEP_WHY, values)
+        self.assertIn(self.T_KEEP_1, values)
+        self.assertIsNone(self.look("q2"))
+
+    def test_a_kept_entry_marked_again_holds_the_newest_mark_and_the_record_of_the_first_keep(self):
+        # Scenario: A kept entry is marked again
+        self.start()
+        first = self.kept_once()
+        before = self.records("q2")
+        self.assertEqual(len(before), 1, before)
+        second = self.marked_again(first)
+        self.assertEqual(self.look("q2"), second)
+        after = self.records("q2")
+        self.assertEqual(after, before)
+        values = self.values(after[0])
+        self.assertIn(first, values)
+        self.assertIn(self.KEEP_WHY, values)
+        self.assertEqual(self.entry("q2")["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_second_keep_adds_a_record_after_the_first(self):
+        # Scenario: A second keep adds a record
+        self.start()
+        first = self.kept_once()
+        second = self.marked_again(first)
+        self.keep_at("q2", self.T_KEEP_2, self.KEEP_WHY_2)
+        self.assertIsNone(self.look("q2"))
+        records = self.records("q2")
+        self.assertEqual(len(records), 2, records)
+        old, new = (self.values(r) for r in records)
+        self.assertIn(first, old)
+        self.assertIn(self.KEEP_WHY, old)
+        self.assertIn(self.T_KEEP_1, old)
+        self.assertNotIn(self.KEEP_WHY_2, old)
+        self.assertIn(second, new)
+        self.assertIn(self.KEEP_WHY_2, new)
+        self.assertIn(self.T_KEEP_2, new)
+        self.assertNotIn(self.KEEP_WHY, new)
+        self.assertEqual(self.check()[0], 0)
+
+
+class TestADecisionKeptTwiceShowsItsNewestReason(KeptRecordCase):
+    QUESTION_Q2 = "Which file holds the parser?"
+
+    def test_the_decision_holds_the_reason_of_the_second_keep_and_not_of_the_first(self):
+        # Scenario: A decision kept twice shows its newest reason
+        options = {"a": "In the job record", "b": "In a side table"}
+        cons = {"a": "The record grows", "b": "A join on each retry"}
+        self.start(
+            q1=owner_decision("q1", "architecture", "Where does the retry state live?", options, "a",
+                              "The job record already travels with the job.", cons),
+            q2=agent_decision("q2", "program-design", self.QUESTION_Q2, {"a": "parse.py", "b": "util.py"}, "a",
+                              "One concern per file.", {"b": "util.py mixes the parser with the helpers."},
+                              doubt=self.DOUBT, opened_by="q1"),
+        )
+        self.assertEqual(self.check()[0], 0)
+        shape = dict(scope="architecture", question="Where does the retry state live?", option=options,
+                     background="The plan needs this answer.", con=cons)
+        first = self.replace_with_another_answer("q1", "b", **shape)
+        self.assertEqual(self.look("q2"), first)
+        self.keep_at("q2", self.T_KEEP_1, self.KEEP_WHY)
+        self.replace_with_another_answer(first, "a", **shape)
+        self.keep_at("q2", self.T_KEEP_2, self.KEEP_WHY_2)
+        # The ledger holds a choice that was kept twice: two records of a keep (the WHEN of the
+        # scenario; the tool of today overwrites the first keep, so its print shows the newest reason).
+        self.assertEqual(len(self.records("q2")), 2, self.entry("q2").get("kept"))
+        block = "\n".join(self.block(self.section(self.printed(), "## Program design"), self.QUESTION_Q2))
+        self.assertIn(self.KEEP_WHY_2, block)
+        self.assertNotIn(self.KEEP_WHY, block)
+
+
+class TestADoubtOnAQuestionThatTheAgentAnswered(DecisionsFileCase):
+    """Fix round 2 after verify of idea-stages-and-ledger, finding 3: a doubt on every decision that
+    the agent settled. Both tests are guards: the behaviour exists before the round."""
+
+    AGENT_WHY = "A key in the config needs no release."
+
+    def answered_by_the_agent(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, choice="a", by="agent", why=self.AGENT_WHY)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entry(entry_id)["kind"], "question")
+        self.assertEqual(self.entry(entry_id)["answer"]["by"], "agent")
+        return entry_id
+
+    def test_a_doubt_on_a_question_that_the_agent_answered_is_written_and_the_answer_stays(self):
+        # Scenario: A doubt on a question that the agent answered (guard)
+        entry_id = self.answered_by_the_agent()
+        answer = self.entry(entry_id)["answer"]
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        entry = self.entry(entry_id)
+        self.assertEqual(entry.get("doubt"), self.DOUBT)
+        self.assertEqual(entry["answer"], answer)
+        self.assertEqual(entry["status"], "settled")
+        self.assertEqual(self.check()[0], 0)
+
+    def test_a_question_that_the_agent_answered_with_a_doubt_is_on_the_least_confident_list(self):
+        # Scenario: A question that the agent answered is on the list (guard)
+        entry_id = self.answered_by_the_agent()
+        code, out = self.doubt(entry_id)
+        self.assertEqual(code, 0, out)
+        least = "\n".join(self.section(self.printed(), "## Least confident"))
+        self.assertIn(self.QUESTION, least)
+        self.assertIn(self.OPT_A, least)
+        self.assertIn(self.DOUBT, least)
+
+
+# ---------------------------------------------------------------------------
+# Slice S1 of idea-seams-and-program-design: a critical mark, from the command to the decisions file.
+#
+# Assumptions of these tests (the spec leaves them open; the code writer follows them):
+#
+# - `critical add --run <folder> --behaviour <name> --criterion <criterion> --why <text>`; the
+#   criterion is one of `money`, `lost-data`, `security` and `public-contract`. An unknown
+#   criterion is a wrong call of argparse: exit 2, and the output names `--criterion`.
+# - The `at` of a mark is the clock of the tool, which LEDGER_NOW overrides.
+# - A refusal (exit 1) names its cause: the word `why` for an empty why, and the behaviour for a
+#   second mark on it.
+# - `check` names a broken mark by its behaviour; a mark with no behaviour is named by the word
+#   `critical` and the word `behaviour` on one fail line.
+# - The criterion cell of the table holds the criterion as written in the ledger (`money`,
+#   `security`), and the `Marked by` cell holds the `by` of the mark.
+
+BEFORE_CRITICAL = "before_critical.yaml"
+BEFORE_CRITICAL_PRINT = "before_critical.decisions.md"
+CRITICAL_HEADER = ["Behaviour", "Criterion", "Why", "Marked by"]
+NO_MARK_LINE = "No behaviour of this change is marked as critical."
+MARK_KEYS = ["behaviour", "criterion", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at"]
+
+
+class CriticalCase(DecisionsFileCase):
+    """A run folder that `init` started; marks are written by `critical add`."""
+
+    READ = "Who may read a stored file"
+    READ_WHY = "A wrong check shows a private file to a stranger."
+    REFUND = "A refund of a failed upload"
+    REFUND_WHY = "A wrong sum pays out money that is not owed."
+
+    def critical_add(self, behaviour, criterion, why, *extra):
+        return self.tool("critical", "add", "--run", str(self.run_dir), "--behaviour", behaviour,
+                         "--criterion", criterion, "--why", why, *extra)
+
+    def marks(self):
+        data = self.load()
+        self.assertIn("critical", data, "the ledger holds no list critical")
+        return data["critical"]
+
+    def critical_block(self, text):
+        """The lines of `### Critical behaviours`, which must be the last `###` block of `## Product design`."""
+        product = self.section(text, "## Product design")
+        titles = [i for i, l in enumerate(product) if l.startswith("### ")]
+        self.assertTrue(titles, "## Product design holds no ### block:\n" + text)
+        self.assertEqual(product[titles[-1]].strip(), "### Critical behaviours",
+                         "## Product design does not end with ### Critical behaviours:\n" + "\n".join(product))
+        return product[titles[-1] + 1:]
+
+    def critical_rows(self, text):
+        rows = self.table(self.critical_block(text))
+        self.assertEqual(rows[0], CRITICAL_HEADER, rows)
+        return [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]
+
+    def assert_fail_names(self, out, *words):
+        """A `fail:` line of `check` holds each word."""
+        fails = [l for l in out.splitlines() if l.startswith("fail:")]
+        self.assertTrue(any(all(w in l for w in words) for l in fails),
+                        "no fail line names %s:\n%s" % (words, out))
+
+    def write_marks(self, *marks):
+        """A ledger written by hand with the list critical and a hash that matches it."""
+        data = {"idea": "Stored files are shared by link", "idea_history": [], "claims": [],
+                "critical": list(marks), "entries": []}
+        self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+        self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+
+    def mark(self, behaviour, criterion="security", by="agent"):
+        return {"behaviour": behaviour, "criterion": criterion, "why": "A wrong check leaks a file.",
+                "by": by, "at": "2026-12-06T12:00:00Z", "dropped_by": None, "dropped_why": None,
+                "dropped_at": None}
+
+
+class TestACriticalMarkIsARecordOfTheLedger(CriticalCase):
+    """ledger-tool: A critical mark is a record of the ledger."""
+
+    def test_a_mark_is_added_with_its_values_and_by_agent(self):
+        # Scenario: A mark is added
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 1, marks)
+        self.assertEqual(list(marks[0]), MARK_KEYS)
+        self.assertEqual(marks[0], {
+            "behaviour": self.READ, "criterion": "security", "why": self.READ_WHY, "by": "agent",
+            "at": self.T_ASK, "dropped_by": None, "dropped_why": None, "dropped_at": None})
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_each_of_the_four_criteria_is_taken(self):
+        # Requirement: the criterion is one of money, lost-data, security and public-contract
+        for number, criterion in enumerate(("money", "lost-data", "security", "public-contract")):
+            code, out = self.critical_add("Behaviour %d" % number, criterion, "It matters.")
+            self.assertEqual(code, 0, out)
+        self.assertEqual([m["criterion"] for m in self.marks()],
+                         ["money", "lost-data", "security", "public-contract"])
+        self.assertEqual(self.check()[0], 0)
+
+    def test_an_unknown_criterion_exits_2_and_writes_no_record(self):
+        # Scenario: An unknown criterion
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "important", self.READ_WHY)
+        self.assertEqual(code, 2, out)
+        self.assertIn("--criterion", out)
+        self.assertIn("important", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_mark_on_a_ledger_from_before_creates_the_list(self):
+        # Scenario: A mark on a ledger from before
+        self.place(BEFORE_CRITICAL)
+        self.assertNotIn("critical", self.load())
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 1, marks)
+        self.assertEqual((marks[0]["behaviour"], marks[0]["criterion"], marks[0]["why"], marks[0]["by"]),
+                         (self.READ, "security", self.READ_WHY, "agent"))
+        self.assertEqual(len(self.load()["entries"]), 2)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_the_list_critical_stands_after_claims(self):
+        # Names of the interface sheet: the list critical, after claims
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(list(self.load()), ["idea", "idea_history", "claims", "critical", "entries"])
+
+
+class TestAnEmptyOrDoubledMarkIsRefused(CriticalCase):
+    """ledger-tool: An empty or doubled mark is refused."""
+
+    def test_a_second_mark_on_one_behaviour_exits_1_and_changes_nothing(self):
+        # Scenario: A second mark on one behaviour
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "public-contract", "Clients rely on the answer.")
+        self.assertEqual(code, 1, out)
+        self.assertIn(self.READ, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_mark_with_no_why_exits_1_and_changes_nothing(self):
+        # Scenario: A mark with no why
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", "")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_why_of_white_space_only_is_empty(self):
+        # Scenario: A mark with no why (a why of blanks is empty)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", "   ")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_guard_an_add_with_an_empty_behaviour_exits_1_and_changes_nothing(self):
+        # Scenario: An add with an empty behaviour (guard: the refusal stands since slice S1)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add("", "security", self.READ_WHY)
+        self.assertEqual(code, 1, out)
+        self.assertIn("--behaviour", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestTheDecisionsFilePrintsTheCriticalBehaviours(CriticalCase):
+    """ledger-tool: The decisions file prints the critical behaviours."""
+
+    def test_two_marks_end_the_product_section_with_a_row_each(self):
+        # Scenario: Two marks
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(self.critical_add(self.REFUND, "money", self.REFUND_WHY)[0], 0)
+        text = self.printed()
+        rows = self.critical_rows(text)
+        self.assertEqual(rows, [[self.READ, "security", self.READ_WHY, "agent"],
+                                [self.REFUND, "money", self.REFUND_WHY, "agent"]])
+        # The block stands in Product design and in no other section.
+        self.assertEqual(text.count("### Critical behaviours"), 1, text)
+
+    def test_two_marks_stand_after_the_decisions_of_product_design(self):
+        # Scenario: Two marks (the block is the last block of a section that holds decisions)
+        self.place(BEFORE_CRITICAL)
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(self.critical_add(self.REFUND, "money", self.REFUND_WHY)[0], 0)
+        text = self.printed()
+        product = self.section(text, "## Product design")
+        self.assertEqual(self.table(product)[0], ["Decision", "Decided", "By"])
+        rows = self.critical_rows(text)
+        self.assertEqual([(r[0], r[1]) for r in rows], [(self.READ, "security"), (self.REFUND, "money")])
+
+    def test_a_mark_prints_the_file_again_in_the_same_call(self):
+        # Scenario: A mark prints the file again; Done when: a mark that `critical add` wrote
+        # stands in the table of a decisions.md that the same call printed
+        self.printed()
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "agent"]])
+        self.assertNotIn(NO_MARK_LINE, text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestALedgerFromBeforePrintsNoBlockOfMarks(CriticalCase):
+    """ledger-tool: A ledger from before prints no block of marks (guard tests)."""
+
+    def place_with_print(self):
+        self.place(BEFORE_CRITICAL)
+        shutil.copy(FIXTURES / BEFORE_CRITICAL_PRINT, self.decisions_file)
+
+    def test_check_passes_and_the_file_holds_no_block(self):
+        # Scenario: A ledger from before (guard)
+        self.place_with_print()
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("### Critical behaviours", self.decisions_file.read_text(encoding="utf-8"))
+
+    def test_a_print_again_is_the_print_of_the_earlier_version(self):
+        # Requirement: the file SHALL be the same as an earlier version of the tool printed it (guard)
+        self.place_with_print()
+        code, out = self.decisions()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.decisions_file.read_bytes(), (FIXTURES / BEFORE_CRITICAL_PRINT).read_bytes())
+
+
+class TestTheCheckReadsTheListOfMarks(CriticalCase):
+    """ledger-tool: The check reads the list of marks."""
+
+    def test_a_mark_with_a_broken_criterion_fails_and_is_named(self):
+        # Scenario: A mark with a broken criterion
+        self.write_marks(self.mark(self.READ), self.mark(self.REFUND, criterion="important"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, self.REFUND, "important")
+        self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
+
+    def test_a_mark_with_no_behaviour_fails_and_is_named(self):
+        # Scenario: A mark with no behaviour
+        self.write_marks(self.mark(self.READ), self.mark(""))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, "critical", "behaviour")
+
+    def test_a_mark_by_an_unknown_name_fails_and_is_named(self):
+        # Scenario: A mark by an unknown name
+        self.write_marks(self.mark(self.READ), self.mark(self.REFUND, by="robot"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, self.REFUND, "robot")
+        self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
+
+
+class TestALedgerStartsWithInitAndAnEmptyListOfMarks(CriticalCase):
+    """ledger-tool: A ledger starts with init."""
+
+    def fresh(self):
+        self.ledger.unlink()
+        self.hash_file.unlink()
+
+    def test_a_new_ledger_holds_the_lists_in_order_and_check_passes(self):
+        # Scenario: A new ledger
+        self.fresh()
+        code, out = self.init("Stored files are shared by link")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.ledger.is_file())
+        self.assertTrue(self.hash_file.is_file())
+        self.assertEqual(list(self.load()), ["idea", "idea_history", "claims", "critical", "entries"])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_init_on_a_ledger_from_before_exits_1_and_changes_nothing(self):
+        # Scenario: A ledger exists (guard): init leaves a ledger with no list critical as it is
+        self.place(BEFORE_CRITICAL)
+        before = self.snapshot(self.run_dir)
+        code, out = self.init("Another idea")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_new_ledger_holds_an_empty_list_and_the_file_says_no_mark(self):
+        # Scenario: A new ledger holds an empty list of marks
+        self.fresh()
+        self.assertEqual(self.init("Stored files are shared by link")[0], 0)
+        self.assertEqual(self.marks(), [])
+        block = [l.strip() for l in self.critical_block(self.printed()) if l.strip()]
+        self.assertEqual(block, [NO_MARK_LINE])
+
+
+# ---------------------------------------------------------------------------
+# Slice S7 of idea-seams-and-program-design: the lint checks the `Seam:` lines against the seam
+# map, and the four sections of a new plan. Each test runs `lint <change folder>` as a command on
+# a scratch change folder. Assumptions:
+# - A slice block is a `### <heading>` under `## Slices` of `design.md`; the `Seam:` line of a
+#   block names the slice by its heading, so a hit line names `S2` for the block `### S2: ...`.
+# - A row of the seam map is named by its first cell, the text between the first two `|` of a
+#   row, with white space trimmed; the header row and the separator row are no row.
+# - A hit of the four sections names the section with its `## `, as `## Libraries`.
+# - The ledger that `init` writes holds the list `critical` (empty); the fixture
+#   before_critical.yaml holds none. Neither holds an id that the texts below use.
+# ---------------------------------------------------------------------------
+
+UPLOAD_API = "The upload API"
+IMPORT_CLI = "The command line of the import tool"
+
+
+def seam_map(*parts):
+    rows = "".join("| %s | Its own interface | What it gets | Nothing | None |\n" % p for p in parts)
+    return ("## Seam map\n\nSettled at Architecture design.\n\n"
+            "| Part | Its tests go through | Catches | Misses | Outside systems |\n"
+            "| --- | --- | --- | --- | --- |\n" + rows)
+
+
+def slice_block(number, seam):
+    return ("### S%d: Slice %d\n\nDelivers: the scenario A file is uploaded.\nSeam: %s\n"
+            "May affect: none\nDepends on: none\nDone when: the scenario passes.\n\n"
+            % (number, number, seam))
+
+
+SHEET = "## Interface sheet\n\nSettled at Program design.\n\n### %s\n\nThe routes.\n\n" % UPLOAD_API
+LIBRARIES = "## Libraries\n\nSettled at Program design.\n\nnone\n\n"
+DOCS = ("## Docs\n\nSettled at Slices and tests.\n\n### New\n\nnone\n\n### Changed\n\nnone\n\n"
+        "### Retired\n\nnone\n\n### Removed\n\nnone\n\n")
+
+
+def design(*slices, sections=None):
+    """A design of a new plan: the four sections in order, then `## Slices` with the slices."""
+    if sections is None:
+        sections = [seam_map(UPLOAD_API, IMPORT_CLI), SHEET, LIBRARIES, DOCS]
+    body = "".join(s if s.endswith("\n\n") else s + "\n" for s in sections)
+    return ("# Design\n\n## Context\n\nUploads are retried.\n\n" + body + "## Slices\n\n"
+            + "".join(slices))
+
+
+class SeamLintCase(LintCase):
+    """A change folder whose ledger `init` wrote, so it holds the list `critical`."""
+
+    def write_change(self, design_text):
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("tasks.md", "## 1. Slice\n\n- [ ] 1.1 Do it\n")
+        self.write("specs/upload/spec.md", "### Requirement: R\nThe tool SHALL work.\n")
+        if design_text is not None:
+            self.write("design.md", design_text)
+
+    def assert_hit(self, out, *words):
+        lines = [l for l in out.splitlines() if all(w in l for w in words)]
+        self.assertTrue(lines, "no line of the lint names %s:\n%s" % (words, out))
+
+    def assert_live(self, design_text, *words):
+        """The control of a test that wants exit 0: a design that differs in one point exits 1,
+        so the check reads this design."""
+        self.write("design.md", design_text)
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check this design:\n" + out)
+        self.assert_hit(out, *words)
+
+
+class TestTheLintChecksTheSeamLines(SeamLintCase):
+    """ledger-tool: The lint checks the Seam lines against the seam map."""
+
+    def test_a_seam_line_that_names_a_row_exits_0(self):
+        # Scenario: A Seam line that names a row
+        self.write_change(None)
+        self.assert_live(design(slice_block(1, "The upload service")), "S1", "The upload service")
+        self.write("design.md", design(slice_block(1, UPLOAD_API), slice_block(2, IMPORT_CLI)))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_seam_line_that_names_no_row_exits_1_and_names_the_slice_and_the_name(self):
+        # Scenario: A Seam line that names no row
+        self.write_change(design(slice_block(1, UPLOAD_API), slice_block(2, "The upload page")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S2", "The upload page")
+        self.assertFalse([l for l in out.splitlines() if "S1" in l], out)
+
+    def test_each_name_that_is_no_row_is_listed(self):
+        # Requirement: lint lists each name on a Seam line that is not the name of a row
+        self.write_change(design(slice_block(1, "The upload page"), slice_block(2, "The import job")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The upload page")
+        self.assert_hit(out, "S2", "The import job")
+
+    def test_a_seam_line_with_two_rows_exits_0(self):
+        # Scenario: A Seam line with two rows
+        self.write_change(None)
+        self.assert_live(design(slice_block(1, "%s; The import job" % UPLOAD_API)),
+                         "S1", "The import job")
+        self.write("design.md", design(slice_block(1, "%s; %s" % (UPLOAD_API, IMPORT_CLI))))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_second_name_of_a_line_with_two_names_is_checked_too(self):
+        # Requirement: a semicolon divides two names on one line; each name is checked
+        self.write_change(design(slice_block(1, "%s; The import job" % UPLOAD_API)))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The import job")
+        self.assertFalse([l for l in out.splitlines() if UPLOAD_API in l and "The import job" not in l],
+                         out)
+
+    def test_guard_a_design_with_no_seam_map_is_not_checked(self):
+        # Scenario: A design with no seam map is not checked (guard: the lint before the change
+        # reads no Seam line). The ledger holds no list critical, so the four sections are not
+        # checked either.
+        self.place(BEFORE_CRITICAL)
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API and the page that calls it"))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_seam_lines_are_checked_with_no_list_critical(self):
+        # Requirement: the Seam lines are checked wherever design.md holds `## Seam map`
+        self.place(BEFORE_CRITICAL)
+        self.write_change(design(slice_block(1, "The upload page")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The upload page")
+
+
+def fenced(text, mark="```"):
+    """A fenced code block of the design that holds the text."""
+    return "%s markdown\n%s%s\n\n" % (mark, text, mark)
+
+
+class TestTheLintReadsNoLineInsideACodeBlock(SeamLintCase):
+    """ledger-tool: The lint reads no line inside a code block of the design."""
+
+    SEAM = slice_block(1, UPLOAD_API)
+
+    def test_a_section_heading_inside_a_code_block_is_missing(self):
+        # Scenario: A section heading inside a code block
+        self.assertIn("critical", self.load())
+        sheet_with_example = SHEET + "An example of a section:\n\n" + fenced(LIBRARIES)
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), sheet_with_example, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Libraries")
+        for present in ("## Seam map", "## Interface sheet", "## Docs"):
+            self.assertNotIn(present, out)
+
+    def test_a_seam_map_inside_a_code_block_checks_no_seam_line(self):
+        # Scenario: A seam map inside a code block. The ledger holds no list critical, so the four
+        # sections are not checked.
+        self.place(BEFORE_CRITICAL)
+        plain = "the upload API and the page that calls it"
+        head = "# Design\n\n## Context\n\nUploads are retried.\n\n"
+        tail = "## Slices\n\n" + slice_block(1, plain)
+        self.write_change(None)
+        # Control: the same seam map outside a code block checks the Seam line.
+        self.assert_live(head + seam_map(UPLOAD_API) + "\n" + tail, "S1", plain)
+        self.write("design.md", head + "An example of a seam map:\n\n" + fenced(seam_map(UPLOAD_API)) + tail)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_row_inside_a_code_block_is_no_row_of_the_seam_map(self):
+        # Scenario: A row inside a code block
+        old_row = "| The old tool | Its own interface | What it gets | Nothing | None |\n"
+        map_with_example = (seam_map(UPLOAD_API, IMPORT_CLI) + "\nA row of an old plan:\n\n"
+                            + fenced(old_row, "~~~"))
+        self.write_change(design(self.SEAM, slice_block(2, "The old tool"),
+                                 sections=[map_with_example, SHEET, LIBRARIES, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S2", "The old tool")
+        self.assertFalse([l for l in out.splitlines() if "S1" in l], out)
+
+
+class TestTheLintChecksTheFourSections(SeamLintCase):
+    """ledger-tool: The lint checks the four sections of a new plan."""
+
+    SEAM = slice_block(1, UPLOAD_API)
+
+    def test_a_new_plan_with_the_four_sections_exits_0(self):
+        # Scenario: A new plan with the four sections
+        self.write_change(None)
+        self.assert_live(design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, DOCS]),
+                         "## Libraries")
+        self.write("design.md", design(self.SEAM))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_new_plan_with_a_section_missing_exits_1_and_names_it(self):
+        # Scenario: A new plan with a section missing
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Libraries")
+        for present in ("## Seam map", "## Interface sheet", "## Docs"):
+            self.assertNotIn(present, out)
+
+    def test_each_missing_section_is_listed(self):
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API"))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        for section in ("## Seam map", "## Interface sheet", "## Libraries", "## Docs"):
+            self.assert_hit(out, section)
+
+    def test_a_section_out_of_order_exits_1_and_is_named(self):
+        # Requirement: a section that is out of order is listed
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), LIBRARIES, SHEET, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue([l for l in out.splitlines() if "## Interface sheet" in l or "## Libraries" in l],
+                        out)
+
+    def test_a_section_after_the_slices_exits_1_and_is_named(self):
+        # Requirement: a section that stands after `## Slices` is listed
+        text = design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, LIBRARIES]) + "\n" + DOCS
+        self.write_change(text)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Docs")
+
+    def test_guard_a_plan_from_before_is_not_checked(self):
+        # Scenario: A plan from before is not checked (guard: the lint before the change checks no
+        # section)
+        self.place(BEFORE_CRITICAL)
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API"))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_guard_a_small_change_with_no_design_is_not_checked(self):
+        # Scenario: A small change with no design is not checked (guard)
+        self.assertIn("critical", self.load())
+        self.write_change(None)
+        self.write("tasks.md", "## 1. Upload retries\n\nSeam: the upload API\n\n- [ ] 1.1 Do it\n")
+        self.assertFalse((self.run_dir / "design.md").exists())
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+
+class TestTheLintPassesOnThisChange(unittest.TestCase):
+    """Done when of slice S7 of idea-seams-and-program-design: `lint` exits 0 on the folder of this
+    change. The folder is found in openspec/changes/ or, after the archive, in its archive/."""
+
+    def lint(self, folder):
+        result = subprocess.run([sys.executable, str(LEDGER), "lint", str(folder)],
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_lint_exits_0_on_the_folder_of_this_change(self):
+        found = sorted(REPO_ROOT.glob("openspec/changes/**/*idea-seams-and-program-design"))
+        found = [f for f in found if (f / "questions.yaml").is_file()]
+        if not found:
+            self.skipTest("the folder of the change idea-seams-and-program-design is gone")
+        folder = found[0]
+        # Control: a copy of the folder whose design names, on the Seam line of S7, a row that
+        # the seam map does not hold, exits 1 and names S7 and that name. So the lint reads the
+        # Seam lines of this design, and the exit 0 below means they name rows of its map.
+        scratch = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, scratch, True)
+        copy = scratch / folder.name
+        shutil.copytree(folder, copy)
+        text = (copy / "design.md").read_text(encoding="utf-8")
+        good = "\nSeam: The command line of the ledger tool"
+        bad = "The command line of the lint tool"
+        line = text.index(good, text.index("### S7:"))
+        text = text[:line] + "\nSeam: " + bad + text[line + len(good):]
+        (copy / "design.md").write_text(text, encoding="utf-8")
+        code, out = self.lint(copy)
+        self.assertEqual(code, 1, "the lint does not check the Seam lines of this design:\n" + out)
+        hits = [l for l in out.splitlines() if "S7" in l and bad in l]
+        self.assertTrue(hits, "no line of the lint names S7 and %r:\n%s" % (bad, out))
+        # The real folder.
+        code, out = self.lint(folder)
+        self.assertEqual(code, 0, out)
+
+
+# ---------------------------------------------------------------------------
+# Slice S8 of idea-seams-and-program-design: `critical add --by owner`, `critical drop`, the print
+# that leaves out a dropped mark, and the lint of a mark that names no requirement. Each test runs
+# the tool as a command on a scratch run folder, which is also the change folder of the lint.
+# Assumptions:
+# - `critical drop` takes `--run`, `--behaviour`, `--why` and `--by`, as the interface sheet names
+#   them; `--by` is `agent` when it is left out, and the time of the drop is the time of the call
+#   (LEDGER_NOW in the tests).
+# - A drop sets `dropped_by`, `dropped_why` and `dropped_at` and leaves each other key of the record
+#   as it was.
+# - A requirement is named by the text after `### Requirement:` in a `spec.md` under `specs/` of
+#   the change folder, with white space trimmed; a hit line of the lint names the behaviour of the
+#   mark.
+# ---------------------------------------------------------------------------
+
+DROP_WHY = "The owner says a wrong refund is fixed by hand within a day."
+
+
+class DropCase(CriticalCase):
+    """A run folder that `init` started, with the commands `critical add` and `critical drop`."""
+
+    def critical_drop(self, behaviour, why, *extra):
+        return self.tool("critical", "drop", "--run", str(self.run_dir), "--behaviour", behaviour,
+                         "--why", why, *extra)
+
+    def added(self, behaviour, criterion, why, *extra):
+        code, out = self.critical_add(behaviour, criterion, why, *extra)
+        self.assertEqual(code, 0, out)
+
+
+class TestAMarkOfTheOwner(DropCase):
+    """ledger-tool: A critical mark is a record of the ledger (the option --by)."""
+
+    def test_a_mark_with_by_owner_holds_by_owner(self):
+        # Scenario: A mark of the owner
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.marks(), [{
+            "behaviour": self.READ, "criterion": "security", "why": self.READ_WHY, "by": "owner",
+            "at": self.T_ASK, "dropped_by": None, "dropped_why": None, "dropped_at": None}])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_mark_with_by_agent_holds_by_agent(self):
+        # Requirement: the record holds `by: agent` (the option given as agent)
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "agent")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([m["by"] for m in self.marks()], ["agent"])
+
+    def test_the_mark_of_the_owner_is_printed_as_marked_by_owner(self):
+        # Requirement: the column Marked by of the block holds who marked it
+        self.printed()
+        self.added(self.READ, "security", self.READ_WHY, "--by", "owner")
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "owner"]])
+
+    def test_an_unknown_by_exits_2_and_writes_nothing(self):
+        # Interface sheet: exit 2 for a wrong call; --by is agent or owner
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "robot")
+        self.assertEqual(code, 2, out)
+        self.assertIn("robot", out)
+        # The refusal names the values that --by takes, not an unknown option.
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertIn("owner", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestAMarkIsDroppedAndNotDeleted(DropCase):
+    """ledger-tool: A mark is dropped and not deleted."""
+
+    def test_the_owner_drops_a_mark_and_the_record_stays(self):
+        # Scenario: The owner drops a mark
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.now = self.T_ANSWER
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 2, marks)
+        self.assertEqual(marks[1], {
+            "behaviour": self.REFUND, "criterion": "money", "why": self.REFUND_WHY, "by": "agent",
+            "at": self.T_ASK, "dropped_by": "owner", "dropped_why": DROP_WHY,
+            "dropped_at": self.T_ANSWER})
+        # The other mark is not touched.
+        self.assertEqual((marks[0]["behaviour"], marks[0]["dropped_by"], marks[0]["dropped_at"]),
+                         (self.READ, None, None))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_drop_with_no_by_is_by_agent(self):
+        # Interface sheet: --by is agent when it is left out
+        self.added(self.READ, "security", self.READ_WHY)
+        code, out = self.critical_drop(self.READ, "It is not critical after all.")
+        self.assertEqual(code, 0, out)
+        mark = self.marks()[0]
+        self.assertEqual((mark["dropped_by"], mark["dropped_why"]),
+                         ("agent", "It is not critical after all."))
+
+    def test_a_mark_that_is_dropped_already_exits_1_and_changes_nothing(self):
+        # Scenario: A mark that is dropped already
+        self.added(self.READ, "security", self.READ_WHY)
+        code, out = self.critical_drop(self.READ, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "Dropped a second time.", "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_behaviour_that_holds_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A behaviour that holds no mark
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_on_a_ledger_with_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A behaviour that holds no mark (the list is empty)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, DROP_WHY)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_with_no_why_exits_1_and_changes_nothing(self):
+        # Scenario: A drop with no why
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "", "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_with_a_why_of_blanks_exits_1_and_changes_nothing(self):
+        # Scenario: A drop with no why (a why of blanks is empty)
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "   ")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_behaviour_is_marked_again_after_a_drop(self):
+        # Scenario: A behaviour is marked again after a drop
+        self.added(self.READ, "security", self.READ_WHY)
+        self.now = self.T_ANSWER
+        self.assertEqual(self.critical_drop(self.READ, DROP_WHY, "--by", "owner")[0], 0)
+        code, out = self.critical_add(self.READ, "public-contract", "Clients rely on the answer.")
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 2, marks)
+        self.assertEqual([m["behaviour"] for m in marks], [self.READ, self.READ])
+        self.assertEqual((marks[0]["criterion"], marks[0]["dropped_by"], marks[0]["dropped_why"],
+                          marks[0]["dropped_at"]), ("security", "owner", DROP_WHY, self.T_ANSWER))
+        self.assertEqual(marks[1], {
+            "behaviour": self.READ, "criterion": "public-contract",
+            "why": "Clients rely on the answer.", "by": "agent", "at": self.T_ANSWER,
+            "dropped_by": None, "dropped_why": None, "dropped_at": None})
+        self.assertEqual(self.critical_rows(self.printed()),
+                         [[self.READ, "public-contract", "Clients rely on the answer.", "agent"]])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestTheDecisionsFileLeavesOutADroppedMark(DropCase):
+    """ledger-tool: The decisions file prints the critical behaviours (a dropped mark)."""
+
+    def test_a_dropped_mark_holds_no_row_and_the_block_says_no_mark(self):
+        # Scenario: A dropped mark
+        self.added(self.READ, "security", self.READ_WHY)
+        self.assertEqual(self.critical_drop(self.READ, DROP_WHY, "--by", "owner")[0], 0)
+        block = [l.strip() for l in self.critical_block(self.printed()) if l.strip()]
+        self.assertEqual(block, [NO_MARK_LINE])
+
+    def test_a_mark_that_the_owner_dropped_is_gone_from_the_printed_table(self):
+        # Done when: a mark that the owner dropped is gone from the table of decisions.md (the
+        # drop prints the file again in the same call, as each write of the ledger does)
+        self.printed()
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "agent"]])
+        self.assertNotIn(self.REFUND, text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+SPEC_READ = ("## ADDED Requirements\n\n### Requirement: %s\n\nThe service SHALL check who reads a "
+             "stored file.\n\n#### Scenario: A stranger\n\n- **WHEN** a stranger opens the link\n"
+             "- **THEN** the service refuses\n" % CriticalCase.READ)
+SPEC_REFUND = ("## ADDED Requirements\n\n### Requirement: %s\n\nThe service SHALL pay back a "
+               "failed upload once.\n" % CriticalCase.REFUND)
+SPEC_OTHER = ("## ADDED Requirements\n\n### Requirement: A link expires\n\nThe link SHALL expire "
+              "after a day.\n")
+
+
+class TestTheLintFindsAMarkThatNamesNoRequirement(DropCase):
+    """ledger-tool: The lint finds a mark that names no requirement. The run folder is the change
+    folder: it holds the ledger that `init` wrote, the change files and no design.md, so the lint
+    makes none of the checks of the design."""
+
+    def write(self, relative, text):
+        path = self.run_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def lint(self):
+        return self.tool("lint", str(self.run_dir))
+
+    def write_change(self, *specs):
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("tasks.md", "## 1. Slice\n\n- [ ] 1.1 Do it\n")
+        for capability, text in specs:
+            self.write("specs/%s/spec.md" % capability, text)
+
+    def hit_lines(self, out, behaviour):
+        return [l for l in out.splitlines() if behaviour in l]
+
+    def test_a_mark_on_a_requirement_of_the_change_exits_0(self):
+        # Scenario: A mark on a requirement of the change
+        self.added(self.READ, "security", self.READ_WHY)
+        # Control: the same mark, with no spec that holds its requirement, is a hit; so the
+        # lint reads the marks, and the exit 0 below means the mark names a requirement.
+        self.write_change(("sharing", SPEC_OTHER))
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check the marks:\n" + out)
+        self.assertTrue(self.hit_lines(out, self.READ), out)
+        self.write("specs/sharing/spec.md", SPEC_READ)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_marks_on_requirements_of_two_specs_exit_0(self):
+        # Scenario: A mark on a requirement of the change (each mark names a requirement that a
+        # spec of the change folder holds, in two specs)
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY, "--by", "owner")
+        self.write_change(("sharing", SPEC_READ), ("refunds", SPEC_REFUND))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+        # Control: the second spec gone, the mark of the refund is a hit.
+        (self.run_dir / "specs" / "refunds" / "spec.md").unlink()
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+
+    def test_a_mark_on_a_name_that_no_spec_holds_exits_1_and_names_it(self):
+        # Scenario: A mark on a name that no spec holds
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), "no line of the lint names %r:\n%s"
+                        % (self.REFUND, out))
+        self.assertFalse(self.hit_lines(out, self.READ), out)
+
+    def test_a_name_in_the_text_of_a_spec_is_no_requirement(self):
+        # Requirement: the behaviour is the name of a requirement, not a word of its text
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ + "\nThe text names %s once.\n" % self.REFUND))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+
+    def test_a_dropped_mark_on_a_name_that_no_spec_holds_exits_0(self):
+        # Scenario: A dropped mark on a name that no spec holds
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        # Control: while the mark stands, the lint names it.
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check the marks:\n" + out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+        self.assertEqual(self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")[0], 0)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_lint_of_a_mark_writes_nothing(self):
+        # Requirement of lint: it writes nothing
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        before = self.snapshot(self.run_dir)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
 
 
 if __name__ == "__main__":

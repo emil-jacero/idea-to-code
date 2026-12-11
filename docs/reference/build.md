@@ -80,8 +80,8 @@ The session sets up once, before the first slice
    live in [`CHECKS.md`, Default branch](../../skills/slice-build/CHECKS.md#default-branch) and
    [`CHECKS.md`, Fresh base](../../skills/slice-build/CHECKS.md#fresh-base).
 4. The session switches to the *working branch*: the change's own branch, which the write stage of
-   the Idea phase made and committed the plan on ([Stage 6: Change design of
-   idea](idea.md#stage-6-change-design)). It never commits on the default branch.
+   the Idea phase made and committed the plan on ([Stage 7: Write of
+   idea](idea.md#stage-7-write)). It never commits on the default branch.
 5. The session reads `operations.apply` guidance in `openspec/config.yaml` (`operationGuidance` of the CLI), and keeps `context` and `contextFiles` of the apply instructions for the briefs of the writers.
 6. When the build starts at the first slice, the session checks the claims of the change. A claim
    whose mark changed stops the build before any test: it names the claim and
@@ -92,10 +92,10 @@ The session sets up once, before the first slice
    ([Stage 5: Trouble](#stage-5-trouble)).
 
 > [!NOTE]
-> The *test command* is `commands.test` and the check command ([The repo's own
-> files](setup.md#the-repos-own-files)) is `commands.check` in `i2c.yaml`. Because `commit` runs
-> the check command before every non-tests commit, the build does not repeat it. If
-> `commands.test` is absent (or `commands.check` in a repo without specs), the session asks the
+> The *test command* is `repo.commands.test` and the check command ([The repo's own
+> files](setup.md#the-repos-own-files)) is `repo.commands.check` in `i2c.yaml`. Because `commit`
+> runs the check command before every non-tests commit, the build does not repeat it. If
+> `repo.commands.test` is absent (or `repo.commands.check` in a repo without specs), the session asks the
 > owner once before the first slice with the command it found in build files as recommendation,
 > never guessing.
 
@@ -135,7 +135,11 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    otherwise the build stops (for example, "S2 is blocked by S1").
 2. **(b) Test writer.** A fresh sub-agent loads `tdd`
    ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam for
-   every delivered scenario and Done when line, taking expected values from the spec only. It may
+   every delivered scenario and Done when line, taking expected values from the spec only. Where
+   the design holds a seam map, the Seam of the slice names rows of that map, and the test writer
+   builds the tests from the block of each such row on the interface sheet of the design; the code
+   writer later keeps the names of that sheet for each function, command, option and key
+   ([`skills/slice-build/BRIEFS.md`](../../skills/slice-build/BRIEFS.md)). It may
    add compile-only *stubs* (signatures and minimal wiring that raise the language's "not
    implemented" error and never return a value; exact stub rules in
    [`skills/slice-build/BRIEFS.md`](../../skills/slice-build/BRIEFS.md)). When deepening a module,
@@ -165,9 +169,10 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > 1.17.0 and 2.1.0), so the gate reads `design.md` and `tasks.md` directly.
 
 > [!NOTE]
-> **Optional:** Check scripts in place of checks by hand. With `parts.check_scripts` on in
-> `i2c.yaml`, a repo may provide a slice check script (`commands.slice_check`, run in the write stage of the Idea phase,
-> at verify, and as each slice's gate) and a test check script (`commands.test_check`, run as each
+> **Optional:** Check scripts in place of checks by hand. Each script has its own key in
+> `i2c.yaml`, and the key is its switch: a present key means that the repo has the script. A repo may
+> provide a slice check script (`repo.commands.slice_check`, run in the write stage of the Idea phase,
+> at verify, and as each slice's gate) and a test check script (`repo.commands.test_check`, run as each
 > slice's red check and test-lock check). Verify and its fix round do not run the test check
 > script (verify uses its own whole-branch test-lock check, and the fix round checks by hand).
 > Without scripts, the session runs all checks by hand

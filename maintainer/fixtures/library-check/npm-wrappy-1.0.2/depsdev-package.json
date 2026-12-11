@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/npm/packages/wrappy",
+ "request": null,
+ "status": 200,
+ "body": "{\"packageKey\":{\"system\":\"NPM\",\"name\":\"wrappy\"},\"versions\":[{\"versionKey\":{\"system\":\"NPM\",\"name\":\"wrappy\",\"version\":\"0.0.0\"},\"publishedAt\":\"2021-04-22T23:17:34Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"NPM\",\"name\":\"wrappy\",\"version\":\"1.0.0\"},\"publishedAt\":\"2014-09-18T22:59:23Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"NPM\",\"name\":\"wrappy\",\"version\":\"1.0.1\"},\"publishedAt\":\"2014-09-18T23:13:15Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"NPM\",\"name\":\"wrappy\",\"version\":\"1.0.2\"},\"publishedAt\":\"2016-05-17T23:30:52Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\"}]}"
+}

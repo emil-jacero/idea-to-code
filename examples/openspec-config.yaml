@@ -52,14 +52,20 @@ rules:
   design:
     # Flow: the Slices section. The build reads it, slice by slice.
     - "End the design with a `## Slices` section. It holds one block per slice, headed
-      `### S<n>: <name>`, with exactly four fields, one per line: `Delivers:` (the scenarios the
-      slice makes true), `Seam:` (the public interface where its tests go), `Depends on:` (the
+      `### S<n>: <name>`, with exactly five fields, one per line: `Delivers:` (the scenarios the
+      slice makes true), `Seam:` (the name of each row of the seam map that its tests go through, word for word, with a semicolon between two names), `May affect:` (the
+      paths of the existing test files that the slice may break, or `none`), `Depends on:` (the
       slices it needs first, or `none`) and `Done when:` (one checkable sentence, which gets a
       test too)."
+    # Flow: the four sections of the design.
+    - "Before the `## Slices` section, write four sections in this order: `## Seam map`,
+      `## Interface sheet`, `## Libraries` and `## Docs`. The first line of each names the level
+      that settled it. `skills/idea/SECTIONS.md` of the Idea to Code plugin gives the form of each."
     - "Every slice is a real slice that leaves the tests green. None is a try-out or a spike:
       an open assumption is settled before the change is proposed."
     - "A small change (one repo, at most two task sections) needs no Slices section, and may
-      have no design at all."
+      have no design at all. A small change that adds a library or changes a version has a
+      design with the Libraries section."
     # Optional (the repo's own design rules): replace the example with a rule of the repo, or
     # delete the line.
     - "<The repo's own design rules, for example: name each exported function that changes.>"
@@ -70,8 +76,8 @@ rules:
       nothing else. Number the tasks N.1, N.2 and so on."
     - "Put an extra line of a section directly under its `## N.` heading, never as a plain line
       after a checkbox."
-    # Flow: the agreed seam of a change with no Slices section.
-    - "In a change with no Slices section, put each slice's agreed seam on a `Seam:` line
+    # Flow: the seam of a change with no Slices section.
+    - "In a change with no Slices section, put each slice's seam on a `Seam:` line
       directly under its `## N.` heading."
     - "Write no task for a commit, a push, a pull request, a tag or a release. The build makes
       the commits, and a slice closes with its code commit."

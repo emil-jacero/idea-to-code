@@ -1,0 +1,6 @@
+{
+ "url": "https://api.osv.dev/v1/query",
+ "request": "{\"package\":{\"name\":\"is-number\",\"ecosystem\":\"npm\"},\"version\":\"7.0.0\"}",
+ "status": 200,
+ "body": "{}"
+}

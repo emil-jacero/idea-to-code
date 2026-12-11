@@ -1,0 +1,17 @@
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: on
+  commit_type_releases: off
+  specs: on
+  side_steps: off
+  glossary_and_decision_records: off
+  check_scripts: off
+  plannotator: on
+
+gates:
+  plan: on
+  result: on
+
+commands:
+  test: "npm test"

@@ -1,0 +1,17 @@
+version: 2
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  glossary: "GLOSSARY.md"
+  adr_folder: "adr/"
+  openspec_store: "platform-enhancements"
+  tracker:
+    kind: issues
+    place: "example-org/.github"
+  side_steps: on
+  gates:
+    plan: on
+    result: on

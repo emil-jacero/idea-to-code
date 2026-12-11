@@ -12,7 +12,10 @@ Run:  python3 hooks/compaction.py pre|start|post
 
 Each mode reads the hook input, one JSON object, from standard input. It prints nothing
 and ends with the exit code 0 on every fault, for a subagent, with the switch
-`parts.compaction_hooks` set to `off` or `false`, and in a checkout with no i2c.yaml.
+`global.compaction_hooks` set to `off` or `false` in the workspace file (the i2c.yaml with the block
+`workspace` in the folder above the main checkout) or, with no value there, in the i2c.yaml of the
+checkout, and in a checkout with no i2c.yaml. A file with no `version` is read at
+`parts.compaction_hooks`. The files are read by a line pattern, with no parser.
 Its calls of `git` share a time budget of 6 seconds, below the 10 seconds of the hook config; a call
 that the budget has no room for counts as a failed `git`.
 It writes nothing to standard error: the exit code 2 of a hook before a compaction
@@ -100,25 +103,69 @@ def checkout_root(cwd):
     return Path(top) if top else None
 
 
-def hooks_are_on(root):
-    """False with no i2c.yaml; else true unless the `parts` block turns the hooks off."""
+def read_file_lines(path):
+    """The lines of a file, or None when it cannot be read."""
     try:
-        lines = (root / "i2c.yaml").read_text(encoding="utf-8").splitlines()
+        return path.read_text(encoding="utf-8").splitlines()
     except (OSError, ValueError):
-        return False
-    in_parts = False
+        return None
+
+
+def top_level_keys(lines):
+    """The names of the keys at the top level of a file, by a line pattern."""
+    names = set()
+    for line in lines:
+        match = re.match(r"([A-Za-z_][\w-]*)\s*:", line)
+        if match:
+            names.add(match.group(1))
+    return names
+
+
+def switch_in_block(lines, block, key):
+    """The value of `key` that stands directly in the top-level `block`, lowercase, or None.
+
+    The keys of a block stand at the indent of its first line; a deeper line, a comment line and
+    a key of the same name in another block do not count.
+    """
+    in_block = False
+    indent = None
     for line in lines:
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         if not line[0].isspace():
-            in_parts = line.split("#")[0].strip() == "parts:"
+            in_block = line.split("#")[0].strip() == block + ":"
+            indent = None
             continue
-        if in_parts:
-            match = re.match(r"\s+compaction_hooks:\s*(.*)$", line)
-            if match:
-                value = match.group(1).split("#")[0].strip().strip("\"'").lower()
+        if not in_block:
+            continue
+        if indent is None:
+            indent = len(line) - len(line.lstrip())
+        match = re.match(r" {%d}%s: *(.*)$" % (indent, re.escape(key)), line)
+        if match:
+            value = match.group(1).split("#")[0].strip().strip("\"'").lower()
+            if value:
+                return value
+    return None
+
+
+def hooks_are_on(root, workspace_dir):
+    """False with no i2c.yaml; else the switch `global.compaction_hooks` decides: the workspace file
+    first, then the repo file; a file with no `version` is read at `parts.compaction_hooks`.
+    With no value the hooks run."""
+    lines = read_file_lines(root / "i2c.yaml")
+    if lines is None:
+        return False
+    if workspace_dir is not None:
+        above = read_file_lines(workspace_dir / "i2c.yaml")
+        if above is not None and "workspace" in top_level_keys(above):
+            value = switch_in_block(above, "global", "compaction_hooks")
+            if value is not None:
                 return value not in OFF_VALUES
-    return True
+    if "version" in top_level_keys(lines):
+        value = switch_in_block(lines, "global", "compaction_hooks")
+    else:
+        value = switch_in_block(lines, "parts", "compaction_hooks")
+    return value not in OFF_VALUES
 
 
 def session_line(data):
@@ -223,7 +270,10 @@ def run(mode):
     if not isinstance(cwd, str) or not cwd:
         return ""
     root = checkout_root(cwd)
-    if root is None or not hooks_are_on(root):
+    if root is None:
+        return ""
+    primary = primary_checkout(cwd)
+    if not hooks_are_on(root, primary.parent if primary else None):
         return ""
     if mode == "pre":
         return PRE_TEXT + "\n"

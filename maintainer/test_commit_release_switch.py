@@ -1,14 +1,20 @@
-"""Tests for the scope of the off switch in the section `### Release impact` of the commit skill.
+"""Tests for the rule on releases in the section `### Release impact` of the commit skill.
 
-The expected behaviour comes from the change project-config-and-setup: the requirement "A
-switch that is off wins" of the spec of the project config says that a part that is off
-behaves as that part does in a repo that does not have it. In such a repo the commit type
-follows the kind of edit, and the breaking-change rule and the points `Scope:`, `Subject:`,
-`Body:` and `Tests commit:` still hold. So with `parts.commit_type_releases` off, the skill
-may skip only what gives a type its release meaning: the read of the release tool and of
-`Releases:`, the two bullets under it, `Typing:` and `Title check:`.
+Slice S8 of the change config-form. The expected behaviour comes from the spec of the project
+config, the requirement "A key that names a place or a command is the switch of its part":
+`repo.rules.release.releases` is the switch of the releases from commit types. Its scenario
+"No rule on releases from commit types" says that with no such key the commit skill takes the
+type from the kind of the edit. design.md (A key that names a place or a command is its own
+switch) says that this is what the old switch did when it was off.
 
-The tests check the scope of the skip by structure, not by exact words.
+So the paragraph that names the absent key may skip only what gives a type its release
+meaning: `Typing:` and `Title check:`. The breaking-change rule and the points `Scope:`,
+`Subject:`, `Body:` and `Tests commit:` still hold.
+
+The tests check the scope of the skip by structure, not by exact words. The paragraph of the
+absent key is the first paragraph of the section that names `repo.rules.release.releases`
+together with words of absence: "is absent", "holds no", "names no", "states no", "without",
+"does not hold", "does not name", "does not state", or "no" right before the key.
 """
 
 import re
@@ -17,9 +23,12 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILL = REPO_ROOT / "skills" / "commit" / "SKILL.md"
-SWITCH = "parts.commit_type_releases"
+KEY = "`repo.rules.release.releases`"
+ABSENT = re.compile(r"\babsent\b|\b(holds|names|states) no\b|\bwithout\b"
+                    r"|\bdoes not (hold|name|state)\b|\bno `repo\.rules\.release\.releases`", re.I)
+KIND_OF_EDIT = re.compile(r"\bkind of (the )?edit\b", re.I)
 KEEP = ["Squash commit:", "Breaking footer:", "Scope:", "Subject:", "Body:", "Tests commit:"]
-SKIPPED = ["Releases:", "Typing:", "Title check:"]
+SKIPPED = ["Typing:", "Title check:"]
 WIDE_SKIP = re.compile(r"rest of (this|the) section|remainder|the whole section|everything (below|after)"
                        r"|the sections? (below|after)|skip (this|the) section", re.I)
 
@@ -35,48 +44,49 @@ def paragraphs():
     return [p for p in release_impact().split("\n\n") if p.strip()]
 
 
-def switch_paragraph():
-    found = [p for p in paragraphs() if SWITCH in p]
-    assert found, "no paragraph of Release impact names " + SWITCH
+def absent_paragraph():
+    found = [p for p in paragraphs() if KEY in p and ABSENT.search(p)]
+    assert found, "no paragraph of Release impact says what holds when %s is absent" % KEY
     return found[0]
 
 
-class OffSwitchScopeTest(unittest.TestCase):
-    def test_skip_does_not_reach_the_end_of_the_section(self):
-        self.assertNotRegex(switch_paragraph(), WIDE_SKIP,
-                            "the off switch skips the whole rest of the section")
+class TestNoRuleOnReleasesFromCommitTypes(unittest.TestCase):
+    """Scenario: No rule on releases from commit types."""
 
-    def test_switch_paragraph_does_not_skip_the_rules_that_stay(self):
-        para = switch_paragraph()
+    def test_with_no_key_the_type_follows_the_kind_of_the_edit(self):
+        self.assertRegex(absent_paragraph(), KIND_OF_EDIT)
+
+    def test_the_section_names_no_switch_of_the_old_form(self):
+        sec = release_impact()
+        self.assertFalse("parts.commit_type_releases" in sec,
+                         "Release impact still names parts.commit_type_releases")
+        self.assertFalse("`parts` block" in sec, "Release impact still reads the `parts` block")
+
+    def test_skip_does_not_reach_the_end_of_the_section(self):
+        self.assertNotRegex(absent_paragraph(), WIDE_SKIP,
+                            "the absent key skips the whole rest of the section")
+
+    def test_the_absent_paragraph_does_not_skip_the_rules_that_stay(self):
+        para = absent_paragraph()
         named = [k for k in KEEP if k in para]
-        self.assertEqual(named, [], "the switch paragraph names rules that still hold")
+        self.assertEqual(named, [], "the paragraph of the absent key names rules that still hold")
 
     def test_skip_names_what_it_skips(self):
-        para = switch_paragraph()
+        para = absent_paragraph()
         missing = [k for k in SKIPPED if k not in para]
-        self.assertEqual(missing, [], "the switch paragraph must name what is skipped")
+        self.assertEqual(missing, [], "the paragraph of the absent key must name what is skipped")
 
     def test_breaking_rule_and_points_stay_unconditional(self):
         sec = release_impact()
         for key in KEEP:
             self.assertIn(key, sec)
-        keep_paras = [p for p in paragraphs() if p is not switch_paragraph()
-                      and any(k in p for k in KEEP)]
+        absent = absent_paragraph()
+        keep_paras = [p for p in paragraphs() if p is not absent and any(k in p for k in KEEP)]
         self.assertTrue(keep_paras)
         for p in keep_paras:
-            self.assertNotIn(SWITCH, p)
+            self.assertNotIn(KEY, p)
             self.assertNotRegex(p, r"(?i)^\s*otherwise\b",
                                 "a rule that stays sits under an Otherwise branch")
-        # the paragraph that starts the keep rules must not follow an Otherwise paragraph
-        paras = paragraphs()
-        first_keep = next(i for i, p in enumerate(paras)
-                          if p is not switch_paragraph() and any(k in p for k in KEEP))
-        for p in paras[:first_keep]:
-            if p is switch_paragraph():
-                continue
-            if re.match(r"(?i)\s*otherwise\b", p):
-                # an Otherwise branch must be closed by the release bullets only
-                self.assertTrue(first_keep > paras.index(p))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/go/packages/github.com%2Fgoogle%2Fuuid",
+ "request": null,
+ "status": 404,
+ "body": "package not found"
+}

@@ -198,8 +198,8 @@ details li + li { margin-top: 6px; }
         <div class="state"><code>claim: the handler stores the file and answers 201   true</code><code>claim: the other errors name their field   true</code><code>+ questions.yaml   2 claims</code></div></li>
       <li data-step id="idea-3"><p class="cap"><b>The grill.</b> One question per message in the chat, or one Inbox message per round with Plannotator on, each with options and a recommendation.</p>
         <div class="state"><code>Q1 What does the refusal tell the uploader?</code><code class="you">you: A, a 400 that says "filename must not be empty"</code><code>Q2 Does a name of only spaces count as empty?</code><code class="you">you: A, yes</code></div></li>
-      <li data-step id="idea-4"><p class="cap"><b>The seam.</b> You agree where the tests go before any change is written.</p>
-        <div class="state"><code>Q3 Where do the tests go?</code><code class="you">you: A, at POST /files: the 400, and no stored file</code></div></li>
+      <li data-step id="idea-4"><p class="cap"><b>The seam map.</b> The agent settles where the tests go, and asks you only where two real options exist.</p>
+        <div class="state"><code>seam map: the upload API, tests at POST /files</code><code>one sensible seam, so no question</code></div></li>
       <li data-step id="idea-5"><p class="cap"><b>The write stage.</b> The ledger is settled, so the same session writes the change folder on its own branch: what must be true, and thin slices.</p>
         <div class="state"><code class="ok">ledger: settled</code><code>branch refuse-empty-file-name</code><code>+ openspec/changes/refuse-empty-file-name/proposal.md</code><code>+ specs/upload/spec.md   Scenario: Empty file name</code><code>+ design.md   S1 Refuse an empty file name   S2 A name of only spaces</code><code>+ tasks.md   ## 1. two tasks   ## 2. one task</code></div></li>
       <li data-step id="idea-6"><p class="cap"><b>Checks and the plan commit.</b> The folder passes its checks. One commit holds the change folder and the files written from captures.</p>
@@ -210,7 +210,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> answer each question. Each comes in its own message, with options, examples and a recommendation. Where owner gates are on (the <code>gates</code> block of <code>i2c.yaml</code> turns one off), you read the plan at the plan gate when its criteria hold.</p>
+    <p data-owner><strong>What you do:</strong> answer each question. Each comes in its own message, with options, examples and a recommendation. Where owner gates are on (the <code>repo.gates</code> keys of <code>i2c.yaml</code> turn one off), you read the plan at the plan gate when its criteria hold.</p>
     <details data-what-if><summary>What if the idea is not simple?</summary>
       <ul>
         <li>It is a design question, "how do we make X possible": the agent presents a design and stops until you approve it.</li>
@@ -351,7 +351,7 @@ details li + li { margin-top: 6px; }
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
   </div>
   <div class="more">
-    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the report, and answer the questions of the fix round. Where owner gates are on (the <code>gates</code> block of <code>i2c.yaml</code> turns one off), you look at the result gate when its criteria hold.</p>
+    <p data-owner><strong>What you do:</strong> start it with <code>/idea-to-code:verify</code> in a fresh session, read the report, and answer the questions of the fix round. Where owner gates are on (the <code>repo.gates</code> keys of <code>i2c.yaml</code> turn one off), you look at the result gate when its criteria hold.</p>
     <details data-what-if><summary>What if verify finds something?</summary>
       <ul>
         <li>A finding needs a change of the spec, or keeps behaviour nobody asked for: it goes to you as one question.</li>

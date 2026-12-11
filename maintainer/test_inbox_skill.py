@@ -16,12 +16,19 @@ The contract (the writer of the skill follows it):
 - Each of skills/grilling, owner-gate, worker, idea, build and verify (SKILL.md) holds
   one sentence that names `idea-to-code:inbox`; skills/grilling/RUN.md holds one in its section
   on the rename of the run folder (the `## ` heading that holds `rename`).
-- The count phrase: `fourteen method skills, three step commands and the setup command`
-  (merge-explore-propose S2: the step commands are idea, build and verify).
+- The count phrase: `fifteen method skills, three step commands and the setup command`
+  (merge-explore-propose S2: the step commands are idea, build and verify;
+  idea-seams-and-program-design S4 adds the method skill library-check).
 - merge-explore-propose S3: the inbox skill names neither explore nor propose. The Idea phase
   starts the thread and the card, and the write stage renames them. The hand-over names what
   follows. A run at `run` ends when the draft pull request is marked ready for review, and the
   card of the run names the pull request.
+- config-form S7: the switch is `global.plannotator`. The inbox skill names that key and points
+  at the rule of `CONFIG.md` of the setup skill that the workspace file wins for each key of
+  `global`. The lone clone uses the `global` block of the repo: the inbox skill or `CONFIG.md`
+  says so. No file under skills/ names `parts.plannotator`, a key of the block `agents` or
+  `workspace.plannotator`, apart from the migration program and the migration guide. A test
+  whose name starts with `test_guard_` holds before the change by design.
 """
 
 import re
@@ -31,6 +38,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 INBOX = SKILLS / "inbox" / "SKILL.md"
+CONFIG = SKILLS / "setup" / "CONFIG.md"
 POINTERS = ("grilling", "owner-gate", "worker", "idea", "build", "verify")
 POINTER = r"idea-to-code:inbox"
 
@@ -83,21 +91,29 @@ class InboxRuleCase(unittest.TestCase):
     def test_names_the_guide_for_every_other_form(self):
         self.assertRule(r"plannotator inbox --help")
 
-    # Scenario: The workspace wins, A lone clone
-    def test_switch_is_parts_plannotator(self):
-        self.assertRule(r"parts\.plannotator", r"\bon\b", r"\boff\b")
+    # Scenarios: Plannotator is off, The workspace wins, A lone clone (config-form S7: the
+    # switch is `global.plannotator`, and the workspace file wins as CONFIG.md says)
+    def test_switch_is_global_plannotator(self):
+        self.assertRule(r"`global\.plannotator`", r"\bon\b", r"\boff\b")
 
-    def test_workspace_switch_wins_over_the_repo(self):
-        self.assertRule(r"workspace\.plannotator", r"\bwins?\b|\bover\b", r"parts\.plannotator")
+    def test_the_workspace_file_wins_as_config_md_says(self):
+        self.assertRule(r"CONFIG\.md", r"workspace file", r"\bwins?\b")
 
     def test_workspace_file_is_the_i2c_yaml_above_the_main_checkout(self):
         self.assertRule(r"i2c\.yaml", r"folder", r"main checkout", r"workspace")
 
     def test_session_names_the_file_the_switch_came_from(self):
-        self.assertRule(r"\bnames?\b", r"\bfile\b", r"switch", r"came from|source")
+        # Scenario: The workspace wins: the session names the workspace file as the source.
+        self.assertRule(r"\bnames?\b", r"\bfile\b", r"switch|value", r"came from|source")
 
-    def test_lone_clone_uses_the_switch_of_the_repo(self):
-        self.assertRule(r"\bno\b", r"i2c\.yaml", r"folder above", r"parts\.plannotator")
+    def test_lone_clone_uses_the_global_block_of_the_repo(self):
+        # The rule may stand in the inbox skill or in CONFIG.md, which the skill points at.
+        text = self.text + "\n" + read(CONFIG)
+        self.assertTrue(
+            has_sentence(text, r"\bno\b", r"i2c\.yaml", r"folder above|lone clone",
+                         r"`global(\.plannotator)?`"),
+            "no sentence of skills/inbox/SKILL.md or skills/setup/CONFIG.md says that with no "
+            "i2c.yaml in the folder above, the session uses the global block of the repo")
 
     # Scenarios: The owner types in the chat, Plannotator is off, No Inbox in the session
     def test_on_sends_everything_to_the_thread_also_when_the_owner_types_in_the_chat(self):
@@ -295,8 +311,74 @@ class FixRoundOneMessageCase(unittest.TestCase):
                     f"skills/{rel} says nothing on Plannotator for questions on several commits")
 
 
+class WorkspaceRuleCase(unittest.TestCase):
+    """project-config: The workspace file wins for each key of global. CONFIG.md holds the rule
+    once (slice S6), and each skill that reads a key of `global` points at it."""
+
+    def test_guard_config_md_says_a_key_the_workspace_leaves_out_keeps_the_repo_value(self):
+        # Scenario: The workspace leaves a key out.
+        self.assertTrue(has_sentence(read(CONFIG), r"workspace file", r"leaves? (it )?out",
+                                     r"value of the repo file"))
+
+    def test_guard_config_md_says_the_workspace_file_wins_for_each_key_of_global(self):
+        # Scenario: The workspace wins.
+        self.assertTrue(has_sentence(read(CONFIG), r"workspace file wins", r"each key of `global`"))
+
+
+# The global keys of the old form of i2c.yaml (design.md, What the first step does with each
+# key): a key of the block `agents`, the old switches of `parts` that now stand under `global`,
+# and the old keys of the workspace block. A file name is no key, so `agents.md` is not one.
+# Keys of the block `repo` of the old form, such as `parts.specs`, are slice S8's.
+NOT_A_FILE = r"(?!(?:md|json|ya?ml|py|html|txt)\b)"
+OLD_GLOBAL_KEY = re.compile(
+    r"\bparts\.(plannotator|review_tool|compaction_hooks|chief_of_staff)\b"
+    r"|\bagents\." + NOT_A_FILE + r"[a-z_]\w*(\.[a-z_]\w*)?"
+    r"|\bworkspace\.(plannotator|review_tool)\b")
+# The migration program and its guide name the old keys that they move.
+MIGRATION = {"skills/setup/migrate_config.py", "skills/setup/MIGRATE.md"}
+
+
+def old_global_keys(text):
+    return ["%d: %s" % (n, m.group(0)) for n, line in enumerate(text.splitlines(), 1)
+            for m in OLD_GLOBAL_KEY.finditer(line)]
+
+
+class NoOldGlobalKeyCase(unittest.TestCase):
+    """config-form S7, Done when: no skill names `parts.plannotator`, a key of the block
+    `agents` or `workspace.plannotator`, apart from the migration program and its guide."""
+
+    maxDiff = None
+
+    def test_guard_the_pattern_finds_each_old_global_key(self):
+        for key in ("parts.plannotator", "agents.autonomy", "agents.models.large",
+                    "workspace.plannotator"):
+            with self.subTest(key=key):
+                self.assertTrue(old_global_keys("Read `%s` in `i2c.yaml`." % key))
+
+    def test_guard_the_pattern_finds_no_file_name_new_key_or_repo_key(self):
+        for text in ("Read `AGENTS.md`, else `CLAUDE.md`.", "Copy `agents.md` here.",
+                     "`.agents/skills/openspec-verify-change/SKILL.md` exists.",
+                     "Start no more agents. Then stop.", "`global.plannotator` is on.",
+                     "`global.models.medium` and `global.autonomy`.", "`parts.specs` is off."):
+            with self.subTest(text=text):
+                self.assertEqual(old_global_keys(text), [])
+
+    def test_no_skill_names_an_old_global_key_apart_from_the_migration(self):
+        found = []
+        for path in sorted(SKILLS.rglob("*")):
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            if not path.is_file() or "__pycache__" in path.parts or rel in MIGRATION:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            found += ["%s:%s" % (rel, hit) for hit in old_global_keys(text)]
+        self.assertEqual(found, [], "a skill names a global key of the old form")
+
+
 class CountPhraseCase(unittest.TestCase):
-    NEW = "fourteen method skills, three step commands and the setup command"
+    NEW = "fifteen method skills, three step commands and the setup command"
 
     def test_count_phrase_holds_the_inbox_skill(self):
         for rel in ("README.md", "docs/reference/setup.md", "maintainer/check_tree.py"):

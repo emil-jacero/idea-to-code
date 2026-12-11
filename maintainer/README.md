@@ -26,8 +26,7 @@ and writes only into the folder you give it. Run them from the repo root.
   Check f reads the reference documents of `docs/reference/`: the list under
   `## The phases and their stages` in `docs/reference/README.md` names the four phases and their
   23 stages in the order of the stage table of the script, no document holds a `<details>`
-  element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`), and the
-  documents hold fewer than 19,166 words together. Check f also reads the form of each phase
+  element, each blockquote is a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`). Check f also reads the form of each phase
   document that exists (`idea.md`, `build.md`, `verify.md`,
   `ship.md`): before its first stage section, one stage list (a numbered
   list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the
@@ -35,9 +34,11 @@ and writes only into the folder you give it. Run them from the repo root.
   its headings `## Stage <n>: <name>` in the order of the stage table, in each stage a frame
   table with the rows `Runs`, `Goes in`, `Who acts`, `Checks`, `Comes out` and
   `Stops for the owner` in that order, and a numbered list of steps; a `Runs` row that starts
-  with `Only when` and a condition for `Side work`, `Trouble` and `Fix round`, and with `Always`
-  for every other stage; and in the stage `Test design` of `idea.md`, one
-  note that starts with `**Open:**` and holds the words `test strategy`.
+  with `Only when` and a condition for `Trouble` and `Fix round`, and with `Always`
+  for every other stage; and in the stage `Slices and tests` of `idea.md`, one
+  note that starts with `**Open:**` and holds the words `test strategy document`; four stages of
+  `idea.md` hold their words, whatever their case: `critical behaviour` in Product design, `seam map`
+  in Architecture design, `interface sheet` in Program design and `seam map` in Slices and tests.
   Check f also requires the eight reference documents (`README.md`, the four phase documents,
   `other-roads.md`, `optional-parts.md` and `setup.md`), fails on a document of a retired phase (`explore.md`, `propose.md`,
   `pull-request-and-archive.md`), fails on the file of the old one-file
@@ -63,6 +64,22 @@ and writes only into the folder you give it. Run them from the repo root.
   letter), or `Step <n>:` with a number from 1 to 5. It matches whole
   words, so `step command`, `side step` and the page id
   `2-the-path-five-steps-from-an-idea-to-main` pass.
+  Check h compares the current version of the setup skill in four places:
+  `CURRENT_VERSION` in `skills/setup/check_config.py`, the last step of `STEPS` in
+  `skills/setup/migrate_config.py`, the last heading `## Version <n>` of `skills/setup/MIGRATE.md`
+  and the first line `version: <n>` of `examples/i2c.yaml`. It names each file that differs from the
+  check script.
+  Check i fails on a file of the kit that names a key or a block of the old form of `i2c.yaml`.
+  It reads `skills/`, `docs/reference/`, `examples/`, `profiles/`, `README.md` and `workflow.html`,
+  and leaves out the migration guide and the migration program.
+  The test `test_setup_version.py` keeps a stored record of the current version under
+  `maintainer/fixtures/setup-version/<n>/`: the keys that the check script accepts, and the SHA-256
+  of each example file that setup copies into a repo (`examples/openspec-config.yaml` and
+  `examples/verify.md`). The test fails when a key or one of those files differs from the record,
+  and its message names what the change owes: a new version, a step of the migration program and a
+  section of the migration guide. `test_migrate_config.py` runs each step of the program on an old
+  example file: a file from before the version for the step to version 1, and a file of version 1
+  for the step to version 2. `test_migrate_guide.py` reads the guide.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
 - `check_page.py` checks the form of `workflow.html`, the walkthrough of one change. The
   screens `start`, `idea`, `build`, `verify`, `ship` and

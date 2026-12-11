@@ -18,6 +18,9 @@ The contract (the writer of the skill text follows it):
   a model (Haiku, Sonnet, Opus).
 - The sub-agent that runs verify is tested in skills/verify/SKILL.md (its brief is there).
 - The tests are in the order of the scenarios of the sub-agent-models delta spec.
+- config-form S7: a model is a value of `global.models.small`, `global.models.medium` or
+  `global.models.large`. A size with no such key runs on the default of the table. MODELS.md
+  points at the rule of `CONFIG.md` of the setup skill that the workspace file wins.
 """
 
 import re
@@ -38,6 +41,7 @@ SUB_AGENT_SKILLS = (
     "prototype/SKILL.md",
     "verify/SKILL.md",
     "owner-gate/SKILL.md",
+    "library-check/SKILL.md",
 )
 
 
@@ -116,14 +120,23 @@ class ModelsTableCase(RuleCase):
     def test_in_claude_code_the_session_names_the_model_of_the_size_on_each_sub_agent(self):
         self.assertRule(r"Claude Code", r"session", r"\bmodel\b", r"size", r"sub-agent")
 
-    # The project changes one size
-    def test_a_value_of_agents_models_replaces_the_default_of_that_size_only(self):
-        self.assertRule(r"`agents\.models", r"i2c\.yaml|config", r"replaces?", r"default", r"\bsize\b")
+    # The project changes one size (config-form S7: the keys stand under `global.models`)
+    def test_a_value_of_global_models_replaces_the_default_of_that_size_only(self):
+        self.assertRule(r"`global\.models", r"i2c\.yaml|config", r"replaces?", r"default", r"\bsize\b")
 
-    def test_the_three_keys_of_agents_models_are_named(self):
+    def test_the_three_keys_of_global_models_are_named(self):
         for size in ("small", "medium", "large"):
             with self.subTest(size=size):
-                self.assertIn(f"agents.models.{size}", self.text)
+                self.assertTrue(f"global.models.{size}" in self.text,
+                                f"skills/grilling/MODELS.md names no global.models.{size}")
+
+    # No model for a size (project-config, An absent key keeps its default)
+    def test_a_size_with_no_key_in_global_models_runs_on_the_default_of_the_table(self):
+        self.assertRule(r"`global\.models", r"\bno\b|absent|leaves? out", r"default", r"table")
+
+    # The workspace wins, The workspace leaves a key out (config-form S7)
+    def test_the_workspace_file_wins_as_config_md_says(self):
+        self.assertRule(r"CONFIG\.md", r"workspace file", r"\bwins?\b")
 
     # A build in agy
     def test_in_agy_the_sizes_hold_in_claude_code_only_and_the_model_is_the_session_s(self):

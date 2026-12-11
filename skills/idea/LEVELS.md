@@ -1,0 +1,108 @@
+# The levels of the design
+
+The design of a change is settled in four levels, from the most abstract to the most concrete: Product design, Architecture design, Program design, and Slices and tests. They are the stages 3 to 6 of the Idea phase that `SKILL.md` names. Each level builds on the settled levels above it. `SKILL.md` runs the grill through these levels in step 4.
+
+| Level | Scope of its entries | What it settles |
+| --- | --- | --- |
+| Product design | `product` | What the change does for its user, and what it leaves out |
+| Architecture design | `architecture` | The parts, their boundaries and the technology that the change rests on, and the seam of each part |
+| Program design | `program-design` | The interface of each part, its libraries and errors, and the files, types and names inside it |
+| Slices and tests | `slices` | The slices of the build, each with a seam from the seam map |
+
+## The order
+
+- Ask the open decisions of a level only when no decision of a level above it is open. Among the questions that the frontier of the grill allows, the level that stands highest in the table goes first.
+- A level with no decision that needs the owner makes no stop. Settle its own choices yourself with `ledger.py choice`, and go on to the next level with no question and no request for approval. The session stops for the owner at an open decision and at the plan gate, and nowhere else between two levels.
+- Ask a point of Program design (the file or package that holds a part, a type and its fields, a function signature, the call path) only as The topics of Program design below says.
+- In Slices and tests, read the `CUT.md` of the `idea-to-code:grilling` skill, cut the change into slices as it says, and record the cut as one entry of the scope `slices`, with `--opened-by` the entry whose answer opened it. Each slice takes its seam from the seam map, as The seam map below says.
+
+## The entries of a level
+
+- Each entry names the entry whose answer opened it: run `ledger.py ask` and `ledger.py choice` with `--opened-by <id>` of that entry. An entry that no answer opened names `idea`, with `--opened-by idea`.
+- Each entry takes the scope of its level, the level that it is asked at: `--scope product`, `--scope architecture`, `--scope program-design` or `--scope slices`.
+
+## A wrong decision of a level above
+
+- A level that finds a decision of a level above it wrong replaces that decision at its own level, never at the level where the flaw showed: run `ledger.py replace` on the settled entry, and ask the owner only when the replaced decision was an owner decision.
+- The replacing entry takes the scope of the replaced decision, so a wrong decision of Architecture design that Program design finds gets a replacing entry with `--scope architecture`.
+- The replacing entry takes the parent of the replaced entry, and `--opened-by` changes it only when another entry opened the new decision.
+- The grill goes on at the level of the replaced decision: settle that level again, and ask no question of a level above it.
+
+## The second look
+
+- Each decision that the replaced one opened gets a second look: when the replacement is settled with another answer, the tool marks each settled entry that the replaced decision opened, through each earlier replacement of it, with `second_look`, and `ledger.py settled` lists it as waiting.
+- The second look comes before another choice or question of the lower level: run `ledger.py settled`, and give each marked entry its look first.
+- Keep a marked choice with `ledger.py keep --id <id> --why "<one sentence>"`, or replace it with `ledger.py replace`: keep it when it still stands on the new answer, and replace it when it does not.
+- A kept choice asks the owner nothing.
+- A marked choice by a rule or a delegated one is kept in the same way: with `keep`, or replaced.
+- A marked answer of the owner is asked again as a question that replaces it: run `ledger.py replace` with the same options and the earlier answer as the recommendation.
+- The session never keeps an answer of the owner by itself, and `keep` refuses it.
+- The write stage starts only when the owner has answered each marked answer of the owner.
+- When the owner gives the same answer again, the replacement marks nothing and no entry waits for a second look.
+- Keep or replace each marked choice before the write stage starts.
+
+## Critical behaviours
+
+At Product design, the session marks each behaviour of the change that is critical. A behaviour is critical by one of four criteria: money, lost data, security or a public contract. The session marks a behaviour for no other reason.
+
+- Money: the behaviour moves, charges, refunds or computes an amount of money.
+- Lost data: a fault in the behaviour destroys or corrupts stored data, or loses a write.
+- Security: the behaviour decides who may see or do something, handles a secret, or passes input from outside to a command, a query or a file path.
+- Public contract: code or people outside the repo rely on the form of the behaviour, such as a public API, a command with its options and exit codes, a file format or a config key.
+
+A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
+
+## The seam map
+
+The session settles the seams at Architecture design, after the parts of the change are settled and before a choice of Program design. Read the `SEAM.md` of the `idea-to-code:grilling` skill when the parts are settled, and settle the seam of each part as it says.
+
+- Each seam entry has the scope `architecture`.
+- After the seams are settled, run the gap check of `SEAM.md`.
+- The stage Slices and tests asks no seam.
+- A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no second time.
+
+## The topics of Program design
+
+Program design works through four topics: interfaces, libraries, errors, and layout and names. Each topic leaves its result in the plan. The form of the interface sheet stands in `SECTIONS.md`, which you read when Program design starts.
+
+- Interfaces: the result is the interface sheet, one block for each seam of the seam map that is an interface.
+- Libraries: the result is the Libraries section of the design, and the library check of Side work below runs for each library that the change adds or whose version it changes, except where the `idea-to-code:library-check` skill says that the check does not run.
+- Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
+- Layout and names: the result is choices in the ledger.
+- The session loads the `idea-to-code:codebase-design` skill before it settles the first block of the interface sheet.
+- No key of the config file switches a topic: each topic runs in each change.
+
+A point of a topic is a question to the owner only when it has two real options and no written rule settles it. The files of the written standards of the repo count as written rules: the guide of the repo, a decision record, the glossary, a spec, and each file of the list of written standards. A point that one of them settles is a choice by that rule: run `ledger.py choice --by rule --rule <file>`, naming the file of the standard that settles it, and ask the owner nothing. Otherwise, with only one sensible option, record a choice of your own with `ledger.py choice` and ask the owner nothing.
+
+### The topic libraries
+
+Where no rule of the repo says otherwise, prefer in this order:
+
+- What the language gives.
+- What the repo already has.
+- The best new library that passes the checks.
+- Own code, where the need is small.
+
+A library that is new to the repo is a question to the owner, with its sheet, one alternative, and own code with its rough size among the options. A name that the registry does not know is never proposed: put no question to the owner that proposes it. A library that the owner names and that the public registry does not know stands in the plan with the words that it was not checked.
+
+## Keep an answer
+
+After an answer of the owner on a point of a topic of Program design, read `KEEP.md` of the `idea-to-code:grilling` skill: it says when to offer to keep the answer as a rule of the repo, and how the rule waits as a capture.
+
+## The doubts
+
+- At the end of Program design, run `ledger.py doubt --id <id> --text "<one sentence>"` on the choices of your own that you are least sure of: at least one and at most five.
+- Each doubt is one sentence on what could make the choice wrong.
+- Every settled entry that the agent answered can take a doubt, whichever command wrote it, a replacing entry included.
+- With no choice of the agent, because every decision was the owner's, the session marks nothing and writes no doubt.
+
+## Side work
+
+A prototype, a research run, a record of a term or of a decision, and a diagnosis of a bug are side work. Side work is a branch from the level that needs it, and it is no stage. Run it as the `idea-to-code:grilling` skill says, and go on at that level with the finding.
+
+- A research run or a runnable check gets its own folder before it starts, as The folder of a side step in the `RUN.md` of the `idea-to-code:grilling` skill says.
+- While the research runs in the background, its entry keeps the status `open`, and you ask the other open points of the level meanwhile.
+- When the finding is back, it settles the point at its level: write the finding into the entry of the point, in the level where the point was opened, and go on.
+- A logic demo or a UI prototype pauses the grill until its finding is back.
+- The library check of the `idea-to-code:library-check` skill is side work of Program design. It runs in a folder of the evidence of the run that you name before the check starts, and it runs before the question on the library.
+- When `repo.side_steps` is `off` in `i2c.yaml`, run no side work: put each open assumption to the owner as one question at its level.

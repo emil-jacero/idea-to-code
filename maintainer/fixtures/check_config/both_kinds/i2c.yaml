@@ -1,0 +1,13 @@
+version: 2
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+
+workspace: {}
