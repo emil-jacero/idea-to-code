@@ -69,3 +69,52 @@ None.
 
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 Check command: `python3 -I -B maintainer/check_tree.py`, 19 checks, 0 failed, at each code commit and at the docs commit
+
+## Fix round
+
+Base: main. The round after verify pass 1, which reported one finding (the live check was not run) and eight leads.
+
+### Findings and routes
+
+1. **The live check was not run** (Owner). The owner allowed a fresh sub-agent to run it in the scratch repo, with nested sessions inside that folder only. The live check ran on the plugin of this branch:
+   - **Point 1, the `Unknowns:` list and the open claims: did not hold.** The first answer wrote "Unknowns: none still open", and the session read the git docs before it wrote the matching guesses as `open`. Route: Test first. Tests `0a11821`, fix `3fbd886`: the list keeps a line for each unknown found, also one that a lookup settled, with its mark and source; `none` only when no unknown was found; the guess comes before the read, the reads of the facts step included.
+   - **Point 1, rerun on `3fbd886` (the owner asked for the rerun): the design's point holds.** The eight lines of the list each went in as `open` before the read that settled them, kept their mark and source, and the list was not `none`. Seven facts that were never guesses slipped: three facts of the repo were read first and then written as `open` with the source "not looked up yet", and four facts learned while reading went in as `true` and stayed off the list. Route: Owner, then Test first. The owner chose to add a rule: a fact learned by a read, with no guess before it, is not an unknown; its claim holds its mark and source from the start, never `open`, and the list holds no line for it. Spec edit and tests `ba3b136`, fix `7b705a4`.
+   - **Point 2, the sixth field, `CHECK.md` and `outside tool`: holds.** `Evidence:` is the sixth line of the slice block, `CHECK.md` stands beside the note with 6 of 6 claims confirmed, and both runnable checks carry `outside tool`. Caveat: the research note exists only because the sub-agent, playing the owner, asked for it; the installed git docs settled the facts by reading.
+   - **Point 3, the briefs: holds.** The brief of the code writer names all three evidence files. The brief of the test writer names the files with `outside tool`, the research note on git's documentation among them. The owner answered that a note on how a program this repo did not write behaves may carry `outside tool` and so reach the test writer; the spec stays as it is.
+2. **Leads 2, 5, 6 and 7** (Fix, on the owner's answer): `67b1340` clears the wording slips in `skills/grilling/SKILL.md`, the comment in `skills/setup/check_config.py`, `docs/reference/setup.md` and the Impact line of `proposal.md`.
+3. **Lead 1** (Fix): `7b41afe` drops the private project word from this report. The evidence script keeps its two hits, which the owner's allow rule covers.
+4. **Leads 3, 4 and 8** (Lead): no change.
+
+### Questions to the owner
+
+- How does the live check run? A fresh sub-agent in the scratch repo.
+- Fix the small text leads in this round? Fix 2, 5, 6 and 7.
+- May a research note on how an outside tool behaves carry `outside tool`? Keep it: yes.
+- Does the live check run point 1 again after the fix? Yes, before the second verify pass.
+- How does the rule treat a fact that the session learned by reading? Add the sentence: recorded with its mark and source, never as open, and not an unknown.
+
+### Commits
+
+- `7b41afe` docs(openspec): drop a private word from the build report
+- `67b1340` docs(grilling): clear four wording slips that verify found
+- `0a11821` test(grilling): cover the unknowns that a lookup settled first (`Tests-For: verify`)
+- `3fbd886` fix(grilling): keep settled unknowns and guess before each read
+- `ba3b136` test(grilling): cover a fact that a read taught with no guess (`Tests-For: verify`)
+- `7b705a4` fix(grilling): record a fact learned by a read with its source
+
+### Checks
+
+Every red check, test lock, test command and check command of the round passed on its first run: 7 and 3 new tests red on an assertion; the test files unchanged since each tests commit; the full suite OK at `3fbd886` (2204 tests) and at `7b705a4` (2207 tests), 8 skipped (`markdown_it`).
+
+### Leads
+
+- The live check's own writes: run folders under `<home>/.i2c/runs/` and throwaway repos from `mktemp -d`, by the plugin's design; a research sub-agent fetched from github.com and removed its clone.
+- A `.ledger.lock` file stays untracked in the change folder of the nested run; it comes from `ledger.py`, which this change does not touch.
+- The `Unknowns:` list and the `Checked claims:` list use different wording, and the list's lines carry no claim ids, so a reader maps a line to its claim by guessing.
+- The question number in the first answer ("Q1") differs from its ledger id (`q2`).
+- The test writer brief of the nested build pointed at `check.sh` of the runnable check as the way to make each state of git, beyond the words of the field; `BRIEFS.md` allows fixtures to follow the file.
+- The live-check recipe in `design.md` expects a research note to come about by itself; an idea on a tool whose docs are installed locally settles the facts by reading.
+- One long line in `docs/reference/idea.md` step 4, past the wrap width of its neighbours.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+Check command: `python3 -I -B maintainer/check_tree.py`, 19 checks, 0 failed, at `67b1340`, `3fbd886` and `7b705a4`
