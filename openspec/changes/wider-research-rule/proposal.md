@@ -23,7 +23,7 @@ So the rule is widened in two halves that depend on each other: more unknowns ar
 - Before the write stage names a research note in an `Evidence:` field, a fresh sub-agent of the size `large` checks the note against its sources and writes its result into `CHECK.md` beside the note. A claim that it does not confirm is open again.
 - The brief of the code writer names the evidence of its slice, and says that the code writer takes facts and exact values from it, and no code.
 - The brief of the test writer names only the evidence on outside tools, for stand-ins and fixtures. Every expected value of the product still comes from the spec.
-- The code review, the docs writer and the sub-agent that runs verify get no evidence.
+- No prompt and no brief of the code review, the docs writer or the sub-agent that runs verify names an evidence file. The evidence folder stays in the diff that they read.
 - The check of a research note covers no prototype, no runnable check and no library check.
 - The glossary gets the word Unknown.
 

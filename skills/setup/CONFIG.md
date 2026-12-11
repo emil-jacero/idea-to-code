@@ -13,7 +13,7 @@
 
 ## `version`
 
-A whole number of 1 or more. The current version is 2. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
+A whole number of 1 or more. The current version is 3. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
 
 ## `global`
 

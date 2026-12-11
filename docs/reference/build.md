@@ -209,7 +209,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    It gets each file of the `Evidence` field of the slice, with what each settles: facts and exact
    values come from the file, and no code of a prototype or of a check script goes into the
    product. A slice with `none` or with no `Evidence` field gives the writers no such input; the
-   code review, the docs writer and the verify sub-agent get no evidence.
+   code review, the docs writer and the verify sub-agent get no brief or prompt that names an evidence file.
 2. **(f) Test-lock check.** Any test file changed, added, deleted or renamed since the slice's
    newest tests commit, committed or not, fails the *test-lock check* (details in
    [`skills/slice-build/CHECKS.md#test-lock`](../../skills/slice-build/CHECKS.md#test-lock)). No

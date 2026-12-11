@@ -28,7 +28,7 @@ Constraints: the ledger tool stays as it is. `maintainer/check_tree.py` holds fi
 - Each unknown ends in one of two states that the owner can check: a claim with a source, or an open claim that the grill asks.
 - A writer of the build reads the file that holds a fact its work depends on, because its brief names that file.
 - No line of a research note reaches a writer before a second agent has opened its sources.
-- The code review, the docs writer and the sub-agent that runs verify stay without the evidence.
+- No prompt and no brief of the code review, the docs writer or the sub-agent that runs verify names an evidence file; the evidence folder stays in the diff that they read.
 - A repo that is set up learns of the new rules through version 3 and its migration guide.
 
 **Non-Goals:**
@@ -100,7 +100,7 @@ Settled at Program design.
 ### The evidence in the briefs
 
 - Names: one input line of the code writer that names each file of the `Evidence:` field; one input line of the test writer that names each file with the words `outside tool`.
-- What a caller must know: each path is given from the repo root with what it settles; the code writer takes facts and exact values and no code; the test writer takes the shape of the answer of the outside tool for its stand-ins and fixtures, and every expected value still comes from the spec; a brief leaves the line out when the field holds `none`, when the block has no field, or, for the test writer, when no file carries `outside tool`. The docs writer, the code review and the verify sub-agent get no evidence.
+- What a caller must know: each path is given from the repo root with what it settles; the code writer takes facts and exact values and no code; the test writer takes the shape of the answer of the outside tool for its stand-ins and fixtures, and every expected value still comes from the spec; a brief leaves the line out when the field holds `none`, when the block has no field, or, for the test writer, when no file carries `outside tool`. No prompt and no brief of the docs writer, the code review or the verify sub-agent names an evidence file.
 - Hidden: how the session reads the field.
 
 ### The version 3 of setup

@@ -17,7 +17,7 @@ The test writer runs at the size `large` and the code writer at the size `medium
 
 The apply instructions of the CLI, `openspec instructions apply --change <change> --json`, give the input of the writers. The `context` text, the `contextFiles` paths of the apply instructions and, where the change folder holds it, the path of `decisions.md` go into the brief of each writer. You keep `operationGuidance` for the session: it is about the branch, the commits and the push, which only you do. `contextFiles` maps each artifact id to a list of paths, and the change folder, `openspec/changes/<change>/`, holds them:
 
-- `design.md` has a `## Slices` section with one block `### S<n>: <name>` per slice, each with the fields Delivers, Seam, Depends on and Done when. A block may also hold the field `May affect`, a line after `Seam` with the paths of existing test files that the slice may break, or `none`. A block ends with the field `Evidence`: files with what each settles, or `none`. A block with no `Evidence` field (five fields) is a slice with no evidence.
+- `design.md` has a `## Slices` section with one block `### S<n>: <name>` per slice, each with the fields Delivers, Seam, Depends on and Done when. A block may also hold the field `May affect`, a line after `Seam` with the paths of existing test files that the slice may break, or `none`. A block ends with the field `Evidence`: files with what each settles, or `none`. A block with no `Evidence` field is a slice with no evidence.
 - `tasks.md` has one `## <n>.` section per slice: S<n> is the section `## <n>.`.
 
 The `Evidence` field fills an input of the code writer brief and of the test writer brief (only the files with `outside tool`).
