@@ -44,7 +44,7 @@ The choices of one repo. A key that names a place or a command is the switch of 
 | `repo.tracker` | the block of the two keys below | `idea-to-code:idea` |
 | `repo.tracker.kind` | `issues`; required with `repo.tracker` | `idea-to-code:idea` |
 | `repo.tracker.place` | text; required with `repo.tracker` | `idea-to-code:idea` |
-| `repo.side_steps` | `on` or `off`, required | `idea-to-code:idea`, `idea-to-code:grilling` |
+| `repo.side_steps` | `on` or `off`, required | `idea-to-code:idea`, `idea-to-code:grilling`, `idea-to-code:library-check` |
 
 ### `repo.gates`
 
@@ -142,7 +142,7 @@ Read by `idea-to-code:domain-modeling`. The skills that read the folder of the d
 | Key | Value | Read by |
 |---|---|---|
 | `repo.rules.merge` | text, the merge rule | `idea-to-code:pr` |
-| `repo.rules.written_standards` | list of paths inside the repo; it adds to the default list and never shortens it | `idea-to-code:code-review` |
+| `repo.rules.written_standards` | list of paths inside the repo; it adds to the default list and never shortens it | `idea-to-code:code-review`, `idea-to-code:idea`, `idea-to-code:grilling` |
 | `repo.rules.own` | the sections of the project's own, any key | no skill, unless a rule of the project points at it |
 
 ## `workspace`
