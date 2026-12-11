@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/emil-jacero/idea-to-code/compare/v0.9.0...v0.10.0) (2026-12-11)
+
+
+### Features
+
+* **idea:** settle seams, interfaces and libraries in the plan ([#49](https://github.com/emil-jacero/idea-to-code/issues/49)) ([2d4ebf2](https://github.com/emil-jacero/idea-to-code/commit/2d4ebf266e662d3bead5c9c969f21e2c99739823))
+
 ## [0.9.0](https://github.com/emil-jacero/idea-to-code/compare/v0.8.0...v0.9.0) (2026-12-10)
 
 
