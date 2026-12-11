@@ -537,11 +537,18 @@ The fifth verify pass ran on the tree of the fourth round, at `3b02b10`, with th
 - The test command ran 2,066 tests with no failure and 8 skipped, and the check command passed with 19 checks.
 - The test lock listed no commit, and the docs check and the code review gave nothing.
 - A requirement asks for each behaviour of the commits after the merge, the note on a value that the file does not need included.
-- Each of the 26 scenarios of the two delta specs of the third and fourth rounds has a test, and each requirement stands in its main spec word for word.
+- Each of the 27 scenarios of the two delta specs of the third and fourth rounds has a test, and each requirement stands in its main spec word for word.
 
 The pass listed two new leads.
 
-- `openspec validate --specs` passed and printed one warning: the requirement "The first step moves each key to its home" of the migration spec was 559 characters long, past the 500 that the tool allows without a warning. The edit of the third round had made it longer. The session shortened the sentence that it had added, in the delta spec and in the main spec (`b5d2c65` docs(openspec): shorten one requirement of the migration spec). The requirement now says that the program writes the version as the first line, and no longer that the step gives the file a version which each later step raises. No scenario changed. The validation passes with no warning. The commit holds the two spec files and nothing else, no test reads the text of a main spec, and the check command passed before it. This commit came after the fifth pass.
+- `openspec validate --specs` passed and printed one warning: the requirement "The first step moves each key to its home" of the migration spec was 559 characters long, past the 500 that the tool allows without a warning. The edit of the third round had made it longer. The session shortened the sentence that it had added, in the delta spec and in the main spec (`b5d2c65` docs(openspec): shorten one requirement of the migration spec). After that commit the requirement said that the program writes the version as the first line, and no longer that the step gives the file a version which each later step raises. No scenario changed, and the validation passed with no warning. The commit holds the two spec files and nothing else, no test reads the text of a main spec, and the check command passed before it. This commit came after the fifth pass.
 - Open: the guard `test_the_check_script_accepts_the_keys_of_the_record_of_version_1` in `maintainer/test_setup_version.py` compares the keys that the check script accepts with the record of version 1, with no bound on the version. A later version that adds a key makes it fail, and the author of that version must retire it.
 
 The other leads of the pass stand in the sections of the third and fourth rounds.
+
+### The check of the commits after the pass
+
+A fresh sub-agent then read the two commits that came after the fifth pass: `b5d2c65` and the commit of this section. It ran the check command, the test lock, the validation of the specs and three test modules (133 tests), and each passed. It gave one finding and one new lead.
+
+- The finding: this section gave the count of the scenarios as 26, as the report of the fifth pass does. The two delta specs hold 27 scenarios: 26 in the migration spec and 1 in the setup spec. The count above is corrected.
+- The lead: since the third round, the requirement "The first step moves each key to its home" said "The program SHALL write the version as the first line", with no word on the kind of file. On a file of version 1 the program leaves the line of the version at its place, as the requirement of the second step asks. On the default branch, the step to version 1 holds that duty. The session gave the duty back to that step (`837364c` docs(openspec): bind the first line of the version to the first step), in the delta spec and in the main spec. No scenario changed, the validation passes with no warning, and the check command passed before the commit.
