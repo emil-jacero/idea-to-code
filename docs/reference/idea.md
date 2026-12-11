@@ -115,7 +115,7 @@ there. It rewrites the change files, commits them on the change's own branch and
    that a read settled before the answer (the word `none` only when no unknown was found, also for
    a decided small change). The list is not a list of what is still open: each line holds its mark
    and its source. Each unknown is written as a claim with the mark `open`, worded as a guess, the
-   moment it is found, before the file, doc or tool that settles it is read. A read settles it; where reading gives no
+   moment it is found, before the file, doc or tool that settles it is read (a fact learned by a read with no guess before it is no unknown: its claim holds its mark and source from the start, and the list has no line for it). A read settles it; where reading gives no
    source, a research run or an experiment does, unless `repo.side_steps` is `off`
    ([The side step](#the-side-step)). Sources that conflict get one more pass; after it the claim
    stays `open` and the grill asks the owner. The rule is in

@@ -15,6 +15,7 @@ An unknown is a fact that the work rests on and that the session cannot state wi
 - Write each line as a guess, a claim with the mark `open`, before its lookup, with `ledger.py claim add --mark open`.
 - Write the guess the moment the unknown is found, before the file, doc or tool that settles it is read. This holds for the lookups of the facts step (step 2 of the Idea skill) too: the guess comes first, then the read.
 - After the lookup, record the same claim with `ledger.py claim update`, with the mark `true` or `false` and its source.
+- A fact that the session learned by a read, with no guess on it before that read, is not an unknown: record its claim with its mark and its source from the start, never with the mark `open`, and put no line for it on the `Unknowns:` list. The guess comes first only for an unknown that the session found before it read.
 
 ## Three ways to settle a line
 
