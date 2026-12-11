@@ -10,7 +10,7 @@ nothing. A call that gives each value with `--set` writes the file once. The new
 pass the check script, or the program writes nothing.
 
 A file from before the version goes through the step to version 1, which moves each key, and
-the steps to versions 2 and 3. The program writes it anew, with `version: 3` as its first line. A
+the steps to versions 2, 3 and 4. The program writes it anew, with `version: 4` as its first line. A
 file of version 1 or above needs no move: the program changes the number on the line of the
 version and keeps each other byte of the file, each comment and each line end included.
 
@@ -663,7 +663,7 @@ class StepToOne:
         if not self.workspace_file:
             self.remove(path, value, "a repo file holds no block workspace")
         elif path == ("workspace",):
-            self.report.append("workspace -> workspace (the block holds no key)")
+            self.report.append("workspace -> workspace (the block holds no key of the old form)")
         elif path == ("workspace", "plannotator"):
             self.move(path, ("global", "plannotator"), self.switch(path, value))
         elif path == ("workspace", "review_tool"):
@@ -720,12 +720,29 @@ class StepToThree:
         return new
 
 
+# The step to version 4.
+
+
+class StepToFour:
+    """Version 4 changes no key: the state of the file stays, and its version becomes 4."""
+
+    def __init__(self, old, root, given, report, spelling=None):
+        self.old = old
+        self.needs = []
+
+    def run(self):
+        new = dict(self.old)
+        new["version"] = 4
+        return new
+
+
 # The steps of the program: one entry for each version, in order. The current version is the
 # number of the last entry.
 STEPS = [
     (1, StepToOne),
     (2, StepToTwo),
     (3, StepToThree),
+    (4, StepToFour),
 ]
 CURRENT_VERSION = STEPS[-1][0]
 
@@ -868,7 +885,7 @@ def migrate(path, args):
             report.append("%d comment line%s at the top of the old file stay below the version"
                           % (len(top), "" if len(top) == 1 else "s"))
     else:
-        # A file with a version is not written anew, and the steps to versions 2 and 3 use no given
+        # A file with a version is not written anew, and the steps to versions 2, 3 and 4 use no given
         # value: each one gets the note.
         report.extend(not_needed_notes(given))
     for line in report:

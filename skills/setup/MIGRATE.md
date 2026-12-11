@@ -165,3 +165,34 @@ Change no other file of the repo in this migration.
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - Each stale rule of `openspec/config.yaml` was shown to the owner, and the owner's answer is carried out.
 - A second run of the program says that the file is current.
+
+## Version 4
+
+### Why version 4 exists
+
+The block `workspace` of the `i2c.yaml` of a workspace gained one optional key, `workspace.openspec_store`: the id of the OpenSpec store of the workspace, as text. Version 4 changes no key and no value of a file that exists.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1, 2 or 3 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 4
+
+- It writes `version: 4` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it. A workspace file gets no `openspec_store`: the owner adds the key when the workspace has a store.
+- A file from before the version goes through the steps to versions 1, 2 and 3 first, and ends at `version: 4`.
+
+### What the session asks the owner in version 4
+
+No value.
+
+### What the session changes in the other files in version 4
+
+The session changes no other file for the step to version 4.
+
+<!-- The cleanup of a folder that setup names a workspace or a repo goes here (task 2.3). -->
+
+### When the migration of version 4 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- A second run of the program says that the file is current.

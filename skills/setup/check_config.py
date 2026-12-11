@@ -52,6 +52,8 @@ REPO_KEYS = ["specs", "glossary", "adr_folder", "openspec_store", "tracker", "si
              "gates", "commands", "rules"]
 # The switches that a repo file must state, under `repo`.
 REPO_SWITCHES = ["specs", "side_steps"]
+# The keys of the block `workspace`.
+WORKSPACE_KEYS = ["openspec_store"]
 # The keys that name a path inside the repo.
 REPO_PATHS = ["glossary", "adr_folder"]
 TRACKER_KINDS = ["issues"]
@@ -123,9 +125,9 @@ RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
 
 # The version of the form of i2c.yaml that this script knows, and the oldest version whose
 # file still works. A file below the first is behind; a file below the second must migrate.
-# Versions 2 and 3 change no key: they hold the same keys as version 1, so a file of version 1
-# or 2 still works and gets a line of news.
-CURRENT_VERSION = 3
+# Versions 2 and 3 change no key, and version 4 adds the optional key `workspace.openspec_store`:
+# a file of an older version still works and gets a line of news.
+CURRENT_VERSION = 4
 OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"
@@ -173,7 +175,8 @@ def key_lines():
     for name, kind in PLAIN_RULES.items():
         keys.append(("repo.rules.%s" % name, kind, False, ""))
     keys.append(("repo.rules.own", MAPPING, False, "any key is accepted"))
-    keys.append(("workspace", MAPPING, False, "only in a workspace file; holds no key"))
+    keys.append(("workspace", MAPPING, False, "only in a workspace file"))
+    keys.append(("workspace.openspec_store", TEXT, False, "the id of the OpenSpec store of the workspace"))
     return keys
 
 
@@ -489,11 +492,14 @@ class Checker:
                 self.fail(file, item_dotted + ".before", "accepts %s" % before_words)
 
     def workspace_block(self, file, workspace):
-        """The block `workspace` of the file at the root: it holds no key."""
+        """The block `workspace` of the file at the root: it holds the key `openspec_store`."""
         if not self.mapping(file, "workspace", workspace):
             return
-        for key in workspace:
-            self.unknown(file, "workspace.%s" % key, [])
+        for key, value in workspace.items():
+            if key in WORKSPACE_KEYS:
+                self.value(file, "workspace.%s" % key, TEXT, value)
+            else:
+                self.unknown(file, "workspace.%s" % key, WORKSPACE_KEYS)
 
 
 def switch_word(value):

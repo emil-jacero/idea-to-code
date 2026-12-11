@@ -33,8 +33,8 @@ A *migration* takes a repo from the version that its `i2c.yaml` holds to the cur
 setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
-the whole file or nothing, and changes nothing on a second run. For a file of version 1 or 2 whose keys
-already have the form of version 3 (the steps to versions 2 and 3 change no key) it changes only the
+the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2 or 3 whose keys
+already have the form of version 4 (the steps to versions 2, 3 and 4 change no key of a file that exists) it changes only the
 number on the line of the version. It exits 0 when the file is current or migrated, 1 when
 it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
 not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
