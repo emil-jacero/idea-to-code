@@ -87,11 +87,11 @@ WORKSPACE_FILE = str(Path(WORKSPACE_FOLDER) / "i2c.yaml")
 
 # The workspace files of the folder that holds the primary checkout, in the new form.
 # Scenario Another key in the block: a `workspace` block holds a `gates` key.
-WORKSPACE_WITH_GATES = "version: 1\nglobal:\n  plannotator: on\nworkspace:\n  gates:\n    plan: off\n"
+WORKSPACE_WITH_GATES = "version: 2\nglobal:\n  plannotator: on\nworkspace:\n  gates:\n    plan: off\n"
 # Plannotator is `on` or `off`: this value is neither (scenario Plannotator is no tool name).
-WORKSPACE_WITH_MISSPELT_TOOL = "version: 1\nglobal:\n  plannotator: none\nworkspace: {}\n"
+WORKSPACE_WITH_MISSPELT_TOOL = "version: 2\nglobal:\n  plannotator: none\nworkspace: {}\n"
 # Scenario The workspace wins: a workspace file that is well formed.
-WORKSPACE_WELL_FORMED = "version: 1\nglobal:\n  plannotator: off\nworkspace: {}\n"
+WORKSPACE_WELL_FORMED = "version: 2\nglobal:\n  plannotator: off\nworkspace: {}\n"
 
 
 def assert_one_line_names(test, output, key, value, file):
@@ -215,7 +215,7 @@ class TestAFileHoldsAVersionGlobalAndOneKindBlock(CheckConfigTestCase):
         self.assert_fails_on("neither_kind", "repo", "workspace")
 
     def test_a_block_that_the_file_does_not_know_fails_and_is_named(self):
-        # Scenario A block that the file does not know: `version: 1` and a top-level `parts`.
+        # Scenario A block that the file does not know: `version: 2` and a top-level `parts`.
         self.assert_fails_on("unknown_block_parts", "parts")
 
 
@@ -297,10 +297,14 @@ class TestTheConfigFileHoldsAVersion(CheckConfigTestCase):
     acts on the version."""
 
     def test_the_first_version_passes(self):
-        # Scenario The first version: `version: 1` and each required key.
-        text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
+        # Scenario The first version: `version: 1` and each required key. The fixture `valid`
+        # holds the current version, so the test writes it at version 1.
+        text = repo_text_of_version(1)
         self.assertEqual(text.splitlines()[0], "version: 1")
-        self.assert_passes("valid")
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, text)
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
 
     def test_a_version_that_is_no_whole_number_fails(self):
         # Scenario A version that is no whole number: `version: v1alpha1`. The finding names
@@ -308,8 +312,9 @@ class TestTheConfigFileHoldsAVersion(CheckConfigTestCase):
         self.assert_fails_on("version_not_whole", "version", "whole number", "1 or more")
 
     def test_a_current_file_passes_with_no_news(self):
-        # Scenario A current file: version 1 is the current version of this change. The
-        # design's table: exit 0, and no line that starts with `news:`.
+        # Scenario A current file: the fixture `valid` holds version 2, the current version
+        # since idea-seams-and-program-design. The design's table: exit 0, and no line that
+        # starts with `news:`.
         output = self.assert_passes("valid")
         self.assertEqual(news_lines(output), [], output)
 
@@ -428,10 +433,10 @@ class TestOneConfigFileAtTheRoot(CheckConfigTestCase):
 
     def test_the_example_file_passes_in_the_new_form(self):
         # Done when line of slice S1: the check script passes on examples/i2c.yaml in the new
-        # form. Task 1.6 puts `version: 1` on its first line.
+        # form. Version 2 (idea-seams-and-program-design) puts `version: 2` on its first line.
         self.assertTrue(self.EXAMPLE.is_file(), "examples/i2c.yaml is missing")
         text = self.EXAMPLE.read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 1")
+        self.assertEqual(text.splitlines()[0], "version: 2")
         code, output = run_check(self.EXAMPLE.parent)
         self.assertEqual(code, 0, output)
 
@@ -599,7 +604,7 @@ class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
         # workspace file.
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(
-                tmp, "version: 1\nglobal:\n  autonomy: run\nworkspace: {}\n", repo_text("on"))
+                tmp, "version: 2\nglobal:\n  autonomy: run\nworkspace: {}\n", repo_text("on"))
             code, output = run_check(root)
         self.assertEqual(code, 0, output)
         assert_one_line_names(self, output, "global.autonomy", "run", above)
@@ -608,7 +613,7 @@ class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
         # Requirement text: one line for each key of `global` that the workspace file
         # states. Two keys give two lines, each with its value and the file. A key that the
         # workspace file leaves out (`global.compaction_hooks`) gets no line.
-        text = "version: 1\nglobal:\n  plannotator: off\n  autonomy: step\nworkspace: {}\n"
+        text = "version: 2\nglobal:\n  plannotator: off\n  autonomy: step\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(tmp, text, repo_text("on"))
             code, output = run_check(root)
@@ -695,7 +700,7 @@ class TestChiefWithPlannotatorOffIsReported(CheckConfigTestCase):
     def test_the_workspace_file_turns_plannotator_on(self):
         # The repo file holds `chief` and `global.plannotator: off`, the workspace file holds
         # `global.plannotator: on`. Plannotator is on for the repo: no report.
-        text = "version: 1\nglobal:\n  plannotator: on\nworkspace: {}\n"
+        text = "version: 2\nglobal:\n  plannotator: on\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("off", autonomy="chief"))
             code, output = run_check(root)
@@ -705,7 +710,7 @@ class TestChiefWithPlannotatorOffIsReported(CheckConfigTestCase):
     def test_the_workspace_file_sets_chief(self):
         # The workspace file holds `global.autonomy: chief`, the repo file
         # `global.plannotator: off` and no autonomy. The run has `chief`, so the report is made.
-        text = "version: 1\nglobal:\n  autonomy: chief\nworkspace: {}\n"
+        text = "version: 2\nglobal:\n  autonomy: chief\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("off"))
             code, output = run_check(root)
@@ -743,8 +748,15 @@ def script_copy(folder, raise_oldest=False):
 def repo_text_of_version(version):
     """The repo file of fixture `valid`, with its `version` set to the given number."""
     text = repo_text("on")
-    assert text.startswith("version: 1\n"), "fixture valid no longer starts with version: 1"
-    return "version: %d\n" % version + text[len("version: 1\n"):]
+    first = re.match(r"version: \d+\n", text)
+    assert first, "fixture valid no longer starts with its line of the version"
+    return "version: %d\n" % version + text[first.end():]
+
+
+def current_version_of_script():
+    """The current version that the check script holds (1 when it names none)."""
+    match = CURRENT_VERSION_LINE.search(CHECK_CONFIG.read_text(encoding="utf-8"))
+    return int(match.group(1)) if match else 1
 
 
 class TestTheCheckScriptActsOnTheVersion(CheckConfigTestCase):
@@ -785,10 +797,11 @@ class TestTheCheckScriptActsOnTheVersion(CheckConfigTestCase):
                         % (file, output))
 
     def test_a_repo_file_that_is_ahead_fails_and_names_the_update_of_the_plugin(self):
-        # Scenario A file that is ahead: the repo file holds `version: 2`, one above the
-        # current version 1 of this change. Exit 1, and a line names the update of the plugin.
+        # Scenario A file that is ahead: the repo file holds a version one above the current
+        # version of the script. Exit 1, and a line names the update of the plugin.
+        ahead = current_version_of_script() + 1
         with tempfile.TemporaryDirectory() as tmp:
-            root, _ = make_workspace(tmp, None, repo_text_of_version(2))
+            root, _ = make_workspace(tmp, None, repo_text_of_version(ahead))
             code, output = run_check(root)
         self.assertEqual(code, 1, output)
         self.assert_names_the_update_of_the_plugin(output, (root / "i2c.yaml").resolve())
@@ -796,12 +809,30 @@ class TestTheCheckScriptActsOnTheVersion(CheckConfigTestCase):
     def test_a_workspace_file_that_is_ahead_fails_and_names_the_update_of_the_plugin(self):
         # Scenario A file that is ahead, for the workspace file (task 2.4: the script checks
         # its `version`): the finding names the workspace file and the update of the plugin.
-        text = "version: 2\nglobal:\n  plannotator: on\nworkspace: {}\n"
+        text = ("version: %d\nglobal:\n  plannotator: on\nworkspace: {}\n"
+                % (current_version_of_script() + 1))
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(tmp, text, repo_text("on"))
             code, output = run_check(root)
         self.assertEqual(code, 1, output)
         self.assert_names_the_update_of_the_plugin(output, above)
+
+
+class TestAFileOfVersion1StillWorks(CheckConfigTestCase):
+    """Requirement (config-migration) The second step changes only the line of the version:
+    a file of version 1 still works."""
+
+    def test_a_file_of_version_1_before_its_migration_gives_one_line_of_news(self):
+        # Scenario A file of version 1 before its migration: the check script, as it is, on a
+        # file of version 1 that holds each required key. Exit 0, and one line that starts
+        # with `news:` and names `/idea-to-code:setup`.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, repo_text_of_version(1))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        news = news_lines(output)
+        self.assertEqual(len(news), 1, "not one line of news:\n%s" % output)
+        self.assertIn("/idea-to-code:setup", news[0])
 
 
 class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
@@ -876,7 +907,7 @@ RUN_MD = REPO_ROOT / "skills" / "grilling" / "RUN.md"
 RUN_NAME = "the-run"
 
 # Scenario The workspace wins: the repo says `off`, the workspace file `on`.
-WORKSPACE_PLANNOTATOR = "version: 1\nglobal:\n  plannotator: on\nworkspace: {}\n"
+WORKSPACE_PLANNOTATOR = "version: 2\nglobal:\n  plannotator: on\nworkspace: {}\n"
 
 
 def repo_text(plannotator, autonomy=None):

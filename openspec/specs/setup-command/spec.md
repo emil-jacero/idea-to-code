@@ -130,7 +130,7 @@ Setup SHALL write `version` with the current version as the first line of each `
 
 #### Scenario: A fresh repo
 - **WHEN** setup writes the first `i2c.yaml` of a repo
-- **THEN** the first line of the file is `version: 1`
+- **THEN** the first line of the file is the line of the current version, `version: 2`
 
 ### Requirement: Setup asks the places of a repo
 Setup SHALL ask each place of a repo as one question: the glossary, the folder of the decision records, the OpenSpec store and the tracker. Each question SHALL offer none as an answer. Setup SHALL write the key of a place that the owner names, and SHALL write no key on the answer none.

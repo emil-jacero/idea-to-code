@@ -1,0 +1,16 @@
+# The config of the team repo.
+# Ask the lead before a change.
+version: 1
+
+global:
+  plannotator: off    # the team reads no Inbox
+
+# The repo block: the switches, the gates and the commands.
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on    # the owner reads each plan
+    result: on
+  commands:
+    check: "make check"

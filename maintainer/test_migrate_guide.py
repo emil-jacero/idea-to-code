@@ -65,10 +65,24 @@ class GuideCase(unittest.TestCase):
                         "%s does not exist: the setup skill holds no migration guide" % REL)
         self.text = read(MIGRATE)
 
-    def section_one(self):
+    def section_of(self, version):
         sections = dict(version_sections(self.text))
-        self.assertIn(1, sections, "%s has no section `## Version 1`" % REL)
-        return sections[1]
+        self.assertTrue(version in sections, "%s has no section `## Version %d`" % (REL, version))
+        return sections[version]
+
+    def section_one(self):
+        return self.section_of(1)
+
+    def part_of(self, version, pattern):
+        """The body of the `### ` part of a section whose heading matches `pattern`."""
+        body = self.section_of(version)
+        found = list(re.finditer(r"^### (.+)$", body, re.M))
+        for i, m in enumerate(found):
+            if re.search(pattern, m.group(1), re.I):
+                end = found[i + 1].start() if i + 1 < len(found) else len(body)
+                return body[m.end():end]
+        self.fail("the section of version %d of %s has no `### ` heading that matches %r"
+                  % (version, REL, pattern))
 
 
 class TestTheSectionOfVersion1(GuideCase):
@@ -238,6 +252,71 @@ class TestAStaleLineOfACopiedFile(GuideCase):
             has_sentence(self.section_one(), r"\bshow", r"\bowner\b", r"\bbefore\b",
                          r"\bchang"),
             "no sentence of the section of version 1 of %s shows a stale line to the owner "
+            "before it changes one" % REL)
+
+
+# Change idea-seams-and-program-design: version 2. The expected values come from its delta spec
+# config-migration (A migration guide holds one section per version: scenarios The section of
+# version 2 and The stale rules of version 2; The second step changes only the line of the
+# version). The four rules of examples/openspec-config.yaml that version 2 changed are named by
+# words that each rule holds, case ignored; no test asks for a whole sentence of the guide.
+
+NEGATION = re.compile(r"\b(?:not|no longer|never|n't)\b|^\s*no\b", re.I)
+
+
+class TestTheSectionOfVersion2(GuideCase):
+    """Scenario: The section of version 2."""
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        headings = re.findall(r"^### (.+)$", self.section_of(2), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 2 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def test_the_section_says_that_a_file_of_version_1_still_works(self):
+        part = self.part_of(2, PARTS["whether a file of the version before still works"])
+        found = [s for s in sentences(part)
+                 if re.search(r"\bversion 1\b", s, re.I) and re.search(r"still works?", s, re.I)
+                 and not NEGATION.search(s)]
+        self.assertTrue(found, "no sentence of the part on whether a file of the version before "
+                        "still works, in the section of version 2 of %s, says that a file of "
+                        "version 1 still works" % REL)
+
+    def test_the_section_says_that_the_program_needs_no_value(self):
+        self.assertTrue(
+            has_sentence(self.section_of(2), r"\bprogram\b", r"\bneeds?\b",
+                         r"\bno (?:\w+ )?values?\b"),
+            "no sentence of the section of version 2 of %s says that the program needs no "
+            "value" % REL)
+
+
+class TestTheStaleRulesOfVersion2(GuideCase):
+    """Scenario: The stale rules of version 2."""
+
+    # The words of each of the four rules that version 2 changed, case ignored.
+    WORDS = ["seam map", "## Interface sheet", "## Libraries", "## Docs", "small change",
+             "agreed seam"]
+
+    def test_the_section_names_the_openspec_config(self):
+        body = self.section_of(2)
+        self.assertTrue(re.search(r"openspec/config\.yaml|openspec-config\.yaml", body),
+                        "the section of version 2 of %s names no OpenSpec config" % REL)
+
+    def test_the_section_names_each_of_the_four_rules(self):
+        body = self.section_of(2).lower()
+        for words in self.WORDS:
+            with self.subTest(words=words):
+                self.assertIn(words.lower(), body,
+                              "the section of version 2 of %s does not name %r"
+                              % (REL, words))
+
+    def test_the_session_shows_the_rules_to_the_owner_before_it_changes_one(self):
+        self.assertTrue(
+            has_sentence(self.section_of(2), r"\bshow", r"\bowner\b", r"\bbefore\b",
+                         r"\bchang"),
+            "no sentence of the section of version 2 of %s shows a stale rule to the owner "
             "before it changes one" % REL)
 
 

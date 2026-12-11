@@ -53,8 +53,10 @@ CHECK_REL = "skills/setup/check_config.py"
 RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
 COPIED = ["examples/openspec-config.yaml", "examples/verify.md"]
 
-# The version of the form of this change (design.md: the form of this change is version 1).
-FIRST_VERSION = 1
+# The current version of the kit: version 2, because the change idea-seams-and-program-design
+# changed four rules of examples/openspec-config.yaml, a file that setup copies into a repo
+# (delta spec config-migration: The second step changes only the line of the version).
+CURRENT_VERSION = 2
 
 VERSION_IN_CHECK = re.compile(r"^CURRENT_VERSION = (\d+)\s*$", re.M)
 VERSION_HEADING = re.compile(r"^## Version (\d+)\s*$", re.M)
@@ -136,16 +138,24 @@ class TestTheFourPlaces(ScratchCase):
             GUIDE_REL: version_of_guide(read(guide)),
             EXAMPLE_REL: version_of_example(read(REPO_ROOT / EXAMPLE_REL)),
         }
-        self.assertEqual(places, dict.fromkeys(places, FIRST_VERSION))
+        self.assertEqual(places, dict.fromkeys(places, CURRENT_VERSION))
         res = run_tree_check()
         self.assertEqual(res.returncode, 0, res.stdout[-2000:])
 
+    def version_of_tree(self, tree):
+        version = version_of_check(read(tree / CHECK_REL))
+        self.assertIsNotNone(version, "%s holds no line `CURRENT_VERSION = <n>`" % CHECK_REL)
+        return version
+
     def test_the_guide_is_behind(self):
-        # Scenario: The guide is behind: the check script holds the current version 2, and the
-        # last section of the guide is the one of version 1.
+        # Scenario: The guide is behind: the check script holds a current version that is one
+        # above the version of the last section of the guide. The copy raises the line of the
+        # check script by one, whatever the version of the tree.
         tree = self.scratch()
         self.need_guide(tree)
-        self.edit(tree / CHECK_REL, r"^CURRENT_VERSION = 1\s*$", "CURRENT_VERSION = 2")
+        version = self.version_of_tree(tree)
+        self.edit(tree / CHECK_REL, r"^CURRENT_VERSION = %d\s*$" % version,
+                  "CURRENT_VERSION = %d" % (version + 1))
         self.assertFailsNaming(tree, GUIDE_REL)
 
     def test_the_tree_check_fails_without_the_last_section_of_the_guide(self):
@@ -163,16 +173,27 @@ class TestTheFourPlaces(ScratchCase):
     def test_a_guide_ahead_of_the_check_script_fails(self):
         tree = self.scratch()
         self.need_guide(tree)
+        version = self.version_of_tree(tree)
         path = tree / GUIDE_REL
         path.write_text(path.read_text(encoding="utf-8")
-                        + "\n## Version 2\n\nA section of a version that the kit does not have.\n",
+                        + "\n## Version %d\n\nA section of a version that the kit does not have.\n"
+                        % (version + 1),
                         encoding="utf-8")
         self.assertFailsNaming(tree, GUIDE_REL)
 
     def test_an_example_file_of_another_version_fails(self):
         tree = self.scratch()
         self.need_guide(tree)
-        self.edit(tree / EXAMPLE_REL, r"\Aversion: 1\s*$", "version: 2")
+        version = self.version_of_tree(tree)
+        self.edit(tree / EXAMPLE_REL, r"\Aversion: %d$" % version, "version: %d" % (version + 1))
+        self.assertFailsNaming(tree, EXAMPLE_REL)
+
+    def test_an_example_file_one_below_the_check_script_fails(self):
+        # The same check, with the example file one below the current version.
+        tree = self.scratch()
+        self.need_guide(tree)
+        version = self.version_of_tree(tree)
+        self.edit(tree / EXAMPLE_REL, r"\Aversion: %d$" % version, "version: %d" % (version - 1))
         self.assertFailsNaming(tree, EXAMPLE_REL)
 
 
@@ -253,6 +274,12 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         self.assertIsNotNone(version, "%s holds no line `CURRENT_VERSION = <n>`" % CHECK_REL)
         lines = owed(version, accepted_keys(), file_hashes(), *read_record(version))
         self.assertEqual(lines, [], "\n".join(lines))
+
+    def test_the_check_script_accepts_the_keys_of_the_record_of_version_1(self):
+        # Requirement The second step changes only the line of the version: version 2 changes
+        # no key of i2c.yaml, so the check script accepts the keys of the record of version 1.
+        keys_1, _ = read_record(1)
+        self.assertEqual(sorted(accepted_keys()), sorted(keys_1))
 
     def test_a_key_is_added_and_the_version_stays(self):
         # Scenario: A key is added and the version stays.
