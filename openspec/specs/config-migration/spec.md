@@ -89,7 +89,7 @@ Each value of the old file SHALL stand in the new file unchanged, at its new key
 - **THEN** the new file holds `repo.gates.plan: on`
 
 ### Requirement: The first step moves each key to its home
-The step to version 1 SHALL move each key of the six blocks of the old form under `global` or `repo`, as the list of the keys names its home. The program SHALL write the version as the first line. A file that holds the block `workspace` and no block of a repo SHALL become a workspace file: its `plannotator` SHALL become `global.plannotator`, and its block `workspace` SHALL hold no key. A block `agents` in such a file SHALL be removed and printed, because the old form did not read it there.
+The step to version 1 SHALL move each key of the six blocks of the old form under `global` or `repo`, as the list of the keys names its home, and SHALL write the version as the first line. A file that holds the block `workspace` and no block of a repo SHALL become a workspace file: its `plannotator` SHALL become `global.plannotator`, and its block `workspace` SHALL hold no key. A block `agents` in such a file SHALL be removed and printed, because the old form did not read it there.
 
 #### Scenario: The keys of a session
 - **WHEN** the old file holds `parts.plannotator: on` and `agents.autonomy: run`
