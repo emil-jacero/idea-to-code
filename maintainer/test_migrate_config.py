@@ -19,6 +19,21 @@ The step to version 4). Its fixtures version_3, version_3_comments and workspace
 files of version 3 that pass the check script of release 0.11.0; workspace_version_3 is a
 workspace file that holds `workspace: {}`.
 
+Slice S2 of the change workspace gave the program the options `--kind`, `--keep-openspec` and
+`--yes`. Its fixture workspace_set_up_as_repo copies what an earlier setup wrote into a
+workspace (evidence/01-workspace-inventory of the change, workspace A): an `i2c.yaml` of the old
+form, `openspec/` with its config and `verify.md`, the twelve folders `openspec-*` and the file
+`.openspec-target` under `.agents/skills/`, the same twelve folders under `.claude/skills/`,
+`.claude/settings.json`, an `AGENTS.md` with the build line, the verify line, a line of the
+owner's own and `## Text rules`, and a `CLAUDE.md` with the line `@AGENTS.md`. Each folder
+`openspec-*` holds a `README.md` in place of the `SKILL.md` of a generated skill, so that no
+harness finds a skill in the fixture; the cleanup removes the folder whole, whatever it holds.
+The child folder `orders-service` stands for a repo below the workspace, with its own guide and
+`openspec/`: nothing of it is on the list. Its fixture workspace_file_in_repo is a workspace file
+of version 4 that names its store, in the folder of a repo. The expected values come from the
+delta spec config-migration of the change and the block "The migration program" of the
+interface sheet in its design.
+
 The expected values come from the change config-form: its delta spec of the config migration,
 and the table "What the first step does with each key" in its design. The command line and the
 exit codes come from the design, "A program migrates the file, and a guide holds the rest".
@@ -27,6 +42,7 @@ that a scenario names, not for the form of a line.
 """
 
 import importlib.util
+import os
 import re
 import shutil
 import subprocess
@@ -1674,6 +1690,518 @@ class TestTheStepToVersion4(MigrateTestCase):
         self.assertTrue([line for line in output.splitlines()
                          if names(line, "would") and re.search(r"\bversion 4\b", line)],
                         "no line says that the file would be at version 4:\n%s" % output)
+
+
+# Slice S2 of the change workspace: the two kinds of the migration program. The expected values
+# come from the delta spec config-migration of the change: The program turns a file into the
+# kind of its folder, The program removes what an earlier setup wrote into a workspace, The
+# cleanup waits for one yes, The program keeps an openspec folder that holds work, and The repo
+# kind turns a workspace file into a repo file. The form of a line of the list is not fixed: a
+# test looks for the path of each item as a whole path on a line, and for each line of a guide
+# by its text or by the words `build line` or `verify line` on a line that names its file.
+
+WORKSPACE_AS_REPO = "workspace_set_up_as_repo"
+WORKSPACE_FILE_IN_REPO = "workspace_file_in_repo"
+
+# The twelve folders that `openspec init` generates under `.agents/skills/` and `.claude/skills/`
+# (skills/setup/SKILL.md, The unused OpenSpec skills: the seven that setup deletes and the five
+# that it keeps).
+OPENSPEC_SKILLS = [
+    "openspec-apply-change", "openspec-ff-change", "openspec-onboard",
+    "openspec-bulk-archive-change", "openspec-new-change", "openspec-continue-change",
+    "openspec-update-change", "openspec-explore", "openspec-propose", "openspec-verify-change",
+    "openspec-archive-change", "openspec-sync-specs",
+]
+
+# The build line and the verify line of the repo guide, word for word as skills/setup/SKILL.md
+# writes them.
+BUILD_LINE = ("A request in words to build, apply or implement an OpenSpec change, or to work "
+              "through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.")
+VERIFY_LINE = ("A verify run on an OpenSpec change also applies `openspec/verify.md`, because "
+               "the generated verify skill does not name that file.")
+# The line of the owner's own in the AGENTS.md of the fixture: it mentions
+# `openspec-apply-change`, and it is not the build line.
+OWNER_LINE = ("Never run `openspec-apply-change` at this root: each repo below runs its own "
+              "changes.")
+
+# Each item of the cleanup list of the fixture workspace_set_up_as_repo, as a path: `openspec/`,
+# the file `.openspec-target` and the twelve folders under `.agents/skills/`, the twelve folders
+# under `.claude/skills/`, and the three folders that the removal leaves empty. `.claude` holds
+# `.claude/settings.json`, so it is not empty and not on the list.
+LISTED_PATHS = (["openspec", ".agents/skills/.openspec-target"]
+                + [".agents/skills/%s" % name for name in OPENSPEC_SKILLS]
+                + [".claude/skills/%s" % name for name in OPENSPEC_SKILLS]
+                + [".agents/skills", ".agents", ".claude/skills"])
+
+# What the fixture holds after `--kind workspace --yes`: each path that is not on the list.
+PATHS_AFTER = {
+    "i2c.yaml", "AGENTS.md", "CLAUDE.md", ".claude", ".claude/settings.json",
+    "orders-service", "orders-service/AGENTS.md", "orders-service/openspec",
+    "orders-service/openspec/config.yaml",
+}
+# The files that the cleanup keeps byte for byte.
+KEPT_FILES = ["CLAUDE.md", ".claude/settings.json", "orders-service/AGENTS.md",
+              "orders-service/openspec/config.yaml"]
+# The lines of the AGENTS.md of the fixture that are not blank, after the cleanup: the build
+# line and the verify line are gone, and every other line stays in its order.
+AGENTS_LINES_AFTER = ["# The platform workspace", OWNER_LINE, "## Text rules",
+                      "- Write each rule in one sentence."]
+
+# The old file of the fixture workspace_set_up_as_repo as a workspace file: the step to version 1
+# moves `parts.plannotator` and `agents.autonomy` to `global`, and the kind workspace removes
+# each value of `repo`. The old file names no store, so the block `workspace` holds no key.
+WORKSPACE_AS_REPO_MIGRATED = {
+    "version": CURRENT_VERSION,
+    "global": {"plannotator": True, "autonomy": "run"},
+    "workspace": {},
+}
+
+# A repo file of the current version, for the scenario A repo file in a workspace: the block
+# `repo` holds gates, commands and rules.
+REPO_FILE_TEXT = """version: 4
+
+global:
+  plannotator: on
+  autonomy: step
+
+repo:
+  specs: on
+  openspec_store: "platform-enhancements"
+  side_steps: on
+  gates:
+    plan: on
+    result: off
+  commands:
+    check: "make check"
+    test: "make test"
+  rules:
+    merge: "The owner merges after a review."
+"""
+# That file as a workspace file: `global` stays, `repo.openspec_store` becomes
+# `workspace.openspec_store`.
+REPO_FILE_AS_WORKSPACE = {
+    "version": CURRENT_VERSION,
+    "global": {"plannotator": True, "autonomy": "step"},
+    "workspace": {"openspec_store": STORE},
+}
+# Each value of the block `repo` of that file that the kind workspace removes, with the texts
+# that the output prints in full.
+REPO_FILE_REMOVED_KEYS = ["repo.specs", "repo.side_steps", "repo.gates", "repo.commands",
+                          "repo.rules"]
+REPO_FILE_REMOVED_TEXTS = ["make check", "make test", "The owner merges after a review."]
+
+# A folder that holds nothing of a repo: a current workspace file, and the files that setup
+# writes into a workspace.
+WORKSPACE_FOLDER = {
+    "i2c.yaml": "version: 4\n\nglobal:\n  plannotator: on\n\nworkspace:\n"
+                "  openspec_store: platform-enhancements\n",
+    "AGENTS.md": "# The platform workspace\n\n## Text rules\n\n- Write each rule in one sentence.\n",
+    "CLAUDE.md": "@AGENTS.md\n",
+    ".claude/settings.json": '{\n  "enabledPlugins": {\n    "idea-to-code@idea-to-code": true\n'
+                             '  }\n}\n',
+}
+
+
+def snapshot(root):
+    """Each path below a folder with what it is: a folder, the target of a link, or the bytes of
+    a file."""
+    found = {}
+    for folder, folders, files in os.walk(str(root)):
+        for name in folders + files:
+            path = Path(folder) / name
+            rel = path.relative_to(root).as_posix()
+            if path.is_symlink():
+                found[rel] = ("link", os.readlink(str(path)))
+            elif path.is_dir():
+                found[rel] = ("folder",)
+            else:
+                found[rel] = ("file", path.read_bytes())
+    return found
+
+
+def path_lines(output, rel):
+    """The lines of the output that name `rel` as a whole path: a path that ends in it, with or
+    without a last slash, and not a path that goes on below it."""
+    pattern = re.compile(r"(?<![\w.-])%s/?(?![\w./-])" % re.escape(rel))
+    return [line for line in output.splitlines() if pattern.search(line)]
+
+
+def needs_yes_lines(output):
+    return [line for line in output.splitlines() if line.strip().startswith("needs: --yes")]
+
+
+class CleanupCase(MigrateTestCase):
+    def write_folder(self, name, files):
+        """Write a folder of files into the temporary folder; return its root."""
+        root = Path(self.tmp.name) / name
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        return root
+
+    def add_file(self, root, rel, text="x\n"):
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def trial_run(self, root, *args):
+        """Run `--kind workspace --dry-run`; it lists, so it exits 0 or 3. Return the output."""
+        code, output = run_migrate(root, "--kind", "workspace", "--dry-run", *args)
+        self.assertIn(code, (0, 3), "the trial run did not run:\n%s" % output)
+        return output
+
+    def cleanup(self, root, *args):
+        """Run `--kind workspace --yes`; it exits 0. Return the output."""
+        code, output = run_migrate(root, "--kind", "workspace", "--yes", *args)
+        self.assertEqual(code, 0, output)
+        return output
+
+    def assert_listed(self, output, rel):
+        self.assertTrue(path_lines(output, rel), "the list does not name %s:\n%s" % (rel, output))
+
+    def assert_not_listed(self, output, rel):
+        self.assertEqual(path_lines(output, rel), [],
+                         "the list names %s, which is not on it:\n%s" % (rel, output))
+
+    def assert_guide_line_listed(self, output, guide, line, label):
+        found = [out for out in output.splitlines()
+                 if names(out, guide) and (line in out or re.search(r"\b%s\b" % label, out, re.I))]
+        self.assertTrue(found, "the list does not name the %s of %s:\n%s" % (label, guide, output))
+
+    def assert_each_item_listed(self, output):
+        for rel in LISTED_PATHS:
+            with self.subTest(item=rel):
+                self.assert_listed(output, rel)
+        with self.subTest(item="the build line"):
+            self.assert_guide_line_listed(output, "AGENTS.md", BUILD_LINE, "build line")
+        with self.subTest(item="the verify line"):
+            self.assert_guide_line_listed(output, "AGENTS.md", VERIFY_LINE, "verify line")
+
+    def assert_same_paths(self, before, after, prefix=""):
+        """The paths that start with `prefix` are the same, with the same bytes."""
+        keep = {rel: item for rel, item in before.items() if rel.startswith(prefix)}
+        self.assertEqual({rel: item for rel, item in after.items() if rel.startswith(prefix)},
+                         keep, "the program changed the folder below %r" % (prefix or "."))
+
+    def non_blank_lines(self, path):
+        return [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+class TestTheProgramTurnsAFileIntoTheKindOfItsFolder(CleanupCase):
+    """Requirement The program turns a file into the kind of its folder."""
+
+    def test_a_repo_file_in_a_workspace_becomes_a_workspace_file(self):
+        # Scenario A repo file in a workspace: the file holds `version: 4`,
+        # `global.plannotator: on` and the block `workspace`; `repo.openspec_store` becomes
+        # `workspace.openspec_store`.
+        root = self.write_folder("repo_file", {"i2c.yaml": REPO_FILE_TEXT})
+        self.cleanup(root)
+        self.assertEqual(read_config(self.config(root)), REPO_FILE_AS_WORKSPACE)
+        self.assert_check_passes(root)
+
+    def test_a_repo_file_in_a_workspace_names_each_value_of_the_block_repo_as_removed(self):
+        # Scenario A repo file in a workspace: the output names each value of the block `repo`
+        # as removed, and prints each text in full.
+        root = self.write_folder("repo_file", {"i2c.yaml": REPO_FILE_TEXT})
+        output = self.cleanup(root)
+        for key in REPO_FILE_REMOVED_KEYS:
+            with self.subTest(key=key):
+                self.assert_removed(output, key)
+        for text in REPO_FILE_REMOVED_TEXTS:
+            with self.subTest(text=text):
+                self.assertTrue([line for line in output.splitlines()
+                                 if text in line and names(line, "removed")],
+                                "no line prints %r as removed:\n%s" % (text, output))
+        self.assertEqual(lines_naming(output, "repo.openspec_store", "removed"), [],
+                         "the output names the store as removed:\n%s" % output)
+
+    def test_a_file_from_before_the_version_in_a_workspace_becomes_a_workspace_file(self):
+        # Scenario A file from before the version in a workspace: a file with the blocks
+        # `parts`, `gates` and `rules` and `agents.autonomy: run` becomes a workspace file of
+        # the current version that holds `global.autonomy: run`.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.cleanup(root)
+        self.assertEqual(read_config(self.config(root)), WORKSPACE_AS_REPO_MIGRATED)
+        self.assert_check_passes(root)
+
+    def test_the_kind_is_already_right(self):
+        # Scenario The kind is already right: a current workspace file in a folder that holds
+        # nothing of a repo; the program exits 0 and changes no byte.
+        root = self.write_folder("workspace", WORKSPACE_FOLDER)
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "workspace")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(snapshot(root), before, "the program changed the folder:\n%s" % output)
+
+    def test_without_kind_the_file_keeps_its_kind_and_nothing_else_changes(self):
+        # Guard of the requirement: without `--kind`, the kind of the file stays, and there is
+        # no cleanup list. The old file becomes a repo file, and no other path changes.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        before = snapshot(root)
+        code, output = run_migrate(root)
+        self.assertEqual(code, 0, output)
+        data = read_config(self.config(root))
+        self.assertIn("repo", data)
+        self.assertNotIn("workspace", data)
+        after = snapshot(root)
+        del before["i2c.yaml"], after["i2c.yaml"]
+        self.assertEqual(after, before, "the program changed a path other than i2c.yaml")
+
+
+class TestTheProgramRemovesWhatAnEarlierSetupWroteIntoAWorkspace(CleanupCase):
+    """Requirement The program removes what an earlier setup wrote into a workspace."""
+
+    def test_a_trial_run_lists_each_item(self):
+        # Scenario A trial run on a workspace set up as a repo: the output lists `openspec/`,
+        # the twelve folders `openspec-*` under `.agents/skills/` and under `.claude/skills/`,
+        # `.openspec-target`, the folders that the removal leaves empty, and the build line and
+        # the verify line of `AGENTS.md`.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.assert_each_item_listed(self.trial_run(root))
+
+    def test_a_trial_run_prints_each_value_of_the_old_file_as_removed(self):
+        # Scenario A trial run on a workspace set up as a repo: the repo file is on the list;
+        # each value of the block `repo` is printed as removed.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        output = self.trial_run(root)
+        for text in ["The owner merges after a review.", "docs/decisions.md"]:
+            with self.subTest(text=text):
+                self.assertTrue([line for line in output.splitlines()
+                                 if text in line and names(line, "removed")],
+                                "no line prints %r as removed:\n%s" % (text, output))
+
+    def test_a_trial_run_changes_no_byte(self):
+        # Scenario A trial run on a workspace set up as a repo: no byte of the folder changes.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        before = snapshot(root)
+        output = self.trial_run(root)
+        self.assertEqual(snapshot(root), before, "the trial run changed the folder:\n%s" % output)
+
+    def test_a_trial_run_lists_nothing_else(self):
+        # The requirement: the list holds nothing else. `.claude` and `.claude/settings.json`
+        # stay, and so does each path of a repo below the workspace.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        output = self.trial_run(root)
+        for rel in [".claude", ".claude/settings.json", "CLAUDE.md"]:
+            with self.subTest(path=rel):
+                self.assert_not_listed(output, rel)
+        self.assertNotIn("orders-service", output,
+                         "the list names the repo below the workspace:\n%s" % output)
+
+    def test_a_line_of_the_owners_own_is_not_listed(self):
+        # Scenario A line of the owner's own: a line of AGENTS.md that mentions
+        # `openspec-apply-change` and is not the build line word for word is not on the list.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        output = self.trial_run(root)
+        self.assert_guide_line_listed(output, "AGENTS.md", BUILD_LINE, "build line")
+        self.assertNotIn("at this root: each repo below", output,
+                         "the list names the line of the owner's own:\n%s" % output)
+
+    def test_a_line_of_the_owners_own_stays(self):
+        # Scenario A line of the owner's own: the line is not on the list, so `--yes` keeps it.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.cleanup(root)
+        self.assertIn(OWNER_LINE, (root / "AGENTS.md").read_text(encoding="utf-8").splitlines())
+
+    def test_a_line_that_holds_the_build_line_and_more_stays(self):
+        # Scenario A line of the owner's own: a line that holds the build line and words of the
+        # owner after it is not the build line word for word, so it stays.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        longer = BUILD_LINE + " Ask the owner first."
+        guide = root / "AGENTS.md"
+        guide.write_text(guide.read_text(encoding="utf-8").replace(OWNER_LINE, longer),
+                         encoding="utf-8")
+        self.cleanup(root)
+        lines = guide.read_text(encoding="utf-8").splitlines()
+        self.assertIn(longer, lines)
+        self.assertNotIn(BUILD_LINE, lines)
+
+    def test_the_build_line_and_the_verify_line_in_claude_md_are_removed(self):
+        # The requirement: the build line and the verify line word for word in `CLAUDE.md` are
+        # on the list; the line `@AGENTS.md` stays.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        (root / "CLAUDE.md").write_text("@AGENTS.md\n\n%s\n\n%s\n" % (BUILD_LINE, VERIFY_LINE),
+                                        encoding="utf-8")
+        output = self.trial_run(root)
+        self.assert_guide_line_listed(output, "CLAUDE.md", BUILD_LINE, "build line")
+        self.cleanup(root)
+        self.assertEqual(self.non_blank_lines(root / "CLAUDE.md"), ["@AGENTS.md"])
+
+    def test_a_skill_of_the_owners_own_and_its_folder_stay(self):
+        # The requirement: a folder goes only when the removal leaves it empty. A skill of the
+        # owner's own under `.agents/skills/` keeps that folder.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.add_file(root, ".agents/skills/team-notes/README.md", "Notes of the team.\n")
+        output = self.trial_run(root)
+        self.assert_not_listed(output, ".agents/skills")
+        self.assert_not_listed(output, ".agents/skills/team-notes")
+        self.cleanup(root)
+        self.assertEqual(sorted(p.name for p in (root / ".agents" / "skills").iterdir()),
+                         ["team-notes"])
+        self.assertEqual((root / ".agents/skills/team-notes/README.md").read_text(
+            encoding="utf-8"), "Notes of the team.\n")
+
+    def test_a_link_under_claude_skills_goes_and_its_target_outside_stays(self):
+        # The requirement: each folder or link `openspec-*` under `.claude/skills/`. Setup links
+        # each to its folder under `.agents/skills/`; a link to a folder outside the root goes,
+        # and the folder that it points at stays.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        outside = Path(self.tmp.name) / "shared-skills" / "openspec-explore"
+        outside.mkdir(parents=True)
+        (outside / "README.md").write_text("A shared skill.\n", encoding="utf-8")
+        skills = root / ".claude" / "skills"
+        for name in OPENSPEC_SKILLS:
+            shutil.rmtree(str(skills / name))
+            target = outside if name == "openspec-explore" \
+                else Path("..") / ".." / ".agents" / "skills" / name
+            try:
+                os.symlink(str(target), str(skills / name))
+            except OSError as error:
+                self.skipTest("no symbolic link here: %s" % error)
+        self.assert_listed(self.trial_run(root), ".claude/skills/openspec-explore")
+        self.cleanup(root)
+        self.assertFalse(os.path.lexists(str(skills / "openspec-explore")))
+        self.assertFalse(os.path.lexists(str(skills)))
+        self.assertEqual((outside / "README.md").read_text(encoding="utf-8"), "A shared skill.\n")
+
+
+class TestTheCleanupWaitsForOneYes(CleanupCase):
+    """Requirement The cleanup waits for one yes."""
+
+    def run_without_yes(self, root):
+        code, output = run_migrate(root, "--kind", "workspace")
+        self.assertEqual(code, 3, output)
+        return output
+
+    def test_no_yes_exits_3_with_the_line_needs_yes(self):
+        # Scenario No yes: it exits 3 and prints `needs: --yes`.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        output = self.run_without_yes(root)
+        self.assertTrue(needs_yes_lines(output), "no line `needs: --yes`:\n%s" % output)
+
+    def test_no_yes_prints_the_list(self):
+        # Scenario No yes: it prints the list.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.assert_each_item_listed(self.run_without_yes(root))
+
+    def test_no_yes_changes_no_byte(self):
+        # Scenario No yes: no byte of the folder changes.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        before = snapshot(root)
+        output = self.run_without_yes(root)
+        self.assertEqual(snapshot(root), before, "the program changed the folder:\n%s" % output)
+
+    def test_the_yes_removes_exactly_the_list(self):
+        # Scenario The yes, and the Done when line of slice S2: each listed item is gone, and
+        # each path that is not on the list stays.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.cleanup(root)
+        self.assertEqual(set(snapshot(root)), PATHS_AFTER)
+
+    def test_the_yes_keeps_the_settings_and_each_other_file(self):
+        # Scenario The yes: `.claude/settings.json` and the line `@AGENTS.md` are unchanged, and
+        # so is each file of the repo below.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        before = snapshot(root)
+        self.cleanup(root)
+        after = snapshot(root)
+        for rel in KEPT_FILES:
+            with self.subTest(path=rel):
+                self.assertEqual(after.get(rel), before[rel], "the program changed %s" % rel)
+
+    def test_the_yes_keeps_the_text_rules_and_every_other_line_of_the_guide(self):
+        # Scenario The yes: the section `## Text rules` is unchanged; the requirement: every
+        # other line stays.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.cleanup(root)
+        self.assertEqual(self.non_blank_lines(root / "AGENTS.md"), AGENTS_LINES_AFTER)
+
+    def test_a_second_run_lists_nothing(self):
+        # Scenario The yes: a second run lists nothing; with an empty list it needs no yes,
+        # exits 0 and changes no byte.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.cleanup(root)
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "workspace")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(needs_yes_lines(output), [], output)
+        for rel in ["openspec", ".agents", ".agents/skills", ".claude/skills"]:
+            with self.subTest(path=rel):
+                self.assert_not_listed(output, rel)
+        self.assertEqual(snapshot(root), before, "the second run changed the folder:\n%s"
+                         % output)
+
+
+class TestTheProgramKeepsAnOpenspecFolderThatHoldsWork(CleanupCase):
+    """Requirement The program keeps an openspec folder that holds work."""
+
+    def test_a_change_in_the_folder(self):
+        # Scenario A change in the folder: it exits 1, names `add-login`, and no byte of the
+        # folder changes.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.add_file(root, "openspec/changes/add-login/proposal.md", "# Add login\n")
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "workspace", "--yes")
+        self.assertEqual(code, 1, output)
+        self.assertTrue(lines_naming(output, "add-login"), "no line names add-login:\n%s" % output)
+        self.assertEqual(snapshot(root), before, "the program changed the folder:\n%s" % output)
+
+    def test_each_change_and_each_spec_are_named(self):
+        # The requirement: it names each change and each spec.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.add_file(root, "openspec/changes/add-login/proposal.md", "# Add login\n")
+        self.add_file(root, "openspec/changes/fix-typo/proposal.md", "# Fix a typo\n")
+        self.add_file(root, "openspec/specs/billing/spec.md", "# Billing\n")
+        code, output = run_migrate(root, "--kind", "workspace", "--yes")
+        self.assertEqual(code, 1, output)
+        for name in ["add-login", "fix-typo", "billing"]:
+            with self.subTest(name=name):
+                self.assertTrue(lines_naming(output, name), "no line names %s:\n%s"
+                                % (name, output))
+
+    def test_the_owner_keeps_the_folder(self):
+        # Scenario The owner keeps the folder: with `--keep-openspec --yes`, `openspec/` with
+        # its change stays, and each other item of the list is gone.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.add_file(root, "openspec/changes/add-login/proposal.md", "# Add login\n")
+        before = snapshot(root)
+        self.cleanup(root, "--keep-openspec")
+        after = snapshot(root)
+        self.assert_same_paths(before, after, "openspec")
+        openspec = {rel for rel in after if rel == "openspec" or rel.startswith("openspec/")}
+        self.assertEqual(set(after) - openspec, PATHS_AFTER)
+        self.assertEqual(self.non_blank_lines(root / "AGENTS.md"), AGENTS_LINES_AFTER)
+
+
+class TestTheRepoKindTurnsAWorkspaceFileIntoARepoFile(CleanupCase):
+    """Requirement The repo kind turns a workspace file into a repo file."""
+
+    def test_a_workspace_file_in_a_repo_becomes_a_repo_file(self):
+        # Scenario A workspace file in a repo: the file is a repo file that holds the five
+        # switches of a repo, at the defaults of examples/i2c.yaml, and
+        # `repo.openspec_store: platform-enhancements`.
+        root = self.copy_fixture(WORKSPACE_FILE_IN_REPO)
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        data = read_config(self.config(root))
+        self.assertNotIn("workspace", data)
+        self.assertEqual(data["version"], CURRENT_VERSION)
+        self.assertEqual(data["global"]["plannotator"], True)
+        repo = data["repo"]
+        self.assertEqual(
+            {"specs": repo.get("specs"), "side_steps": repo.get("side_steps"),
+             "gates": repo.get("gates"), "openspec_store": repo.get("openspec_store")},
+            {"specs": True, "side_steps": True, "gates": {"plan": True, "result": True},
+             "openspec_store": STORE})
+
+    def test_the_check_script_passes_on_the_repo_file(self):
+        # Scenario A workspace file in a repo: the check script passes on it.
+        root = self.copy_fixture(WORKSPACE_FILE_IN_REPO)
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        self.assertIn("repo", read_config(self.config(root)))
+        self.assert_check_passes(root)
 
 
 if __name__ == "__main__":

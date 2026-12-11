@@ -1,0 +1,4 @@
+schema: spec-driven
+
+context: |
+  This folder is the workspace root of the platform repos.

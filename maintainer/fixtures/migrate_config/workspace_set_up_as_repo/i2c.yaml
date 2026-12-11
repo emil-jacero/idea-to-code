@@ -1,0 +1,27 @@
+parts:
+  enhancement_store: off
+  tracker_issues: off
+  many_repos: on
+  commit_type_releases: off
+  specs: on
+  side_steps: on
+  glossary_and_decision_records: on
+  check_scripts: off
+  plannotator: on
+
+gates:
+  plan: on
+  result: on
+
+rules:
+  commit:
+    types: ["feat", "fix", "docs", "chore"]
+  pull_request:
+    word_cap: 300
+  merge: "The owner merges after a review."
+  decision_records:
+    decision_home: "`docs/decisions.md`: one entry per decision, the newest last."
+  written_standards: []
+
+agents:
+  autonomy: run
