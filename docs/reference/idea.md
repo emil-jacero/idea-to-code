@@ -263,6 +263,14 @@ check of Program design is side work too ([The library check](#the-library-check
 > ledger, and in the change folder after that). Other side steps sit in `scratch/<name>/` of the
 > run folder. Prototype files never become product code; the design cites the folder. Outside a
 > run, research writes to `<home>/.i2c/research/<project>/<name>/` outside the repo.
+>
+> Before the write stage names a research note in an `Evidence` field, a fresh sub-agent of the
+> size `large` checks the note against its sources ([`skills/research/SKILL.md`](../../skills/research/SKILL.md),
+> The check of a research note). It writes `CHECK.md` beside the note, with a mark `confirmed` or
+> `not confirmed` for each claim of the ledger that cites the note, and it changes no word of the
+> note. A claim that is `not confirmed` is `open` again and gets one more research pass; if that
+> does not settle it, the owner is asked, and no field names the note for that claim. The check
+> covers research notes only, not a prototype, a runnable check or a library check.
 
 ### Glossary and decision records
 
