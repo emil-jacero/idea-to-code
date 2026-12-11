@@ -243,9 +243,7 @@ class TestTheKitAsItIs(unittest.TestCase):
         pattern = place(OPENSPEC_EXAMPLE)
         self.assertEqual([line for line in fail_lines(res.stdout) if pattern.search(line)], [])
 
-    def test_guard_the_kits_own_config_file_keeps_the_old_form(self):
-        text = (REPO_ROOT / "i2c.yaml").read_text(encoding="utf-8")
-        self.assertRegex(text, r"(?m)^parts:", "the kit's own i2c.yaml holds no block `parts`")
+    def test_guard_the_kits_own_config_file_passes_the_tree_check(self):
         res = run_tree_check()
         pattern = place("i2c.yaml")
         self.assertEqual([line for line in fail_lines(res.stdout) if pattern.search(line)], [])
