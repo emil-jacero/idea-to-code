@@ -18,6 +18,15 @@ claims:
     mark: true                    # true | false | open
     source: "upload/job.py:42"    # a file and a line, or the folder of a side step
     read_at: "3f2a9c1"            # the commit of the checkout at the read
+critical:                       # the behaviours of the change that are critical; absent in a ledger from before
+  - behaviour: "Who may read a stored file"   # the name of a requirement of the change
+    criterion: security         # money | lost-data | security | public-contract
+    why: "A wrong check shows a private file to a stranger."
+    by: agent                   # agent | owner
+    at: 2026-11-27T09:50:00Z
+    dropped_by: null            # null while the mark stands
+    dropped_why: null
+    dropped_at: null
 entries:
   - id: q3
     phase: idea                 # idea | build | verify
@@ -53,12 +62,14 @@ entries:
       at: 2026-11-27T10:00:00Z
     thoughts: "The owner wants no new config key before the service has users."
     evidence: "evidence/01-retry-backoff"   # the folder of the side step that settled it, or null
-    leads_to: none              # adr | glossary | guide | idea | none
+    leads_to: none              # adr | glossary | guide | idea | rule | none
     doubt: null                 # only a choice of the agent: what could make it wrong, or null
     second_look: null           # the id of the entry whose other answer replaced this entry's parent; absent or null: no mark
     kept: null                  # after keep: a list with one record for each keep, oldest first: after (the id of that entry), why and at
     observed: null              # leave null: a later review of the change fills it
 ```
+
+`critical add` writes a mark to `critical` and creates the list when it is missing. `init` writes an empty list. Each mark holds one requirement of the change, one criterion and one sentence why, with `by: agent`, or `by: owner` when the call passes `--by owner`. `critical drop --behaviour <name> --why <text> [--by agent|owner]` sets `dropped_by`, `dropped_why` and `dropped_at` on the mark that stands, and the record stays: the owner's correction of a mark at the plan gate is a drop or an add with `--by owner`. A ledger with no list prints no block of marks, and a dropped mark has no row in the block. `lint` lists each mark that stands on a name that is no requirement of the change folder.
 
 `ask` writes `background`, `pros`, `cons`, `stakes`, `stopped` and `holds_up` from `--background`, `--pro`, `--con`, `--stakes`, `--stopped` and `--holds-up`, and refuses a question with no background or an option with no pro or no con. An entry from before these fields holds none of them. The tool takes each time from its clock, quotes each text value, and parses the file after each write. It writes `type: decision` on each entry, and `why` in each answer: the reason that the answer was given. `answer`, `choice` and `replace` write `thoughts`, `evidence` and `leads_to` from `--thoughts`, `--evidence` and `--leads-to`; with none of them the entry holds `null`, `null` and `none`. `--evidence` takes a path relative to the folder that holds the ledger. The tool leaves `observed` at `null`. It writes `questions.yaml.sha256` beside the ledger, and `check` fails when the ledger no longer matches it. The write stage moves the two files together.
 
@@ -77,10 +88,10 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 ## The scopes
 
 - `product`: what the work does for its user, and how anyone can tell that it works. No technical detail.
-- `architecture`: the parts and how they talk: a service, a flow, an endpoint, a stored format, a public contract, a dependency.
+- `architecture`: the parts and how they talk: a service, a flow, an endpoint, a stored format, a public contract, a dependency, and the seam of each part.
 - `program-design`: how the code is laid out: the file or package that holds a part, a type and its fields, a function signature, the call path.
 - `flow`: a question about the work itself, such as a track question, a capture offer or a gate.
-- `slices`: how the work is cut into slices and where the tests of each slice go, such as a seam.
+- `slices`: how the work is cut into slices. A seam entry from before keeps this scope.
 
 ## A question
 
@@ -92,7 +103,7 @@ To look a claim up again, read the file as it is now and compare the new mark wi
 - `predicted_answer` is the letter you expect the owner to pick. It may differ from `recommended`.
 - `predicted_outcome` is what the choice you recommend causes, as something that a test, a check, the verify step or a later change can see: "one slice", "no spec delta", "the upload test passes with no network". When no such thing exists, write `none`. Never write a hope, such as "easier to maintain".
 - `thoughts` is what the answer taught you that the options did not say, in one or two sentences, not a transcript. Pass it as `--thoughts`.
-- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`; pass it as `--leads-to`. An answer that changes the idea gives `--leads-to idea`, and you run the `idea` command (`ledger.py idea --run <run folder> --text "<new wording>"`): it moves the old wording to `idea_history` and writes the new one.
+- `leads_to` names the document that an offer of the `idea-to-code:domain-modeling` skill wrote for this answer: `adr` or `glossary`; pass it as `--leads-to`. An answer that the owner kept as a rule of the repo gives `--leads-to rule`, as `KEEP.md` says. An answer that changes the idea gives `--leads-to idea`, and you run the `idea` command (`ledger.py idea --run <run folder> --text "<new wording>"`): it moves the old wording to `idea_history` and writes the new one.
 
 ## Your own choice
 
@@ -124,6 +135,8 @@ The sections stand in this order: `## Least confident`, `## Changed in the build
 
 - A key in the service config, `upload.retries`: A new key that every deploy must set
 ```
+
+For a ledger that holds the list `critical`, `## Product design` ends with the block `### Critical behaviours`: the table `| Behaviour | Criterion | Why | Marked by |`, one row for each mark that stands, or the line `No behaviour of this change is marked as critical.` when none stands.
 
 The `**Why:**` line holds the why of the answer, or the reason of a choice of the agent. A decision kept after a second look holds a `**Kept:**` line with the reason of the newest keep.
 

@@ -244,6 +244,13 @@ build and fix round append an entry only when an owner's answer replaces an earl
   (`--opened-by`), and a choice names a `--con` for each option not picked. When an answer replaces
   another with a different answer, each entry that the old one opened gets a second look: `keep` with a reason, or replace.
   The least sure choices get a `doubt`, and `decisions` prints `decisions.md` from the ledger.
+- **Critical marks:** the ledger also holds the list `critical`. A *mark* names one requirement of
+  the change as a critical behaviour, with one criterion and one sentence why
+  (`ledger.py critical add`; the owner's correction at the plan gate is `critical drop`). The marks
+  end the section Product design of `decisions.md`, and the lint lists a mark that names no
+  requirement of the change ([Critical behaviours](idea.md#critical-behaviours)).
+- **An answer that became a rule:** an entry whose answer the owner kept as a rule of the repo
+  takes `--leads-to rule` ([Keep an answer](idea.md#keep-an-answer)).
 
 The `observed` field stays empty for later review so decisions can be judged against predicted
 outcomes. [`skills/grilling/LEDGER.md`](../../skills/grilling/LEDGER.md) holds the exact YAML

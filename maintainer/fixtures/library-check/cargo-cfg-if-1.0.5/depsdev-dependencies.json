@@ -1,0 +1,6 @@
+{
+ "url": "https://api.deps.dev/v3/systems/cargo/packages/cfg-if/versions/1.0.5:dependencies",
+ "request": null,
+ "status": 200,
+ "body": "{\"nodes\":[{\"versionKey\":{\"system\":\"CARGO\",\"name\":\"cfg-if\",\"version\":\"1.0.5\"},\"bundled\":false,\"relation\":\"SELF\",\"errors\":[]},{\"versionKey\":{\"system\":\"CARGO\",\"name\":\"rustc-std-workspace-core\",\"version\":\"1.0.1\"},\"bundled\":false,\"relation\":\"DIRECT\",\"errors\":[]}],\"edges\":[{\"fromNode\":0,\"toNode\":1,\"requirement\":\"^1.0.0\"}],\"error\":\"\"}"
+}

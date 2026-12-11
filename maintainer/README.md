@@ -36,7 +36,9 @@ and writes only into the folder you give it. Run them from the repo root.
   `Stops for the owner` in that order, and a numbered list of steps; a `Runs` row that starts
   with `Only when` and a condition for `Trouble` and `Fix round`, and with `Always`
   for every other stage; and in the stage `Slices and tests` of `idea.md`, one
-  note that starts with `**Open:**` and holds the words `test strategy`.
+  note that starts with `**Open:**` and holds the words `test strategy document`; four stages of
+  `idea.md` hold their words, whatever their case: `critical behaviour` in Product design, `seam map`
+  in Architecture design, `interface sheet` in Program design and `seam map` in Slices and tests.
   Check f also requires the eight reference documents (`README.md`, the four phase documents,
   `other-roads.md`, `optional-parts.md` and `setup.md`), fails on a document of a retired phase (`explore.md`, `propose.md`,
   `pull-request-and-archive.md`), fails on the file of the old one-file
@@ -75,8 +77,9 @@ and writes only into the folder you give it. Run them from the repo root.
   of each example file that setup copies into a repo (`examples/openspec-config.yaml` and
   `examples/verify.md`). The test fails when a key or one of those files differs from the record,
   and its message names what the change owes: a new version, a step of the migration program and a
-  section of the migration guide. `test_migrate_config.py` runs the program on an example file from
-  before the version, and `test_migrate_guide.py` reads the guide.
+  section of the migration guide. `test_migrate_config.py` runs each step of the program on an old
+  example file: a file from before the version for the step to version 1, and a file of version 1
+  for the step to version 2. `test_migrate_guide.py` reads the guide.
   Run `python3 -I -B maintainer/check_tree.py`. Add `--tree DIR` to check another copy.
 - `check_page.py` checks the form of `workflow.html`, the walkthrough of one change. The
   screens `start`, `idea`, `build`, `verify`, `ship` and

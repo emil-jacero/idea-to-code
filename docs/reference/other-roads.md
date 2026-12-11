@@ -13,8 +13,8 @@ build and verify.
 
 A small change that is decided has no road of its own. The owner starts the idea command,
 `/idea-to-code:idea` ([Stage 1: Intake of idea](idea.md#stage-1-intake)), and its grill asks no
-question: the facts and the claims are still looked up and written, and each open seam is still
-asked ([Stage 6: Slices and tests of idea](idea.md#stage-6-slices-and-tests)). The write stage then follows
+question: the facts and the claims are still looked up and written, and each seam with a real
+alternative is still asked ([The seam map](idea.md#the-seam-map)). The write stage then follows
 in the same session, and an open assumption is settled in a side step
 ([The side step](idea.md#the-side-step)).
 
@@ -22,7 +22,8 @@ in the same session, and an open assumption is settled in a side step
 
 A small change needs no `## Slices` section or `design.md`. `slice-build` treats
 each task section as a slice in order (with no `Done when` line), each depending on the section
-before it by default. The write stage writes the agreed seam on a `Seam:` line directly under `## N.`
+before it by default. The write stage writes the seam, as it was settled at Architecture design,
+on a `Seam:` line directly under `## N.`
 ([The task sections](idea.md#the-task-sections)); where it is absent, the test writer picks the
 seam closest to the public interface and logs it as an assumption. A fix slice in a small change
 writes its four fields at the top of its new task section. Check scripts and verify must handle a

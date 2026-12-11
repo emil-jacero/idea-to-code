@@ -4,6 +4,8 @@ The two briefs you send in a slice build and in its fix round after verify, one 
 
 The test writer runs at the size `large` and the code writer at the size `medium`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model.
 
+For a design that holds no seam map, leave out the paragraph on the seam map in the test writer brief and the paragraph on the interface sheet in the code writer brief; the `Seam` line of the slice then stays an interface in words.
+
 ## Test writer
 
 You write the tests for `<slice S<n>, or the verify findings below>` of the OpenSpec change `<change>`, before the code that makes them pass is written.
@@ -22,6 +24,8 @@ Inputs:
 - In the fix round after verify, the findings that need a test changed or added, each with the slice block it falls in: `<finding, what it cites, slice block>`. Why: write or change only the tests these findings need, at that slice's Seam.
 - For a slice that a refine voided (a `Refine-Of` commit stands above its tests commit), the old test paths of the slice: `<paths>`. Why: the old tests are void; replace or delete each one that the rewritten slice no longer needs, so no old test stays beside the new ones.
 - After a hand-back, the question, the owner's answer and the files the last writer left in the tree: `<question>`, `<answer>`, `<paths>`. Why: the answer settles the decision that stopped the last writer; build on its files or replace them.
+
+Put this paragraph into the brief only where the design of the change holds a seam map. The paragraph: the `Seam` line of the slice names one or more rows of the seam map, and you build the tests from the block of each such row in the interface sheet of the design.
 
 In a small change (no `design.md`, or one with no `## Slices` section), the slice block is the text of the `tasks.md` section `## <n>.`, and the slice delivers the scenarios whose behaviour its tasks add.
 
@@ -60,6 +64,8 @@ Inputs:
 - In a repeat round after a failed check command, that command: `<check command>`. Why: the commit runs it, and it failed on the last round's code; run it too before you report.
 - In the fix round after verify, the findings: `<each finding and what it cites>`, and the diff command of the change, `<diff command>`. Why: each cites a task, a requirement, a scenario or a repo standard the change does not meet yet; fix each one at what it cites, and at every other place of the diff that breaks the same rule or holds the same stale text, and nothing more. A review names one place, and the next verify finds the others.
 - After a hand-back or a dispute ruling, the question, the answer (the owner's, or the rulings on the disputed tests) and the files the last writer left in the tree: `<question>`, `<answer>`, `<paths>`. Why: the answer settles what stopped the last writer; build on its files or replace them.
+
+Put this paragraph into the brief only where the design of the change holds a seam map and an interface sheet. The paragraph: the names on the sheet are the names of the code; use them for each function, command, option and key that the sheet lists.
 
 In a repo without specs, no tests are written first: you have no tests commit and no new tests to pass. Your inputs also hold the slice block, `<Delivers and Done when of S<n>>`, where the change has one. Why: its Done when line says what must hold when you finish. Your report says how you showed each Done when line holds.
 

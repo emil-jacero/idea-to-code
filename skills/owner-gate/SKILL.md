@@ -47,6 +47,8 @@ The `idea-to-code:inbox` skill says where a gate goes and in what form.
 
    At the plan gate, the overview of the guide opens with the section `## Least confident` of `decisions.md` in the change folder, before any other part of the plan. At the plan gate, the summary in the chat opens with the section `## Least confident` of `decisions.md`, before it says what the change does. A change folder with no `decisions.md` has no such section.
 
+   Right after `## Least confident`, the overview and the summary show each critical behaviour with its criterion (`## Critical behaviours`, from the block `### Critical behaviours` of `decisions.md`), then each behaviour that the plan records as not proven by a test (`## Not proven by a test`): each row of `## Seam map` in `design.md` whose cell `Its tests go through` says `Not proven by a test`, and each gap entry of the ledger whose answer says that the behaviour is not proven by a test, before they say what the change does. When the owner says that a marked behaviour is not critical, run `ledger.py critical drop --by owner` with the owner's reason as `--why`; when the owner marks one, run `ledger.py critical add --by owner`. The call prints `decisions.md` again, and the next plan commit holds that file.
+
    The summary says what the change does, the criteria that held and where the files are. The one question has the form of the `idea-to-code:grilling` skill, with the three answers of step 4 as its options.
 4. **Follow the owner's answer,** the verdict of the guided review, or the choice in the chat:
    - **Approve:** the result is `approve`.

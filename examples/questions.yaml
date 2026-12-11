@@ -12,6 +12,15 @@ claims:
     mark: true
     source: "upload/errors.py:12"
     read_at: "9c41e2b"
+critical:
+  - behaviour: "An upload with an empty file name is refused"
+    criterion: public-contract
+    why: "Uploaders and clients outside the repo rely on the refusal and on its message."
+    by: agent
+    at: 2026-11-23T08:10:00Z
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
 entries:
   - id: q1
     type: decision

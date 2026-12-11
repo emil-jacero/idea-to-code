@@ -1,0 +1,6 @@
+{
+ "url": "https://api.osv.dev/v1/query",
+ "request": "{\"package\":{\"name\":\"cfg-if\",\"ecosystem\":\"crates.io\"},\"version\":\"1.0.5\"}",
+ "status": 200,
+ "body": "{}"
+}

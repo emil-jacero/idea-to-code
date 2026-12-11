@@ -1,0 +1,6 @@
+{
+ "url": "https://api.osv.dev/v1/query",
+ "request": "{\"package\":{\"name\":\"rsa\",\"ecosystem\":\"PyPI\"},\"version\":\"4.9.1\"}",
+ "status": 200,
+ "body": "{}"
+}

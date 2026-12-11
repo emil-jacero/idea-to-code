@@ -43,8 +43,8 @@ The five files that write the ledger (grilling SKILL.md, idea SKILL.md and WRITE
 verify; merge-explore-propose S2 merged explore and propose into the idea skill) and the two
 reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`. The write
 stage (idea WRITE.md) names `questions.yaml.sha256`. The idea skill (SKILL.md) names the `ask`
-command. The count phrase is `fourteen method skills, three step commands and the setup
-command`; docs/reference/ holds one
+command. The count phrase is `fifteen method skills, three step commands and the setup
+command` (idea-seams-and-program-design S4 adds library-check); docs/reference/ holds one
 link to skills/ledger/SKILL.md, in docs/reference/README.md, in the form
 `](../../skills/ledger/SKILL.md`.
 
@@ -82,8 +82,8 @@ RETIRED = [
 RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
 RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
 
-NEW_COUNT = "fourteen method skills, three step commands and the setup command"
-OLD_COUNT = "thirteen method skills"
+NEW_COUNT = "fifteen method skills, three step commands and the setup command"
+OLD_COUNT = "fourteen method skills"
 LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
 
 
@@ -138,7 +138,7 @@ def is_inbox(line):
 def command_of(line):
     """The words of the command: `claim add`, `ask`, ..."""
     argv = shlex.split(line.replace("<", "_").replace(">", "_"))
-    if argv[2] in ("claim", "claims"):
+    if argv[2] in ("claim", "claims", "critical"):
         return argv[2] + " " + argv[3]
     return argv[2]
 
@@ -218,7 +218,7 @@ class TestExampleLines(SkillRunCase):
     def test_example_lines_cover_the_core_commands(self):
         commands = [command_of(l) for l, _ in self.lines()]
         for needed in ("init", "claim add", "claim update", "claims check", "ask", "answer",
-                       "choice", "check", "event", "settled"):
+                       "choice", "check", "event", "settled", "critical add"):
             self.assertIn(needed, commands)
         self.assertEqual(commands[0], "init")
 
@@ -427,6 +427,59 @@ class TestDecisionsFileInTheText(unittest.TestCase):
             self.assertIn(name, form)
 
 
+class TestTheCriticalMarksInTheText(unittest.TestCase):
+    """Task 1.4 of idea-seams-and-program-design (slice S1): the ledger skill, the form in LEDGER.md
+    and examples/questions.yaml describe the list `critical`, the command and the block."""
+
+    CRITERIA = ("money", "lost-data", "security", "public-contract")
+
+    def test_the_form_holds_the_list_critical_after_claims_with_the_four_criteria(self):
+        form = read(SKILLS / "grilling" / "LEDGER.md")
+        block = form.split("## The form", 1)[1].split("```yaml", 1)[1].split("```", 1)[0]
+        keys = [l.split(":")[0] for l in block.splitlines() if re.match(r"[a-z_]+:", l)]
+        self.assertIn("critical", keys, "the form of LEDGER.md holds no top key critical")
+        self.assertEqual(keys.index("critical"), keys.index("claims") + 1, keys)
+        for criterion in self.CRITERIA:
+            self.assertIn(criterion, block)
+        self.assertIn("### Critical behaviours", form)
+
+    def test_the_example_ledger_holds_a_list_critical(self):
+        data = yaml.safe_load(read(REPO_ROOT / "examples" / "questions.yaml"))
+        self.assertTrue("critical" in data, "examples/questions.yaml holds no list critical")
+        self.assertEqual(list(data).index("critical"), list(data).index("claims") + 1, list(data))
+        for mark in data["critical"]:
+            self.assertIn(mark["criterion"], self.CRITERIA)
+
+    def test_the_ledger_skill_names_the_command_and_the_block(self):
+        text = skill_text()
+        self.assertTrue("`critical add`" in text, "skills/ledger/SKILL.md does not name `critical add`")
+        self.assertTrue("### Critical behaviours" in text, "skills/ledger/SKILL.md does not name ### Critical behaviours")
+
+
+class TestTheDropAndTheLintOfAMarkInTheText(unittest.TestCase):
+    """Task 8.4 of idea-seams-and-program-design (slice S8): skills/ledger/SKILL.md and
+    skills/grilling/LEDGER.md describe `critical drop`, the option `--by` of a mark and the lint of
+    a mark that names no requirement."""
+
+    def test_the_ledger_skill_names_critical_drop_and_by_owner(self):
+        text = skill_text()
+        self.assertTrue("`critical drop`" in text, "skills/ledger/SKILL.md does not name `critical drop`")
+        self.assertTrue(any("critical" in s and "--by owner" in s for s in sentences(text)),
+                        "no sentence of skills/ledger/SKILL.md names `--by owner` for a mark")
+
+    def test_the_lint_line_of_the_ledger_skill_names_the_mark_and_the_requirement(self):
+        lint = [l for l in skill_text().splitlines() if l.startswith("- `lint")]
+        self.assertEqual(len(lint), 1, "skills/ledger/SKILL.md has no single item of `lint`")
+        self.assertRegex(lint[0], r"(?i)\bmarks?\b")
+        self.assertRegex(lint[0], r"(?i)\brequirement\b")
+
+    def test_ledger_md_names_critical_drop_and_the_owner(self):
+        text = read(SKILLS / "grilling" / "LEDGER.md")
+        self.assertTrue("critical drop" in text, "skills/grilling/LEDGER.md does not name `critical drop`")
+        self.assertTrue(any("critical" in s and "--by owner" in s for s in sentences(text)),
+                        "no sentence of skills/grilling/LEDGER.md names `--by owner` for a mark")
+
+
 EACH_WRITE = re.compile(r"\b(each|every) (command that writes|write)\b", re.IGNORECASE)
 
 
@@ -484,16 +537,22 @@ class TestSlicesScopeInTheText(unittest.TestCase):
         section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
         self.assertRegex(section, r"(?m)^- `slices`:")
 
-    def test_the_scope_program_design_names_no_seam_and_the_scope_slices_names_it(self):
-        # Finding of the docs check after verify: a seam has the scope of the slices, under one scope only
+    def test_the_scope_architecture_names_a_seam_and_program_design_and_slices_do_not(self):
+        # Finding of the docs check after verify of idea-stages-and-ledger: a seam stands under one
+        # scope only. Slice S2 of idea-seams-and-program-design moves it from `slices` to
+        # `architecture`; the scope `slices` may name a seam only as an entry from before.
         form = read(SKILLS / "grilling" / "LEDGER.md")
         section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
         items = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^- `([\w-]+)`:(.*)$", section)}
-        self.assertIn("program-design", items, section)
-        self.assertIn("slices", items, section)
+        for scope in ("architecture", "program-design", "slices"):
+            self.assertIn(scope, items, section)
+        self.assertRegex(items["architecture"], r"(?i)\bseams?\b",
+                         "the scope architecture names no seam: " + items["architecture"])
         self.assertNotRegex(items["program-design"], r"(?i)\bseams?\b",
                             "the scope program-design still names a seam: " + items["program-design"])
-        self.assertRegex(items["slices"], r"(?i)\bseams?\b", items["slices"])
+        if re.search(r"(?i)\bseams?\b", items["slices"]):
+            self.assertRegex(items["slices"], r"(?i)\bfrom before\b|\bresum|\bearlier\b|\bolder\b",
+                             "the scope slices still names a seam as its own: " + items["slices"])
 
     def test_the_form_holds_the_field_doubt(self):
         form = read(SKILLS / "grilling" / "LEDGER.md")

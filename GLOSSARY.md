@@ -39,3 +39,7 @@ _Avoid_: Mend, upgrade
 **Version**:
 The whole number on the first line of `i2c.yaml`. It says which setup the repo holds, and each change to what setup writes raises it by one.
 _Avoid_: Schema version, release number, alpha and beta names
+
+**Seam map**:
+The table of a plan that says, for each part of a change, through which interface its tests go, what those tests catch and miss, and what stands in for each outside system. The Idea phase writes it at Architecture design.
+_Avoid_: Test plan, test matrix

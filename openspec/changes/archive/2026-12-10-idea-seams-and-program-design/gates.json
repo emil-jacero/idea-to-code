@@ -1,0 +1,25 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on 33 choices of the agent that no answer of the owner and no checked fact settles. It also touches public contracts: two new commands of the ledger tool, the command line of a new script, and the form of a plan.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-10T12:49:21Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "open-finding"],
+    "reason": "Verify needed a fix round after its first pass, and leads stay open in the reports. The build report names no disputed test, no bug and no stop. The owner approved the result and picked one lead to be fixed, and then approved the fix in a second review.",
+    "result": "approve-with-changes",
+    "comments": [
+      {
+        "comment": "Beside the approval, the pick of one group of open leads to fix before Ship: two sentences that this change wrote.",
+        "change": "docs/reference/README.md: the lint lists a mark that names no requirement, where it said refuses. skills/tdd/SKILL.md: the sentence on a settled seam also names the Seam line of a small change. A second fix round made both, and a third verify pass had no finding."
+      }
+    ],
+    "datetime": "2026-12-10T22:57:35Z"
+  }
+}

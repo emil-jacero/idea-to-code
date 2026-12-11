@@ -82,7 +82,8 @@ The contract (the writer of the skill text and of check_tree.py follows it):
     before `ledger.py init`, asks one question on a clash (refine that change or take a new name)
     before any write, and asks no question when the name is free.
   - WRITE.md asks no question on the name of a change (no case of a change of the same name).
-  - SEAM.md gives a seam the scope `slices`, and no sentence of it gives a seam `program-design`.
+  - No sentence of SEAM.md gives a seam `program-design` (slice S2 of idea-seams-and-program-design
+    moves a seam to the scope `architecture`).
 - Slice S7 of idea-stages-and-ledger (the second look, the doubts and the refine). The seam is
   the text of skills/idea/LEVELS.md, skills/idea/WRITE.md and skills/idea/SKILL.md (the slice-build
   scenarios of S7 are in maintainer/test_design_flaw.py).
@@ -113,9 +114,9 @@ The contract (the writer of the skill text and of check_tree.py follows it):
     behaviour have no tracer bullet: the three kinds and the words "no tracer bullet" (or "the
     rule of the cut does not apply") stand in one passage, a sentence or a lead line with the
     list right under it. A change of one slice is cut nothing.
-  - LEVELS.md: the stage Slices and tests reads CUT.md, records the cut as an entry of the scope
-    `slices` before it asks the seams, and asks each seam with the cut as its parent.
-    SEAM.md keeps one question per distinct seam (a guard).
+  - LEVELS.md: the stage Slices and tests reads CUT.md and records the cut as an entry of the
+    scope `slices`. (Slice S2 of idea-seams-and-program-design removes the seams after the cut,
+    the cut as their parent and the one question per distinct seam.)
   - WRITE.md writes a line `May affect:` after the `Seam` of each slice block where the rule of
     the repo names the field, with paths of existing test files or `none`, and writes none where
     the rule names no such field.
@@ -131,6 +132,29 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   - After the plan in LEDGER.md and one sentence of skills/slice-build/SKILL.md let the commit
     that carries the ledger carry `decisions.md` too. A short form is enough: one sentence with
     the commit, the ledger (or `questions.yaml`) and `decisions.md`.
+- Slice S2 of idea-seams-and-program-design (the seam map at Architecture design). The seam is the
+  text of skills/grilling/SEAM.md, skills/idea/LEVELS.md (its section `## The seam map`),
+  skills/idea/SKILL.md and skills/grilling/LEDGER.md. A missing section reads as an empty text,
+  so each test of it fails on an assertion.
+  - SEAM.md has the title `# The seam map` and the sections `## A row of the map`, `## A row with
+    a real alternative` and `## The gap check`. A row: the part, the interface its tests go
+    through, what they catch and miss, and what stands in for each outside system (the real
+    thing, a fake or a contract test); a part inside another part has no seam of its own and
+    names the row through which it is proven; a row is an entry of the scope `architecture`,
+    with `ask` for a row with a real alternative and `choice` for every other row. No sentence
+    says that a seam is always a question to the owner.
+  - The gap check holds each critical behaviour and each answer of the owner at Product design
+    and Architecture design against the rows; a gap is one entry (a new row, a new scenario, or
+    the words "not proven by a test" with the reason); with no gap, no entry is written.
+  - LEVELS.md `## The seam map`: the seams are settled at Architecture design, after the parts and
+    before a choice of Program design; the stage Slices and tests asks no seam; a run that resumes
+    keeps a settled seam entry of the scope `slices` and settles that seam no second time.
+  - SKILL.md: the plan gate, or an owner decision that the write stage finds open, is the only
+    stop after the grill, and a seam with a real alternative that no answer settled is such a
+    decision; a small decided change still writes the claims and settles the seam of each part.
+  - LEDGER.md: the scope `architecture` names a seam.
+  - Done when: no sentence of a file under skills/ says that the stage Slices and tests asks a
+    seam, or asks a seam with the cut as its parent.
 """
 
 import importlib.util
@@ -417,8 +441,11 @@ class ASmallDecidedChange(TextCase):
         self.assertRule(self.idea(), "skills/idea/SKILL.md",
                         r"\bgrill\b", r"no question", r"decided|no open decision|small change")
 
-    def test_the_session_still_writes_the_claims_and_asks_each_open_seam(self):
-        self.assertRule(self.both(), "the idea skill", r"\bstill\b", r"\bclaims?\b", r"\bseams?\b")
+    def test_the_session_still_writes_the_claims_and_settles_the_seam_of_each_part(self):
+        # idea-seams-and-program-design, slice S2: the small decided change settles the seam of
+        # each part, and no longer asks each open seam.
+        self.assertRule(self.both(), "the idea skill", r"\bstill\b", r"\bclaims?\b",
+                        r"\bsettles?\b", r"\bseams? of each part\b")
 
     def test_no_file_under_skills_holds_a_fast_path(self):
         hits = [str(path.relative_to(REPO_ROOT)) for path in sorted(SKILLS.rglob("*.md"))
@@ -1447,12 +1474,10 @@ class AQuestionThatAnAnswerOpened(TextCase):
         self.assertEqual(missing, [], "skills/idea/LEVELS.md names no scope %s" % missing)
 
 
-class ASeamHasTheScopeOfTheSlices(TextCase):
-    """Scenario: A seam has the scope of the slices."""
-
-    def test_a_seam_has_the_scope_slices(self):
-        self.assertRule(read(SEAM_MD), "skills/grilling/SEAM.md",
-                        r"\bseam\b", r"\bscope\b", r"`slices`")
+class NoSeamHasTheScopeProgramDesign(TextCase):
+    """What stays of the scenario A seam has the scope of the slices (idea-stages-and-ledger),
+    which idea-seams-and-program-design removes: a seam never takes `program-design`. The scope
+    `architecture` of a seam is tested in ASeamHasTheScopeOfArchitectureDesign."""
 
     def test_no_sentence_gives_a_seam_the_scope_program_design(self):
         bad = [s for s in sentences(read(SEAM_MD))
@@ -1785,39 +1810,19 @@ class AChangeOfOneSlice(CutCase):
                         "bullet")
 
 
-class TheCutThenTheSeams(CutCase):
-    """Scenario: The cut, then the seams (idea-phase, requirement The cut comes before the
-    seams)."""
+class TheCutIsAnEntryOfTheSlices(CutCase):
+    """What stays of the scenario The cut, then the seams (idea-stages-and-ledger), whose
+    requirement idea-seams-and-program-design removes: the stage Slices and tests reads CUT.md and
+    records the cut with the scope `slices`. That the stage asks no seam is tested in
+    NoSeamQuestionAfterTheCut."""
 
     RECORD_CUT = (CUT, r"\bscope\b|--scope", r"`slices`")
-    ASK_SEAM = (r"\bask", r"\bseams?\b")
 
     def test_the_stage_slices_and_tests_reads_cut_md(self):
         self.assertRule(self.levels(), "skills/idea/LEVELS.md", r"CUT\.md")
 
     def test_the_cut_is_an_entry_of_the_scope_slices(self):
         self.assertRule(self.levels(), "skills/idea/LEVELS.md", *self.RECORD_CUT)
-
-    def test_the_cut_is_recorded_before_the_seams_are_asked(self):
-        text = body(self.levels())
-        cut = first_sentence_pos(text, *self.RECORD_CUT)
-        seam = first_sentence_pos(text, *self.ASK_SEAM)
-        self.assertNotEqual(cut, -1, "skills/idea/LEVELS.md records no cut with the scope `slices`")
-        self.assertNotEqual(seam, -1, "skills/idea/LEVELS.md asks no seam")
-        if cut == seam:
-            self.assertRule(text, "skills/idea/LEVELS.md", *self.RECORD_CUT, *self.ASK_SEAM,
-                            r"\bafter\b|\bthen\b")
-        else:
-            self.assertLess(cut, seam, "skills/idea/LEVELS.md asks a seam before it records the cut")
-
-    def test_each_seam_is_asked_with_the_cut_as_its_parent(self):
-        self.assertRule(self.levels(), "skills/idea/LEVELS.md",
-                        r"\bseams?\b", r"--opened-by|\bparent\b", CUT)
-
-    def test_guard_one_question_per_distinct_seam(self):
-        # Guard: SEAM.md asks one question per distinct seam before the change, and still must.
-        self.assertRule(read(SEAM_MD), "skills/grilling/SEAM.md",
-                        r"\bone question\b", r"\bdistinct seam\b")
 
 
 class ARepoWhoseRuleNamesTheField(TextCase):
@@ -1967,6 +1972,980 @@ class AnEntryOfTheWriteStageNamesItsParent(TextCase):
     def test_the_step_names_the_idea_as_the_parent_when_no_entry_opened_it(self):
         self.assertRule(self.step(), "the step of ledger.py ask and choice in skills/idea/WRITE.md",
                         r"--opened-by|\bparent\b", r"`idea`|--opened-by idea\b|\bthe idea\b")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The agent marks the critical behaviours of a change; A behaviour is critical by one
+# of four criteria (slice S1 of idea-seams-and-program-design). The seam is the text of
+# skills/idea/LEVELS.md, its section `## Critical behaviours`. A missing section reads as an
+# empty text, so each test fails on an assertion.
+# ---------------------------------------------------------------------------
+
+CRITICAL_HEADING = "Critical behaviours"
+CRITICAL_ADD = r"ledger\.py critical add|`critical add`"
+MONEY = r"\bmoney\b"
+LOST_DATA = r"\blost data\b|`lost-data`"
+SECURITY = r"\bsecurity\b"
+PUBLIC_CONTRACT = r"\bpublic contract\b|`public-contract`"
+
+
+class CriticalCase(TextCase):
+    def critical(self):
+        return section_of(read_or_empty(LEVELS), CRITICAL_HEADING)
+
+    def assertCriterion(self, criterion, *patterns):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md", criterion, *patterns)
+
+
+class ABehaviourThatDecidesWhoMayReadAFile(CriticalCase):
+    """Scenario: A behaviour that decides who may read a file (idea-phase, requirement The agent
+    marks the critical behaviours of a change)."""
+
+    def test_the_section_stands_in_levels(self):
+        self.assertTrue("## %s" % CRITICAL_HEADING in read_or_empty(LEVELS).splitlines(),
+                        "skills/idea/LEVELS.md holds no section ## Critical behaviours")
+
+    def test_a_mark_names_one_requirement_one_criterion_and_one_sentence_why(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bmark\b", r"\brequirement\b", r"\bcriterion\b", r"\bwhy\b", r"\bone sentence\b")
+
+    def test_the_mark_is_written_to_the_ledger_with_critical_add(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        CRITICAL_ADD, r"--behaviour|\brequirement\b")
+
+    def test_who_may_read_or_see_a_thing_is_security(self):
+        self.assertCriterion(SECURITY, r"\bwho may (see|read)\b")
+
+    def test_the_session_marks_at_product_design(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bProduct design\b", r"\bmarks?\b")
+
+    def test_the_session_asks_the_owner_nothing_for_a_mark(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bowner\b", r"\basks?\b.*\bnothing\b|\bno question\b|\bnever asks?\b",
+                        r"\bmarks?\b")
+
+
+class AChangeWithNoCriticalBehaviour(CriticalCase):
+    """Scenario: A change with no critical behaviour."""
+
+    def test_no_behaviour_that_meets_a_criterion_gets_no_mark(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bno behaviour\b|\bnone\b|\bnothing\b", r"\bcriterion\b",
+                        r"\bno mark\b|\bwrites? none\b|\bmarks? nothing\b|\bwrites? no\b")
+
+
+class Money(CriticalCase):
+    """Scenario: Money (idea-phase, requirement A behaviour is critical by one of four criteria)."""
+
+    def test_a_behaviour_that_moves_charges_refunds_or_computes_money_is_critical(self):
+        for verb in ("moves", "charges", "refunds", "computes"):
+            with self.subTest(verb=verb):
+                self.assertCriterion(MONEY, r"\b%s\b" % verb)
+
+
+class LostData(CriticalCase):
+    """Scenario: Lost data."""
+
+    def test_a_fault_that_destroys_corrupts_or_loses_a_write_is_critical(self):
+        for words in (r"\bdestroys\b", r"\bcorrupts\b", r"\bloses a write\b|\blost write\b"):
+            with self.subTest(words=words):
+                self.assertCriterion(LOST_DATA, r"\bfault\b", words)
+
+
+class Security(CriticalCase):
+    """Scenario: Security."""
+
+    def test_access_secrets_and_outside_input_are_critical(self):
+        for words in (r"\bwho may (see|read) or do\b|\bwho may see\b",
+                      r"\bsecret\b",
+                      r"\binput from outside\b|\boutside input\b",
+                      r"\bcommand\b", r"\bquery\b", r"\bfile path\b"):
+            with self.subTest(words=words):
+                self.assertCriterion(SECURITY, words)
+
+
+class APublicContract(CriticalCase):
+    """Scenario: A public contract."""
+
+    def test_a_form_that_outside_code_or_people_rely_on_is_critical(self):
+        for words in (r"\boutside the repo\b", r"\brel(y|ies)\b", r"\bpublic API\b",
+                      r"\bexit codes?\b", r"\bfile format\b", r"\bconfig(uration)? key\b"):
+            with self.subTest(words=words):
+                self.assertCriterion(PUBLIC_CONTRACT, words)
+
+
+# ---------------------------------------------------------------------------
+# idea-phase and question-ledger: the seam map at Architecture design (slice S2 of
+# idea-seams-and-program-design). The seam is the text of skills/grilling/SEAM.md,
+# skills/idea/LEVELS.md (its section `## The seam map`), skills/idea/SKILL.md and
+# skills/grilling/LEDGER.md. A missing file or section reads as an empty text.
+# ---------------------------------------------------------------------------
+
+SEAM_MAP_HEADING = "The seam map"
+A_ROW = "A row of the map"
+REAL_ALT = "A row with a real alternative"
+GAP_CHECK = "The gap check"
+SEAMISH = r"\bseams?\b|\brows?\b"
+NEGATION = r"\bno\b|\bnot\b|\bnever\b|\bnothing\b|\bnone\b"
+FROM_BEFORE = r"\bfrom before\b|\bresum|\bearlier\b|\bolder\b|\bkeeps?\b|\bkept\b"
+NOT_PROVEN = r"\bnot proven by a test\b"
+
+
+class SeamMapCase(TextCase):
+    def seam(self):
+        return read_or_empty(SEAM_MD)
+
+    def seam_section(self, heading):
+        return section_of(self.seam(), heading)
+
+    def levels_map(self):
+        return section_of(read_or_empty(LEVELS), SEAM_MAP_HEADING)
+
+    def assertSeamRule(self, heading, *patterns):
+        self.assertRule(self.seam_section(heading),
+                        "## %s of skills/grilling/SEAM.md" % heading, *patterns)
+
+    def assertLevelsRule(self, *patterns):
+        self.assertRule(self.levels_map(), "## The seam map of skills/idea/LEVELS.md", *patterns)
+
+
+class AChangeOfThreeParts(SeamMapCase):
+    """Scenario: A change of three parts (idea-phase, requirement The seams are settled at
+    Architecture design, as a seam map)."""
+
+    def test_seam_md_has_the_title_the_seam_map_and_its_three_sections(self):
+        lines = self.seam().splitlines()
+        self.assertTrue(lines and lines[0] == "# The seam map",
+                        "skills/grilling/SEAM.md does not open with the title # The seam map")
+        for heading in (A_ROW, REAL_ALT, GAP_CHECK):
+            with self.subTest(heading=heading):
+                self.assertIn("## %s" % heading, lines,
+                              "skills/grilling/SEAM.md holds no section ## %s" % heading)
+
+    def test_levels_md_holds_the_section_the_seam_map(self):
+        self.assertIn("## %s" % SEAM_MAP_HEADING, read_or_empty(LEVELS).splitlines(),
+                      "skills/idea/LEVELS.md holds no section ## The seam map")
+
+    def test_the_seams_are_settled_at_architecture_design(self):
+        self.assertLevelsRule(r"\bseams?\b", r"\bArchitecture design\b", r"\bsettle")
+
+    def test_the_seams_come_after_the_parts_and_before_a_choice_of_program_design(self):
+        self.assertLevelsRule(r"\bseams?\b", r"\bafter\b", r"\bparts\b", r"\bbefore\b",
+                              r"\bProgram design\b")
+
+    def test_each_part_gets_one_row(self):
+        self.assertSeamRule(A_ROW, r"\b(each|every) part\b|\bone row\b|\ba row for each\b",
+                            r"\brows?\b|\bseams?\b")
+
+    def test_each_row_is_an_entry_of_the_scope_architecture(self):
+        self.assertSeamRule(A_ROW, SEAMISH, r"\bentry\b", r"\bscope\b", r"`architecture`")
+
+    def test_the_idea_skill_settles_the_seams_at_architecture_design(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md",
+                        r"\bseams?\b", r"\bArchitecture design\b")
+
+
+class NoSeamQuestionAfterTheCut(SeamMapCase):
+    """Scenario: No seam question after the cut (idea-phase, requirement The seams are settled at
+    Architecture design, as a seam map). Also the Done when line of slice S2: no skill file says
+    that the stage Slices and tests asks a seam."""
+
+    def test_levels_says_that_the_stage_slices_and_tests_asks_no_seam(self):
+        self.assertLevelsRule(r"\bSlices and tests\b", r"\bseams?\b", r"\basks? no\b|\bno seam")
+
+    def test_each_slice_takes_a_seam_that_architecture_design_settled(self):
+        self.assertRule(read_or_empty(LEVELS), "skills/idea/LEVELS.md",
+                        r"\bslices?\b", r"\bseams?\b", r"\btakes?\b|\bfrom\b",
+                        r"\bseam map\b|\bArchitecture design\b")
+
+    def test_the_row_of_slices_and_tests_in_the_table_of_levels_settles_no_seam(self):
+        rows = [l for l in read_or_empty(LEVELS).splitlines()
+                if l.startswith("| Slices and tests |")]
+        self.assertEqual(len(rows), 1, "skills/idea/LEVELS.md holds no single table row of "
+                                       "Slices and tests")
+        if re.search(r"\bseams?\b", rows[0], re.I):
+            self.assertRegex(rows[0], r"(?i)\bseam map\b",
+                             "the row of Slices and tests still settles the seams: " + rows[0])
+
+    def test_no_skill_file_says_that_the_stage_slices_and_tests_asks_a_seam(self):
+        bad = []
+        for path in sorted(SKILLS.rglob("*.md")):
+            for s in sentences(path.read_text(encoding="utf-8")):
+                if (re.search(r"\bSlices and tests\b", s) and re.search(r"\bseams?\b", s, re.I)
+                        and re.search(r"\bask", s, re.I) and not re.search(NEGATION, s, re.I)):
+                    bad.append("%s: %s" % (path.relative_to(REPO_ROOT), s))
+        self.assertEqual(bad, [], "a skill file still says that Slices and tests asks a seam:\n"
+                         + "\n".join(bad))
+
+    def test_no_skill_file_asks_a_seam_with_the_cut_as_its_parent(self):
+        bad = []
+        for path in sorted(SKILLS.rglob("*.md")):
+            for s in sentences(path.read_text(encoding="utf-8")):
+                if (re.search(r"\bseams?\b", s, re.I) and re.search(CUT, s, re.I)
+                        and re.search(r"--opened-by|\bparent\b", s, re.I)
+                        and not re.search(NEGATION, s, re.I)):
+                    bad.append("%s: %s" % (path.relative_to(REPO_ROOT), s))
+        self.assertEqual(bad, [], "a skill file still asks a seam with the cut as its parent:\n"
+                         + "\n".join(bad))
+
+
+class AnOutsideSystem(SeamMapCase):
+    """Scenario: An outside system (idea-phase, requirement A seam names what stands in for each
+    outside system)."""
+
+    def test_a_row_says_what_stands_in_for_each_outside_system(self):
+        self.assertSeamRule(A_ROW, r"\boutside systems?\b", r"\bstands? in\b|\bstand-in\b")
+
+    def test_the_stand_in_is_the_real_thing_a_fake_or_a_contract_test(self):
+        self.assertSeamRule(A_ROW, r"\boutside systems?\b", r"\breal thing\b", r"\bfake\b",
+                            r"\bcontract test\b")
+
+    def test_a_row_names_the_interface_and_what_its_tests_catch_and_miss(self):
+        self.assertSeamRule(A_ROW, r"\binterface\b", r"\bcatch", r"\bmiss")
+
+
+class APartInsideAnotherPart(SeamMapCase):
+    """Scenario: A part inside another part (idea-phase, requirement A seam names what stands in
+    for each outside system)."""
+
+    def test_a_part_inside_another_part_has_no_seam_of_its_own(self):
+        self.assertSeamRule(A_ROW, r"\binside another part\b|\bonly through another part\b",
+                            r"\bno seam of its own\b")
+
+    def test_it_names_the_row_through_which_it_is_proven(self):
+        self.assertSeamRule(A_ROW, r"\brow\b", r"\bproven\b", r"\bnames?\b")
+
+
+class TwoRealOptions(SeamMapCase):
+    """Scenario: Two real options (idea-phase, requirement Only a row with a real alternative is a
+    question to the owner)."""
+
+    def test_a_row_with_a_real_alternative_is_written_with_ask(self):
+        self.assertSeamRule(A_ROW, r"\breal alternative\b", r"`ask`|ledger\.py ask")
+
+    def test_a_row_with_a_real_alternative_is_one_question_to_the_owner(self):
+        self.assertSeamRule(REAL_ALT, r"\bone question\b|\ba question\b", r"\bowner\b")
+
+    def test_each_option_says_what_its_tests_catch_and_miss(self):
+        self.assertSeamRule(REAL_ALT, r"\b(each|every) option\b", r"\bcatch", r"\bmiss")
+
+    def test_the_worked_example_has_two_options_each_with_catches_and_misses(self):
+        text = self.seam_section(REAL_ALT)
+        self.assertGreaterEqual(len(re.findall(r"(?m)^- Catches: ", text)), 2,
+                                "## A row with a real alternative holds no worked example with "
+                                "a Catches: line for two options")
+        self.assertGreaterEqual(len(re.findall(r"(?m)^- Misses: ", text)), 2,
+                                "## A row with a real alternative holds no worked example with "
+                                "a Misses: line for two options")
+
+    def test_you_decide_records_the_seam_as_delegated(self):
+        self.assertSeamRule(REAL_ALT, r"\byou decide\b", r"\bdelegated\b")
+
+
+class OneSensibleOption(SeamMapCase):
+    """Scenario: One sensible option (idea-phase, requirement Only a row with a real alternative
+    is a question to the owner)."""
+
+    def test_every_other_row_is_written_with_choice(self):
+        self.assertSeamRule(A_ROW, r"`choice`|ledger\.py choice",
+                            r"\bevery other row\b|\bone sensible option\b|\bno real alternative\b")
+
+    def test_no_sentence_says_that_a_seam_is_always_a_question_to_the_owner(self):
+        bad = [s for s in sentences(read(SEAM_MD))
+               if re.search(r"\bseams?\b", s, re.I) and re.search(r"\balways\b", s, re.I)
+               and re.search(r"\bquestion\b", s, re.I)]
+        bad += [s for s in sentences(read(SEAM_MD))
+                if re.search(r"\bnever a choice\b", s, re.I)]
+        self.assertEqual(bad, [], "skills/grilling/SEAM.md still makes every seam a question to "
+                                  "the owner: %s" % bad)
+
+
+class ADecisionThatNoTestCanSee(SeamMapCase):
+    """Scenario: A decision that no test can see (idea-phase, requirement A behaviour that no seam
+    catches is closed or written down)."""
+
+    def test_the_gap_check_holds_each_critical_behaviour_against_the_rows(self):
+        self.assertSeamRule(GAP_CHECK, r"\bcritical behaviours?\b", SEAMISH)
+
+    def test_the_gap_check_holds_each_answer_of_the_owner_at_product_and_architecture_design(self):
+        self.assertSeamRule(GAP_CHECK, r"\banswers? of the owner\b|\bowner's answers?\b",
+                            r"\bProduct design\b", r"\bArchitecture design\b")
+
+    def test_the_answer_says_what_the_code_must_do_or_hold(self):
+        self.assertSeamRule(GAP_CHECK, r"\bmust do or hold\b|\bmust do\b.*\bhold\b")
+
+    def test_each_gap_is_one_entry(self):
+        self.assertSeamRule(GAP_CHECK, r"\bgaps?\b", r"\bentry\b")
+
+    def test_a_gap_is_a_new_row_a_new_scenario_or_not_proven_by_a_test(self):
+        self.assertSeamRule(GAP_CHECK, r"\bnew (row|seam)\b", r"\bnew scenario\b", NOT_PROVEN)
+
+    def test_not_proven_by_a_test_comes_with_the_reason(self):
+        self.assertSeamRule(GAP_CHECK, NOT_PROVEN, r"\breason\b")
+
+    def test_levels_names_the_gap_check(self):
+        self.assertLevelsRule(r"\bgap check\b|\bgaps?\b")
+
+
+class EveryBehaviourIsCaught(SeamMapCase):
+    """Scenario: Every behaviour is caught (idea-phase, requirement A behaviour that no seam catches
+    is closed or written down)."""
+
+    def test_no_entry_for_a_gap_when_every_behaviour_is_caught(self):
+        self.assertSeamRule(GAP_CHECK, r"\bcatch|\bcaught\b",
+                            r"\bno entry\b|\bno gap\b|\bwrites? nothing\b|\bnothing to write\b")
+
+
+class TheGrillEndsAtStepWithTheSeamMap(TextCase):
+    """Scenario: The grill ends at step (idea-phase, requirement The plan gate is the only stop
+    after the grill, as idea-seams-and-program-design modifies it). The rest of the scenario is
+    tested in TheGrillEndsAtStep."""
+
+    def test_the_only_stops_are_the_plan_gate_and_an_open_owner_decision(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"\bonly stop\b", r"\bplan gate\b",
+                        r"\bowner decision\b", r"\bwrite stage finds open\b")
+
+    def test_a_seam_with_a_real_alternative_that_no_answer_settled_is_such_a_decision(self):
+        self.assertRule(self.idea(), "skills/idea/SKILL.md", r"\bseams?\b",
+                        r"\breal alternative\b", r"\bno answer\b|\bnot settled\b|\bunsettled\b",
+                        r"\bsuch a decision\b|\bowner decision\b")
+
+    def test_no_seam_that_is_still_open_stands_beside_the_only_stop(self):
+        bad = [s for s in sentences(self.idea())
+               if re.search(r"\bonly stop\b", s, re.I)
+               and re.search(r"\bseam that is still open\b", s, re.I)]
+        self.assertEqual(bad, [], "skills/idea/SKILL.md still names a seam that is still open as a "
+                                  "stop of its own: %s" % bad)
+
+
+class ASmallDecidedChangeWithItsSeam(TextCase):
+    """Scenario: A small decided change (idea-phase, requirement A decided change has a grill with
+    no question, as idea-seams-and-program-design modifies it). The claims and the seam of each
+    part are tested in ASmallDecidedChange."""
+
+    def test_no_sentence_says_that_the_small_change_asks_each_open_seam(self):
+        bad = [s for s in sentences(self.both())
+               if re.search(r"\bstill\b", s, re.I) and re.search(r"\basks? each open seam\b", s, re.I)]
+        self.assertEqual(bad, [], "the idea skill still asks each open seam of a decided change: %s"
+                         % bad)
+
+    def test_a_seam_that_the_owner_gave_is_written_to_the_ledger(self):
+        text = "\n".join((self.idea(), read_or_empty(LEVELS), read_or_empty(SEAM_MD)))
+        self.assertRule(text, "skills/idea/SKILL.md, skills/idea/LEVELS.md or "
+                              "skills/grilling/SEAM.md",
+                        r"\bseams?\b", r"\bowner\b", r"\bgave\b|\bgives\b|\bgiven\b",
+                        r"\bentry\b|\bledger\b|\brecord|`choice`|`ask`")
+
+
+class ASeamHasTheScopeOfArchitectureDesign(SeamMapCase):
+    """Scenario: A seam has the scope of Architecture design (question-ledger, requirement Each
+    entry of the grill names its parent and its level). That the tool prints an entry of the
+    scope `architecture` under `## Architecture design` is tested at the command line in
+    maintainer/test_ledger.py (test_each_write_command_prints_the_file_again)."""
+
+    def test_levels_gives_a_seam_entry_the_scope_architecture(self):
+        self.assertLevelsRule(r"\bseams?\b", r"\bscope\b", r"`architecture`")
+
+    def test_the_scope_architecture_of_ledger_md_names_a_seam(self):
+        section = section_of(read(LEDGER_MD), "The scopes")
+        items = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^- `([\w-]+)`:(.*)$", section)}
+        self.assertIn("architecture", items, section)
+        self.assertRegex(items["architecture"], r"(?i)\bseams?\b",
+                         "the scope architecture of skills/grilling/LEDGER.md names no seam")
+
+    def test_no_sentence_gives_a_new_seam_the_scope_slices(self):
+        bad = []
+        for name, text in (("skills/grilling/SEAM.md", read_or_empty(SEAM_MD)),
+                           ("skills/idea/LEVELS.md", read_or_empty(LEVELS)),
+                           ("skills/idea/SKILL.md", self.idea())):
+            bad += ["%s: %s" % (name, s) for s in sentences(text)
+                    if re.search(r"\bseams?\b", s, re.I) and re.search(r"\bscope\b", s, re.I)
+                    and "`slices`" in s and not re.search(FROM_BEFORE, s, re.I)]
+        self.assertEqual(bad, [], "a sentence still gives a seam the scope `slices`:\n"
+                         + "\n".join(bad))
+
+
+class ASeamEntryFromBefore(SeamMapCase):
+    """Scenario: A seam entry from before (question-ledger, requirement Each entry of the grill
+    names its parent and its level)."""
+
+    def test_a_run_that_resumes_keeps_a_settled_seam_entry_of_the_scope_slices(self):
+        self.assertLevelsRule(r"\bresum", r"\bseam\b", r"`slices`", r"\bkeeps?\b|\bkept\b")
+
+    def test_that_seam_is_settled_no_second_time(self):
+        self.assertLevelsRule(r"\bseams?\b", r"\bsecond time\b|\bagain\b",
+                              r"\bno\b|\bnot\b|\bnever\b")
+
+
+class TheTextNamesTheFourCriteria(CriticalCase):
+    """Scenario: The text names the four criteria."""
+
+    def test_one_sentence_for_each_criterion(self):
+        """Each criterion stands in a sentence with one word of its scenario."""
+        text = self.critical()
+        scenario_words = {
+            MONEY: r"\b(moves|charges|refunds|computes)\b",
+            LOST_DATA: r"\b(destroys|corrupts|loses)\b",
+            SECURITY: r"\bwho may\b|\bsecret\b|\binput\b",
+            PUBLIC_CONTRACT: r"\brel(y|ies)\b|\boutside the repo\b",
+        }
+        for criterion, words in scenario_words.items():
+            with self.subTest(criterion=criterion):
+                defining = [s for s in sentences(text)
+                            if re.search(criterion, s, re.I) and re.search(words, s, re.I)]
+                self.assertTrue(defining, "no sentence of ## Critical behaviours defines %s" % criterion)
+
+    def test_the_four_criteria_are_named_together(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        MONEY, LOST_DATA, SECURITY, PUBLIC_CONTRACT)
+
+    def test_a_behaviour_is_marked_for_no_other_reason(self):
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bno other reason\b", r"\bmark")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: the four topics of Program design and the interface sheet (slice S3 of
+# idea-seams-and-program-design). The seam is the text of skills/idea/LEVELS.md (its sections
+# `## The topics of Program design` and `## The doubts`) and of skills/idea/SECTIONS.md (its
+# section `## Interface sheet`). A missing file or section reads as an empty text.
+# ---------------------------------------------------------------------------
+
+SECTIONS_MD = SKILLS / "idea" / "SECTIONS.md"
+TOPICS_HEADING = "The topics of Program design"
+DOUBTS_HEADING = "The doubts"
+INTERFACE_SHEET_HEADING = "Interface sheet"
+INTERFACE_SHEET = r"\binterface sheet\b"
+WRITTEN_STANDARDS = r"\bwritten standards?\b"
+BY_THAT_RULE = r"\bchoice by (that|the|a|its|this) rule\b|--by rule"
+CODEBASE_DESIGN = r"idea-to-code:codebase-design"
+
+
+class TopicsCase(TextCase):
+    def levels(self):
+        return read_or_empty(LEVELS)
+
+    def topics(self):
+        return section_of(self.levels(), TOPICS_HEADING)
+
+    def doubts(self):
+        return section_of(self.levels(), DOUBTS_HEADING)
+
+    def sheet(self):
+        return section_of(read_or_empty(SECTIONS_MD), INTERFACE_SHEET_HEADING)
+
+    def assertTopicsRule(self, *patterns):
+        self.assertRule(self.topics(), "## %s of skills/idea/LEVELS.md" % TOPICS_HEADING, *patterns)
+
+    def assertDoubtsRule(self, *patterns):
+        self.assertRule(self.doubts(), "## %s of skills/idea/LEVELS.md" % DOUBTS_HEADING, *patterns)
+
+    def assertSheetRule(self, *patterns):
+        self.assertRule(self.sheet(), "## %s of skills/idea/SECTIONS.md" % INTERFACE_SHEET_HEADING,
+                        *patterns)
+
+
+class TheTextNamesTheFourTopicsAndTheirResults(TopicsCase):
+    """Scenario: The text names the four topics and their results (idea-phase, requirement
+    Program design works through four topics)."""
+
+    def test_levels_holds_the_section_the_topics_of_program_design(self):
+        self.assertIn("## %s" % TOPICS_HEADING, self.levels().splitlines(),
+                      "skills/idea/LEVELS.md holds no section ## %s" % TOPICS_HEADING)
+
+    def test_one_sentence_names_the_four_topics(self):
+        self.assertTopicsRule(r"\bfour topics\b", r"\binterfaces\b", r"\blibraries\b",
+                              r"\berrors\b", r"\blayout and names\b")
+
+    def test_the_result_of_interfaces_is_the_interface_sheet(self):
+        self.assertTopicsRule(r"\binterfaces\b", INTERFACE_SHEET)
+
+    def test_the_result_of_libraries_is_the_libraries_section_of_the_design(self):
+        self.assertTopicsRule(r"\blibraries\b",
+                              r"\bLibraries section\b|`## Libraries`|\bsection Libraries\b",
+                              r"\bdesign\b|`design\.md`")
+
+    def test_the_result_of_errors_is_the_errors_on_the_interface_sheet(self):
+        self.assertTopicsRule(r"\berrors\b", INTERFACE_SHEET + r"|\bthe sheet\b",
+                              r"\bon\b|\bin\b")
+
+    def test_the_result_of_layout_and_names_is_choices_in_the_ledger(self):
+        self.assertTopicsRule(r"\blayout and names\b", r"\bchoices?\b", r"\bledger\b")
+
+    def test_no_key_of_the_config_file_switches_a_topic(self):
+        self.assertTopicsRule(r"\bkey\b|\bswitch", r"\bconfig", r"\btopics?\b", NEGATION)
+
+    def test_the_section_names_no_key_by_its_dotted_name(self):
+        topics = self.topics()
+        self.assertTrue(topics.strip(), "skills/idea/LEVELS.md holds no section ## %s"
+                        % TOPICS_HEADING)
+        # A dotted key name starts with a top-level key of the config file.
+        # The file name `i2c.yaml` and the file `gates.json` are no key.
+        bad = re.findall(r"`(?:(?:parts|commands|rules|agents)\.[\w.]+|gates\.(?!json`)[\w.]+)`",
+                         topics)
+        self.assertEqual(bad, [], "## %s names a key of the config file by its dotted name: %s"
+                         % (TOPICS_HEADING, bad))
+
+    def test_levels_points_at_sections_md(self):
+        self.assertRule(self.levels(), "skills/idea/LEVELS.md", r"`SECTIONS\.md`|SECTIONS\.md")
+
+
+class APointThatAWrittenStandardSettles(TopicsCase):
+    """Scenario: A point that a written standard settles (idea-phase, requirement A point of a
+    topic is asked only with two real options)."""
+
+    def test_the_files_of_the_written_standards_count_as_written_rules(self):
+        self.assertTopicsRule(WRITTEN_STANDARDS, r"\bwritten rules?\b", r"\bcounts?\b|\bare\b")
+
+    def test_a_point_that_such_a_file_settles_is_a_choice_by_that_rule(self):
+        self.assertTopicsRule(r"\bsettles?\b", BY_THAT_RULE)
+
+    def test_a_point_is_a_question_to_the_owner_only_with_two_real_options_and_no_written_rule(self):
+        self.assertTopicsRule(r"\bquestion\b|\basks?\b", r"\bowner\b", r"\bonly\b",
+                              r"\btwo real options\b", r"\bwritten rule\b")
+
+
+class APointWithOneSensibleOption(TopicsCase):
+    """Scenario: A point with one sensible option (idea-phase, requirement A point of a topic is
+    asked only with two real options)."""
+
+    def test_a_point_with_no_two_real_options_is_a_choice_of_the_session_s_own(self):
+        self.assertTopicsRule(r"\bchoice of (its|your) own\b|`choice`|ledger\.py choice|"
+                              r"\bdecide it yourself\b",
+                              r"\botherwise\b|\bone sensible option\b|\bonly one\b|\bone option\b")
+
+
+class APartBehindACommandLine(TopicsCase):
+    """Scenario: A part behind a command line (idea-phase, requirement Program design writes an
+    interface sheet). The form of the sheet stands in skills/idea/SECTIONS.md."""
+
+    def test_sections_md_opens_with_a_title(self):
+        lines = read_or_empty(SECTIONS_MD).splitlines()
+        self.assertTrue(lines and lines[0].startswith("# "),
+                        "skills/idea/SECTIONS.md does not open with a title")
+
+    def test_sections_md_holds_the_section_interface_sheet(self):
+        self.assertIn("## %s" % INTERFACE_SHEET_HEADING, read_or_empty(SECTIONS_MD).splitlines(),
+                      "skills/idea/SECTIONS.md holds no section ## %s" % INTERFACE_SHEET_HEADING)
+
+    def test_one_block_for_each_row_that_is_an_interface(self):
+        self.assertSheetRule(r"\bblock\b", r"\b(each|every) row\b", r"\binterface\b")
+
+    def test_the_block_stands_under_the_name_of_the_row(self):
+        self.assertSheetRule(r"\bblock\b", r"\bunder\b", r"\bname of the row\b|\brow's name\b")
+
+    def test_the_block_names_the_exact_names_that_a_caller_uses(self):
+        self.assertSheetRule(r"\bexact names\b", r"\bcaller\b", r"\broutes\b", r"\bfunctions\b",
+                             r"\bcommands\b", r"\boptions\b", r"\bfiles\b")
+
+    def test_the_block_says_what_a_caller_must_know(self):
+        self.assertSheetRule(r"\bcaller must know\b", r"\binputs\b", r"\bresults\b", r"\berrors\b",
+                             r"\border\b")
+
+    def test_the_block_says_what_the_part_hides(self):
+        self.assertSheetRule(r"\bhides?\b", r"\bpart\b")
+
+    def test_the_sheet_holds_nothing_of_the_inside_of_a_part(self):
+        self.assertSheetRule(r"\binside\b", NEGATION)
+
+    def test_a_command_line_block_names_the_command_each_option_and_each_exit_code(self):
+        self.assertSheetRule(r"\bcommand line\b", r"\bcommand\b", r"\b(each|every) option\b",
+                             r"\b(each|every) exit code\b", r"\bmeans?\b|\bmeaning\b")
+
+    def test_a_command_line_block_names_no_function_inside_the_script(self):
+        self.assertSheetRule(r"\bfunctions?\b", r"\binside\b", r"\bscript\b", NEGATION)
+
+
+class ThePhaseLoadsTheDesignVocabulary(TopicsCase):
+    """Scenario: The phase loads the design vocabulary (idea-phase, requirement Program design
+    writes an interface sheet)."""
+
+    def test_the_session_loads_codebase_design_before_the_interface_sheet(self):
+        self.assertTopicsRule(CODEBASE_DESIGN, r"\bloads?\b", r"\bbefore\b",
+                              INTERFACE_SHEET + r"|\bfirst block\b")
+
+
+class TheAgentMadeChoicesOfItsOwnInTheDoubts(TopicsCase):
+    """Scenario: The agent made choices of its own (idea-phase, requirement The agent marks its
+    least-confident choices). Guard tests: the rule stands in `## The doubts` before the change;
+    TheAgentMadeChoicesOfItsOwn reads the whole file."""
+
+    def test_guard_the_doubts_hold_at_least_one_and_at_most_five(self):
+        self.assertDoubtsRule(DOUBT, r"\bat least one\b|\bone or more\b|\bbetween one\b",
+                              r"\bat most five\b|\bup to five\b|\bno more than five\b|\band five\b")
+
+    def test_guard_the_doubts_fall_at_the_end_of_program_design(self):
+        self.assertDoubtsRule(DOUBT, r"\bend of (the level )?Program design\b|"
+                                     r"\bProgram design ends\b")
+
+
+class EveryDecisionWasTheOwnersInTheDoubts(TopicsCase):
+    """Scenario: Every decision was the owner's (idea-phase). Guard test: the rule stands in
+    `## The doubts` before the change."""
+
+    def test_guard_with_no_choice_of_the_agent_the_doubts_mark_nothing(self):
+        self.assertDoubtsRule(r"\bno choice of the agent\b|\bevery decision (was|is) the owner",
+                              r"\bmarks? nothing\b|\bno doubt\b|\bwrites? no doubt\b")
+
+
+class TheTextNamesEveryChoiceOfTheAgent(TopicsCase):
+    """Scenario: The text names every choice of the agent (idea-phase, requirement The agent marks
+    its least-confident choices)."""
+
+    def test_every_settled_entry_that_the_agent_answered_can_take_a_doubt(self):
+        self.assertDoubtsRule(r"\b(every|each|any) settled entry\b", r"\banswered\b",
+                              r"\bagent\b", DOUBT, r"\bcan\b|\bmay\b")
+
+    def test_no_sentence_names_only_a_replacing_entry_as_one_that_takes_a_doubt(self):
+        bad = [s for s in sentences(self.levels())
+               if re.search(DOUBT, s, re.I)
+               and re.search(r"\breplacing entry\b|\breplaces another\b", s, re.I)
+               and not re.search(r"\b(every|each|any|also|too|as well|whichever)\b", s, re.I)]
+        self.assertEqual(bad, [], "skills/idea/LEVELS.md still names only a replacing entry as "
+                                  "one that takes a doubt: %s" % bad)
+
+
+class TheTreeCheckWithSectionsMd(unittest.TestCase):
+    """Done when of slice S3: the tree check passes on the repo with the new file
+    skills/idea/SECTIONS.md. TheTreeCheck.test_guard_the_tree_check_passes_on_the_repo runs it on
+    the repo itself."""
+
+    def test_the_idea_folder_holds_sections_md(self):
+        self.assertTrue(SECTIONS_MD.is_file(), "skills/idea/SECTIONS.md does not exist")
+
+    def test_the_tree_check_takes_sections_md_as_a_file_of_the_idea_folder(self):
+        self.assertIn("SECTIONS.md", load_check_tree().STEP_FILES.get("idea", []))
+
+    def test_a_copy_with_sections_md_gives_no_fail_line_on_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = copy_tree(tmp)
+            target = tree / "skills" / "idea" / "SECTIONS.md"
+            if not target.is_file():
+                target.write_text("# The sections of a design\n\n## Interface sheet\n\n"
+                                  "One block for each row of the seam map that is an interface.\n",
+                                  encoding="utf-8")
+            bad = [line for line in fail_lines(run_check_tree(tree).stdout)
+                   if "SECTIONS.md" in line]
+        self.assertEqual(bad, [], "the tree check fails on skills/idea/SECTIONS.md:\n"
+                         + "\n".join(bad))
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: a slice names rows of the seam map, and the write stage writes the four sections
+# (slice S7 of idea-seams-and-program-design). The seam is the text of skills/idea/SECTIONS.md
+# (the form of the four sections and of a small change), skills/idea/WRITE.md (the step that
+# writes the design and the step of the open seams) and skills/grilling/CUT.md. The two configs
+# are tested in maintainer/test_openspec_config_example.py. A missing file or section reads as an
+# empty text, so each test of it fails on an assertion.
+#
+# The contract (the writer of the skill text follows it):
+# - SECTIONS.md holds the sections `## Seam map`, `## Interface sheet`, `## Libraries`, `## Docs`
+#   and `## A small change`, the four sections of a design in that order, then `## A small change`.
+# - One sentence, or one list with its lead line, of SECTIONS.md names the four sections of a
+#   design in order (Seam map, Interface sheet, Libraries, Docs) and says that they stand before
+#   the Slices section. For each of the four, one sentence (or one table row) names the section,
+#   its level and the words `first line` (or the line itself, `Settled at <level>.`).
+# - `## Seam map` of SECTIONS.md: the map is one table with a row for each part; one sentence or
+#   one row names the five columns in order; a behaviour that no test proves is a row that says
+#   so.
+# - `## Docs` of SECTIONS.md: one passage names `### New`, `### Changed`, `### Retired` and
+#   `### Removed` in order; a list with no item holds `none`; one sentence for each list says what
+#   its item holds.
+# - `## A small change` of SECTIONS.md: a small change has no design and none of the four
+#   sections, and its seam stands on the `Seam:` line under the heading of each task section; a
+#   change that adds a library or changes a version is written with a design.
+# - WRITE.md: one sentence says that the four sections are written in every repo (also where the
+#   rule of the repo does not name them), before the Slices section; one sentence says that the
+#   `Seam` field (or line) of a slice holds the name of each row of the seam map that its tests go
+#   through, word for word; one sentence puts a semicolon between two names; one sentence sends
+#   the session back to Architecture design for a slice that no row can test. WRITE.md names
+#   `SECTIONS.md`.
+# - CUT.md: one sentence says that a slice that no row can test is settled at Architecture design
+#   before the cut is recorded. (That a slice takes its seam from the seam map stands already.)
+# ---------------------------------------------------------------------------
+
+SEAM_MAP_SECTION = "Seam map"
+DOCS_SECTION = "Docs"
+LIBRARIES_SECTION = "Libraries"
+SMALL_CHANGE_SECTION = "A small change"
+FOUR_SECTIONS = ("Seam map", "Interface sheet", "Libraries", "Docs")
+MAP_COLUMNS = ("Part", "Its tests go through", "Catches", "Misses", "Outside systems")
+DOC_LISTS = ("### New", "### Changed", "### Retired", "### Removed")
+SEAM_FIELD = r"`Seam:?`|\bSeam (field|line)\b"
+SLICES_SECTION = r"`## Slices`|\bSlices section\b|\bsection Slices\b"
+NO_ROW = r"\bno row\b"
+FIRST_LINE = r"\bfirst line\b|Settled at\b"
+
+
+def in_order(text, names):
+    """True when each name stands in text, each after the one before it (case ignored)."""
+    low, pos = text.lower(), -1
+    for name in names:
+        pos = low.find(name.lower(), pos + 1)
+        if pos < 0:
+            return False
+    return True
+
+
+class FourSectionsCase(TextCase):
+    def sections(self):
+        return read_or_empty(SECTIONS_MD)
+
+    def section(self, heading):
+        return section_of(self.sections(), heading)
+
+    def cut(self):
+        return read_or_empty(CUT_MD)
+
+    def assertSectionRule(self, heading, *patterns):
+        self.assertRule(self.section(heading), "## %s of skills/idea/SECTIONS.md" % heading,
+                        *patterns)
+
+
+class ASliceNamesARow(FourSectionsCase):
+    """Scenario: A slice names a row (idea-phase, requirement The cut names the seams of the seam
+    map)."""
+
+    def test_the_seam_field_holds_the_name_of_each_row_that_its_tests_go_through(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD,
+                        r"\bnames? of (each|every|the) rows?\b|\brow names?\b",
+                        r"\btests go through\b")
+
+    def test_the_names_stand_word_for_word(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD,
+                        r"\brows?\b", r"\bword for word\b|\bexactly\b|\bexact\b")
+
+    def test_the_rows_are_rows_of_the_seam_map(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD, r"\brows?\b",
+                        r"\bseam map\b")
+
+
+class ASliceWithTestsAtTwoInterfaces(FourSectionsCase):
+    """Scenario: A slice with tests at two interfaces (idea-phase, requirement The cut names the
+    seams of the seam map)."""
+
+    def test_a_semicolon_stands_between_two_names_on_the_seam_line(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", SEAM_FIELD + r"|\bnames\b",
+                        r"\bsemicolon\b")
+
+
+class ASliceWithNoRow(FourSectionsCase):
+    """Scenario: A slice with no row (idea-phase, requirement The cut names the seams of the seam
+    map)."""
+
+    def test_the_write_stage_sends_a_slice_with_no_row_back_to_architecture_design(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"\bslice\b", NO_ROW,
+                        r"\bArchitecture design\b", r"\bback\b|\breturns?\b")
+
+    def test_cut_md_settles_a_slice_with_no_row_at_architecture_design_before_the_cut(self):
+        self.assertRule(self.cut(), "skills/grilling/CUT.md", r"\bslice\b", NO_ROW,
+                        r"\bArchitecture design\b", r"\bbefore\b", r"\bcut\b",
+                        r"\brecord")
+
+
+class AChangeWithADesign(FourSectionsCase):
+    """Scenario: A change with a design (idea-phase, requirement The design holds four sections
+    before its slices)."""
+
+    def test_sections_md_holds_the_four_sections_and_a_small_change_in_order(self):
+        headings = [l for l in self.sections().splitlines() if l.startswith("## ")]
+        want = ["## %s" % name for name in FOUR_SECTIONS] + ["## %s" % SMALL_CHANGE_SECTION]
+        self.assertEqual([h for h in headings if h in want], want,
+                         "the ## sections of skills/idea/SECTIONS.md are not %s" % want)
+
+    def test_one_passage_names_the_four_sections_in_order_before_the_slices(self):
+        hits = [p for p in passages(self.sections())
+                if in_order(p, FOUR_SECTIONS) and re.search(r"\bbefore\b", p, re.I)
+                and re.search(SLICES_SECTION + r"|\bSlices\b", p)]
+        self.assertTrue(hits, "no passage of skills/idea/SECTIONS.md names the sections Seam map, "
+                              "Interface sheet, Libraries and Docs in order, before the Slices")
+
+    def test_the_write_stage_writes_the_four_sections_before_the_slices_in_every_repo(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"\bfour sections\b",
+                        r"\b(every|each|any) repo\b", r"\bbefore\b", SLICES_SECTION)
+
+    def test_also_where_the_rule_of_the_repo_does_not_name_them(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"\bfour sections\b",
+                        r"\brule\b", r"\bdoes not name\b|\bnames? (them )?not\b|\bnames? none\b"
+                        r"|\beven where\b|\balso where\b")
+
+    def test_the_write_stage_points_at_sections_md(self):
+        self.assertRule(self.write(), "skills/idea/WRITE.md", r"SECTIONS\.md")
+
+
+class EachSectionNamesItsLevel(FourSectionsCase):
+    """Scenario: Each section names its level (idea-phase, requirement The design holds four
+    sections before its slices)."""
+
+    LEVEL_OF = {"Seam map": "Architecture design", "Interface sheet": "Program design",
+                "Libraries": "Program design", "Docs": "Slices and tests"}
+
+    def test_the_first_line_of_each_section_names_its_level(self):
+        self.assertRule(self.sections(), "skills/idea/SECTIONS.md", r"\bfirst line\b",
+                        r"\blevel\b")
+
+    def test_each_section_names_its_own_level(self):
+        for name, level in self.LEVEL_OF.items():
+            with self.subTest(section=name):
+                self.assertRule(self.sections(), "skills/idea/SECTIONS.md",
+                                r"\b%s\b" % re.escape(name), r"\b%s\b" % re.escape(level),
+                                FIRST_LINE)
+
+
+class ARowForEachPart(FourSectionsCase):
+    """Scenario: A row for each part (idea-phase, requirement The seam map is one table). The one
+    block of the interface sheet for each row that is an interface is tested in
+    APartBehindACommandLine (test_one_block_for_each_row_that_is_an_interface and
+    test_the_block_stands_under_the_name_of_the_row)."""
+
+    def test_the_seam_map_is_one_table_with_a_row_for_each_part(self):
+        self.assertSectionRule(SEAM_MAP_SECTION, r"\bone table\b", r"\brow for (each|every) part\b")
+
+    def test_the_seam_map_names_the_five_columns_in_order(self):
+        hits = [s for s in sentences(self.section(SEAM_MAP_SECTION)) if in_order(s, MAP_COLUMNS)]
+        self.assertTrue(hits, "no sentence or row of ## Seam map of skills/idea/SECTIONS.md names "
+                              "the columns %s in order" % (MAP_COLUMNS,))
+
+
+class ABehaviourThatNoTestProves(FourSectionsCase):
+    """Scenario: A behaviour that no test proves (idea-phase, requirement The seam map is one
+    table)."""
+
+    def test_a_behaviour_that_no_test_proves_is_a_row_that_says_so(self):
+        self.assertSectionRule(SEAM_MAP_SECTION, r"\bbehaviou?r\b", r"\bno test\b", r"\brow\b",
+                               r"\bsays so\b|" + NOT_PROVEN)
+
+
+class ASmallChange(FourSectionsCase):
+    """Scenario: A small change (idea-phase, requirement A small change holds none of the four
+    sections)."""
+
+    def test_a_small_change_holds_none_of_the_four_sections(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"\bnone of the four sections\b|"
+                               r"\bno(ne)? (of )?the four sections\b")
+
+    def test_a_small_change_has_no_design(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"\bno `?design\b|\bwithout a design\b")
+
+    def test_its_seam_stands_on_the_seam_line_under_the_heading_of_each_task_section(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"`Seam:`", r"\btask sections?\b",
+                               r"\bheading\b|\bunder\b")
+
+
+class ASmallChangeThatAddsALibrary(FourSectionsCase):
+    """Scenario: A small change that adds a library (idea-phase, requirement A small change holds
+    none of the four sections)."""
+
+    def test_a_change_that_adds_a_library_or_changes_a_version_is_written_with_a_design(self):
+        self.assertSectionRule(SMALL_CHANGE_SECTION, r"\badds? a library\b",
+                               r"\bchanges? a version\b", r"\bwith a design\b|`design\.md`")
+
+
+class AChangeThatTouchesNoDoc(FourSectionsCase):
+    """Scenario: A change that touches no doc (idea-phase, requirement The plan holds four lists
+    for docs)."""
+
+    def test_the_docs_section_names_the_four_lists_in_order(self):
+        docs = self.section(DOCS_SECTION)
+        hits = [p for p in passages(docs) if in_order(p, DOC_LISTS)]
+        self.assertTrue(hits, "no passage of ## Docs of skills/idea/SECTIONS.md names %s in order"
+                        % (DOC_LISTS,))
+
+    def test_a_list_with_no_item_holds_the_word_none(self):
+        self.assertSectionRule(DOCS_SECTION, r"\blist\b", r"\bno item\b|\bempty\b|\bnothing\b",
+                               r"`none`")
+
+
+class AChangeThatRenamesACommand(FourSectionsCase):
+    """Scenario: A change that renames a command (idea-phase, requirement Each list for docs holds
+    one kind of item)."""
+
+    def test_an_item_of_retired_is_a_name_that_must_be_gone_from_the_docs(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bRetired\b", r"\bname\b",
+                               r"\bgone\b|\bno longer\b|\bmust not\b")
+
+    def test_an_item_of_changed_names_a_behaviour_and_the_words_to_search_for(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bChanged\b", r"\bbehaviou?r\b",
+                               r"\bwords\b", r"\bsearch")
+
+    def test_an_item_of_new_says_what_a_reader_must_learn_and_names_the_doc(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bNew\b", r"\breader\b", r"\blearn\b",
+                               r"\bdoc\b")
+
+
+class AChangeThatRemovesAFeatureWithAPageOfItsOwn(FourSectionsCase):
+    """Scenario: A change that removes a feature with a page of its own (idea-phase, requirement
+    Each list for docs holds one kind of item)."""
+
+    def test_an_item_of_removed_is_a_doc_or_a_section_with_no_subject_left(self):
+        self.assertSectionRule(DOCS_SECTION, r"\bRemoved\b", r"\bdoc\b", r"\bsection\b",
+                               r"\bno subject\b|\bnothing left\b")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase: The interface sheet is checked against the scenarios (slice S8 of
+# idea-seams-and-program-design). The seam is the text of skills/idea/WRITE.md: the step that
+# checks the change folder (the one that runs `openspec validate`) holds the two checks, so they
+# run in the stage Checks and gate, before the step of the plan commit. The steps keep their
+# numbers: the check is step 9 and the plan commit step 10.
+# ---------------------------------------------------------------------------
+
+SHEET = r"\binterface sheet\b|\bsheet\b"
+
+
+class SheetCheckCase(TextCase):
+    def check_step(self):
+        steps = [s for s in numbered_steps(self.write()) if "Run `openspec validate" in s]
+        self.assertEqual(len(steps), 1, "no single step of skills/idea/WRITE.md runs "
+                                        "`openspec validate`")
+        return steps[0]
+
+    def assertStepRule(self, *patterns):
+        self.assertRule(self.check_step(), "the check step of skills/idea/WRITE.md", *patterns)
+
+
+class TheChecksOfTheSheetStandInTheCheckStep(SheetCheckCase):
+    """Requirement The interface sheet is checked against the scenarios: in the stage Checks and
+    gate, before the plan commit."""
+
+    def test_the_check_step_names_the_interface_sheet(self):
+        self.assertStepRule(r"\binterface sheet\b", r"\bscenarios?\b")
+
+    def test_the_check_step_is_step_9_and_the_plan_commit_is_step_10(self):
+        # Interface sheet of the change: the steps keep their numbers.
+        self.assertTrue(re.match(r"9\. ", self.check_step()), self.check_step()[:80])
+        commit = [s for s in numbered_steps(self.write()) if "That commit is the plan commit" in s]
+        self.assertEqual(len(commit), 1, "no single step of skills/idea/WRITE.md makes the plan "
+                                         "commit")
+        self.assertTrue(re.match(r"10\. ", commit[0]), commit[0][:80])
+
+
+class AScenarioThatTheInterfaceCannotShow(SheetCheckCase):
+    """Scenario: A scenario that the interface cannot show (idea-phase, requirement The interface
+    sheet is checked against the scenarios)."""
+
+    def test_each_scenario_of_a_part_is_checked_through_the_block_of_that_part(self):
+        self.assertStepRule(r"\b(each|every) scenario\b", r"\bpart\b", r"\bblock\b",
+                            r"\bthrough\b|\bchecked\b")
+
+    def test_where_one_cannot_the_session_adds_to_the_block_or_corrects_the_scenario(self):
+        self.assertStepRule(r"\badds?\b", r"\bblock\b", r"\bcorrects?\b", r"\bscenario\b")
+
+    def test_the_scenario_to_correct_is_one_about_the_inside(self):
+        self.assertStepRule(r"\bcorrects?\b", r"\bscenario\b", r"\binside\b|\bhides?\b")
+
+
+class AnErrorWithNoScenario(SheetCheckCase):
+    """Scenario: An error with no scenario (idea-phase, requirement The interface sheet is checked
+    against the scenarios)."""
+
+    def test_each_error_and_each_result_on_the_sheet_has_a_scenario(self):
+        self.assertStepRule(r"\b(each|every) error\b", r"\bresult\b", r"\bscenario\b", SHEET)
+
+    def test_where_one_has_none_the_session_adds_the_scenario(self):
+        self.assertStepRule(r"\b(adds?|writes?) (a|the) scenario\b",
+                            r"\bnone\b|\bno scenario\b|\bmissing\b|\bwithout\b|\blacks?\b")
 
 
 if __name__ == "__main__":

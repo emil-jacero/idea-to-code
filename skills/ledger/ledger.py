@@ -35,14 +35,17 @@ SCOPES = ("product", "architecture", "program-design", "flow", "slices")
 KINDS = ("question", "choice")
 STATUSES = ("open", "settled", "dropped", "replaced")
 TYPES = ("decision",)
-LEADS_TO = ("adr", "glossary", "guide", "idea", "none")
+LEADS_TO = ("adr", "glossary", "guide", "idea", "rule", "none")
+CRITERIA = ("money", "lost-data", "security", "public-contract")  # why a behaviour is critical
+MARK_BYS = ("agent", "owner")  # who marks a behaviour as critical
 IDEA_PARENT = "idea"  # the parent of an entry that the idea itself opened
 BYS = ("owner", "delegated", "agent", "rule")
 
 # The key order of the form (skills/grilling/LEDGER.md), with `type` after `id` and `why`
 # in the answer. A key that the form does not know goes last, in its own order.
-TOP_ORDER = ("idea", "idea_history", "claims", "entries")
+TOP_ORDER = ("idea", "idea_history", "claims", "critical", "entries")
 CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
+CRITICAL_ORDER = ("behaviour", "criterion", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at")
 ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
     "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
@@ -110,6 +113,9 @@ def normalize(data):
     data.setdefault("idea_history", [])
     data["idea_history"] = [to_text(v) for v in (data["idea_history"] or [])]
     data["claims"] = [ordered(c, CLAIM_ORDER) for c in (data.get("claims") or [])]
+    if "critical" in data:  # a ledger from before holds no list, and gets none from a write
+        data["critical"] = [ordered(m, CRITICAL_ORDER) if isinstance(m, dict) else m
+                            for m in (data["critical"] or [])]
     entries = []
     for entry in data.get("entries") or []:
         entry = dict(entry)
@@ -241,7 +247,7 @@ def cmd_init(args):
     with Locked(args.run):
         if ledger.exists():
             raise Refusal("%s exists: init does not replace a ledger" % ledger)
-        write_ledger(args.run, {"idea": args.idea, "idea_history": [], "claims": [], "entries": []})
+        write_ledger(args.run, {"idea": args.idea, "idea_history": [], "claims": [], "critical": [], "entries": []})
     print("created %s" % ledger)
     return 0
 
@@ -274,6 +280,60 @@ def cmd_claim_add(args):
         ]
         write_ledger(args.run, data)
     print("added claim: %s" % args.claim)
+    return 0
+
+
+def standing(mark):
+    """True for a mark that is not dropped."""
+    return isinstance(mark, dict) and not mark.get("dropped_at")
+
+
+def mark_words(args):
+    """The behaviour of a mark call with its white space made single, and its stripped why (empty when none)."""
+    return " ".join((args.behaviour or "").split()), (args.why or "").strip()
+
+
+def cmd_critical_add(args):
+    """Add a mark: a behaviour that is critical by one criterion, with its why; the list is created if it is missing."""
+    refuse_archive(args.run)
+    behaviour, why = mark_words(args)
+    if not behaviour:
+        raise Refusal("critical add needs --behaviour: the name of a requirement of the change")
+    if not why:
+        raise Refusal("critical add needs --why: one sentence on why the behaviour is critical")
+    with Locked(args.run):
+        data = load(args.run)
+        marks = list(data.get("critical") or [])
+        if any(standing(m) and m.get("behaviour") == behaviour for m in marks):
+            raise Refusal("the behaviour %r already holds a mark that stands" % behaviour)
+        marks.append({
+            "behaviour": behaviour, "criterion": args.criterion, "why": why, "by": args.by,
+            "at": now(), "dropped_by": None, "dropped_why": None, "dropped_at": None,
+        })
+        data["critical"] = marks
+        write_ledger(args.run, data)
+    print("marked %s as critical by %s" % (behaviour, args.criterion))
+    return 0
+
+
+def cmd_critical_drop(args):
+    """Drop the mark that stands on a behaviour: the record stays, with who dropped it, why and when."""
+    refuse_archive(args.run)
+    behaviour, why = mark_words(args)
+    if not why:
+        raise Refusal("critical drop needs --why: one sentence on why the behaviour is not critical")
+    with Locked(args.run):
+        data = load(args.run)
+        marks = list(data.get("critical") or [])
+        found = [m for m in marks if standing(m) and m.get("behaviour") == behaviour]
+        if not found:
+            raise Refusal("no mark that stands names the behaviour %r" % behaviour)
+        found[0]["dropped_by"] = args.by
+        found[0]["dropped_why"] = why
+        found[0]["dropped_at"] = now()
+        data["critical"] = marks
+        write_ledger(args.run, data)
+    print("dropped the mark on %s" % behaviour)
     return 0
 
 
@@ -1046,6 +1106,23 @@ def cmd_check(args):
         if "evidence" not in entry:
             warnings.append("entry %s: the evidence key is missing" % eid)
 
+    for place, mark in enumerate(data.get("critical") or [], 1):
+        if not isinstance(mark, dict):
+            failures.append("critical: mark %d is not a mapping" % place)
+            continue
+        name = one_line(mark.get("behaviour"))
+        if name:
+            label = "the mark on %s" % name
+        else:
+            label = "mark %d" % place
+            failures.append("critical: mark %d holds no behaviour" % place)
+        if mark.get("criterion") not in CRITERIA:
+            failures.append("critical: %s holds the criterion %r, which is not one of %s"
+                            % (label, mark.get("criterion"), ", ".join(CRITERIA)))
+        if mark.get("by") not in MARK_BYS:
+            failures.append("critical: %s is by %r, which is not one of %s"
+                            % (label, mark.get("by"), ", ".join(MARK_BYS)))
+
     decisions = Path(args.run) / DECISIONS_NAME
     if decisions.is_file():
         try:
@@ -1111,7 +1188,134 @@ def cmd_lint(args):
                 if pattern.search(line):
                     print("%s:%d %s" % (path.relative_to(folder).as_posix(), number, found))
                     hits += 1
+    hits += lint_design(folder, data)
+    hits += lint_marks(folder, data)
     return 1 if hits else 0
+
+
+DESIGN_SECTIONS = ("## Seam map", "## Interface sheet", "## Libraries", "## Docs")
+
+
+def outside_code_blocks(lines):
+    """The lines of the design with each line of a fenced code block blanked, so that the line numbers stay.
+    A block runs from a line that starts with three backticks or three tildes, after any spaces, to the
+    next line that starts with the same mark; an unclosed block runs to the end."""
+    out = []
+    mark = None
+    for line in lines:
+        start = line.lstrip()[:3]
+        if mark is None and start in ("```", "~~~"):
+            mark = start
+            out.append("")
+        elif mark is not None:
+            if start == mark:
+                mark = None
+            out.append("")
+        else:
+            out.append(line)
+    return out
+
+
+def seam_map_names(lines):
+    """The names of the rows of the seam map: the first cell of each table row under `## Seam map`, the header and the separator rows left out."""
+    names = []
+    inside = False
+    header_seen = False
+    for line in lines:
+        if line.startswith("## "):
+            inside = line.strip() == "## Seam map"
+            continue
+        text = line.strip()
+        if not inside or not text.startswith("|"):
+            continue
+        cells = [c.strip() for c in text.strip("|").split("|")]
+        if not header_seen:
+            header_seen = True
+            continue
+        if cells[0] and not set(cells[0]) <= set("-: "):
+            names.append(cells[0])
+    return names
+
+
+def lint_seam_lines(lines):
+    """Each name of a `Seam:` line of a slice block that is no row of the seam map, as one line of output."""
+    rows = set(seam_map_names(lines))
+    out = []
+    slices = False
+    block = ""
+    for number, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            slices = line.strip() == "## Slices"
+        elif slices and line.startswith("### "):
+            block = line[4:].split(":")[0].strip()
+        found = re.match(r"Seam:\s*(.*)$", line) if slices and block else None
+        if not found:
+            continue
+        for name in (n.strip() for n in found.group(1).split(";")):
+            if name and name not in rows:
+                out.append("design.md:%d %s: the name %s is no row of the seam map" % (number, block, name))
+    return out
+
+
+def lint_sections(lines):
+    """Each of the four sections of a new plan that is missing, out of order or after `## Slices`, as one line of output."""
+    headings = [line.strip() for line in lines]
+    if "## Slices" not in headings:
+        return []
+    slices_at = headings.index("## Slices")
+    out = []
+    last = -1
+    for section in DESIGN_SECTIONS:
+        if section not in headings:
+            out.append("design.md: the section %s is missing" % section)
+            continue
+        at = headings.index(section)
+        if at > slices_at:
+            out.append("design.md:%d the section %s stands after ## Slices" % (at + 1, section))
+        elif at < last:
+            out.append("design.md:%d the section %s is out of order" % (at + 1, section))
+        else:
+            last = at
+    return out
+
+
+def requirement_names(folder):
+    """The names of the requirements of the specs of a change folder: the text after `### Requirement:`."""
+    names = set()
+    for spec in sorted((Path(folder) / "specs").glob("*/spec.md")):
+        for line in spec.read_text(encoding="utf-8").splitlines():
+            found = re.match(r"###\s+Requirement:\s*(.*?)\s*$", line)
+            if found:
+                names.add(" ".join(found.group(1).split()))
+    return names
+
+
+def lint_marks(folder, data):
+    """Each mark that stands on a name that is no requirement of the change folder, as one line of output."""
+    marks = [m for m in data.get("critical") or [] if standing(m)]
+    if not marks:
+        return 0
+    names = requirement_names(folder)
+    found = [m for m in marks if m.get("behaviour") not in names]
+    for mark in found:
+        print("critical: the mark on %s names no requirement of the change folder" % mark.get("behaviour"))
+    return len(found)
+
+
+def lint_design(folder, data):
+    """The two checks of the design: the `Seam:` lines against the seam map, and the four sections of a new plan, which only a ledger with the list `critical` has."""
+    path = Path(folder) / "design.md"
+    if not path.is_file():
+        return 0
+    lines = outside_code_blocks(path.read_text(encoding="utf-8").splitlines())
+    found = []
+    if "## Seam map" in (line.strip() for line in lines):
+        found += lint_seam_lines(lines)
+    if "critical" in data:
+        found += lint_sections(lines)
+    for line in found:
+        print(line)
+    return len(found)
 
 
 # ---------------------------------------------------------------------------
@@ -1219,16 +1423,33 @@ def decision_block(entry):
     return lines
 
 
-def level_section(printed, scope, title):
+def critical_block(marks):
+    """The block `### Critical behaviours`: a row for each mark that stands, or the line that says there is none."""
+    lines = ["### Critical behaviours", ""]
+    rows = [m for m in marks if standing(m)]
+    if not rows:
+        return lines + ["No behaviour of this change is marked as critical."]
+    lines += ["| Behaviour | Criterion | Why | Marked by |", "| --- | --- | --- | --- |"]
+    for mark in rows:
+        lines.append("| %s | %s | %s | %s |" % (cell(mark.get("behaviour")), cell(mark.get("criterion")),
+                                               cell(mark.get("why")), cell(mark.get("by"))))
+    return lines
+
+
+def level_section(printed, scope, title, marks=None):
+    """A level of the file; `marks` (a list, maybe empty) adds the block of critical behaviours at its end."""
     entries = [e for e in printed if e["scope"] == scope]
     lines = ["## %s" % title, ""]
     if not entries:
-        return lines + ["This level holds no decision."]
-    lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
-    for entry in entries:
-        lines.append("| %s | %s | %s |" % (cell(entry["question"]), cell(decided_text(entry)), entry["answer"].get("by")))
-    for number, entry in enumerate(entries):
-        lines += [""] + (["---", ""] if number else []) + decision_block(entry)
+        lines.append("This level holds no decision.")
+    else:
+        lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
+        for entry in entries:
+            lines.append("| %s | %s | %s |" % (cell(entry["question"]), cell(decided_text(entry)), entry["answer"].get("by")))
+        for number, entry in enumerate(entries):
+            lines += [""] + (["---", ""] if number else []) + decision_block(entry)
+    if marks is not None:
+        lines += [""] + (["---", ""] if entries else []) + critical_block(marks)
     return lines
 
 
@@ -1239,7 +1460,9 @@ def render_decisions(data, need_doubt=True):
     if need_doubt and choices and not any(one_line(e.get("doubt")) for e in choices):
         raise Refusal("no choice of the agent holds a doubt: run doubt on the choices that are least sure")
     sections = [least_confident_section(printed), changed_section(data, printed)]
-    sections += [level_section(printed, scope, title) for scope, title in LEVELS]
+    marks = [m for m in data.get("critical") or []] if "critical" in data else None
+    sections += [level_section(printed, scope, title, marks if scope == "product" else None)
+                 for scope, title in LEVELS]
     lines = ["# Decisions", "",
              "The ledger tool printed this file from %s. Do not edit it: the next print writes it again." % LEDGER_NAME]
     for section in sections:
@@ -1559,7 +1782,11 @@ def build_parser():
     sub.set_defaults(func=cmd_claims_check)
 
     sub = commands.add_parser(
-        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder; "
+        "lint", help="list each ledger id (entry or claim) found in the change files of a change folder, "
+        "each mark of the ledger that stands on a name that is no requirement of a spec of the change folder, "
+        "each name on a Seam line of design.md that is no row of its seam map, and each of the four sections "
+        "of a new plan that is missing, out of order or after the Slices section; "
+        "the checks of design.md read no line inside a fenced code block; "
         "exit 1 when it lists one, 2 with no questions.yaml; writes nothing")
     sub.add_argument("folder", help="the change folder: it holds questions.yaml and the change files")
     sub.set_defaults(func=cmd_lint)
@@ -1687,6 +1914,27 @@ def build_parser():
         "exit 1 and write nothing when choices of the agent hold no doubt (a write prints it with no such refusal)")
     run_option(sub)
     sub.set_defaults(func=cmd_decisions)
+
+    critical = commands.add_parser("critical", help="mark the behaviours of the change that are critical")
+    critical_commands = critical.add_subparsers(dest="critical_command", required=True, parser_class=Parser)
+    sub = critical_commands.add_parser(
+        "add", help="add a mark: a behaviour, one criterion and one sentence why; exit 1 for an empty behaviour, "
+        "an empty why or a behaviour that holds a mark already")
+    run_option(sub)
+    sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
+    sub.add_argument("--criterion", required=True, choices=CRITERIA, help="why the behaviour is critical")
+    sub.add_argument("--why", required=True, help="one sentence on why the behaviour meets the criterion")
+    sub.add_argument("--by", choices=MARK_BYS, default="agent", help="who marks the behaviour; agent when left out")
+    sub.set_defaults(func=cmd_critical_add)
+
+    sub = critical_commands.add_parser(
+        "drop", help="drop the mark that stands on a behaviour, with a why; the record stays; exit 1 for an empty why "
+        "or a behaviour that holds no mark that stands")
+    run_option(sub)
+    sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
+    sub.add_argument("--why", required=True, help="one sentence on why the behaviour is not critical")
+    sub.add_argument("--by", choices=MARK_BYS, default="agent", help="who drops the mark; agent when left out")
+    sub.set_defaults(func=cmd_critical_drop)
 
     sub = commands.add_parser("check", help="check the ledger, its hash and its history")
     run_option(sub)

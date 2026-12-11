@@ -111,11 +111,11 @@ Slice S6 (the Inbox send) assumptions; its tests are in maintainer/test_ledger_i
 Slice S10 (the fields that no command wrote) assumptions:
 
 - `answer`, `choice` and `replace` take `[--thoughts <text>] [--evidence <folder>]
-  [--leads-to adr|glossary|guide|idea|none]` and write them to `thoughts`, `evidence` and
+  [--leads-to adr|glossary|guide|idea|none|rule]` and write them to `thoughts`, `evidence` and
   `leads_to` of the entry that holds the answer (on `replace`, the new entry). With none of
   them the entry holds `thoughts: null`, `evidence: null`, `leads_to: none`. `--evidence` is a
   path relative to the folder that holds the ledger; an absolute path is a refusal (exit 1,
-  the output names `evidence`). A value of `--leads-to` outside the five is a wrong call
+  the output names `evidence`). A value of `--leads-to` outside the six is a wrong call
   (argparse): exit 2, the output names the value, the files stay as they were. `replace` with
   one of the three options and no `--choice` is a refusal: exit 1, the output names `choice`.
   A refused command leaves questions.yaml and its hash file byte for byte the same.
@@ -1718,9 +1718,9 @@ class FieldCase(DecisionCase):
         self.assertEqual(entry["evidence"], evidence)
         self.assertEqual(entry["leads_to"], leads_to)
 
-    def assert_lists_the_five(self, out):
+    def assert_lists_the_values(self, out):
         # the refusal of a value outside the set says which values are allowed
-        for value in ("adr", "glossary", "guide", "idea", "none"):
+        for value in ("adr", "glossary", "guide", "idea", "none", "rule"):
             self.assertIn(value, out)
 
     def assert_no_such_fields(self, entry):
@@ -1747,7 +1747,8 @@ class TestAnswerFields(FieldCase):
         self.assertEqual(self.answer(entry_id)[0], 0)
         self.assert_no_such_fields(self.entries()[-1])
 
-    def test_each_of_the_five_values_of_leads_to_is_written(self):
+    def test_each_value_of_leads_to_but_rule_is_written(self):
+        # the value rule has tests of its own in TestLeadsToRule
         for value in ("adr", "glossary", "guide", "idea", "none"):
             with self.subTest(leads_to=value):
                 entry_id = self.asked_id()
@@ -1756,13 +1757,13 @@ class TestAnswerFields(FieldCase):
                 self.assertEqual(self.entries()[-1]["leads_to"], value)
                 self.assertEqual(self.check()[0], 0)
 
-    def test_a_value_of_leads_to_outside_the_five_exits_2_names_it_and_changes_nothing(self):
+    def test_a_value_of_leads_to_outside_its_values_exits_2_names_it_and_changes_nothing(self):
         entry_id = self.asked_id()
         before = self.files()
         code, out = self.answer(entry_id, leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
         self.assertEqual(self.entries()[-1]["status"], "open")
 
@@ -1826,7 +1827,7 @@ class TestChoiceFields(FieldCase):
         code, out = self.choice(leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
         self.assertEqual(self.entries(), [])
 
@@ -1884,7 +1885,7 @@ class TestReplaceWithFields(FieldCase):
         code, out = self.replace(self.old, leads_to="bogusdoc")
         self.assertEqual(code, 2, out)
         self.assertIn("bogusdoc", out)
-        self.assert_lists_the_five(out)
+        self.assert_lists_the_values(out)
         self.assertEqual(self.files(), before)
 
     def test_the_fields_with_no_choice_are_a_refusal_that_names_choice(self):
@@ -1900,6 +1901,67 @@ class TestReplaceWithFields(FieldCase):
         code, out = self.replace(open_id, thoughts=self.THOUGHTS, leads_to="adr")
         self.assert_refused(code, out, "settled")
         self.assertEqual(self.files(), before)
+
+
+class TestLeadsToRule(FieldCase):
+    """Scenario: An answer that became a rule (ledger-tool, requirement An answer writes its
+    thoughts, evidence and outcome document), slice S6."""
+
+    replace = TestReplaceWithFields.replace
+    NEW_Q = TestReplaceWithFields.NEW_Q
+
+    def test_an_owner_answer_with_leads_to_rule_holds_rule_and_check_exits_0(self):
+        # Done when: `check` exits 0 on a ledger whose entry holds `leads_to: rule`
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, leads_to="rule")
+        self.assertEqual(code, 0, out)
+        entry = self.entries()[-1]
+        self.assertEqual(entry["answer"]["by"], "owner")
+        self.assertEqual(entry["leads_to"], "rule")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_an_owner_answer_with_thoughts_evidence_and_leads_to_rule_holds_the_three(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, **self.fields(leads_to="rule"))
+        self.assertEqual(code, 0, out)
+        self.assert_fields(self.entries()[-1], self.THOUGHTS, self.EVIDENCE, "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_choice_with_leads_to_rule_holds_rule(self):
+        code, out = self.choice(leads_to="rule")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_a_replace_with_leads_to_rule_holds_rule(self):
+        old = self.asked_id()
+        self.assertEqual(self.answer(old)[0], 0)
+        code, out = self.replace(old, leads_to="rule")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_check_exits_0_on_a_ledger_written_with_leads_to_rule(self):
+        # Done when: `check` reads `leads_to: rule` as an allowed value, apart from the write
+        entry_id = self.asked_id()
+        self.assertEqual(self.answer(entry_id, leads_to="adr")[0], 0)
+        text = self.ledger.read_text()
+        self.assertEqual(text.count('leads_to: "adr"'), 1, text)
+        self.ledger.write_text(text.replace('leads_to: "adr"', 'leads_to: "rule"'))
+        digest = hashlib.sha256(self.ledger.read_bytes()).hexdigest()
+        self.hash_file.write_text(digest + "\n")
+        self.assertEqual(self.entries()[-1]["leads_to"], "rule")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_wrong_value_of_leads_to_names_rule_among_the_allowed_values(self):
+        entry_id = self.asked_id()
+        code, out = self.answer(entry_id, leads_to="bogusdoc")
+        self.assertEqual(code, 2, out)
+        allowed = re.search(r"choose from ([^)]*)\)", out)
+        self.assertIsNotNone(allowed, out)
+        self.assertRegex(allowed.group(1), r"\brule\b")
 
 
 class TestIdeaCommand(LedgerCase):
@@ -4437,6 +4499,864 @@ class TestADoubtOnAQuestionThatTheAgentAnswered(DecisionsFileCase):
         self.assertIn(self.QUESTION, least)
         self.assertIn(self.OPT_A, least)
         self.assertIn(self.DOUBT, least)
+
+
+# ---------------------------------------------------------------------------
+# Slice S1 of idea-seams-and-program-design: a critical mark, from the command to the decisions file.
+#
+# Assumptions of these tests (the spec leaves them open; the code writer follows them):
+#
+# - `critical add --run <folder> --behaviour <name> --criterion <criterion> --why <text>`; the
+#   criterion is one of `money`, `lost-data`, `security` and `public-contract`. An unknown
+#   criterion is a wrong call of argparse: exit 2, and the output names `--criterion`.
+# - The `at` of a mark is the clock of the tool, which LEDGER_NOW overrides.
+# - A refusal (exit 1) names its cause: the word `why` for an empty why, and the behaviour for a
+#   second mark on it.
+# - `check` names a broken mark by its behaviour; a mark with no behaviour is named by the word
+#   `critical` and the word `behaviour` on one fail line.
+# - The criterion cell of the table holds the criterion as written in the ledger (`money`,
+#   `security`), and the `Marked by` cell holds the `by` of the mark.
+
+BEFORE_CRITICAL = "before_critical.yaml"
+BEFORE_CRITICAL_PRINT = "before_critical.decisions.md"
+CRITICAL_HEADER = ["Behaviour", "Criterion", "Why", "Marked by"]
+NO_MARK_LINE = "No behaviour of this change is marked as critical."
+MARK_KEYS = ["behaviour", "criterion", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at"]
+
+
+class CriticalCase(DecisionsFileCase):
+    """A run folder that `init` started; marks are written by `critical add`."""
+
+    READ = "Who may read a stored file"
+    READ_WHY = "A wrong check shows a private file to a stranger."
+    REFUND = "A refund of a failed upload"
+    REFUND_WHY = "A wrong sum pays out money that is not owed."
+
+    def critical_add(self, behaviour, criterion, why, *extra):
+        return self.tool("critical", "add", "--run", str(self.run_dir), "--behaviour", behaviour,
+                         "--criterion", criterion, "--why", why, *extra)
+
+    def marks(self):
+        data = self.load()
+        self.assertIn("critical", data, "the ledger holds no list critical")
+        return data["critical"]
+
+    def critical_block(self, text):
+        """The lines of `### Critical behaviours`, which must be the last `###` block of `## Product design`."""
+        product = self.section(text, "## Product design")
+        titles = [i for i, l in enumerate(product) if l.startswith("### ")]
+        self.assertTrue(titles, "## Product design holds no ### block:\n" + text)
+        self.assertEqual(product[titles[-1]].strip(), "### Critical behaviours",
+                         "## Product design does not end with ### Critical behaviours:\n" + "\n".join(product))
+        return product[titles[-1] + 1:]
+
+    def critical_rows(self, text):
+        rows = self.table(self.critical_block(text))
+        self.assertEqual(rows[0], CRITICAL_HEADER, rows)
+        return [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]
+
+    def assert_fail_names(self, out, *words):
+        """A `fail:` line of `check` holds each word."""
+        fails = [l for l in out.splitlines() if l.startswith("fail:")]
+        self.assertTrue(any(all(w in l for w in words) for l in fails),
+                        "no fail line names %s:\n%s" % (words, out))
+
+    def write_marks(self, *marks):
+        """A ledger written by hand with the list critical and a hash that matches it."""
+        data = {"idea": "Stored files are shared by link", "idea_history": [], "claims": [],
+                "critical": list(marks), "entries": []}
+        self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+        self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
+
+    def mark(self, behaviour, criterion="security", by="agent"):
+        return {"behaviour": behaviour, "criterion": criterion, "why": "A wrong check leaks a file.",
+                "by": by, "at": "2026-12-06T12:00:00Z", "dropped_by": None, "dropped_why": None,
+                "dropped_at": None}
+
+
+class TestACriticalMarkIsARecordOfTheLedger(CriticalCase):
+    """ledger-tool: A critical mark is a record of the ledger."""
+
+    def test_a_mark_is_added_with_its_values_and_by_agent(self):
+        # Scenario: A mark is added
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 1, marks)
+        self.assertEqual(list(marks[0]), MARK_KEYS)
+        self.assertEqual(marks[0], {
+            "behaviour": self.READ, "criterion": "security", "why": self.READ_WHY, "by": "agent",
+            "at": self.T_ASK, "dropped_by": None, "dropped_why": None, "dropped_at": None})
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_each_of_the_four_criteria_is_taken(self):
+        # Requirement: the criterion is one of money, lost-data, security and public-contract
+        for number, criterion in enumerate(("money", "lost-data", "security", "public-contract")):
+            code, out = self.critical_add("Behaviour %d" % number, criterion, "It matters.")
+            self.assertEqual(code, 0, out)
+        self.assertEqual([m["criterion"] for m in self.marks()],
+                         ["money", "lost-data", "security", "public-contract"])
+        self.assertEqual(self.check()[0], 0)
+
+    def test_an_unknown_criterion_exits_2_and_writes_no_record(self):
+        # Scenario: An unknown criterion
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "important", self.READ_WHY)
+        self.assertEqual(code, 2, out)
+        self.assertIn("--criterion", out)
+        self.assertIn("important", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_mark_on_a_ledger_from_before_creates_the_list(self):
+        # Scenario: A mark on a ledger from before
+        self.place(BEFORE_CRITICAL)
+        self.assertNotIn("critical", self.load())
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 1, marks)
+        self.assertEqual((marks[0]["behaviour"], marks[0]["criterion"], marks[0]["why"], marks[0]["by"]),
+                         (self.READ, "security", self.READ_WHY, "agent"))
+        self.assertEqual(len(self.load()["entries"]), 2)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_the_list_critical_stands_after_claims(self):
+        # Names of the interface sheet: the list critical, after claims
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(list(self.load()), ["idea", "idea_history", "claims", "critical", "entries"])
+
+
+class TestAnEmptyOrDoubledMarkIsRefused(CriticalCase):
+    """ledger-tool: An empty or doubled mark is refused."""
+
+    def test_a_second_mark_on_one_behaviour_exits_1_and_changes_nothing(self):
+        # Scenario: A second mark on one behaviour
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "public-contract", "Clients rely on the answer.")
+        self.assertEqual(code, 1, out)
+        self.assertIn(self.READ, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_mark_with_no_why_exits_1_and_changes_nothing(self):
+        # Scenario: A mark with no why
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", "")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_why_of_white_space_only_is_empty(self):
+        # Scenario: A mark with no why (a why of blanks is empty)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", "   ")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_guard_an_add_with_an_empty_behaviour_exits_1_and_changes_nothing(self):
+        # Scenario: An add with an empty behaviour (guard: the refusal stands since slice S1)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add("", "security", self.READ_WHY)
+        self.assertEqual(code, 1, out)
+        self.assertIn("--behaviour", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestTheDecisionsFilePrintsTheCriticalBehaviours(CriticalCase):
+    """ledger-tool: The decisions file prints the critical behaviours."""
+
+    def test_two_marks_end_the_product_section_with_a_row_each(self):
+        # Scenario: Two marks
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(self.critical_add(self.REFUND, "money", self.REFUND_WHY)[0], 0)
+        text = self.printed()
+        rows = self.critical_rows(text)
+        self.assertEqual(rows, [[self.READ, "security", self.READ_WHY, "agent"],
+                                [self.REFUND, "money", self.REFUND_WHY, "agent"]])
+        # The block stands in Product design and in no other section.
+        self.assertEqual(text.count("### Critical behaviours"), 1, text)
+
+    def test_two_marks_stand_after_the_decisions_of_product_design(self):
+        # Scenario: Two marks (the block is the last block of a section that holds decisions)
+        self.place(BEFORE_CRITICAL)
+        self.assertEqual(self.critical_add(self.READ, "security", self.READ_WHY)[0], 0)
+        self.assertEqual(self.critical_add(self.REFUND, "money", self.REFUND_WHY)[0], 0)
+        text = self.printed()
+        product = self.section(text, "## Product design")
+        self.assertEqual(self.table(product)[0], ["Decision", "Decided", "By"])
+        rows = self.critical_rows(text)
+        self.assertEqual([(r[0], r[1]) for r in rows], [(self.READ, "security"), (self.REFUND, "money")])
+
+    def test_a_mark_prints_the_file_again_in_the_same_call(self):
+        # Scenario: A mark prints the file again; Done when: a mark that `critical add` wrote
+        # stands in the table of a decisions.md that the same call printed
+        self.printed()
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY)
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "agent"]])
+        self.assertNotIn(NO_MARK_LINE, text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestALedgerFromBeforePrintsNoBlockOfMarks(CriticalCase):
+    """ledger-tool: A ledger from before prints no block of marks (guard tests)."""
+
+    def place_with_print(self):
+        self.place(BEFORE_CRITICAL)
+        shutil.copy(FIXTURES / BEFORE_CRITICAL_PRINT, self.decisions_file)
+
+    def test_check_passes_and_the_file_holds_no_block(self):
+        # Scenario: A ledger from before (guard)
+        self.place_with_print()
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("### Critical behaviours", self.decisions_file.read_text(encoding="utf-8"))
+
+    def test_a_print_again_is_the_print_of_the_earlier_version(self):
+        # Requirement: the file SHALL be the same as an earlier version of the tool printed it (guard)
+        self.place_with_print()
+        code, out = self.decisions()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.decisions_file.read_bytes(), (FIXTURES / BEFORE_CRITICAL_PRINT).read_bytes())
+
+
+class TestTheCheckReadsTheListOfMarks(CriticalCase):
+    """ledger-tool: The check reads the list of marks."""
+
+    def test_a_mark_with_a_broken_criterion_fails_and_is_named(self):
+        # Scenario: A mark with a broken criterion
+        self.write_marks(self.mark(self.READ), self.mark(self.REFUND, criterion="important"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, self.REFUND, "important")
+        self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
+
+    def test_a_mark_with_no_behaviour_fails_and_is_named(self):
+        # Scenario: A mark with no behaviour
+        self.write_marks(self.mark(self.READ), self.mark(""))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, "critical", "behaviour")
+
+    def test_a_mark_by_an_unknown_name_fails_and_is_named(self):
+        # Scenario: A mark by an unknown name
+        self.write_marks(self.mark(self.READ), self.mark(self.REFUND, by="robot"))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, self.REFUND, "robot")
+        self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
+
+
+class TestALedgerStartsWithInitAndAnEmptyListOfMarks(CriticalCase):
+    """ledger-tool: A ledger starts with init."""
+
+    def fresh(self):
+        self.ledger.unlink()
+        self.hash_file.unlink()
+
+    def test_a_new_ledger_holds_the_lists_in_order_and_check_passes(self):
+        # Scenario: A new ledger
+        self.fresh()
+        code, out = self.init("Stored files are shared by link")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.ledger.is_file())
+        self.assertTrue(self.hash_file.is_file())
+        self.assertEqual(list(self.load()), ["idea", "idea_history", "claims", "critical", "entries"])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_init_on_a_ledger_from_before_exits_1_and_changes_nothing(self):
+        # Scenario: A ledger exists (guard): init leaves a ledger with no list critical as it is
+        self.place(BEFORE_CRITICAL)
+        before = self.snapshot(self.run_dir)
+        code, out = self.init("Another idea")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_new_ledger_holds_an_empty_list_and_the_file_says_no_mark(self):
+        # Scenario: A new ledger holds an empty list of marks
+        self.fresh()
+        self.assertEqual(self.init("Stored files are shared by link")[0], 0)
+        self.assertEqual(self.marks(), [])
+        block = [l.strip() for l in self.critical_block(self.printed()) if l.strip()]
+        self.assertEqual(block, [NO_MARK_LINE])
+
+
+# ---------------------------------------------------------------------------
+# Slice S7 of idea-seams-and-program-design: the lint checks the `Seam:` lines against the seam
+# map, and the four sections of a new plan. Each test runs `lint <change folder>` as a command on
+# a scratch change folder. Assumptions:
+# - A slice block is a `### <heading>` under `## Slices` of `design.md`; the `Seam:` line of a
+#   block names the slice by its heading, so a hit line names `S2` for the block `### S2: ...`.
+# - A row of the seam map is named by its first cell, the text between the first two `|` of a
+#   row, with white space trimmed; the header row and the separator row are no row.
+# - A hit of the four sections names the section with its `## `, as `## Libraries`.
+# - The ledger that `init` writes holds the list `critical` (empty); the fixture
+#   before_critical.yaml holds none. Neither holds an id that the texts below use.
+# ---------------------------------------------------------------------------
+
+UPLOAD_API = "The upload API"
+IMPORT_CLI = "The command line of the import tool"
+
+
+def seam_map(*parts):
+    rows = "".join("| %s | Its own interface | What it gets | Nothing | None |\n" % p for p in parts)
+    return ("## Seam map\n\nSettled at Architecture design.\n\n"
+            "| Part | Its tests go through | Catches | Misses | Outside systems |\n"
+            "| --- | --- | --- | --- | --- |\n" + rows)
+
+
+def slice_block(number, seam):
+    return ("### S%d: Slice %d\n\nDelivers: the scenario A file is uploaded.\nSeam: %s\n"
+            "May affect: none\nDepends on: none\nDone when: the scenario passes.\n\n"
+            % (number, number, seam))
+
+
+SHEET = "## Interface sheet\n\nSettled at Program design.\n\n### %s\n\nThe routes.\n\n" % UPLOAD_API
+LIBRARIES = "## Libraries\n\nSettled at Program design.\n\nnone\n\n"
+DOCS = ("## Docs\n\nSettled at Slices and tests.\n\n### New\n\nnone\n\n### Changed\n\nnone\n\n"
+        "### Retired\n\nnone\n\n### Removed\n\nnone\n\n")
+
+
+def design(*slices, sections=None):
+    """A design of a new plan: the four sections in order, then `## Slices` with the slices."""
+    if sections is None:
+        sections = [seam_map(UPLOAD_API, IMPORT_CLI), SHEET, LIBRARIES, DOCS]
+    body = "".join(s if s.endswith("\n\n") else s + "\n" for s in sections)
+    return ("# Design\n\n## Context\n\nUploads are retried.\n\n" + body + "## Slices\n\n"
+            + "".join(slices))
+
+
+class SeamLintCase(LintCase):
+    """A change folder whose ledger `init` wrote, so it holds the list `critical`."""
+
+    def write_change(self, design_text):
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("tasks.md", "## 1. Slice\n\n- [ ] 1.1 Do it\n")
+        self.write("specs/upload/spec.md", "### Requirement: R\nThe tool SHALL work.\n")
+        if design_text is not None:
+            self.write("design.md", design_text)
+
+    def assert_hit(self, out, *words):
+        lines = [l for l in out.splitlines() if all(w in l for w in words)]
+        self.assertTrue(lines, "no line of the lint names %s:\n%s" % (words, out))
+
+    def assert_live(self, design_text, *words):
+        """The control of a test that wants exit 0: a design that differs in one point exits 1,
+        so the check reads this design."""
+        self.write("design.md", design_text)
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check this design:\n" + out)
+        self.assert_hit(out, *words)
+
+
+class TestTheLintChecksTheSeamLines(SeamLintCase):
+    """ledger-tool: The lint checks the Seam lines against the seam map."""
+
+    def test_a_seam_line_that_names_a_row_exits_0(self):
+        # Scenario: A Seam line that names a row
+        self.write_change(None)
+        self.assert_live(design(slice_block(1, "The upload service")), "S1", "The upload service")
+        self.write("design.md", design(slice_block(1, UPLOAD_API), slice_block(2, IMPORT_CLI)))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_seam_line_that_names_no_row_exits_1_and_names_the_slice_and_the_name(self):
+        # Scenario: A Seam line that names no row
+        self.write_change(design(slice_block(1, UPLOAD_API), slice_block(2, "The upload page")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S2", "The upload page")
+        self.assertFalse([l for l in out.splitlines() if "S1" in l], out)
+
+    def test_each_name_that_is_no_row_is_listed(self):
+        # Requirement: lint lists each name on a Seam line that is not the name of a row
+        self.write_change(design(slice_block(1, "The upload page"), slice_block(2, "The import job")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The upload page")
+        self.assert_hit(out, "S2", "The import job")
+
+    def test_a_seam_line_with_two_rows_exits_0(self):
+        # Scenario: A Seam line with two rows
+        self.write_change(None)
+        self.assert_live(design(slice_block(1, "%s; The import job" % UPLOAD_API)),
+                         "S1", "The import job")
+        self.write("design.md", design(slice_block(1, "%s; %s" % (UPLOAD_API, IMPORT_CLI))))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_second_name_of_a_line_with_two_names_is_checked_too(self):
+        # Requirement: a semicolon divides two names on one line; each name is checked
+        self.write_change(design(slice_block(1, "%s; The import job" % UPLOAD_API)))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The import job")
+        self.assertFalse([l for l in out.splitlines() if UPLOAD_API in l and "The import job" not in l],
+                         out)
+
+    def test_guard_a_design_with_no_seam_map_is_not_checked(self):
+        # Scenario: A design with no seam map is not checked (guard: the lint before the change
+        # reads no Seam line). The ledger holds no list critical, so the four sections are not
+        # checked either.
+        self.place(BEFORE_CRITICAL)
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API and the page that calls it"))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_seam_lines_are_checked_with_no_list_critical(self):
+        # Requirement: the Seam lines are checked wherever design.md holds `## Seam map`
+        self.place(BEFORE_CRITICAL)
+        self.write_change(design(slice_block(1, "The upload page")))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S1", "The upload page")
+
+
+def fenced(text, mark="```"):
+    """A fenced code block of the design that holds the text."""
+    return "%s markdown\n%s%s\n\n" % (mark, text, mark)
+
+
+class TestTheLintReadsNoLineInsideACodeBlock(SeamLintCase):
+    """ledger-tool: The lint reads no line inside a code block of the design."""
+
+    SEAM = slice_block(1, UPLOAD_API)
+
+    def test_a_section_heading_inside_a_code_block_is_missing(self):
+        # Scenario: A section heading inside a code block
+        self.assertIn("critical", self.load())
+        sheet_with_example = SHEET + "An example of a section:\n\n" + fenced(LIBRARIES)
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), sheet_with_example, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Libraries")
+        for present in ("## Seam map", "## Interface sheet", "## Docs"):
+            self.assertNotIn(present, out)
+
+    def test_a_seam_map_inside_a_code_block_checks_no_seam_line(self):
+        # Scenario: A seam map inside a code block. The ledger holds no list critical, so the four
+        # sections are not checked.
+        self.place(BEFORE_CRITICAL)
+        plain = "the upload API and the page that calls it"
+        head = "# Design\n\n## Context\n\nUploads are retried.\n\n"
+        tail = "## Slices\n\n" + slice_block(1, plain)
+        self.write_change(None)
+        # Control: the same seam map outside a code block checks the Seam line.
+        self.assert_live(head + seam_map(UPLOAD_API) + "\n" + tail, "S1", plain)
+        self.write("design.md", head + "An example of a seam map:\n\n" + fenced(seam_map(UPLOAD_API)) + tail)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_row_inside_a_code_block_is_no_row_of_the_seam_map(self):
+        # Scenario: A row inside a code block
+        old_row = "| The old tool | Its own interface | What it gets | Nothing | None |\n"
+        map_with_example = (seam_map(UPLOAD_API, IMPORT_CLI) + "\nA row of an old plan:\n\n"
+                            + fenced(old_row, "~~~"))
+        self.write_change(design(self.SEAM, slice_block(2, "The old tool"),
+                                 sections=[map_with_example, SHEET, LIBRARIES, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "S2", "The old tool")
+        self.assertFalse([l for l in out.splitlines() if "S1" in l], out)
+
+
+class TestTheLintChecksTheFourSections(SeamLintCase):
+    """ledger-tool: The lint checks the four sections of a new plan."""
+
+    SEAM = slice_block(1, UPLOAD_API)
+
+    def test_a_new_plan_with_the_four_sections_exits_0(self):
+        # Scenario: A new plan with the four sections
+        self.write_change(None)
+        self.assert_live(design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, DOCS]),
+                         "## Libraries")
+        self.write("design.md", design(self.SEAM))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_a_new_plan_with_a_section_missing_exits_1_and_names_it(self):
+        # Scenario: A new plan with a section missing
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Libraries")
+        for present in ("## Seam map", "## Interface sheet", "## Docs"):
+            self.assertNotIn(present, out)
+
+    def test_each_missing_section_is_listed(self):
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API"))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        for section in ("## Seam map", "## Interface sheet", "## Libraries", "## Docs"):
+            self.assert_hit(out, section)
+
+    def test_a_section_out_of_order_exits_1_and_is_named(self):
+        # Requirement: a section that is out of order is listed
+        self.write_change(design(self.SEAM, sections=[seam_map(UPLOAD_API), LIBRARIES, SHEET, DOCS]))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue([l for l in out.splitlines() if "## Interface sheet" in l or "## Libraries" in l],
+                        out)
+
+    def test_a_section_after_the_slices_exits_1_and_is_named(self):
+        # Requirement: a section that stands after `## Slices` is listed
+        text = design(self.SEAM, sections=[seam_map(UPLOAD_API), SHEET, LIBRARIES]) + "\n" + DOCS
+        self.write_change(text)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assert_hit(out, "## Docs")
+
+    def test_guard_a_plan_from_before_is_not_checked(self):
+        # Scenario: A plan from before is not checked (guard: the lint before the change checks no
+        # section)
+        self.place(BEFORE_CRITICAL)
+        self.write_change("# Design\n\n## Context\n\nUploads are retried.\n\n## Slices\n\n"
+                          + slice_block(1, "the upload API"))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_guard_a_small_change_with_no_design_is_not_checked(self):
+        # Scenario: A small change with no design is not checked (guard)
+        self.assertIn("critical", self.load())
+        self.write_change(None)
+        self.write("tasks.md", "## 1. Upload retries\n\nSeam: the upload API\n\n- [ ] 1.1 Do it\n")
+        self.assertFalse((self.run_dir / "design.md").exists())
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+
+class TestTheLintPassesOnThisChange(unittest.TestCase):
+    """Done when of slice S7 of idea-seams-and-program-design: `lint` exits 0 on the folder of this
+    change. The folder is found in openspec/changes/ or, after the archive, in its archive/."""
+
+    def lint(self, folder):
+        result = subprocess.run([sys.executable, str(LEDGER), "lint", str(folder)],
+                                capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_lint_exits_0_on_the_folder_of_this_change(self):
+        found = sorted(REPO_ROOT.glob("openspec/changes/**/*idea-seams-and-program-design"))
+        found = [f for f in found if (f / "questions.yaml").is_file()]
+        if not found:
+            self.skipTest("the folder of the change idea-seams-and-program-design is gone")
+        folder = found[0]
+        # Control: a copy of the folder whose design names, on the Seam line of S7, a row that
+        # the seam map does not hold, exits 1 and names S7 and that name. So the lint reads the
+        # Seam lines of this design, and the exit 0 below means they name rows of its map.
+        scratch = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, scratch, True)
+        copy = scratch / folder.name
+        shutil.copytree(folder, copy)
+        text = (copy / "design.md").read_text(encoding="utf-8")
+        good = "\nSeam: The command line of the ledger tool"
+        bad = "The command line of the lint tool"
+        line = text.index(good, text.index("### S7:"))
+        text = text[:line] + "\nSeam: " + bad + text[line + len(good):]
+        (copy / "design.md").write_text(text, encoding="utf-8")
+        code, out = self.lint(copy)
+        self.assertEqual(code, 1, "the lint does not check the Seam lines of this design:\n" + out)
+        hits = [l for l in out.splitlines() if "S7" in l and bad in l]
+        self.assertTrue(hits, "no line of the lint names S7 and %r:\n%s" % (bad, out))
+        # The real folder.
+        code, out = self.lint(folder)
+        self.assertEqual(code, 0, out)
+
+
+# ---------------------------------------------------------------------------
+# Slice S8 of idea-seams-and-program-design: `critical add --by owner`, `critical drop`, the print
+# that leaves out a dropped mark, and the lint of a mark that names no requirement. Each test runs
+# the tool as a command on a scratch run folder, which is also the change folder of the lint.
+# Assumptions:
+# - `critical drop` takes `--run`, `--behaviour`, `--why` and `--by`, as the interface sheet names
+#   them; `--by` is `agent` when it is left out, and the time of the drop is the time of the call
+#   (LEDGER_NOW in the tests).
+# - A drop sets `dropped_by`, `dropped_why` and `dropped_at` and leaves each other key of the record
+#   as it was.
+# - A requirement is named by the text after `### Requirement:` in a `spec.md` under `specs/` of
+#   the change folder, with white space trimmed; a hit line of the lint names the behaviour of the
+#   mark.
+# ---------------------------------------------------------------------------
+
+DROP_WHY = "The owner says a wrong refund is fixed by hand within a day."
+
+
+class DropCase(CriticalCase):
+    """A run folder that `init` started, with the commands `critical add` and `critical drop`."""
+
+    def critical_drop(self, behaviour, why, *extra):
+        return self.tool("critical", "drop", "--run", str(self.run_dir), "--behaviour", behaviour,
+                         "--why", why, *extra)
+
+    def added(self, behaviour, criterion, why, *extra):
+        code, out = self.critical_add(behaviour, criterion, why, *extra)
+        self.assertEqual(code, 0, out)
+
+
+class TestAMarkOfTheOwner(DropCase):
+    """ledger-tool: A critical mark is a record of the ledger (the option --by)."""
+
+    def test_a_mark_with_by_owner_holds_by_owner(self):
+        # Scenario: A mark of the owner
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.marks(), [{
+            "behaviour": self.READ, "criterion": "security", "why": self.READ_WHY, "by": "owner",
+            "at": self.T_ASK, "dropped_by": None, "dropped_why": None, "dropped_at": None}])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_mark_with_by_agent_holds_by_agent(self):
+        # Requirement: the record holds `by: agent` (the option given as agent)
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "agent")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([m["by"] for m in self.marks()], ["agent"])
+
+    def test_the_mark_of_the_owner_is_printed_as_marked_by_owner(self):
+        # Requirement: the column Marked by of the block holds who marked it
+        self.printed()
+        self.added(self.READ, "security", self.READ_WHY, "--by", "owner")
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "owner"]])
+
+    def test_an_unknown_by_exits_2_and_writes_nothing(self):
+        # Interface sheet: exit 2 for a wrong call; --by is agent or owner
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add(self.READ, "security", self.READ_WHY, "--by", "robot")
+        self.assertEqual(code, 2, out)
+        self.assertIn("robot", out)
+        # The refusal names the values that --by takes, not an unknown option.
+        self.assertNotIn("unrecognized arguments", out)
+        self.assertIn("owner", out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+
+class TestAMarkIsDroppedAndNotDeleted(DropCase):
+    """ledger-tool: A mark is dropped and not deleted."""
+
+    def test_the_owner_drops_a_mark_and_the_record_stays(self):
+        # Scenario: The owner drops a mark
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.now = self.T_ANSWER
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 2, marks)
+        self.assertEqual(marks[1], {
+            "behaviour": self.REFUND, "criterion": "money", "why": self.REFUND_WHY, "by": "agent",
+            "at": self.T_ASK, "dropped_by": "owner", "dropped_why": DROP_WHY,
+            "dropped_at": self.T_ANSWER})
+        # The other mark is not touched.
+        self.assertEqual((marks[0]["behaviour"], marks[0]["dropped_by"], marks[0]["dropped_at"]),
+                         (self.READ, None, None))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_drop_with_no_by_is_by_agent(self):
+        # Interface sheet: --by is agent when it is left out
+        self.added(self.READ, "security", self.READ_WHY)
+        code, out = self.critical_drop(self.READ, "It is not critical after all.")
+        self.assertEqual(code, 0, out)
+        mark = self.marks()[0]
+        self.assertEqual((mark["dropped_by"], mark["dropped_why"]),
+                         ("agent", "It is not critical after all."))
+
+    def test_a_mark_that_is_dropped_already_exits_1_and_changes_nothing(self):
+        # Scenario: A mark that is dropped already
+        self.added(self.READ, "security", self.READ_WHY)
+        code, out = self.critical_drop(self.READ, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "Dropped a second time.", "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_behaviour_that_holds_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A behaviour that holds no mark
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_on_a_ledger_with_no_mark_exits_1_and_changes_nothing(self):
+        # Scenario: A behaviour that holds no mark (the list is empty)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, DROP_WHY)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_with_no_why_exits_1_and_changes_nothing(self):
+        # Scenario: A drop with no why
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "", "--by", "owner")
+        self.assertEqual(code, 1, out)
+        self.assertIn("why", out.lower())
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_drop_with_a_why_of_blanks_exits_1_and_changes_nothing(self):
+        # Scenario: A drop with no why (a why of blanks is empty)
+        self.added(self.READ, "security", self.READ_WHY)
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_drop(self.READ, "   ")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
+
+    def test_a_behaviour_is_marked_again_after_a_drop(self):
+        # Scenario: A behaviour is marked again after a drop
+        self.added(self.READ, "security", self.READ_WHY)
+        self.now = self.T_ANSWER
+        self.assertEqual(self.critical_drop(self.READ, DROP_WHY, "--by", "owner")[0], 0)
+        code, out = self.critical_add(self.READ, "public-contract", "Clients rely on the answer.")
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 2, marks)
+        self.assertEqual([m["behaviour"] for m in marks], [self.READ, self.READ])
+        self.assertEqual((marks[0]["criterion"], marks[0]["dropped_by"], marks[0]["dropped_why"],
+                          marks[0]["dropped_at"]), ("security", "owner", DROP_WHY, self.T_ANSWER))
+        self.assertEqual(marks[1], {
+            "behaviour": self.READ, "criterion": "public-contract",
+            "why": "Clients rely on the answer.", "by": "agent", "at": self.T_ANSWER,
+            "dropped_by": None, "dropped_why": None, "dropped_at": None})
+        self.assertEqual(self.critical_rows(self.printed()),
+                         [[self.READ, "public-contract", "Clients rely on the answer.", "agent"]])
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+class TestTheDecisionsFileLeavesOutADroppedMark(DropCase):
+    """ledger-tool: The decisions file prints the critical behaviours (a dropped mark)."""
+
+    def test_a_dropped_mark_holds_no_row_and_the_block_says_no_mark(self):
+        # Scenario: A dropped mark
+        self.added(self.READ, "security", self.READ_WHY)
+        self.assertEqual(self.critical_drop(self.READ, DROP_WHY, "--by", "owner")[0], 0)
+        block = [l.strip() for l in self.critical_block(self.printed()) if l.strip()]
+        self.assertEqual(block, [NO_MARK_LINE])
+
+    def test_a_mark_that_the_owner_dropped_is_gone_from_the_printed_table(self):
+        # Done when: a mark that the owner dropped is gone from the table of decisions.md (the
+        # drop prints the file again in the same call, as each write of the ledger does)
+        self.printed()
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        code, out = self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")
+        self.assertEqual(code, 0, out)
+        text = self.decisions_file.read_text(encoding="utf-8")
+        self.assertEqual(self.critical_rows(text), [[self.READ, "security", self.READ_WHY, "agent"]])
+        self.assertNotIn(self.REFUND, text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+
+SPEC_READ = ("## ADDED Requirements\n\n### Requirement: %s\n\nThe service SHALL check who reads a "
+             "stored file.\n\n#### Scenario: A stranger\n\n- **WHEN** a stranger opens the link\n"
+             "- **THEN** the service refuses\n" % CriticalCase.READ)
+SPEC_REFUND = ("## ADDED Requirements\n\n### Requirement: %s\n\nThe service SHALL pay back a "
+               "failed upload once.\n" % CriticalCase.REFUND)
+SPEC_OTHER = ("## ADDED Requirements\n\n### Requirement: A link expires\n\nThe link SHALL expire "
+              "after a day.\n")
+
+
+class TestTheLintFindsAMarkThatNamesNoRequirement(DropCase):
+    """ledger-tool: The lint finds a mark that names no requirement. The run folder is the change
+    folder: it holds the ledger that `init` wrote, the change files and no design.md, so the lint
+    makes none of the checks of the design."""
+
+    def write(self, relative, text):
+        path = self.run_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def lint(self):
+        return self.tool("lint", str(self.run_dir))
+
+    def write_change(self, *specs):
+        self.write("proposal.md", "# Proposal\nPlain words only.\n")
+        self.write("tasks.md", "## 1. Slice\n\n- [ ] 1.1 Do it\n")
+        for capability, text in specs:
+            self.write("specs/%s/spec.md" % capability, text)
+
+    def hit_lines(self, out, behaviour):
+        return [l for l in out.splitlines() if behaviour in l]
+
+    def test_a_mark_on_a_requirement_of_the_change_exits_0(self):
+        # Scenario: A mark on a requirement of the change
+        self.added(self.READ, "security", self.READ_WHY)
+        # Control: the same mark, with no spec that holds its requirement, is a hit; so the
+        # lint reads the marks, and the exit 0 below means the mark names a requirement.
+        self.write_change(("sharing", SPEC_OTHER))
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check the marks:\n" + out)
+        self.assertTrue(self.hit_lines(out, self.READ), out)
+        self.write("specs/sharing/spec.md", SPEC_READ)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_marks_on_requirements_of_two_specs_exit_0(self):
+        # Scenario: A mark on a requirement of the change (each mark names a requirement that a
+        # spec of the change folder holds, in two specs)
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY, "--by", "owner")
+        self.write_change(("sharing", SPEC_READ), ("refunds", SPEC_REFUND))
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+        # Control: the second spec gone, the mark of the refund is a hit.
+        (self.run_dir / "specs" / "refunds" / "spec.md").unlink()
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+
+    def test_a_mark_on_a_name_that_no_spec_holds_exits_1_and_names_it(self):
+        # Scenario: A mark on a name that no spec holds
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), "no line of the lint names %r:\n%s"
+                        % (self.REFUND, out))
+        self.assertFalse(self.hit_lines(out, self.READ), out)
+
+    def test_a_name_in_the_text_of_a_spec_is_no_requirement(self):
+        # Requirement: the behaviour is the name of a requirement, not a word of its text
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ + "\nThe text names %s once.\n" % self.REFUND))
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+
+    def test_a_dropped_mark_on_a_name_that_no_spec_holds_exits_0(self):
+        # Scenario: A dropped mark on a name that no spec holds
+        self.added(self.READ, "security", self.READ_WHY)
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        # Control: while the mark stands, the lint names it.
+        code, out = self.lint()
+        self.assertEqual(code, 1, "the lint does not check the marks:\n" + out)
+        self.assertTrue(self.hit_lines(out, self.REFUND), out)
+        self.assertEqual(self.critical_drop(self.REFUND, DROP_WHY, "--by", "owner")[0], 0)
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+
+    def test_the_lint_of_a_mark_writes_nothing(self):
+        # Requirement of lint: it writes nothing
+        self.added(self.REFUND, "money", self.REFUND_WHY)
+        self.write_change(("sharing", SPEC_READ))
+        before = self.snapshot(self.run_dir)
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.snapshot(self.run_dir), before)
 
 
 if __name__ == "__main__":

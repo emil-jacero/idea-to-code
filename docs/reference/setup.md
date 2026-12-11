@@ -33,16 +33,17 @@ A *migration* takes a repo from the version that its `i2c.yaml` holds to the cur
 setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
-the whole file or nothing, and changes nothing on a second run. It exits 0 when the file is current
-or migrated, 1 when it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key
-that the old form did not know, an old file that misses a switch of `parts`, a given value of the
-wrong kind, a new file that would fail the check script, or a wrong call), 2 when the folder holds
-no `i2c.yaml`, and 3 when it needs a value that only the owner knows: it writes nothing and prints
-each key that it needs, and the session asks and runs it again with the answers. It prints each old
-key with its new key, each value that has no new home, and each comment that it did not keep. The
-guide holds one section for each version: why the version exists, what the program does, what the
-session asks the owner, and what the session changes in the other files that setup wrote, such as
-the copy of the example OpenSpec config. The session asks only what the program cannot know.
+the whole file or nothing, and changes nothing on a second run. For a file of version 1 it changes
+only the number on the line of the version. It exits 0 when the file is current or migrated, 1 when
+it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
+not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
+that would fail the check script, or a wrong call), 2 when the folder holds no `i2c.yaml`, and 3
+when it needs a value that only the owner knows: it writes nothing and prints each key that it
+needs, and the session asks and runs it again with the answers. It prints each old key with its new
+key, each value that has no new home, and each comment that it did not keep. The guide holds one
+section for each version: why the version exists, what the program does, what the session asks the
+owner, and what the session changes in the other files that setup wrote, such as the copy of the
+example OpenSpec config. The session asks only what the program cannot know.
 
 A step command stops in a repo with no `i2c.yaml`, and names the setup command. The flow needs
 `python3` with the YAML parser PyYAML, because each step command runs the check script of
@@ -80,6 +81,13 @@ artifact `rules:` (`design` asks for `## Slices`, `tasks` asks for one task sect
 `proposal` asks for `## User stories` where used), and `operations:` guidance (worded so that it
 does not clash with slice commits). Config text points only inside the repo; see
 [`examples/openspec-config.yaml`](../../examples/openspec-config.yaml).
+
+A repo that was set up before the seam map existed gets the four sections of a design with no
+change of its config: the write stage writes the Seam map, the Interface sheet, the Libraries and
+the Docs before `## Slices` in every repo, whatever its `design` rule says
+([The four sections of a design](idea.md#the-four-sections-of-a-design)). The migration of
+that repo's `i2c.yaml` to version 2 shows the owner the four changed rules of the copied OpenSpec
+config.
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
@@ -187,7 +195,7 @@ installed from
 | `research` | Settles a fact from primary sources, in a cited note. | idea, side step | adapted |
 | `prototype` | Settles a design question with throwaway code. | idea, side step | adapted |
 | `domain-modeling` | Writes a term or a decision record, on the owner's yes. | idea | adapted |
-| `codebase-design` | A reference: the words for deep modules and seams. | idea, build | adapted |
+| `codebase-design` | A reference: the words for deep modules and seams; loaded before the first block of the interface sheet. | idea, build | adapted |
 | `slice-build` | Builds a change slice by slice, tests first; runs the fix round. | build, verify | own |
 | `tdd` | The rules for good tests and the red-green loop. | build, outside a change | adapted |
 | `diagnosing-bugs` | A diagnosis loop for hard bugs and performance regressions. | build, a bug | adapted |
@@ -195,6 +203,7 @@ installed from
 | `code-review` | Reviews the diff against written standards and smells. | verify, outside a change | adapted |
 | `pr` | Writes the pull request body and the breaking footer. | ship | adapted |
 | `owner-gate` | Applies the two owner gates, and records the outcome. | idea to ship, with owner gates | own |
+| `library-check` | Fetches the public facts of a library and writes its library sheet. | idea, side step | own |
 | `improve-codebase-architecture` | Finds modules to deepen. | before idea | upstream, not shipped |
 | The three step commands | Start idea, build and verify. | idea to verify | own |
 | `worker` | Rules of a worker session. | idea to verify | own |
@@ -213,7 +222,7 @@ The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `co
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
 `prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds fourteen method skills, three step commands and the setup command
+The plugin `idea-to-code` holds fifteen method skills, three step commands and the setup command
 ([The kit](#the-kit), [The kit in every repo](optional-parts.md#the-kit-in-every-repo)). In the
 plugin, a skill's full name starts with the plugin's name, for example `idea-to-code:commit`. These
 documents use the short names. With the plugin, a short skill name in prose means the plugin's

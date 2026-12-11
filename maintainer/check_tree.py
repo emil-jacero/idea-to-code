@@ -39,7 +39,8 @@ rules, and nine more checks:
      row that starts with `Only when` for a stage of ONLY_WHEN and with
      `Always` for every other stage, and a numbered list; the stage
      `Slices and tests` of idea.md holds one `**Open:**` note on
-     the `test strategy`; before its first stage section each phase document
+     the `test strategy document`, and four stages of idea.md hold their words
+     (`critical behaviour`, `seam map`, `interface sheet`, `seam map`), whatever their case; before its first stage section each phase document
      holds one stage list, a numbered list with one link per stage section, in
      order, each with the text `Stage <n>: <name>` and the heading of that
      section as its target, and a link to the list of the overview
@@ -96,13 +97,13 @@ PRIVATE = HERE / "private-words.txt"
 
 SKILLS = [
     "chief-of-staff", "code-review", "codebase-design", "commit", "diagnosing-bugs", "domain-modeling",
-    "grilling", "inbox", "ledger", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
+    "grilling", "inbox", "ledger", "library-check", "owner-gate", "pr", "prototype", "research", "slice-build", "tdd", "worker",
 ]
 
 # The three step commands. Each one is a skill folder whose `name:` is the folder name. The folder
-# of `idea` also holds `LEVELS.md`, the four levels, and `WRITE.md`, the write stage; no other command folder holds a second file.
+# of `idea` also holds `LEVELS.md`, the four levels, `WRITE.md`, the write stage, and `SECTIONS.md`, the form of the four sections of a design; no other command folder holds a further file.
 COMMANDS = ["build", "idea", "verify"]
-STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md"]}
+STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md"]}
 
 # The setup command. Its folder is a skill folder whose `name:` is the folder name. It is
 # no step command: it has no run folder, so check 10 does not read it, and check 1 reads it.
@@ -192,7 +193,7 @@ P = {
                "picks the repo, and then starts the plugin's step command there. Where only a "
                "person can start a step command, the routing command names it, and the owner "
                "types it.",
-    "COUNT": "fourteen method skills, three step commands and the setup command",
+    "COUNT": "fifteen method skills, three step commands and the setup command",
     "the setup command": "`/idea-to-code:setup`",
     "the file `i2c.yaml`": "`i2c.yaml`",
     "VERIFY-LINE": "A verify run on an OpenSpec change also applies `openspec/verify.md`, "
@@ -1520,7 +1521,7 @@ def check_9(run):
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-one folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)
@@ -1885,10 +1886,18 @@ RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 # `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
 # condition; the `Runs` row of every other stage starts with `Always`. The stage
 # `Slices and tests` of Idea, the one such stage of idea.md, holds one note that starts with
-# `**Open:**` and holds the words `test strategy`.
+# `**Open:**` and holds the words `test strategy document`. Four stages of idea.md hold
+# the words of their test work (STAGE_WORDS), found whatever their case.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
 ONLY_WHEN = {("Build", "Trouble"), ("Verify", "Fix round")}
 TEST_STRATEGY = {("Idea", "Slices and tests")}
+OPEN_NOTE_WORDS = "test strategy document"
+STAGE_WORDS = {
+    ("Idea", "Product design"): "critical behaviour",
+    ("Idea", "Architecture design"): "seam map",
+    ("Idea", "Program design"): "interface sheet",
+    ("Idea", "Slices and tests"): "seam map",
+}
 STAGE_HEADING = re.compile(r"## Stage (\d+): (.+?)\s*$")
 OVERVIEW_LIST = "README.md#" + slug(STAGES_HEADING.lstrip("# "))
 STAGE_LINK_TEXT = re.compile(r"Stage \d+: \S")
@@ -2008,6 +2017,9 @@ def frame_of(lines):
     return rows
 
 
+QUOTE_MARKS = re.compile(r"^\s*(?:>\s?)+")  # the quote marks at the start of a line
+
+
 def open_notes(lines):
     """The notes of a stage section that start with `**Open:**`: [(line, text of the note)].
 
@@ -2015,7 +2027,7 @@ def open_notes(lines):
     """
     notes, current = [], None
     for number, line in lines:
-        text = re.sub(r"^\s*>\s?", "", line).strip()
+        text = QUOTE_MARKS.sub("", line).strip()
         if text.startswith("**Open:**"):
             current = [number, text]
             notes.append(current)
@@ -2115,6 +2127,11 @@ def check_stage_list(run, doc, sections):
                      % ", ".join(expected[place][0] for place in named))
 
 
+def holds(text, words):
+    """True when `text` holds `words`, whatever the case and the breaks between them."""
+    return " ".join(words.lower().split()) in " ".join(text.lower().split())
+
+
 def check_phase_document(run, doc, phase, stages):
     """The form of one phase document (design.md, "The form of a phase document", and the
     spec, "Phase documents list their stages")."""
@@ -2158,10 +2175,18 @@ def check_phase_document(run, doc, phase, stages):
         if not any(re.match(r" {0,3}\d+\.\s", text) for _, text in lines):
             run.fail(doc, line, "stage `%s`: no numbered list of steps" % name)
         if (phase, name) in TEST_STRATEGY:
-            notes = [note for note in open_notes(lines) if "test strategy" in note[1]]
+            notes = [note for note in open_notes(lines) if holds(note[1], OPEN_NOTE_WORDS)]
             if len(notes) != 1:
                 run.fail(doc, line, "stage `%s`: %d notes start with `**Open:**` and hold the "
-                         "words `test strategy`, not one" % (name, len(notes)))
+                         "words `%s`, not one" % (name, len(notes), OPEN_NOTE_WORDS))
+        words = STAGE_WORDS.get((phase, name))
+        if words is not None:
+            fenced = doc.fenced()
+            span = [line] + [n for n, _ in lines]
+            text = " ".join(QUOTE_MARKS.sub("", doc.lines[n - 1])
+                            for n in span if n not in fenced)
+            if not holds(text, words):
+                run.fail(doc, line, "stage `%s` does not hold the words `%s`" % (name, words))
 
 
 def check_set(run):

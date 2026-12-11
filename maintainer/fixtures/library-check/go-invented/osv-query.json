@@ -1,0 +1,6 @@
+{
+ "url": "https://api.osv.dev/v1/query",
+ "request": "{\"package\":{\"name\":\"github.com/requestz-auth-helper-9431/nope\",\"ecosystem\":\"Go\"},\"version\":\"v1.0.0\"}",
+ "status": 200,
+ "body": "{}"
+}

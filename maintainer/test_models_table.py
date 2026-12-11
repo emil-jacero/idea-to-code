@@ -41,6 +41,7 @@ SUB_AGENT_SKILLS = (
     "prototype/SKILL.md",
     "verify/SKILL.md",
     "owner-gate/SKILL.md",
+    "library-check/SKILL.md",
 )
 
 

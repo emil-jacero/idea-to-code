@@ -1,0 +1,28 @@
+pypi_requests.json | 200 time=0.055373s | https://pypi.org/pypi/requests/json
+pypi_requestz_fake.json | 404 time=0.188546s | https://pypi.org/pypi/requestz-auth-helper-9431/json
+npm_express.json | 200 time=0.107231s | https://registry.npmjs.org/express
+npm_fake.json | 404 time=0.243641s | https://registry.npmjs.org/requestz-auth-helper-9431
+npm_dl_express.json | 200 time=0.058877s | https://api.npmjs.org/downloads/point/last-week/express
+npm_dl_fake.json | 404 time=0.655611s | https://api.npmjs.org/downloads/point/last-week/requestz-auth-helper-9431
+dd_pypi_requests_pkg.json | 200 time=0.137851s | https://api.deps.dev/v3/systems/pypi/packages/requests
+dd_pypi_fake_pkg.json | 404 time=0.099480s | https://api.deps.dev/v3/systems/pypi/packages/requestz-auth-helper-9431
+dd_npm_express_pkg.json | 200 time=0.124092s | https://api.deps.dev/v3/systems/npm/packages/express
+dd_npm_fake_pkg.json | 404 time=0.108228s | https://api.deps.dev/v3/systems/npm/packages/requestz-auth-helper-9431
+dd_pypi_requests_ver.json | 200 time=0.096673s | https://api.deps.dev/v3/systems/pypi/packages/requests/versions/2.34.2
+dd_npm_express_ver.json | 200 time=0.096954s | https://api.deps.dev/v3/systems/npm/packages/express/versions/5.3.0
+dd_pypi_requests_deps.json | 200 time=0.120402s | https://api.deps.dev/v3/systems/pypi/packages/requests/versions/2.34.2:dependencies
+dd_npm_express_deps.json | 200 time=0.212870s | https://api.deps.dev/v3/systems/npm/packages/express/versions/5.3.0:dependencies
+dd_proj_requests.json | 200 time=0.128956s | https://api.deps.dev/v3/projects/github.com%2Fpsf%2Frequests
+dd_proj_express.json | 200 time=0.124251s | https://api.deps.dev/v3/projects/github.com%2Fexpressjs%2Fexpress
+dd_pypi_requests_2190.json | 200 time=0.108960s | https://api.deps.dev/v3/systems/pypi/packages/requests/versions/2.19.0
+osv_requests_latest.json | 200 time=0.292716s | -X POST https://api.osv.dev/v1/query -H Content-Type: application/json -d {"package":{"name":"requests","ecosystem":"PyPI"},"version":"2.34.2"}
+osv_requests_2190.json | 200 time=0.314033s | -X POST https://api.osv.dev/v1/query -H Content-Type: application/json -d {"package":{"name":"requests","ecosystem":"PyPI"},"version":"2.19.0"}
+osv_express_latest.json | 200 time=0.305119s | -X POST https://api.osv.dev/v1/query -H Content-Type: application/json -d {"package":{"name":"express","ecosystem":"npm"},"version":"5.3.0"}
+osv_express_old.json | 200 time=0.299958s | -X POST https://api.osv.dev/v1/query -H Content-Type: application/json -d {"package":{"name":"express","ecosystem":"npm"},"version":"4.16.0"}
+osv_fake.json | 200 time=0.305580s | -X POST https://api.osv.dev/v1/query -H Content-Type: application/json -d {"package":{"name":"requestz-auth-helper-9431","ecosystem":"PyPI"},"version":"1.0.0"}
+endoflife_express.json | 200 time=0.128614s | https://endoflife.date/api/express.json
+endoflife_python.json | 200 time=0.092695s | https://endoflife.date/api/python.json
+bp_api_probe.html | 200 time=0.290898s | https://www.bestpractices.dev/en/projects.json
+bp_repo_readme.md | 200 time=0.262654s | https://raw.githubusercontent.com/coreinfrastructure/best-practices-badge/main/README.md
+bp_lookup_requests.json | 200 time=0.168399s | https://www.bestpractices.dev/projects.json?url=https%3A%2F%2Fgithub.com%2Fpsf%2Frequests
+bp_lookup_express.json | 200 time=0.139346s | https://www.bestpractices.dev/projects.json?url=https%3A%2F%2Fgithub.com%2Fexpressjs%2Fexpress
