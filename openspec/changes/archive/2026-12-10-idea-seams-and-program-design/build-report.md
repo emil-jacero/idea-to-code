@@ -337,3 +337,133 @@ Open after this round:
 - The leads of the first fix round and of the build that no round touched stand in the sections above.
 
 Closed by this round: the two sentences.
+
+## The merge of the default branch
+
+After the archive, the default branch moved: it got the change `config-form`, which gives the config file `i2c.yaml` a version and kind blocks and renames its keys, and then release 0.9.0. The pull request of this change then conflicted with it. The owner asked for an analysis and a plan first, and chose a merge commit over a rebase.
+
+- `249e9af` chore: merge main into the seam map change
+
+The merge brings the default branch at `db0f30a` into the working branch. Both sides changed 27 files. Git merged 23 of them by itself. Four conflicted, and a fresh writer resolved them by one rule: the text of the default branch stays word for word, and what this change added comes on top.
+
+| File | What the default branch did | What this change keeps on top |
+| --- | --- | --- |
+| `GLOSSARY.md` | the terms Migration and Version | the term Seam map |
+| `skills/CREDITS.md` | new wording on the Inbox and the owner gate, and the keys of the new form | the bullet of the library check skill, the sentence on `SEAM.md`, and the counts fifteen and six |
+| `skills/idea/LEVELS.md` | the key of the side steps in the new form | the line on the side work of the library check |
+| `skills/idea/WRITE.md` | the keys of the ADR folder and of the slice check script in the new form | steps 8, 9 and 10 of this change |
+
+This change named a config key in two places only, both in lines that conflicted. Both hold the new form now.
+
+A fresh reviewer read the merge commit against both sides. It found no sentence that the result lost, doubled or changed in the four files, and no sentence of this change, in any file, that names a key, a block or a switch of the old form in backticks or in plain words. Its other points are in the fix round below.
+
+## Fix round
+
+The third round. The owner's answer to the plan for the merge started it, after the result gate and after the archive. Base: main, read as `origin/main`, because the local branch is behind the remote.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before each commit of the round that is no tests commit
+
+On a trial merge, made before the release commit joined the default branch, the check command passed with 19 checks, and the whole test command ran 2,047 tests with one failure. The release commit changes no test. The round mends that failure, and three rows that the review of the merge found.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| The test of the record of the version fails on the merged tree: `examples/openspec-config.yaml` differs from its hash in the record of version 1, and the change owes version 2. Slice S7 changed three rules of that file and added one, and setup copies the file into a repo. The rule that such a change raises the version came with the default branch, after this change was planned | Owner, then Test first | The owner chose version 2. The session wrote it into the specs, a test writer wrote the tests (`bae77c1`), and a code writer wrote the code (`9724486`) |
+| `skills/setup/CONFIG.md`: the row of the switch of the side steps does not name the library check skill, which reads it since this change | Fix | Fixed in `560cb2d` |
+| `skills/setup/CONFIG.md`: the row of the list of written standards names only the code review. Since this change, the idea command and the grilling skill read that list too | Fix | Fixed in `560cb2d` |
+| `skills/CREDITS.md`: the row of the grilling skill names each new file of that skill and not `KEEP.md`, which this change added | Fix | Fixed in `560cb2d` |
+| Three tests of this change check that its new text names no config key by its dotted name, and they match only keys of the old form: `test_the_section_names_no_key_by_its_dotted_name` in `maintainer/test_idea_skill.py`, and the pattern `DOTTED_KEY` in `maintainer/test_keep_answer.py` and in `maintainer/test_library_check_skill.py` | Lead | Not changed. The reason is under Leads |
+
+No finding was about a past commit, and the round has no test-lock finding.
+
+### Questions to the owner
+
+Two, in one message with the analysis and the plan.
+
+- "How does this change pay what it owes to the config version?" The session offered three ways and recommended the second: "Add version 2, as the rule says", "Fold it into version 1, which no release holds yet" and "Take the edit of the example config out of this change". Answer: "Add version 2, as the rule says", with the note "Just made a new release". The recommendation rested on version 1 being unreleased. Release 0.9.0 came out before the answer, so it no longer held.
+- "Do I rebase the branch, as you asked, or merge `main` into it?" The session recommended the merge commit. Answer: "Merge commit".
+
+The answers replaced no decision that the ledger holds, so the ledger has no new entry.
+
+### The spec edits of the round
+
+The change is archived, so its delta specs were merged already. The round added two delta specs to the archived folder and merged them into the main specs. The tests commit carries both.
+
+- `specs/config-migration/spec.md`: six requirements changed and one is new.
+  - Changed: "A migration program takes a config file to the current version" (a file from before the version ends at `version: 2`), "The program reports each move" (on a file of version 1 each comment stays at its place, and the program prints no comment), "The first step moves each key to its home" (the step gives the file a version, which each later step raises), "A migration guide holds one section per version" (two new scenarios on the section of version 2), "The version stands in four places that agree" (the scenario "The guide is behind" in general words) and "Each step of the program has a test on an old file" (a new scenario on the step to version 2).
+  - New: "The second step changes only the line of the version", with four scenarios.
+- `specs/setup-command/spec.md`: "Setup writes the current version" (a fresh repo gets `version: 2`).
+
+Each changed requirement keeps the name of every scenario that it had. `openspec validate --specs` passes on all 20 main specs.
+
+### Commits of the round
+
+- `bae77c1` test(setup): cover version 2 of the config file (tests commit, `Tests-For: verify`)
+- `9724486` feat(setup): raise the config file to version 2
+- `560cb2d` docs(skills): name the new readers of two keys and the keep file
+
+The round has two commits beside the tests commit, because the three rows have nothing to do with the version, and the commit rules ask for one commit for each unrelated change. The whole test command ran once, on the tree that held both, before the first of them.
+
+### What version 2 is
+
+- Version 2 changes no key of `i2c.yaml`. The check script accepts the same keys, and the record of version 2 holds the keys of the record of version 1.
+- The check script holds the current version 2. A file of version 1 still works: the script exits 0 on it and prints its line of news.
+- The migration program has a second step. On a file of version 1 it changes the number of the version and keeps each other byte: each comment, each line end and the layout. It prints no line on a comment. A file from before the version goes through both steps, is written anew as before, and ends at `version: 2`.
+- The migration guide has a section `## Version 2` with the six parts. It names the four changed rules of the example OpenSpec config, and the session shows each to the owner before it changes one.
+- The example config file, the setup skill and the conversion of the old places write `version: 2` as the first line of a new file.
+- The setup skill and the guide now say which sections a file reads: the section of each version above its own, so a file of version 1 reads the section of version 2 only.
+
+### Tests of the round
+
+The tests commit changes five test files and adds none: `maintainer/test_setup_version.py`, `maintainer/test_migrate_config.py`, `maintainer/test_migrate_guide.py`, `maintainer/test_check_config.py` and `maintainer/test_setup_choices.py`.
+
+- 15 tests are new: 7 on the second step of the program, 6 on the section of version 2 of the guide, 1 on the check script with a file of version 1, and 1 on the setup texts.
+- The test of the record that failed on the merged tree stays as it was written. It was the first red test of the round.
+- 93 tests were red at the tests commit, each because the tree was still at version 1. 78 of them are tests of the default branch that the round corrected or that went red through a raised fixture.
+- 9 tests are guards, each with a break check in the report of the test writer: five in `maintainer/test_setup_version.py` (the guide behind, the guide ahead, an example file of another version, an example file one below, and the keys of the record of version 1), three in `maintainer/test_check_config.py` (the first version, and two on a file that is ahead) and one in `maintainer/test_migrate_config.py` (a file that is ahead).
+- New fixtures: the record `maintainer/fixtures/setup-version/2/`, and two old example files of version 1 under `maintainer/fixtures/migrate_config/`, one of them with comments above the version, on the line of a key and between two blocks. The record of version 1 is unchanged.
+- Changed fixtures: the first line of each of the 32 files under `maintainer/fixtures/check_config/` that held `version: 1` now holds `version: 2`, so that each is a current file.
+
+The whole test command ran 2,064 tests with no failure and 8 skipped, and the check command passed with 19 checks.
+
+### What the red check and the reviews found
+
+Fresh sub-agents ran the red check on the tests and reviewed the code before its commit, as in the build.
+
+- Red check, round 1: one fault. A new test compared the record of version 2 with the record of version 1, two fixtures that the round itself wrote, so no code could make it fail. A fresh test writer removed it. A guard through the check script took its place: the keys that the script accepts are the keys of the record of version 1. Round 2 passed.
+- Code review, round 1: two sentences of the section "Read its output" of the guide were false. One said that the last line is the only line for a file of version 1, and a value given with `--set` adds a note. The other said that a trial run prints the same lines, and a trial run prints its own last line. Both corrected.
+- Code review, round 2: one comment of the program said that no step ran on a file of version 1. The step to version 2 runs on it and uses no given value. Corrected. Round 3 found nothing.
+- The reviewer ran the program on files of version 1 in eleven forms, among them line ends of two bytes, a lone carriage return, no line end after the last line, a byte order mark, a quoted key, a comment on the line of the version and the version as the last key. Each run changed only the number, and the result passed the check script.
+- The session read the diff after the reviews and found one sentence that they had missed. The setup skill said to read the guide "from the version of the file", so a file of version 1 would read the section of version 1 again. A fresh writer corrected it in the setup skill and in the first paragraph of the guide, and wrapped two long lines. A review of that round found nothing.
+- Both reviews listed one sentence of `maintainer/README.md` as a lead, because the diff did not touch that file: it said that the test of the program runs it on a file from before the version, and left out the file of version 1. The session had it corrected, because the brief of the round named that file.
+
+### Assumptions
+
+Choices of the session, which the owner's answer did not fix:
+
+- A file of version 1 still works, and the oldest version that works stays 1. Version 2 changes no key, so nothing in such a file is wrong.
+- The step to version 2 keeps each byte of a file of version 1 apart from the number. The owner's answer named a step "that changes only the version line". The program was built to write a file anew from its values, which loses comments, so the round gave the step a path of its own.
+- The output of the program gets no new kind of line. On a file of version 1 it prints the line that says the file is migrated, and a note for a value given with `--set` that the file does not need.
+- The guide names no release number for version 2, because no release holds it yet.
+- The record of version 1 stays in the kit, unchanged: release 0.9.0 holds that version.
+
+Choices of the writers:
+
+- The test writer raised all 32 fixtures of the check script to version 2, and not only those whose tests would break, so that each fixture is a current file. The scenario "The first version" is tested on a copy of version 1 in a temp folder.
+- A file that is ahead is `version: 3` in the test of the program, and the current version plus one in the tests of the check script.
+- The test of the four changed rules asks the section of version 2 for six words that the brief gave. Two of the rules share the words `seam map`, so the test cannot tell those two apart. The review read the section and found each of the four rules named.
+- The code writer chose the path by one test: a file with no version is written anew, and a file with a version keeps its text. A later step that changes a key needs an edit of its own to the text of the file.
+- The program reads the file with its line ends as they are and writes them back unchanged. The step to version 1 still reads each line end as one newline, as before.
+
+### Leads
+
+Open after this round:
+
+- The three guards on dotted key names match only keys of the old form. The session did not turn them to the new form. The rule behind them stands in the design of this change with its reason: the change `config-form` was in its build, so this change named no key. That change is merged, the default branch names keys by their dotted names, and the tree check refuses a key of the old form in the whole kit. To turn the guards would make a rule that nobody decided. The owner may remove the three guards or keep them.
+- The step to version 2 finds the path of a file by its version alone. A later version that moves a key of a file of version 1 needs a way to change the text of such a file and keep its comments. The kit has none yet.
+- The leads of the two earlier rounds and of the build that no round touched stand in the sections above.
+
+Closed by this round: the failing test of the record of the version, and the three rows.
