@@ -155,3 +155,36 @@ The test files were unchanged since `57933ed`; the full suite OK at `c80b1f7` (2
 
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 Check command: `python3 -I -B maintainer/check_tree.py`, 19 checks, 0 failed, at `c80b1f7`
+
+## Fix round
+
+Base: main. The round after verify pass 3 (scoped to `57933ed..5ea16f6`), which reported two findings and four leads.
+
+### Findings and routes
+
+1. **The scenario "A new unknown in the write stage" of the delta spec `unknowns` kept the old definition of an unknown** (a fact that no claim of the ledger states), so it asked for an `open` claim for a fact that the write stage had just read. (Owner, then Fix.) The owner chose to fix it in this change. Its WHEN line now reads: a fact that the design rests on, that no claim of the ledger states, and that the session cannot state with a source yet. The scenario name stays.
+2. **`docs/reference/idea.md` said that a plan from before the field "has five fields".** A plan under the older rule has four. (Owner, then Fix.) It now says that such a plan has no `Evidence` line; the same count in `proposal.md` (Impact) and `design.md` (Risks) is corrected the same way.
+3. **Leads 1 to 4:** no change.
+
+### Questions to the owner
+
+- The two stale lines of verify pass 3: fix round 3, with the spec line edited by the session and the docs sentence by a fresh writer.
+
+### Commits
+
+- `dffddda` docs(openspec): correct the last two stale lines of the unknowns
+
+### Checks
+
+The test files were unchanged since `5ea16f6`; the full suite OK at `dffddda` (2207 tests, 8 skipped, `markdown_it`).
+
+### Leads
+
+- The scope `setup` of `c80b1f7` covers one of its seven files.
+- The narrowed wording in the proposal, the design and `docs/reference/build.md` ("names an evidence file") says less than the spec, which also bans naming an evidence folder; the repo meets both.
+- `docs/reference/build.md:212` is 108 characters long, past the usual wrap of 100.
+- The comment at `maintainer/test_writer_context.py:257` still says "a block of four fields gives no `May affect:` line"; the test passes.
+- `decisions.md` and `questions.yaml` keep the counts of the questions as the owner answered them ("slice blocks of five fields"), as records.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+Check command: `python3 -I -B maintainer/check_tree.py`, 19 checks, 0 failed, at `dffddda`
