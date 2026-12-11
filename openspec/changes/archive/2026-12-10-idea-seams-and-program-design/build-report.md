@@ -467,3 +467,65 @@ Open after this round:
 - The leads of the two earlier rounds and of the build that no round touched stand in the sections above.
 
 Closed by this round: the failing test of the record of the version, and the three rows.
+
+## Fix round
+
+The fourth round. The fourth verify pass started it, with one finding. Base: main, read as `origin/main`, because the local branch is behind the remote.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the commit of this report. The other commit of the round is a tests commit.
+
+The fourth verify pass read the commits after the merge, the four files that the merge resolved by hand, and the two delta specs of the third round, and it ran the checks of the repo on the whole tree. The change is archived, so the pass could not run the comparison of OpenSpec on an active change, and it left out the seven delta specs that the earlier passes compared. The test command (2,064 tests), the check command (19 checks), the test lock, the docs check, the code review and the comparison of the two delta specs gave no finding. The check for unasked work gave one.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| On a file of version 1, the migration program prints `note: --set <key> is not needed by this file: ignored` for a value given with `--set` that the file does not need. No requirement asks for that note. The program of the default branch prints the same note for a file from before the version, and no requirement asks for it there either. The cause in this change: the brief of the session asked the code writer of the third round for the note, and the session did not write it into the spec | Owner | The owner keeps the note. The session wrote it into the spec, for both kinds of file, and the finding is closed. Two guard tests cover it (`a77d040`) |
+
+No finding was about a past commit, and the test lock of verify listed no commit.
+
+### Questions to the owner
+
+One: "Do I keep the note on a value that the file does not need, for a file of version 1?" The session offered two ways and recommended the first: "Keep the note and write it into the spec" and "Remove the note for a file of version 1". Answer: "Keep the note and write it into the spec".
+
+The answer replaced no decision that the ledger holds, so the ledger has no new entry.
+
+### The spec edit of the round
+
+The requirement "The program writes the whole file or nothing" of `specs/config-migration/spec.md` got one sentence and one scenario. The sentence: a value given with `--set` that the file does not need gets one line of the output that starts with `note:` and names its key, and it is not written into the file. The scenario, "A value that the file does not need", holds for a file from before the version and for a file of version 1. The requirement keeps its three other scenarios. The delta spec in the archived folder and the main spec hold the edit, and the tests commit carries both. `openspec validate --specs` passes on all 20 main specs.
+
+### Commits of the round
+
+- `a77d040` test(setup): cover the note on a value that is not needed (tests commit, `Tests-For: verify`)
+
+The round has no code commit: the behaviour stood in the code, and the round changes no production file.
+
+### Tests of the round
+
+Two new tests in `maintainer/test_migrate_config.py`, both guards, at the command line of the program:
+
+- `test_a_value_that_a_file_from_before_the_version_does_not_need_gets_a_note`: on a file whose migration needs no value, the output holds one line that starts with `note:` and names the key, and the new file does not hold the value.
+- `test_a_value_that_a_file_of_version_1_does_not_need_gets_a_note`: on a file of version 1, the output holds that line, and the new file differs from the old one only in the line of the version.
+
+The test writer ran the break check for both, and the file was restored. A fresh sub-agent ran the red check and broke the code again on a copy of the tree, in three ways: the note of the first path, the note of the second path, and a write of the given value. Each break made its test fail on an assertion of the scenario. The module of the program runs 101 tests, and all pass.
+
+### Assumptions of the writers
+
+- The tests read "one line" of the scenario as exactly one line that starts with `note:` and names the key. They pin no other word of the line.
+- The test on a file from before the version uses the fixture whose every part is off, because its migration needs no value.
+
+### Leads
+
+New leads of the fourth verify pass, none with a written rule behind it:
+
+- `migrate()` in `skills/setup/migrate_config.py` chooses the path of a file by `version == 0` in three places. This is the lead of the third round on the path of a file, seen from the code.
+- `StepToTwo.__init__` takes four arguments that it does not use, because the program calls each step in the same way.
+- The helper `news_lines()` stands in two test files, `maintainer/test_migrate_config.py` and `maintainer/test_check_config.py`.
+- The title of the merge commit has no scope. The commit rules allow that for a change that spans the whole repo.
+- Not from this change: `docs/reference/verify.md` line 117, a line of the default branch, reads "a fixed smell baseline only It is callable by hand", where a full stop or a word is missing.
+
+The leads of the earlier rounds and of the build that no round touched stand in the sections above.
+
+Closed by this round: the note on a value that the file does not need.
