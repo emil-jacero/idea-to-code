@@ -48,6 +48,10 @@ The contract (the writer of the skill text follows it):
     doc or tool that settles it is read, and that this holds for the lookups of the facts step too.
   - Step 2 of skills/idea/SKILL.md says, in one sentence, that each unknown is written as an open
     guess (or as UNKNOWNS.md says) before it is looked up.
+  - UNKNOWNS.md says that a fact the session learned by a read, with no guess on it before that
+    read, is not an unknown; that its claim holds its mark and its source from the start, never the
+    mark `open`; and that the `Unknowns:` list holds no line for it (the second live check wrote
+    `open` guesses with the source "not looked up yet" for facts it had already read).
 """
 
 import re
@@ -438,6 +442,33 @@ class TheGuessComesBeforeEveryLookup(TextCase):
                         r"\bbefore\b",
                         r"\blook\w* (\w+ ){0,2}up\b|\blookups?\b|\breads?\b")
 
+
+
+class AFactLearnedByARead(TextCase):
+    """Scenario: A fact learned by a read. The session learns a fact, such as the test command of
+    the repo, by reading a file, and held no guess on it before that read: the fact is not an
+    unknown, its claim holds its mark and that file as its source from the start, never the mark
+    `open`, and the `Unknowns:` list holds no line for it (the second live check wrote such facts
+    as `open` with the source "not looked up yet")."""
+
+    LEARNED = r"\blearn\w*\b|\bread\b|\breads\b|\bknows?\b"
+    NO_GUESS = r"\bno guess\b|\bwithout a guess\b|\bnot guessed\b|\bguessed nothing\b"
+    FACT = r"\bfacts?\b|\bno guess\b|\blearn\w*\b"
+
+    def test_a_fact_learned_by_a_read_with_no_guess_is_not_an_unknown(self):
+        self.assertUnknownsRule(self.LEARNED, self.NO_GUESS,
+                                r"\bnot an unknown\b|\bis no unknown\b|\bnot one of the unknowns\b")
+
+    def test_its_claim_holds_its_mark_and_its_source_from_the_start_never_open(self):
+        self.assertUnknownsRule(r"\bclaims?\b|\bledger\b", r"\bmark\b", r"\bsource\b",
+                                r"\bfrom the start\b|\bat once\b|\bright away\b|\bstraight away\b",
+                                r"\bnever\b|\bnot\b|\bno\b", r"`open`")
+
+    def test_the_unknowns_list_holds_no_line_for_it(self):
+        self.assertUnknownsRule(r"`Unknowns:`|\blist\b",
+                                r"\bno line\b|\bnot (on|in) the list\b|\bleaves? (it|them) out\b"
+                                r"|\bnot listed\b|\bstays? off\b",
+                                self.FACT)
 
 if __name__ == "__main__":
     unittest.main()

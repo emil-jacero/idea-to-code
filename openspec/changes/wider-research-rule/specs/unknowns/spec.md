@@ -26,7 +26,7 @@ The Idea phase SHALL look for the unknowns of the idea before its first question
 - **THEN** its first answer holds the `Unknowns:` list, and the ledger of the run holds each line as a claim
 
 ### Requirement: An unknown is written as a guess before its lookup
-The session SHALL write each line of the list into the ledger before it looks the line up, as a claim with the mark `open` that states the guess of the session. After the lookup the claim SHALL hold the mark `true` or `false` and its source.
+The session SHALL write each line of the list into the ledger before it looks the line up, as a claim with the mark `open` that states the guess of the session. After the lookup the claim SHALL hold the mark `true` or `false` and its source. A fact that the session learned by a read, with no guess on it before that read, is not an unknown: its claim SHALL hold its mark and its source from the start, never the mark `open`, and the `Unknowns:` list SHALL hold no line for it.
 
 #### Scenario: The guess comes first
 - **WHEN** the session does not know whether a released config holds an old key
@@ -35,6 +35,10 @@ The session SHALL write each line of the list into the ledger before it looks th
 #### Scenario: The lookup settles the guess
 - **WHEN** the lookup of that claim finds a released config that holds the old key
 - **THEN** the claim holds the mark `false` and the file and the line that show it
+
+#### Scenario: A fact learned by a read
+- **WHEN** the session learns the test command of the repo by reading a file of the repo, and held no guess on it before that read
+- **THEN** the ledger holds that claim with its mark and that file as its source from the start, never with the mark `open`, and the `Unknowns:` list holds no line for it
 
 ### Requirement: Each unknown is settled by a read, a research run or an experiment
 The session SHALL settle each unknown. It SHALL read the repo, the tools or the docs where that gives a source. Where reading gives none, it SHALL start a research run. Where an experiment can run and the answer is not clear from reading, it SHALL run the experiment: a prototype or a runnable check. With `repo.side_steps` set to `off`, the session SHALL start no research run and no experiment, and SHALL put each unknown that reading does not settle to the owner as a question.
