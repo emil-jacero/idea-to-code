@@ -376,7 +376,7 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 | `docs/reference/` | The flow, in full, in eight documents: the overview (`README.md`), one document per phase and one per other topic. Every rule lives there. |
 | `workflow.html` | The page: a walkthrough of one change through the four phases, written by hand. |
 | `diagrams/` | The figures of the flow, one hand-written SVG file each. |
-| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. |
+| `skills/` | The skills, the four step commands and the setup command that run the flow, with their credits and licence. `skills/context/` holds the commands of the context system, which will replace the question ledger (its design is `docs/design/context-system.md`); no skill calls them yet. |
 | `examples/` | Example files for a new repo. `i2c.yaml` is a project config that shows every key with its default. `openspec-config.yaml` is an OpenSpec config with the flow's lines marked. `project-rules.md` is the template of the `## Text rules` section of a repo guide. `verify.md` is an example of a repo's verify rules file. `questions.yaml` is an example of a question ledger, the file that the agent writes in the Idea phase: a repo copies nothing from it. |
 | `profiles/TEMPLATE.md` | The questions that a project answers to adopt the flow. |
 | `.claude-plugin/` | The Claude Code plugin manifest and the marketplace file. |

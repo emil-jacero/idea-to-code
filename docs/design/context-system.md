@@ -1,7 +1,11 @@
 # The context system
 
-**Status:** design settled with the owner in the run `ledger-system`, 2026-12-12. Nothing is built. Six
-changes build it, and none of them merges before the Ship change is released.
+**Status:** design settled with the owner in the run `ledger-system`, 2026-12-12. Six changes build
+it, and none of them merges before the Ship change is released. Change 1, `context-core`, is built on
+its branch: the core library `skills/context/context_core/`, the ten type files of its row in
+[The six changes](#the-six-changes), `context-record` (`add`, `answer`, `check`) and
+`context-print` (`resume`, `decisions`, `cards`, `autonomy`). No skill calls them yet. Changes 2 to
+6 are not built, so every other part, type, print and the skill text below are still design.
 
 The context system keeps everything a run must not lose: every question, answer and decision of the
 owner or an agent, every interaction of the owner in the Plannotator Inbox, every finding that Verify
@@ -169,7 +173,7 @@ command line.
 | `answer` | The answer to a question | The question | **`choice`** (a label of the question) or **`other`** (the owner's own words), `why`, `quote` (the owner's words as said), `rule` (when by `rule`), `delegated` (true when the agent answered for the owner under the autonomy rule) | none |
 | `decision` | A choice that an agent or a rule made without asking | The record that opened it; the decision it replaces | **`ask`**, **`choice`** (a group, each with **`label`** and `con`), **`pick`** (a label), **`reason`**, `doubt` (what could make it wrong), `scope`, `opened_by`, `replaces`, `evidence`, `rule` (when by `rule`) | `kept` |
 | `claim` | A fact that was checked | The claim it updates | **`claim`**, **`mark`** (`true`, `false` or `open`), **`source`** (a path with a line, a URL or a command), `read_at` (the commit it was read at) | none |
-| `want` | What a change must do | none | **`text`**, `quote`, `idea` (true for the idea of the run) | none |
+| `want` | What a change must do | The earlier want it rewords | **`text`**, `quote`, `idea` (true for the idea of the run) | none |
 | `like` | Taste about how the work is done | none | **`text`**, `quote`, `applies_to` (paths, parts, roles or phases) | none |
 | `correction` | The owner or a reviewer rejects what an agent made | The record it rejects, when it is one | **`text`**, `quote`, `of` (a path, a commit or a review), `applies_to` | none |
 | `lead` | A finding that the phase did not act on | none | **`text`**, **`file`** (a repo path, with `:line` when known), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on) | `planned`, `fixed`, `sent`, `kept`, `dropped` |
@@ -248,7 +252,8 @@ The repo is public. Owner messages, transcripts and attachments hold private tex
 ## The parts
 
 Each part is one command file in `skills/context/`, beside the core package `context_core/` and the
-skill text `SKILL.md`. All commands share the core, so the record form cannot drift between them.
+skill text `SKILL.md` (which change 6 adds; until then the folder holds no `SKILL.md`, and the tree
+check counts it among the folders of `skills/` as neither a skill nor a step command). All commands share the core, so the record form cannot drift between them.
 The old `skills/ledger/` stays untouched until change 6 removes it.
 
 The parts, by the names that the seam map of each change uses in its first cell and on each `Seam:`
@@ -797,7 +802,7 @@ context-record add <type> --run <run folder> [--phase <phase>] [--by <by>]
                           [--body-file <file> | --body-file -]
 context-record answer <question id> --run <run folder> --by owner|agent|rule
                           (--choice <label> | --other <text>) [--why <text>] [--quote <text>]
-                          [--rule <name>] [--delegated] [--source <kind>:<ref>]
+                          [--rule <name>] [--delegated] [--phase <phase>] [--source <kind>:<ref>]
 context-record check --run <run folder> [--claims] [--settled] [--change <change folder>]
 ```
 
@@ -805,9 +810,11 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 
 - `<type>`: one of the type files.
 - `--<field> <value>`: one option per body field of the type, by its name in kebab case. A list field
-  takes the option again for each item. In a group field, each sub-field binds to the group option
-  before it: `--choice "A key in the service config" --pro "..." --con "..." --choice "A constant in
-  the code" --pro "..." --con "..."`.
+  takes the option again for each item. A boolean field is a flag with no value, such as `--idea`.
+  In a group field, each sub-field binds to the group option before it: `--choice "A key in the
+  service config" --pro "..." --con "..." --choice "A constant in the code" --pro "..." --con "..."`.
+- The envelope options `--run`, `--phase`, `--by`, `--source` and `--about` keep their names. A body
+  field of the same name, such as the `source` of a claim, is given in a body file.
 - `--body-file`: the body as one JSON object, from a file or from standard input. It suits a long text
   with shell characters, written with a quoted heredoc. Field options and `--body-file` together are
   a wrong call.
@@ -831,24 +838,37 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - `<question id>`: an open question of the run, or one that needs a why.
 - `--choice`: a label of the question, or the letter of the label in the chat form (`a` is the first).
 - `--other`: the owner's own words, for an answer that is none of the labels.
-- `--by`: required. `--rule` is required with `--by rule`.
+- `--by`: required, unless `--delegated` is given. `--rule` is required with `--by rule`, and goes
+  with `--by rule` only.
+- `--delegated`: the agent answered for the owner under the autonomy rule. The answer is by `agent`
+  with `delegated: true`; `--by` may be left out.
+- `--quote`: required with `--by owner`.
+- `--phase` and `--source`: the defaults of `add`.
 - Output: the new id.
 - An owner answer that picks another label than the recommended one with no `--why` is written; the
-  exit is 0, with one line saying that the question needs a why.
+  exit is 0, with one line on standard error saying that the question needs a why.
 - Exit 1: the question is settled, dropped or replaced; the label is not one of the question's; both
-  or neither of `--choice` and `--other`.
-- Exit 2: no such id; no run folder.
+  or neither of `--choice` and `--other`; `--by owner` with no `--quote`; `--by rule` with no
+  `--rule`, or `--rule` with another `--by`; `--delegated` with a `--by` other than `agent`.
+- Exit 2: no such id in the run, or an id of a record that is no question; no run folder; a bad
+  `--source` form.
 
 **check**
 
-- With no flag: every line parses, every record fits its type, every `about` id resolves, no home
-  path. A torn last line is reported.
-- `--settled`: no open question, no question that needs a why, no second look, no waiting proposal.
-- `--claims`: no claim whose source changed since its `read_at` commit (by `git diff`).
-- `--change <change folder>`: no record id in the change files; each critical behaviour named in the
-  requirements; the section order and the seam names of `design.md`; `decisions.md` equal to its
-  print.
-- Output: one line per finding, with the record id or the file and line. Nothing when clean.
+- With no flag: every line parses, every record fits its type, every `about` id resolves to a record
+  of the project, no home path. A torn last line is reported. Each flag adds its checks to these.
+- `--settled`: no open question, no question that needs a why, no second look, no record that waits
+  by its type file (a waiting proposal, once change 4 adds its type).
+- `--claims`: no claim whose source file changed since its `read_at` commit, by `git diff` run in the
+  current folder. A claim that a later claim updates, and a source that is a URL or a command, are
+  not compared.
+- `--change <change folder>`: five checks. No record id in a `.md` file of the change, except its
+  `decisions.md`; the behaviour of each critical mark that holds is the name of a requirement of a
+  spec of the change; the sections `Seam map`, `Interface sheet`, `Libraries`, `Docs` and `Slices` of `design.md`
+  stand in that order, with none after `Slices`; each name on a `Seam:` line is a row of the seam
+  map; `decisions.md` equals its print.
+- Output: one line per finding on standard output, with the record id or the file and line.
+  Nothing when clean.
 - Exit 0 clean; 1 with findings; 2 with no run folder or no change folder.
 
 It hides the type registry, the replay and the rules of each check.
@@ -992,10 +1012,13 @@ context-print autonomy  --run <run folder> [--repo <folder>]
   line `idempotency_key: <key>`, to pass to the send, so a repeated send is one message.
 - `--all`: the leads of every run of the project.
 - `--cards`: one card per open lead, for the Verify end report.
-- `autonomy`: prints `<value> (<source>)`.
+- `autonomy`: prints `<value> (<source>)`, where the source is `run`, `workspace`, `repo` or
+  `default`. `--repo` names the repo folder; with none, it is the current folder. The workspace file
+  is the `i2c.yaml` in the folder above the repo's primary checkout, and counts only when it holds the
+  block `workspace`; the repo file counts only when it holds the block `repo`.
 - Exit 0: done; `cards` and `batch` print nothing when nothing waits. Exit 1: the print would hold a
-  home path; `decisions` with agent decisions and no doubt. Nothing is written. Exit 2: no run folder;
-  a folder of `--out` that does not exist.
+  home path; `decisions` with agent decisions and no doubt. Nothing is written. Exit 2: a wrong call;
+  no run folder; no folder of `--repo`; a folder of `--out` that does not exist.
 
 It hides the replay, the layout of each print and the first line of each card.
 
@@ -1302,9 +1325,8 @@ No decision settles these points. The design takes each as written; the plan gat
 
 ## Sources
 
-The evidence of the run `ledger-system`. The folders sit in
-`<home>/.i2c/runs/<project>/ledger-system/evidence/` until the write stage moves them into the folder
-of change 1. Each has a `README.md`.
+The evidence of the run `ledger-system`. The write stage moved the folders into the folder of change
+1, so they sit in `openspec/changes/context-core/evidence/`. Each has a `README.md`.
 
 - `01-ledger-today`: the ledger's data model, commands, readers, tests and specs on `main`.
 - `02-ledger-in-use`: 19 ledgers, 13 `run.yaml` files and the transcripts that call `ledger.py`: which
@@ -1320,5 +1342,6 @@ of change 1. Each has a `README.md`.
 - `10-plannotator-research`: Plannotator's source: the files, the ways out, how a reply reaches a
   session; with `schema-notes.md`, the field names seen.
 
-The decisions themselves are in the run's `decisions.md`, and the ideal design this one builds on is
+The decisions themselves are in the run's `decisions.md`, in the same folder
+(`openspec/changes/context-core/decisions.md`), and the ideal design this one builds on is
 [The capture system](capture-system.md).
