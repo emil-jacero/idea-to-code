@@ -1,0 +1,82 @@
+# Build report: workspace
+
+Base: origin/main
+
+The local `main` ref was behind the remote (`ee0eb69` against `98992e8`), so the build compared against `origin/main`, the newest ref of the default branch.
+
+## Slices and commits
+
+| Slice | Tests commit | Code commit |
+| --- | --- | --- |
+| S1 A workspace file names its store at version 4 | `da5cee0` test(setup): cover the store key and the step to version 4 | `c99bfeb` feat(setup): name the store of a workspace at config version 4 |
+| S2 The two kinds of the migration program | `d3a8742` test(setup): cover the workspace cleanup and the kinds of the program | `f1dfc78` feat(setup): convert a folder to its kind and clean what setup left |
+| S3 Setup in a workspace | `fc82fa5` test(setup): cover setup in a workspace and the repo-kind guide cleanup | `2350db7` feat(setup): set up a workspace and undo a wrong kind with one yes |
+| S4 The routing from a workspace | `b4d7e81` test(grilling): cover the routing of a step command from a workspace | `fc35f44` feat(grilling): route a step command that starts in a workspace |
+| S5 The store of the workspace for a cross-repo decision | `1db5097` test(domain-modeling): cover the workspace store for a cross-repo decision | `443656d` feat(domain-modeling): name the workspace store for a cross-repo decision |
+
+Plan commits made during the build: `60b9a2b` docs(openspec): move the repo-kind guide cleanup to S3 and `b882e0b` docs(openspec): name task 3.4 in the repo-kind note of task 2.2 (both with `Refine-Of: S2`), and `e98de54` docs(openspec): record the plan gate of the refine.
+
+Docs commit: `2dcb0ec` docs(reference): describe the workspace path, its store and routing. It changed `README.md`, `docs/reference/setup.md`, `docs/reference/idea.md`, `docs/reference/build.md` and `docs/reference/optional-parts.md`.
+
+## Stops
+
+- **Design flaw at S2.** The first S2 test writer found that `--kind repo` removes the two workspace guide sections "as setup wrote them", while their template, `examples/workspace-guide.md`, is written in S3, after S2. It wrote no test. The build stopped; the flaw went into the ledger as an open entry, and the refine ran in this session at autonomy `run`. The owner chose to move that removal and its scenario to S3, matched by the two headings and the fixed lines of the template. The refine replaced the slice cut, rewrote the S2 and S3 blocks and tasks, and passed its plan gate (approve, build). The build resumed at S2 with a fresh test writer. S1 kept its commits.
+
+## Assumptions of the writers
+
+- S1, tests: the check-config fixtures at version 3 move to version 4 in the tests commit, as the version 3 precedent did. Q: should they? A: yes.
+- S1, tests: "the check script passes on a workspace file" means `--root` on the folder that holds that file, and also the same file above a repo. Q: what does it mean? A: both.
+- S1, tests: the "why" part of the section of version 4 names the key. Q: what must it name? A: `workspace.openspec_store`.
+- S1, code: the key `workspace.openspec_store` had no reading skill in S1. Q: its Read by entry? A: "no skill yet", corrected in S5 to `idea-to-code:domain-modeling`.
+- S1, code: the cleanup of task 2.3 got a placeholder in `MIGRATE.md`. Q: leave a place? A: yes, as an HTML comment, filled in S2.
+- S2, tests: the twelve `openspec-*` folders of the fixture hold a `README.md`, not a `SKILL.md`. Q: what does each hold? A: a README, so that no harness finds stand-in skills.
+- S2, tests: a line of `AGENTS.md` that holds the build line and more words is not the build line. Q: what is word for word? A: the exact line.
+- S2, code: `--dry-run` with a list that is not empty exits 3 without `--yes`. Q: 0 or 3? A: 3, as the interface sheet says for a missing `--yes`.
+- S2, code: the block `repo` is an item of the cleanup list, so a repo file in a workspace folder needs `--yes`. Q: is it an item? A: yes, the design lists it.
+- S2, code: `--kind repo` writes `global.plannotator: on` when it is missing, the default of `examples/i2c.yaml`. Q: what does the repo kind write? A: the defaults of a repo, printed.
+- S2, code: only folders and links to folders under `.agents/skills/` and `.claude/skills/` whose name starts with `openspec-` count. Q: which entries? A: those.
+- S2, code: a change is a folder under `openspec/changes/` other than `archive`, a spec a folder under `openspec/specs/`. Q: what is work in `openspec/`? A: those, with no `.gitkeep`.
+- S3, tests: a new test file `maintainer/test_setup_workspace.py`. Q: where? A: its own file, which task 3.1 allows.
+- S3, tests: a fixed line of a template section is each non-blank line that is no data row of the table. Q: what is a fixed line? A: that.
+- S3, tests: `file_hashes()` of `maintainer/test_setup_version.py` skips a copied file that does not exist yet. Q: how does the record test wait for 3.2? A: it skips the missing file, and a new test owes the hash.
+- S3, code: the second guide section is `## Shared terms and decisions`. Q: its heading? A: that.
+- S3, code: the program reads the template from the plugin root, `examples/workspace-guide.md`. Q: where from? A: the plugin root, which ships `examples/`.
+- S3, code: a workspace that is set up already changes nothing and names its child repos with no `i2c.yaml`. Q: what does setup do there? A: that.
+- S3, code: an owner's section with the same heading in `AGENTS.md` stays, and setup names it in The end. Q: how is it treated? A: that.
+- S4, tests: in each step skill, `WORKSPACE.md` stands before the three fixed phrases of the checks of the start. Q: what is before the checks? A: that.
+- S4, tests: the thread name and the run's own folder, ledger and thread may stand in `WORKSPACE.md` or `RUN.md`. Q: where? A: either.
+- S4, code: a run of the workspace finds its run folder with no git by `M=$(pwd -P)`. Q: how, with no git? A: a one-line variant in `RUN.md`.
+- S4, code: the pointer in `skills/slice-build/SKILL.md` uses the short wording "In a workspace, `WORKSPACE.md` names it." Q: which words? A: the short form, because the longer one put that file 31 bytes over the body limit of `agy`.
+- S5, tests: the tests read the section that holds the first line on a decision that binds more than one repo. Q: which place? A: that section, heading to heading.
+- S5, code: the workspace file is named as the `i2c.yaml` in the folder that holds the primary checkout, as `CONFIG.md` defines it. Q: how is it named? A: that.
+- Docs: the workspace in the Idea phase and the build goes into the steps of `idea.md` and `build.md` that already named many repos. Q: where? A: there, with no new heading.
+
+## Bugs, fix slices and leads
+
+- Bugs fixed: none. Bugs left: none. Fix slices: none.
+- Lead: `skills/slice-build/SKILL.md` is at the body limit of `agy` (24000 bytes); the next text added to it fails check d of the tree check.
+- Lead: the match rule of a guide section leaves a section whose fixed line the owner edited; the owner removes it by hand.
+- Lead: the spec leaves open what happens to blank lines around a removed guide line; the code drops the blank lines it leaves.
+
+## Disputed tests
+
+None.
+
+## Guard tests
+
+- S1: the scenarios of the first step that stay (the keys of a session, the older keys, a workspace file with an agents block, a file set up for many repos), no config file, a file that is ahead, the check script on a file from before the version, and a file of version 1 or 2 before its migration.
+- S2: without `--kind`, the kind of the file stays and nothing else changes (requirement "The program turns a file into the kind of its folder").
+- S3: the check script passes on a workspace file with a store (scenario "A workspace with a store").
+- S4: no step skill and not `WRITE.md` names `workspace.openspec_store` (requirement "A step command started in a workspace names where the work goes": the rules stand in one file).
+- S5: the skill has a place for a decision that binds more than one repo (scenario "The store is the default"), and the default of today names an open next step and writes nothing here (scenario "A lone clone").
+
+## Base failures, checkout failures and failed checks
+
+- The test command and the check command passed before the first writer (2207 tests).
+- No red check, test lock, test command or check command failed. No command ran in a changed form.
+
+## Rules and commands
+
+Project rules: i2c.yaml repo.rules.pull_request, repo.rules.release, repo.rules.merge, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, before each code commit, also with the private words list of the primary checkout.
