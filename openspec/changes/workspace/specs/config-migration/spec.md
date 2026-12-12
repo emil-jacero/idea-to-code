@@ -35,7 +35,7 @@ The migration program SHALL take `--kind workspace` and `--kind repo`. With `--k
 - **THEN** it exits 0 and changes no byte
 
 ### Requirement: The program removes what an earlier setup wrote into a workspace
-With `--kind workspace`, the program SHALL list each item that setup writes into a repo and not into a workspace, where the folder holds it: the block `repo` of `i2c.yaml`, `openspec/`, each folder `openspec-*` and the file `.openspec-target` under `.agents/skills/`, each folder or link `openspec-*` under `.claude/skills/`, the build line and the verify line word for word in `AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty. The list SHALL hold nothing else.
+With `--kind workspace`, the program SHALL list each item in the folder that setup writes into a repo and not into a workspace: the block `repo` of `i2c.yaml`, `openspec/`, each folder `openspec-*` that is no link and the file `.openspec-target` under `.agents/skills/`, each folder or link `openspec-*` under `.claude/skills/`, the build line and the verify line word for word in `AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty. The list SHALL hold nothing else.
 
 #### Scenario: A trial run on a workspace set up as a repo
 - **WHEN** the program runs with `--kind workspace --dry-run` on a folder that holds a repo file, `openspec/` with only its config and `verify.md`, twelve folders `openspec-*` under `.agents/skills/` and under `.claude/skills/`, and the build line and the verify line in `AGENTS.md`

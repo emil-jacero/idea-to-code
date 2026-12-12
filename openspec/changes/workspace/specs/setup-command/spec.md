@@ -4,15 +4,15 @@
 Setup SHALL name the kind of the folder before any other question and any write. A folder whose `i2c.yaml` holds the block `workspace` SHALL be a workspace, with no question, except as the next requirement says. A folder that is no git repo and holds child git repos SHALL be a workspace after one question that confirms it. A git repo with child git repos SHALL get one question: workspace or repo. Any other git repo SHALL be a repo, with no question, and any other folder SHALL stop setup.
 
 #### Scenario: A plain folder of repos
-- **WHEN** the owner runs setup in a folder that is no git repo and holds three child folders that are git repos
+- **WHEN** the owner runs setup in a folder that is no git repo, holds three child folders that are git repos, and holds no `i2c.yaml` with the block `workspace`
 - **THEN** setup asks one question that confirms the kind workspace, and on a yes goes on as a workspace
 
 #### Scenario: A git repo with child repos
-- **WHEN** the owner runs setup in a git repo whose two child folders are git repos of their own
+- **WHEN** the owner runs setup in a git repo whose two child folders are git repos of their own, and whose `i2c.yaml`, if any, holds no block `workspace`
 - **THEN** setup asks one question, workspace or repo, before any write
 
 #### Scenario: A plain repo
-- **WHEN** the owner runs setup in a git repo with no child git repo
+- **WHEN** the owner runs setup in a git repo with no child git repo, whose `i2c.yaml`, if any, holds no block `workspace`
 - **THEN** setup asks no question on the kind, and goes on as a repo
 
 ### Requirement: Setup asks the kind of a repo with a workspace file

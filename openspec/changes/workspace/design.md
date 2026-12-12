@@ -71,7 +71,7 @@ Settled at Program design.
 - `--keep-openspec`: `openspec/` stays out of the list.
 - Without `--kind`: the kind of the file stays, and there is no cleanup list.
 - Order: `--dry-run` prints the moves and the list, then `--yes` acts. A second run prints no list.
-- Exit 0: the file is current and the list is empty or removed. Exit 1: nothing written; the causes of today, and an `openspec/` that holds a change other than `archive/` or a spec, named, without `--keep-openspec`. Exit 2: no `i2c.yaml`. Exit 3: nothing written; a value is needed, or the list is not empty and `--yes` is missing, printed as `needs: --yes`.
+- Exit 0: a run leaves the file current, with the list empty or removed; a dry run leaves the file as it was. Exit 1: nothing written; the causes of today, and an `openspec/` that holds a change other than `archive/` or a spec, named, without `--keep-openspec`. Exit 2: no `i2c.yaml`. Exit 3: nothing written; a value is needed, or the list is not empty and `--yes` is missing, printed as `needs: --yes`.
 - It hides the steps of each version and how an item is found.
 
 ### The setup skill
