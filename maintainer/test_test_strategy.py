@@ -1,16 +1,18 @@
-"""Tests for slice S9 of build-stages-and-tests: the test strategy document.
+"""Tests for slices S9 and S10 of build-stages-and-tests: the test strategy document and its
+eight worked examples.
 
 The expected values come from the test-strategy delta spec of the change (requirements A repo may
-keep a test strategy document, The template names the candidates of a criterion of the project,
-Setup drafts the test strategy document, Setup writes the document only on the owner's approval,
-The Idea phase reads the test strategy document and The test writer reads the test strategy
-document), the interface sheet of design.md (block The text of the skills: the template
-`examples/test-strategy.md` with its four sections, the examples `examples/test-strategy/<kind>.md`
-and the default path `docs/test-strategy.md`; the test writer brief names the test strategy
-document where `repo.test_strategy` names one), and the decisions "What columns does the table of
-the kinds of test in the template have?", "How does setup pick the worked example for a repo?",
-"What path does setup propose for the test strategy document?" and "Which candidates for the
-project's own criteria of a critical behaviour does the template name?".
+keep a test strategy document, The kit holds a template and eight worked examples, The template
+names the candidates of a criterion of the project, Setup drafts the test strategy document,
+Setup writes the document only on the owner's approval, The Idea phase reads the test strategy
+document and The test writer reads the test strategy document), the interface sheet of design.md
+(block The text of the skills: the template `examples/test-strategy.md` with its four sections,
+the examples `examples/test-strategy/<kind>.md` and the default path `docs/test-strategy.md`; the
+test writer brief names the test strategy document where `repo.test_strategy` names one), and
+the decisions "What columns does the table of the kinds of test in the template have?", "How
+does setup pick the worked example for a repo?", "What path does setup propose for the test
+strategy document?", "Which candidates for the project's own criteria of a critical behaviour
+does the template name?" and "What form does a worked example take?".
 
 The seam is the text of the skills and the example file (the seam map of design.md, row The text
 of the skills). Setup's draft of a real repo is not proven by a test (row Setup's draft of the
@@ -36,6 +38,26 @@ The contract (the writer of the text follows it):
   or in skills/grilling/SEAM.md, which LEVELS.md names for the seam map.
 - The test writer brief is the section `## Test writer` of skills/slice-build/BRIEFS.md; its inputs
   are the bullets under its line "Inputs:".
+- The worked examples are the eight files under examples/test-strategy/ that the requirement names;
+  a ninth file is not refused. Each example holds the four `## ` sections of the template, in its
+  order, and no other. Under `## Kinds of test` its first table, a table whose lines start with
+  `|`, has the header row of the six columns and at least one more row, and each row under the
+  delimiter row holds six cells: a `\\|` is part of its cell, and an empty cell counts, since a
+  cost with no source may be left out.
+- No link: outside code (a fenced block or a code span), an example holds no Markdown link
+  `[text](target)`, no image, no reference link `[text][label]` or `[text][]`, no reference
+  definition `[label]: target`, no autolink `<scheme:target>` and no HTML `<a href`. Anywhere,
+  code included, it names no web address: nothing that starts with `http://`, `https://`,
+  `ftp://` or `www.`. A bracket with no target, such as `[not settled]`, a domain name with no
+  scheme, such as clig.dev, and a connection string of another scheme in a code span are no link.
+- No quote: outside a fenced block, no line of an example starts with `>` (a block quote, at any
+  indent) and it holds no `<blockquote>`; outside code, no passage stands between quote marks,
+  straight or curly, double or single. An apostrophe is no quote mark: a straight `'` opens a
+  passage only where no letter, digit or apostrophe stands before it, and closes it only where no
+  letter or digit stands after it; a curly `’` with no `‘` before it is an apostrophe. A `>`
+  inside a line, or inside a code span at the start of a line, is no block quote.
+- Each edge of the form is shown on both sides with planted texts built from SAMPLE, a small
+  example of the test's own; the eight files show the side with no fault.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
@@ -227,6 +249,272 @@ class TheCandidatesOfTheCriteria(TemplateCase):
         self.assertTrue(find_items(self.criteria(), (r"\bonly\b", r"\bfits?\b")),
                         "no item of `## Criteria of a critical behaviour` of the template says "
                         "that a repo lists only the candidates that fit it")
+
+
+# ---------------------------------------------------------------------------
+# test-strategy: The kit holds a template and eight worked examples
+# ---------------------------------------------------------------------------
+
+EXAMPLES_DIR = REPO_ROOT / "examples" / "test-strategy"
+
+# The eight files that the requirement names, in its order.
+EXAMPLE_FILES = ["web-service.md", "infrastructure-as-code.md", "configuration-language.md",
+                 "agent-kit.md", "library.md", "command-line-tool.md", "frontend-app.md",
+                 "data-pipeline.md"]
+
+# A small worked example in the form of the template, of the tests' own: each planted text below
+# is SAMPLE with one change, so that each edge of the form shows on both sides.
+KINDS_HEADER = "| Kind | Runs against | Where | Catches | Misses | Costs |"
+KINDS_DELIMITER = "| --- | --- | --- | --- | --- | --- |"
+KINDS_ROW = ("| Unit | the functions of one module | `tests/unit/` | a wrong result of a function "
+             "| the built binary | seconds |")
+SAMPLE = "\n".join([
+    "# Test strategy: a command-line tool",
+    "",
+    "## Kinds of test",
+    "",
+    KINDS_HEADER,
+    KINDS_DELIMITER,
+    KINDS_ROW,
+    "",
+    "## Outside systems",
+    "",
+    "| System | Stand-in |",
+    "| --- | --- |",
+    "| File system | real, in a temporary folder of the test |",
+    "",
+    "## Not tested",
+    "",
+    "- Real key input: the tests have no terminal.",
+    "",
+    "## Criteria of a critical behaviour",
+    "",
+    "- destructive operation: a command that deletes the files of a user.",
+    "",
+])
+
+MARKDOWN_LINK = re.compile(
+    r"!?\[[^\]\n]*\]\([^)\n]*\)"                   # an inline link or an image: [text](target)
+    r"|\[[^\]\n]+\]\[[^\]\n]*\]"                   # a reference link: [text][label] or [text][]
+    r"|^ {0,3}\[[^\]\n]+\]:"                       # a reference definition: [label]: target
+    r"|<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*>"    # an autolink: <scheme:target>
+    r"|<a\s[^>]*\bhref\s*=",                       # an HTML link
+    re.MULTILINE | re.IGNORECASE)
+WEB_ADDRESS = re.compile(r"\b(?:https?|ftp)://\S*|\bwww\.\S+", re.IGNORECASE)
+BLOCK_QUOTE = re.compile(r"^[ \t]*>.*$|<blockquote\b", re.MULTILINE | re.IGNORECASE)
+QUOTED_PASSAGE = re.compile(
+    r"\"[^\"\n]+\""                                # straight double quote marks
+    r"|“[^”\n]*”"                   # curly double quote marks
+    r"|‘[^’\n]*’"                   # curly single quote marks
+    r"|(?<![\w'’])'(?=\S)[^'\n]*?\S'(?!\w)")  # straight single quote marks
+
+
+def planted(line):
+    """SAMPLE with line added at the end of its section `## Not tested`."""
+    return SAMPLE.replace("\n## Criteria", "\n%s\n\n## Criteria" % line)
+
+
+def code_masked(text):
+    """The lines of text outside a fenced code block, each code span written over with x."""
+    return "\n".join(re.sub(r"(`+)(.+?)\1", lambda m: "x" * len(m.group(0)), line)
+                     for line in outside_fences(text))
+
+
+def table_cells(line):
+    """The cells of a table row; a `\\|` is part of its cell."""
+    row = line.strip()
+    row = row[1:] if row.startswith("|") else row
+    row = row[:-1] if row.endswith("|") and not row.endswith("\\|") else row
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", row)]
+
+
+def table_rows(text):
+    """The rows of the first table of text, each as its cells, the delimiter row left out."""
+    rows = []
+    for line in text.splitlines():
+        if line.strip().startswith("|"):
+            cells = table_cells(line)
+            if not all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+                rows.append(cells)
+        elif rows:
+            break
+    return rows
+
+
+def section_faults(text):
+    found = headings(text)
+    return [] if found == SECTIONS else ["its `## ` headings are %s" % found]
+
+
+def column_faults(text):
+    found = header_row(section(text, SECTIONS[0]))
+    return [] if found == KINDS_COLUMNS else ["the header row of its kinds of test is %s" % found]
+
+
+def row_faults(text):
+    rows = table_rows(section(text, SECTIONS[0]))[1:]
+    if not rows:
+        return ["the table under `## Kinds of test` holds no kind of test"]
+    return ["the row %s holds %d cells" % (row, len(row)) for row in rows
+            if len(row) != len(KINDS_COLUMNS)]
+
+
+def markdown_links(text):
+    return [match.group(0) for match in MARKDOWN_LINK.finditer(code_masked(text))]
+
+
+def web_addresses(text):
+    return WEB_ADDRESS.findall(text)
+
+
+def block_quotes(text):
+    return [match.group(0) for match in BLOCK_QUOTE.finditer(code_masked(text))]
+
+
+def quoted_passages(text):
+    return QUOTED_PASSAGE.findall(code_masked(text))
+
+
+class ExampleCase(unittest.TestCase):
+    def example(self, name):
+        text = read(EXAMPLES_DIR / name)
+        self.assertTrue(text.strip(), "examples/test-strategy/%s is absent or empty" % name)
+        return text
+
+    def assertForm(self, faults, faulty, clean):
+        """faults(text) lists the faults of an example: each faulty planted text has one, each
+        clean planted text has none, and each of the eight examples has none."""
+        for label, text in faulty.items():
+            with self.subTest(planted=label):
+                self.assertTrue(faults(text), "the planted text with %s shows no fault" % label)
+        for label, text in clean.items():
+            with self.subTest(planted=label):
+                self.assertEqual(faults(text), [], "the planted text with %s" % label)
+        for name in EXAMPLE_FILES:
+            with self.subTest(example=name):
+                self.assertEqual(faults(self.example(name)), [],
+                                 "the faults of examples/test-strategy/%s" % name)
+
+    def assertNone(self, found, faulty, clean):
+        """As assertForm, with each planted text a line added to the section `## Not tested`."""
+        self.assertForm(found, {line: planted(line) for line in faulty},
+                        {line: planted(line) for line in clean})
+
+
+class EightExamplesInTheFormOfTheTemplate(ExampleCase):
+    """Scenario: Eight examples in the form of the template."""
+
+    def test_the_folder_holds_the_eight_examples(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: one of the eight worked examples is missing from `examples/test-strategy/`, or stands under a name of its own, such as `cli.md` for the command-line tool
+        for name in EXAMPLE_FILES:
+            with self.subTest(example=name):
+                self.assertTrue((EXAMPLES_DIR / name).is_file(),
+                                "examples/test-strategy/%s is not a file" % name)
+
+    def test_each_example_holds_the_four_sections_in_the_order_of_the_template(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a worked example drops a section of the template, puts Outside systems after Not tested, or keeps a fifth `## ` section such as the Gaps of its research note
+        swapped = (SAMPLE.replace("## Outside systems", "## SWAP")
+                   .replace("## Not tested", "## Outside systems")
+                   .replace("## SWAP", "## Not tested"))
+        self.assertForm(section_faults, {
+            "the sections Outside systems and Not tested in each other's place": swapped,
+            "the section Not tested left out": SAMPLE.replace("## Not tested\n", ""),
+            "a fifth section `## Gaps`": SAMPLE + "\n## Gaps\n\n- The costs are not settled.\n",
+            "the heading `## Kinds of tests`": SAMPLE.replace("## Kinds of test",
+                                                              "## Kinds of tests"),
+        }, {"the four sections in order": SAMPLE})
+
+    def test_the_table_of_the_kinds_of_test_of_each_example_has_the_six_columns(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a worked example gives its kinds of test as a list, or as a table with a seventh column such as a Source, or with the six columns in another order
+        table = "\n".join([KINDS_HEADER, KINDS_DELIMITER, KINDS_ROW])
+        self.assertForm(column_faults, {
+            "the kinds of test as a list": SAMPLE.replace(
+                table, "- Unit: the functions of one module, in `tests/unit/`."),
+            "a seventh column Source": SAMPLE.replace(table, "\n".join([
+                KINDS_HEADER + " Source |", KINDS_DELIMITER + " --- |",
+                KINDS_ROW + " the docs of the tool |"])),
+            "Catches and Misses in each other's place": SAMPLE.replace(
+                KINDS_HEADER, "| Kind | Runs against | Where | Misses | Catches | Costs |"),
+            "the column Costs left out": SAMPLE.replace(
+                KINDS_HEADER, "| Kind | Runs against | Where | Catches | Misses |"),
+        }, {"the six columns": SAMPLE})
+
+    def test_each_kind_of_test_of_an_example_fills_one_row_of_six_cells(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a row under the header of the kinds of test of a worked example holds five cells or seven, or the table holds the header and no kind of test
+        self.assertForm(row_faults, {
+            "a row of five cells": SAMPLE.replace(KINDS_ROW, KINDS_ROW[:-len(" seconds |")]),
+            "a row of seven cells": SAMPLE.replace(KINDS_ROW, KINDS_ROW + " more |"),
+            "the header and no row": SAMPLE.replace(KINDS_ROW + "\n", ""),
+        }, {
+            "one row of six cells": SAMPLE,
+            "an empty cell for a cost that is left out": SAMPLE.replace("| seconds |", "|  |"),
+            "a `\\|` in a code span of a cell": SAMPLE.replace("`tests/unit/`", "`a \\| b`"),
+        })
+
+    def test_no_example_holds_a_markdown_link(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a worked example holds a Markdown link, an image, a reference link, a reference definition, an autolink or an HTML link, such as a link to a page of the docs of a tool
+        self.assertNone(markdown_links, [
+            "- Contract tests: see [the guide](../guide.md).",
+            "- The pyramid: ![the pyramid](pyramid.png)",
+            "- Contract tests: see [the docs][pact].",
+            "- Contract tests: see [the docs][].",
+            "[pact]: ../pact.md",
+            "- Write to the team: <mailto:team>",
+            '- Contract tests: see <a href="guide.md">the guide</a>.',
+        ], [
+            "- Load tests: [not settled] (no source states a cost).",
+            "- A link in code, `[text](target)`, is no link.",
+            "- A placeholder such as <name of the kind> is no link.",
+            "- The run takes < 1 s, and the suite > 0 s.",
+        ])
+
+    def test_no_example_holds_a_web_address(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a worked example names a web address that starts with `http://`, `https://`, `ftp://` or `www.`, bare or in a code span, which goes stale in a file of the kit
+        self.assertNone(web_addresses, [
+            "- Plan tests: https://developer.hashicorp.com/terraform/language/tests",
+            "- The modules: <https://cuelang.org/docs/reference/modules/>",
+            "- Policy checks: the docs at www.conftest.dev name them.",
+            "- A test server: `http://localhost:8080`.",
+            "- The files: ftp://files.example.org/data",
+        ], [
+            "- The guide clig.dev names the rule.",
+            "- A connection string, `postgres://localhost/test`, in a code span.",
+        ])
+
+    def test_no_example_holds_a_block_quote(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a worked example holds a block quote, a line that starts with `>` or a `<blockquote>`, such as a passage copied from a page of a tool
+        self.assertNone(block_quotes, [
+            "> Mocks rarely match the provider.",
+            "  > Mocks rarely match the provider.",
+            "<blockquote>Mocks rarely match the provider.</blockquote>",
+        ], [
+            "- A slow suite runs in > 10 minutes.",
+            "- The order of the stand-ins: real -> fake -> stub.",
+            "`> snapshot` writes the output to a file.",
+        ])
+
+    def test_no_example_holds_a_passage_in_quote_marks(self):
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a worked example puts the words of a source in quote marks, straight or curly, double or single, such as the claim that mocks rarely match
+        self.assertNone(quoted_passages, [
+            '- Provider behaviour: mocks return values that "rarely match".',
+            "- Provider behaviour: mocks return values that “rarely match”.",
+            "- Provider behaviour: mocks return values that ‘rarely match’.",
+            "- Provider behaviour: mocks return values that 'rarely match'.",
+        ], [
+            "- Other team's service: a Pact contract.",
+            "- Real users' usability: it needs people.",
+            "- The team’s own service: a fake.",
+            '- A filter in code: `pytest -m "not slow"`.',
+            "- The `CliRunner`'s run and the tests' own interpreter.",
+        ])
 
 
 # ---------------------------------------------------------------------------
