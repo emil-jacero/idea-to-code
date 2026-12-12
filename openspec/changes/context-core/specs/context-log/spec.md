@@ -1,0 +1,206 @@
+## ADDED Requirements
+
+### Requirement: Every record has the same envelope
+Every record SHALL be one JSON object on one line of `log.jsonl`, with the fields `v`, `id`, `at`, `run`, `phase`, `type`, `type_v`, `by`, `source`, `about` and `body`. The fields of a type SHALL sit in `body`, so that a new type adds no envelope key.
+
+#### Scenario: A written record has the whole envelope
+- **WHEN** a record is appended to a run folder
+- **THEN** the last line of `log.jsonl` is one JSON object with exactly the eleven envelope fields, `v` is 1, `type_v` is the version of the type file, and the fields of the type are in `body`
+
+#### Scenario: The run field holds the folder name
+- **WHEN** a record is appended to the run folder `my-run`
+- **THEN** the `run` field of the record is `my-run`
+
+### Requirement: Ids are unique and sort by time
+An id SHALL be `r-` followed by 12 lowercase base32 characters, the first ones from the time of the write and the rest random. Ids SHALL sort by time. The time of a write SHALL come from the environment variable `CONTEXT_NOW` when it is set, in UTC to the second. An append MAY be given a time `at`, which then takes the place of the clock in the `at` field and in the id; only the converter of old ledgers gives one.
+
+#### Scenario: An id has the id form
+- **WHEN** a record is appended
+- **THEN** its id matches `r-` and 12 lowercase base32 characters
+
+#### Scenario: Ids sort by time
+- **WHEN** two records are appended with `CONTEXT_NOW` one hour apart
+- **THEN** the id of the later record sorts after the id of the earlier one
+
+#### Scenario: The clock is set by the environment
+- **WHEN** a record is appended with `CONTEXT_NOW` set to a fixed time
+- **THEN** the `at` field of the record is that time in UTC to the second
+
+#### Scenario: A given time takes the place of the clock
+- **WHEN** a record is appended with `at` set to a time a year before the clock
+- **THEN** the `at` field of the record is the given time, and its id sorts before the id of a record appended with no `at`
+
+### Requirement: The log keeps every record written
+The core SHALL keep every record that a caller wrote. An append SHALL take an exclusive lock on `log.lock`, write one whole line, flush it and sync it to disk, and then let the lock go. A record that fails its check SHALL write nothing. When `log.jsonl` does not end with a newline, the next append SHALL start its record on a new line.
+
+#### Scenario: Two writers at once keep both records
+- **WHEN** two processes append at the same time, many records each
+- **THEN** every record of both processes is in the log as one whole line, and none is torn or doubled
+
+#### Scenario: A torn last line is not joined to the next record
+- **WHEN** `log.jsonl` ends with half a line and no newline, and a record is appended
+- **THEN** the new record is on its own line, and a read returns the new record and reports the half line
+
+#### Scenario: A record that fails its check leaves the log unchanged
+- **WHEN** a record with a missing required field is appended
+- **THEN** the append is refused with the cause and `log.jsonl` is byte for byte as it was
+
+#### Scenario: A record is on disk when the append returns
+- **WHEN** an append returns
+- **THEN** a read of the file by another handle shows the whole line
+
+### Requirement: Artifact and message records keep no private content in the repo
+The core SHALL write every absolute path under the home folder as `<home>/...`, in every field of every record, so that no record holds a home path and no print can leak one. The repo is public, and owner messages, transcripts and attachments hold private text and paths.
+
+#### Scenario: A home path in a body is written as the home placeholder
+- **WHEN** a record is appended whose body field holds the home folder followed by a path
+- **THEN** the line in the log holds `<home>/` and that path, and not the home folder
+
+#### Scenario: A home path inside a list or a group is rewritten
+- **WHEN** a record is appended with a home path inside a list item and inside the field of a group item
+- **THEN** each of them is written with `<home>/`
+
+#### Scenario: A path outside the home folder is kept
+- **WHEN** a record is appended whose body holds `/etc/hosts` and a repo path
+- **THEN** both are written as they were
+
+### Requirement: The record types are data files
+The core SHALL load each record type from one data file in `skills/context/context_core/types/`, with its name, version, fields, required fields, allowed values, the types its `about` may name and the states a status may set on it. The core SHALL have no code for one type. The first release of the core SHALL hold `question`, `answer`, `decision`, `claim`, `want`, `like`, `correction`, `critical`, `event` and `status`.
+
+#### Scenario: The ten type files load
+- **WHEN** the core loads its types
+- **THEN** it returns the ten types, each with a name, a version and its fields
+
+#### Scenario: An unknown type is refused
+- **WHEN** a record of a type that has no file is appended
+- **THEN** the append is refused and names the type
+
+### Requirement: A record is checked against its type
+An append SHALL check the record against its type file: each required field is there, each value is allowed, each `about` id names a record of the project, and a record of a type that the type file allows. A status SHALL set only a state that the named record's type lists.
+
+#### Scenario: A missing required field is refused
+- **WHEN** a `want` is appended with no `text`
+- **THEN** the append is refused and names the field
+
+#### Scenario: A value that is not allowed is refused
+- **WHEN** a `claim` is appended with a `mark` other than `true`, `false` or `open`
+- **THEN** the append is refused and names the field and the allowed values
+
+#### Scenario: An about id that names no record is refused
+- **WHEN** a record is appended whose `about` holds an id that no record of the project has
+- **THEN** the append is refused and names the id
+
+#### Scenario: An about id of a type that is not allowed is refused
+- **WHEN** an `answer` is appended that names a `want` in `about`
+- **THEN** the append is refused and names the type
+
+#### Scenario: A status that sets a state the record's type does not list
+- **WHEN** a `status` with the state `fixed` is appended on a `want`
+- **THEN** the append is refused and names the states that a `want` allows
+
+#### Scenario: An about id of another run resolves
+- **WHEN** a record in one run names a record of another run of the same project by its bare id
+- **THEN** the append succeeds
+
+### Requirement: A status notes the state of a part
+A `status` with the field `part` (`inbox`, `proposer` or `capture`) SHALL be a note on a part of the system, and its state SHALL be `off` or `fault`. Its `about` MAY name the records that the note concerns, and SHALL set no state on them.
+
+#### Scenario: A note on a part
+- **WHEN** a `status` with `part` `inbox` and the state `off` is appended with no `about`
+- **THEN** the append succeeds
+
+#### Scenario: A part note with a state of a record
+- **WHEN** a `status` with `part` `capture` and the state `dropped` is appended
+- **THEN** the append is refused and names the states `off` and `fault`
+
+#### Scenario: A part note that names a record sets no state
+- **WHEN** a `status` with `part` `inbox`, the state `fault` and a question in `about` is appended
+- **THEN** the append succeeds, and the replayed state of the question is as before
+
+### Requirement: Replay gives the state of a run from its lines
+The core SHALL read the lines of `log.jsonl` in order and give the state of the run by keeping the newest word on each record. A line that does not parse SHALL be skipped and reported with its line number. A line whose `type_v` is newer than the type file the reader has SHALL be read with the fields the reader knows and reported. No state SHALL be stored beside the log.
+
+#### Scenario: A bad line is skipped and reported
+- **WHEN** a log holds a line that is not JSON between two good lines
+- **THEN** the read returns both good records and one problem with the number of the bad line
+
+#### Scenario: A newer type version is read and reported
+- **WHEN** a log holds a line whose `type_v` is above the version of its type file
+- **THEN** the record is read with the fields the reader knows, and one problem names the line and the version
+
+#### Scenario: An open question is open until an answer names it
+- **WHEN** a log holds a question and then an answer that names it
+- **THEN** the replayed state has no open question
+
+#### Scenario: A dropped question is not open
+- **WHEN** a log holds a question and then a status `dropped` that names it
+- **THEN** the replayed state has no open question
+
+#### Scenario: A replaced question is not open
+- **WHEN** a log holds a question, and then a second question that replaces it
+- **THEN** the first is not open and the second is open
+
+#### Scenario: A pick of another label with no why needs a why
+- **WHEN** an owner answer picks a label other than the recommended one and holds no why
+- **THEN** the question is settled and also listed as needing a why
+
+#### Scenario: A later answer with a why settles the need
+- **WHEN** a second answer with a why names a question that needs a why
+- **THEN** the question no longer needs a why
+
+#### Scenario: A decision waits for a second look
+- **WHEN** a decision's `opened_by` question was replaced, and the replacement was settled with another answer
+- **THEN** the decision is listed as waiting for a second look, and no record marks it
+
+#### Scenario: A kept status ends the second look
+- **WHEN** a status `kept` names the decision that waits
+- **THEN** the decision no longer waits for a second look
+
+#### Scenario: A later decision ends the second look
+- **WHEN** a later decision replaces the decision that waits
+- **THEN** the earlier decision no longer waits for a second look
+
+#### Scenario: A claim that names an earlier claim updates it
+- **WHEN** a claim with `about` set to an earlier claim is appended with another mark
+- **THEN** the replayed state holds the later mark for that claim
+
+#### Scenario: A critical mark holds until a status drops it
+- **WHEN** a critical record is followed by a status `dropped` that names it
+- **THEN** the replayed state does not list it, and before the status it did
+
+### Requirement: The replay rule is general
+The replay rule SHALL be general, so that a type added later needs no change of the core: it SHALL follow any `about` link of any type; a status SHALL set on a record only a state that the record's type file lists; a record whose type file names a type that it waits for SHALL wait until a record of that type names it; and a later record of the same type that names an earlier one SHALL update it.
+
+#### Scenario: A new type file needs no change of the core
+- **WHEN** a type file of a new type that lists the state `done` is added to the types folder, and a record of that type and a status `done` that names it are appended
+- **THEN** the replayed state gives that record the state `done`, with no change of the code of the core
+
+#### Scenario: A record waits until a record of the type it waits for names it
+- **WHEN** a type file names a second type as the type it waits for, and a record of the first type is appended
+- **THEN** the replayed state lists the record as waiting, and after a record of the second type names it, it no longer does
+
+### Requirement: The run of a session is found from the log
+The core SHALL find the run folder whose newest `event` names a session id, among the run folders of a project.
+
+#### Scenario: The run of a session
+- **WHEN** two run folders hold events and the newest `event` of one names session `s1`
+- **THEN** the lookup of `s1` returns that run folder
+
+#### Scenario: No run for a session
+- **WHEN** no run folder has an event that names the session
+- **THEN** the lookup returns nothing
+
+#### Scenario: A later event of another session takes the run
+- **WHEN** the newest event of a run names another session than the one asked
+- **THEN** the run is not found for the first session
+
+### Requirement: The model call runs a command with no shell
+The core SHALL run the model command from the environment variable `CONTEXT_MODEL`, split into words and run with no shell, and SHALL give the text on standard input and never on the command line. With no `CONTEXT_MODEL`, the command SHALL be `claude -p` with a small model and JSON output; with no `claude` on the `PATH`, the model SHALL be off and the call SHALL raise `ModelOff`.
+
+#### Scenario: The text goes on standard input
+- **WHEN** the model call runs a stub command named by `CONTEXT_MODEL` with text that holds shell characters
+- **THEN** the stub reads the whole text on standard input, it is not in the arguments, and no shell ran it
+
+#### Scenario: No model command
+- **WHEN** `CONTEXT_MODEL` is not set and no `claude` is on the `PATH`
+- **THEN** the call raises `ModelOff`
