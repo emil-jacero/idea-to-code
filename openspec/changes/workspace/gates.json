@@ -7,5 +7,19 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-11T22:05:51Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed three fix rounds; the build report names the stop at S2 on a design flaw; verify pass 4 passed and left four leads.",
+    "result": "approve-with-changes",
+    "comments": [
+      {
+        "comment": "Fix leads 1 to 4 of verify pass 4 before Ship (the answer to the leads card of the review).",
+        "change": "setup-command: the three kind scenarios say their folder holds no workspace file; config-migration: a folder openspec-* under .agents/skills/ is no link; design.md: an exit 0 of a dry run leaves the file as it was; skills/setup/MIGRATE.md: the exit-0 row says a run without --dry-run leaves the file current."
+      }
+    ],
+    "datetime": "2026-12-12T11:48:03Z"
   }
 }
