@@ -266,3 +266,11 @@ May affect: none
 Depends on: S2
 Done when: the lookup of a session id returns the run folder whose newest event names it, and the model call passes text on standard input to a stub command with no shell.
 Evidence: none
+
+### S14: A line separator inside a text keeps its record
+Delivers: the corrected behaviour: `read` splits `log.jsonl` only at the newline character, so a record whose text holds a raw U+2028 or U+2029 (which the append may write inside a JSON string) is read as one record, with its text unchanged and no problem reported.
+Seam: The core library
+May affect: none
+Depends on: S5
+Done when: a log of two records, the first with a body text that holds a raw U+2028 and a raw U+2029, reads as two records with no problem, and the first keeps both characters in its text.
+Evidence: none

@@ -533,5 +533,26 @@ class FixtureReplayTest(S5Base):
         self.assertEqual(state.critical, ["r-aaaaaaaaaab3"])
 
 
+class LineSeparatorInsideATextTest(S5Base):
+    def envelope(self, rid, text):
+        return {"v": 1, "id": rid, "at": "2026-03-01T10:00:00Z", "run": "my-run", "phase": "none",
+                "type": "want", "type_v": 1, "by": "agent", "source": "tool:x", "about": [],
+                "body": {"text": text}}
+
+    def test_done_when_a_raw_line_separator_in_a_text_keeps_its_record(self):
+        first = "before \u2028 middle \u2029 after"
+        lines = [json.dumps(self.envelope("r-aaaaaaaaaaa1", first), ensure_ascii=False),
+                 json.dumps(self.envelope("r-aaaaaaaaaaa2", "second"), ensure_ascii=False)]
+        raw = "".join(line + "\n" for line in lines)
+        self.assertIn("\u2028", raw)
+        self.assertIn("\u2029", raw)
+        with open(os.path.join(self.run_dir, "log.jsonl"), "w", encoding="utf-8", newline="") as f:
+            f.write(raw)
+        records, problems = self.core.read(self.run_dir)
+        self.assertEqual(problems, [])
+        self.assertEqual([r["id"] for r in records], ["r-aaaaaaaaaaa1", "r-aaaaaaaaaaa2"])
+        self.assertEqual(records[0]["body"]["text"], first)
+
+
 if __name__ == "__main__":
     unittest.main()
