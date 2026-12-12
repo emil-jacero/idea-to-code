@@ -33,8 +33,8 @@
 
 ## 6. S6: The answer command
 
-- [ ] 6.1 Add tests in `maintainer/test_context_record.py` for the scenarios: A chat answer settles a question; A letter picks a label; Own words answer a question; A pick of another label with no why; Both or neither of choice and other; A label that is not the question's; A settled question is refused; No such question; A rule answer names its rule; A delegated answer is by the agent.
-- [ ] 6.2 Add the subcommand `answer` with the checks of its options and the line that says a question needs a why.
+- [x] 6.1 Add tests in `maintainer/test_context_record.py` for the scenarios: A chat answer settles a question; A letter picks a label; Own words answer a question; A pick of another label with no why; Both or neither of choice and other; A label that is not the question's; A settled question is refused; No such question; A rule answer names its rule; A delegated answer is by the agent.
+- [x] 6.2 Add the subcommand `answer` with the checks of its options and the line that says a question needs a why.
 
 ## 7. S7: Check of the log
 

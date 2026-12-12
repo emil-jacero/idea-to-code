@@ -10,6 +10,14 @@ A list field takes its option again for each item. In a group field (`choice`) e
 --source and --about keep their names: a field of the same name (the `source` of a claim) is given
 in a body file. The body file is one JSON object and is not combined with field options.
 
+    context-record answer <question id> --run <run folder> --by owner|agent|rule
+                          (--choice <label or letter> | --other <text>) [--why <text>] [--quote <text>]
+                          [--rule <name>] [--delegated] [--phase <phase>] [--source <kind>:<ref>]
+
+`answer` settles an open question, or one that needs a why. `--rule` is needed with `--by rule`;
+`--delegated` writes the answer by agent. An owner answer that picks another label than the
+recommended one with no `--why` is written and one line on standard error says it needs a why.
+
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
@@ -144,7 +152,125 @@ def add(argv):
     return 0
 
 
+def _default_source():
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    return "chat:%s" % session if session else "tool:context-record"
+
+
+def _pick_label(question, choice):
+    """The label a --choice names (a label as written, or a letter in the order of the choices), or None."""
+    labels = context_core.group_labels(
+        context_core.types()["question"]["fields"]["choice"], (question.get("body") or {}).get("choice"))
+    if choice in labels:
+        return choice, labels
+    if len(choice) == 1 and choice.isalpha():
+        index = ord(choice.lower()) - ord("a")
+        if index < len(labels):
+            return labels[index], labels
+    return None, labels
+
+
+def answer(argv):
+    if not argv or argv[0].startswith("--"):
+        return wrong("answer needs a question id")
+    target, rest = argv[0], argv[1:]
+    values, delegated = {}, False
+    names = ("run", "phase", "by", "source", "choice", "other", "why", "quote", "rule")
+    i = 0
+    while i < len(rest):
+        option = rest[i]
+        if option == "--delegated":
+            delegated = True
+            i += 1
+        elif option.startswith("--") and option[2:] in names:
+            if i + 1 >= len(rest):
+                return wrong("%s needs a value" % option)
+            values[option[2:]] = rest[i + 1]
+            i += 2
+        else:
+            return wrong("unknown option: %s" % option if option.startswith("--")
+                         else "unexpected argument: %s" % option)
+    run = values.get("run")
+    if run is None:
+        return wrong("--run is needed")
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    by = values.get("by")
+    if delegated:
+        if by not in (None, "agent"):
+            print("--delegated writes the answer by agent, not by %s" % by, file=sys.stderr)
+            return 1
+        by = "agent"
+    if by is None:
+        return wrong("--by owner, agent or rule is needed")
+    if by not in ("owner", "agent", "rule"):
+        return wrong("--by %s is not owner, agent or rule" % by)
+    records = context_core.read(run)[0]
+    question = next((r for r in records if r.get("id") == target), None)
+    if question is None:
+        return wrong("no record %s in this run" % target)
+    if question.get("type") != "question":
+        return wrong("%s is a %s, not a question" % (target, question.get("type")))
+    state = context_core.replay(records)
+    if target not in state.open_questions and target not in state.needs_why:
+        print("question %s is settled, dropped or replaced; it takes no answer" % target, file=sys.stderr)
+        return 1
+    if ("choice" in values) == ("other" in values):
+        print("give one of --choice and --other, not both and not neither", file=sys.stderr)
+        return 1
+    body = {}
+    if "choice" in values:
+        label, labels = _pick_label(question, values["choice"])
+        if label is None:
+            print("--choice %r is no label and no letter of question %s; its labels are: %s" % (
+                values["choice"], target, "; ".join(repr(x) for x in labels) if labels else "none"),
+                file=sys.stderr)
+            return 1
+        body["choice"] = label
+    else:
+        body["other"] = values["other"]
+    for name in ("why", "quote"):
+        if values.get(name):
+            body[name] = values[name]
+    if by == "rule":
+        if not values.get("rule"):
+            print("an answer by rule needs --rule <name>", file=sys.stderr)
+            return 1
+        body["rule"] = values["rule"]
+    elif "rule" in values:
+        print("--rule goes with --by rule only", file=sys.stderr)
+        return 1
+    if delegated:
+        body["delegated"] = True
+    if by == "owner" and not body.get("quote"):
+        print("a record by owner needs a quote: give --quote", file=sys.stderr)
+        return 1
+    source = values.get("source") or _default_source()
+    problem = context_core.source_problem(source)
+    if problem:
+        return wrong(problem)
+
+    def guard(current):
+        now = context_core.replay(current)
+        if target not in now.open_questions and target not in now.needs_why:
+            return "question %s is settled, dropped or replaced; it takes no answer" % target
+        return None
+
+    try:
+        record = context_core.append(run, "answer", body, by=by, phase=values.get("phase"),
+                                     source=source, about=[target], guard=guard)
+    except context_core.Refused as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(record["id"])
+    if target in context_core.replay(context_core.read(run)[0]).needs_why:
+        print("question %s needs a why: answer again with --why" % target, file=sys.stderr)
+    return 0
+
+
 def run_command(argv):
+    if argv and argv[0] == "answer":
+        return answer(argv[1:])
     if not argv or argv[0] != "add":
         return wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
     return add(argv[1:])
