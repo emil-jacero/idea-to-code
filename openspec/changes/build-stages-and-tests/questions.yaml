@@ -1,0 +1,3136 @@
+idea: "The Build change of the phases review: the six stages of Build with Trouble as a branch, the test list of a slice, the timing tool, the rules for a test, departures from a choice of the agent, the fix slice after a failed whole suite, no library in the build, the table of text files with the style guide, the docs stage, and the build report."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The plugin's config file is at version 2, so a new key of i2c.yaml needs version 3 with a migration step, a guide section and a record"
+    mark: false
+    source: "skills/setup/check_config.py:130"
+    read_at: "b8f4dc5"
+  - id: "c2"
+    claim: "A guard test compares the keys that the check script accepts with the record of version 1, so it fails on any new key"
+    mark: false
+    source: "maintainer/test_setup_version.py:280"
+    read_at: "b8f4dc5"
+  - id: "c3"
+    claim: "The migration program changes only the number of a file that already has a version"
+    mark: true
+    source: "skills/setup/migrate_config.py:28"
+    read_at: "b8f4dc5"
+  - id: "c4"
+    claim: "Guards on key names of the old form of the config stand in three test files and in the tree check"
+    mark: true
+    source: "maintainer/test_setup_choices.py:42"
+    read_at: "b8f4dc5"
+  - id: "c5"
+    claim: "The test writer reads the interface sheet block of each seam map row of its slice, and the code writer takes the names of the sheet"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:29"
+    read_at: "b8f4dc5"
+  - id: "c6"
+    claim: "A build of 7 slices runs the whole suite at least 16 times today: 9 runs by the session and at least one by each code writer"
+    mark: true
+    source: "skills/slice-build/SKILL.md:116"
+    read_at: "b8f4dc5"
+  - id: "c7"
+    claim: "The test writer may add to the May affect list today"
+    mark: false
+    source: "skills/slice-build/BRIEFS.md:20"
+    read_at: "b8f4dc5"
+  - id: "c8"
+    claim: "ledger.py already prints the section Changed in the build in decisions.md"
+    mark: true
+    source: "skills/ledger/ledger.py:1396"
+    read_at: "ee0eb69"
+  - id: "c9"
+    claim: "Both writer briefs name decisions.md already"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:17"
+    read_at: "b8f4dc5"
+  - id: "c10"
+    claim: "No brief forbids a library today: a new dependency is one of the five owner kinds that make a writer hand back"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:132"
+    read_at: "b8f4dc5"
+  - id: "c11"
+    claim: "The build reads no critical mark, and the break check runs only for guard tests"
+    mark: true
+    source: "skills/slice-build/CHECKS.md:76"
+    read_at: "ee0eb69"
+  - id: "c12"
+    claim: "The docs writer reads the whole diff and not the four lists of the Docs section of the design"
+    mark: true
+    source: "skills/slice-build/BRIEFS.md:100"
+    read_at: "b8f4dc5"
+  - id: "c13"
+    claim: "The kit has no test strategy document, no style guide and no table of text files"
+    mark: true
+    source: "docs/reference/idea.md:461"
+    read_at: "b8f4dc5"
+  - id: "c14"
+    claim: "No command of i2c.yaml runs through a wrapper, and nothing times a command"
+    mark: true
+    source: "skills/slice-build/SKILL.md:33"
+    read_at: "b8f4dc5"
+  - id: "c15"
+    claim: "The wider research rule, built now, raises the config file to version 3 and changes the briefs of the build writers and the slice block"
+    mark: true
+    source: "openspec/changes/archive/2026-12-11-wider-research-rule/design.md"
+    read_at: "b8f4dc5"
+  - id: "c16"
+    claim: "The config file is at version 4 since the workspace change merged, so a new key of i2c.yaml needs version 5 with a migration step, a guide section and a record"
+    mark: true
+    source: "skills/setup/check_config.py:130"
+    read_at: "b8f4dc5"
+  - id: "c17"
+    claim: "The guard test compares the keys that the check script accepts with the record of the current version, so a new key fails until the record of the new version holds it"
+    mark: true
+    source: "maintainer/test_setup_version.py:280"
+    read_at: "b8f4dc5"
+  - id: "c18"
+    claim: "Tests of setup name the line version: 4 as the first line of a written file, so the change to version 5 changes them"
+    mark: true
+    source: "maintainer/test_setup_choices.py:200"
+    read_at: "b8f4dc5"
+  - id: "c19"
+    claim: "Fowler's Practical Test Pyramid names unit, integration, contract, UI and end-to-end tests, and says what each catches, what it misses and what it costs"
+    mark: true
+    source: "evidence/01-test-strategy-templates"
+    read_at: "b8f4dc5"
+  - id: "c20"
+    claim: "Software Engineering at Google ranks the stand-ins of a test: a real implementation first, then a fake, then a stub or an interaction test"
+    mark: true
+    source: "evidence/01-test-strategy-templates"
+    read_at: "b8f4dc5"
+  - id: "c21"
+    claim: "ISO/IEC 25010:2023 adds Safety as a quality characteristic, and its Reliability holds availability as a sub-characteristic"
+    mark: true
+    source: "evidence/01-test-strategy-templates"
+    read_at: "b8f4dc5"
+  - id: "c22"
+    claim: "A web service commonly has unit tests, integration tests against a real database and broker in containers, migration tests, consumer and provider contract tests with Pact, API schema checks, a few end-to-end tests and load tests"
+    mark: true
+    source: "evidence/11-web-service-second-pass"
+    read_at: "b8f4dc5"
+  - id: "c23"
+    claim: "Software Engineering at Google says automated tests should generally not call real third-party APIs, and Pact says contract tests should not test behaviour beyond the contract"
+    mark: true
+    source: "evidence/02-example-web-service"
+    read_at: "b8f4dc5"
+  - id: "c24"
+    claim: "Terraform's test command runs plan-only tests with command = plan, creates real infrastructure by default and destroys it at the end, and has mock providers from version 1.7"
+    mark: true
+    source: "evidence/03-example-infrastructure-as-code"
+    read_at: "b8f4dc5"
+  - id: "c25"
+    claim: "Conftest runs policy checks on parsed files with conftest test and tests the policies with conftest verify, and kind runs a local Kubernetes cluster in Docker containers"
+    mark: true
+    source: "evidence/03-example-infrastructure-as-code"
+    read_at: "b8f4dc5"
+  - id: "c26"
+    claim: "CUE validates data against schemas with cue vet and checks that values are concrete with cue vet -c; Pkl and KCL have built-in test commands, and the Jsonnet docs describe none"
+    mark: true
+    source: "evidence/04-example-configuration-language"
+    read_at: "b8f4dc5"
+  - id: "c27"
+    claim: "An agent eval calls a model, so it costs money and its result varies between runs, while script unit tests and structure tests of the Markdown are cheap and repeatable"
+    mark: true
+    source: "evidence/05-example-agent-kit"
+    read_at: "b8f4dc5"
+  - id: "c28"
+    claim: "Anthropic's guidance on skills says to observe how an agent uses a skill in real use, and that there is no built-in way to run such evaluations"
+    mark: false
+    source: "evidence/12-agent-kit-second-pass"
+    read_at: "b8f4dc5"
+  - id: "c29"
+    claim: "A library commonly has unit, public-API, version-matrix, packaging and semantic-version checks, with property-based, doc and fuzz tests beside them"
+    mark: true
+    source: "evidence/06-example-library"
+    read_at: "b8f4dc5"
+  - id: "c30"
+    claim: "A command-line tool is tested with unit tests and with process-level tests that run the built binary on fixture files and check its output, exit code and written files; testscript, assert_cmd, trycmd, snapbox, Click's CliRunner and bats-core are such tools"
+    mark: true
+    source: "evidence/07-example-command-line-tool"
+    read_at: "b8f4dc5"
+  - id: "c31"
+    claim: "Testing Library's guiding principles advise testing what the user sees through roles and text, and MSW or Playwright route mocks stand in for the network"
+    mark: true
+    source: "evidence/10-frontend-app-second-pass"
+    read_at: "b8f4dc5"
+  - id: "c32"
+    claim: "Visual regression tools and axe-core catch some visual and accessibility problems but not all, so manual checks stay needed"
+    mark: "open"
+    source: "evidence/08-example-frontend-app"
+    read_at: "b8f4dc5"
+  - id: "c33"
+    claim: "dbt has data tests (unique, not_null, accepted_values, relationships and singular SQL tests) and unit tests on fixture rows, and runs its unit tests against the warehouse"
+    mark: true
+    source: "evidence/09-example-data-pipeline"
+    read_at: "b8f4dc5"
+  - id: "c34"
+    claim: "dbt checks the freshness of a source from a freshness block in its sources file, and the check measures only the time of the last load"
+    mark: true
+    source: "evidence/09-example-data-pipeline"
+    read_at: "b8f4dc5"
+  - id: "c35"
+    claim: "axe-core finds on average about 57% of WCAG issues automatically, and its incomplete results need manual review"
+    mark: true
+    source: "evidence/10-frontend-app-second-pass"
+    read_at: "b8f4dc5"
+  - id: "c36"
+    claim: "Flyway's docs name a check that migrations deploy against a clean or baseline environment, and no source read names a test of a rollback"
+    mark: true
+    source: "evidence/11-web-service-second-pass"
+    read_at: "b8f4dc5"
+  - id: "c37"
+    claim: "Claude Code's claude plugin eval runs the eval cases under evals/ of a plugin, each case three times by default, each run a real model call, from Claude Code v2.1.269"
+    mark: true
+    source: "evidence/12-agent-kit-second-pass"
+    read_at: "b8f4dc5"
+  - id: "c38"
+    claim: "Anthropic's skills guide asks an author to write evaluations before extensive documentation and to observe how an agent uses the skill in real use"
+    mark: true
+    source: "evidence/12-agent-kit-second-pass"
+    read_at: "b8f4dc5"
+  - id: "c39"
+    claim: "The change modifies the requirement The commands and the gates stand in the config file"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "b8f4dc5"
+  - id: "c40"
+    claim: "The change modifies the requirement Setup writes the current version"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "b8f4dc5"
+  - id: "c41"
+    claim: "The change modifies the requirements A behaviour is critical by one of four criteria and Program design works through four topics"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md"
+    read_at: "b8f4dc5"
+  - id: "c42"
+    claim: "The change modifies the requirements A critical mark is a record of the ledger and The check reads the list of marks"
+    mark: true
+    source: "openspec/specs/ledger-tool/spec.md"
+    read_at: "b8f4dc5"
+  - id: "c43"
+    claim: "The change modifies the requirement The test writer gets the tests that a slice may affect"
+    mark: true
+    source: "openspec/specs/slice-build/spec.md"
+    read_at: "b8f4dc5"
+  - id: "c44"
+    claim: "The change modifies the requirements Phase documents tell their stages, A stage says when it runs and A stage map draws the stages and loops of its phase, and removes The stage Slices and tests marks the missing test strategy"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md"
+    read_at: "b8f4dc5"
+  - id: "c45"
+    claim: "The change modifies eight requirements of config-migration whose scenarios name version 4 as the current version: the program, the first step, the guide, the test of each step, the second, third and fourth steps, and the kind of a folder"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "b8f4dc5"
+critical:
+  - behaviour: "The fifth step changes only the line of the version"
+    criterion: "lost-data"
+    why: "The step rewrites the config file of a user's repo, so a fault there loses or corrupts the keys and comments of that file."
+    by: "agent"
+    at: "2026-12-11T22:06:44Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The runner passes each test of the list as one argument"
+    criterion: "security"
+    why: "The test list holds file names read from git and from the plan, and the runner puts them into a command, so a crafted name could run a command of its own."
+    by: "agent"
+    at: "2026-12-11T22:06:45Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The keys of the test list, the property tool and the test strategy document"
+    criterion: "public-contract"
+    why: "Each repo that uses the kit writes these keys into its own i2c.yaml, and the check script and setup rely on their form."
+    by: "agent"
+    at: "2026-12-11T22:06:45Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "Each topic of Program design has a switch"
+    criterion: "public-contract"
+    why: "The switches are keys that each repo writes into its own i2c.yaml, and the Idea phase relies on their form."
+    by: "agent"
+    at: "2026-12-11T22:06:45Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:02:10Z"
+    question: "Is the Build change one change, or two?"
+    background: "The Build change holds ten parts from the review of the phases, and three more that Idea change B moved here: the switches of the topics of Program design, the test strategy document and its first version by setup. By my count that is about 15 slices; Idea change B had 9 and needed five verify passes and four fix rounds. The docs system (the table of text files, the style guide and the docs stage with its readers) shares little with the rest."
+    options:
+      a: "One change with every part"
+      b: "Two changes: the tests and the run of a build first, then the docs system"
+    pros:
+      a: "One plan, one review and one release"
+      b: "About 10 and 5 slices; each verify reads less, and the first release comes sooner"
+    cons:
+      a: "About 15 slices: the longest build and verify of the flow so far"
+      b: "Two plan gates and two releases, and the config version rises twice"
+    recommended: "b"
+    reason: "The cost of verify grows with the size of a change: Idea change B with 9 slices took five passes. The docs system is a part of its own, with its own setup files and its own readers. Source: the build report of Idea change B, and my count of the parts."
+    stakes: "The size of this change and of its review"
+    stopped: null
+    holds_up: "The cut of the change into slices"
+    predicted_answer: "b"
+    predicted_outcome: "This change has about 10 slices, and the docs system is planned in a run of its own after this change is released"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The cost of verify grows with the size of a change: Idea change B with 9 slices took five passes. The docs system is a part of its own, with its own setup files and its own readers. Source: the build report of Idea change B, and my count of the parts."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:05:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9JK61XJZ1SM67CFRYC0MYC2"
+      key: "q-39caaec1"
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:02:16Z"
+    question: "In which order do the wider research rule and this change go?"
+    background: "The wider research rule (emil-jacero/idea-to-code#45) is being built now. It raises the config file to version 3, and it changes the briefs of the build writers and the slice block: the files this change rewrites. When the config form and Idea change B ran side by side, the second to merge needed a merge of main, a new config version, two more fix rounds and two more verify passes."
+    options:
+      a: "Grill now, and write the change after the wider research rule is merged"
+      b: "Write and build now, and merge main in later"
+      c: "Stop this run until the wider research rule is released"
+    pros:
+      a: "The plan is written once, on the final briefs and the final config version, with no conflict"
+      b: "No wait"
+      c: "One run at a time"
+    cons:
+      a: "The plan gate waits until the wider research rule is built, verified and merged by you"
+      b: "Conflicts in the briefs, in setup and in the config version: a merge, and likely more fix rounds and verify passes"
+      c: "The grill waits too, though it needs nothing of the wider research rule"
+    recommended: "a"
+    reason: "The grill reads nothing that the wider research rule changes, so it can run now; only the written plan must stand on the briefs and the version of that change. Source: the design of the wider research rule on its branch, and the build report of Idea change B."
+    stakes: "Rework in this change after a merge"
+    stopped: null
+    holds_up: "The write stage of this change"
+    predicted_answer: "a"
+    predicted_outcome: "The plan commit stands on a main that holds the wider research rule, and this change raises the config file to version 4"
+    answer:
+      choice: "other"
+      text: "Grill now, and write the change after the workspace change is merged; the wider research rule merges before both"
+      why: "The owner answered 'The workspace change first' to the question which change is written and built first after the wider research rule, in the thread idea-to-code/workspace-vs-repo (message msg_01M9K6QAHPXEDSAA2P3N5R8EHN, question q-fa561253). That card said both grills can run now. It settles this question too, so the card here is withdrawn."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T18:45:59Z"
+    thoughts: "The order is wider research rule (config version 3), then the workspace change (version 4), then this change (version 5). The workspace change also edits the check script, the migration program, the migration guide and the version record, so the plan of this change is written on top of it."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9JK61XJZ1SM67CFRYC0MYC2"
+      key: "q-41859082"
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:02:29Z"
+    question: "May the test strategy document of a repo add the project's own criteria of a critical behaviour?"
+    background: "Idea change B made a behaviour critical by four fixed criteria: money, lost data, security and a public contract. It wrote one gap down as a doubt: a project whose worst faults are none of the four, such as a command that deletes in an operations repo, gets no mark. Its decisions file says that a project's own criteria come with the test strategy document, in this change."
+    options:
+      a: "Yes: the document may list criteria of the project beside the four"
+      b: "No: the four stay the only criteria"
+    pros:
+      a: "An operations repo can mark a destructive command, so its tests get the break check"
+      b: "No change to the Idea phase, and a mark means the same in every repo"
+    cons:
+      a: "The Idea phase, its spec and the ledger tool change too, and marks differ between repos"
+      b: "The gap that Idea change B wrote down stays open"
+    recommended: "a"
+    reason: "It closes the gap that Idea change B wrote down, and the document that holds the criteria is made in this change anyway. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The ledger tool accepts a mark by a criterion of the test strategy document, and the spec of the Idea phase names such criteria beside the four"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It closes the gap that Idea change B wrote down, and the document that holds the criteria is made in this change anyway. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:06:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9JK61XJZ1SM67CFRYC0MYC2"
+      key: "q-888ec74d"
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:02:29Z"
+    question: "Which change adds the keys for coverage and for planted bugs, which only verify reads?"
+    background: "The decided test strategy puts the commands of testing into the config file: the whole suite, a list of tests, coverage and a property tool. Coverage, and a tool that plants small bugs in the new lines, are read only by verify, which the Verify change rebuilds after this one."
+    options:
+      a: "The Verify change, which reads them"
+      b: "This change, with the other test keys"
+    pros:
+      a: "Each key comes with the step that reads it, and setup asks nothing whose answer no step uses yet"
+      b: "Setup asks every test command at once"
+    cons:
+      a: "The Verify change raises the config version again"
+      b: "Two keys that nothing reads until the Verify change, and their check is written before the use is designed"
+    recommended: "a"
+    reason: "A key with no reader cannot be tested against its use, and the Verify change raises the version for its own keys anyway. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "This change adds no key for coverage or planted bugs"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A key with no reader cannot be tested against its use, and the Verify change raises the version for its own keys anyway. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:06:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9JK61XJZ1SM67CFRYC0MYC2"
+      key: "q-c9018752"
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:02:29Z"
+    question: "Who writes the kit's own copies of the new files that setup writes?"
+    background: "This change makes setup write the first version of new files into a repo: the test strategy document, and with the docs system the table of text files and the style guide. The kit itself is a repo of the flow, and its own config file is still at version 1: the wider research rule also leaves it to a run of setup after the release."
+    options:
+      a: "A run of setup after the release, in a pull request of its own"
+      b: "This change writes the kit's own copies"
+    pros:
+      a: "The kit gets its copies from the same setup as any repo, and their review stands apart"
+      b: "The next change of the kit uses them at once"
+    cons:
+      a: "The kit's next change runs without them until that pull request is merged"
+      b: "Sorting every text file of the kit is a large job inside an already large change"
+    recommended: "a"
+    reason: "Setup is the tool under test here: its first run on the kit is the best check of it, and it keeps the review of this change to the flow. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "This change writes no test strategy document, table of text files or style guide for the kit itself"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Setup is the tool under test here: its first run on the kit is the best check of it, and it keeps the review of this change to the flow. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:06:13Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9JK61XJZ1SM67CFRYC0MYC2"
+      key: "q-b9c372b4"
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:12Z"
+    question: "How should the Build phase be staged?"
+    background: "Today it has six stages. Trouble stands fifth but starts from five different steps, and the last stage holds the docs pass, its checks and the report."
+    options:
+      a: "As today"
+      b: "Trouble as a branch"
+      c: "Trouble as a branch, and a stage for the end"
+    pros:
+      a: "six stages, with Trouble as stage 5"
+      b: "five stages; Trouble leaves the list, as Side work did in Idea"
+      c: "Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "c"
+    reason: "the whole-suite run you decided needs a home, and the docs pass is real work with its own writer and commit."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "none"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: the whole-suite run you decided needs a home, and the docs pass is real work with its own writer and commit."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:12Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:12Z"
+    question: "May the code writer depart from a decision in `decisions.md`?"
+    background: "Today almost no program design is written down, so the code writer decides it and lists each choice in its report. With `decisions.md` it gets the file layout, the signatures and the call path in writing, before any code has run."
+    options:
+      a: "Never"
+      b: "The owner's answers bind, the agent's choices are defaults"
+      c: "Always"
+    pros:
+      a: "every decision binds; a writer that cannot follow one hands back a design flaw, and the build stops for a refine"
+      b: "a writer may depart from a choice the agent made; the ledger records the new choice, and `decisions.md` is printed again"
+      c: "every decision is a guide; the writer lists each departure in its report"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "b"
+    reason: "your answers are what you decided, and the agent's choices were made before any code ran. The By column of `decisions.md` already tells the two apart."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "It is important that the ledger clearly links this new decision made by the agent to the decision it overode."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:12Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:12Z"
+    question: "How does a repo say how to run the test scope of a slice?"
+    background: "`i2c.yaml` holds one test command, for the whole suite. A scope is a list of test files, and runners take such a list in different ways: `pytest` takes paths, `go test` takes packages."
+    options:
+      a: "A new key in `i2c.yaml`"
+      b: "The scope after the test command"
+      c: "A full command in each slice block"
+    pros:
+      a: "`commands.test_scope`, a command with a placeholder for the scope; a repo without the key runs the whole suite at every slice, as today"
+      b: "the scope is appended to `commands.test`; no new key, but it fails for a runner that takes no paths"
+      c: "the Idea phase writes the command of each slice"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "a"
+    reason: "scopes become a choice of each repo, a repo that does not set the key works as today, and no agent writes a command."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "This should probably be a map or list, so that it is structured and not freeform text."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:12Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:13Z"
+    question: "What happens when the whole suite fails after the last slice?"
+    background: "Every slice passed its own scope, so the failing test stood in no scope: the prediction missed it."
+    options:
+      a: "The build finds the slice and fixes it"
+      b: "The build stops for the owner"
+      c: "Verify takes it"
+    pros:
+      a: "it runs the failing test at each code commit to find the slice that broke it, appends a fix slice, and names the miss in the build report"
+      b: "one question, with the failing test"
+      c: "the build reports the failure, and the fix round of verify fixes it"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "a"
+    reason: "fix slices exist already, for a bug in an earlier slice. Verify's one fix round stays free, and the report shows how often a scope misses."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: fix slices exist already, for a bug in an earlier slice. Verify's one fix round stays free, and the report shows how often a scope misses."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:13Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:13Z"
+    question: "Where must the whole test suite run, once each slice has a test scope?"
+    background: "Today it runs at every slice and again at verify. A test command that fails at verify is already a finding of the fix round."
+    options:
+      a: "Every slice"
+      b: "End of build and verify"
+      c: "Verify only"
+      d: "Optional everywhere"
+    pros:
+      a: "as today; the scope only speeds up the writer's own loop"
+      b: "slices run their scope; the suite runs once after the last slice and once at verify"
+      c: "the build runs scopes only"
+      d: "you or CI decide per change"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+      d: "The review card gave no con line"
+    recommended: "b"
+    reason: "the build catches an unpredicted regression while its writers are at hand, and verify's one fix round stays free for review findings."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: the build catches an unpredicted regression while its writers are at hand, and verify's one fix round stays free for review findings."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:13Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:13Z"
+    question: "Who defines what runs for a slice?"
+    background: "Your idea was that the test writer creates the command. My version keeps the command in the config and takes the tests from git."
+    options:
+      a: "The test writer writes the command"
+      b: "A list, and the config runs it"
+    pros:
+      a: "one command line per slice in its report, and no new key in `i2c.yaml`"
+      b: "the slice's own tests come from its tests commit, the slice block and the test writer add the existing tests that may be affected, and `commands.test_scope` says how to run the list"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+    recommended: "b"
+    reason: "a list from git is exact and cannot be forged, and a command from the config is one you have seen. The price is one new key per repo."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: a list from git is exact and cannot be forged, and a command from the config is one you have seen. The price is one new key per repo."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:13Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:13Z"
+    question: "Which commands run through the timing tool?"
+    background: "Decided by the owner in the review of the phases, on 2026-12-08 or 2026-12-09."
+    options:
+      a: "None"
+      b: "The test commands only"
+      c: "Every command of `i2c.yaml`"
+    pros:
+      a: "the flow records no time"
+      b: "the whole suite and the test list of a slice"
+      c: "the tests, the check command and the check scripts"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "c"
+    reason: "one rule is easier to hold than two, and the log then proves every run of a check, not only of the tests."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "none"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: one rule is easier to hold than two, and the log then proves every run of a check, not only of the tests."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:14Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:14Z"
+    question: "Does each test state what it proves and what makes it fail?"
+    background: "Today the test writer reports one row per scenario, with its test. I would turn the table around: one row per test, with the scenario that it proves and a `Fails when` line that names the wrong behaviour it must catch. The line is written before the code exists."
+    options:
+      a: "No"
+      b: "The scenario only"
+      c: "The scenario and `Fails when`"
+    pros:
+      a: "the report stays as it is"
+      b: "a test that names no scenario is a finding"
+      c: "the line is also what a break check breaks, and two tests with the same line are a duplicate"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "c"
+    reason: "one line serves three of your questions: the right reason, coverage in both directions, and over-testing."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "none"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: one line serves three of your questions: the right reason, coverage in both directions, and over-testing."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:14Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:14Z"
+    question: "Which tests get a break check after the code is written?"
+    background: "A break check makes the break that the `Fails when` line of a test names, runs the test, and wants it red on its assertion. It costs one edit and one run per test. In the count so far, a check on every test would have found 1 gap in 26 breaks."
+    options:
+      a: "Guard tests only"
+      b: "The tests of critical behaviours"
+      c: "Every new test"
+    pros:
+      a: "as today"
+      b: "and guard tests, as today"
+      c: "one break per test, in every slice"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "b"
+    reason: "the count says that the red check lets little through, so the cost is paid only where a miss hurts most."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "none"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: the count says that the red check lets little through, so the cost is paid only where a miss hurts most."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:14Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:14Z"
+    question: "What does the flow record against over-testing?"
+    background: "With your answer of round 1, each test names its scenario and its `Fails when` line. That makes two findings cheap: a test with no scenario, and two tests that catch the same thing."
+    options:
+      a: "Nothing"
+      b: "Numbers in the build report"
+      c: "Numbers, and two findings at verify"
+    pros:
+      a: "as today"
+      b: "per slice: scenarios, tests and the time of its test list; the time of the whole suite before and after the build"
+      c: "a test that names no scenario, and two tests with the same `Fails when` line"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "c"
+    reason: "no number says \"too many\", so the flow sets no limit. It shows you the cost, and it removes the two kinds of test that prove nothing new."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "none"
+    answer:
+      choice: "c"
+      text: null
+      why: "Question: Is it possible to save the time it took to run the test command? We could redesign the workflow so the stages used our tool that just called the test scripts and monitored the time it took, and wrote it down in a log."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:15Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:15Z"
+    question: "How does the flow test a rule?"
+    background: "A rule is a scenario that says never, always or every. One example confirms it and does not test it."
+    options:
+      a: "As any scenario"
+      b: "By its edges"
+      c: "By its edges, and by a property test where the repo names a tool for it"
+    pros:
+      a: "the test writer decides, as today"
+      b: "the brief of the test writer asks for a test on each side of every edge of a rule, and each names its edge in `Fails when`"
+      c: "the lasting part of the repo names the tool"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "c"
+    reason: "the edges cost nothing new. A property test needs a tool, and only the repo knows whether it has one."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "none"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: the edges cost nothing new. A property test needs a tool, and only the repo knows whether it has one."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:15Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:15Z"
+    question: "What may the build do about a library?"
+    background: "Decided by the owner in the review of the phases, on 2026-12-08 or 2026-12-09."
+    options:
+      a: "Add none"
+      b: "Depart with a record"
+      c: "Add freely"
+    pros:
+      a: "the plan names every library; a writer that needs another one stops and hands it back; verify compares the dependency files with the plan"
+      b: "a writer may add or swap a library, the ledger records it, and you see it at the review"
+      c: "as any other choice of a writer"
+    cons:
+      a: "The review card gave no con line"
+      b: "The review card gave no con line"
+      c: "The review card gave no con line"
+    recommended: "a"
+    reason: "it is today's rule, made checkable. A model that invents a package name is a measured risk."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: it is today's rule, made checkable. A model that invents a package name is a measured risk."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:15Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:29Z"
+    question: "What form does the lasting part of the test strategy take in a repo?"
+    background: "Decided by the owner on 2026-12-09 in the review of the phases, and recorded again in Idea change B, which moved its build into this change."
+    options:
+      a: "Both: the commands as keys in i2c.yaml, the rest as a document that i2c.yaml points to, and setup writes the first version"
+      b: "Keys in i2c.yaml only"
+      c: "A document only"
+    pros:
+      a: "Each tool reads a key, and prose on seams has a home"
+      b: "One place"
+      c: "One place, in prose"
+    cons:
+      a: "Two places to keep"
+      b: "Prose on what a seam catches and misses does not fit in a key"
+      c: "No tool can read a command from it"
+    recommended: "a"
+    reason: "This was the recommendation in the review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: This was the recommendation in the review."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:29Z"
+    thoughts: "Recorded from the review of the phases and the decisions file of Idea change B."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T13:06:29Z"
+    question: "Does each topic of Program design have a switch in the config file?"
+    background: "Decided by the owner on 2026-12-09 in the review of the phases. Idea change B shipped every topic on with no switch, and by the owner's answer of 2026-12-10 the switches come with this change."
+    options:
+      a: "Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself"
+      b: "No switch: every topic runs in each change"
+    pros:
+      a: "A repo turns off a topic that it never needs, and asks nothing on it"
+      b: "Nothing to set up, and every plan has the same parts"
+    cons:
+      a: "Four more keys, and a version of the config file"
+      b: "A repo cannot turn off a topic that it does not need"
+    recommended: "a"
+    reason: "This was the recommendation in the review."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: This was the recommendation in the review."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T13:06:29Z"
+    thoughts: "Recorded from the review of the phases and the decisions file of Idea change B."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-11T22:04:42Z"
+    question: "Who breaks the code to check that a test of a critical behaviour can fail?"
+    background: "You decided that the tests of a critical behaviour get the break check: someone breaks the code that the test covers for one run, and the test must fail on its assertion. Today only a guard test gets that check, and the test writer runs it before any code exists. A test of new behaviour can only be broken after the code writer has written the code, so the check needs someone after it."
+    options:
+      a: "The code writer, as its last step"
+      b: "A fresh sub-agent after the code writer"
+    pros:
+      a: "No new role and no extra run: it knows the code best, so it picks the line whose bug a user would hit. The session still checks that each test failed on its assertion and that the tree is clean"
+      b: "An agent that did not write the code picks the break, so the check does not rest on the judgement of the writer it checks"
+    cons:
+      a: "The writer checks tests against its own code, and could pick a break that is easy to catch"
+      b: "One more sub-agent in each slice that has such a test, with its own brief, model size and failure rules"
+    recommended: "a"
+    reason: "The check asks whether a test can fail on a plausible bug, and the writer of the code knows the plausible bugs. The session's check of the failure reason, the same as for a guard test today, catches a break that only crashes the test. My judgement, not researched."
+    stakes: "The cost of each slice that holds a test of a critical behaviour"
+    stopped: null
+    holds_up: "The briefs of the writers in Program design"
+    predicted_answer: "a"
+    predicted_outcome: "The code writer brief gets a last step for the tests of critical behaviours, and the session checks each failure as it checks a guard test"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The check asks whether a test can fail on a plausible bug, and the writer of the code knows the plausible bugs. The session's check of the failure reason, the same as for a guard test today, catches a break that only crashes the test. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T22:06:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9KJ72B7HY7NZC9CA3CV08TJ"
+      key: "q-05828fd8"
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-11T22:04:50Z"
+    question: "How does setup write the first version of the test strategy document?"
+    background: "You decided that a repo keeps a test strategy document: the kinds of test it has, with what each catches, misses and costs; what stands in for each outside system; what it does not test; and, by your last answer, its own criteria of a critical behaviour. Setup writes the first version. Today setup writes no such file. The Idea phase reads the document for the seam map, and the test writer reads it for the stand-ins."
+    options:
+      a: "Setup drafts it from the repo, and you approve or correct it"
+      b: "Setup asks you four questions, and writes your answers"
+      c: "Setup writes the headings only, and you fill them in later"
+    pros:
+      a: "A real first version: setup reads the test folders, the fakes and the outside systems the code calls, and names the file each line comes from. You correct a draft instead of writing one"
+      b: "Every line is in your words"
+      c: "The shortest setup"
+    cons:
+      a: "A draft can state a wrong fact, and setup takes longer: one read of the repo and one review by you"
+      b: "Four more questions in setup, on facts that the repo already shows"
+      c: "Until you fill it in, the Idea phase and the test writer read an empty document, as if the repo had none"
+    recommended: "a"
+    reason: "Most of the document is facts that the repo shows, and a fact is the agent's to look up, not yours to type. Your review catches a wrong line before any run reads it. My judgement, not researched."
+    stakes: "What setup asks you, and how useful the document is on its first day"
+    stopped: null
+    holds_up: "The setup part of the plan"
+    predicted_answer: "a"
+    predicted_outcome: "Setup gets a step that reads the repo, writes the draft with a source per line, and asks one approval question"
+    answer:
+      choice: "a"
+      text: null
+      why: "Actually, can you research the topic of test strategies and come back to me so we can discuss what template/templates the SETUP should have access to"
+      by: "owner"
+      rule: null
+      at: "2026-12-11T22:08:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9KJ72B7HY7NZC9CA3CV08TJ"
+      key: "q-f66165b9"
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-11T22:06:09Z"
+    question: "Are the timing tool and the test list of a slice one script or two?"
+    options:
+      a: "One command runner: it runs each command of i2c.yaml by its key, logs the time, and builds and runs the test list of a slice"
+      b: "Two scripts: a timing tool, and a tool that prints the test list"
+    cons:
+      b: "Two tools read i2c.yaml and the run folder, and the session would join their output into a command, which an agent must not write"
+    recommended: "a"
+    reason: "The test list never runs except through the timing, so one entry point keeps the rule that no agent writes a command in one place."
+    predicted_answer: null
+    predicted_outcome: "A new script of the kit that every skill calls to run a command of i2c.yaml"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-11T22:06:09Z"
+    question: "Which skills run a command of i2c.yaml through the runner?"
+    options:
+      a: "Every skill that runs one: build, commit, verify and the Idea phase"
+      b: "Only the build; the Verify change moves verify later"
+    cons:
+      b: "The runs of verify and of the commit skill stay out of the log, against the answer that every command runs through the tool"
+    recommended: "a"
+    reason: "The owner answered every command of i2c.yaml; verify and the commit skill run the test and the check command too."
+    predicted_answer: null
+    predicted_outcome: "The commit, verify and Idea skills change the line where they run a command"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-11T22:06:10Z"
+    question: "Where does a command run, and what is logged, outside a run of the flow?"
+    options:
+      a: "Through the runner, which prints the time and writes no log, because there is no run folder"
+      b: "As written, not through the runner"
+    cons:
+      b: "Two ways to run a command, and a skill must know which one applies"
+    recommended: "a"
+    reason: "The commit skill runs the check command outside a run too; one way to run a command keeps the skills simple."
+    predicted_answer: null
+    predicted_outcome: "The runner takes the run folder as an option, and logs only when it is given"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T22:06:20Z"
+    question: "Where does a build keep its record, so that a build that stops early keeps it?"
+    options:
+      a: "A record file in the run folder, beside the timing log, written after each part of a slice and at each stop; the final report reads both"
+      b: "A partial build-report.md in the change folder, committed at each stop"
+    cons:
+      b: "A commit at each stop, and the numbers of the report still need the timing log in the run folder"
+    recommended: "a"
+    reason: "The timing log lives in the run folder by the decided design, and a resumed build runs on the same machine as its run folder; one place holds what the report reads."
+    predicted_answer: null
+    predicted_outcome: "The resumed build writes a report that holds the assumptions, bugs, failed checks and stops of each earlier run"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T22:06:20Z"
+    question: "Where does the hand-back of a writer that needs a library go?"
+    options:
+      a: "To the owner, as a question in the build with the sheet of the library check; a yes goes into the Libraries section of the plan before a fresh writer goes on"
+      b: "To a refine: the build stops as for a design flaw, and Program design settles the library"
+    cons:
+      b: "A refine and a new plan gate for one library, while a new dependency is already one of the five kinds of owner decision in a build"
+    recommended: "a"
+    reason: "A new dependency is an owner decision in the briefs today; the library check gives the owner the same sheet as in Program design, and the plan names the library before any writer adds it, so verify can compare the dependency files with the plan."
+    predicted_answer: null
+    predicted_outcome: "The build runs the library check as side work before the owner question, and an answer edits the plan as After the plan says"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "If writers often need a small library, each hand-back stops the build for an owner answer, which slows a run at the autonomy run."
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-11T22:06:21Z"
+    question: "What happens to the docs pass of the build in this change?"
+    options:
+      a: "It stays as it is, inside the stage Whole suite and docs; the docs change replaces it later"
+      b: "It moves to a stage of its own now, ready for the docs change"
+    cons:
+      b: "A stage with no new content, which the docs change would rewrite anyway"
+    recommended: "a"
+    reason: "The owner split the docs system into a later change, so this change keeps today's docs pass and only gives it its place in stage 5."
+    predicted_answer: null
+    predicted_outcome: "Stage 5 holds the whole suite, today's docs pass and the runs after it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-11T22:06:21Z"
+    question: "What name do the items (a) to (g) of a slice get?"
+    options:
+      a: "Parts, as the reference of the build and the decided design call them"
+      b: "Steps, as the slice-build skill calls them today"
+    cons:
+      b: "A step is also a numbered step of a skill, so the word names two levels"
+    recommended: "a"
+    reason: "The finding on extra levels inside the phases asks for one name per level; the reference and the decided flow use parts already."
+    predicted_answer: null
+    predicted_outcome: "The slice-build skill, its files and the reference say part (a) to part (g)"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-11T22:06:35Z"
+    question: "In which block of i2c.yaml do the switches of the topics of Program design stand?"
+    options:
+      a: "In the repo block, each optional and on when absent"
+      b: "In the global block, so that a workspace can set them for each repo below it"
+    cons:
+      b: "The global block holds the choices of the person (the Inbox, the autonomy, the models), while the topics of a design are a choice of the project"
+    recommended: "a"
+    reason: "How a project designs its code belongs to the project; an absent switch keeps today's behaviour, so the migration adds nothing."
+    predicted_answer: null
+    predicted_outcome: "Four optional switches under repo, read by the Idea phase"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-11T22:06:35Z"
+    question: "Who reads the test strategy document?"
+    options:
+      a: "The Idea phase, for the seam map and the critical marks, and the test writer, for the stand-ins and the kinds of test"
+      b: "Also the code writer"
+    cons:
+      b: "The code writer picks no seam and writes no test, so the document adds only reading time to its brief"
+    recommended: "a"
+    reason: "The document holds the kinds of seam and the stand-ins, which only the Idea phase and the test writer decide on."
+    predicted_answer: null
+    predicted_outcome: "LEVELS.md and the test writer brief name the document, when i2c.yaml names it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-11T22:06:35Z"
+    question: "Where does the ledger tool find a criterion of the project for a critical mark?"
+    options:
+      a: "In a fixed section of the test strategy document, one line per criterion; the tool takes the document from i2c.yaml"
+      b: "In a list key of i2c.yaml"
+    cons:
+      b: "The owner answered that the document lists the criteria, and a second place would split them"
+    recommended: "a"
+    reason: "The owner's answer puts the criteria in the document; a fixed section keeps them readable by a program until rules become structured data."
+    predicted_answer: null
+    predicted_outcome: "critical add accepts the name of a criterion of the document beside the four"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-11T22:06:35Z"
+    question: "Which part finds the slice that broke a test when the whole suite fails at the end?"
+    options:
+      a: "The command runner: it runs the failing tests at each code commit of the build, in a scratch worktree, and names the first commit where they fail"
+      b: "The session, by hand, with git commands"
+    cons:
+      b: "Many commands per run, a checkout that moves under the build, and a result that depends on the care of one session"
+    recommended: "a"
+    reason: "The test runs are already the runner's job, and a scratch worktree leaves the working branch as it is, as the base-failure check of the build does today."
+    predicted_answer: null
+    predicted_outcome: "The runner gets a command that takes the failing tests and prints the slice and the commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-11T22:06:36Z"
+    question: "How does a repo name its tool for property tests?"
+    options:
+      a: "An optional key of i2c.yaml that names the tool, which the repo already has; present means the test writer writes property tests for a rule"
+      b: "A line of the test strategy document"
+    cons:
+      b: "The decided design puts the commands and tools of the tests into i2c.yaml as keys, and the test writer would parse prose to find it"
+    recommended: "a"
+    reason: "The decided design lists the property tool among the keys; a key that names a tool is the switch of its part, as for the other places and commands."
+    predicted_answer: null
+    predicted_outcome: "The test writer brief names the tool when the key is present; the build adds no library for it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:06:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q22"
+    replaces: null
+    asked: "2026-12-11T22:07:19Z"
+    question: "Test seam of the command runner: where do its tests go?"
+    options:
+      a: "The runner run as a command on a scratch git repo, with a scratch i2c.yaml and a scratch run folder. Catches: the exit code it passes on, the line of the log, each argument of the built command, the test list of a slice, the slice it names after a failed suite, the numbers of the report. Misses: the time of a real suite, and the shell of another machine. Outside systems: git, real, on the scratch repo; the commands of the repo, small real commands that the test writes"
+      b: "The functions of the runner, imported by the test"
+    cons:
+      b: "Misses what a skill gets: the exit code, the output and the log line of the command as it runs"
+    recommended: "a"
+    reason: "The kit tests each of its scripts as a command, as the seam map of the last change did for the ledger tool and the library check."
+    predicted_answer: null
+    predicted_outcome: "One test file of the kit for the runner, on scratch repos"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-11T22:07:19Z"
+    question: "Test seam of the new keys of i2c.yaml: where do their tests go?"
+    options:
+      a: "The config check run as a command on a scratch root. Catches: each finding on a new key, the switches of the topics, and the news line for a file of version 4. Misses: whether a skill reads the key. Outside systems: none"
+      b: "The functions of the config check, imported by the test"
+    cons:
+      b: "Misses the exit code and the lines that a session reads"
+    recommended: "a"
+    reason: "The kit tests the config check as a command today."
+    predicted_answer: null
+    predicted_outcome: "New cases in the tests of the config check"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-11T22:07:19Z"
+    question: "Test seam of the migration step to version 5: where do its tests go?"
+    options:
+      a: "The migration program run as a command on a scratch file of version 4. Catches: the written file, byte for byte, and a second run that changes nothing. Misses: a form of the file that no test holds. Outside systems: none"
+      b: "The step class, called by the test"
+    cons:
+      b: "Misses the write of the whole file, where a lost key or comment would show"
+    recommended: "a"
+    reason: "The repo guide asks for a test on an old file for each step, and the kit tests the program as a command."
+    predicted_answer: null
+    predicted_outcome: "One more step test in the tests of the migration program"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-11T22:07:19Z"
+    question: "Test seam of the version record: where do its tests go?"
+    options:
+      a: "The record of version 5 under maintainer/fixtures/setup-version, read by the test of the version. Catches: a key or a file that setup writes, changed with no new version. Misses: whether the migration guide says the right thing. Outside systems: none"
+      b: "No test: the reviewer checks the record"
+    cons:
+      b: "The rule of the repo guide on the version would rest on review alone"
+    recommended: "a"
+    reason: "The tests of the version exist and read each record; version 5 adds one."
+    predicted_answer: null
+    predicted_outcome: "A record of version 5 with the new keys and the hash of each file that setup writes"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q31"
+    replaces: null
+    asked: "2026-12-11T22:07:20Z"
+    question: "Test seam of a criterion of the project in a critical mark: where do its tests go?"
+    options:
+      a: "The ledger tool run as a command on a scratch run folder, beside a scratch repo with i2c.yaml and a test strategy document. Catches: a mark by a criterion of the document is accepted, and a name that is in neither list is refused. Misses: whether the session picks the right criterion. Outside systems: none"
+      b: "The text of LEVELS.md only"
+    cons:
+      b: "Misses the refusal of a criterion that the document does not list"
+    recommended: "a"
+    reason: "The kit tests the ledger tool as a command, and the mark is written by the tool."
+    predicted_answer: null
+    predicted_outcome: "New cases in the tests of the ledger tool"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-11T22:07:28Z"
+    question: "Test seam of the text of the skills (the stages, the rules for a test, departures, the library hand-back, the break check, the fix slice, the record of a stopped build, the report, the Idea phase and setup): where do its tests go?"
+    options:
+      a: "Each skill file and each example file, read by a test of the kit. Catches: a rule that is missing, or that stands in the wrong file. Misses: whether a session follows the rule. Outside systems: none"
+      b: "A trial build of a scratch change by a session"
+    cons:
+      b: "A session costs a model run per test, and its result varies from run to run"
+    recommended: "a"
+    reason: "The kit tests its skill text this way today, and the seam map of the last change had the same row."
+    predicted_answer: null
+    predicted_outcome: "Text tests in the tests of the kit for each skill file that the change edits"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-11T22:07:29Z"
+    question: "Test seam of the stages in the reference of the build: where do its tests go?"
+    options:
+      a: "The tree check run on a copy of the repo with one planted fault. Catches: a reference document that breaks the stage table, such as Trouble written as a stage. Misses: whether a sentence of the document is true. Outside systems: none"
+      b: "A text test of the reference document only"
+    cons:
+      b: "Misses the check that guards each later edit of the document"
+    recommended: "a"
+    reason: "The stage table lives in the tree check, and the kit tests the tree check this way today."
+    predicted_answer: null
+    predicted_outcome: "The stage table of the tree check names the six stages of Build"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-11T22:07:29Z"
+    question: "Test seam of whether a session runs each command through the runner and follows the stages: where do its tests go?"
+    options:
+      a: "Not proven by a test. A session that runs a command by hand leaves no line in the log, so the report shows a missing number, and verify reads the report"
+      b: "A trial build by a session, checked against its log"
+    cons:
+      b: "A session costs a model run per test, and its result varies from run to run"
+    recommended: "a"
+    reason: "What a session does is not code of the kit; the text tests prove the rule stands, and the log makes a breach visible."
+    predicted_answer: null
+    predicted_outcome: "The seam map has one row that says not proven by a test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:07:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q22"
+    replaces: null
+    asked: "2026-12-11T22:09:30Z"
+    question: "Where does the script of the command runner live?"
+    options:
+      a: "skills/slice-build/runner.py; the other skills name it as the runner in the folder of the slice-build skill"
+      b: "A new skill folder of its own, with a SKILL.md"
+    cons:
+      b: "A new skill shows in the list of every session, for a script that only skills call"
+    recommended: "a"
+    reason: "The skills already name a script by the folder of another skill, as the config check in the folder of the setup skill; the build is the main caller."
+    predicted_answer: null
+    predicted_outcome: "The commit, verify and Idea skills name the runner by the folder of the slice-build skill"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:09:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q22"
+    replaces: null
+    asked: "2026-12-11T22:09:30Z"
+    question: "What form does the timing log take?"
+    options:
+      a: "One JSON object per line in commands.jsonl in the run folder: the time, the key, the words of the command, the stage, the slice, the commit, the exit code, the seconds and the count of tests"
+      b: "One tab-separated line per run in commands.log"
+    cons:
+      b: "A command or a stage name can hold a tab, and a later field needs a new column in every reader"
+    recommended: "a"
+    reason: "The report reads the log by program; JSON lines take any text and a new field without breaking a reader, with the standard library."
+    predicted_answer: null
+    predicted_outcome: "The numbers of the report come from commands.jsonl"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:09:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-11T22:09:30Z"
+    question: "In what form does a test name its scenario and its Fails when line?"
+    options:
+      a: "Two plain lines in a comment or in the docstring of the test, before its first statement: Scenario: <name of the scenario in the spec> and Fails when: <the wrong behaviour>"
+      b: "A file beside the tests in the change folder that maps each test to its two lines"
+    cons:
+      b: "The file leaves with the change, so a later reader of the test does not see why it exists, and it drifts from the tests"
+    recommended: "a"
+    reason: "The decided design says that each test names them; plain lines in any comment form let a program find them in every language, for the numbers of the report now and for the checks of verify later."
+    predicted_answer: null
+    predicted_outcome: "The test writer brief gives the two lines, and the runner counts them per slice"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:09:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-11T22:11:41Z"
+    question: "What form does the key for a list of tests take?"
+    options:
+      a: "A map: command, a list of the words of the command, run with no shell; each, path or folder, for how one test file becomes an argument (path when absent)"
+      b: "A string with a placeholder, such as python3 -m unittest {tests}, run through the shell with each name quoted by the runner"
+    cons:
+      b: "Free text with a small template language, against the owner's note on the key; and the safety of the command rests on the quoting of the runner"
+    recommended: "a"
+    reason: "The owner's note on the key asks for a map or a list, not free text; a list of words with no shell passes each test as one argument, which the critical mark on the runner asks for."
+    predicted_answer: null
+    predicted_outcome: "repo.commands.test_scope holds command and each; the config check refuses a string there"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:11:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A test runner that takes its tests as one filter, such as go test -run or a single pattern, has no form in a list of words with each set to path or folder, so such a repo runs the whole suite at each slice."
+    observed: null
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q35"
+    replaces: null
+    asked: "2026-12-11T22:11:42Z"
+    question: "What are the names of the new keys of i2c.yaml?"
+    options:
+      a: "repo.commands.test_scope; repo.property_tool; repo.test_strategy; repo.program_design with interfaces, libraries, errors and layout_and_names"
+      b: "One new block repo.tests that holds scope, property_tool and strategy"
+    cons:
+      b: "The list of tests is a command and belongs with the other commands, and a new block holds keys that the Verify change adds to commands too"
+    recommended: "a"
+    reason: "A command stands under repo.commands, a place stands under repo, as CONFIG.md sorts the keys today; program_design names the level whose topics it switches."
+    predicted_answer: null
+    predicted_outcome: "CONFIG.md, examples/i2c.yaml and the config check name these keys"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:11:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q36"
+    replaces: null
+    asked: "2026-12-11T22:11:42Z"
+    question: "What does the step of the migration program to version 5 do?"
+    options:
+      a: "It changes only the line of the version, as the second step does: every new key is optional, and an absent key keeps the behaviour of today"
+      b: "It writes each new key with its default"
+    cons:
+      b: "It adds lines that change nothing, and it would have to invent a path for the test strategy document"
+    recommended: "a"
+    reason: "An absent list of tests runs the whole suite, an absent switch of a topic is on, and an absent document or property tool means the repo has none, so a file of version 4 needs only its version raised."
+    predicted_answer: null
+    predicted_outcome: "A step class like the second step, and a section of the migration guide that names setup for the document"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:11:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-11T22:11:51Z"
+    question: "What form does the record of a build take in the run folder?"
+    options:
+      a: "build-record.md with the headings of the build report; the session adds each item as it happens, and the report is written from it and from the numbers of the runner"
+      b: "A JSON lines file that a new command of the runner writes"
+    cons:
+      b: "A command for each kind of item, while only the session writes these items and only the report reads them"
+    recommended: "a"
+    reason: "The items are prose (an assumption with its question, a bug with its repro); Markdown under the report's own headings lets the report copy them, and a resume reads it as it is."
+    predicted_answer: null
+    predicted_outcome: "A stop leaves build-record.md in the run folder; the resumed build goes on writing it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:11:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The run folder lives outside the repo, so a build stopped on one machine and resumed on another loses its record, and the report of the resume lacks those items."
+    observed: null
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-11T22:11:51Z"
+    question: "How does the code writer restore the code after it breaks it for the break check?"
+    options:
+      a: "It copies the file outside the repo before the break, runs the test, puts the copy back and compares the two, because its code is not committed yet"
+      b: "The break check runs after the code commit, and the file is restored with git checkout"
+    cons:
+      b: "The code writer has ended at the code commit, so a second writer would be needed, against the owner's answer"
+    recommended: "a"
+    reason: "The guard check restores with git checkout because its code was committed before the change; the code of a new behaviour is not, so a checkout would wipe it."
+    predicted_answer: null
+    predicted_outcome: "The code writer brief holds the steps of the break with a copy, and the session checks that the test list passes at the code commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:11:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A break that touches more than one file, or a copy put back from the wrong place, leaves the uncommitted code changed, and the compare catches it only for the file that was copied."
+    observed: null
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-11T22:11:52Z"
+    question: "How does the code writer know which tests get the break check?"
+    options:
+      a: "The session lists them in the brief: each test whose Scenario line names a scenario of a requirement that holds a critical mark"
+      b: "The code writer finds them itself from decisions.md and the specs"
+    cons:
+      b: "Each writer reads the marks again, and two writers can read them differently"
+    recommended: "a"
+    reason: "The session holds the marks and the test writer's report, which maps each test to its scenario, so it can name the tests once."
+    predicted_answer: null
+    predicted_outcome: "The code writer brief gets an input line with the tests of critical behaviours"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:11:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q51"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-11T22:12:01Z"
+    question: "How does a departure from a choice of the agent reach the ledger?"
+    options:
+      a: "The writer's report gets a section Departures: the decision in the words of decisions.md, the new choice and why. The session runs ledger.py replace with --phase build and --by agent for each, and prints decisions.md again before the code commit, which carries both files"
+      b: "The writer edits decisions.md itself"
+    cons:
+      b: "A writer commits nothing and writes no ledger, and decisions.md is printed from the ledger, so a hand edit is lost at the next print"
+    recommended: "a"
+    reason: "The ledger tool already replaces an entry with --phase build and links the new entry to the old one, and decisions.md has a section for the changes of the build; only the session writes the ledger."
+    predicted_answer: null
+    predicted_outcome: "Both briefs say a writer may depart from a choice of the agent and must report it; the code commit carries the ledger, its hash and decisions.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q52"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-11T22:12:02Z"
+    question: "What does a writer do when it cannot keep an answer of the owner?"
+    options:
+      a: "It stops and hands it back as an owner decision; the session asks the owner, and an answer that changes the decision replaces the entry by the owner"
+      b: "It departs and reports it, as for a choice of the agent"
+    cons:
+      b: "The owner's answers bind, so a writer that changes one by itself breaks the owner's answer on departures"
+    recommended: "a"
+    reason: "The owner answered that the owner's answers bind and the agent's choices are defaults; the ledger tool already refuses to replace an answer of the owner by the agent."
+    predicted_answer: null
+    predicted_outcome: "The rules for both writers name this hand-back beside the five kinds"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q53"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-11T22:12:02Z"
+    question: "How do the writers run the test list, and how does a test writer add to it?"
+    options:
+      a: "Both briefs give the runner line of the slice as the test command. The test writer's report names each test file it adds to the list; the session passes them to the runner with --add and keeps them in build-record.md for a resume"
+      b: "The test writer writes its additions into the May affect line of the slice block"
+    cons:
+      b: "The slice block is a plan commit, and an edit of the plan in the build needs a ledger entry each time"
+    recommended: "a"
+    reason: "No agent writes a command, so the writers get the runner line; the record in the run folder holds what a resumed build needs."
+    predicted_answer: null
+    predicted_outcome: "The briefs name the runner line, and the test writer's report gets a line for added tests"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q54"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q40"
+    replaces: null
+    asked: "2026-12-11T22:12:14Z"
+    question: "What does the stage table of the tree check hold for Build, and what becomes of Trouble?"
+    options:
+      a: "Build: Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off, each always run. Trouble leaves the table and ONLY_WHEN; build.md keeps it as a section after the stages, which the stage list does not link"
+      b: "Trouble stays in the table as a stage that runs only when"
+    cons:
+      b: "The owner decided that Trouble is a branch from any part, not a stage"
+    recommended: "a"
+    reason: "The owner's answer on the stages; the stage map picture of the build is drawn again with six stages."
+    predicted_answer: null
+    predicted_outcome: "PHASES, ONLY_WHEN, build.md and the build stage picture change together"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:14Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q55"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-11T22:12:15Z"
+    question: "What becomes of the open note on the missing test strategy document in the reference of the Idea phase?"
+    options:
+      a: "The note goes, and so does the rule of the tree check that asks for it; the stage Architecture design of idea.md names the document as what the seam map reads"
+      b: "The note stays until the docs change"
+    cons:
+      b: "The note would say a document is missing that this change adds"
+    recommended: "a"
+    reason: "This change adds the document, so the open note is false after it."
+    predicted_answer: null
+    predicted_outcome: "TEST_STRATEGY and OPEN_NOTE_WORDS leave the tree check; STAGE_WORDS gains nothing"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q56"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q34"
+    replaces: null
+    asked: "2026-12-11T22:12:15Z"
+    question: "How does the runner tell its own refusal from a failure of the command it runs?"
+    options:
+      a: "Its own refusal exits 125 with one line on stderr that starts with runner:, and it runs nothing; otherwise it exits with the exit code of the command"
+      b: "Its own refusal exits 2"
+    cons:
+      b: "Many test commands exit 2 for a usage error, so a session could not tell the two apart"
+    recommended: "a"
+    reason: "125 is the code that git bisect reserves for a run that cannot test, and test commands seldom use it; the prefix names the source."
+    predicted_answer: null
+    predicted_outcome: "The interface sheet lists exit 125 and each refusal"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q57"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q31"
+    replaces: null
+    asked: "2026-12-11T22:12:15Z"
+    question: "How does the ledger tool read the criteria of the project?"
+    options:
+      a: "critical add takes --criterion as one of the four or as a name listed under the heading Criteria of a critical behaviour of the document that repo.test_strategy names; another name exits 1 with the list it accepts"
+      b: "A new option --project-criterion beside --criterion"
+    cons:
+      b: "Two options for one field, and a mark by a criterion of the project would print in another place than the four"
+    recommended: "a"
+    reason: "One field for the criterion keeps decisions.md and the lint as they are; the tool finds i2c.yaml at the root of the repo it runs in."
+    predicted_answer: null
+    predicted_outcome: "The mark records the name of the criterion, and decisions.md prints it as it prints the four"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q58"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-11T22:12:22Z"
+    question: "Test seam of what setup's draft of the test strategy document says about a repo: where do its tests go?"
+    options:
+      a: "Not proven by a test. The draft is a reading of a repo by a session; the owner's approval in setup catches a wrong line, and each line names the file it comes from. The template that setup drafts from is a file of the kit, read by a text test"
+      b: "A trial run of setup on a scratch repo, checked against a known document"
+    cons:
+      b: "A session costs a model run per test, and its draft varies from run to run"
+    recommended: "a"
+    reason: "The owner chose a draft that the owner approves; the review is the check of the content, and the text tests hold the template and the step of setup."
+    predicted_answer: null
+    predicted_outcome: "The seam map has a second row that says not proven by a test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:12:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q59"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-11T22:13:52Z"
+    question: "What does setup draft the test strategy document from?"
+    background: "Setup reads the repo and drafts the document, and you approve or correct it. The research found that the kinds of test differ most by kind of repo: plan tests and policy checks for Terraform, cue vet for a CUE model, data tests for a pipeline, tests that read Markdown for a kit of agents. A drafter that knows only unit, integration and end-to-end tests guesses in those repos."
+    options:
+      a: "One template: the four sections, each with a short guide to what setup looks for"
+      b: "One template per kind of repo"
+      c: "One template, plus a short worked example for each kind of repo"
+    pros:
+      a: "One file to keep true, and every document has the same shape, which the Idea phase and the test writer rely on"
+      b: "Each template is short and exact for its kind"
+      c: "One shape for every repo, and the examples show setup the kinds of test and the stand-ins of a repo that is not a plain service. Setup reads an example and copies none of it"
+    cons:
+      a: "Setup must know by itself what an infrastructure repo or a CUE model tests, or the guide lines grow long to cover each kind"
+      b: "Setup must sort the repo first, a mixed repo such as a service with its Terraform fits none, the shape differs between repos, and up to eight files must agree"
+      c: "More files to keep true, and a draft can take over a line of an example that does not fit the repo, which your review must catch"
+    recommended: "c"
+    reason: "The examples carry the part that differs by kind of repo, and the template keeps the one shape. The research recommends a first and the examples later; I differ, because a draft for an infrastructure repo or a CUE model is where a guide line helps least. Source: the research note of this run, sections 3 and 6."
+    stakes: "How good the first draft is in each kind of repo"
+    stopped: null
+    holds_up: "The setup part of the plan, and the cut into slices"
+    predicted_answer: "c"
+    predicted_outcome: "examples/test-strategy.md as the template, and a folder of worked examples beside it that setup reads"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: The examples carry the part that differs by kind of repo, and the template keeps the one shape. The research recommends a first and the examples later; I differ, because a draft for an infrastructure repo or a CUE model is where a guide line helps least. Source: the research note of this run, sections 3 and 6."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T09:11:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9KJQVKPXW9PSPCK6A8AZ5RB"
+      key: "q-612b4373"
+  - id: "q60"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-11T22:13:53Z"
+    question: "If setup gets worked examples, which kinds of repo get one in the first version?"
+    background: "An example is about 40 lines: the kinds of test of such a repo with what each catches, misses and costs, its outside systems and their stand-ins, what it leaves untested, and its own criteria of a critical behaviour. Each one is a file of the kit that must stay true."
+    options:
+      a: "Four: a web service with a database, infrastructure as code, a model in a configuration language such as CUE, and a kit of text and scripts for agents"
+      b: "All eight kinds of the research: those four, plus a library, a command-line tool, a frontend app and a data pipeline"
+    pros:
+      a: "The kinds whose tests differ most from the usual picture, plus the most common case; half the files to keep true"
+      b: "Every kind of the research has its example from the first day"
+    cons:
+      a: "A library, a command-line tool, a frontend or a pipeline is drafted from the template alone until an example is added"
+      b: "Eight files, several for kinds that no repo uses the kit for yet"
+    recommended: "a"
+    reason: "A library or a command-line tool tests like a small service, which the template covers; the four picked are where a drafter would guess. My judgement, from the research note of this run, section 3."
+    stakes: "How many files of examples the kit keeps"
+    stopped: null
+    holds_up: "The setup part of the plan"
+    predicted_answer: "a"
+    predicted_outcome: "Four worked examples beside the template"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q61"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-11T22:14:04Z"
+    question: "If setup gets worked examples, which kinds of repo get one in the first version?"
+    background: "An example is about 40 lines: the kinds of test of such a repo with what each catches, misses and costs, its outside systems and their stand-ins, what it leaves untested, and its own criteria of a critical behaviour. Each one is a file of the kit that must stay true."
+    options:
+      a: "Four: a web service with a database, infrastructure as code, a model in a configuration language such as CUE, and a kit of text and scripts for agents"
+      b: "All eight kinds of the research: those four, plus a library, a command-line tool, a frontend app and a data pipeline"
+    pros:
+      a: "The kinds whose tests differ most from the usual picture, plus the most common case; half the files to keep true"
+      b: "Every kind of the research has its example from the first day"
+    cons:
+      a: "A library, a command-line tool, a frontend or a pipeline is drafted from the template alone until an example is added"
+      b: "Eight files to keep true, and by my reading the four added kinds test much like a small service, which the template covers"
+    recommended: "a"
+    reason: "A library or a command-line tool tests like a small service, which the template covers; the four picked are where a drafter would guess. My judgement, from the research note of this run, section 3."
+    stakes: "How many files of examples the kit keeps"
+    stopped: null
+    holds_up: "The setup part of the plan"
+    predicted_answer: "a"
+    predicted_outcome: "Four worked examples beside the template"
+    answer:
+      choice: "b"
+      text: null
+      why: "I want all because i have the need for all of them. please research each"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T09:12:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9KJQVKPXW9PSPCK6A8AZ5RB"
+      key: "q-7df123d2"
+  - id: "q62"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-11T22:14:35Z"
+    question: "Does the template name candidates for the project's own criteria of a critical behaviour?"
+    options:
+      a: "Yes: an irreversible or destructive operation, availability, safety and privacy, for setup to propose where the repo shows one"
+      b: "No: the section starts empty, and the owner adds criteria"
+    cons:
+      b: "Setup would not know what to look for, and the gap that the owner's answer closed would stay open in most repos"
+    recommended: "a"
+    reason: "The research found these four beyond money, lost data, security and a public contract (ISO/IEC 25010 safety and availability; the rest by judgement); the owner approves the draft."
+    predicted_answer: null
+    predicted_outcome: "The criteria section of the template lists the candidates as a guide for setup"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:14:35Z"
+    thoughts: null
+    evidence: "evidence/01-test-strategy-templates"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q63"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-11T22:14:35Z"
+    question: "What path does setup propose for the test strategy document?"
+    options:
+      a: "docs/test-strategy.md, which the owner may change; repo.test_strategy holds the path"
+      b: "TESTING.md at the root of the repo"
+    cons:
+      b: "Many repos keep a TESTING.md for contributors that says how to run the tests, and setup must not take it over"
+    recommended: "a"
+    reason: "The document is a strategy, not a how-to; a path of its own leaves a TESTING.md of the repo as it is."
+    predicted_answer: null
+    predicted_outcome: "Setup proposes docs/test-strategy.md and writes the key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:14:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q64"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-11T22:14:36Z"
+    question: "What columns does the table of the kinds of test in the template have?"
+    options:
+      a: "Kind, Runs against (one process, local resources, a deployed system), Where the tests are, Catches, Misses, Costs"
+      b: "Kind, Catches, Misses, Costs"
+    cons:
+      b: "Leaves out what a test touches, which decides its speed and its stand-ins, and where a new test goes"
+    recommended: "a"
+    reason: "Google sorts tests by what they run against, apart from their scope (the research note, section 2), and the seam map needs where the tests are."
+    predicted_answer: null
+    predicted_outcome: "The template's first table has six columns"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:14:36Z"
+    thoughts: null
+    evidence: "evidence/01-test-strategy-templates"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q65"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T09:17:31Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "By capability, in eleven slices. Slice 1, the tracer bullet: the runner runs a command that the config file names and logs its time in the run folder, and the build runs its baseline through it. Slice 2: config version 5, with the new keys, the check, the migration step, the record and the guide. Slice 3: the test list of a slice and its run, one argument per test. Slice 4: the six stages of Build with Trouble as a branch, the test list at each slice, the runner line in each skill, the reference doc, the tree check and the stage picture. Slice 5: the rules for a test, with the Scenario and Fails when lines, the edges, the property tool and the break check of a critical behaviour. Slice 6: departures, an owner answer binds, the library hand-back. Slice 7: the whole suite fails at the end, the find and the fix slice. Slice 8: the record of a build and the numbers of the report. Slice 9: the test strategy document, with the template, the draft of setup, its readers, the project's criteria in the ledger tool and the open note gone. Slice 10: the eight worked examples beside the template. Slice 11: the switches of the four topics of Program design"
+      b: "By file: one slice for the runner, one for the config, one for each skill file, one for the template and its examples"
+    cons:
+      b: "A slice of one file makes no scenario true by itself, and the runner and the text of the skills would meet only at the end"
+    recommended: "a"
+    reason: "Each slice adds one capability and names a scenario that no earlier slice made true. Slice 1 crosses every layer that the change touches on its main path: the text that a session follows, the runner, the config file and the log in the run folder. The eight examples get their own slice because they are about 320 lines of text, and the template slice stays readable."
+    predicted_answer: null
+    predicted_outcome: "The plan holds eleven slices, and slice 1 depends on no slice"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T09:17:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q66"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q61"
+    replaces: null
+    asked: "2026-12-12T09:18:59Z"
+    question: "Where do the template and the worked examples live, and what are they named?"
+    options:
+      a: "The template at examples/test-strategy.md, and one file per kind in examples/test-strategy/: web-service.md, infrastructure-as-code.md, configuration-language.md, agent-kit.md, library.md, command-line-tool.md, frontend-app.md, data-pipeline.md"
+      b: "In the folder of the setup skill, beside CONFIG.md"
+    cons:
+      b: "Setup names every file that it copies or reads as examples/ of the plugin today, and a skill folder holds the text that an agent follows"
+    recommended: "a"
+    reason: "Setup already reads the examples folder of the plugin for i2c.yaml, the OpenSpec config, the project rules and the verify rules (skills/setup/SKILL.md, line 13)."
+    predicted_answer: null
+    predicted_outcome: "Nine files in the examples folder of the plugin"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T09:18:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q67"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q61"
+    replaces: null
+    asked: "2026-12-12T09:18:59Z"
+    question: "What form does a worked example take?"
+    options:
+      a: "The four headings of the template in the same order, the kinds of test as a table with the six columns, about 40 lines, plain lines with no quote and no link; the research notes stay with the change as its evidence"
+      b: "The same form with a list of source links at the end"
+    cons:
+      b: "Links in a file of the kit go stale, and the notes rest partly on model summaries of pages, so a quote could be wrong; the evidence of the change keeps the sources"
+    recommended: "a"
+    reason: "Setup reads an example for its kinds of test and stand-ins and copies none of it, and a text test reads the same headings and columns as in the template. The eight drafts differ in form (one uses lists, one adds a source column, one leaves two sections out), so the form must be fixed."
+    predicted_answer: null
+    predicted_outcome: "A text test reads the four headings and the six columns in each example"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T09:18:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The research notes rest partly on model summaries of pages and leave several costs not settled, so an example can state a catch or a cost that the docs of its tool do not support."
+    observed: null
+  - id: "q68"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q59"
+    replaces: null
+    asked: "2026-12-12T09:19:00Z"
+    question: "How does setup pick the worked example for a repo?"
+    options:
+      a: "Setup names the kind of the repo from its files, reads the example of each kind that fits (several for a mixed repo), and names the kinds that it read when it shows the draft to the owner"
+      b: "Setup asks the owner for the kind of the repo first"
+    cons:
+      b: "One more question in setup, for a fact that the files of the repo show in most repos"
+    recommended: "a"
+    reason: "A fact is the agent's to look up; a service with its Terraform reads two examples, and the owner corrects the draft anyway."
+    predicted_answer: null
+    predicted_outcome: "Setup's step for the document names the kinds that it read"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T09:19:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q69"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: "q62"
+    asked: "2026-12-12T09:19:05Z"
+    question: "Which candidates for the project's own criteria of a critical behaviour does the template name?"
+    background: null
+    options:
+      a: "An irreversible or destructive operation, availability, safety, privacy, and accessibility for a repo with a user interface; setup proposes one where the repo shows it"
+      b: "The four of the first choice, with no accessibility"
+    pros: null
+    cons:
+      a: "One more candidate for setup to weigh, in repos with no user interface it is skipped"
+      b: "A sign-in form that a keyboard user cannot reach would get no critical mark, while the research for the frontend example names that case"
+    recommended: "a"
+    reason: "Most of the eight notes name a destructive operation and availability, several name privacy, and the frontend note adds accessibility, checked with a tool such as axe-core."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The criteria section of the template lists five candidates as a guide for setup"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T09:19:05Z"
+    thoughts: null
+    evidence: "evidence/08-example-frontend-app"
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q70"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T09:19:42Z"
+    question: "The grill is done and the workspace change is still a draft. When do I write this plan?"
+    background: "This change takes config version 5 and edits the setup and config texts and specs that the workspace change also rewrites. The workspace pull request is an open draft, last updated yesterday evening. Your earlier answer was to write after its merge; I promised to ask once more when the grill ended."
+    options:
+      a: "Wait for the merge, then write"
+      b: "Write the plan now"
+    pros:
+      a: "The plan reads the config, setup and spec texts as the workspace change leaves them, so no refine"
+      b: "You review the plan while the workspace build runs"
+    cons:
+      a: "The plan review waits for the merge, likely some hours"
+      b: "The specs of config and setup would be written against texts that the workspace change still rewrites, so a refine after its merge is likely"
+    recommended: "a"
+    reason: "The build cannot start before the merge anyway (step 5 of the migration follows step 4), so writing early gains only an earlier review and risks a rewrite."
+    stakes: "When you review the plan, and whether it needs a refine"
+    stopped: null
+    holds_up: "The write stage of this change"
+    predicted_answer: "a"
+    predicted_outcome: "The run waits for the workspace merge; then the write stage runs"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The build cannot start before the merge anyway (step 5 of the migration follows step 4), so writing early gains only an earlier review and risks a rewrite."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T09:24:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MRTVRB22EHAAB3D9HB74J9"
+      key: "q-a96a9b2b"
+  - id: "q71"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-12T09:20:56Z"
+    question: "Who keeps the test strategy document current after setup drafts it?"
+    background: "Setup drafts the document once, and you approve it. Later a change can bring a new outside system, a new kind of test or a new criterion of a critical behaviour, and Idea meets that at Architecture design, where each change picks where its tests go."
+    options:
+      a: "Setup drafts it; Idea proposes an edit when a change brings something new, and the plan carries the edit"
+      b: "Setup drafts it, and only setup changes it"
+      c: "Idea drafts it on the first run that finds none, and keeps it current; setup does nothing"
+    pros:
+      a: "The document grows with the repo, and you review each edit at the plan gate with the change that caused it"
+      b: "The smallest change, with one owner of the file"
+      c: "No setup step, and the first draft is made with a real change in view"
+    cons:
+      a: "One more question in Idea when a change brings something new, and one more slice in this change"
+      b: "The document goes stale as the repo grows, unless you remember to run setup again"
+      c: "The first change of a repo pays for the draft, and it replaces your answer that setup drafts it"
+    recommended: "a"
+    reason: "The research reads a test strategy as the policy of a product, and the test approach as its tailoring for one project; the seam map is that tailoring, so it is where a gap in the policy shows. Source: the first research note of this run, section 1, from a secondary source."
+    stakes: "Whether the document stays true as the repo grows"
+    stopped: null
+    holds_up: "The cut: option a adds a slice"
+    predicted_answer: "a"
+    predicted_outcome: "A rule in Architecture design: a seam row or a critical mark that the document does not cover opens one question to add it, and the write stage writes the edit into the plan"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The research reads a test strategy as the policy of a product, and the test approach as its tailoring for one project; the seam map is that tailoring, so it is where a gap in the policy shows. Source: the first research note of this run, section 1, from a secondary source."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T09:24:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MRWK2ZDH6QP10M7FQZ808P"
+      key: "q-742266e7"
+  - id: "q72"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q71"
+    replaces: "q65"
+    asked: "2026-12-12T09:24:54Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "By capability, in twelve slices: the eleven slices of the first cut, and slice 12: Idea keeps the test strategy document current, so a seam row or a critical mark that the document does not cover opens one question to add it, and the write stage writes the edit into the plan"
+      b: "The eleven slices of the first cut, with the rule of Idea folded into slice 9"
+    pros: null
+    cons:
+      a: "One more slice to build and to verify"
+      b: "Slice 9 already holds the template, the draft of setup, the readers, the criteria and the open note; with the rule of Idea it would touch both setup and Idea, and its writer would hold too much"
+    recommended: "a"
+    reason: "Your answer that Idea proposes an edit adds one capability with its own scenario, and it builds on the document that slice 9 makes."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The plan holds twelve slices; slice 12 depends on slice 9"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T09:24:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q73"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q71"
+    replaces: null
+    asked: "2026-12-12T09:24:55Z"
+    question: "How does an edit that Idea proposes for the test strategy document wait until the plan?"
+    options:
+      a: "One question for each gap, all in one message, at Architecture design; an edit that you accept waits as a capture in captures/ of the run folder, and the write stage writes it into the document in the plan commit, as a kept rule does; with no document in the repo, no question"
+      b: "The session edits the document in the checkout at once"
+    cons:
+      b: "During the grill the session writes only the run folder, and the edit would reach the repo with no plan gate"
+    recommended: "a"
+    reason: "It follows the way a kept rule waits (skills/grilling/KEEP.md, The capture), so the owner reviews the edit in the plan with the change that caused it."
+    predicted_answer: null
+    predicted_outcome: "The Idea text names the gap check after the seam map, and the write stage writes each accepted edit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T09:24:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q74"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-12T12:18:23Z"
+    question: "The config file is now at version 4, not 2: does the plan still take version 5?"
+    options:
+      a: "Yes: version 5 stands on version 4 of the workspace change, with a fifth step that changes only the line of the version"
+      b: "No: wait for another change to take version 5 first"
+    cons:
+      b: "Nothing waits for version 5, and the owner asked to write after the workspace merge"
+    recommended: "a"
+    reason: "The order of the changes foresaw it: the wider research rule took version 3 and the workspace change version 4, so this change takes 5. The fourth step changes no key, so the fifth step stays a change of the number alone."
+    predicted_answer: null
+    predicted_outcome: "The migration program has five steps, the record of version 5 exists, and a file of version 4 migrates by its version line alone"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T12:18:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q75"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q37"
+    replaces: null
+    asked: "2026-12-12T12:18:24Z"
+    question: "The key guard now reads the record of the current version, not of version 1: does the seam of the version record change?"
+    options:
+      a: "No: the record of version 5 holds the new keys and the hashes of the setup files, and the guard reads it as the current record"
+      b: "Yes: add a guard of its own for the new keys"
+    cons:
+      b: "A second guard tests what the current-record guard tests already"
+    recommended: "a"
+    reason: "The guard compares the accepted keys with the record of the current version, so a record of version 5 is exactly what the seam of the version record asks for."
+    predicted_answer: null
+    predicted_outcome: "The record test of version 5 passes, and a new key with no line in the record fails it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T12:18:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q76"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-12T12:22:15Z"
+    question: "Which slice holds the two findings at verify: a test that names no scenario, and two tests with the same Fails when line?"
+    options:
+      a: "Slice 5, the rules for a test: the verify skill gets the two findings beside the Scenario and Fails when lines they read"
+      b: "The Verify change, later"
+    cons:
+      b: "Your answer on over-testing gave verify the two findings now, and the lines that they read come with this change; a later change would leave the lines unchecked until then"
+    recommended: "a"
+    reason: "The two findings read the Scenario and Fails when lines that slice 5 adds, so they belong in the same slice, and no other slice of the cut held them."
+    predicted_answer: null
+    predicted_outcome: "The verify skill names both findings, and a text test of the kit reads them"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T12:22:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q77"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q67"
+    replaces: null
+    asked: "2026-12-12T12:24:08Z"
+    question: "What does the worked example for a frontend app say about visual regression?"
+    background: "The example names the kinds of test of a frontend app, with what each catches and misses. The research said that screenshot comparison misses some visual problems, but no doc of a tool says so: Playwright's and Storybook's pages were read twice. The accessibility half holds: axe-core says it finds about 57% of accessibility issues, and the rest needs a person."
+    options:
+      a: "Only what the docs say: visual regression compares each screenshot with a stored one, and axe-core finds about 57% of accessibility issues, so a person checks the rest"
+      b: "Also say that visual regression misses some visual problems, as my judgement with no source"
+      c: "Leave visual regression out of the example"
+    pros:
+      a: "Each line of the example has a source in the evidence of the change"
+      b: "A reader learns the limit of the tool, which is likely true"
+      c: "The shortest example"
+    cons:
+      a: "The example says less on what visual regression misses"
+      b: "One line of the example rests on no source, which the new research rule is meant to stop"
+      c: "A frontend repo with screenshot tests finds no row for them"
+    recommended: "a"
+    reason: "It keeps every line of the example on a source, and it still tells the reader that a person checks what the tools do not. Source: the check of the frontend note and its second pass in the evidence of this change."
+    stakes: "One row of one worked example"
+    stopped: null
+    holds_up: "The plan gate"
+    predicted_answer: "a"
+    predicted_outcome: "The frontend example has a visual regression row whose Misses cell names no unsourced limit"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It keeps every line of the example on a source, and it still tells the reader that a person checks what the tools do not. Source: the check of the frontend note and its second pass in the evidence of this change."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T12:36:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N3DD8WG6HDAQ6NZTG9VPN4"
+      key: "q-fd791571"
+  - id: "q78"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-12T12:28:42Z"
+    question: "What happens when a test of a critical behaviour stays green after the code writer breaks the code as its Fails when line says?"
+    options:
+      a: "It is a failed check of the slice: the session starts a fresh test writer with the break and its output, as after a failed red check, and the correction is a new tests commit; the code writer's code stays uncommitted until the test is red on the break"
+      b: "The code writer corrects the test itself"
+      c: "It goes into the report as a lead, and the slice closes"
+    cons:
+      b: "The code writer may not change a test: the test lock refuses any change to a committed test"
+      c: "A test of a critical behaviour that cannot fail stays in the repo, which is the one gap the break check exists to close"
+    recommended: "a"
+    reason: "The red check already has this road for a test that does not fail for the right reason, and the test lock keeps the code writer off the tests."
+    predicted_answer: null
+    predicted_outcome: "The failures file of the slice-build skill names a green test after its break, with a fresh test writer and at most three tries, as for the red check"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T12:28:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q79"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q37"
+    replaces: null
+    asked: "2026-12-12T12:29:14Z"
+    question: "Does the record of version 5 hold a hash of the test strategy template and of the worked examples?"
+    options:
+      a: "No: setup drafts the document from them and copies neither, so the record holds the new keys and the hashes of the files that setup copies, as today"
+      b: "Yes: a change to the template or an example raises the version"
+    cons:
+      b: "Each correction of an example would raise the config version and add a migration step, though no repo holds a copy of the example"
+    recommended: "a"
+    reason: "The record guards the files that setup copies into a repo, so that a copy in a repo can be told apart from a newer one; a draft that the owner corrects is no copy."
+    predicted_answer: null
+    predicted_outcome: "The record of version 5 differs from the record of version 4 in the new keys only"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T12:29:14Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q80"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q57"
+    replaces: null
+    asked: "2026-12-12T12:30:10Z"
+    question: "How does the check of the ledger treat a mark whose criterion is one of the project?"
+    options:
+      a: "The record of such a mark holds criterion_from, the path of the document it came from; check accepts a criterion outside the four only with that field, and reads no document"
+      b: "check reads the document of the repo each time and accepts only the names it lists now"
+    cons:
+      b: "An archived ledger fails its check once the document drops or renames a criterion, and check would need the repo beside every ledger"
+    recommended: "a"
+    reason: "A ledger is a record: its check must pass after the document changes, and critical add already checked the name against the document when it wrote the mark."
+    predicted_answer: null
+    predicted_outcome: "check passes on a ledger with a project mark that names its document, and fails on a criterion outside the four with no criterion_from"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T12:30:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
