@@ -1,0 +1,1 @@
+{"v": 1, "id": "r-aaaaaaaaaaaa", "at": "2026-12-12T10:00:00Z", "run": "my-run", "phase": null, "type": "want", "type_v": 1, "by": "owner", "source": "tool:context-record", "about": [], "body": {"text": "Let the log remember every owner wish about wombats", "idea": true}}

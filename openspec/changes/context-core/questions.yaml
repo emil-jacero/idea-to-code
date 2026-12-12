@@ -47,7 +47,7 @@ claims:
     claim: "An unmerged design proposes one append-only log of five record types (decision, want, like, correction, fact) across all phases, with 12 decisions by the owner"
     mark: true
     source: "origin/docs/capture-system:docs/design/capture-system.md"
-    read_at: "ee0eb69"
+    read_at: "8f03643"
   - id: "c10"
     claim: "Plannotator exports the decisions of a thread in a versioned form (export-decisions v1) with options, pros, cons, pick, note, recommendation taken and times, but no comments, reactions or annotations"
     mark: true
