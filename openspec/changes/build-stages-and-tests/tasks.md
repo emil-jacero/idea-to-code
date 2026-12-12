@@ -17,8 +17,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 3. The test list of a slice and its run
 
-- [ ] 3.1 Extend `maintainer/test_runner.py` for the command-runner scenarios The tests of the build so far, A test that the slice may affect, A test that the test writer adds, A test file that a later commit deleted, A slice with no block, A call that misses an option, A list of two tests, Each test as its folder, A repo with no test list, A file name with a semicolon, A file name with a command in it and A file name with a space, and for the project-config scenario Verify runs the test command
-- [ ] 3.2 Add the command `list` and the key `test_scope` to `skills/slice-build/runner.py`: the three sources of the list, the void tests commits of a refine as `CHECKS.md` names them, one argument per test with no shell, and the whole suite with `whole_suite: true` when the repo has no `repo.commands.test_scope`. Verify with the tests of 3.1
+- [x] 3.1 Extend `maintainer/test_runner.py` for the command-runner scenarios The tests of the build so far, A test that the slice may affect, A test that the test writer adds, A test file that a later commit deleted, A slice with no block, A call that misses an option, A list of two tests, Each test as its folder, A repo with no test list, A file name with a semicolon, A file name with a command in it and A file name with a space, and for the project-config scenario Verify runs the test command
+- [x] 3.2 Add the command `list` and the key `test_scope` to `skills/slice-build/runner.py`: the three sources of the list, the void tests commits of a refine as `CHECKS.md` names them, one argument per test with no shell, and the whole suite with `whole_suite: true` when the repo has no `repo.commands.test_scope`. Verify with the tests of 3.1
 
 ## 4. The six stages of Build, with Trouble as a branch
 

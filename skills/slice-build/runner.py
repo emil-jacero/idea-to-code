@@ -7,12 +7,26 @@ through the shell as written, with each word after `--` added as one quoted argu
 with the exit code of the command. With `--run` it appends one line to the log of the
 run folder; without it, it prints the seconds on one line of stderr.
 
+`runner.py list --change <change> --slice <S> --base <branch> [--add <path>]...` prints the test
+list of a slice, one line `<path>  <source>` per test, sorted, each path once. The sources are
+`tests commit` (a file that matches `repo.commands.test_files` in a tests commit since the base,
+unless a refine made it void, and that exists at HEAD), `may affect` (the `May affect` line of
+the slice block in `design.md`) and `added` (`--add`).
+
+`runner.py run test_scope --change <change> --slice <S> --base <branch> [--add <path>]...`, or
+`runner.py run test_scope --tests <path>...`, runs `repo.commands.test_scope.command` with no
+shell and one argument per test (`each: path`, the default) or per folder (`each: folder`). A repo
+with no `repo.commands.test_scope` runs `repo.commands.test`, the whole suite, and its line of
+the log says `whole_suite: true`.
+
 The runner's own refusal is exit 125 and one line on stderr that starts with `runner:`; nothing
 runs then. Standard library and PyYAML only.
 """
 
 import argparse
 import json
+import os
+import re
 import shlex
 import subprocess
 import sys
@@ -24,7 +38,9 @@ import yaml
 
 REFUSAL = 125
 LOG_NAME = "commands.jsonl"
-KEYS = ("check", "test", "slice_check", "test_check")
+SHELL_KEYS = ("check", "test", "slice_check", "test_check")
+KEYS = SHELL_KEYS + ("test_scope",)
+SOURCES = ("tests commit", "may affect", "added")
 STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
           "Report and hand-off")
 
@@ -44,18 +60,33 @@ def build_parser():
     sub = parser.add_subparsers(dest="command", parser_class=Parser)
     run = sub.add_parser("run", help="run repo.commands.<key>; words after -- are added")
     run.add_argument("key", help="one of: " + ", ".join(KEYS))
+    run.add_argument("--tests", nargs="+", help="test_scope: the exact list of tests to run")
+    add_list_options(run)
     run.add_argument("--run", dest="run_folder", help="the run folder that holds the log")
     run.add_argument("--stage", choices=STAGES)
     run.add_argument("--slice", dest="slice_name")
     run.add_argument("--part", choices=tuple("abcdefg"))
+    show = sub.add_parser("list", help="print the test list of a slice")
+    show.add_argument("--slice", dest="slice_name", help="the slice, such as S2")
+    add_list_options(show)
     return parser
 
 
-def git(root, *args):
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
-    if done.returncode != 0:
-        raise Refusal("git %s failed: %s" % (" ".join(args), done.stderr.strip() or "no output"))
-    return done.stdout
+def add_list_options(parser):
+    parser.add_argument("--change", help="the OpenSpec change that holds the slice")
+    parser.add_argument("--base", help="the base branch of the working branch")
+    parser.add_argument("--add", action="append", default=[], metavar="PATH",
+                        help="a test of the test writer to add to the list; repeat per path")
+
+
+def git(root, *args, check=True):
+    """The output of git as text. Names that git prints keep their bytes: they decode with the
+    file system's escape, so they encode back to the same bytes."""
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True)
+    if done.returncode != 0 and check:
+        raise Refusal("git %s failed: %s" % (" ".join(args),
+                                             os.fsdecode(done.stderr).strip() or "no output"))
+    return os.fsdecode(done.stdout) if done.returncode == 0 else None
 
 
 def repo_root(given):
@@ -71,7 +102,8 @@ def repo_root(given):
     return Path(done.stdout.strip())
 
 
-def read_command(root, key):
+def read_commands(root, key):
+    """The block `repo.commands` of i2c.yaml; `key` names the command that is asked for."""
     config = root / "i2c.yaml"
     if not config.is_file():
         raise Refusal("%s holds no i2c.yaml, so it names no repo.commands.%s" % (root, key))
@@ -81,7 +113,11 @@ def read_command(root, key):
         raise Refusal("i2c.yaml does not parse: %s" % str(err).splitlines()[0])
     repo = data.get("repo") if isinstance(data, dict) else None
     commands = repo.get("commands") if isinstance(repo, dict) else None
-    command = commands.get(key) if isinstance(commands, dict) else None
+    return commands if isinstance(commands, dict) else {}
+
+
+def read_command(root, key):
+    command = read_commands(root, key).get(key)
     if not isinstance(command, str) or not command.strip():
         raise Refusal("i2c.yaml names no repo.commands.%s" % key)
     return command
@@ -100,12 +136,180 @@ def split_words(argv):
     return argv, []
 
 
-def cmd_run(args, root, words):
-    if args.key not in KEYS:
-        raise Refusal("%s is no key that run takes: use one of %s" % (args.key, ", ".join(KEYS)))
-    command = read_command(root, args.key)
-    if words:
-        command += " " + " ".join(shlex.quote(word) for word in words)
+def design_block(root, change, slice_name):
+    """The lines of the block `### <slice>:` of the design of the change, up to the next block."""
+    design = root / "openspec" / "changes" / change / "design.md"
+    lines = design.read_text(encoding="utf-8").splitlines() if design.is_file() else []
+    block, inside = [], False
+    for line in lines:
+        if line.startswith("### " + slice_name + ":"):
+            inside = True
+        elif inside and re.match(r"##+ ", line):
+            break
+        elif inside:
+            block.append(line)
+    if not inside:
+        raise Refusal("the design of the change %s holds no block for the slice %s"
+                      % (change, slice_name))
+    return block
+
+
+def may_affect(block):
+    for line in block:
+        found = re.match(r"May affect:\s*(.*)$", line)
+        if found:
+            paths = [part.strip().strip("`").strip() for part in found.group(1).split(",")]
+            return [path for path in paths if path and path.lower() != "none"]
+    return []
+
+
+def open_slices(root, change):
+    """The numbers of the sections of tasks.md at HEAD that hold a `- [ ]` line."""
+    text = git(root, "show", "HEAD:openspec/changes/%s/tasks.md" % change, check=False) or ""
+    found, number = set(), None
+    for line in text.splitlines():
+        heading = re.match(r"## (\d+)\.", line)
+        if heading:
+            number = int(heading.group(1))
+        elif line.startswith("## "):
+            number = None
+        elif number is not None and re.match(r"\s*- \[ \]", line):
+            found.add(number)
+    return found
+
+
+def pattern_regex(pattern):
+    """A glob of `repo.commands.test_files`: `*` stops at a slash, `**` does not."""
+    out, at = [], 0
+    while at < len(pattern):
+        if pattern.startswith("**/", at):
+            out.append("(?:.*/)?")
+            at += 3
+        elif pattern.startswith("**", at):
+            out.append(".*")
+            at += 2
+        elif pattern[at] == "*":
+            out.append("[^/]*")
+            at += 1
+        elif pattern[at] == "?":
+            out.append("[^/]")
+            at += 1
+        else:
+            out.append(re.escape(pattern[at]))
+            at += 1
+    return re.compile("".join(out), re.DOTALL)
+
+
+def matches(patterns, path):
+    """A glob with no slash matches the name of the file at any depth."""
+    for pattern in patterns:
+        target = path if "/" in pattern else path.rsplit("/", 1)[-1]
+        if pattern_regex(pattern).fullmatch(target):
+            return True
+    return False
+
+
+def test_file_patterns(root):
+    value = read_commands(root, "test_files").get("test_files")
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise Refusal("i2c.yaml names no repo.commands.test_files, so no file of a tests commit "
+                      "is a test")
+    return value
+
+
+def tests_of_commits(root, change, base):
+    """The files of the tests commits since the base that match `repo.commands.test_files`,
+    that no refine made void, and that HEAD holds."""
+    form = ("%H%x1f%(trailers:key=Tests-For,valueonly,separator=%x2C)"
+            "%x1f%(trailers:key=Refine-Of,valueonly,separator=%x2C)")
+    records = [record.split("\x1f") for record in
+               git(root, "log", "-z", "--format=" + form, base + "..HEAD", "--").split("\0")
+               if record.strip()]
+    newest_refine = next((at for at, record in enumerate(records) if record[2].strip()), None)
+    open_numbers = open_slices(root, change)
+    kept = []
+    for at, record in enumerate(records):
+        values = [value.strip() for value in record[1].split(",") if value.strip()]
+        if not values:
+            continue
+        numbers = [int(value[1:]) for value in values if re.fullmatch(r"S\d+", value)]
+        void = newest_refine is not None and at > newest_refine and any(
+            number in open_numbers for number in numbers)
+        if not void:
+            kept.append(record[0].strip())
+    if not kept:
+        return []
+    patterns = test_file_patterns(root)
+    at_head = set(git(root, "ls-tree", "-r", "-z", "--name-only", "HEAD").split("\0"))
+    files = set()
+    for commit in kept:
+        names = git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "-z",
+                    "--diff-filter=d", commit).split("\0")
+        files.update(name for name in names if name in at_head and matches(patterns, name))
+    return sorted(files)
+
+
+def test_list(root, args):
+    """The test list of a slice as a dict `path -> source`."""
+    missing = [option for option, value in (("--change", args.change),
+                                            ("--slice", args.slice_name),
+                                            ("--base", args.base)) if not value]
+    if missing:
+        raise Refusal("the test list of a slice needs %s" % ", ".join(missing))
+    if Path(args.change).name != args.change or args.change in (".", ".."):
+        raise Refusal("%s is no name of a change" % args.change)
+    if args.base.startswith("-"):
+        raise Refusal("%s is no name of a branch" % args.base)
+    block = design_block(root, args.change, args.slice_name)
+    found = {}
+    for source, paths in (("added", args.add), ("may affect", may_affect(block)),
+                          ("tests commit", tests_of_commits(root, args.change, args.base))):
+        for path in paths:
+            found[path] = source
+    return found
+
+
+def cmd_list(args, root):
+    found = test_list(root, args)
+    for path in sorted(found):
+        sys.stdout.buffer.write(os.fsencode("%s  %s\n" % (path, found[path])))
+    sys.stdout.buffer.flush()
+    return 0
+
+
+def as_argument(path):
+    """A path as one word of a command; a path that starts with `-` is no option."""
+    return "./" + path if path.startswith("-") else path
+
+
+def scope_argv(command, each, tests):
+    if each == "folder":
+        words = sorted({os.path.dirname(path).rstrip("/") or "." for path in tests})
+    else:
+        words = list(tests)
+    return command + [as_argument(word) for word in words]
+
+
+def read_scope(root):
+    """`repo.commands.test_scope` as (the words of the command, each), or None when absent."""
+    block = read_commands(root, "test_scope").get("test_scope")
+    if block is None:
+        return None
+    command = block.get("command") if isinstance(block, dict) else None
+    each = block.get("each", "path") if isinstance(block, dict) else None
+    if (not isinstance(command, list) or not command
+            or not all(isinstance(word, str) and word for word in command)):
+        raise Refusal("repo.commands.test_scope.command is no list of words")
+    if each not in ("path", "folder"):
+        raise Refusal("repo.commands.test_scope.each is path or folder, not %r" % (each,))
+    return command, each
+
+
+def execute(args, root, key, command, shell, tests, whole_suite):
+    """Run the command from the root, then log one line or print the seconds. Returns its exit
+    code. `command` is text for the shell, else the list of words."""
     log = None
     if args.run_folder:
         folder = Path(args.run_folder)
@@ -114,7 +318,10 @@ def cmd_run(args, root, words):
         log = folder / LOG_NAME
     at = datetime.now(timezone.utc)
     started = time.monotonic()
-    done = subprocess.run(command, shell=True, cwd=root)
+    try:
+        done = subprocess.run(command, shell=shell, cwd=root)
+    except OSError as err:
+        raise Refusal("cannot run the command of repo.commands.%s: %s" % (key, err))
     seconds = round(time.monotonic() - started, 1)
     code = done.returncode if done.returncode >= 0 else 128 - done.returncode
     if log is None:
@@ -122,20 +329,52 @@ def cmd_run(args, root, words):
         return code
     line = {
         "at": at.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "key": args.key,
-        "command": command,
+        "key": key,
+        "command": command if shell else shlex.join(command),
         "stage": args.stage,
         "slice": args.slice_name,
         "part": args.part,
         "commit": commit_mark(root),
         "exit": code,
         "seconds": seconds,
-        "tests": None,
-        "whole_suite": args.key == "test",
+        "tests": tests,
+        "whole_suite": whole_suite,
     }
     with log.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(line) + "\n")
     return code
+
+
+def cmd_run(args, root, words):
+    if args.key not in KEYS:
+        raise Refusal("%s is no key that run takes: use one of %s" % (args.key, ", ".join(KEYS)))
+    if args.key == "test_scope":
+        return cmd_run_scope(args, root, words)
+    if args.tests or args.add or args.change or args.base:
+        raise Refusal("--tests, --add, --change and --base belong to run test_scope")
+    command = read_command(root, args.key)
+    if words:
+        command += " " + " ".join(shlex.quote(word) for word in words)
+    return execute(args, root, args.key, command, True, None, args.key == "test")
+
+
+def cmd_run_scope(args, root, words):
+    if words:
+        raise Refusal("run test_scope takes no word after --")
+    if args.tests:
+        if args.add:
+            raise Refusal("--tests is the exact list: it takes no --add")
+        tests = list(dict.fromkeys(args.tests))
+    else:
+        tests = sorted(test_list(root, args))
+    scope = read_scope(root)
+    if scope is None:
+        return execute(args, root, "test_scope", read_command(root, "test"), True, None, True)
+    if not tests:
+        raise Refusal("the test list is empty, and the command would run the whole suite")
+    command, each = scope
+    return execute(args, root, "test_scope", scope_argv(command, each, tests), False,
+                   len(tests), False)
 
 
 def run_cli(argv=None):
@@ -144,8 +383,10 @@ def run_cli(argv=None):
     try:
         parser = build_parser()
         args = parser.parse_args(head)
+        if args.command == "list":
+            return cmd_list(args, repo_root(args.root))
         if args.command != "run":
-            raise Refusal("give a command: run")
+            raise Refusal("give a command: run or list")
         return cmd_run(args, repo_root(args.root), words)
     except Refusal as refusal:
         print("runner: %s" % refusal, file=sys.stderr)
