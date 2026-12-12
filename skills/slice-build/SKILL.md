@@ -128,7 +128,7 @@ The default for each failure is in [FAILURES.md](FAILURES.md). Read that file be
 
 Before the first question of a build or of a fix round, load the `idea-to-code:grilling` skill (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`), also when a text of this skill already named its form. Every question to the owner is then one chat message in that form.
 
-A writer hands back only a decision of the five owner kinds or a design flaw, and you put each of the five kinds to the owner as one question: [FAILURES.md](FAILURES.md), Owner decisions in a build, says how. A writer never asks the owner anything itself.
+A writer hands back only an owner decision, an owner's answer it cannot keep, or a design flaw; you put the first two to the owner as one question: [FAILURES.md](FAILURES.md), Owner decisions in a build, says how. A writer never asks the owner anything itself.
 
 ## After the last slice
 

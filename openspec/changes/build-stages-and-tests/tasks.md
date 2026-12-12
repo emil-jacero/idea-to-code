@@ -35,8 +35,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 6. Departures, binding answers and no library
 
-- [ ] 6.1 Extend the text tests for the slice-build scenarios An answer that the code cannot keep, The briefs say which decisions bind, A writer keeps the runner in another file, A report with no departure, A writer needs a library, The owner says yes and A library that the plan does not name
-- [ ] 6.2 In `skills/slice-build/BRIEFS.md`, say in both briefs that the owner's answers bind and that a choice of the agent is a default, add the report section `Departures`, and forbid a library that the Libraries section does not name. In `SKILL.md`, run `ledger.py replace` with `--phase build --by agent` for each departure and print `decisions.md` before the code commit; in `FAILURES.md`, add the library hand-back with the library check and its sheet. In `skills/verify/SKILL.md`, add the finding of a library that the plan does not name. Verify with the tests of 6.1
+- [x] 6.1 Extend the text tests for the slice-build scenarios An answer that the code cannot keep, The briefs say which decisions bind, A writer keeps the runner in another file, A report with no departure, A writer needs a library, The owner says yes and A library that the plan does not name
+- [x] 6.2 In `skills/slice-build/BRIEFS.md`, say in both briefs that the owner's answers bind and that a choice of the agent is a default, add the report section `Departures`, and forbid a library that the Libraries section does not name. In `SKILL.md`, run `ledger.py replace` with `--phase build --by agent` for each departure and print `decisions.md` before the code commit; in `FAILURES.md`, add the library hand-back with the library check and its sheet. In `skills/verify/SKILL.md`, add the finding of a library that the plan does not name. Verify with the tests of 6.1
 
 ## 7. A failed whole suite finds its slice and adds a fix slice
 

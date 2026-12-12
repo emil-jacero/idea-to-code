@@ -51,6 +51,7 @@ Report:
 - A table with one row per test: the scenario, finding or Done when line it covers, its `Scenario:` name, its `Fails when:` line, its seam and its red output line, or the word `guard` with its passing output line. A scenario, finding or Done when line that no test covers gets a row of its own, marked `no test`.
 - The test files you added, changed or deleted, and the stub files, with each wiring line.
 - Your assumptions, each with the question it answered.
+- `Departures`, as the Rules for both writers say.
 - Every point where the spec was too vague to test.
 
 ## Code writer
@@ -97,6 +98,7 @@ Report:
 - Each task or finding you were given, and where it is done. In the fix round, each other place of the diff where you fixed the same breach.
 - The test result.
 - Your assumptions, each with the question it answered.
+- `Departures`, as the Rules for both writers say.
 - Disputed tests: each committed test you believe is wrong, with the evidence: the test, the spec text it contradicts and the test output.
 - Bugs fixed: each bug you diagnosed and fixed in code, with its minimised repro, its seam and the confirmed hypothesis.
 - Breaks: each break you made, with its test, its file and its edit, and the output of the test under it; each listed test that was green under its break. With no listed test, the word `none`.
@@ -140,8 +142,11 @@ When a writer finds a design flaw, it stops, writes no further test and no furth
 
 ## Rules for both writers
 
-Append this text to each brief. The brief of the docs writer gets it without the design-flaw parts: the owner-decision clause on a design flaw and the line below on a design flaw.
+Append this text to each brief. The brief of the docs writer gets it without the design-flaw parts (the owner-decision clause on a design flaw and the line below on a design flaw) and without the items on `Departures` and on a library: the docs writer reports no departure and adds no library.
 
-- Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these five owner kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency; or for a design flaw, which is no owner decision but a hand-back that stops the build and goes to the refine. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
+- Owner decisions: apart from a disputed test (code writer, step 4), stop and hand back only for a decision of these five owner kinds: scope, a public contract, a breaking change, a security trade-off, a new dependency; for an answer of the owner in `decisions.md` that you cannot keep; or for a design flaw, which is no owner decision but a hand-back that stops the build and goes to the refine. Hand it back with the question drafted in the form of the `idea-to-code:grilling` skill. Decide every other open choice yourself and list it as an assumption. The session asks the owner; you ask nobody.
+- The owner's answers in `decisions.md` bind you; its column By says who decided. A choice of the agent there is a default. You depart from no answer of the owner; an answer that you cannot keep goes back as the owner-decision rule says.
+- Departures: depart from a choice of the agent in `decisions.md` only for a reason that you name. Your report ends with the section `Departures`: for each departure, the decision in the words of `decisions.md`, your new choice and why, and with no departure the word `none`. The section takes only a choice of the agent.
+- Libraries: add no library or dependency, and change the version of none, that the `Libraries` section of `design.md` does not name. A library that you need and that section does not name is a hand-back: stop and hand it back, with the question drafted as the owner-decision rule says, and add nothing to the dependency files.
 - A design flaw is never an assumption. Hand it back as the Four cases of a design flaw says, and write no further test and no further code for it.
 - You commit nothing, tick no task box, and start no other agent.
