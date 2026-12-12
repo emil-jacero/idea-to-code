@@ -19,6 +19,15 @@ shell and one argument per test (`each: path`, the default) or per folder (`each
 with no `repo.commands.test_scope` runs `repo.commands.test`, the whole suite, and its line of
 the log says `whole_suite: true`.
 
+`runner.py find --base <branch> --test <path>... [--run <run folder>]` walks the commits of
+`<branch>..HEAD`, oldest first, and runs the test list command with the given tests at each code
+commit, in a scratch checkout of that commit that it removes after. A code commit has no
+`Tests-For` trailer and changes a file outside `openspec/`. It prints the first code commit where
+the command fails as `<hash>  <title>  <slice>`, the slice being the value of the nearest
+`Tests-For` trailer before that commit, and exits 0; with no such commit it exits 1. The output of
+the command goes to stderr. A repo with no `repo.commands.test_scope` is refused: find never runs
+`repo.commands.test`.
+
 The runner's own refusal is exit 125 and one line on stderr that starts with `runner:`; nothing
 runs then. Standard library and PyYAML only.
 """
@@ -28,8 +37,10 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -69,6 +80,10 @@ def build_parser():
     show = sub.add_parser("list", help="print the test list of a slice")
     show.add_argument("--slice", dest="slice_name", help="the slice, such as S2")
     add_list_options(show)
+    find = sub.add_parser("find", help="print the code commit where a test first fails")
+    find.add_argument("--base", help="the base branch of the working branch")
+    find.add_argument("--test", nargs="+", help="the tests that failed in the whole suite")
+    find.add_argument("--run", dest="run_folder", help="the run folder of the build")
     return parser
 
 
@@ -377,6 +392,68 @@ def cmd_run_scope(args, root, words):
                    len(tests), False)
 
 
+def code_commits(root, base):
+    """The commits of `base..HEAD`, oldest first, as (hash, title, slice, is a code commit). The
+    slice is the value of the nearest `Tests-For` trailer at or before the commit, or `-`."""
+    form = "%H%x1f%s%x1f%(trailers:key=Tests-For,valueonly,separator=%x2C)"
+    out, current = [], "-"
+    for record in git(root, "log", "-z", "--reverse", "--format=" + form, base + "..HEAD",
+                      "--").split("\0"):
+        if not record.strip():
+            continue
+        commit, title, trailer = (record.strip("\n") + "\x1f\x1f").split("\x1f")[:3]
+        values = [value.strip() for value in trailer.split(",") if value.strip()]
+        if values:
+            current = values[-1]
+            out.append((commit, title, current, False))
+            continue
+        names = [name for name in git(root, "diff-tree", "--root", "--no-commit-id",
+                                      "--name-only", "-r", "-z", commit).split("\0") if name]
+        out.append((commit, title, current,
+                    any(not name.startswith("openspec/") for name in names)))
+    return out
+
+
+def fails_at(root, commit, argv):
+    """Whether the test list command fails at the commit, run from a scratch checkout of it. The
+    checkout, its folder and its worktree entry are gone after, also on an error."""
+    scratch = Path(tempfile.mkdtemp(prefix="runner-find-"))
+    checkout = scratch / "checkout"
+    try:
+        git(root, "worktree", "add", "--detach", str(checkout), commit)
+        try:
+            done = subprocess.run(argv, cwd=checkout, stdout=sys.stderr)
+        except OSError as err:
+            raise Refusal("cannot run the command of repo.commands.test_scope: %s" % err)
+        return done.returncode != 0
+    finally:
+        git(root, "worktree", "remove", "--force", str(checkout), check=False)
+        shutil.rmtree(scratch, ignore_errors=True)
+        git(root, "worktree", "prune", check=False)
+
+
+def cmd_find(args, root):
+    for option, value in (("--base", args.base), ("--test", args.test)):
+        if not value:
+            raise Refusal("find needs %s" % option)
+    if args.base.startswith("-"):
+        raise Refusal("%s is no name of a branch" % args.base)
+    scope = read_scope(root)
+    if scope is None:
+        raise Refusal("find needs repo.commands.test_scope: the repo names none, and find never "
+                      "runs the whole suite")
+    if args.run_folder and not Path(args.run_folder).is_dir():
+        raise Refusal("the run folder %s does not exist" % args.run_folder)
+    command, each = scope
+    argv = scope_argv(command, each, list(dict.fromkeys(args.test)))
+    for commit, title, slice_name, is_code in code_commits(root, args.base):
+        if is_code and fails_at(root, commit, argv):
+            sys.stdout.buffer.write(os.fsencode("%s  %s  %s\n" % (commit, title, slice_name)))
+            sys.stdout.buffer.flush()
+            return 0
+    return 1
+
+
 def run_cli(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     head, words = split_words(argv)
@@ -385,8 +462,10 @@ def run_cli(argv=None):
         args = parser.parse_args(head)
         if args.command == "list":
             return cmd_list(args, repo_root(args.root))
+        if args.command == "find":
+            return cmd_find(args, repo_root(args.root))
         if args.command != "run":
-            raise Refusal("give a command: run or list")
+            raise Refusal("give a command: run, list or find")
         return cmd_run(args, repo_root(args.root), words)
     except Refusal as refusal:
         print("runner: %s" % refusal, file=sys.stderr)

@@ -40,8 +40,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 7. A failed whole suite finds its slice and adds a fix slice
 
-- [ ] 7.1 Extend `maintainer/test_runner.py` for the command-runner scenarios The second slice broke a test, No commit fails, The checkout is left as it was and Find in a repo with no test list; extend the text tests for the slice-build scenarios A test that S2 broke and Find names no commit
-- [ ] 7.2 Add the command `find` to `skills/slice-build/runner.py`, with a scratch checkout of each code commit that it removes after. In `skills/slice-build/FAILURES.md`, add the failed whole suite after the last slice: find, the fix slice with the failing tests in its Done when line, and the question to the owner when find names no commit. Verify with the tests of 7.1
+- [x] 7.1 Extend `maintainer/test_runner.py` for the command-runner scenarios The second slice broke a test, No commit fails, The checkout is left as it was and Find in a repo with no test list; extend the text tests for the slice-build scenarios A test that S2 broke and Find names no commit
+- [x] 7.2 Add the command `find` to `skills/slice-build/runner.py`, with a scratch checkout of each code commit that it removes after. In `skills/slice-build/FAILURES.md`, add the failed whole suite after the last slice: find, the fix slice with the failing tests in its Done when line, and the question to the owner when find names no commit. Verify with the tests of 7.1
 
 ## 8. The record of a build and the numbers of its report
 
