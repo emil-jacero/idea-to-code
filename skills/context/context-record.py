@@ -26,8 +26,9 @@ line, a record that does not fit its type, an `about` id that names no record, a
 that waits by its type file. With `--claims` it also finds each claim whose source file changed
 since its `read_at` commit (`git diff`, run in the current folder). With `--change` it also checks the
 change folder against the log: a record id in a file, a critical behaviour that is no requirement
-name of a spec, a section of `design.md` that is missing, out of order or after `## Slices`, a name on a
-`Seam:` line that is no row of the seam map, and a `decisions.md` that differs from the decisions print.
+name of a spec, a section of `design.md` that is missing, out of order or after `## Slices` (only in a
+design that holds `## Slices`), a name on a `Seam:` line of a slice block (a `### ` heading under
+`## Slices`, outside a code fence) that is no row of the seam map, and a `decisions.md` that differs from the decisions print.
 Exit 0 clean, 1 with findings, 2 a wrong call, no run folder or no change folder.
 
 A `CONTEXT_NOW` or an `at` that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused: exit 1, one line
@@ -425,17 +426,18 @@ def _design_findings(change):
     found = []
     heads = [(n, t) for n, level, t in _headings(text) if level == 2]
     slices = next((n for n, t in heads if t == "Slices"), None)
+    if slices is None:
+        return []  # a small change has no slices: none of the section checks apply, as in the old lint
     present = {}
     for number, title in heads:
         present.setdefault(title, number)
     for title in _SECTIONS:
         if title not in present:
             found.append("design.md: section ## %s is missing" % title)
-    if slices is not None:
-        for number, title in heads:
-            if number > slices:
-                found.append("design.md:%d: section ## %s comes after ## Slices" % (number, title))
-    before = [(n, t) for n, t in heads if t in _SECTIONS and (slices is None or n <= slices)]
+    for number, title in heads:
+        if number > slices:
+            found.append("design.md:%d: section ## %s comes after ## Slices" % (number, title))
+    before = [(n, t) for n, t in heads if t in _SECTIONS and n <= slices]
     top = -1
     for number, title in before:
         rank = _SECTIONS.index(title)
@@ -461,8 +463,23 @@ def _seam_findings(text):
         if cells and not re.fullmatch(r":?-+:?", cells[0]) and cells[0] != "Part":
             parts.add(cells[0])
     found = []
+    in_slices, block, fence = False, False, None
     for number, line in enumerate(lines, 1):
-        seam = re.match(r"\s*Seam:\s*(.*?)\s*$", line)
+        mark = re.match(r"\s*(```+|~~~+)", line)
+        if mark:
+            if fence is None:
+                fence = mark.group(1)[0]
+            elif mark.group(1)[0] == fence:
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        heading = re.match(r"(#{2,3})\s+(.*?)\s*#*\s*$", line)
+        if heading and len(heading.group(1)) == 2:
+            in_slices, block = heading.group(2) == "Slices", False
+        elif heading and in_slices:
+            block = True
+        seam = re.match(r"\s*Seam:\s*(.*?)\s*$", line) if in_slices and block else None
         if not seam:
             continue
         for name in (x.strip() for x in seam.group(1).split(";")):

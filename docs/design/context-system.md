@@ -200,8 +200,11 @@ content. The ledger's fields that no reader used
 ### Replay
 
 The core reads `log.jsonl` line by line. A line that does not parse is skipped and reported, with
-its line number. A torn last line, from a write that a crash cut short, is the usual case: the
-reader skips it, and the next append starts on a fresh line. A line whose `type_v` is newer than the
+its line number. The reader takes the file as bytes, splits it at the newline byte and decodes each
+line by itself, so a line that is not UTF-8 is one skipped line, with the cause `not UTF-8`, and the
+other lines still read. A torn last line, from a write that a crash cut short, is the usual case, even
+when it stops inside a character of more than one byte: the reader skips it, and the next append
+starts on a fresh line. A line whose `type_v` is newer than the
 type file the reader has is read with the fields it knows and reported.
 
 No state is stored beside the log. Every print and every check replays.
@@ -288,13 +291,13 @@ line, word for word:
 checks. Every command writes and reads through it.
 
 - **Append.** It takes an exclusive lock on `log.lock`, checks the record against its type file,
-  writes the home folder as `<home>`, writes one whole line, flushes it and syncs it to disk, and
+  writes the home folder as `<home>`, writes one whole line (the rest again after a short write), flushes it and syncs it to disk, and
   lets the lock go. An optional `at` gives the time of the record in place of the clock; only the
   converter uses it, to keep the time of each old record. An `at` or a `CONTEXT_NOW` that is not in the
   form `YYYY-MM-DDTHH:MM:SSZ` is refused, with a line that names it. When the file does not end with a newline (a torn last line), it starts the
   record on a new line. Hooks, sub-agents and the session can write at once; the lock makes each
   line whole.
-- **Replay.** It reads every line, skips and reports a torn or bad line, and gives the state of the
+- **Replay.** It reads every line, each decoded by itself, skips and reports a torn, bad or non-UTF-8 line, and gives the state of the
   run by the rules of How a record changes. The rules come from the type files: the core has the
   kinds of replay rule and no code for one type.
 - **Type registry.** It loads the type files with PyYAML and checks a body: required fields, allowed
@@ -330,7 +333,8 @@ the change folder against the log.
 `check` takes over three commands of the ledger: `settled` (no open question, no second look and no
 waiting proposal), `claims check` (no claim whose cited source changed since its commit) and `lint`
 (no record id in the change files, the names of critical marks in the requirements, the section
-order and seam names of `design.md`, and `decisions.md` equal to its print).
+order and seam names of `design.md`, read as the old `lint` read them, and `decisions.md` equal to its
+print).
 
 **Reads and writes.** Reads the log; `add` and `answer` append one record each. `check` writes
 nothing.
@@ -793,17 +797,19 @@ Every command but `context-capture` ends with one of three exit codes:
 The commands call it; no skill does.
 
 - `context_core.append(run, type, body, *, by, phase=None, source=None, about=(), at=None) -> record`:
-  checks and appends one record; raises `Refused` with the causes. `at` sets the time of the record
+  checks and appends one record, and writes the rest again after a short write; raises `Refused` with the causes. `at` sets the time of the record
   (and the time part of its id) in place of the clock; only the converter passes it.
 - `context_core.read(run) -> (records, problems)`: every whole line, and each skipped line with its
-  number and cause.
+  number and cause. Each line is decoded by itself, so a torn line that stops inside a character is one
+  skipped line, `not UTF-8`, and the other lines still read.
 - `context_core.replay(records) -> State`: the state of the run, by the rules of How a record changes.
   The rule is general: it follows any `about` link, sets on a record only a state that its type file
   lists, keeps a record waiting while its type file names a type it waits for and no record of that
   type names it, and lets a later record of the same type that names an earlier one update it. A new
   type is a new file, with no change of the core. See The type files below.
 - `context_core.types() -> {name: TypeSpec}`: the loaded type files.
-- `context_core.run_of_session(project_runs, session) -> run folder or None`.
+- `context_core.run_of_session(project_runs, session) -> run folder or None`: the run whose newest
+  event names the session; when several do, the one whose event has the newest `at`.
 - `context_core.model(prompt, text) -> str`: one call of the model command; raises `ModelOff` with no
   command.
 - The files: `log.jsonl`, `log.lock` and the envelope of The record. The envelope and the type files
@@ -900,7 +906,9 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - `--claims`: no claim whose source file changed since its `read_at` commit, by `git diff` run in the
   current folder. A claim that a later claim updates, and a source that is a URL or a command, are
   not compared.
-- `--change <change folder>`: five checks. No record id in any text file of the change folder,
+- `--change <change folder>`: five checks, with the design read as the old `lint` read it: the section
+  checks run only on a design that holds `## Slices`, and a `Seam:` line is read only in a slice block
+  (a `### ` heading under `## Slices`) outside a code fence. No record id in any text file of the change folder,
   `decisions.md` too; the behaviour of each critical mark that holds is the name of a requirement of a
   spec of the change; the sections `Seam map`, `Interface sheet`, `Libraries`, `Docs` and `Slices` of `design.md`
   stand in that order, with none after `Slices`; each name on a `Seam:` line is a row of the seam

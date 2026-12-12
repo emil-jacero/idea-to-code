@@ -380,7 +380,9 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
                 size = os.fstat(fd).st_size
                 if size and os.pread(fd, 1, size - 1) != b"\n":
                     line = b"\n" + line
-                os.write(fd, line)
+                view = memoryview(line)
+                while view:
+                    view = view[os.write(fd, view):]
                 os.fsync(fd)
             finally:
                 os.close(fd)
@@ -392,16 +394,22 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
 def scan(run):
     """The lines of the log that are not blank, and whether the log ends in a newline.
 
-    Each line is `(number, record, why)`: the record is None, and `why` says so, when the line is not a
+    The file is read as bytes and split at the newline byte, and each line is decoded by itself. Each line
+    is `(number, record, why)`: the record is None, and `why` says so, when the line is not UTF-8 or not a
     JSON object."""
     path = os.path.join(run, LOG)
     if not os.path.exists(path):
         return [], True
-    with open(path, encoding="utf-8") as f:
+    with open(path, "rb") as f:
         data = f.read()
     lines = []
-    for number, text in enumerate(data.split("\n"), 1):
-        if not text.strip():
+    for number, raw in enumerate(data.split(b"\n"), 1):
+        if not raw.strip():
+            continue
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError as error:
+            lines.append((number, None, "not UTF-8: %s" % error))
             continue
         try:
             value = json.loads(text)
@@ -412,7 +420,7 @@ def scan(run):
             lines.append((number, value, None))
         else:
             lines.append((number, None, "not a JSON object"))
-    return lines, data.endswith("\n")
+    return lines, data.endswith(b"\n")
 
 
 def read(run):
@@ -594,12 +602,16 @@ def _newest_run_record(run):
 
 
 def run_of_session(project_runs, session):
-    """The run folder whose newest event names the session, or None."""
+    """The run folder whose newest event names the session, or None. When several do, the one whose
+    event has the newest `at`; of equal times, the first given."""
+    found, found_at = None, None
     for run in project_runs:
         newest, field = _newest_run_record(run)
         if newest is not None and field and body_of(newest).get(field) == session:
-            return run
-    return None
+            at = str(newest.get("at", ""))
+            if found is None or at > found_at:
+                found, found_at = run, at
+    return found
 
 
 def model(prompt, text):
