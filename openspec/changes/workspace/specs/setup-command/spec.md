@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Setup names the kind of a folder first
-Setup SHALL name the kind of the folder before any other question and any write. A folder whose `i2c.yaml` holds the block `workspace` SHALL be a workspace, with no question, except a git repo with no child git repo (the next requirement). A folder that is no git repo and holds child git repos SHALL be a workspace after one question that confirms it. A git repo with child git repos SHALL get one question: workspace or repo. Any other git repo SHALL be a repo, with no question, and any other folder SHALL stop setup.
+Setup SHALL name the kind of the folder before any other question and any write. A folder whose `i2c.yaml` holds the block `workspace` SHALL be a workspace, with no question, except as the next requirement says. A folder that is no git repo and holds child git repos SHALL be a workspace after one question that confirms it. A git repo with child git repos SHALL get one question: workspace or repo. Any other git repo SHALL be a repo, with no question, and any other folder SHALL stop setup.
 
 #### Scenario: A plain folder of repos
 - **WHEN** the owner runs setup in a folder that is no git repo and holds three child folders that are git repos
@@ -16,7 +16,7 @@ Setup SHALL name the kind of the folder before any other question and any write.
 - **THEN** setup asks no question on the kind, and goes on as a repo
 
 ### Requirement: Setup asks the kind of a repo with a workspace file
-A git repo with no child git repo whose `i2c.yaml` holds the block `workspace` SHALL get one question on its kind, workspace or repo, before any write. On repo, setup SHALL convert it with the migration program and `--kind repo`: the trial run with `--dry-run`, the whole list to the owner, one yes for the whole list, then the run with `--yes`.
+A git repo with no child git repo whose `i2c.yaml` holds the block `workspace` SHALL get one question on its kind, workspace or repo, before any write, unless it is a workspace that is set up (the requirement "Setup leaves a workspace that is set up"): then setup SHALL ask no question on its kind. On repo, setup SHALL convert it with the migration program and `--kind repo`: the trial run with `--dry-run`, the whole list to the owner, one yes for the whole list, then the run with `--yes`.
 
 #### Scenario: A repo with a workspace file
 - **WHEN** the owner runs setup in a git repo with no child git repo, whose `i2c.yaml` holds the block `workspace`
@@ -25,6 +25,10 @@ A git repo with no child git repo whose `i2c.yaml` holds the block `workspace` S
 #### Scenario: A repo set up as a workspace
 - **WHEN** the owner answers repo to the question on the kind of a git repo with no child git repo, whose `i2c.yaml` holds the block `workspace`
 - **THEN** setup runs the migration program with `--kind repo --dry-run`, shows the whole list and asks one yes, and only after the yes does it run the program with `--yes`
+
+#### Scenario: A repo with a workspace file that is set up
+- **WHEN** the owner runs setup again in a git repo with no child git repo, whose `i2c.yaml` holds the block `workspace` and passes the check script at the current version, and whose `AGENTS.md` holds the section `## Workspace`
+- **THEN** setup asks no question on the kind, changes no file, and stops
 
 ### Requirement: Setup asks three choices in a workspace
 In a workspace, setup SHALL ask three choices, one question each: the Plannotator switch, the autonomy, and the OpenSpec store, which offers none and recommends a child folder that is an OpenSpec store when it finds one. It SHALL ask no choice of a repo.

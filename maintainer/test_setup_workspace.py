@@ -12,12 +12,14 @@ set up, Setup leaves a section of the owner in the guide of a workspace, and Set
 the store of the workspace in a repo below; and from the block "The setup skill" of the
 interface sheet in design.md. The fix round after verify pass 1 added the requirement on a repo
 with a workspace file (the owner's answer on W1) and the two requirements that keep what setup
-does in a workspace that is set up and with a section of the owner (U1 and U2).
+does in a workspace that is set up and with a section of the owner (U1 and U2). The fix round
+after verify pass 2 made the rule of the block `workspace` name its exception (lead 1) and added
+the scenario A repo with a workspace file that is set up (lead 2).
 
 The contract (the writer of the skill follows it):
 
-- A rule stands in one sentence, or, where a test says so, in one paragraph: the lines between
-  two blank lines, so a list is one paragraph. A sentence ends at a full stop, at a question or
+- A rule stands in one sentence, or, where a test says so, in one line (one bullet of a list)
+  or in one paragraph: the lines between two blank lines, so a list is one paragraph. A sentence ends at a full stop, at a question or
   exclamation mark, or at the end of a line. A test looks for one sentence or one paragraph
   that holds every key pattern of its rule, case ignored. The words are not fixed.
 - The kind of the folder stands before the first numbered step of `## The steps`.
@@ -110,21 +112,28 @@ class TestSetupNamesTheKindOfAFolderFirst(SetupSkillCase):
 
     def test_a_folder_with_the_block_workspace_is_a_workspace_with_no_question(self):
         # The requirement: a folder whose i2c.yaml holds the block `workspace` is a workspace,
-        # with no question, except a git repo with no child git repo (the requirement Setup
-        # asks the kind of a repo with a workspace file). So each sentence of that rule names
-        # the exception, or names the folders that it holds for (a folder with child repos, a
-        # folder that is no git repo).
+        # with no question, except as the next requirement (Setup asks the kind of a repo with
+        # a workspace file) says. So each sentence of that rule holds a word of exception and
+        # names that exception, a git repo with no child git repo, or points at the next
+        # requirement by name or as the next rule. A vague exception ("except as needed",
+        # "but see below") does not count (lead 1 of verify pass 2).
         pats = [re.compile(p, re.I) for p in
                 (r"block `workspace`|`workspace` block", r"\b(is|as) a workspace\b",
                  r"no question")]
         rule = [s for s in sentences(self.text) if all(p.search(s) for p in pats)]
         self.assertTrue(rule, "no sentence of skills/setup/SKILL.md says that a folder with the "
                         "block `workspace` is a workspace with no question")
+        exception = re.compile(r"\bexcept\b|\bunless\b|\bbut\b|\bother than\b|\bapart from\b",
+                               re.I)
+        names_it = re.compile(r"\bgit repo\b[^.]*?\b(with no|without( a| any)?|no) child\b", re.I)
+        points_at_it = re.compile(
+            r"\bnext (requirement|rule|bullet|item|case|line)\b"
+            r"|\bkind of a repo with a workspace file\b", re.I)
         plain = [s for s in rule
-                 if not re.search(r"(?i)\bexcept\b|\bunless\b|\bbut\b|\bchild\b"
-                                  r"|\bno git repo\b|\bnot a git repo\b", s)]
+                 if not (exception.search(s) and (names_it.search(s) or points_at_it.search(s)))]
         self.assertEqual(plain, [], "a sentence makes every folder with the block `workspace` a "
-                         "workspace with no question, a git repo with no child repo included:\n%s"
+                         "workspace with no question, and does not name the exception of a git "
+                         "repo with no child git repo, nor point at the next rule:\n%s"
                          % "\n".join(plain))
 
     def test_a_plain_folder_of_repos_gets_one_question_that_confirms_the_workspace(self):
@@ -206,6 +215,44 @@ class TestSetupAsksTheKindOfARepoWithAWorkspaceFile(SetupSkillCase):
         par = found[0]
         self.assertLess(par.index("--dry-run"), re.search(r"--yes\b", par).start(),
                         "the run with `--yes` comes before the trial run:\n%s" % par)
+
+    # A line of the section The kind of the folder on a git repo with no child git repo, whose
+    # workspace file is set up, and that gets no question on its kind (lead 2 of verify pass 2).
+    # The unit is one line: a bullet of the list there, which may hold more than one sentence.
+    SET_UP = (r"block `workspace`|`workspace` block|\bworkspace file\b", r"\bgit repo\b",
+              r"\bno child\b|\bwithout (a |any )?child\b|\bnot? (any )?child\b",
+              r"\bset up\b|`## Workspace`",
+              r"\bno question\b|\bnot? ask|\bwithout (a |any )?question\b")
+
+    def set_up_lines(self):
+        kind = section(self.text, "The kind of the folder")
+        pats = [re.compile(p, re.I) for p in self.SET_UP]
+        return [line for line in kind.splitlines() if all(p.search(line) for p in pats)]
+
+    def test_a_repo_with_a_workspace_file_that_is_set_up_gets_no_question(self):
+        # Scenario A repo with a workspace file that is set up: a git repo with no child git
+        # repo, whose i2c.yaml holds the block `workspace`, and that is a workspace that is set
+        # up, gets no question on its kind.
+        self.assertTrue(self.set_up_lines(), "no line of the section The kind of the folder "
+                        "says that a git repo with no child git repo and a workspace file that "
+                        "is set up gets no question on its kind")
+
+    def test_a_repo_with_a_workspace_file_that_is_set_up_changes_no_file_and_stops(self):
+        # Scenario A repo with a workspace file that is set up: set up means an i2c.yaml that
+        # passes the check script at the current version and `## Workspace` in AGENTS.md, and
+        # setup changes no file and stops. The line says so itself, or sends the folder to
+        # The path of a workspace, whose step 1 says it (the guard
+        # test_guard_a_second_setup_changes_no_file_and_names_the_child_repos).
+        says_it = [re.compile(p, re.I) for p in
+                   (r"\bcheck script\b|\bcurrent version\b", r"`## Workspace`",
+                    r"\bchanges? no file\b|\bno file (of the folder )?changes\b",
+                    r"\bstops?\b")]
+        found = [line for line in self.set_up_lines()
+                 if all(p.search(line) for p in says_it)
+                 or re.search(r"(?i)\bpath of a workspace\b", line)]
+        self.assertTrue(found, "no line of the section The kind of the folder says that a git "
+                        "repo with no child git repo and a workspace file that is set up "
+                        "changes no file and stops, or sends it to The path of a workspace")
 
 
 class TestSetupAsksThreeChoicesInAWorkspace(SetupSkillCase):

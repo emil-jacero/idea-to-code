@@ -2094,6 +2094,22 @@ class TestTheProgramRemovesWhatAnEarlierSetupWroteIntoAWorkspace(CleanupCase):
         self.assertFalse(os.path.lexists(str(root / ".claude" / "skills")),
                          "`.claude/skills` stays, though the removal leaves it empty")
 
+    def test_a_trial_run_does_not_list_a_dangling_link_under_agents_skills(self):
+        # The requirement: under `.agents/skills/` the list holds each folder `openspec-*`, and
+        # a link only under `.claude/skills/`; the list holds nothing else. A link
+        # `openspec-*` under `.agents/skills/` whose target is gone is no folder, so it is not
+        # on the list (F1 of verify pass 2; the owner kept the spec).
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        link = root / ".agents" / "skills" / "openspec-retired"
+        try:
+            os.symlink(str(Path("..") / ".." / "shared-skills" / "openspec-retired"), str(link))
+        except OSError as error:
+            self.skipTest("no symbolic link here: %s" % error)
+        self.assertTrue(os.path.islink(str(link)) and not link.exists())
+        output = self.trial_run(root)
+        self.assert_listed(output, ".agents/skills/openspec-explore")
+        self.assert_not_listed(output, ".agents/skills/openspec-retired")
+
 
 class TestTheCleanupWaitsForOneYes(CleanupCase):
     """Requirement The cleanup waits for one yes."""

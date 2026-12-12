@@ -153,7 +153,7 @@ Evidence: evidence/01-workspace-inventory/README.md, what an earlier setup wrote
 
 ### S3: Setup in a workspace
 
-Delivers: setup-command "Setup names the kind of a folder first", "Setup asks three choices in a workspace", "Setup writes only the files of a workspace", "Setup names the child repos that are not set up", "Setup converts a folder of the wrong kind", "Setup recommends the store of the workspace in a repo below"; config-migration "The repo kind removes what setup writes only into a workspace".
+Delivers: setup-command "Setup names the kind of a folder first", "Setup asks three choices in a workspace", "Setup writes only the files of a workspace", "Setup names the child repos that are not set up", "Setup converts a folder of the wrong kind", "Setup recommends the store of the workspace in a repo below", and from the fix rounds after verify "Setup asks the kind of a repo with a workspace file", "Setup leaves a workspace that is set up", "Setup leaves a section of the owner in the guide of a workspace"; config-migration "The repo kind removes what setup writes only into a workspace".
 Seam: The setup skill; The migration program
 May affect: maintainer/test_setup_choices.py, maintainer/test_setup_stop.py, maintainer/test_setup_trim.py, maintainer/test_setup_version.py, maintainer/test_config_doc.py, maintainer/test_repo_block.py, maintainer/test_migrate_config.py
 Depends on: S2
