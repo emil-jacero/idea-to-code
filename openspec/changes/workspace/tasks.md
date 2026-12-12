@@ -30,5 +30,5 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 5. The store of the workspace for a cross-repo decision
 
-- [ ] 5.1 Extend `maintainer/test_repo_block.py` (or add a test of `skills/domain-modeling/SKILL.md`) for the project-config scenarios The store is the default, The repo's own rule wins and A lone clone
-- [ ] 5.2 In `skills/domain-modeling/SKILL.md`, at the decision that binds more than one repo: with no rule of the repo on cross-repo decisions and a workspace file that names `workspace.openspec_store`, name the decision as an open next step for that store, by its id, and write nothing into the store or the workspace; a repo's own rule wins, and with no store the default stays. Verify with the tests of 5.1 and the tree check
+- [x] 5.1 Extend `maintainer/test_repo_block.py` (or add a test of `skills/domain-modeling/SKILL.md`) for the project-config scenarios The store is the default, The repo's own rule wins and A lone clone
+- [x] 5.2 In `skills/domain-modeling/SKILL.md`, at the decision that binds more than one repo: with no rule of the repo on cross-repo decisions and a workspace file that names `workspace.openspec_store`, name the decision as an open next step for that store, by its id, and write nothing into the store or the workspace; a repo's own rule wins, and with no store the default stays. Verify with the tests of 5.1 and the tree check
