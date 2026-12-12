@@ -119,7 +119,7 @@ none
 ## Slices
 
 ### S1: A settled reaction becomes a record
-Delivers: scenarios "The project is found by its root", "A line of a thread that no event links is ignored", "A settled reaction is recorded", "The cursor file records the read", "A second read writes nothing", "A read leaves the Plannotator files as they were", "An interaction with a kind and an of is accepted", "An interaction without an of is refused", "An interaction of an unknown kind is refused".
+Delivers: scenarios "The project is found by its root", "A line of a thread that no event links is ignored", "A settled reaction is recorded", "The cursor file records the read", "A second read writes nothing", "A read leaves the Plannotator files as they were", "An interaction with a kind and an of is accepted", "An interaction without an of is refused", "An interaction of an unknown kind is refused", "Each line of a linked thread is copied raw", "A line of an unlinked thread is not copied".
 Seam: The Inbox reader; The record command
 May affect: none
 Depends on: none
@@ -127,7 +127,7 @@ Done when: a fixture Inbox with a linked thread and one settled reaction gives o
 Evidence: ../context-core/evidence/04-plannotator-log/README.md (the files, the line form and the `ack` fields; outside tool); ../context-core/evidence/10-plannotator-research/README.md (the project key, the settled-reaction rule and the cursor; outside tool); ../context-core/evidence/10-plannotator-research/schema-notes.md (the field names seen; outside tool)
 
 ### S2: The reader stops on an unknown format
-Delivers: scenarios "A line of version 2 stops the read", "An unknown kind in a file it reads stops the read", "A known record without a field the reader relies on stops the read", "A field the reader does not know is ignored".
+Delivers: scenarios "A line of version 2 stops the read", "An unknown kind in a file it reads stops the read", "A known record without a field the reader relies on stops the read", "A field the reader does not know is ignored", "A line that stops the read is still copied".
 Seam: The Inbox reader
 May affect: none
 Depends on: S1
