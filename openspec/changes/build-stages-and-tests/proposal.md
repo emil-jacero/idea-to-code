@@ -43,7 +43,7 @@ Out of scope: the docs system (the table of text files, the style guide and the 
 - `project-config`: the new keys of `repo`, the commands run through the runner, and the switches of the topics of Program design.
 - `config-migration`: the step to version 5.
 - `setup-command`: setup writes version 5 and drafts the test strategy document.
-- `idea-phase`: a topic that is off is decided by the agent alone, the project's criteria of a critical behaviour, the seam map read against the test strategy document, and the edits that Idea proposes to it.
+- `idea-phase`: a topic that is off is decided by the agent alone, except a point of the owner's five kinds of decision, the project's criteria of a critical behaviour, the seam map read against the test strategy document, and the edits that Idea proposes to it.
 - `ledger-tool`: `critical add` accepts a criterion of the project.
 - `workflow-docs`: the stages of Build, and the open note on the missing test strategy document goes.
 

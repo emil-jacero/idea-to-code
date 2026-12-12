@@ -253,7 +253,7 @@ Delivers: idea-phase "Program design works through four topics".
 Seam: The text of the skills
 May affect: maintainer/test_idea_skill.py, maintainer/test_keep_answer.py, maintainer/test_phase_documents.py
 Depends on: S2
-Done when: the text tests find in the levels of the Idea phase the switch of each topic under `repo.program_design`, and that a topic that is off is decided by the session alone.
+Done when: the text tests find in the levels of the Idea phase the switch of each topic under `repo.program_design`, that a topic that is off is decided by the session alone, and that a point of the five kinds of decision of the owner still goes to the owner.
 Evidence: none
 
 ### S12: The Idea phase keeps the test strategy document current

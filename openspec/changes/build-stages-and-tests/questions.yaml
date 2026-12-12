@@ -1081,7 +1081,7 @@ entries:
     phase: "idea"
     scope: "product"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "idea"
     replaces: null
     asked: "2026-12-11T13:06:29Z"
@@ -1455,6 +1455,10 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    kept:
+      - after: "q82"
+        why: "The switches still stand in the repo block, each optional and on when absent; the narrowed switch decision changes only what an off topic still asks"
+        at: "2026-12-12T22:14:46Z"
     observed: null
   - id: "q30"
     type: "decision"
@@ -3134,3 +3138,92 @@ entries:
     leads_to: "none"
     doubt: null
     observed: null
+  - id: "q81"
+    type: "decision"
+    phase: "build"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T22:14:34Z"
+    question: "When a topic of Program design is switched off, does a new library or a new public interface still come to you?"
+    background: "This change lets a repo switch off each of the four topics of Program design (interfaces, libraries, errors, layout and names) in its config file. You answered that the agent decides a topic that is off by itself. Two rules of the flow stay in force: a library new to the repo is a question to you with its check sheet, and a new dependency or a public contract stops the run for your answer at every autonomy, so with libraries or interfaces off the rules clash."
+    options:
+      a: "Your decisions still come to you: an off topic is decided by the agent alone, except a point of your five kinds (a new dependency, a public contract, a breaking change, a security trade-off, scope); a date library the repo lacks still comes to you with its sheet"
+      b: "Off means no question at all: the agent picks a new library itself, writes it with its sheet into the Libraries section, and you see it only at the plan gate"
+      c: "Only errors and layout and names can be switched off: the switches of interfaces and libraries go"
+    pros:
+      a: "The rule that your five kinds of decision stop the run holds at every autonomy, and a new library stays a question"
+      b: "The switch does exactly what it says, and a repo that does not care about a topic gets no question on it"
+      c: "No clash with the rules of your decisions"
+    cons:
+      a: "Switching a topic off does not silence every question in it, so off does less than the word says"
+      b: "Two standing rules change (a new library is a question; a new dependency stops the run at every autonomy), and with the plan gate off a new dependency enters with no look from you"
+      c: "Goes against your answer that each topic can be on or off, and undoes keys that are built: the config check, the step to version 5 and its record"
+    recommended: "a"
+    reason: "It keeps your answer for every point that is not one of your own kinds of decision, and keeps the floor that the autonomy rules set. Sources: openspec/specs/run-autonomy/spec.md (The decisions of the owner stay with the owner), openspec/specs/idea-phase/spec.md (The plan names every library), skills/grilling/SKILL.md."
+    stakes: "The text of the topic switches in the levels of the Idea phase, and the slices S11 and S12 of the build"
+    stopped: "The build, at slice S11; S1 to S10 are closed"
+    holds_up: "Slices S11 and S12, the docs pass and the build report"
+    predicted_answer: "a"
+    predicted_outcome: "The refine adds the exception and a scenario to the requirement Program design works through four topics, and S11 grows by that scenario"
+    answer:
+      choice: "a"
+      text: null
+      why: "The rule that the owner's five kinds of decision stop the run holds at every autonomy, and a new library stays a question; answered in the Inbox on 2026-12-12 at 22:08 UTC"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T22:14:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q82"
+    type: "decision"
+    phase: "build"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q81"
+    replaces: "q19"
+    asked: "2026-12-12T22:14:40Z"
+    question: "Does each topic of Program design have a switch in the config file?"
+    background: "Decided by the owner on 2026-12-09 in the review of the phases, and narrowed by the owner's answer to the design flaw at S11: a point of the owner's five kinds of decision still goes to the owner when its topic is off."
+    options:
+      a: "Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself, except a point of the owner's five kinds (a new dependency, a public contract, a breaking change, a security trade-off, scope), which still goes to the owner"
+      b: "No switch: every topic runs in each change"
+    pros:
+      a: "A repo turns off a topic that it never needs, and the owner's decisions still stop the run at every autonomy"
+      b: "Nothing to set up, and every plan has the same parts"
+    cons:
+      a: "Four more keys, and off does not silence a question of the owner's five kinds"
+      b: "A repo cannot turn off a topic that it does not need"
+    recommended: "a"
+    reason: "The owner's answer to the design flaw at S11 keeps the switches and the floor of the autonomy rules."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner answered the design flaw at S11 in the Inbox with: your decisions still come to you"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T22:14:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

@@ -28,7 +28,7 @@ A behaviour SHALL be critical only when it meets one of four criteria: money, lo
 - **THEN** the session may mark that requirement with the criterion `destructive operation`
 
 ### Requirement: Program design works through four topics
-At the level Program design, the session SHALL work through four topics, and each SHALL leave its result in the plan: interfaces, libraries, errors, and layout and names. Each topic SHALL have a switch under `repo.program_design` of the config file. When the switch of a topic is off, the session SHALL decide each point of that topic by itself, SHALL ask the owner no question on it, and SHALL still record each choice in the ledger and leave the result of the topic in the plan.
+At the level Program design, the session SHALL work through four topics, each leaving its result in the plan: interfaces, libraries, errors, and layout and names. Each topic SHALL have a switch under `repo.program_design`. When a topic is off, the session SHALL decide each point of it alone and ask the owner nothing on it, except a decision of the owner's five kinds, which SHALL still go to the owner. It SHALL still record each choice in the ledger and leave the topic's result in the plan.
 
 #### Scenario: The text names the four topics and their results
 - **WHEN** the text of the levels is read
@@ -38,6 +38,10 @@ At the level Program design, the session SHALL work through four topics, and eac
 - **WHEN** `repo.program_design.layout_and_names` is `off`, and a point of layout has two real options
 - **THEN** the session records the point as a choice of its own and asks the owner nothing on it
 
+#### Scenario: A library new to the repo with libraries off
+- **WHEN** `repo.program_design.libraries` is `off`, and the change needs a library for dates that the repo does not have
+- **THEN** the session asks the owner one question on that library, with its library sheet, as it does with the topic on
+
 #### Scenario: The text names the switches
 - **WHEN** the text of the levels is read
-- **THEN** it names the switch of each topic under `repo.program_design`, and says that a topic that is off is decided by the session alone
+- **THEN** it names the switch of each topic under `repo.program_design`, says that a topic that is off is decided by the session alone, and says that a point of the five kinds of decision of the owner still goes to the owner

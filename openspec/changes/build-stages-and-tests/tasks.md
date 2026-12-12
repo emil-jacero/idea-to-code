@@ -63,8 +63,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 11. The switches of the topics of Program design
 
-- [ ] 11.1 Extend the text tests for the idea-phase scenarios The text names the four topics and their results, A topic that is off and The text names the switches
-- [ ] 11.2 In `skills/idea/LEVELS.md`, name the switch of each topic under `repo.program_design`, and say that a topic that is off is decided by the session alone, with its choices in the ledger and its result in the plan. Verify with the tests of 11.1
+- [ ] 11.1 Extend the text tests for the idea-phase scenarios The text names the four topics and their results, A topic that is off, A library new to the repo with libraries off and The text names the switches
+- [ ] 11.2 In `skills/idea/LEVELS.md`, name the switch of each topic under `repo.program_design`, and say that a topic that is off is decided by the session alone, with its choices in the ledger and its result in the plan, except a point of the five kinds of decision of the owner, which still goes to the owner (a library new to the repo stays a question with its sheet). Remove the sentence that no key switches a topic. Verify with the tests of 11.1
 
 ## 12. The Idea phase keeps the test strategy document current
 

@@ -34,6 +34,14 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** The research notes rest partly on model summaries of pages and leave several costs not settled, so an example can state a catch or a cost that the docs of its tool do not support.
 
+## Changed in the build
+
+### Does each topic of Program design have a switch in the config file?
+
+- **Before:** Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself
+- **Now:** Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself, except a point of the owner's five kinds (a new dependency, a public contract, a breaking change, a security trade-off, scope), which still goes to the owner
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -54,7 +62,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How does the flow test a rule? | By its edges, and by a property test where the repo names a tool for it | owner |
 | What may the build do about a library? | Add none | owner |
 | What form does the lasting part of the test strategy take in a repo? | Both: the commands as keys in i2c.yaml, the rest as a document that i2c.yaml points to, and setup writes the first version | owner |
-| Does each topic of Program design have a switch in the config file? | Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself | owner |
+| When a topic of Program design is switched off, does a new library or a new public interface still come to you? | Your decisions still come to you: an off topic is decided by the agent alone, except a point of your five kinds (a new dependency, a public contract, a breaking change, a security trade-off, scope); a date library the repo lacks still comes to you with its sheet | owner |
+| Does each topic of Program design have a switch in the config file? | Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself, except a point of the owner's five kinds (a new dependency, a public contract, a breaking change, a security trade-off, scope), which still goes to the owner | owner |
 
 ### Is the Build change one change, or two?
 
@@ -260,11 +269,24 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
+### When a topic of Program design is switched off, does a new library or a new public interface still come to you?
+
+> Your decisions still come to you: an off topic is decided by the agent alone, except a point of your five kinds (a new dependency, a public contract, a breaking change, a security trade-off, scope); a date library the repo lacks still comes to you with its sheet
+
+**Why:** The rule that the owner's five kinds of decision stop the run holds at every autonomy, and a new library stays a question; answered in the Inbox on 2026-12-12 at 22:08 UTC
+
+**Not chosen:**
+
+- Off means no question at all: the agent picks a new library itself, writes it with its sheet into the Libraries section, and you see it only at the plan gate: Two standing rules change (a new library is a question; a new dependency stops the run at every autonomy), and with the plan gate off a new dependency enters with no look from you
+- Only errors and layout and names can be switched off: the switches of interfaces and libraries go: Goes against your answer that each topic can be on or off, and undoes keys that are built: the config check, the step to version 5 and its record
+
+---
+
 ### Does each topic of Program design have a switch in the config file?
 
-> Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself
+> Yes: each topic is on or off in i2c.yaml, and the agent decides a topic that is off by itself, except a point of the owner's five kinds (a new dependency, a public contract, a breaking change, a security trade-off, scope), which still goes to the owner
 
-**Why:** recommendation: This was the recommendation in the review.
+**Why:** The owner answered the design flaw at S11 in the Inbox with: your decisions still come to you
 
 **Not chosen:**
 
@@ -440,6 +462,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 > In the repo block, each optional and on when absent
 
 **Why:** How a project designs its code belongs to the project; an absent switch keeps today's behaviour, so the migration adds nothing.
+
+**Kept:** The switches still stand in the repo block, each optional and on when absent; the narrowed switch decision changes only what an off topic still asks
 
 **Not chosen:**
 
