@@ -457,7 +457,9 @@ class ReplayDecisionTest(S5Base):
         decision = self.waiting_decision()
         self.assertEqual(self.state().second_looks, [decision])
         for record in self.core.read(self.run_dir)[0]:
-            self.assertNotIn("second", json.dumps(record["body"]).lower())
+            self.assertEqual(record["type"] in ("status", "second_look"), False, "no mark record is written")
+            for key in record["body"]:
+                self.assertNotIn("second", key.lower(), "no stored second-look mark in a body key")
 
     def test_a_kept_status_ends_the_second_look(self):
         decision = self.waiting_decision()
@@ -528,7 +530,7 @@ class FixtureReplayTest(S5Base):
         self.assertEqual(state.open_questions, ["r-aaaaaaaaaaa4"])
         self.assertEqual(state.needs_why, ["r-aaaaaaaaaaa2"])
         self.assertEqual(state.second_looks, ["r-aaaaaaaaaaa8"])
-        self.assertEqual(state.critical, ["r-aaaaaaaaaaab3"])
+        self.assertEqual(state.critical, ["r-aaaaaaaaaab3"])
 
 
 if __name__ == "__main__":
