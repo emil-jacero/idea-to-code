@@ -58,8 +58,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 10. The eight worked examples
 
-- [ ] 10.1 Extend the text tests for the test-strategy scenario Eight examples in the form of the template
-- [ ] 10.2 Write the eight files under `examples/test-strategy/` from the notes of the Evidence field of this slice and their `CHECK.md`: each line states only what a confirmed claim or a source of its note states, a cost with no source is written as not settled or left out, and the corrections of the checks hold (Click's CliRunner runs in the test's own interpreter, `cue vet` checks that values are concrete by default, no kind of a library is called common, the agent kit names `claude plugin eval`, migration tests check that migrations deploy and name no rollback test, and the visual regression row of the frontend app says only that it compares each screenshot with a stored one, while the accessibility row says that axe-core finds about 57% of accessibility issues and a person checks the rest). Verify with the tests of 10.1
+- [x] 10.1 Extend the text tests for the test-strategy scenario Eight examples in the form of the template
+- [x] 10.2 Write the eight files under `examples/test-strategy/` from the notes of the Evidence field of this slice and their `CHECK.md`: each line states only what a confirmed claim or a source of its note states, a cost with no source is written as not settled or left out, and the corrections of the checks hold (Click's CliRunner runs in the test's own interpreter, `cue vet` checks that values are concrete by default, no kind of a library is called common, the agent kit names `claude plugin eval`, migration tests check that migrations deploy and name no rollback test, and the visual regression row of the frontend app says only that it compares each screenshot with a stored one, while the accessibility row says that axe-core finds about 57% of accessibility issues and a person checks the rest). Verify with the tests of 10.1
 
 ## 11. The switches of the topics of Program design
 
