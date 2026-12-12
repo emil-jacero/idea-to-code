@@ -24,11 +24,10 @@ DIAGRAMS_DIR = REPO_ROOT / "diagrams"
 # under docs/reference/, each showing diagrams/<phase>-stages.svg.
 PHASE_DOCUMENTS = ("idea", "build", "verify", "ship")
 
-# Spec (idea-stages-and-ledger, "Only the conditional stages are dashed"): only these stages
-# are dashed, as (phase, stage name): Trouble of Build and Fix round of Verify. No stage of
-# Idea is dashed.
+# Spec (build-stages-and-tests, "Only the conditional stages are dashed"): only these stages
+# are dashed, as (phase, stage name): Fix round of Verify. No stage of Idea or of Build is
+# dashed; Trouble is a branch of Build and no stage, so its map draws no box for it.
 CONDITIONAL_STAGES = {
-    ("build", "Trouble"),
     ("verify", "Fix round"),
 }
 
@@ -152,7 +151,10 @@ class TestStageMaps(unittest.TestCase):
 
     def test_a_stage_map_names_every_stage_in_order(self):
         """Scenario: A stage map names every stage in order. The stage sections of each
-        document are the stages of its phase in the spec (idea.md: the eight stages)."""
+        document are the stages of its phase in the spec (idea.md: the eight stages; build.md:
+        the six stages, with Whole suite and docs as stage 5)."""
+        # Scenario: A stage map names every stage in order
+        # Fails when: the box labels of a stage map differ from the stage sections of its document, such as a box Trouble in build-stages.svg
         spec_stages = {phase.lower(): list(stages) for phase, stages in PHASES}
         for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
@@ -170,7 +172,9 @@ class TestStageMaps(unittest.TestCase):
                 self.assertEqual(len(set(ys)), len(ys), "two stage boxes share a y")
 
     def test_only_the_conditional_stages_are_dashed(self):
-        """Scenario: Only the conditional stages are dashed (Trouble and Fix round)."""
+        """Scenario: Only the conditional stages are dashed (Fix round of Verify only)."""
+        # Scenario: Only the conditional stages are dashed
+        # Fails when: a box other than Fix round of Verify is dashed, or a Runs row of build.md still starts with `Only when`
         for phase in PHASE_DOCUMENTS:
             with self.subTest(phase=phase):
                 root = load_map(self, phase)

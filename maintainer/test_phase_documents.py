@@ -15,6 +15,12 @@ Before its first stage section a phase document holds a stage list (spec, "Phase
 documents list their stages"): a numbered list with one link per stage section, in
 order, each with the text `Stage <n>: <name>` and the heading of that section as its
 target, and a link to the list of the overview.
+
+Slice S4 of build-stages-and-tests: build.md holds the six stages Intake, Set-up, Tests first,
+Code, Whole suite and docs, Report and hand-off, each `Runs` row starts with `Always`, and
+Trouble is a section `## Trouble` after the section of Report and hand-off, with no stage frame
+and no item in the stage list. A copy whose build.md holds `## Stage 5: Trouble` fails
+check_tree.py. Fix round of Verify is the only stage that runs only when.
 """
 
 import re
@@ -38,8 +44,18 @@ CHECK_PAGE = REPO_ROOT / "maintainer" / "check_page.py"
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
 
 # The stages that do not always run (spec, "A stage says when it runs"): no stage of the
-# Idea phase is one of them.
-CONDITIONAL = {("Build", "Trouble"), ("Verify", "Fix round")}
+# Idea phase is one of them, and since the change build-stages-and-tests no stage of Build:
+# Fix round of Verify is the only one.
+CONDITIONAL = {("Verify", "Fix round")}
+
+# The stages of Build, in order (spec of build-stages-and-tests, "Each phase document holds its
+# stages in order"), and the stages that it had before: Trouble was stage 5 and ran only when a
+# part failed. Trouble is now a section `## Trouble` after the last stage section (spec, "Trouble
+# is a section of the reference of the build and no stage").
+BUILD_STAGES = ["Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
+                "Report and hand-off"]
+OLD_BUILD_STAGES = ["Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off"]
+TROUBLE_HEADING = re.compile(r"^## Trouble\s*$")
 
 # The one stage that holds the Open note on the test strategy (spec, "The stage Slices and
 # tests marks the missing test strategy"), and the words that the note holds.
@@ -337,6 +353,32 @@ class TestPhaseDocumentFaultsFailCheckTree(unittest.TestCase):
                         text.index("## Stage %d: Tests first" % tests_first))
         res = run_check_tree(copy.root)
         self.assertFailNames(res, "Build", ("Tests first",), ("Code",))
+
+    def test_trouble_written_as_a_stage_fails(self):
+        """Scenario: Trouble written as a stage fails check_tree.py (and the Done when line of
+        S4 of build-stages-and-tests).
+
+        The copy's build.md is a minimal document in the old form: Trouble is stage 5, with a
+        `Runs` row that starts with `Only when`, as the stage was written before the change.
+        """
+        # Scenario: Trouble written as a stage fails check_tree.py
+        # Fails when: check_tree.py passes a build.md whose stage 5 is `## Stage 5: Trouble`, or fails it with no FAIL line in build.md that names Trouble
+        copy = PhaseDocCopy(self)
+        copy.ensure_overview()
+        links = [stage_link(number, stage) for number, stage in enumerate(OLD_BUILD_STAGES, 1)]
+        lines = ["# Phase 2: Build", "", "What the phase is for.", ""]
+        lines += phase_head("Build", links=links)
+        for number, stage in enumerate(OLD_BUILD_STAGES, 1):
+            runs = "Only when a part fails" if stage == "Trouble" else "Always"
+            lines += stage_section("Build", number, stage, runs=runs)
+        copy.write_phase("Build", "\n".join(lines) + "\n")
+        text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"^## Stage 5: Trouble$", text, re.M)), 1)
+        res = run_check_tree(copy.root)
+        self.assertFailNames(res, "Build", ("Trouble",))
+        # The same copy in the form of the six stages gives no failure in build.md, so the
+        # failure comes from Trouble written as a stage.
+        self.assertCleanFixture(copy, "Build")
 
     def test_stage_without_a_frame_row_fails(self):
         """Scenario: A stage without a frame row fails check_tree.py."""
@@ -776,11 +818,79 @@ class TestBuildAndVerifyOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
     """The real build.md and verify.md; check_tree.py and check_page.py pass."""
 
     def test_build_holds_its_stages_in_order(self):
-        """Scenario: Each phase document holds its stages in order (the build.md line)."""
+        """Scenario: Each phase document holds its stages in order (the build.md line: the six
+        stages, and no stage `Trouble`)."""
+        # Scenario: Each phase document holds its stages in order
+        # Fails when: build.md holds Trouble as a stage section, or stage sections other than the six of Build in their order
+        names = [name for _, name, _ in sections_of(self.read("Build"))]
+        self.assertEqual(names, BUILD_STAGES)
+        self.assertNotIn("Trouble", names)
         self.assertPhaseInForm("Build")
         res = run_check_tree()
         self.assertNoFailIn(res, "Build")
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+    def test_each_runs_row_of_build_starts_with_always(self):
+        """Scenario: The conditional stages name their condition (each `Runs` row of build.md
+        starts with `Always`); the check passes."""
+        # Scenario: The conditional stages name their condition
+        # Fails when: a `Runs` row of build.md starts with `Only when`, as the row of the old stage Trouble did
+        runs = {name: dict(frame_rows(lines)).get("Runs", "")
+                for _, name, lines in sections_of(self.read("Build"))}
+        self.assertEqual(list(runs), BUILD_STAGES)
+        not_always = {name: value for name, value in runs.items()
+                      if not value.startswith("Always")}
+        self.assertEqual(not_always, {}, "Runs rows of build.md that do not start with `Always`")
+        res = run_check_tree()
+        self.assertNoFailIn(res, "Build")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+    def trouble_section(self):
+        """The line of `## Trouble` in build.md and the lines of its section, up to the next
+        `## ` heading; the test fails when build.md does not hold the heading once."""
+        lines = self.read("Build").splitlines()
+        found = [index for index, line in enumerate(lines) if TROUBLE_HEADING.match(line)]
+        self.assertEqual(len(found), 1, "build.md holds %d headings `## Trouble`, not one"
+                         % len(found))
+        start = found[0]
+        end = next((index for index in range(start + 1, len(lines))
+                    if lines[index].startswith("## ")), len(lines))
+        return start, lines[start + 1:end]
+
+    def test_trouble_is_a_section_after_the_stages(self):
+        """Scenario: Trouble after the stages: build.md holds `## Trouble` after the section of
+        the stage Report and hand-off, its stage list holds no item for Trouble, and the check
+        passes."""
+        # Scenario: Trouble after the stages
+        # Fails when: build.md holds no section `## Trouble`, holds it before the section of Report and hand-off, or its stage list links Trouble
+        start, _ = self.trouble_section()
+        lines = self.read("Build").splitlines()
+        stages = [(index, STAGE_HEADING.match(line).group(2)) for index, line in enumerate(lines)
+                  if STAGE_HEADING.match(line)]
+        self.assertTrue(stages, "build.md holds no stage section")
+        self.assertEqual(stages[-1][1], "Report and hand-off",
+                         "the last stage section of build.md is not Report and hand-off")
+        self.assertGreater(start, stages[-1][0],
+                           "`## Trouble` stands before the section of Report and hand-off")
+        found = stage_lists(self.read("Build"))
+        self.assertEqual(len(found), 1, "build.md holds %d stage lists, not one" % len(found))
+        trouble = [(text, target) for text, target in found[0]
+                   if "trouble" in text.lower() or "trouble" in target.lower()]
+        self.assertEqual(trouble, [], "the stage list of build.md links Trouble")
+        res = run_check_tree()
+        self.assertNoFailIn(res, "Build")
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+    def test_the_trouble_section_holds_no_stage_frame(self):
+        """Requirement: Trouble is a section of the reference of the build and no stage (no
+        stage frame is written for it)."""
+        # Scenario: Trouble after the stages
+        # Fails when: the section `## Trouble` of build.md holds a stage frame, a table with a row `Runs`
+        _, body = self.trouble_section()
+        rows = [line for line in body
+                if re.match(r"^\|\s*Runs\s*\|", line)]
+        self.assertEqual(rows, [], "the section `## Trouble` of build.md holds a frame row "
+                                   "`Runs`")
 
     def test_verify_holds_its_stages_in_order(self):
         """Scenario: Each phase document holds its stages in order (the verify.md line)."""
