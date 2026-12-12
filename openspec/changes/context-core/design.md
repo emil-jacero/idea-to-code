@@ -55,11 +55,11 @@ Every command is a Python script, `skills/context/<command>.py`, run as `python3
 
 The commands call it; no skill does.
 
-- `context_core.append(run, type, body, *, by, phase=None, source=None, about=(), at=None, guard=None) -> record`: checks and appends one record; raises `Refused` with the causes. `guard`, when given, is called under the append lock with the records the log holds then, and a problem text it returns refuses the append. `at` sets the time of the record, and the time part of its id, in place of the clock; only the converter of change 6 passes it, to keep the time of an old record.
-- `context_core.read(run) -> (records, problems)`: every whole line, and each skipped line with its number and cause.
+- `context_core.append(run, type, body, *, by, phase=None, source=None, about=(), at=None, guard=None) -> record`: checks and appends one record; raises `Refused` with the causes. It writes the whole line before it returns, and writes the rest again after a short write. `guard`, when given, is called under the append lock with the records the log holds then, and a problem text it returns refuses the append. `at` sets the time of the record, and the time part of its id, in place of the clock; only the converter of change 6 passes it, to keep the time of an old record.
+- `context_core.read(run) -> (records, problems)`: every whole line, and each skipped line with its number and cause. Each line is decoded by itself, so a torn line that stops inside a character is one skipped line, `not UTF-8`, and the other lines still read.
 - `context_core.replay(records) -> State`: the state of the run, by the rules of How a record changes. The rule is general: it follows any `about` link, sets on a record only a state that its type file lists, keeps a record waiting while its type file names a type it waits for and no record of that type names it, and lets a later record of the same type that names an earlier one update it. A new type is a new file, with no change of the core.
 - `context_core.types() -> {name: TypeSpec}`: the loaded type files.
-- `context_core.run_of_session(project_runs, session) -> run folder or None`.
+- `context_core.run_of_session(project_runs, session) -> run folder or None`: the run whose newest event names the session; when several do, the one whose event has the newest `at`.
 - `context_core.model(prompt, text) -> str`: one call of the model command; raises `ModelOff` with no command.
 - The files: `log.jsonl`, `log.lock` and the envelope of a record: `v`, `id`, `at`, `run`, `phase`, `type`, `type_v`, `by`, `source`, `about`, `body`. The envelope and the type files are a public contract: other tools and old runs read them.
 - The home folder: the core rewrites a path under the home folder, as written in `$HOME` and in its resolved form (`os.path.realpath`), to `<home>/`.
@@ -130,7 +130,7 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - With no flag: every line parses, every record fits its type, every `about` id resolves, no home path. A torn last line is reported.
 - `--settled`: no open question, no question that needs a why, no second look, no record that waits by its type file (a proposal, once change 4 adds its type).
 - `--claims`: no claim whose source changed since its `read_at` commit (by `git diff`).
-- `--change <change folder>`: no record id in any file of the change folder (every file, `decisions.md` too), with its file and line; each critical behaviour named in the requirements; the section order and the seam names of `design.md`; `decisions.md` equal to its print.
+- `--change <change folder>`: no record id in any file of the change folder (every file, `decisions.md` too), with its file and line; each critical behaviour named in the requirements; the section order and the seam names of `design.md`, as the old `lint` read them (the sections only in a design that holds `## Slices`, and the `Seam:` lines only in a slice block, outside a code fence); `decisions.md` equal to its print.
 - Output: one line per finding, with the record id or the file and line. Nothing when clean.
 - Exit 0 clean; 1 with findings; 2 with no run folder or no change folder.
 

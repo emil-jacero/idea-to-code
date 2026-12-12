@@ -221,8 +221,23 @@ The tool SHALL be `skills/context/context-record.py`, with the subcommands `add`
 - **WHEN** the cited file is the same as at the `read_at` commit
 - **THEN** `check --claims` exits 0
 
+### Requirement: check --change reads the design as the old lint did
+The checks of the sections of `design.md` SHALL run only on a design that holds `## Slices`; a design with no `## Slices` (a small change) SHALL get none of them. A `Seam:` line SHALL be read only in a slice block, a `### ` heading under `## Slices`, and outside a code fence.
+
+#### Scenario: A small-change design
+- **WHEN** the change folder holds a `design.md` with only `## Context` and `## Libraries`
+- **THEN** `check --change` reports no section of `design.md`
+
+#### Scenario: A Seam line in a code fence
+- **WHEN** a slice block of `design.md` holds a code fence with a line `Seam: Nothing real`, and every `Seam:` line outside the fence names a row of the seam map
+- **THEN** `check --change` reports no seam name
+
+#### Scenario: A Seam line outside the slices
+- **WHEN** a `Seam:` line that names no row of the seam map stands in `## Context`, before `## Slices`
+- **THEN** `check --change` reports no seam name
+
 ### Requirement: check --change checks the change folder against the log
-`check --change <change folder>` SHALL find each record id in a file of the change folder, each critical behaviour of the log that is no requirement name of a spec of the change, each section of `design.md` that is missing, out of order or after `## Slices`, each name on a `Seam:` line that is no row of the seam map, and a `decisions.md` that is not equal to the decisions print. A missing change folder SHALL be exit 2.
+`check --change <change folder>` SHALL find each record id in a file of the change folder, each critical behaviour of the log that is no requirement name of a spec of the change, each section of `design.md` that is missing, out of order or after `## Slices` (in a design that holds `## Slices`), each name on a `Seam:` line of a slice block that is no row of the seam map, and a `decisions.md` that is not equal to the decisions print. A missing change folder SHALL be exit 2.
 
 #### Scenario: A record id in a change file
 - **WHEN** a file of the change folder holds a record id

@@ -56,6 +56,14 @@ The core SHALL keep every record that a caller wrote. An append SHALL take an ex
 - **WHEN** a record with a missing required field is appended
 - **THEN** the append is refused with the cause and `log.jsonl` is byte for byte as it was
 
+#### Scenario: A torn last line that cuts a character is not joined to the next record
+- **WHEN** `log.jsonl` ends with half a line that stops inside a character of more than one byte, with no newline, and a record is appended
+- **THEN** the new record is on its own line, and a read returns the new record and reports the half line as not UTF-8, with its number
+
+#### Scenario: A short write is completed
+- **WHEN** the system writes only a part of the line at the first write of an append
+- **THEN** the append writes the rest, and the log holds the whole line
+
 #### Scenario: A record is on disk when the append returns
 - **WHEN** an append returns
 - **THEN** a read of the file by another handle shows the whole line
@@ -217,11 +225,15 @@ Each list and each map of the replayed state SHALL come from a replay rule of a 
 - **THEN** the replayed state lists the record under `open_leads`, and after a status `fixed` that names it, it does not, with no change of the code of the core
 
 ### Requirement: The run of a session is found from the log
-The core SHALL find the run folder whose newest `event` names a session id, among the run folders of a project.
+The core SHALL find the run folder whose newest `event` names a session id, among the run folders of a project. When the newest events of more than one run folder name the session, the run folder whose event has the newest `at` SHALL be found, whatever the order in which the folders are given.
 
 #### Scenario: The run of a session
 - **WHEN** two run folders hold events and the newest `event` of one names session `s1`
 - **THEN** the lookup of `s1` returns that run folder
+
+#### Scenario: Two runs name the session
+- **WHEN** the newest event of one run folder names session `s1` at 10:00, the newest event of a second names `s1` at 11:00, and the lookup is given the first folder first
+- **THEN** the lookup of `s1` returns the second run folder
 
 #### Scenario: No run for a session
 - **WHEN** no run folder has an event that names the session

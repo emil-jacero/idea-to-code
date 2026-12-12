@@ -947,6 +947,38 @@ class CheckChangeTest(S7Base):
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("no change folder", done.stderr)
 
+    # Fix round 3 after verify (S12): check --change reads the design as the old lint did. The rest of
+    # the fixture folder is clean, so a clean design gives exit 0 and no output.
+    def test_a_small_change_design(self):
+        """Fails when a design with no `## Slices` gets a finding for a section it does not hold."""
+        self.write("## Context\n\nA counter of wombats.\n\n## Libraries\n\nnone\n", "design.md")
+        done = self.check_change()
+        self.assertNotIn("design.md", done.stdout)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_a_seam_line_in_a_code_fence(self):
+        """Fails when a `Seam:` line inside a code fence of a slice block is read as a seam name."""
+        text = self.read("design.md")
+        self.assertIn("Seam: The widget; The store", text)
+        self.write(text.rstrip("\n") + "\n\n```text\nSeam: Nothing real\n```\n", "design.md")
+        done = self.check_change()
+        self.assertNotIn("Nothing real", done.stdout)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_a_seam_line_outside_the_slices(self):
+        """Fails when a `Seam:` line in `## Context`, before `## Slices`, is read as a seam name."""
+        text = self.read("design.md").replace("A counter of wombats.\n",
+                                              "A counter of wombats.\nSeam: The gadget\n", 1)
+        self.assertIn("Seam: The gadget", text)
+        self.assertLess(text.index("Seam: The gadget"), text.index("## Slices"))
+        self.write(text, "design.md")
+        done = self.check_change()
+        self.assertNotIn("The gadget", done.stdout)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
     def test_done_when_one_line_for_each_of_the_five_faults(self):
         number = self.put_id_in_proposal()
         self.drop_requirement()
@@ -990,3 +1022,21 @@ class ChoiceOnATextQuestionTest(S6Base):
         self.assertIn("labels", done.stderr)
         self.assertIn("none", done.stderr)
         self.assertEqual(self.log_bytes(), before)
+
+
+# Fix round 3 after verify (S2): a torn last line that stops inside a character of two bytes. The
+# finding names the line by its number, as the other line findings of check do.
+class CheckTornCharacterTest(S7Base):
+    def test_check_reports_a_torn_line_that_cuts_a_character(self):
+        """Fails when a last line that is not UTF-8 makes `check` end in a traceback, or goes unreported."""
+        self.add_ok("want", "--text", "one")
+        with open(self.log, "ab") as f:
+            f.write(b'{"v": 1, "id": "r-abc", "body": {"text": "sm\xc3')
+        before = self.log_bytes()
+        done = self.check()
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        found = self.lines(done)
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertRegex(found[0], r"\b2\b")
+        self.assertEqual(self.log_bytes(), before, "check writes nothing")

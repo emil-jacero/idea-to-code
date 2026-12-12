@@ -622,6 +622,14 @@ class RunOfSessionTest(unittest.TestCase):
         self.assertIsNone(self.core.run_of_session([one, two], "s1"))
         self.assertEqual(self.core.run_of_session([one, two], "s2"), one)
 
+    def test_two_runs_name_the_session(self):
+        """Fails when the lookup returns the first run in the order given, not the one whose event that
+        names the session has the newest `at`."""
+        first = self.run_with("run-one", [("2026-03-01T10:00:00Z", "s1")])
+        second = self.run_with("run-two", [("2026-03-01T11:00:00Z", "s1")])
+        self.assertEqual(self.core.run_of_session([first, second], "s1"), second)
+        self.assertEqual(self.core.run_of_session([second, first], "s1"), second)
+
 
 class ModelCallTest(unittest.TestCase):
     """S13: the model call. Assumptions: with `CONTEXT_MODEL` set, the call returns the stdout of
@@ -773,6 +781,70 @@ class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
         fails, out = self.check_9()
         self.assertEqual(len(fails), 1, out)
         self.assertRegex(fails[0], r"missing: [^)]*\bcontext\b", out)
+
+
+# Fix round 3 after verify (S2, S13): a torn last line that cuts a character and a short write (here),
+# and two runs whose newest events name the session (in RunOfSessionTest). Assumptions: the cause of a
+# line that is not UTF-8 holds the words `not UTF-8`, as the read sheet of design.md writes it; the
+# short write is made by a stand-in for `os.write` that writes the first half of the bytes at its first
+# call and passes every later call to the real `os.write`.
+# Half a line that stops after the first of the two bytes of "\u00f6".
+CUT = b'{"v": 1, "id": "r-abc", "body": {"text": "sm\xc3'
+
+
+class TornCharacterTest(S2Base):
+    def test_a_torn_last_line_that_cuts_a_character_is_not_joined_to_the_next_record(self):
+        """Fails when a last line that stops inside a character of two bytes makes the append or the read
+        raise, joins the next record to it, or is not reported as not UTF-8 with its number."""
+        import context_core
+        self.assertRaises(UnicodeDecodeError, CUT.decode, "utf-8")
+        with open(self.log, "wb") as f:
+            f.write(CUT)
+        context_core.append(self.run_dir, "want", {"text": "after the tear"}, by="agent")
+        with open(self.log, "rb") as f:
+            raw = f.read().split(b"\n")
+        self.assertEqual(raw[0], CUT)
+        self.assertEqual(raw[2:], [b""])
+        self.assertEqual(json.loads(raw[1].decode("utf-8"))["body"], {"text": "after the tear"})
+        records, problems = context_core.read(self.run_dir)
+        self.assertEqual([r["body"]["text"] for r in records], ["after the tear"])
+        self.assertEqual(len(problems), 1, problems)
+        self.assertEqual(problems[0][0], 1)
+        self.assertIn("not UTF-8", problems[0][1])
+
+    def test_a_read_skips_a_torn_line_that_cuts_a_character_and_reads_the_other_lines(self):
+        """Fails when one line that is not UTF-8 makes `read` raise or drop the whole lines around it."""
+        import context_core
+        context_core.append(self.run_dir, "want", {"text": "before the tear"}, by="agent")
+        with open(self.log, "ab") as f:
+            f.write(CUT)
+        records, problems = context_core.read(self.run_dir)
+        self.assertEqual([r["body"]["text"] for r in records], ["before the tear"])
+        self.assertEqual(len(problems), 1, problems)
+        self.assertEqual(problems[0][0], 2)
+        self.assertIn("not UTF-8", problems[0][1])
+
+
+class ShortWriteTest(S2Base):
+    def test_a_short_write_is_completed(self):
+        """Fails when `append` ignores what `os.write` returns, so a short first write leaves half a line."""
+        import context_core
+        real_write = os.write
+        calls = []
+
+        def short_first(fd, data):
+            calls.append(len(data))
+            if len(calls) == 1:
+                return real_write(fd, bytes(data[:len(data) // 2]))
+            return real_write(fd, data)
+
+        with mock.patch("os.write", side_effect=short_first):
+            record = context_core.append(self.run_dir, "want", {"text": "whole" + "x" * 200}, by="agent")
+        with open(self.log, "rb") as f:
+            data = f.read()
+        self.assertTrue(data.endswith(b"\n"), data)
+        self.assertEqual(data.count(b"\n"), 1, data)
+        self.assertEqual(json.loads(data.decode("utf-8")), record)
 
 
 if __name__ == "__main__":
