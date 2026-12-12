@@ -33,6 +33,6 @@ The repos run one at a time, in that order. The session names the first line as 
 
 ## What a run writes into a workspace
 
-A workspace stores no term and no decision. No skill of a run writes or commits a file into a workspace folder. The run folder of a run of the workspace stands outside the workspace. Setup is the only writer of the files of a workspace, and the owner commits the files that setup writes into a workspace.
+A workspace stores no term and no decision. No skill of a run writes or commits a file of the workspace folder itself; the child repos inside it keep their own commits. The run folder of a run of the workspace stands outside the workspace. Setup is the only writer of the files of a workspace, and the owner commits the files that setup writes into a workspace.
 
 A decision that binds several repos goes to the OpenSpec store of the workspace, to a tracking issue, or nowhere when it needs no record. A term that several repos use goes to the glossary of each repo that uses it: the session names the term for each of those glossaries and writes nothing into the workspace.

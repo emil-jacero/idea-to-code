@@ -59,7 +59,7 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
    question that names the candidate repos. A run of the workspace grills only what spans the
    repos (the intent, the repos, their order and what passes between them), writes no change folder
    and no file of a repo, and ends with the repos in merge order and one idea line for each. Its
-   run folder is `$HOME/.i2c/runs/<workspace path>/<name>/`, with `run.yaml` and the ledger, and its
+   run folder is `$HOME/.i2c/runs/<project>/<name>/`, where `<project>` is the workspace path with each `/` turned into `-`, with `run.yaml` and the ledger, and its
    thread is named `<workspace>/<name>`; the folder stands outside the workspace, and the ledger
    stays in it, because the run writes no change. The repos then run one at a time, in that order.
 3. The agent reads the repo guide, the files that it names and the repo's OpenSpec config

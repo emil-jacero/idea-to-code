@@ -16,13 +16,14 @@ The folder of the setup skill is the folder of this file. Three files there hold
 
 Name the kind of the folder before any other question and any write. A child repo is an immediate child folder that is a git repo.
 
-- A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question.
+- A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a git repo with no child git repo.
+- A git repo with no child git repo whose `i2c.yaml` holds the block `workspace` gets one question, workspace or repo, before any write. On workspace, setup goes on by The path of a workspace, below.
 - A folder that is no git repo and holds child git repos is a workspace after one question that confirms it. On a yes, setup goes on as a workspace, by The path of a workspace, below.
 - A git repo with child git repos gets one question, workspace or repo, before any write.
 - Any other git repo is a repo, with no question, and goes on by The steps.
 - Any other folder stops setup.
 
-When the owner says the folder is a repo and its `i2c.yaml` is a workspace file, setup converts it the same way as a workspace, with `--kind repo`: the trial run with `--dry-run`, the whole list to the owner, one yes, then the run. The program removes the two sections of the workspace guide that setup wrote into `AGENTS.md` and `CLAUDE.md`, and keeps a section of the owner's own.
+When the owner answers repo, and the `i2c.yaml` of the folder is a workspace file, setup converts the folder with `migrate_config.py --kind repo`: the trial run with `--dry-run`, the whole list to the owner, one yes for the whole list, and the run with `--yes` only after that yes. The program removes the two sections of the workspace guide that setup wrote into `AGENTS.md` and `CLAUDE.md`, and keeps a section of the owner's own.
 
 ## The steps
 
@@ -101,10 +102,10 @@ When the owner says the folder is a repo and its `i2c.yaml` is a workspace file,
 
 ## The path of a workspace
 
-A workspace holds no repo. Setup in a workspace makes the steps below, and none of The steps above.
+Setup in a workspace writes no file of a repo, and makes the steps below, and none of The steps above.
 
 1. **Find what the folder holds.** Name each child git repo, with its `i2c.yaml` or with none. When `i2c.yaml` exists, run the check script and, for a file behind the current version, The migration, as step 1 above does. A workspace whose `i2c.yaml` passes the check script at the current version with no `news:` line, and whose `AGENTS.md` holds the section `## Workspace`, is set up: change no file, name the child repos with no `i2c.yaml` in The end, and stop there. Done when you can name each child repo and what the folder holds that a repo setup writes.
-2. **The conversion.** A folder that holds what setup writes only into a repo (the block `repo`, `openspec/`, the generated skills, the build line or the verify line) is converted before any other write. Run `python3 <folder of the setup skill>/migrate_config.py --root <root of the folder> --kind workspace --dry-run`: the trial run changes no file, and exits 3 when its list is not empty. Show the owner the whole list that it prints, and ask one yes for the whole list, not one yes for each item. Run the program with `--yes` only after that yes. When the program refuses `openspec/` with exit 1, ask the owner whether to keep it with `--keep-openspec` or to stop. On a no, setup changes no file of the folder, runs the program with no `--yes`, and goes to The end. Done when the list is removed, or the owner said no.
+2. **The conversion.** A folder that holds what setup writes only into a repo (the block `repo`, `openspec/`, the generated skills, the build line or the verify line) is converted before any other write. Run `python3 <folder of the setup skill>/migrate_config.py --root <root of the folder> --kind workspace --dry-run`: the trial run changes no file, and exits 3 when its list is not empty. Show the owner the whole list that it prints, and ask one yes for the whole list, not one yes for each item. Run the program with `--yes` only after that yes. When the program refuses `openspec/` with exit 1, ask the owner whether to keep it with `--keep-openspec` or to stop. On a no, setup does not run the program with `--yes`, changes no file of the folder, and goes to The end. Done when the list is removed, or the owner said no.
 3. **The questions.** Setup asks three questions in a workspace, one per message, in the form of the `idea-to-code:grilling` skill:
    - `global.plannotator`, the Plannotator switch, with the value of `examples/i2c.yaml` as the recommended option.
    - `global.autonomy`: `step`, `run` or `chief`, with `step` as the recommended option.

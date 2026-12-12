@@ -161,8 +161,10 @@ command there. Where only a person can start a step command, the routing command
 owner types it. No step command is locked, so a routing command may start the build command too
 ([Steering the build](setup.md#steering-the-build)). A routing command at the workspace root is a
 *root command*. Everything else lives in the repo or is named there
-([The kit in every repo](#the-kit-in-every-repo)). When the target repo is unclear or spans repos,
-the agent asks one question; it names the repo before it edits, and commits from inside it.
+([The kit in every repo](#the-kit-in-every-repo)). When the target repo is unclear, the agent asks one
+question; work that spans repos becomes a run of the workspace, or goes to the OpenSpec store
+([Sort an idea](../../skills/grilling/WORKSPACE.md)). The agent names the repo before it edits, and
+commits from inside it.
 
 ### The kit in every repo
 

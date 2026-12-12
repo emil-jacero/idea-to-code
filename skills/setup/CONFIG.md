@@ -152,4 +152,4 @@ Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo
 | Key | Value | Read by |
 |---|---|---|
 | `workspace` | a block of the keys below; it may be empty | no skill |
-| `workspace.openspec_store` | text, the id of the OpenSpec store of the workspace; delete the key and the workspace names no store | `idea-to-code:domain-modeling` |
+| `workspace.openspec_store` | text, the id of the OpenSpec store of the workspace; delete the key and the workspace names no store | `idea-to-code:domain-modeling`, the sort of an idea in `skills/grilling/WORKSPACE.md` (loaded by the idea, build and verify commands), and the question of `idea-to-code:setup` on `repo.openspec_store` in a repo below |

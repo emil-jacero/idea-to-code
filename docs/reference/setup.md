@@ -38,9 +38,11 @@ already have the form of version 4 (the steps to versions 2, 3 and 4 change no k
 number on the line of the version. It exits 0 when the file is current or migrated, 1 when
 it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
 not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
-that would fail the check script, or a wrong call), 2 when the folder holds no `i2c.yaml`, and 3
-when it needs a value that only the owner knows: it writes nothing and prints each key that it
-needs, and the session asks and runs it again with the answers. It prints each old key with its new
+that would fail the check script, an `openspec/` folder that holds a change or a spec when
+`--kind workspace` runs without `--keep-openspec`, or a wrong call), 2 when the folder holds no
+`i2c.yaml`, and 3 when it needs a value that only the owner knows, or when the cleanup list is not
+empty and `--yes` is missing (`needs: --yes`): it writes nothing and prints each key or the list
+that it needs, and the session asks and runs it again with the answers. It prints each old key with its new
 key, each value that has no new home, and each comment that it did not keep. The guide holds one
 section for each version: why the version exists, what the program does, what the session asks the
 owner, and what the session changes in the other files that setup wrote, such as the copy of the
@@ -64,7 +66,9 @@ and no product code of its own. It may be a git repo or a plain folder. Setup na
 folder first, before any question and any write; a *child repo* is an immediate child folder that is
 a git repo:
 
-- A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question.
+- A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a
+  git repo with no child repo: that folder gets one question, workspace or repo, before any write,
+  and on repo setup converts it with `--kind repo` (below).
 - A folder that is no git repo and holds child repos is a workspace after one question that
   confirms it. A folder that is no git repo and holds none stops setup.
 - A git repo with child repos gets one question, workspace or repo, before any write.
@@ -99,7 +103,8 @@ program with `--kind workspace`: `--dry-run` lists each item and changes no byte
 without `--yes`. The program leaves `.claude/settings.json`, the line `@AGENTS.md` and the section
 `## Text rules` as they are. An `openspec/` folder that holds a change or a spec is refused with
 exit 1 unless `--keep-openspec` keeps it. The mirror is `--kind repo`, for a folder that setup set
-up as a workspace and that is a repo: it turns the workspace file into a repo file with the
+up as a workspace and that is a repo (setup asks the kind of such a folder, then runs the trial
+run, shows the whole list, asks one yes, and runs with `--yes` only after it): it turns the workspace file into a repo file with the
 switches of a repo at the defaults of `examples/i2c.yaml` (and `workspace.openspec_store` becomes
 `repo.openspec_store`), and lists the two sections of the workspace guide for removal; a section of
 the same heading that lacks a line of the example file is the owner's and stays.
