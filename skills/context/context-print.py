@@ -4,6 +4,7 @@
     context-print resume --run <run folder>
     context-print autonomy --run <run folder> [--repo <folder>]
     context-print decisions --run <run folder> [--out <file>]
+    context-print cards --run <run folder> [--chat]
 
 resume prints the idea, the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look.
@@ -15,8 +16,18 @@ decisions prints the decisions file: Least confident, Changed in the build, the 
 columns Decision, Decided and By, and the critical behaviours. With --out it writes the file and prints
 nothing. It exits 1, writing nothing, when decisions of the agent hold no doubt.
 
+cards prints one Inbox question block for each open question not yet sent, with the line
+`idempotency_key: <key>` on standard error; with --chat it prints the lettered chat form and no key. It
+prints nothing when no question waits.
+
+Every print checks its output for a home path before it writes, and a print that finds one writes
+nothing and exits 1.
+
 Writes nothing to the log. Exit 0 done, 1 a refused print, 2 a wrong call or a missing folder.
 """
+import contextlib
+import hashlib
+import io
 import os
 import sys
 
@@ -273,12 +284,22 @@ def render_decisions(records):
     return "\n".join(lines) + "\n"
 
 
+def refuse_home_path(text):
+    """True, after a line on standard error, when the text holds a home path."""
+    if context_core.holds_home_path(text):
+        print("the print would hold a home path: nothing is written", file=sys.stderr)
+        return True
+    return False
+
+
 def decisions(run, out):
     records, _problems = context_core.read(run)
     try:
         text = render_decisions(records)
     except ValueError as err:
         print(str(err), file=sys.stderr)
+        return 1
+    if refuse_home_path(text):
         return 1
     if out is None:
         sys.stdout.write(text)
@@ -288,7 +309,97 @@ def decisions(run, out):
     return 0
 
 
+def _unsent_questions(records):
+    """The open questions that have no status `sent`, as records in log order."""
+    state = context_core.replay(records)
+    by_id = {r.get("id"): r for r in records}
+    return [by_id[i] for i in state.open_questions if _sent_ref(records, i) is None]
+
+
+def _choices(question):
+    choices = _body(question).get("choice")
+    if _body(question).get("kind") == "text" or not isinstance(choices, list):
+        return []
+    return [c for c in choices if isinstance(c, dict) and _one_line(c.get("label"))]
+
+
+def render_card(question):
+    """One Inbox question block in the form of the inbox skill: the ask first, then the background,
+    each label with its Pros and Cons, Recommended and Why."""
+    b = _body(question)
+    lines = [":::question", _one_line(b.get("ask")), ""]
+    if _one_line(b.get("background")):
+        lines += [str(b["background"]).strip(), ""]
+    choices = _choices(question)
+    for c in choices:
+        lines.append("- [ ] %s" % _one_line(c["label"]))
+        for word, key in (("Pros", "pro"), ("Cons", "con")):
+            if _one_line(c.get(key)):
+                lines.append("  %s: %s" % (word, _one_line(c[key])))
+    if choices and _one_line(b.get("recommended")):
+        lines += ["", "Recommended: %s" % _one_line(b["recommended"])]
+        if _one_line(b.get("why")):
+            lines.append("Why: %s" % _one_line(b["why"]))
+    lines.append(":::")
+    return "\n".join(lines) + "\n"
+
+
+def render_chat_card(question):
+    """One question in the chat form: the ask, the background and the choices lettered from a."""
+    b = _body(question)
+    lines = [_one_line(b.get("ask")), ""]
+    if _one_line(b.get("background")):
+        lines += [str(b["background"]).strip(), ""]
+    choices = _choices(question)
+    for number, c in enumerate(choices):
+        lines.append("%s. %s" % (chr(ord("a") + number % 26), _one_line(c["label"])))
+        for word, key in (("Pros", "pro"), ("Cons", "con")):
+            if _one_line(c.get(key)):
+                lines.append("   %s: %s" % (word, _one_line(c[key])))
+    if choices and _one_line(b.get("recommended")):
+        lines += ["", "Recommended: %s" % _one_line(b["recommended"])]
+        if _one_line(b.get("why")):
+            lines.append("Why: %s" % _one_line(b["why"]))
+    return "\n".join(lines) + "\n"
+
+
+def cards(run, chat):
+    records, _problems = context_core.read(run)
+    waiting = _unsent_questions(records)
+    if not waiting:
+        return 0
+    text = "\n".join((render_chat_card if chat else render_card)(q) for q in waiting)
+    if refuse_home_path(text):
+        return 1
+    sys.stdout.write(text)
+    if not chat:
+        key = hashlib.sha256("\n".join(q["id"] for q in waiting).encode("utf-8")).hexdigest()[:16]
+        print("idempotency_key: %s" % key, file=sys.stderr)
+    return 0
+
+
+def _checked(command, *args):
+    """Run a print that writes to standard output, and write that output only when it holds no home path."""
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        code = command(*args)
+    text = buffer.getvalue()
+    if refuse_home_path(text):
+        return 1
+    sys.stdout.write(text)
+    return code
+
+
 def run_command(argv):
+    if argv and argv[0] == "cards":
+        rest = argv[1:]
+        chat = "--chat" in rest
+        rest = [a for a in rest if a != "--chat"]
+        if len(rest) != 2 or rest[0] != "--run":
+            return wrong("cards needs --run <run folder> [--chat]")
+        if not os.path.isdir(rest[1]):
+            return wrong("no run folder: %s" % rest[1])
+        return cards(rest[1], chat)
     if argv and argv[0] == "autonomy":
         rest = argv[1:]
         if len(rest) not in (2, 4) or rest[0] != "--run" or (len(rest) == 4 and rest[2] != "--repo"):
@@ -298,7 +409,7 @@ def run_command(argv):
         repo = rest[3] if len(rest) == 4 else os.getcwd()
         if not os.path.isdir(repo):
             return wrong("no repo folder: %s" % repo)
-        return autonomy(rest[1], repo)
+        return _checked(autonomy, rest[1], repo)
     if argv and argv[0] == "decisions":
         rest = argv[1:]
         if len(rest) not in (2, 4) or rest[0] != "--run" or (len(rest) == 4 and rest[2] != "--out"):
@@ -316,7 +427,7 @@ def run_command(argv):
         return wrong("resume needs --run <run folder>")
     if not os.path.isdir(rest[1]):
         return wrong("no run folder: %s" % rest[1])
-    return resume(rest[1])
+    return _checked(resume, rest[1])
 
 
 if __name__ == "__main__":

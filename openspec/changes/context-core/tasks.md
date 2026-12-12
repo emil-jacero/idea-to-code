@@ -58,9 +58,9 @@
 
 ## 11. S11: The cards print and the home path refusal
 
-- [ ] 11.1 Add tests in `maintainer/test_context_print.py` for the scenarios: One block for each open question not yet sent; The block holds the form of the inbox skill; The idempotency key; The chat form; Nothing waits; A text question; A print that would hold a home path.
-- [ ] 11.2 Add the print `cards` in the Inbox form and the chat form, with the idempotency key on standard error.
-- [ ] 11.3 Add the check for a home path to the output of every print, before it writes.
+- [x] 11.1 Add tests in `maintainer/test_context_print.py` for the scenarios: One block for each open question not yet sent; The block holds the form of the inbox skill; The idempotency key; The chat form; Nothing waits; A text question; A print that would hold a home path.
+- [x] 11.2 Add the print `cards` in the Inbox form and the chat form, with the idempotency key on standard error.
+- [x] 11.3 Add the check for a home path to the output of every print, before it writes.
 
 ## 12. S12: Check of a change folder
 
