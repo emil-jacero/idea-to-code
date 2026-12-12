@@ -1,0 +1,258 @@
+## ADDED Requirements
+
+### Requirement: The Inbox reader stops on an unknown Plannotator format
+The reader MUST check every line it reads from `messages.jsonl`, `questions.jsonl` and `annotations.jsonl`. A line whose `v` is not 1, a line of a kind the reader does not know, and a known record without a field the reader relies on are a format break. On a format break the reader SHALL write no record, keep the cursor as it was, print the `seq`, the kind and the field on standard error, and exit 1. It MUST ignore a field it does not know.
+
+#### Scenario: A line of version 2 stops the read
+- **WHEN** a linked thread has lines of `v` 1 and the file also holds a line of `v` 2
+- **THEN** the exit code is 1, standard error names the `seq` of that line, its kind and the field `v`, the log has no new record, and `inbox-cursor.json` is as before
+
+#### Scenario: An unknown kind in a file it reads stops the read
+- **WHEN** `messages.jsonl` holds a line whose kind is not `message`
+- **THEN** the exit code is 1, standard error names the `seq`, the kind and the file, and nothing is written
+
+#### Scenario: A known record without a field the reader relies on stops the read
+- **WHEN** a question line has no `prompt`
+- **THEN** the exit code is 1, standard error names the `seq`, the kind `question` and the field `prompt`, and nothing is written
+
+#### Scenario: A field the reader does not know is ignored
+- **WHEN** a line of `v` 1 holds a field that no fixture knew, beside every field the reader relies on
+- **THEN** the reader reads the line as usual and exits 0
+
+### Requirement: The reader reads only the linked threads of the project of the run
+The reader SHALL find the Plannotator project whose `project.json` names the root of the primary checkout, and SHALL keep only the lines of threads that the run linked with an `event` of kind `thread`. It MUST write nothing for a run that has linked no thread.
+
+#### Scenario: The project is found by its root
+- **WHEN** the data folder holds two projects and only one names the root of the primary checkout
+- **THEN** the reader reads the files of that project and no record comes from the other
+
+#### Scenario: A line of a thread that no event links is ignored
+- **WHEN** a reaction was settled in a thread that the run did not link
+- **THEN** no record is written for it
+
+#### Scenario: A read before a thread is linked writes nothing
+- **WHEN** the run has no `event` of kind `thread` and the Inbox holds answered cards
+- **THEN** the exit code is 0, no record is written and the output holds no record line
+
+### Requirement: A settled reaction becomes an interaction record
+When a reaction on a message of a linked thread is settled and delivered (`ack.settled_seq` is set and `not_sent` is not), the reader SHALL write an `interaction` record of kind `reaction`, by `owner`, with source kind `inbox`. It SHALL print one line `<id> <type> <kind or state>` for each record it writes, and then `cursor <seq>`.
+
+#### Scenario: A settled reaction is recorded
+- **WHEN** a message of a linked thread has an `ack` with `settled_seq` set and a label
+- **THEN** one `interaction` of kind `reaction` is written with that label in `reaction` and the message in `of`, its `source.ref` holds the message id and the `seq` after a `#`, and the output is `<id> interaction reaction` and then `cursor <seq>`
+
+### Requirement: A reaction that was not delivered is not recorded
+The reader MUST NOT write a record for a reaction that is not settled, or whose `not_sent` is set.
+
+#### Scenario: A reaction that was undone is not recorded
+- **WHEN** an `ack` has `not_sent` set, or has no `settled_seq`
+- **THEN** no record is written for it
+
+### Requirement: The cursor file records each read
+After a read that is not a format break, the reader SHALL write `inbox-cursor.json` in the run folder with the last `seq` consumed, the floor of Plannotator's `seq.json`, the size of each file read and the Plannotator version. A line at or below the cursor MUST NOT write a record again.
+
+#### Scenario: The cursor file records the read
+- **WHEN** a read writes one record
+- **THEN** `inbox-cursor.json` holds the `seq` of the newest line read, the value of `seq.json`, the size of each file and the version of Plannotator
+
+#### Scenario: A second read writes nothing
+- **WHEN** the reader runs again on the same files
+- **THEN** it writes no record, exits 0, and prints only `cursor <seq>` with the same `seq`
+
+### Requirement: The reader changes nothing in Plannotator
+The reader SHALL only read Plannotator's files. It MUST NOT write to them, call `read_thread` as a session, or clear a mark in the Inbox.
+
+#### Scenario: A read leaves the Plannotator files as they were
+- **WHEN** the reader has run on a data folder
+- **THEN** every file of the data folder has the same bytes and the same modification time as before
+
+### Requirement: A card is matched to a question by its first line
+The reader SHALL match each card of a linked thread to a question of the run, open or settled, by its normalized first line (case, emphasis marks, spacing and closing punctuation set aside), and the open question SHALL win a tie. It SHALL take Plannotator's `key` from the match, so an agent never gives a message id or a key. When an open question first shows in a linked thread, the reader SHALL write a `status` `sent` that names it, with `<message id>/<key>` in `ref`.
+
+#### Scenario: A card matches the question with the same first line
+- **WHEN** a linked thread holds a card whose first line equals the `ask` of an open question
+- **THEN** a `status` with state `sent` is written that names that question, and its `ref` is `<message id>/<key>`
+
+#### Scenario: Case, emphasis marks, spacing and closing punctuation are set aside
+- **WHEN** the card line reads `**Where does the  COUNT live?**` and the `ask` reads `where does the count live`
+- **THEN** the card matches that question
+
+#### Scenario: A card seen again gets no second status
+- **WHEN** the question already has a `status` `sent` for that card and the card changes state
+- **THEN** no second `status` `sent` is written
+
+### Requirement: A sent answer becomes an answer record
+When an answer of a matched card is sent (`sent_reply_id` is set), the reader SHALL write an `answer` that names the question, by `owner`, with the picked label in `choice` or the owner's words in `other`, the note as `why` and as `quote`, and source kind `inbox`. A pick that is saved and not sent MUST get no record, and a skipped question MUST stay open. A change of state of one Plannotator record SHALL become one record.
+
+#### Scenario: A sent pick becomes an owner answer
+- **WHEN** the owner picks a label of an open question, adds a note and presses Send
+- **THEN** an `answer` by `owner` names the question with that label in `choice` and the note in `why` and `quote`, and its `source.ref` holds the message id, the key and the `seq`
+
+#### Scenario: A sent answer in the owner's own words becomes an other answer
+- **WHEN** the owner sends words that are none of the labels
+- **THEN** the `answer` holds them in `other` and no `choice`
+
+#### Scenario: A pick that is saved and not sent is not recorded
+- **WHEN** a question has an answer and no `sent_reply_id`
+- **THEN** no `answer` is written, and the question is still open
+
+#### Scenario: A skipped question stays open
+- **WHEN** a sent reply holds the question as skipped
+- **THEN** no `answer` is written and the question is still open
+
+#### Scenario: A pick of another label with no note is written
+- **WHEN** the owner sends a label other than the recommended one with no note
+- **THEN** the `answer` is written with no `why`, the exit code is 0, and the replay of the run shows the question as needing a why
+
+#### Scenario: Each change of a record is written once
+- **WHEN** a question has three lines, a first one unanswered, then answered and saved, then sent
+- **THEN** exactly one `status` `sent` and one `answer` are written for it
+
+### Requirement: An answered card that matches no question is a fault
+When a card of a linked thread is answered and its first line matches no question of the run at all, open or settled, the reader MUST NOT skip it in silence. It SHALL write a `status` with `state` `fault` and `part` `inbox` that names the card, list the card on standard error, and exit 1. The records it wrote before that card SHALL stay in the log. The cursor SHALL move past the line of the card, so that the fault is recorded once.
+
+#### Scenario: An unmatched answered card writes a fault and exits 1
+- **WHEN** an answered card has a first line that no question of the run has
+- **THEN** one `status` fault with part `inbox` names the card, standard error lists the card, and the exit code is 1
+
+#### Scenario: Records before the unmatched card stay
+- **WHEN** a reaction and a matched answer come before the unmatched card in `seq` order
+- **THEN** the `interaction` and the `answer` are in the log after the exit
+
+#### Scenario: A fault is recorded once
+- **WHEN** the reader runs again after the fault of an unmatched card, with no new line
+- **THEN** it writes no second `status` fault, exits 0, and `inbox-cursor.json` holds a `seq` past the line of the card
+
+### Requirement: A card answered after its question was settled is a late answer
+When the owner sends an answer on a card whose question the run settled already (an answer in the chat, a drop or a replace), the reader SHALL write an `interaction` of kind `late-answer` that names the question, with the card in `of`, the pick in `pick` and the note in `text`, and no `answer`.
+
+#### Scenario: A late answer with the same pick
+- **WHEN** the owner answered a question in the chat, and later sends the same label on its card
+- **THEN** one `interaction` of kind `late-answer` names the question, no `answer` and no fault are written, and the exit code is 0
+
+### Requirement: A late answer that differs is a fault
+When the pick of a late answer differs from the answer that settled the question, or the question holds no answer, the reader SHALL also write a `status` fault with `part` `inbox` that names the settled answer (when there is one) and the late answer, list both on standard error, and exit 1, so that the owner is told. The cursor SHALL move past the line of the card.
+
+#### Scenario: A late answer with another pick
+- **WHEN** the owner answered a question in the chat, and later sends another label on its card
+- **THEN** one `interaction` of kind `late-answer` and one `status` fault with part `inbox` that names the chat answer and the late answer are written, standard error names both picks, and the exit code is 1
+
+#### Scenario: A late answer on a dropped question
+- **WHEN** the owner sends a label on the card of a question that a status dropped
+- **THEN** one `interaction` of kind `late-answer` and one `status` fault are written, and the exit code is 1
+
+### Requirement: A comment, an annotation or a verdict becomes an interaction record
+The reader SHALL write an `interaction` record by `owner` for each of these in a linked thread: a comment on message text that was sent and not removed (kind `comment`, the selected words in `words`); a comment on a file of an attachment or of a guided review that was sent and not removed (kind `annotation`, the file and lines in `of`); a review verdict on a reply, and a verdict on an attachment (kind `verdict`). A comment that is removed or not sent MUST get no record.
+
+#### Scenario: A sent comment on message text becomes a comment
+- **WHEN** an annotation record has a message target, `sent_reply_id` set and no `removed_at`
+- **THEN** an `interaction` of kind `comment` is written with the comment in `text` and the selected words in `words`
+
+#### Scenario: A sent comment on a file of an attachment becomes an annotation
+- **WHEN** an annotation record has an attachment and a path, `sent_reply_id` set and no `removed_at`
+- **THEN** an `interaction` of kind `annotation` is written with the attachment and the path in `of`
+
+#### Scenario: A comment on a file of a guided review becomes an annotation
+- **WHEN** an annotation record has a guide target with a file and a line range
+- **THEN** an `interaction` of kind `annotation` is written with the file and the lines in `of`
+
+#### Scenario: A review verdict on a reply becomes a verdict
+- **WHEN** a reply of the owner holds a review verdict `changes_requested`
+- **THEN** an `interaction` of kind `verdict` is written with `verdict` `changes_requested`
+
+#### Scenario: A verdict on an attachment becomes a verdict
+- **WHEN** a reply of the owner holds an attachment verdict `approved`
+- **THEN** an `interaction` of kind `verdict` is written with `verdict` `approved` and the attachment in `of`
+
+#### Scenario: A removed or unsent comment is not recorded
+- **WHEN** an annotation record has `removed_at` set, or has no `sent_reply_id`
+- **THEN** no record is written for it
+
+### Requirement: An attachment becomes an artifact record
+The reader SHALL write an `artifact` record of kind `attachment` for each attachment on a message of a linked thread, from the owner or from an agent, with `author` `owner` or `agent`. It SHALL take only the structured fields of the attachment: path, name, kind, size, media type and sent hash. An artifact record MUST hold no content of the file and no text around the message.
+
+#### Scenario: An attachment of an agent is recorded
+- **WHEN** a message by an agent in a linked thread has one attachment
+- **THEN** one `artifact` of kind `attachment` is written with `author` `agent`, the path in `location` and in `normalized` (with the home folder as `<home>/`), and `name`, `size`, `media_type` and `sha256` from the attachment
+
+#### Scenario: An attachment of the owner is recorded
+- **WHEN** a reply of the owner has one attachment
+- **THEN** one `artifact` of kind `attachment` is written with `author` `owner`
+
+#### Scenario: An artifact record holds no content and no home path
+- **WHEN** an attachment path lies under the home folder
+- **THEN** the record writes it as `<home>/...`, and no field holds file content or message text
+
+### Requirement: The interaction type file lists its fields
+The type file `interaction` SHALL require `kind` (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`) and `of`, and SHALL allow `text`, `words`, `reaction`, `verdict` (`approved` or `changes_requested`) and `pick`. Its `about` MAY name a question, for a late answer. `context-record add interaction` MUST refuse a record that breaks it.
+
+#### Scenario: An interaction with a kind and an of is accepted
+- **WHEN** `context-record add interaction --kind comment --of <message>` runs on a scratch run folder
+- **THEN** the exit code is 0 and the new id is printed
+
+#### Scenario: An interaction without an of is refused
+- **WHEN** `context-record add interaction --kind comment` runs
+- **THEN** the exit code is 1 and standard error names the field `of`
+
+#### Scenario: An interaction of an unknown kind is refused
+- **WHEN** `context-record add interaction --kind shrug --of <message>` runs
+- **THEN** the exit code is 1
+
+### Requirement: The artifact type file lists its fields
+The type file `artifact` SHALL require `kind` (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), `location` and `normalized`, and SHALL allow the other fields of the design, with `candidates` as a list, `repo` that may be null, and `state` one of `pending`, `open`, `closed`, `merged` or `unknown`. Its `about` MAY name an earlier `artifact` that a later record stamps. `context-record add artifact` MUST refuse a record that breaks it.
+
+#### Scenario: An artifact with its required fields is accepted
+- **WHEN** `context-record add artifact --kind url --location <url> --normalized <url>` runs
+- **THEN** the exit code is 0 and the new id is printed
+
+#### Scenario: An artifact of an unknown kind is refused
+- **WHEN** `context-record add artifact --kind poster --location x --normalized x` runs
+- **THEN** the exit code is 1
+
+#### Scenario: A later artifact record stamps an earlier one
+- **WHEN** an `artifact` of kind `pr_or_issue` with the state `pending` is followed by an `artifact` of the same place with the state `merged` that names it in `about`
+- **THEN** the replayed state of the first record is `merged`
+
+### Requirement: A deleted thread is not read twice
+When a file of Plannotator is smaller than at the last read, or `seq.json` is below the cursor, the reader SHALL read from the start again. On every read the reader SHALL skip each line whose `seq` and id a record of the log already names in its source, so that a read that a hook stopped at its time limit writes no record twice.
+
+#### Scenario: A smaller file is read from the start
+- **WHEN** a thread was deleted, so that a file is smaller than the size in `inbox-cursor.json`, and the other threads' lines are unchanged
+- **THEN** the reader reads from the start, writes no record that the log already has, and exits 0
+
+#### Scenario: A seq file below the cursor is read from the start
+- **WHEN** `seq.json` holds a number below the cursor
+- **THEN** the reader reads from the start, and a new line since the last read gets its record once
+
+#### Scenario: A read cut short writes no record twice
+- **WHEN** a read wrote the record of a line and stopped before it wrote the cursor, and the reader runs again
+- **THEN** no second record is written for that line
+
+### Requirement: A read stops at its budget
+With `--budget <seconds>`, the reader SHALL read no further line once the budget is spent, SHALL write the cursor for the lines it consumed, and SHALL exit 0. Each record it wrote SHALL be whole, and the next read SHALL go on from the cursor.
+
+#### Scenario: A read stops at its budget
+- **WHEN** a linked thread holds new lines and the reader runs with `--budget 0`
+- **THEN** it exits 0, every line of the log parses, and a later read with no budget writes the record of each new line once
+
+### Requirement: The reader notes once that there is no Inbox
+With no Plannotator data folder, the reader SHALL write one `status` with `part` `inbox` and `state` `off` for the run, once, and exit 0. A `--data-dir` that does not exist, and a run folder that does not exist, MUST exit 2.
+
+#### Scenario: No data folder writes one off note
+- **WHEN** the reader runs twice with no Plannotator data folder
+- **THEN** the log holds exactly one `status` with part `inbox` and state `off`, and both runs exit 0
+
+#### Scenario: A data-dir that does not exist exits 2
+- **WHEN** `--data-dir` names a folder that does not exist
+- **THEN** the exit code is 2
+
+#### Scenario: A missing run folder exits 2
+- **WHEN** `--run` names a folder that does not exist
+- **THEN** the exit code is 2
+
+### Requirement: The reader reads a real Plannotator Inbox
+Where Plannotator is installed, the reader SHALL read a real Inbox written in a scratch data folder without a format break.
+
+#### Scenario: A real Inbox in a scratch data folder is read
+- **WHEN** Plannotator writes a message and a reaction to a scratch data folder and the run links that thread
+- **THEN** the reader exits 0 and writes the `interaction` of the reaction
