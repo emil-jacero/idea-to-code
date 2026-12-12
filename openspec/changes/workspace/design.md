@@ -66,7 +66,7 @@ Settled at Program design.
 ### The migration program
 
 - Command: `python3 skills/setup/migrate_config.py --root <folder> [--kind workspace|repo] [--keep-openspec] [--dry-run] [--yes] [--set <key>=<value> ...]`.
-- `--kind workspace`: the file becomes a workspace file, and the cleanup list holds what setup writes only into a repo: the block `repo`, `openspec/`, the folders `openspec-*` and the file `.openspec-target` under `.agents/skills/`, the folders or links `openspec-*` under `.claude/skills/`, the build line and the verify line word for word in `AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty.
+- `--kind workspace`: the file becomes a workspace file, and the cleanup list holds what setup writes only into a repo: the block `repo`, `openspec/`, the folders `openspec-*` that are no link and the file `.openspec-target` under `.agents/skills/`, the folders or links `openspec-*` under `.claude/skills/`, the build line and the verify line word for word in `AGENTS.md` and `CLAUDE.md`, and each folder that the removal leaves empty.
 - `--kind repo`: the file becomes a repo file, with the switches of a repo at the defaults of `examples/i2c.yaml`, and the list holds the two sections of the workspace guide as setup wrote them. A section counts as written by setup when its heading is one of the two headings of `examples/workspace-guide.md` and it holds each fixed line of that section of the template; the rows of the table of repos, which setup fills in for each workspace, are not compared. A section of the same heading that lacks a fixed line is the owner's, and stays.
 - `--keep-openspec`: `openspec/` stays out of the list.
 - Without `--kind`: the kind of the file stays, and there is no cleanup list.

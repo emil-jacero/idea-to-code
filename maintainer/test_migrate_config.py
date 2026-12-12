@@ -2110,6 +2110,55 @@ class TestTheProgramRemovesWhatAnEarlierSetupWroteIntoAWorkspace(CleanupCase):
         self.assert_listed(output, ".agents/skills/openspec-explore")
         self.assert_not_listed(output, ".agents/skills/openspec-retired")
 
+    def add_links_under_agents_skills(self, root):
+        """Add two links `openspec-*` under `.agents/skills/` of the copy: `openspec-team` to a
+        folder that exists, `shared-skills/team-review` of the copy, which is no folder
+        `openspec-*` itself, and `openspec-retired` to nothing. Return the live link, the
+        dangling link and the target folder."""
+        target = root / "shared-skills" / "team-review"
+        target.mkdir(parents=True)
+        (target / "README.md").write_text("A skill of the team.\n", encoding="utf-8")
+        skills = root / ".agents" / "skills"
+        live = skills / "openspec-team"
+        dangling = skills / "openspec-retired"
+        try:
+            os.symlink(str(Path("..") / ".." / "shared-skills" / "team-review"), str(live))
+            os.symlink(str(Path("..") / ".." / "shared-skills" / "openspec-retired"),
+                       str(dangling))
+        except OSError as error:
+            self.skipTest("no symbolic link here: %s" % error)
+        self.assertTrue(os.path.islink(str(live)) and live.is_dir())
+        self.assertTrue(os.path.islink(str(dangling)) and not dangling.exists())
+        return live, dangling, target
+
+    def test_a_trial_run_does_not_list_a_link_to_a_folder_under_agents_skills(self):
+        # Scenario A link under the generated skills: a link `openspec-*` under
+        # `.agents/skills/` to a folder that exists is not on the list of
+        # `--kind workspace --dry-run` (O1 of verify pass 3).
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        self.add_links_under_agents_skills(root)
+        output = self.trial_run(root)
+        self.assert_listed(output, ".agents/skills/openspec-explore")
+        self.assert_not_listed(output, ".agents/skills/openspec-team")
+        self.assert_not_listed(output, "shared-skills/team-review")
+
+    def test_the_cleanup_keeps_each_link_under_agents_skills(self):
+        # Scenario A link under the generated skills: `--yes` keeps a link `openspec-*` under
+        # `.agents/skills/`, to a folder or to nothing, and the folder that the live link
+        # points at; the folders `openspec-*` there go.
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        live, dangling, target = self.add_links_under_agents_skills(root)
+        self.cleanup(root)
+        self.assertEqual([link.name for link in (live, dangling) if os.path.islink(str(link))],
+                         ["openspec-team", "openspec-retired"],
+                         "a link `openspec-*` under `.agents/skills/` is gone")
+        self.assertEqual(os.readlink(str(live)),
+                         str(Path("..") / ".." / "shared-skills" / "team-review"))
+        self.assertEqual((target / "README.md").read_text(encoding="utf-8"),
+                         "A skill of the team.\n")
+        self.assertFalse(os.path.lexists(str(root / ".agents" / "skills" / "openspec-explore")),
+                         "the folder `.agents/skills/openspec-explore` stays")
+
 
 class TestTheCleanupWaitsForOneYes(CleanupCase):
     """Requirement The cleanup waits for one yes."""

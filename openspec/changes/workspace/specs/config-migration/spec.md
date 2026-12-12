@@ -45,6 +45,10 @@ With `--kind workspace`, the program SHALL list each item that setup writes into
 - **WHEN** `AGENTS.md` holds a line that mentions `openspec-apply-change` and is not the build line word for word
 - **THEN** that line is not on the list
 
+#### Scenario: A link under the generated skills
+- **WHEN** the folder holds a link `openspec-*` under `.agents/skills/`, to a folder or to nothing
+- **THEN** the list of `--kind workspace --dry-run` does not name that link, and `--yes` keeps it
+
 ### Requirement: The cleanup waits for one yes
 With `--dry-run`, the program SHALL print the cleanup list and write nothing. Without `--yes`, and with a list that is not empty, it SHALL exit 3, print the list and the line `needs: --yes`, and write nothing. With `--yes`, it SHALL write the file and remove exactly the list; `.claude/settings.json`, the line `@AGENTS.md`, the section `## Text rules` and every other line and file SHALL stay. A second run SHALL find nothing to remove.
 
