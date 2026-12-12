@@ -1,0 +1,49 @@
+name: question
+version: 1
+about: [any]
+fields:
+  ask:
+    type: string
+    required: true
+  background:
+    type: string
+    required: true
+  choice:
+    type: group
+    required_unless: {kind: text}
+    fields:
+      label:
+        type: string
+        required: true
+      pro:
+        type: string
+      con:
+        type: string
+  recommended:
+    type: string
+    label_of: choice
+  why:
+    type: string
+  kind:
+    type: string
+    allowed: [single, multi, text]
+  stakes:
+    type: string
+  stopped:
+    type: string
+  holds_up:
+    type: string
+  scope:
+    type: string
+    allowed: [product, architecture, program-design, flow, slices]
+  opened_by:
+    type: string
+    names: about
+  replaces:
+    type: string
+    names: about
+  evidence:
+    type: list
+  predicted:
+    type: string
+states: [sent, dropped]

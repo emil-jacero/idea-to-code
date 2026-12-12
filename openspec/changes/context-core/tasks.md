@@ -19,10 +19,10 @@
 
 ## 4. S4: Questions, answers and decisions
 
-- [ ] 4.1 Add tests in `maintainer/test_context_core.py` for the scenarios: The ten type files load; An about id of a type that is not allowed is refused.
-- [ ] 4.2 Add tests in `maintainer/test_context_record.py` for the scenarios: The links add to about; A question with a group of choices; A choice with no label; A recommended label that is no choice; A pick that is no choice; A text question needs no choices; A decision of the agent is recorded.
-- [ ] 4.3 Add the type files `question`, `answer` and `decision`, with the group fields and the label checks.
-- [ ] 4.4 Add the group options to `add`, where each sub-field binds to the group option before it, and the `opened_by` and `replaces` links to `about`.
+- [x] 4.1 Add tests in `maintainer/test_context_core.py` for the scenarios: The ten type files load; An about id of a type that is not allowed is refused.
+- [x] 4.2 Add tests in `maintainer/test_context_record.py` for the scenarios: The links add to about; A question with a group of choices; A choice with no label; A recommended label that is no choice; A pick that is no choice; A text question needs no choices; A decision of the agent is recorded.
+- [x] 4.3 Add the type files `question`, `answer` and `decision`, with the group fields and the label checks.
+- [x] 4.4 Add the group options to `add`, where each sub-field binds to the group option before it, and the `opened_by` and `replaces` links to `about`.
 
 ## 5. S5: Replay
 

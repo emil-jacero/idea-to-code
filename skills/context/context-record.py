@@ -5,7 +5,8 @@
                               [--source <kind>:<ref>] [--about <id>]... [--<field> <value>]...
                               [--body-file <file> | --body-file -]
 
-A list field takes its option again for each item. The envelope options --run, --phase, --by,
+A list field takes its option again for each item. In a group field (`choice`) each sub-field option
+(`--pro`, `--con`) binds to the `--choice` before it. The envelope options --run, --phase, --by,
 --source and --about keep their names: a field of the same name (the `source` of a claim) is given
 in a body file. The body file is one JSON object and is not combined with field options.
 
@@ -50,13 +51,19 @@ def add(argv):
     fields = spec["fields"]
     run = phase = by = source = body_file = None
     about, body = [], {}
+    group_of = {}  # a sub-field option -> its group field
+    for field_name, field in fields.items():
+        if field.get("type") == "group":
+            for sub in list(field["fields"])[1:]:
+                group_of[sub] = field_name
     i = 0
     while i < len(rest):
         option = rest[i]
         if not option.startswith("--"):
             return wrong("unexpected argument: %s" % option)
         name = option[2:].replace("-", "_")
-        if name in ("run", "phase", "by", "source", "about", "body_file") or name in fields:
+        if name in ("run", "phase", "by", "source", "about", "body_file") or name in fields \
+                or name in group_of:
             boolean = name in fields and fields[name].get("type") == "boolean"
             if boolean and name not in ("run", "phase", "by", "source", "about"):
                 body[name] = True
@@ -78,6 +85,14 @@ def add(argv):
                 about.append(value)
             elif name == "body_file":
                 body_file = value
+            elif name in group_of and name not in fields:
+                items = body.get(group_of[name])
+                if not items:
+                    return wrong("%s needs a --%s before it" % (option, group_of[name].replace("_", "-")))
+                items[-1][name] = value
+            elif fields[name].get("type") == "group":
+                first = next(iter(fields[name]["fields"]))
+                body.setdefault(name, []).append({first: value})
             elif fields[name].get("type") == "list":
                 body.setdefault(name, []).append(value)
             else:

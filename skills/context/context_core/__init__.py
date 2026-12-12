@@ -108,10 +108,35 @@ def _newest_started_step(run):
     return "none"
 
 
+def _group_problems(name, field, value):
+    """The checks of a group field: a list of objects whose first sub-field is its label."""
+    subs = field["fields"]
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        return ["%s must be a list of groups" % name]
+    problems = []
+    for number, item in enumerate(value, 1):
+        for sub, spec in subs.items():
+            part = item.get(sub)
+            if part is None or part == "":
+                if spec.get("required"):
+                    problems.append("%s %d has no %s" % (name, number, sub))
+            elif not isinstance(part, str):
+                problems.append("%s %d: %s must be a string" % (name, number, sub))
+    return problems
+
+
+def group_labels(field, value):
+    """The labels of a group value that holds them, in order."""
+    first = next(iter(field["fields"]))
+    return [item.get(first) for item in value if isinstance(item, dict)]
+
+
 def _value_problems(name, field, value):
     kind = field.get("type", "string")
     if kind == "boolean":
         return [] if isinstance(value, bool) else ["%s must be true or false" % name]
+    if kind == "group":
+        return _group_problems(name, field, value)
     if kind == "list":
         if isinstance(value, list) and all(isinstance(item, str) for item in value):
             return []
@@ -170,17 +195,34 @@ def _check(spec, run, body, by, phase, source, about):
         for key, wanted in (field.get("required_when") or {}).items():
             if body.get(key) == wanted:
                 needed = True
+        for key, wanted in (field.get("required_unless") or {}).items():
+            if body.get(key) != wanted:
+                needed = True
         if absent:
             if needed:
                 problems.append("%s is required" % name)
             continue
-        problems.extend(_value_problems(name, field, value))
+        found = _value_problems(name, field, value)
+        problems.extend(found)
+        target = field.get("label_of")
+        if target and not found:
+            group = body.get(target)
+            if isinstance(group, list) and not _value_problems(target, fields[target], group):
+                labels = group_labels(fields[target], group)
+                if value not in labels:
+                    problems.append("%s %r is not a label of %s; it has %s" % (
+                        name, value, target, ", ".join(repr(label) for label in labels)))
     named = []
     if about:
         known = _project_records(run)
         for ident in about:
             if ident in known:
                 named.append(known[ident])
+                allowed = spec.get("about", ["any"])
+                if "any" not in allowed and known[ident].get("type") not in allowed:
+                    problems.append("about %s names a %s; a %s may name only %s" % (
+                        ident, known[ident].get("type"), spec["name"],
+                        ", ".join(allowed) if allowed else "no record"))
             else:
                 problems.append("about %s names no record of the project" % ident)
     if spec.get("state_field") and not problems:
@@ -195,7 +237,13 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
         raise Refused("unknown type: %s" % type)
     phase = phase or _newest_started_step(run)
     source = source or "tool:context-record"
-    problems = _check(spec, run, body, by, phase, source, list(about))
+    about = list(about)
+    if isinstance(body, dict):
+        for name, field in spec["fields"].items():
+            link = body.get(name)
+            if field.get("names") == "about" and isinstance(link, str) and link and link not in about:
+                about.append(link)
+    problems = _check(spec, run, body, by, phase, source, about)
     if problems:
         raise Refused("\n".join(problems))
     now = at or _now()
