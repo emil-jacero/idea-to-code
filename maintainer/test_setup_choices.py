@@ -37,8 +37,10 @@ MIGRATE = SETUP / "MIGRATE.md"
 # the workspace block, and a key of `gates`, `commands` or `rules` that does not stand under
 # `repo.` (design.md, Each key stands with its subject). A file name is no key, so a word
 # before the extension of a file, as in `examples/project-rules.md`, is not one
-# (project-config: The kit names only keys of the current form).
-NOT_A_FILE = r"(?!(?:md|json|ya?ml|py|html|txt)\b)"
+# (project-config: The kit names only keys of the current form). Nor is `commands.jsonl`, the
+# log of the runner in the run folder (command-runner: The runner logs each run in the run
+# folder).
+NOT_A_FILE = r"(?!(?:md|jsonl?|ya?ml|py|html|txt)\b)"
 OLD_KEY = re.compile(r"\b(parts|agents)\." + NOT_A_FILE + r"[a-z_]"
                      r"|\bworkspace\.(plannotator|review_tool)"
                      r"|(?<![\w.])(gates|commands|rules)\." + NOT_A_FILE + r"[a-z_]")
