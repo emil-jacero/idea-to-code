@@ -6,14 +6,14 @@
     context-print decisions --run <run folder> [--out <file>]
     context-print cards --run <run folder> [--chat]
 
-resume prints the idea, the last event, the linked threads, the open questions with where each
+resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look.
 
 autonomy prints `<value> (<source>)`: the newest autonomy event of the run, then the workspace
 i2c.yaml above the primary checkout of the repo, then the i2c.yaml of the repo, then `step`.
 
 decisions prints the decisions file: Least confident, Changed in the build, the four levels with the
-columns Decision, Decided and By, and the critical behaviours. With --out it writes the file and prints
+columns Decision, Decided and By, and the block `### Critical behaviours` at the end of Product design. With --out it writes the file and prints
 nothing. It exits 1, writing nothing, when decisions of the agent hold no doubt.
 
 cards prints one Inbox question block for each open question not yet sent, with the line
@@ -73,6 +73,7 @@ def resume(run):
         print("Idea: %s" % body_of(ideas[-1]).get("text", ""))
     else:
         print("The run holds no idea.")
+    print("Autonomy: %s" % autonomy_text(run, os.getcwd()))
 
     events = [r for r in records if r.get("type") == "event"]
     last = [r for r in events if body_of(r).get("kind") not in ("thread", "autonomy", "rename")]
@@ -146,7 +147,8 @@ def _file_autonomy(folder, block):
     return value if value in AUTONOMY_VALUES else None
 
 
-def autonomy(run, repo):
+def autonomy_text(run, repo):
+    """The autonomy as `<value> (<source>)`: the run, the workspace, the repo, else `step (default)`."""
     records, _problems = context_core.read(run)
     value = None
     for r in records:
@@ -154,16 +156,18 @@ def autonomy(run, repo):
         if r.get("type") == "event" and body.get("kind") == "autonomy" and body.get("value") in AUTONOMY_VALUES:
             value = body["value"]
     if value:
-        print("%s (run)" % value)
-        return 0
+        return "%s (run)" % value
     primary = _primary_checkout(repo)
     for folder, block, source in ((os.path.dirname(primary), "workspace", "workspace"),
                                   (repo, "repo", "repo")):
         found = _file_autonomy(folder, block)
         if found:
-            print("%s (%s)" % (found, source))
-            return 0
-    print("step (default)")
+            return "%s (%s)" % (found, source)
+    return "step (default)"
+
+
+def autonomy(run, repo):
+    print(autonomy_text(run, repo))
     return 0
 
 
@@ -192,6 +196,11 @@ def _settled(records, state):
             for target in r.get("about") or []:
                 answers.setdefault(target, []).append(r)
     replaced = {_body(r).get("replaces") for r in records if r.get("type") in ("question", "decision")}
+    kept = {}
+    for r in records:
+        if r.get("type") == "status" and _body(r).get("state") == "kept" and _one_line(_body(r).get("why")):
+            for target in r.get("about") or []:
+                kept[target] = _one_line(_body(r).get("why"))
 
     def label(answer):
         b = _body(answer)
@@ -202,13 +211,15 @@ def _settled(records, state):
         b, ident = _body(r), r.get("id")
         if ident in replaced or b.get("scope") not in dict(LEVELS):
             continue
-        item = {"ask": _one_line(b.get("ask")), "scope": b["scope"], "phase": r.get("phase"),
-                "options": b.get("choice") if isinstance(b.get("choice"), list) else [], "doubt": "", "before": None}
+        item = {"ask": _one_line(b.get("ask")), "kept": kept.get(ident, ""), "scope": b["scope"], "phase": r.get("phase"),
+                "options": b.get("choice") if isinstance(b.get("choice"), list) else [], "doubt": "", "before": None, "is_decision": False}
         if r.get("type") == "question" and answers.get(ident):
             newest = answers[ident][-1]
+            item["kept"] = kept.get(newest.get("id"), item["kept"])
             item.update(decided=label(newest), by=newest.get("by"), why=_one_line(_body(newest).get("why")),
                         picked=label(newest))
         elif r.get("type") == "decision":
+            item["is_decision"] = True
             item.update(decided=_one_line(b.get("pick")), by=r.get("by"), why=_one_line(b.get("reason")),
                         picked=_one_line(b.get("pick")), doubt=_one_line(b.get("doubt")))
         else:
@@ -221,12 +232,26 @@ def _settled(records, state):
     return items
 
 
+def _critical_lines(records, state):
+    """The block `### Critical behaviours`: a row for each mark that stands, or the line that says there is none."""
+    lines = ["", "### Critical behaviours", ""]
+    marks = [r for r in records if r.get("id") in state.critical]
+    if not marks:
+        return lines + ["No behaviour of this change is marked as critical."]
+    lines += ["| Behaviour | Criterion | Why | Marked by |", "| --- | --- | --- | --- |"]
+    for r in marks:
+        b = _body(r)
+        lines.append("| %s | %s | %s | %s |" % (_cell(b.get("behaviour")), _cell(b.get("criterion")),
+                                               _cell(b.get("why")), r.get("by")))
+    return lines
+
+
 def render_decisions(records):
     """The text of the decisions file, or raises ValueError when agent decisions hold no doubt."""
     state = context_core.replay(records)
     items = _settled(records, state)
     agent = [i for i in items if i["by"] == "agent"]
-    if agent and not any(i["doubt"] for i in agent):
+    if any(i["is_decision"] for i in agent) and not any(i["doubt"] for i in agent):
         raise ValueError("no decision of the agent holds a doubt: record a doubt on the decisions that are least sure")
     lines = ["# Decisions", "",
              "The context tool printed this file from the log. Do not edit it: the next print writes it again."]
@@ -255,6 +280,8 @@ def render_decisions(records):
         lines += ["", "## %s" % title, ""]
         if not rows:
             lines.append("This level holds no decision.")
+            if scope == "product":
+                lines += _critical_lines(records, state)
             continue
         lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
         for i in rows:
@@ -262,6 +289,8 @@ def render_decisions(records):
         for number, i in enumerate(rows):
             lines += [""] + (["---", ""] if number else [])
             lines += ["### %s" % i["ask"], "", "> %s" % i["decided"], "", "**Why:** %s" % i["why"]]
+            if i["kept"]:
+                lines += ["", "**Kept:** %s" % i["kept"]]
             others = [o for o in i["options"] if isinstance(o, dict) and _one_line(o.get("label")) != i["picked"]]
             if others:
                 lines += ["", "**Not chosen:**", ""]
@@ -270,17 +299,9 @@ def render_decisions(records):
                     if _one_line(o.get("con")):
                         line += ": %s" % _one_line(o["con"])
                     lines.append(line)
+        if scope == "product":
+            lines += _critical_lines(records, state)
 
-    lines += ["", "## Critical behaviours", ""]
-    marks = [r for r in records if r.get("id") in state.critical]
-    if not marks:
-        lines.append("No behaviour of this change is marked as critical.")
-    else:
-        lines += ["| Behaviour | Criterion | Why | Marked by |", "| --- | --- | --- | --- |"]
-        for r in marks:
-            b = _body(r)
-            lines.append("| %s | %s | %s | %s |" % (_cell(b.get("behaviour")), _cell(b.get("criterion")),
-                                                   _cell(b.get("why")), r.get("by")))
     return "\n".join(lines) + "\n"
 
 
@@ -325,7 +346,7 @@ def _choices(question):
 
 def render_card(question):
     """One Inbox question block in the form of the inbox skill: the ask first, then the background,
-    each label with its Pros and Cons, Recommended and Why."""
+    each label with its Pros and Cons, Recommended and Why, then the Stakes, Stopped and Holds up lines."""
     b = _body(question)
     lines = [":::question", _one_line(b.get("ask")), ""]
     if _one_line(b.get("background")):
@@ -340,6 +361,9 @@ def render_card(question):
         lines += ["", "Recommended: %s" % _one_line(b["recommended"])]
         if _one_line(b.get("why")):
             lines.append("Why: %s" % _one_line(b["why"]))
+    for label, key in (("Stakes", "stakes"), ("Stopped", "stopped"), ("Holds up", "holds_up")):
+        if _one_line(b.get(key)):
+            lines.append("%s: %s" % (label, _one_line(b[key])))
     lines.append(":::")
     return "\n".join(lines) + "\n"
 

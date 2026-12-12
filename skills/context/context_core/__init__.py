@@ -72,10 +72,14 @@ def _new_id(at):
 
 
 def _home_pattern():
-    home = os.path.expanduser("~").rstrip("/")
-    if not home:
+    """The pattern of the home folder as written and of its resolved form (a symlinked home)."""
+    written = os.path.expanduser("~").rstrip("/")
+    if not written:
         return None
-    return re.compile(r"(?<![\w.\-])" + re.escape(home) + r"(?![\w.\-])")
+    forms = {written, os.path.realpath(written).rstrip("/")}
+    forms.discard("")
+    alternatives = "|".join(re.escape(form) for form in sorted(forms, key=len, reverse=True))
+    return re.compile(r"(?<![\w.\-])(?:" + alternatives + r")(?![\w.\-])")
 
 
 def holds_home_path(value):

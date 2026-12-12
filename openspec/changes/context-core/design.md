@@ -49,19 +49,20 @@ Every command is a Python script, `skills/context/<command>.py`, run as `python3
 | --- | --- |
 | 0 | Done. |
 | 1 | Refused, or a check failed. The files are unchanged. Standard error says why, one line per cause. |
-| 2 | A wrong call (an unknown subcommand, type or option, a bad value form) or a missing file or folder. |
+| 2 | A wrong call (an unknown subcommand, type or option, a bad value form, a bad `--source`, an id that is no question) or a missing file or folder. |
 
 ### The core library
 
 The commands call it; no skill does.
 
-- `context_core.append(run, type, body, *, by, phase=None, source=None, about=(), at=None) -> record`: checks and appends one record; raises `Refused` with the causes. `at` sets the time of the record, and the time part of its id, in place of the clock; only the converter of change 6 passes it, to keep the time of an old record.
+- `context_core.append(run, type, body, *, by, phase=None, source=None, about=(), at=None, guard=None) -> record`: checks and appends one record; raises `Refused` with the causes. `guard`, when given, is called under the append lock with the records the log holds then, and a problem text it returns refuses the append. `at` sets the time of the record, and the time part of its id, in place of the clock; only the converter of change 6 passes it, to keep the time of an old record.
 - `context_core.read(run) -> (records, problems)`: every whole line, and each skipped line with its number and cause.
 - `context_core.replay(records) -> State`: the state of the run, by the rules of How a record changes. The rule is general: it follows any `about` link, sets on a record only a state that its type file lists, keeps a record waiting while its type file names a type it waits for and no record of that type names it, and lets a later record of the same type that names an earlier one update it. A new type is a new file, with no change of the core.
 - `context_core.types() -> {name: TypeSpec}`: the loaded type files.
 - `context_core.run_of_session(project_runs, session) -> run folder or None`.
 - `context_core.model(prompt, text) -> str`: one call of the model command; raises `ModelOff` with no command.
 - The files: `log.jsonl`, `log.lock` and the envelope of a record: `v`, `id`, `at`, `run`, `phase`, `type`, `type_v`, `by`, `source`, `about`, `body`. The envelope and the type files are a public contract: other tools and old runs read them.
+- The home folder: the core rewrites a path under the home folder, as written in `$HOME` and in its resolved form (`os.path.realpath`), to `<home>/`.
 - The environment: `CONTEXT_NOW` sets the time of a write; `CONTEXT_MODEL` names the model command.
 
 It hides the lock, the line format, the newline repair after a torn line, the home-folder rewrite, the id form and the type check.
@@ -74,7 +75,7 @@ context-record add <type> --run <run folder> [--phase <phase>] [--by <by>]
                           [--body-file <file> | --body-file -]
 context-record answer <question id> --run <run folder> --by owner|agent|rule
                           (--choice <label> | --other <text>) [--why <text>] [--quote <text>]
-                          [--rule <name>] [--delegated] [--source <kind>:<ref>]
+                          [--rule <name>] [--delegated] [--phase <phase>] [--source <kind>:<ref>]
 context-record check --run <run folder> [--claims] [--settled] [--change <change folder>]
 ```
 
@@ -89,7 +90,7 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - `--about`: an id of a record that this one names. `opened_by` and `replaces` add their id to `about` by themselves.
 - `add status --part inbox|proposer|capture --state off|fault`: a note on a part. Its `about` may name the records the note concerns, and sets no state on them.
 - Output: the new id, alone on one line.
-- Exit 1: a required field is missing; a value is not allowed; an `about` id names no record of the project, or a record of a type the type file does not allow; a status sets a state that the named record's type does not list; a `stopped` event has no note; a question has the same normalized first line as an open question of the run; a decision's `pick` or a question's `recommended` is not one of its labels.
+- Exit 1: a required field is missing; a value is not allowed; an `about` id names no record of the project, or a record of a type the type file does not allow; a status sets a state that the named record's type does not list; a `stopped` event has no note; a question has the same normalized first line as an open question of the run; a decision's `pick` or a question's `recommended` is not one of its labels; a `status` that names no record and no part.
 - Exit 2: an unknown type or field; no run folder; a bad `--source` form; a body file that is missing or not a JSON object.
 
 **answer**
@@ -97,18 +98,21 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - `<question id>`: an open question of the run, or one that needs a why.
 - `--choice`: a label of the question, or the letter of the label in the chat form (`a` is the first).
 - `--other`: the owner's own words, for an answer that is none of the labels.
-- `--by`: required. `--rule` is required with `--by rule`.
+- `--by`: required, unless `--delegated` is given. `--rule` is required with `--by rule`, and goes with `--by rule` only.
+- `--delegated`: the agent answered for the owner under the autonomy rule. The answer is by `agent` with `delegated: true`; `--by` may be left out.
+- `--quote`: required with `--by owner`.
+- `--phase` and `--source`: the defaults of `add`.
 - Output: the new id.
 - An owner answer that picks another label than the recommended one with no `--why` is written; the exit is 0, with one line saying that the question needs a why.
-- Exit 1: the question is settled, dropped or replaced; the label is not one of the question's; both or neither of `--choice` and `--other`.
-- Exit 2: no such id; no run folder.
+- Exit 1: the question is settled, dropped or replaced; the label is not one of the question's; both or neither of `--choice` and `--other`; `--by owner` with no `--quote`; `--by rule` with no `--rule`, or `--rule` with another `--by`; `--delegated` with `--by owner` or `--by rule`.
+- Exit 2: no such id in the run, or an id of a record that is no question; no run folder; a bad `--source` form.
 
 **check**
 
 - With no flag: every line parses, every record fits its type, every `about` id resolves, no home path. A torn last line is reported.
 - `--settled`: no open question, no question that needs a why, no second look, no record that waits by its type file (a proposal, once change 4 adds its type).
 - `--claims`: no claim whose source changed since its `read_at` commit (by `git diff`).
-- `--change <change folder>`: no record id in the change files; each critical behaviour named in the requirements; the section order and the seam names of `design.md`; `decisions.md` equal to its print.
+- `--change <change folder>`: no record id in any file of the change folder (every file, `decisions.md` too), with its file and line; each critical behaviour named in the requirements; the section order and the seam names of `design.md`; `decisions.md` equal to its print.
 - Output: one line per finding, with the record id or the file and line. Nothing when clean.
 - Exit 0 clean; 1 with findings; 2 with no run folder or no change folder.
 
@@ -125,9 +129,12 @@ context-print autonomy  --run <run folder> [--repo <folder>]
 
 - `--out`: write the print to the file in place of standard output.
 - `--chat`: the lettered chat form, for the switch `global.plannotator` off.
+- `decisions`: Critical behaviours is the block `### Critical behaviours` at the end of the section Product design. A decision that a status `kept` with a why names carries the line `**Kept:** <why>` after its `**Why:**` line, with the why of the newest such status.
+- `resume`: also prints the line `Autonomy: <value> (<source>)`, as `autonomy` gives it, with the current folder as the repo.
+- `cards`: a question that holds `stakes`, `stopped` and `holds_up` gets the lines `Stakes:`, `Stopped:` and `Holds up:` after `Why:`.
 - `cards`, Inbox form: standard output holds the message body; standard error holds one line `idempotency_key: <key>`, to pass to the send, so a repeated send is one message.
 - `autonomy`: prints `<value> (<source>)`, where the source is `run`, `workspace`, `repo` or `default`.
-- Exit 0: done; `cards` prints nothing when nothing waits. Exit 1: the print would hold a home path; `decisions` with agent decisions and no doubt. Nothing is written. Exit 2: no run folder; a folder of `--out` that does not exist.
+- Exit 0: done; `cards` prints nothing when nothing waits. Exit 1: the print would hold a home path; `decisions` when the `decision` records of the agent hold no doubt. Nothing is written. Exit 2: no run folder; a folder of `--out` that does not exist.
 
 It hides the replay, the layout of each print and the first line of each card.
 
@@ -151,7 +158,9 @@ none
 
 ### Changed
 
-none
+- `README.md`: the line for the context commands.
+- `maintainer/check_tree.py`: check 9 counts the folder `skills/context/`.
+- `docs/design/context-system.md`: the design of the system, corrected to the built core.
 
 ### Retired
 

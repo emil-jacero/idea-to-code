@@ -25,7 +25,7 @@ line, a record that does not fit its type, an `about` id that names no record, a
 `--settled` it also finds each open question, question that needs a why, second look and record
 that waits by its type file. With `--claims` it also finds each claim whose source file changed
 since its `read_at` commit (`git diff`, run in the current folder). With `--change` it also checks the
-change folder against the log: a record id in a `.md` file, a critical behaviour that is no requirement
+change folder against the log: a record id in a file, a critical behaviour that is no requirement
 name of a spec, a section of `design.md` that is missing, out of order or after `## Slices`, a name on a
 `Seam:` line that is no row of the seam map, and a `decisions.md` that differs from the decisions print.
 Exit 0 clean, 1 with findings, 2 a wrong call, no run folder or no change folder.
@@ -411,8 +411,6 @@ def _id_findings(change):
     found = []
     for folder, _, names in sorted(os.walk(change)):
         for name in sorted(names):
-            if not name.endswith(".md") or (name == "decisions.md" and folder == change):
-                continue
             path = os.path.join(folder, name)
             text = _text_of(path)
             for number, line in enumerate((text or "").split("\n"), 1):

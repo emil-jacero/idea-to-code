@@ -239,7 +239,7 @@ it.
 The repo is public. Owner messages, transcripts and attachments hold private text and paths.
 
 - The core writes every absolute path under the home folder as `<home>/...`, in every field of
-  every record. A tool that needs the file expands it again. So no record holds a home path, and no
+  every record, both for the home folder as written in `$HOME` and for its resolved form (a home folder reached through a symlink). A tool that needs the file expands it again. So no record holds a home path, and no
   print can leak one.
 - An artifact record holds the place and the metadata of an artifact, never its content and never
   the text around the mention.
@@ -606,7 +606,7 @@ the log.
 | Print | Holds | Reader |
 | --- | --- | --- |
 | `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the open leads; what the Inbox brought since the session's last event; the last Inbox `seq` read | A session that starts or resumes a step |
-| `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, Critical behaviours; with the table columns Decision, Decided and By | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
+| `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
 | `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
 | `leads` | The leads of a run, or of every run of the project: open leads first, each with its run, phase, file and status; with `--cards`, one card per open lead for the Verify end report | The owner; `docs/leads.md` |

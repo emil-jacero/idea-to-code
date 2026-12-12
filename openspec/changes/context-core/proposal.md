@@ -28,4 +28,4 @@ None.
 
 ## Impact
 
-New files under `skills/context/` and `maintainer/`. No existing file changes. The change adds no library: the standard library and PyYAML, which the repo has.
+New files under `skills/context/` and `maintainer/`. Three existing files change: `README.md`, `maintainer/check_tree.py` (the new folder counts in check 9) and `docs/design/context-system.md`. The change adds no library: the standard library and PyYAML, which the repo has.
