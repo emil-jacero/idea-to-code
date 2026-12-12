@@ -1,0 +1,2050 @@
+idea: "Change 3 of the workspace design: the tracking item. A workspace names a tracker; work that spans several child repos gets one tracking item, an issue that lists each repo, its change and its pull request; and a skill that the user invokes finds and reads the open tracking items so that the user and the agent can choose one to work on."
+idea_history:
+  - "Change 3 of the workspace design: the tracking item. A workspace names a tracker, and the work that spans several child repos gets one tracking item there that lists each change and pull request of each child repo, as sections 5 and 9 of the settled workspace design say."
+claims:
+  - id: "c1"
+    claim: "No skill opens, writes or closes a tracking item today; only the reference describes it"
+    mark: true
+    source: "docs/reference/optional-parts.md"
+    read_at: "c0426d8"
+  - id: "c2"
+    claim: "Section 9 names the repo keys parts.tracker_issues and rules.tracking as open"
+    mark: false
+    source: "skills/setup/check_config.py:59 and :403 (repo.tracker with kind issues and place); skills/setup/MIGRATE.md:63 (rules.tracking moved to repo.rules.own.tracking)"
+    read_at: "c0426d8"
+  - id: "c3"
+    claim: "The block workspace holds only openspec_store; workspace.tracker does not exist yet"
+    mark: true
+    source: "skills/setup/check_config.py:56"
+    read_at: "c0426d8"
+  - id: "c4"
+    claim: "A run of the workspace exists and ends with the repos in merge order and one idea line each, with no record outside the thread"
+    mark: true
+    source: "skills/grilling/WORKSPACE.md:26-32; openspec/specs/workspace-routing/spec.md"
+    read_at: "c0426d8"
+  - id: "c5"
+    claim: "No skill of a run writes or commits a file into a workspace folder; setup is its only writer"
+    mark: true
+    source: "openspec/specs/workspace-routing/spec.md"
+    read_at: "c0426d8"
+  - id: "c6"
+    claim: "A tick when the pull request merges can be written by the session that merges"
+    mark: false
+    source: "i2c.yaml:34 (The owner merges. The agent merges no pull request.); skills/pr/SKILL.md Merge"
+    read_at: "c0426d8"
+  - id: "c7"
+    claim: "A hook of the plugin reaches every session at its start"
+    mark: false
+    source: "openspec/specs/harness-support/spec.md:84 (hooks for Claude Code only; agy loads none)"
+    read_at: "c0426d8"
+  - id: "c8"
+    claim: "A shell script can create and move Board cards with an initiative, through plannotator inbox call card"
+    mark: true
+    source: "plannotator inbox call --help, read 2026-12-12"
+    read_at: "c0426d8"
+  - id: "c9"
+    claim: "gh is installed and can read, write and close issues and read pull request state"
+    mark: true
+    source: "gh version 2.107.0, read 2026-12-12"
+    read_at: "c0426d8"
+  - id: "c10"
+    claim: "The last released config version is 4; the Build change plans version 5"
+    mark: true
+    source: "maintainer/fixtures/setup-version/4/keys.txt"
+    read_at: "c0426d8"
+  - id: "c11"
+    claim: "The change modifies the requirement: The block workspace names the OpenSpec store"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "c0426d8"
+  - id: "c12"
+    claim: "The change modifies the requirement: A key that names a place or a command is the switch of its part"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "c0426d8"
+  - id: "c13"
+    claim: "The change modifies the requirement: Setup asks three choices in a workspace"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "c0426d8"
+  - id: "c14"
+    claim: "The change modifies the requirement: Setup writes the current version"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "c0426d8"
+  - id: "c15"
+    claim: "The change modifies the requirement: A migration program takes a config file to the current version"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c16"
+    claim: "The change modifies the requirement: The first step moves each key to its home"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c17"
+    claim: "The change modifies the requirement: A migration guide holds one section per version"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c18"
+    claim: "The change modifies the requirement: Each step of the program has a test on an old file"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c19"
+    claim: "The change modifies the requirement: The second step changes only the line of the version"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c20"
+    claim: "The change modifies the requirement: The third step changes only the line of the version"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c21"
+    claim: "The change modifies the requirement: The step to version 4"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c22"
+    claim: "The change modifies the requirement: The program turns a file into the kind of its folder"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+  - id: "c23"
+    claim: "The change modifies the requirement: The repo kind turns a workspace file into a repo file"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "c0426d8"
+critical:
+  - behaviour: "The block workspace names the OpenSpec store and the tracker"
+    criterion: "public-contract"
+    why: "workspace.tracker is a key of i2c.yaml that every workspace file and the check script rely on"
+    by: "agent"
+    at: "2026-12-12T13:29:56Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:01Z"
+    question: "What form does a tracking item take?"
+    options:
+      a: "One text with a title, a State line, one to three sentences of why, a checklist of repos in merge order with what changes, the change and the pull request, and a Not affected list"
+    cons: null
+    recommended: "a"
+    reason: "Section 5 of the settled design"
+    predicted_answer: null
+    predicted_outcome: "one form in the script and the reference"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-12T12:32:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:01Z"
+    question: "Who writes the text of a tracking item?"
+    options:
+      a: "One script creates an item, lists the open items and does every write, so two sessions never overwrite each other's line"
+    cons: null
+    recommended: "a"
+    reason: "Section 5 of the settled design (One script)"
+    predicted_answer: null
+    predicted_outcome: "no skill edits the text by hand"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-12T12:32:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:01Z"
+    question: "When is a tracking item written?"
+    options:
+      a: "At the end of a run of the workspace, only after the owner approves the list of repos"
+    cons: null
+    recommended: "a"
+    reason: "Section 5 of the settled design, step 3 of the life of an item"
+    predicted_answer: null
+    predicted_outcome: "no item exists without the owner's approval of its repo list"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-12T12:32:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:01Z"
+    question: "How does the change of each repo name its tracking item?"
+    options:
+      a: "Its proposal and its pull request carry a Part of line with the item"
+    cons: null
+    recommended: "a"
+    reason: "Section 5 of the settled design, step 4 of the life of an item"
+    predicted_answer: null
+    predicted_outcome: "a Part of line in the proposal and the pull request body"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-12T12:32:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:02Z"
+    question: "How does the Plannotator Board show a tracking item?"
+    options:
+      a: "Each item is one initiative, and the card of each repo run sits in it"
+    cons: null
+    recommended: "a"
+    reason: "Section 5 of the settled design"
+    predicted_answer: null
+    predicted_outcome: "one Board initiative per item"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-12T12:32:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:56Z"
+    question: "Where can a tracking item live: only as an issue on the git host, or also as a file in a folder?"
+    background: "The design of 2026-12-09 allowed both: an issue, or a Markdown file in a folder of a git repo. Two answers since then pull against files. In the workspace change you said a decision always goes to the enhancement store, a GitHub issue or nowhere, because a workspace repo is often private or only a local folder. And the shipped rule now says no skill writes or commits a file into a workspace folder."
+    options:
+      a: "Issues only"
+      b: "Issues, and files in a child repo, never in the workspace folder"
+      c: "Issues, and files anywhere, the workspace folder included"
+    pros:
+      a: "One kind to build and test; no question of who commits a tracking file; fits your rule of 2026-12-11"
+      b: "A workspace with no git host can still track work; the workspace rule stays as it is"
+      c: "The most freedom in where an item lives"
+    cons:
+      a: "A workspace whose repos have no shared git host gets no tracking item"
+      b: "The script must commit into another repo, and a commit rule is needed for that"
+      c: "It breaks the shipped rule that no run writes into a workspace folder, and needs a spec change"
+    recommended: "a"
+    reason: "Your answer of 2026-12-11 named the store, a GitHub issue or nothing, and the shipped workspace rule forbids writes into a workspace folder"
+    stakes: "The kinds the script supports, and whether it ever commits"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "repo.tracker.kind and workspace.tracker.kind accept issues only; no commit step in the script"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your answer of 2026-12-11 named the store, a GitHub issue or nothing, and the shipped workspace rule forbids writes into a workspace folder"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:16:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N3WMCNSAV275KQ4PP1WEB9"
+      key: "q-61957fac"
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:56Z"
+    question: "Who ticks a repo line when its pull request merges, now that you merge every pull request?"
+    background: "The design says the item gets a tick when a pull request merges, and the reference says the session that merges the last pull request closes the item. In this flow you merge, and no agent merges a pull request, so no session sees the merge happen."
+    options:
+      a: "The script reads the state of each linked pull request on the host, and ticks each merged one, whenever it reads the item"
+      b: "The session of the next repo run ticks the line of the run before it, at its start"
+      c: "You tick and close the item by hand"
+    pros:
+      a: "The item follows the host with no session at the merge; the last tick closes the item at the next read"
+      b: "No read of the host beyond the one pull request"
+      c: "Nothing to build"
+    cons:
+      a: "Each read of the item asks the host for the state of each pull request: a few calls of gh"
+      b: "The last repo's line is never ticked, and the item never closes on its own"
+      c: "The item goes stale when you forget"
+    recommended: "a"
+    reason: "The host knows when a pull request merged; the script asks it, so no session has to be there. My judgement, from the merge rule in i2c.yaml"
+    stakes: "Whether the item stays true without a session at each merge"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the list of open items shows a merged pull request as ticked with no session at the merge"
+    answer:
+      choice: "other"
+      text: "I will or i ask the agent."
+      why: "I don't want to complicate things with scripts right now"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:20:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N3WMCNSAV275KQ4PP1WEB9"
+      key: "q-3dfe5302"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:56Z"
+    question: "How does a session learn the open tracking items when it starts?"
+    background: "The design says a session that starts in a workspace lists the open items first, with a count such as 2 of 5 repos merged, and leaned to a hook of the plugin. The plugin ships hooks for Claude Code only, by a requirement of the harness support, so agy would never see them, and a hook runs at the start of every session and would call the git host each time."
+    options:
+      a: "The Idea phase started in a workspace lists them first, as a step of its start"
+      b: "A start hook of the plugin in Claude Code lists them, and the Idea phase does too"
+      c: "A start hook of the plugin only"
+    pros:
+      a: "Works in both harnesses; calls the host only when work starts"
+      b: "Every Claude Code session in a workspace sees the items, also with no step command"
+      c: "One place, seen in every Claude Code session"
+    cons:
+      a: "A session that does not start the Idea phase sees no list"
+      b: "Two places to build and test; a host call at each session start in a workspace"
+      c: "agy never sees the list"
+    recommended: "a"
+    reason: "A step of the Idea phase is no easy-to-skip guide line, and it works in agy; the Board shows the items to you anyway. My judgement, from openspec/specs/harness-support/spec.md"
+    stakes: "Where the list shows, and in which harness"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the Idea phase in a workspace prints the open items before its first question; no new hook"
+    answer:
+      choice: "other"
+      text: "Isn't it simplest if the user tells it or tells it to read them?"
+      why: "Simplest if the user tells it or tells it to read them"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:21:41Z"
+    thoughts: "No list at session start: the owner names the item, or asks the agent to read the open items, so the change needs only a way to read them"
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N3WMCNSAV275KQ4PP1WEB9"
+      key: "q-07a273f1"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:56Z"
+    question: "What happens when an item in a public tracker would name a private repo?"
+    background: "A tracking item lists every repo of the work by name. Your platform workspace mixes public and private repos, and the tracker may be a public repo such as a .github repo. A private repo's name in a public issue is a leak that an edit of the issue does not fully undo, because the host keeps the edit history."
+    options:
+      a: "The script checks the visibility of each repo, and stops and asks you before it writes a private name into a public tracker"
+      b: "The script never writes a private name there: the line says a private repo, and the name stays in the run"
+      c: "No check: the agent takes care"
+    pros:
+      a: "You decide each case, and a name you allow goes in"
+      b: "No leak is possible and no question is asked"
+      c: "Nothing to build"
+    cons:
+      a: "One question more in a run that names a private repo"
+      b: "The public item says less, and two private repos read alike"
+      c: "One slip leaks a name for good"
+    recommended: "a"
+    reason: "A leak cannot be undone, and only you know which names may be public. The design of 2026-12-09 leaned the same way"
+    stakes: "Whether a private repo name can reach a public issue"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "a test where the tracker is public and a repo private gets a stop and no write"
+    answer:
+      choice: "c"
+      text: null
+      why: "id rather keep it simple for now"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:28:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N3WMCNSAV275KQ4PP1WEB9"
+      key: "q-dd6bf6ed"
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:57Z"
+    question: "What does a repo set up on its own do with its tracker key?"
+    background: "A repo already has the key repo.tracker, the place of its tracker issues, so that a lone clone knows its tracker. Today the key only adds one question to the Idea phase: is this work part of tracked work? Nothing opens or writes an item. This change can let a run in a repo join an item, or also create one for work of one repo that is bigger than one change."
+    options:
+      a: "A run in a repo joins an open item (its Part of line, the link and the tick); only a run of the workspace creates an item"
+      b: "A run in a repo can also create an item, for work of one repo bigger than one change"
+      c: "The repo key stays as it is: only the words of the track question"
+    pros:
+      a: "The repo stands alone for its developers, and items are made in one place"
+      b: "Work of three changes in one repo, like this workspace design, gets one record"
+      c: "The smallest change"
+    cons:
+      a: "Work of several changes in one repo has no item"
+      b: "The repo's Idea phase needs the planning run of the workspace too: a larger change"
+      c: "A change in a repo that a workspace item tracks gets no Part of line from a lone clone"
+    recommended: "a"
+    reason: "It keeps each repo standing alone, as you asked on 2026-12-11, without moving the planning run into every repo. My judgement"
+    stakes: "The scope of the change in a repo"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the track question in a repo with repo.tracker lists the open items to join"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It keeps each repo standing alone, as you asked on 2026-12-11, without moving the planning run into every repo. My judgement"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:20:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N3WMCNSAV275KQ4PP1WEB9"
+      key: "q-ba33fc0b"
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:32:57Z"
+    question: "Which comes first, the Build change or this one?"
+    background: "Both changes add to the setup files, and each raises the config version by one. The Build change has its grill done and waits only for its plan, with version 5. This change adds the key workspace.tracker and the sixth setup question in a workspace, so it raises the version too."
+    options:
+      a: "The Build change first; this one takes version 6"
+      b: "This change first, with version 5; the Build change moves to 6"
+    pros:
+      a: "The Build change is further along, and nothing in it waits on this one"
+      b: "The workspace work ends sooner"
+    cons:
+      a: "This change's build waits for the Build change to merge"
+      b: "The Build change's plan must be renumbered, and it waits instead"
+    recommended: "a"
+    reason: "The Build change is further along and waits only for its plan. From the run of the Build change"
+    stakes: "The config version and the order of two builds"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the migration step and fixture of this change are numbered 6"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The Build change is further along and waits only for its plan. From the run of the Build change"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:21:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N3WMCNSAV275KQ4PP1WEB9"
+      key: "q-275bc687"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: "q2"
+    asked: "2026-12-12T13:22:01Z"
+    question: "Who writes the text of a tracking item?"
+    background: null
+    options:
+      a: "One script creates an item, lists the open items and does every write"
+      b: "No script: the agent writes the item with gh, by the form and the steps in one skill file, and reads the body before each edit of one line"
+    pros:
+      a: "No agent can overwrite the line of another"
+      b: "Nothing new to build or test beyond the text"
+    cons:
+      a: "The owner does not want scripts now (answer on the tick)"
+      b: "An agent that skips the read before an edit can overwrite a line; with one repo run at a time this is rare"
+    recommended: "b"
+    reason: "The owner's note on the tick question, and the routing rule that the repos of a run of the workspace run one at a time"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "no new script; one skill file holds the form and the gh steps"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner's note: I don't want to complicate things with scripts right now"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:22:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-12T13:23:00Z"
+    question: "Where does a workspace name its tracker?"
+    options:
+      a: "The key workspace.tracker, with kind issues and place, the same form as repo.tracker"
+    cons: null
+    recommended: "a"
+    reason: "Section 3 of the settled design; issues only by the owner's answer"
+    predicted_answer: null
+    predicted_outcome: "the check script accepts workspace.tracker with kind issues and a place, and refuses kind files"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-12T13:23:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-12T13:23:00Z"
+    question: "How does the new key reach a file that is set up?"
+    options:
+      a: "Config version 6: a step of migrate_config.py, a section of MIGRATE.md and a record under maintainer/fixtures/setup-version/6"
+    cons: null
+    recommended: "a"
+    reason: "The repo guide: a change of a key of i2c.yaml raises the version with these three parts; version 5 is the Build change's"
+    predicted_answer: null
+    predicted_outcome: "check_config.py accepts version 6, and a version 5 file gets a news line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "AGENTS.md"
+      at: "2026-12-12T13:23:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T13:23:01Z"
+    question: "Where do the form of an item and its gh steps stand?"
+    options:
+      a: "One new file, skills/grilling/TRACKING.md, beside WORKSPACE.md, that the routing, the track question of the Idea phase and the pr skill point at"
+      b: "Inside WORKSPACE.md"
+      c: "A new skill"
+    cons:
+      b: "A repo run that joins an item never reads WORKSPACE.md, which is for a session in a workspace"
+      c: "A skill of its own adds a name to the list of skills for a text that three places only point at"
+    recommended: "a"
+    reason: "Three readers, in a workspace and in a repo, point at one text, as WORKSPACE.md and RUN.md are pointed at today"
+    predicted_answer: null
+    predicted_outcome: "one new file under skills/grilling/ and three pointers to it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-12T13:23:01Z"
+    question: "How does the agent find the open tracking items when the owner asks?"
+    options:
+      a: "It lists the open issues of the tracker place whose body holds the heading Repos, in merge order, with gh issue list and a search"
+      b: "Each item carries a label, and the agent lists the issues of that label"
+    cons:
+      b: "A label must exist on the host first, which is one more write to the tracker repo"
+    recommended: "a"
+    reason: "The heading is part of the form, so every item carries it with no other write"
+    predicted_answer: null
+    predicted_outcome: "TRACKING.md gives one gh issue list command with a body search"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "GitHub search may miss a new issue for a while, or match an issue that only quotes the heading, so the list can be short or long by one"
+    kept:
+      - after: "q44"
+        why: "The new skill finds the open items the same way: open issues of the tracker place whose body holds the heading Repos, in merge order"
+        at: "2026-12-12T13:58:02Z"
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T13:23:01Z"
+    question: "Who adds the pull request link to its repo line?"
+    options:
+      a: "The session that opens the draft pull request of a change that is part of an item, by the pr skill"
+      b: "The owner, by hand"
+    cons:
+      b: "The owner asked to tick by hand, not to link; a link is known only to the session that opens the draft"
+    recommended: "a"
+    reason: "Section 5 of the settled design names the link write when a pull request opens; the owner's answer covers only the tick"
+    predicted_answer: null
+    predicted_outcome: "the pr skill names the edit of the item at the draft"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The draft opens at the plan gate, before the build, so a run that is parked or dropped leaves a link to a pull request that never merges"
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-12T13:23:01Z"
+    question: "When does the agent tick a line or close an item?"
+    options:
+      a: "Only when the owner asks; it reads the item and the pull request state first, ticks a merged line, and closes the item after the last tick"
+      b: "At each read of the item"
+    cons:
+      b: "The owner answered that the owner ticks, or asks the agent"
+    recommended: "a"
+    reason: "The owner's answer on the tick"
+    predicted_answer: null
+    predicted_outcome: "TRACKING.md says the agent ticks only when asked"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-12T13:23:01Z"
+    question: "What does a run of the workspace end with when the workspace names no tracker?"
+    options:
+      a: "As today: the repos in merge order and one idea line each, in the thread, and no item"
+    cons: null
+    recommended: "a"
+    reason: "A key that names a place is the switch of its part; an absent key means none"
+    predicted_answer: null
+    predicted_outcome: "the routing text keeps the ending of today for a workspace with no workspace.tracker"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/project-config/spec.md"
+      at: "2026-12-12T13:23:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T13:23:02Z"
+    question: "Who makes the Board initiative of an item, and how does a repo run's card join it?"
+    options:
+      a: "The session of the run of the workspace makes it after the item is written, named by the item's title; each repo run names that initiative on its card, from the idea line that names the item"
+      b: "Each repo run makes the initiative when it is missing"
+    cons:
+      b: "Two runs could spell the name two ways and make two initiatives"
+    recommended: "a"
+    reason: "Section 5 of the settled design; the card tool takes an initiative by name"
+    predicted_answer: null
+    predicted_outcome: "the inbox skill names the initiative on the card of a run that is part of an item"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "An item whose title is edited later leaves its initiative under the old name, so a new repo card can land in a second initiative"
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-12T13:23:02Z"
+    question: "Does the form keep its State line?"
+    options:
+      a: "No: an issue has its own state, open or closed"
+      b: "Yes, as the design wrote it"
+    cons:
+      b: "With issues only, the line repeats the issue's state and can disagree with it"
+    recommended: "a"
+    reason: "The State line was for a file, which the owner's answer removed"
+    predicted_answer: null
+    predicted_outcome: "the form in TRACKING.md has no State line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-12T13:23:26Z"
+    question: "Where do the tests of the check script go?"
+    options:
+      a: "The command line of skills/setup/check_config.py on fixture folders: catches the exit code and each finding on workspace.tracker and on version 6; misses what a skill does with the value; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the check script at its command line only, as the seam map of the workspace change does"
+    predicted_answer: null
+    predicted_outcome: "new fixtures under maintainer/fixtures/check_config/"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-12-workspace/design.md"
+      at: "2026-12-12T13:23:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T13:23:26Z"
+    question: "Where do the tests of the migration program go?"
+    options:
+      a: "The command line of skills/setup/migrate_config.py on temporary copies of fixture folders: catches the step to version 6 and that it moves no key; misses whether the session runs it; the file system is real, in a temporary folder"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the migration program at its command line only"
+    predicted_answer: null
+    predicted_outcome: "a test of the step from 5 to 6 in maintainer/test_migrate_config.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-12-workspace/design.md"
+      at: "2026-12-12T13:23:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-12T13:23:27Z"
+    question: "Where do the tests of the setup skill go?"
+    options:
+      a: "The text of skills/setup/SKILL.md and CONFIG.md, read by the text tests: catches the sixth question of a workspace, the key it writes, and the tracker recommended in a repo below a workspace; misses what a session does with the text; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests a skill through its text only"
+    predicted_answer: null
+    predicted_outcome: "new cases in maintainer/test_setup_workspace.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-12-workspace/design.md"
+      at: "2026-12-12T13:23:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T13:23:27Z"
+    question: "Where do the tests of the migration guide go?"
+    options:
+      a: "The text of skills/setup/MIGRATE.md, read by maintainer/test_migrate_guide.py: catches the section of version 6; misses what a session does with it; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the guide through its text only"
+    predicted_answer: null
+    predicted_outcome: "a case for version 6 in maintainer/test_migrate_guide.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-12-workspace/design.md"
+      at: "2026-12-12T13:23:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-12T13:23:27Z"
+    question: "Where do the tests of the tracking item text go?"
+    options:
+      a: "The text of skills/grilling/TRACKING.md, read by a text test: catches the form, issues only, the find command, the owner's approval before the write, the link, the tick and close only when asked, and no State line; misses a live run against the git host, which is not proven by a test; outside systems none"
+      b: "A live run of gh against a test repo on the host"
+    cons:
+      b: "It needs a repo on the host and network in the suite, and the owner asked for no scripts now"
+    recommended: "a"
+    reason: "The repo tests skill text with text tests and runs no network in its suite"
+    predicted_answer: null
+    predicted_outcome: "a new maintainer/test_tracking_item.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q50"
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T13:23:27Z"
+    question: "Where do the tests of the routing from a workspace go?"
+    options:
+      a: "The text of skills/grilling/WORKSPACE.md, read by maintainer/test_workspace_routing.py: catches the item written after the owner's approval when workspace.tracker exists, the ending of today without it, and the Board initiative; misses a live session; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The workspace change tested the routing at this text"
+    predicted_answer: null
+    predicted_outcome: "new cases in maintainer/test_workspace_routing.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-12-workspace/design.md"
+      at: "2026-12-12T13:23:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-12T13:23:28Z"
+    question: "Where do the tests of the Idea phase in a repo go?"
+    options:
+      a: "The text of skills/idea/SKILL.md and its write stage files, read by maintainer/test_idea_skill.py: catches that the track question with repo.tracker joins an open item and creates none, and the Part of line of the proposal; misses a live run; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the Idea phase through its text"
+    predicted_answer: null
+    predicted_outcome: "new cases in maintainer/test_idea_skill.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-12T13:23:28Z"
+    question: "Where do the tests of the pr skill go?"
+    options:
+      a: "The text of skills/pr/SKILL.md, read by a text test: catches the Part of line in the body and the link written to the item at the draft; misses a live pull request; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the pr skill through its text"
+    predicted_answer: null
+    predicted_outcome: "a case in a maintainer text test of the pr skill"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-12T13:23:28Z"
+    question: "Where do the tests of the Board initiative go?"
+    options:
+      a: "The text of skills/inbox/SKILL.md, read by maintainer/test_inbox_skill.py: catches that a run of the workspace makes one initiative per item and a repo run's card names it; misses the live Board; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The repo tests the inbox skill through its text"
+    predicted_answer: null
+    predicted_outcome: "a case in maintainer/test_inbox_skill.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-12T13:23:29Z"
+    question: "Where do the tests of the reference documents go?"
+    options:
+      a: "The docs pass and maintainer/test_reference_docs.py: catches broken links and the presence of the tracking section; misses whether each sentence is true, which verify reads; outside systems none"
+    cons: null
+    recommended: "a"
+    reason: "The workspace change tested the reference at this seam"
+    predicted_answer: null
+    predicted_outcome: "the tracker section of docs/reference/optional-parts.md is rewritten"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-12-workspace/design.md"
+      at: "2026-12-12T13:23:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    kept:
+      - after: "q50"
+        why: "The reference documents keep their seam; only the file they link to moves"
+        at: "2026-12-12T14:01:54Z"
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q26"
+    replaces: null
+    asked: "2026-12-12T13:23:36Z"
+    question: "Gap: which seam proves that the agent's gh commands write the item on the host as the form says?"
+    options:
+      a: "None: the behaviour is not proven by a test; the text test checks the commands and the form that TRACKING.md gives, and the first real item is the proof"
+      b: "A new row: a fake gh on the PATH that records its calls"
+    cons:
+      b: "It would test the agent's reading of the text, which no test can run, and adds a fake for commands that the text only names"
+    recommended: "a"
+    reason: "No code of the change runs gh: an agent runs the commands that the text gives, and the suite runs no agent"
+    predicted_answer: null
+    predicted_outcome: "the seam map row of TRACKING.md says Not proven by a test for the live write"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:23:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    kept:
+      - after: "q51"
+        why: "The live write is still run by an agent from the text, now ITEM.md, and the suite runs no agent"
+        at: "2026-12-12T14:02:03Z"
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-12T13:24:29Z"
+    question: "What sections does TRACKING.md hold, and which gh commands does it give?"
+    options:
+      a: "The item (the form), Find the open items (gh issue list --repo <place> --state open --search with the heading in:body), Write an item (gh issue create --repo <place> --title --body-file), Join an item (the Part of line and the link, by gh issue view and gh issue edit --body-file), Tick and close (gh pr view --json state, gh issue edit, gh issue close)"
+      b: "One section with every command in a list"
+    cons:
+      b: "Each reader points at the one step it needs; a list makes each reader read every step"
+    recommended: "a"
+    reason: "One section per moment of the life of an item, so the routing, the Idea phase and the pr skill each name the section they need"
+    predicted_answer: null
+    predicted_outcome: "five sections in TRACKING.md, each with its gh command"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:24:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q50"
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T13:24:30Z"
+    question: "What form does a repo line of the item take?"
+    options:
+      a: "- [ ] <repo>: <what changes there> · change <name> · <pull request link>, the change and the link added when they are known"
+    cons: null
+    recommended: "a"
+    reason: "Section 5 of the settled design"
+    predicted_answer: null
+    predicted_outcome: "the form in TRACKING.md shows the line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-12T13:24:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    kept:
+      - after: "q43"
+        why: "The repo line is the same with or without the State line"
+        at: "2026-12-12T13:30:15Z"
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T13:24:30Z"
+    question: "Where does the Part of line stand?"
+    options:
+      a: "The last line of the Why section of proposal.md, and the last line of the pull request body before a squash footer, as Part of <item URL>"
+      b: "At the top of each"
+    cons:
+      b: "The top of a pull request body is the Summary of the pr skill, which says why; the line is a pointer, not a reason"
+    recommended: "a"
+    reason: "The reference already says each repo pull request ends with the line; the squash footer must stay last under a breaking title"
+    predicted_answer: null
+    predicted_outcome: "the pr skill and the write stage name the place of the line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:24:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-12T13:24:30Z"
+    question: "How does the check script check workspace.tracker?"
+    options:
+      a: "With the same check as repo.tracker: a mapping of kind and place, kind issues only, both required; the findings name workspace.tracker.kind and workspace.tracker.place"
+      b: "A check of its own"
+    cons:
+      b: "Two checks of one form drift apart"
+    recommended: "a"
+    reason: "The two keys have one form by the design"
+    predicted_answer: null
+    predicted_outcome: "a fixture with workspace.tracker.kind files fails and names the key"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:24:30Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T13:24:31Z"
+    question: "What does the step to version 6 of the migration program do?"
+    options:
+      a: "It changes no key: the state of the file stays, and its version becomes 6, as the step to version 4 does"
+    cons: null
+    recommended: "a"
+    reason: "The steps to versions 2, 3 and 4 add an optional key or none, and change no key"
+    predicted_answer: null
+    predicted_outcome: "a version 5 file becomes version 6 with every other byte kept"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/setup/migrate_config.py"
+      at: "2026-12-12T13:24:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-12T13:24:31Z"
+    question: "What does setup ask for the tracker in a workspace, and what does it recommend?"
+    options:
+      a: "A fourth question in a workspace: the place of the issues as owner/repo, or none, which writes no key; it recommends the place that the repo.tracker of the child repos names when they all name one place, else none. In a repo below a workspace whose file names workspace.tracker, the question on repo.tracker recommends that place"
+      b: "The same question with no recommendation"
+    cons:
+      b: "The grill form needs a recommendation, and the child repos often know the tracker already"
+    recommended: "a"
+    reason: "Section 6 of the settled design, as the store question of the workspace change does it"
+    predicted_answer: null
+    predicted_outcome: "setup asks four questions in a workspace"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:24:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Child repos that each name another tracker give no recommendation, and a workspace may want the tracker of one child repo anyway"
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T13:24:31Z"
+    question: "How does a repo run learn the item it belongs to?"
+    options:
+      a: "Each idea line that a run of the workspace ends with names the item: <repo>: <idea> · Part of <item URL>; the Idea phase in the repo takes the URL from its input"
+      b: "The repo run lists the open items and picks one"
+    cons:
+      b: "The owner answered that the user names the item or asks to read them"
+    recommended: "a"
+    reason: "The idea line already starts the repo run, so it carries the item with no extra read"
+    predicted_answer: null
+    predicted_outcome: "WORKSPACE.md gives the idea line with its Part of part"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:24:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-12T13:24:31Z"
+    question: "What does the track question ask in a repo whose file holds repo.tracker?"
+    options:
+      a: "Whether the work is part of an open tracking item; the owner names it or asks the agent to read the open items of the place; on a yes the change takes the Part of line and the link; the question offers no new item"
+      b: "As today, with the words of repo.rules.own.tracking only"
+    cons:
+      b: "The owner answered that a run in a repo joins an open item"
+    recommended: "a"
+    reason: "The owner's answers on the repo key and on the list"
+    predicted_answer: null
+    predicted_outcome: "the Idea skill's track question names TRACKING.md, Join an item"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:24:31Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T13:24:49Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Five slices: S1 a run of the workspace writes a tracking item (the key in the check script, the form and the write in TRACKING.md, the routing), crossing the config, the tracking text and the routing; S2 the migration to version 6; S3 setup asks for the tracker of a workspace; S4 a repo run joins an item (find, Part of, the link at the draft); S5 the tick and the close on request, and the Board initiative"
+      b: "One slice per file"
+    cons:
+      b: "A slice per file makes no scenario true from end to end, and S1 would cross no layer"
+    recommended: "a"
+    reason: "The cut of CUT.md: S1 crosses every layer that a written item needs; each later slice adds one capability"
+    predicted_answer: null
+    predicted_outcome: "five slices; S1 depends on none, S2 and S4 on S1, S3 on S2, S5 on S4"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:24:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q12"
+    replaces: "q41"
+    asked: "2026-12-12T13:27:43Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Five slices: S1 a run of the workspace writes a tracking item; S2 the migration to version 6; S3 setup asks for the tracker; S4 a repo run joins an item; S5 the tick, the close and the Board initiative"
+      b: "Five slices with the key and version 6 first: S1 a workspace names its tracker at version 6 (the key, the step, the guide section, the record, the example files); S2 a run of the workspace writes a tracking item; S3 setup asks for the tracker; S4 a repo run joins an item; S5 the tick, the close and the Board initiative"
+    pros:
+      a: "S1 crosses the config and the text of the item"
+      b: "Each slice leaves the tests green"
+    cons:
+      a: "The record of the current version must hold each key that the check script accepts, so a new key without version 6 fails maintainer/test_setup_version.py"
+      b: "S1 is no tracer bullet through the text of the item, as S1 of the workspace change was not"
+    recommended: "b"
+    reason: "openspec/specs/config-migration/spec.md, The version stands in four places that agree, and the record of the current version; the workspace change cut the same way"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "S1 adds the key and version 6 together; S2 to S5 depend on it"
+    answer:
+      choice: "b"
+      text: null
+      why: "A slice must leave the tests green, and the record test ties a new key to its version"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:27:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q1"
+    asked: "2026-12-12T13:30:12Z"
+    question: "What form does a tracking item take?"
+    background: null
+    options:
+      a: "One text with a title, a State line, one to three sentences of why, a checklist of repos in merge order with what changes, the change and the pull request, and a Not affected list"
+      b: "The same text with no State line: an issue with a title, one to three sentences of why, the checklist of repos in merge order and the Not affected list"
+    pros:
+      a: "The form of the settled design, word for word"
+      b: "With issues only, the state of the issue is the state of the item"
+    cons:
+      a: "The owner chose issues only, and a State line repeats the issue's state and can disagree with it"
+      b: "It differs from the settled design in one line"
+    recommended: "b"
+    reason: "Section 5 of the settled design, with the State line dropped once the owner chose issues only"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "the form in TRACKING.md has no State line"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner chose issues only, so the issue's own state says it"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T13:30:12Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q8"
+    asked: "2026-12-12T13:57:58Z"
+    question: "How does a session learn the open tracking items?"
+    background: null
+    options:
+      a: "The owner names the item, or tells the agent to read the open items"
+      b: "A skill that the user invokes finds and reads all open tracking items, so that the user and the agent can choose one of them to work on"
+    pros:
+      a: "Nothing new to build"
+      b: "One command shows every open item and leads to the work"
+    cons:
+      a: "The user must know the item or say how to find it each time"
+      b: "One more skill to build and document"
+    recommended: "b"
+    reason: "The owner's own words at the plan gate"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "a new user-invocable skill of the plugin"
+    answer:
+      choice: "b"
+      text: null
+      why: "Actually i want to go back to design. I want to add new skill that the user can invoke which will find and read all open tracking issue so the user and agent can choose to work on one of them."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:57:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "idea"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:26Z"
+    question: "What is the new skill called?"
+    background: "Every skill of the plugin is a command that you type as /idea-to-code:<name>, so the name is what you will type. The three step commands are idea, build and verify. This one finds and reads the open tracking items."
+    options:
+      a: "tracking"
+      b: "pick"
+      c: "items"
+    pros:
+      a: "Says what it is about, beside the word tracking item"
+      b: "Says what you do with it: pick the next work"
+      c: "Short"
+    cons:
+      a: "Does not say that it leads to work"
+      b: "Does not say what is picked"
+      c: "Items of what is unclear among the other skills"
+    recommended: "a"
+    reason: "The word tracking item names the thing it reads; my judgement"
+    stakes: "The name you type, in the README and the reference"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the command /idea-to-code:tracking"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The word tracking item names the thing it reads; my judgement"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-2ad88622"
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:27Z"
+    question: "What happens when you and the agent pick an item?"
+    background: "The skill lists each open item and reads it: its repos, their changes and pull requests. Once one is picked, the next piece of work is one repo line: a repo with no change yet, or a change that was parked."
+    options:
+      a: "It names the next repo line and the command to run there, and starts nothing"
+      b: "It starts the next step: the Idea phase in the repo of the first line with no change, with that line as the idea, or the build of a parked change"
+    pros:
+      a: "You start each run yourself"
+      b: "The pick is the go: one command leads straight into the work"
+    cons:
+      a: "One more step for you after each pick"
+      b: "A run starts on one pick, with no second word from you"
+    recommended: "b"
+    reason: "You asked for a skill that lets you and the agent choose one to work on, and the autonomy of this repo is run; my judgement"
+    stakes: "Whether the pick starts a run"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "the skill hands over to /idea-to-code:idea or /idea-to-code:build in the repo of the line"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: You asked for a skill that lets you and the agent choose one to work on, and the autonomy of this repo is run; my judgement"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-6677b881"
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:27Z"
+    question: "Where does the skill work?"
+    background: "A workspace names its tracker in workspace.tracker, and a repo set up on its own can name the same tracker in repo.tracker. In a repo, an open item may hold no line for that repo."
+    options:
+      a: "In a workspace and in a repo; in a repo it lists only the items that hold a line for that repo"
+      b: "Only in a workspace"
+    pros:
+      a: "A lone clone finds the work of its repo too"
+      b: "The smallest skill"
+    cons:
+      a: "One filter more"
+      b: "A developer of one repo cannot find the item that names it"
+    recommended: "a"
+    reason: "You asked that each repo stand alone (2026-12-11), and a repo run may join an item"
+    stakes: "Who can use the skill"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the skill reads repo.tracker in a repo and filters by the repo's own line"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You asked that each repo stand alone (2026-12-11), and a repo run may join an item"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-19edf164"
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:28Z"
+    question: "Does the skill read the state of each pull request of an item?"
+    background: "You tick a line yourself or ask the agent to. An item's count of ticked lines can lag behind the host when a pull request merged and nobody ticked it yet. Reading the state is a read on the host; it writes nothing."
+    options:
+      a: "Yes: it reads the state of each linked pull request, shows a merged one that is not ticked, and offers to tick it"
+      b: "No: it counts the ticked lines only"
+    pros:
+      a: "The list shows the truth of the host, and a tick is one yes away"
+      b: "Fewer calls to the host"
+    cons:
+      a: "One call to the host for each linked pull request"
+      b: "The list can say 2 of 5 when 3 merged"
+    recommended: "a"
+    reason: "It writes nothing by itself, so your rule that you start each tick holds; my judgement"
+    stakes: "Whether the list matches the host"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the list marks a merged line that is not ticked"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It writes nothing by itself, so your rule that you start each tick holds; my judgement"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-456bccb7"
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q45"
+    replaces: null
+    asked: "2026-12-12T14:01:36Z"
+    question: "Is the tracking skill a step command or a skill of its own?"
+    options:
+      a: "A skill of its own, /idea-to-code:tracking, with a row in the table of method skills of the README, which then counts sixteen, and a name in the skill list of maintainer/check_tree.py"
+      b: "A fourth step command beside idea, build and verify"
+    cons:
+      b: "The specs, the reference and the tree check name three step commands, one per phase; the skill starts no phase of its own, it hands over to one"
+    recommended: "a"
+    reason: "It reads items and hands over to the Idea phase or the build"
+    predicted_answer: null
+    predicted_outcome: "skills/tracking/SKILL.md, a README row, and check_tree.py lists tracking"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q12"
+    replaces: "q15"
+    asked: "2026-12-12T14:01:37Z"
+    question: "Where do the form of an item and its gh steps stand?"
+    background: null
+    options:
+      a: "One new file, skills/grilling/TRACKING.md, beside WORKSPACE.md"
+      b: "In the new tracking skill: skills/tracking/SKILL.md lists, reads and hands over, and skills/tracking/ITEM.md holds the form and the steps write, join, tick and close; the routing, the track question and the pr skill point at ITEM.md"
+    pros:
+      a: "Beside the routing text that writes an item"
+      b: "All the text of the item in the folder of the skill that is named after it"
+    cons:
+      a: "The new skill would point into another skill's folder for its own thing"
+      b: "The routing points into another skill's folder"
+    recommended: "b"
+    reason: "The owner's new skill, and the pattern of a skill folder with a support file, as grilling holds RUN.md"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "skills/tracking/SKILL.md and skills/tracking/ITEM.md; no skills/grilling/TRACKING.md"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner asked for a tracking skill, which is the natural home of the item"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q51"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q50"
+    replaces: "q26"
+    asked: "2026-12-12T14:01:55Z"
+    question: "Where do the tests of the tracking skill and its item text go?"
+    background: null
+    options:
+      a: "The text of skills/grilling/TRACKING.md, read by a text test"
+      b: "The text of skills/tracking/SKILL.md and skills/tracking/ITEM.md, read by a new maintainer/test_tracking_skill.py: catches the form, issues only, no state line, the gh command of each step, the read before an edit, the list and its filter in a repo, the merged line that is not ticked, the hand-over of a pick, and the tick and the close only on the owner's yes; misses a live run against the git host, which is not proven by a test; outside systems none"
+    pros:
+      a: "One file"
+      b: "The tests follow the text to its new folder"
+    cons:
+      a: "The file no longer exists"
+      b: "none beyond a second file to read"
+    recommended: "b"
+    reason: "The repo tests skill text with text tests and runs no network in its suite"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "a new maintainer/test_tracking_skill.py"
+    answer:
+      choice: "b"
+      text: null
+      why: "The text moved into the tracking skill"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q52"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q50"
+    replaces: "q33"
+    asked: "2026-12-12T14:01:55Z"
+    question: "What do the two files of the tracking skill hold, and which gh commands do they give?"
+    background: null
+    options:
+      a: "TRACKING.md with five sections"
+      b: "SKILL.md: Find the open items (gh issue list --repo <place> --state open --search with the heading in:body, json number, title, url, body), Read each item (the count of ticked lines, gh pr view <link> --json state for each linked pull request, a merged line that is not ticked), In a repo (only the items with a line of this repo), The pick (the first line in merge order that is not merged: the Idea phase in its repo with the line as the idea, or the build of its parked change; a merged line that is not ticked is offered for a tick first). ITEM.md: The item (the form), Write an item (gh issue create), Join an item (Part of and the link, gh issue view, gh issue edit --body-file), Tick and close (gh pr view --json state, gh issue edit, gh issue close)"
+    pros:
+      a: "One file"
+      b: "The skill holds what the user invokes; ITEM.md holds what other skills point at"
+    cons:
+      a: "The file no longer exists"
+      b: "Two files to keep in step"
+    recommended: "b"
+    reason: "One section per moment, and the readers of ITEM.md each name the section they need"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "four sections in SKILL.md and four in ITEM.md"
+    answer:
+      choice: "b"
+      text: null
+      why: "The skill now holds the list and the pick"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Two files of one skill can drift apart, so ITEM.md and SKILL.md may give the form of a line two ways"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q53"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q46"
+    replaces: null
+    asked: "2026-12-12T14:01:56Z"
+    question: "Which line of a picked item is the next work, and what does the pick start?"
+    options:
+      a: "The first line in merge order whose pull request is not merged: with no change, the Idea phase in the repo of the line, with the line as the idea and its Part of; with a change and an open draft, /idea-to-code:build <change> in that repo; a merged line that is not ticked is first offered for a tick"
+      b: "Any line that the owner names"
+    cons:
+      b: "The repos of an item run one at a time, in merge order, so the next line is fixed"
+    recommended: "a"
+    reason: "The owner's answer on the pick, and the routing rule that the repos run one at a time in merge order"
+    predicted_answer: null
+    predicted_outcome: "the skill hands over to idea or build in the repo of one line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q54"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-12T14:01:56Z"
+    question: "How does the skill know the line of this repo, in a repo?"
+    options:
+      a: "A line whose repo name is the name of the folder of the repo's main checkout"
+      b: "The name of the repo on the host, from gh repo view"
+    cons:
+      b: "One more call to the host, and the lines name repos as the workspace names its child folders"
+    recommended: "a"
+    reason: "The run of the workspace names each repo by its child folder"
+    predicted_answer: null
+    predicted_outcome: "in a repo, the list holds only items with a line of that folder name"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A clone in a folder of another name than the repo finds no item of its own"
+    observed: null
+  - id: "q55"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: "q42"
+    asked: "2026-12-12T14:03:40Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Five slices: S1 the key at version 6; S2 a run of the workspace writes an item; S3 setup asks for the tracker; S4 a repo run joins; S5 the tick, the close and the Board initiative"
+      b: "Six slices: the five, with the skill folder of tracking made in S2 (SKILL.md with its name, ITEM.md, the tree check list, the README row), and S6 the tracking skill lists the open items and starts the next step"
+    pros:
+      a: "One slice fewer"
+      b: "The new skill gets its own slice, and every slice leaves the tree check green"
+    cons:
+      a: "It has no slice for the skill that the owner added at the plan gate"
+      b: "S2 makes a skill whose SKILL.md holds only its name and description until S6"
+    recommended: "b"
+    reason: "The cut of CUT.md: one capability per later slice; the tree check of maintainer/check_tree.py lists each skill folder"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "six slices; S6 depends on S5"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner added the tracking skill, and the tree check needs each skill folder listed with its SKILL.md"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:03:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
