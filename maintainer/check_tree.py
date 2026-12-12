@@ -2347,7 +2347,7 @@ def check_h(run):
 # Check i. No file of the kit names a key or a block of the old form of `i2c.yaml`. The pattern is a
 # copy of OLD_KEY (maintainer/test_setup_choices.py) and OLD_BLOCK (maintainer/test_repo_block.py):
 # this script imports no test file, and the three must mean the same.
-NOT_A_FILE = r"(?!(?:md|json|ya?ml|py|html|txt)\b)"
+NOT_A_FILE = r"(?!(?:md|jsonl?|ya?ml|py|html|txt)\b)"
 OLD_KEY = re.compile(r"\b(parts|agents)\." + NOT_A_FILE + r"[a-z_]"
                      r"|\bworkspace\.(plannotator|review_tool)"
                      r"|(?<![\w.])(gates|commands|rules)\." + NOT_A_FILE + r"[a-z_]")

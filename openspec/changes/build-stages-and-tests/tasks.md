@@ -4,9 +4,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 1. The runner runs a command of the config file and logs it
 
-- [ ] 1.1 Add `maintainer/test_runner.py` for the command-runner scenarios The check command passes, The test command fails, Extra words reach the command, A key that the config file does not name, A run in a run of the flow, A run outside a run of the flow, A run on a changed tree and A failed command is logged too. Each test builds a scratch git repo with a scratch `i2c.yaml` whose commands are small real commands that the test writes, and runs `runner.py` as a command
-- [ ] 1.2 Write `skills/slice-build/runner.py` with the command `run` for the keys `check`, `test`, `slice_check` and `test_check`, the log `commands.jsonl` with the keys of the interface sheet, the line `runner: <seconds>s` without `--run`, and the refusal with exit 125. Verify with the tests of 1.1
-- [ ] 1.3 In `skills/slice-build/SKILL.md`, step 8 of Before the first slice runs the test command and the check command through the runner with `--run` and the stage `Set-up`. Verify with the text tests and `maintainer/test_skill_links.py`
+- [x] 1.1 Add `maintainer/test_runner.py` for the command-runner scenarios The check command passes, The test command fails, Extra words reach the command, A key that the config file does not name, A run in a run of the flow, A run outside a run of the flow, A run on a changed tree and A failed command is logged too. Each test builds a scratch git repo with a scratch `i2c.yaml` whose commands are small real commands that the test writes, and runs `runner.py` as a command
+- [x] 1.2 Write `skills/slice-build/runner.py` with the command `run` for the keys `check`, `test`, `slice_check` and `test_check`, the log `commands.jsonl` with the keys of the interface sheet, the line `runner: <seconds>s` without `--run`, and the refusal with exit 125. Verify with the tests of 1.1
+- [x] 1.3 In `skills/slice-build/SKILL.md`, step 8 of Before the first slice runs the test command and the check command through the runner with `--run` and the stage `Set-up`. Verify with the text tests and `maintainer/test_skill_links.py`
 
 ## 2. The config file at version 5
 
