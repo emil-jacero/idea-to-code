@@ -134,13 +134,28 @@ workspace block and no root command.
 
 The `i2c.yaml` in the folder that holds the main checkout of each repo may hold the `workspace`
 block. That file is a workspace file: it holds `version`, `global` and `workspace`, and no `repo`.
-The `workspace` block holds no key in this version. Each key of `global` that the workspace file
+The `workspace` block holds one optional key, `workspace.openspec_store`: the id of the OpenSpec
+store of the workspace, as text. An empty block is valid, and a workspace that names no store offers
+none. Each key of `global` that the workspace file
 states wins over the same key of the repo file: a key that it leaves out leaves the value of the
 repo file. For example, `global.plannotator` and `global.autonomy` of the workspace file win at an
 owner gate and for the autonomy of a run. The `i2c.yaml` of each repo stays complete, so a lone
 clone runs the same flow.
 
-Nothing that the flow needs may live only at the workspace root. A project with many repos may
+A workspace stores no code, no term and no decision. A decision that binds several repos goes to
+the OpenSpec store of the workspace, to a tracking issue, or nowhere when it needs no record. A
+term that several repos use goes to the glossary of each repo that uses it. In a repo below a
+workspace that names a store, a repo with no `repo.rules.decision_records.cross_repo_decisions` of
+its own names that store, by its id, as the place of a cross-repo decision; the repo's own rule
+wins, and the session writes nothing into the store or into the workspace.
+
+Setup sets up a workspace ([Setting up a workspace](setup.md#setting-up-a-workspace)), and a step
+command that starts in a workspace names the place of the work first
+([The Idea phase in a workspace](idea.md#stage-1-intake), [Build and verify in a
+workspace](build.md#stage-2-set-up)).
+
+Nothing that the flow needs may live only at the workspace root, except the plan of work that spans
+repos, which lives in the OpenSpec store that the workspace names. A project with many repos may
 keep routing commands of its own: such a command picks the repo, and then starts the plugin's step
 command there. Where only a person can start a step command, the routing command names it, and the
 owner types it. No step command is locked, so a routing command may start the build command too

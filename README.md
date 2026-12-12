@@ -93,7 +93,7 @@ guide, and for Claude Code the `.claude/settings.json` of
 one question per message, and writes the answers to `i2c.yaml` at the root of the repo. Setup
 makes no commit: at its end it lists each file that it wrote or changed, and you commit them, so
 that a lone clone works. Run it again to change one choice: `/idea-to-code:setup plannotator`
-goes to that choice. Setup also migrates an `i2c.yaml` of an older version to the current form: it moves each old key to its place, and asks about a value that it cannot move.
+goes to that choice. Setup also migrates an `i2c.yaml` of an older version to the current form: it moves each old key to its place, and asks about a value that it cannot move. In a workspace, a folder that holds the checkouts of several repos, setup asks three questions (Plannotator, the autonomy and the OpenSpec store) and writes only the workspace file, two sections of the guide, the `CLAUDE.md` line and the plugin; it also removes, after one yes, what an earlier setup wrote there as if the folder were one repo ([Setting up a workspace](docs/reference/setup.md#setting-up-a-workspace)).
 
 <details>
 <summary>What setup asks before it changes the machine</summary>

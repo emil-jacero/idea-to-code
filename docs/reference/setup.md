@@ -57,6 +57,53 @@ sections in the repo guide or in a rules file, and lines in the `context:` of
 remove the old lines, make no commit, and name each changed file. Build, verify and a method
 skill that runs outside a step command stop there, and name the setup command.
 
+### Setting up a workspace
+
+A *workspace* is a folder that holds the checkouts of several repos, each with its own git history,
+and no product code of its own. It may be a git repo or a plain folder. Setup names the kind of a
+folder first, before any question and any write; a *child repo* is an immediate child folder that is
+a git repo:
+
+- A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question.
+- A folder that is no git repo and holds child repos is a workspace after one question that
+  confirms it. A folder that is no git repo and holds none stops setup.
+- A git repo with child repos gets one question, workspace or repo, before any write.
+- Any other git repo is a repo, with no question.
+
+In a workspace, setup asks three questions in place of the questions of a repo: Plannotator
+(`global.plannotator`), the autonomy (`global.autonomy`) and the OpenSpec store
+(`workspace.openspec_store`, which offers none and recommends a child folder that is an OpenSpec
+store when it finds one). A workspace gets no gate, command, rule or place of a repo. Setup writes
+only these files there, and makes no commit:
+
+- `i2c.yaml` with `version`, `global` and `workspace`, and no `repo`;
+- the two sections of [`examples/workspace-guide.md`](../../examples/workspace-guide.md) in
+  `AGENTS.md` (`## Workspace`, with a table that holds one row for each child repo, and
+  `## Shared terms and decisions`); a section of the same heading that the guide holds already is
+  the owner's and stays;
+- the line `@AGENTS.md` in `CLAUDE.md`;
+- the plugin in `.claude/settings.json`.
+
+Setup writes no block `repo`, no `openspec/` folder, no generated OpenSpec skill, and no build line
+or verify line in a workspace. At its end it names each child repo that holds no `i2c.yaml` and the
+command to run there, `/idea-to-code:setup`. A repo below a workspace that names a store gets that
+store as the recommended answer of its own question on `repo.openspec_store`, and the answer goes
+into the repo's own file, so that a lone clone knows its store. A rule that must hold in a child
+repo stands in the skills and in the config files, not only in the workspace guide, because a child
+repo in `agy` never reads a guide above its git root.
+
+An earlier setup treated a workspace as one repo and wrote into it what a repo needs: the block
+`repo`, `openspec/`, the generated OpenSpec skills with their links, and the build line and the
+verify line of the guide. Setup converts such a folder, with one list and one yes, by the migration
+program with `--kind workspace`: `--dry-run` lists each item and changes no byte, and nothing goes
+without `--yes`. The program leaves `.claude/settings.json`, the line `@AGENTS.md` and the section
+`## Text rules` as they are. An `openspec/` folder that holds a change or a spec is refused with
+exit 1 unless `--keep-openspec` keeps it. The mirror is `--kind repo`, for a folder that setup set
+up as a workspace and that is a repo: it turns the workspace file into a repo file with the
+switches of a repo at the defaults of `examples/i2c.yaml` (and `workspace.openspec_store` becomes
+`repo.openspec_store`), and lists the two sections of the workspace guide for removal; a section of
+the same heading that lacks a line of the example file is the owner's and stays.
+
 ### Install, repo setup and update
 
 Each harness gets the plugin and the repo files in its own way. People install from the branch
@@ -89,7 +136,10 @@ the Docs before `## Slices` in every repo, whatever its `design` rule says
 ([The four sections of a design](idea.md#the-four-sections-of-a-design)). The migration of
 that repo's `i2c.yaml` to version 2 shows the owner the four changed rules of the copied OpenSpec
 config, and the migration to version 3 shows the two rules that name the field `Evidence:` (the
-design rule on the Slices section and the tasks rule on a change with no Slices section).
+design rule on the Slices section and the tasks rule on a change with no Slices section). The
+migration to version 4 changes no key of a file that exists; its only other work is the cleanup of
+a folder that an earlier setup set up as the wrong kind
+([Setting up a workspace](#setting-up-a-workspace)).
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
@@ -150,7 +200,8 @@ The repo also carries:
   tracker), the owner gates (`repo.gates`), the commands (`repo.commands`) and the rules of the
   project (`repo.rules`: commit, release, pull request, merge, decision records, written
   standards). A file holds exactly one of `repo` and `workspace`. The block `workspace` is for the
-  folder that holds the main checkouts of several repos
+  folder that holds the main checkouts of several repos, and holds one optional key,
+  `workspace.openspec_store`
   ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A key that names
   a place or a command is the switch of its part: a present key means that the repo has the part,
   and an absent key means that it has none. An absent key of any other kind uses the skill

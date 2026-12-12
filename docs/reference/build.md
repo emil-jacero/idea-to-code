@@ -71,7 +71,11 @@ The session sets up once, before the first slice
 
 1. Optional: With many repos ([Many repos in one
    workspace](optional-parts.md#many-repos-in-one-workspace)), the session first resolves which repo
-   the work is about. With owner gates ([Owner gates](optional-parts.md#owner-gates)), the session
+   the work is about. Started in a workspace (a folder whose `i2c.yaml` holds the block
+   `workspace`), build and verify read
+   [`skills/grilling/WORKSPACE.md`](../../skills/grilling/WORKSPACE.md) first, name the repo that
+   holds the change, and run the start checks, every git and file command and every commit at the
+   root of that repo, with that repo's own `i2c.yaml`. With owner gates ([Owner gates](optional-parts.md#owner-gates)), the session
    reads `gates.json` and does not start while an enabled plan gate has no outcome.
 2. The session runs every git and file command from the repo root, and checks `git status`.
 3. The session resolves the *default branch* (remote default, else `main`, else `master`; recorded
