@@ -237,3 +237,78 @@ Each test writer named the points of its scenarios that were too vague to test. 
 - S12: the format of a finding line; whether a dropped critical must be named in a requirement; how the decisions print is compared (byte for byte or after trimming) and which file name the comparison reads; which section the output names when two are swapped; whether the check of `Seam:` lines reads lines inside fenced code blocks of `design.md`.
 - S13: where the prompt goes (stdin with the text, or argv); whether `model` returns raw stdout or parsed JSON text with the default `claude -p` command; the tie-break when two events share the same `at`, and whether a log with a torn line counts; the shape of `project_runs`.
 - S14: none reported.
+
+## Fix round
+
+The round after the first verify pass. Base: main.
+
+Project rules: i2c.yaml repo.rules, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and before the fix commit of the round
+
+The first verify pass gave 14 findings and a list of leads. The test command (2370 tests), the check command and the test lock passed. Each of the 125 scenarios had a test, and 36 of 36 tasks were done.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. The title of the tests commit `ed70298` has 72 characters | Past commit | The owner kept it. Record under Answers |
+| 2. `maintainer/check_tree.py` accepts `skills/context`, which no line asked for | Owner | The owner kept it. The context-log spec holds the requirement "The tree check accepts the context folder", with a guard test |
+| 3. `answer --phase`, which the interface sheet did not list | Owner | The owner kept it. The context-record spec holds the requirement "answer takes the phase as add does", with a guard test |
+| 4. Three refusals that no line asked for: `--rule` with another `--by`, `--delegated` with `--by owner` or `--by rule`, a status that names no record and no part | Owner | The owner kept all three. The specs hold the requirement "answer refuses a by that does not fit its option" and the scenario "A status that names no record and no part is refused", each with a guard test |
+| 5. `proposal.md` said that no existing file changes | Fix | Fixed in `780c989`: it names `README.md`, `maintainer/check_tree.py` and `docs/design/context-system.md` |
+| 6. The Docs section of `design.md` said that no doc changes | Fix | Fixed in `780c989`: `### Changed` lists the same three files |
+| 7. The interface sheet of `design.md` no longer matched the code | Fix | Fixed in `780c989`: the sheet holds `answer --phase`, the optional `--by` with `--delegated`, the refusals, the exit codes, the `guard` parameter of `append`, the reading of every file by `check --change` and the print forms of this round. It agrees with `docs/design/context-system.md` |
+| 8. `docs/design/context-system.md` said that every path under the home folder is rewritten, which did not hold | Fix | Fixed in `780c989`: it says that the home folder as written and its resolved form are both rewritten, which holds after finding 9 |
+| 9. The home rewrite missed the resolved form of the home folder, such as `/var/home/...` when the home folder is reached through a symbolic link | Test first | Fixed in `780c989`: `_home_pattern` matches both forms, longest first. The append rewrite, `holds_home_path`, the print refusal and the home-path finding of `check` all use it. New scenario "A home path in its resolved form is rewritten" |
+| 10. `resume` printed no autonomy | Test first | Fixed in `780c989`: `autonomy_text` serves both prints, and `resume` prints `Autonomy: <value> (<source>)` after the Idea line. The spec names the form, with the scenario "The resume print shows the autonomy" |
+| 11. The cards print gave no `Stakes:`, `Stopped:` or `Holds up:` line | Test first | Fixed in `780c989`: `render_card` prints each line the question holds, after `Why:` |
+| 12. The no-doubt refusal of the decisions print counted a delegated answer as a decision of the agent | Test first | Fixed in `780c989`: it counts only `decision` records by the agent |
+| 13. `check --change` read only `.md` files and skipped the top-level `decisions.md` | Test first | Fixed in `780c989`: it reads every text file of the change folder, `decisions.md` included |
+| 14. The decisions print left today's form: a `## Critical behaviours` section, and no `**Kept:**` line | Owner, then Test first | The owner chose today's form. The spec holds the requirements "The decisions print holds the critical behaviours under Product design" and "The decisions print shows the second look". Fixed in `780c989`: the block `### Critical behaviours` stands at the end of Product design, and a decision that a status `kept` names carries `**Kept:** <why>` after its `**Why:**` line |
+
+### Questions to the owner
+
+Five, in one Inbox message, each answered with the recommended option:
+
+- "Past commit `ed70298` has a 72-character title, one over the limit. Keep it?" Answer: "Keep it as it is".
+- "`maintainer/check_tree.py` now accepts `skills/context` as the 22nd folder. No spec line asks for it. Keep it?" Answer: "Keep it, and write it into the spec".
+- "`context-record answer` takes `--phase`, which the interface sheet of `answer` does not list. Keep it?" Answer: "Keep it, and write it into the spec".
+- "Keep three refusals that no spec line asks for?" Answer: "Keep all three, and write them into the spec".
+- "The decisions print: today's form, or the spec's?" Answer: "Today's form: the block under Product design, plus the Kept line (spec edit, then tests and code)".
+
+The answer on the decisions print agrees with the ledger entry "Assumption: the decisions print", which already settled today's sections, so the ledger has no new entry. The session added two clarifications of its own to the specs, in the tests commit: the form `<value> (<source>)` of the autonomy in `resume`, and the scenario of the resolved home folder. The red check had flagged both tests as resting on a form the spec did not give.
+
+### Commits of the round
+
+- `3e8bb5b` test(context): cover the findings of the first verify of the core (Tests-For: verify). It carries the spec edits of the owner's answers and the two clarifications.
+- `780c989` fix(context): close the findings of the first verify of the core
+
+### Tests of the round
+
+Red before the fix, 10: `HomeThroughASymlinkTest` (finding 9), `test_resume_shows_the_autonomy_of_the_run` (10), `test_the_block_holds_the_stakes_lines_when_the_question_holds_them` (11), `test_a_delegated_answer_is_no_decision_of_the_agent` (12), `test_a_record_id_in_a_text_file_that_is_not_markdown` and `test_a_record_id_in_the_decisions_file` (13), and for 14 the changed `test_critical_behaviours_hold_only_the_mark_that_was_not_dropped`, the Done when test of the expected file `decisions-full.expected.txt` (changed), `test_the_kept_line` and `test_the_kept_line_holds_the_why_of_the_newest_kept_status`.
+
+Guard tests, 5, for the behaviour the owner kept, each with a break check that failed on its assertion: `test_the_tree_check_accepts_the_context_folder_guard` (scenario "The tree check accepts the context folder"), `test_a_status_that_names_no_record_and_no_part_is_refused_guard`, `test_a_rule_with_another_by_is_refused_guard`, `test_a_delegated_answer_by_owner_or_rule_is_refused_guard` and `test_the_phase_of_an_answer_guard`, each guarding the scenario of its name.
+
+The red check passed in round 1, with five flags. The session acted on three before the tests commit: the two spec clarifications above, and a doubt given to the agent decision of the Kept tests, so that they do not rest on one reading of the no-doubt refusal. Two flags stay as leads.
+
+After the fix, the test lock against `3e8bb5b` was clean, and the whole test command ran 2383 tests with no failure and 8 skipped. The check command passed.
+
+### Assumptions of the writers
+
+- Spec writer: `answer` with no `--phase` takes the step of the newest started event, or `none`, as `add` does (what is the default phase of an answer?). The Kept line takes the why of the newest `kept` status that names the decision, and stands after its `**Why:**` line, as the old print wrote it (which status gives the why, and where does the line stand?). The requirements on the answer command and on the decisions print were split into smaller ones, because `openspec validate --strict` warns above 500 characters (why are there several new requirements?).
+- Test writer: the autonomy in `resume` takes the `<value> (<source>)` form of the autonomy print (which form?). The decision behind the Kept line is the one in Program design, since a decision with a doubt also heads a block in Least confident (which block?). The Stakes lines stand after `Why:`, in the order Stakes, Stopped, Holds up, as the Inbox skill and the old card give them (where and in which order?). The tree-check guard takes the folder names from the repo's `skills/` folder, not from the check's own list, so it is no tautology (where do the names come from?). The non-Markdown file of the id test is `notes.yaml` (which file stands for a text file?).
+- Code writer: `resume` finds the repo for the autonomy source in the current folder, as the autonomy print does by default, since `resume` takes no `--repo` (which repo?). The Autonomy line follows the Idea line, and a run with no records still prints only "The run holds no record." (where does the line go?). `check --change` skips a file that is not UTF-8 text (what about a binary file?).
+
+### Leads
+
+- The resume print takes the autonomy source from the current folder. The spec does not say what `resume` names when the run holds no autonomy event and it runs outside the repo.
+- The chat card (`--chat`) prints no Stakes lines. The spec asks for them in the Inbox form only.
+- Least confident still reads "The agent made no decision of its own" when the agent's only items are delegated answers. No spec line covers that wording.
+- The spec does not say whether a delegated answer belongs in Least confident.
+- The tree-check guard asserts 22 folders under `skills/`. A new folder changes it, as it changes check 9.
+- The leads of the first verify pass stand in its report, and this round did not touch them: the unchecked `CONTEXT_NOW` and `at`, the passed-over `CalledProcessError` of `model()`, the duplicated code (`_default_source`, `_scan`, `wrong()`, the answer and replace maps, `body_of`), the return shape of `_scan`, the private `_project_records` call, the `root` chain of `replay`, the options read by position, `_seam_findings` inside code fences, `check --claims` outside the repo, scope `flow` left out of `decisions`, and the branch 2 commits behind `origin/main`.
+
+### Answers
+
+- Answer: past | ed70298005e13949388f795de0abb95445d9d9d4 | keep | title of 72 characters, one over the limit | 2026-12-12T17:10Z
