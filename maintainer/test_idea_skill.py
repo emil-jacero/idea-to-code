@@ -2507,22 +2507,169 @@ class TheTextNamesTheFourTopicsAndTheirResults(TopicsCase):
     def test_the_result_of_layout_and_names_is_choices_in_the_ledger(self):
         self.assertTopicsRule(r"\blayout and names\b", r"\bchoices?\b", r"\bledger\b")
 
-    def test_no_key_of_the_config_file_switches_a_topic(self):
-        self.assertTopicsRule(r"\bkey\b|\bswitch", r"\bconfig", r"\btopics?\b", NEGATION)
-
-    def test_the_section_names_no_key_by_its_dotted_name(self):
-        topics = self.topics()
-        self.assertTrue(topics.strip(), "skills/idea/LEVELS.md holds no section ## %s"
-                        % TOPICS_HEADING)
-        # A dotted key name starts with a top-level key of the config file.
-        # The file name `i2c.yaml` and the file `gates.json` are no key.
-        bad = re.findall(r"`(?:(?:parts|commands|rules|agents)\.[\w.]+|gates\.(?!json`)[\w.]+)`",
-                         topics)
-        self.assertEqual(bad, [], "## %s names a key of the config file by its dotted name: %s"
-                         % (TOPICS_HEADING, bad))
+    # Slice S11 of build-stages-and-tests removed the two tests of the old rule that no key of the
+    # config file switches a topic: TheTextNamesTheSwitches below tests the switches in its place.
 
     def test_levels_points_at_sections_md(self):
         self.assertRule(self.levels(), "skills/idea/LEVELS.md", r"`SECTIONS\.md`|SECTIONS\.md")
+
+
+# ---------------------------------------------------------------------------
+# idea-phase, requirement Program design works through four topics, as slice S11 of
+# build-stages-and-tests modifies it (the refine of plan commit dfbc24a): each topic has a switch
+# under `repo.program_design`. A topic that is off is decided by the session alone, each choice in
+# the ledger and the result of the topic in the plan, except a point of the five kinds of decision
+# of the owner (scope, a public contract, a breaking change, a security trade-off, a new
+# dependency), which still goes to the owner: a library new to the repo stays a question with its
+# sheet. The seam is the text of the section `## The topics of Program design` of
+# skills/idea/LEVELS.md, its `### The topic libraries` included. The switches in the config file
+# and its check script are tested in maintainer/test_check_config.py (slice S2).
+#
+# The contract (the writer of the skill text follows it):
+# - A rule stands in one sentence of the section, or in one list item read together with the last
+#   sentence of the lead line right above its list (one blank line may stand between them).
+# - A switch is named by its dotted name, `repo.program_design.<key>`, or by its key in backticks
+#   in a rule that names `repo.program_design`. The keys are `interfaces`, `libraries`, `errors`
+#   and `layout_and_names`.
+# - A rule of a topic that is off holds the word `off`.
+# - The exception names the five kinds of decision of the owner as the five kinds, or names each
+#   of the five.
+# - No sentence of skills/idea/LEVELS.md still says that no key switches a topic, or that each
+#   topic runs in each change.
+# ---------------------------------------------------------------------------
+
+SWITCH_KEYS = ["interfaces", "libraries", "errors", "layout_and_names"]
+OFF = r"\boff\b"
+OWNER = r"\bowner\b"
+ALONE = r"\balone\b|\bby (itself|yourself)\b|\bon (its|your) own\b|\bof (its|your) own\b"
+EACH_POINT = r"\b(each|every|any|all)( of its)? points?\b|\btwo real options\b"
+CHOICE_OF_ITS_OWN = (r"ledger\.py choice|`choice`|\bchoices? of (its|your|the session's) own\b"
+                     r"|\bchoices?\b[^.]*\bledger\b|\bledger\b[^.]*\bchoices?\b")
+ASKS_NOTHING = (r"\bnothing\b|\bno question\b|\bnever asks?\b|\bnot ask\b|\basks? no\b"
+                r"|\bwithout (a )?question\b")
+STILL = (r"\bstill\b|\bstays?\b|\bremains?\b|\bexcept\b|\bapart from\b"
+         r"|\bas (it does )?with (the|its) topic on\b")
+FIVE_KINDS = r"\bfive (owner |owner's )?kinds\b"
+EACH_KIND = [r"\bscope\b", r"\bpublic contracts?\b", r"\bbreaking changes?\b",
+             r"\bsecurity trade-offs?\b", r"\bnew dependenc(y|ies)\b"]
+NEW_LIBRARY = (r"\bnew to the repo\b|\bnew librar(y|ies)\b|\bnew dependenc(y|ies)\b"
+               r"|\brepo (does not have|lacks)\b")
+OLD_SWITCH_RULE = [r"\bno key\b[^.]*\bswitch(es)?\b[^.]*\btopics?\b",
+                   r"\b(each|every) topic runs in (each|every) change\b"]
+LIST_ITEM = re.compile(r"[ \t]*(?:[-*] |\d+\. )")
+
+
+def rule_units(text):
+    """Each sentence of text, and each list item joined to the last sentence of the lead line
+    right above its list (one blank line may stand between them; a heading is no lead line)."""
+    out = list(sentences(text))
+    lead = ""
+    for line in text.splitlines():
+        if LIST_ITEM.match(line):
+            if lead:
+                out.append(lead + " " + line.strip())
+        elif line.lstrip().startswith("#"):
+            lead = ""
+        elif line.strip():
+            lead = sentences(line)[-1]
+    return out
+
+
+def unit_holds(unit, *patterns):
+    return all(re.search(p, unit, re.I) for p in patterns)
+
+
+class SwitchesCase(TopicsCase):
+    def units(self):
+        return rule_units(self.topics())
+
+    def assertTopicsUnit(self, *patterns):
+        self.assertTrue(any(unit_holds(u, *patterns) for u in self.units()),
+                        "no sentence, nor list item with its lead line, of ## %s of "
+                        "skills/idea/LEVELS.md holds all of %s" % (TOPICS_HEADING, patterns))
+
+
+class ATopicThatIsOff(SwitchesCase):
+    """Scenario: A topic that is off (idea-phase, requirement Program design works through four
+    topics). `repo.program_design.layout_and_names` is `off`, and a point of layout has two real
+    options: the session records the point as a choice of its own and asks the owner nothing on
+    it."""
+
+    def test_each_point_of_a_topic_that_is_off_is_a_choice_of_the_session_s_own(self):
+        # Scenario: A topic that is off
+        # Fails when: the topics of Program design never say that the session records each point of a topic whose switch is off, two real options or not, as a choice of its own in the ledger
+        self.assertTopicsUnit(OFF, EACH_POINT, CHOICE_OF_ITS_OWN)
+
+    def test_the_session_asks_the_owner_nothing_on_a_topic_that_is_off(self):
+        # Scenario: A topic that is off
+        # Fails when: a point of layout with two real options stays a question to the owner while `repo.program_design.layout_and_names` is off, because no rule of the topics says that an off topic asks the owner nothing
+        self.assertTopicsUnit(OFF, OWNER, ASKS_NOTHING)
+
+    def test_a_topic_that_is_off_still_leaves_its_result_in_the_plan(self):
+        # Scenario: A topic that is off
+        # Fails when: the rule of a topic that is off never says that the result of that topic still stands in the plan, so the session may leave an off topic out of the design
+        self.assertTopicsUnit(OFF, r"\bresults?\b", r"\bplan\b")
+
+
+class ALibraryNewToTheRepoWithLibrariesOff(SwitchesCase):
+    """Scenario: A library new to the repo with libraries off (idea-phase, requirement Program
+    design works through four topics). `repo.program_design.libraries` is `off`, and the change
+    needs a library for dates that the repo does not have: the session asks the owner one question
+    on that library, with its library sheet, as it does with the topic on."""
+
+    def test_a_library_new_to_the_repo_stays_a_question_with_its_sheet_with_libraries_off(self):
+        # Scenario: A library new to the repo with libraries off
+        # Fails when: no rule of the topics says that a library new to the repo still goes to the owner as a question with its library sheet while the topic libraries is off, so the session picks a date library alone
+        self.assertTopicsUnit(OFF, r"\blibrar(y|ies)\b", NEW_LIBRARY, r"\bquestion\b|\bowner\b",
+                              r"\bsheet\b", STILL)
+
+
+class TheTextNamesTheSwitches(SwitchesCase):
+    """Scenario: The text names the switches (idea-phase, requirement Program design works through
+    four topics). The text of the levels names the switch of each topic under
+    `repo.program_design`, says that a topic that is off is decided by the session alone, and says
+    that a point of the five kinds of decision of the owner still goes to the owner."""
+
+    def names_switch(self, key):
+        topics = self.topics()
+        if re.search(r"repo\.program_design\.%s\b" % key, topics):
+            return True
+        return any(re.search(r"repo\.program_design\b", u) and re.search(r"`%s`" % key, u)
+                   for u in self.units())
+
+    def test_the_section_names_the_switch_of_each_topic_under_repo_program_design(self):
+        # Scenario: The text names the switches
+        # Fails when: the topics of Program design name the switch of one topic, or of none, under `repo.program_design`, and not the switch of each of the four topics
+        for key in SWITCH_KEYS:
+            with self.subTest(switch=key):
+                self.assertTrue(self.names_switch(key),
+                                "## %s of skills/idea/LEVELS.md does not name the switch "
+                                "`repo.program_design.%s`" % (TOPICS_HEADING, key))
+
+    def test_the_section_says_that_a_topic_that_is_off_is_decided_by_the_session_alone(self):
+        # Scenario: The text names the switches
+        # Fails when: the topics name the switches, but no rule says that the session decides a topic that is off alone
+        self.assertTopicsUnit(OFF, r"\btopics?\b|\bswitch(es)?\b|repo\.program_design", ALONE)
+
+    def test_a_point_of_the_five_kinds_of_decision_of_the_owner_still_goes_to_the_owner(self):
+        # Scenario: The text names the switches
+        # Fails when: the rule of a topic that is off makes no exception for the five kinds of decision of the owner, or names only one kind, such as a new dependency, as a point that still goes to the owner
+        found = [u for u in self.units()
+                 if unit_holds(u, OFF, OWNER, STILL)
+                 and (unit_holds(u, FIVE_KINDS) or unit_holds(u, *EACH_KIND))]
+        self.assertTrue(found, "no sentence, nor list item with its lead line, of ## %s of "
+                               "skills/idea/LEVELS.md says that a point of the five kinds of "
+                               "decision of the owner still goes to the owner with its topic off"
+                        % TOPICS_HEADING)
+
+    def test_no_sentence_still_says_that_no_key_switches_a_topic(self):
+        # Scenario: The text names the switches
+        # Fails when: the levels keep the old sentence that no key of the config file switches a topic and each topic runs in each change, beside the new switches
+        levels = self.levels()
+        self.assertTrue(levels.strip(), "skills/idea/LEVELS.md is missing or empty")
+        bad = [s for s in sentences(levels) if any(re.search(p, s, re.I) for p in OLD_SWITCH_RULE)]
+        self.assertEqual(bad, [], "skills/idea/LEVELS.md still says that no key switches a topic: "
+                                  "%s" % bad)
 
 
 class APointThatAWrittenStandardSettles(TopicsCase):
