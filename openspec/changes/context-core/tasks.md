@@ -48,8 +48,8 @@
 
 ## 9. S9: The autonomy print
 
-- [ ] 9.1 Add tests in `maintainer/test_context_print.py` for the scenarios: The run wins; The workspace file wins over the repo file; The repo file; The default; A file above that is another repo.
-- [ ] 9.2 Add the print `autonomy` with the order run, workspace, repo, default.
+- [x] 9.1 Add tests in `maintainer/test_context_print.py` for the scenarios: The run wins; The workspace file wins over the repo file; The repo file; The default; A file above that is another repo.
+- [x] 9.2 Add the print `autonomy` with the order run, workspace, repo, default.
 
 ## 10. S10: The decisions print
 
