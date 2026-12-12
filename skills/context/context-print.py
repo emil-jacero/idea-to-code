@@ -3,6 +3,7 @@
 
     context-print resume --run <run folder>
     context-print autonomy --run <run folder> [--repo <folder>]
+    context-print decisions --run <run folder> [--out <file>]
 
 resume prints the idea, the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look.
@@ -10,7 +11,11 @@ was sent, and the decisions with their why and a mark on each second look.
 autonomy prints `<value> (<source>)`: the newest autonomy event of the run, then the workspace
 i2c.yaml above the primary checkout of the repo, then the i2c.yaml of the repo, then `step`.
 
-Writes nothing to the log. Exit 0 done, 2 a wrong call or a missing folder.
+decisions prints the decisions file: Least confident, Changed in the build, the four levels with the
+columns Decision, Decided and By, and the critical behaviours. With --out it writes the file and prints
+nothing. It exits 1, writing nothing, when decisions of the agent hold no doubt.
+
+Writes nothing to the log. Exit 0 done, 1 a refused print, 2 a wrong call or a missing folder.
 """
 import os
 import sys
@@ -151,6 +156,138 @@ def autonomy(run, repo):
     return 0
 
 
+LEVELS = (("product", "Product design"), ("architecture", "Architecture design"),
+          ("program-design", "Program design"), ("slices", "Slices and tests"))
+
+
+def _one_line(text):
+    return " ".join(str(text or "").split())
+
+
+def _cell(text):
+    return _one_line(text).replace("|", "\\|")
+
+
+def _body(r):
+    return r.get("body") if isinstance(r.get("body"), dict) else {}
+
+
+def _settled(records, state):
+    """The settled items that stand: each a dict with ask, scope, decided, by, why, doubt, others, before, phase."""
+    by_id = {r.get("id"): r for r in records}
+    answers = {}
+    for r in records:
+        if r.get("type") == "answer":
+            for target in r.get("about") or []:
+                answers.setdefault(target, []).append(r)
+    replaced = {_body(r).get("replaces") for r in records if r.get("type") in ("question", "decision")}
+
+    def label(answer):
+        b = _body(answer)
+        return _one_line(b.get("choice") or b.get("other"))
+
+    items = []
+    for r in records:
+        b, ident = _body(r), r.get("id")
+        if ident in replaced or b.get("scope") not in dict(LEVELS):
+            continue
+        item = {"ask": _one_line(b.get("ask")), "scope": b["scope"], "phase": r.get("phase"),
+                "options": b.get("choice") if isinstance(b.get("choice"), list) else [], "doubt": "", "before": None}
+        if r.get("type") == "question" and answers.get(ident):
+            newest = answers[ident][-1]
+            item.update(decided=label(newest), by=newest.get("by"), why=_one_line(_body(newest).get("why")),
+                        picked=label(newest))
+        elif r.get("type") == "decision":
+            item.update(decided=_one_line(b.get("pick")), by=r.get("by"), why=_one_line(b.get("reason")),
+                        picked=_one_line(b.get("pick")), doubt=_one_line(b.get("doubt")))
+        else:
+            continue
+        old = by_id.get(b.get("replaces"))
+        if old is not None and answers.get(old.get("id")):
+            item["before"] = label(answers[old["id"]][-1])
+        item["replaces"] = old is not None
+        items.append(item)
+    return items
+
+
+def render_decisions(records):
+    """The text of the decisions file, or raises ValueError when agent decisions hold no doubt."""
+    state = context_core.replay(records)
+    items = _settled(records, state)
+    agent = [i for i in items if i["by"] == "agent"]
+    if agent and not any(i["doubt"] for i in agent):
+        raise ValueError("no decision of the agent holds a doubt: record a doubt on the decisions that are least sure")
+    lines = ["# Decisions", "",
+             "The context tool printed this file from the log. Do not edit it: the next print writes it again."]
+
+    lines += ["", "## Least confident", ""]
+    doubts = [i for i in agent if i["doubt"]]
+    if not agent:
+        lines.append("The agent made no decision of its own.")
+    for i in doubts:
+        lines += ["### %s" % i["ask"], "", "> %s" % i["decided"], "", "**Doubt:** %s" % i["doubt"], ""]
+    if doubts:
+        lines.pop()
+
+    changed = [i for i in items if i["replaces"] and i["phase"] in ("build", "verify")]
+    if changed:
+        lines += ["", "## Changed in the build", ""]
+        for i in changed:
+            lines += ["### %s" % i["ask"], ""]
+            if i["before"]:
+                lines.append("- **Before:** %s" % i["before"])
+            lines += ["- **Now:** %s" % i["decided"], "- **Decided by:** %s" % i["by"], ""]
+        lines.pop()
+
+    for scope, title in LEVELS:
+        rows = [i for i in items if i["scope"] == scope]
+        lines += ["", "## %s" % title, ""]
+        if not rows:
+            lines.append("This level holds no decision.")
+            continue
+        lines += ["| Decision | Decided | By |", "| --- | --- | --- |"]
+        for i in rows:
+            lines.append("| %s | %s | %s |" % (_cell(i["ask"]), _cell(i["decided"]), i["by"]))
+        for number, i in enumerate(rows):
+            lines += [""] + (["---", ""] if number else [])
+            lines += ["### %s" % i["ask"], "", "> %s" % i["decided"], "", "**Why:** %s" % i["why"]]
+            others = [o for o in i["options"] if isinstance(o, dict) and _one_line(o.get("label")) != i["picked"]]
+            if others:
+                lines += ["", "**Not chosen:**", ""]
+                for o in others:
+                    line = "- %s" % _one_line(o.get("label"))
+                    if _one_line(o.get("con")):
+                        line += ": %s" % _one_line(o["con"])
+                    lines.append(line)
+
+    lines += ["", "## Critical behaviours", ""]
+    marks = [r for r in records if r.get("id") in state.critical]
+    if not marks:
+        lines.append("No behaviour of this change is marked as critical.")
+    else:
+        lines += ["| Behaviour | Criterion | Why | Marked by |", "| --- | --- | --- | --- |"]
+        for r in marks:
+            b = _body(r)
+            lines.append("| %s | %s | %s | %s |" % (_cell(b.get("behaviour")), _cell(b.get("criterion")),
+                                                   _cell(b.get("why")), r.get("by")))
+    return "\n".join(lines) + "\n"
+
+
+def decisions(run, out):
+    records, _problems = context_core.read(run)
+    try:
+        text = render_decisions(records)
+    except ValueError as err:
+        print(str(err), file=sys.stderr)
+        return 1
+    if out is None:
+        sys.stdout.write(text)
+        return 0
+    with open(out, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return 0
+
+
 def run_command(argv):
     if argv and argv[0] == "autonomy":
         rest = argv[1:]
@@ -162,6 +299,16 @@ def run_command(argv):
         if not os.path.isdir(repo):
             return wrong("no repo folder: %s" % repo)
         return autonomy(rest[1], repo)
+    if argv and argv[0] == "decisions":
+        rest = argv[1:]
+        if len(rest) not in (2, 4) or rest[0] != "--run" or (len(rest) == 4 and rest[2] != "--out"):
+            return wrong("decisions needs --run <run folder> [--out <file>]")
+        if not os.path.isdir(rest[1]):
+            return wrong("no run folder: %s" % rest[1])
+        out = rest[3] if len(rest) == 4 else None
+        if out is not None and not os.path.isdir(os.path.dirname(os.path.abspath(out))):
+            return wrong("no folder for --out: %s" % out)
+        return decisions(rest[1], out)
     if not argv or argv[0] != "resume":
         return wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
     rest = argv[1:]

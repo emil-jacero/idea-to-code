@@ -53,8 +53,8 @@
 
 ## 10. S10: The decisions print
 
-- [ ] 10.1 Add tests in `maintainer/test_context_print.py` for the scenarios: A settled question under its scope; A decision of the agent under its scope; Least confident lists the doubts; Critical behaviours; A replaced question is not printed as a decision; Agent decisions with no doubt; The print shows no record id; The print goes to a file; No message text beyond the quotes. Compare with an expected file under `maintainer/fixtures/context/`.
-- [ ] 10.2 Add the print `decisions` with today's sections and columns, the refusal for agent decisions with no doubt, and `--out`.
+- [x] 10.1 Add tests in `maintainer/test_context_print.py` for the scenarios: A settled question under its scope; A decision of the agent under its scope; Least confident lists the doubts; Critical behaviours; A replaced question is not printed as a decision; Agent decisions with no doubt; The print shows no record id; The print goes to a file; No message text beyond the quotes. Compare with an expected file under `maintainer/fixtures/context/`.
+- [x] 10.2 Add the print `decisions` with today's sections and columns, the refusal for agent decisions with no doubt, and `--out`.
 
 ## 11. S11: The cards print and the home path refusal
 
