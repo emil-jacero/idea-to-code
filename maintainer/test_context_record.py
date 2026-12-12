@@ -290,5 +290,105 @@ class AddTest(S3Base):
         self.assertEqual(self.records()[-1]["source"], "tool:context-record")
 
 
+# S4 tests (appended)
+# Assumptions: the group option of a question and a decision is `--choice`, the body key is `choice`
+# (a list of objects with `label`, `pro`, `con`), as docs/design/context-system.md names it; the
+# answer written by `add answer` takes `--choice <label>` as a plain string.
+Q_ARGS = ["--ask", "Where does the key live?", "--background", "b"]
+TWO = ["--choice", "A key in the service config", "--pro", "p1", "--con", "c1",
+       "--choice", "A constant in the code", "--pro", "p2", "--con", "c2"]
+TWO_BODY = [{"label": "A key in the service config", "pro": "p1", "con": "c1"},
+            {"label": "A constant in the code", "pro": "p2", "con": "c2"}]
+D_ARGS = ["--ask", "Which store?", "--choice", "File", "--con", "slow", "--choice", "Database", "--con", "heavy",
+          "--pick", "File", "--reason", "it is enough"]
+
+
+class S4Test(S3Base):
+    def test_a_question_with_a_group_of_choices(self):
+        self.add_ok("question", *Q_ARGS, *TWO)
+        record = self.records()[-1]
+        self.assertEqual(record["type"], "question")
+        self.assertEqual(record["body"]["ask"], "Where does the key live?")
+        self.assertEqual(record["body"]["background"], "b")
+        self.assertEqual(record["body"]["choice"], TWO_BODY)
+
+    def test_a_choice_with_no_label(self):
+        self.add_ok("question", *Q_ARGS, *TWO)  # control: with labels it works
+        before = self.log_bytes()
+        done = self.command("add", "question", "--ask", "Another ask?", "--background", "b",
+                            "--pro", "p", "--choice", "X", "--con", "c")
+        self.assertEqual(done.returncode, 2)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_recommended_label_that_is_no_choice(self):
+        self.add_ok("question", *Q_ARGS, *TWO, "--recommended", "A constant in the code")  # control
+        before = self.log_bytes()
+        done = self.command("add", "question", "--ask", "Another ask?", "--background", "b", *TWO,
+                            "--recommended", "A label nobody has")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("A label nobody has", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_pick_that_is_no_choice(self):
+        self.add_ok("decision", *D_ARGS)  # control: a pick that is a label works
+        before = self.log_bytes()
+        done = self.command("add", "decision", "--ask", "Which store?", "--choice", "File", "--con", "slow",
+                            "--choice", "Database", "--con", "heavy", "--pick", "Nothing", "--reason", "r")
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_text_question_needs_no_choices(self):
+        done = self.command("add", "question", *Q_ARGS, "--kind", "text")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertRegex(done.stdout.strip(), ID_LINE)
+        self.assertEqual(self.records()[-1]["body"]["kind"], "text")
+
+    def test_a_question_that_is_not_text_needs_choices_and_its_ask_and_background(self):
+        self.add_ok("question", *Q_ARGS, "--kind", "text")  # control
+        before = self.log_bytes()
+        for args, field in ((["--ask", "Q?", "--background", "b"], "choice"),
+                            (["--background", "b", *TWO], "ask"),
+                            (["--ask", "Q?", *TWO], "background")):
+            done = self.command("add", "question", *args)
+            self.assertEqual(done.returncode, 1, field)
+            self.assertIn(field, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_the_links_add_to_about(self):
+        want = self.add_ok("want", "--text", "w")
+        first = self.add_ok("question", *Q_ARGS, *TWO)
+        second = self.add_ok("question", "--ask", "A different ask?", "--background", "b", *TWO,
+                             "--opened-by", want, "--replaces", first)
+        record = self.records()[-1]
+        self.assertEqual(record["id"], second)
+        self.assertEqual(sorted(record["about"]), sorted([want, first]))
+        self.assertEqual(len(record["about"]), 2)
+        self.assertEqual(record["body"]["opened_by"], want)
+        self.assertEqual(record["body"]["replaces"], first)
+
+    def test_a_decision_of_the_agent_is_recorded(self):
+        done = self.command("add", "decision", *D_ARGS)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        record = self.records()[-1]
+        self.assertEqual(record["id"], done.stdout.strip())
+        self.assertEqual(record["type"], "decision")
+        self.assertEqual(record["by"], "agent")
+        self.assertEqual(record["body"]["choice"], [{"label": "File", "con": "slow"},
+                                                    {"label": "Database", "con": "heavy"}])
+        self.assertEqual(record["body"]["pick"], "File")
+        self.assertEqual(record["body"]["reason"], "it is enough")
+
+    def test_done_when_a_question_an_answer_and_a_decision_are_written_by_command_lines(self):
+        question = self.add_ok("question", *Q_ARGS, *TWO)
+        answer = self.add_ok("answer", "--choice", "A constant in the code", "--about", question)
+        decision = self.add_ok("decision", *D_ARGS)
+        records = self.records()
+        self.assertEqual([r["type"] for r in records], ["question", "answer", "decision"])
+        self.assertEqual([r["id"] for r in records], [question, answer, decision])
+        self.assertEqual(records[0]["body"]["choice"], TWO_BODY)
+        self.assertEqual(records[1]["about"], [question])
+        self.assertEqual(records[1]["body"]["choice"], "A constant in the code")
+
+
 if __name__ == "__main__":
     unittest.main()

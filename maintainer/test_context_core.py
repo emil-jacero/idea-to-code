@@ -313,5 +313,37 @@ class PartNoteTest(S3Base):
         self.assertEqual(note["body"], {"part": "inbox", "state": "fault"})
 
 
+# S4 tests (appended)
+TEN_TYPES = {"want", "like", "correction", "claim", "critical", "event", "status",
+             "question", "answer", "decision"}
+QUESTION = {"ask": "Where does the key live?", "background": "b",
+            "choice": [{"label": "A key in the service config", "pro": "p", "con": "c"},
+                       {"label": "A constant in the code", "pro": "p", "con": "c"}]}
+
+
+class S4TypesTest(S3Base):
+    def test_the_ten_type_files_load(self):
+        import context_core
+        loaded = context_core.types()
+        self.assertEqual(set(loaded), TEN_TYPES)
+        for name, spec in loaded.items():
+            self.assertEqual(spec["name"], name)
+            self.assertIsInstance(spec["version"], int)
+            self.assertGreaterEqual(spec["version"], 1)
+            self.assertTrue(spec["fields"], name)
+
+    def test_about_id_of_a_type_that_is_not_allowed_is_refused(self):
+        import context_core
+        question = context_core.append(self.run_dir, "question", QUESTION, by="agent")
+        # control: an answer that names its question is allowed
+        context_core.append(self.run_dir, "answer", {"choice": "A constant in the code"}, by="agent",
+                            about=[question["id"]])
+        want = context_core.append(self.run_dir, "want", {"text": "w"}, by="agent")
+        before = self.log_bytes()
+        message = self.refused("answer", {"choice": "A constant in the code"}, about=[want["id"]])
+        self.assertIn("want", message)
+        self.assertEqual(self.log_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
