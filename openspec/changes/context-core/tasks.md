@@ -43,8 +43,8 @@
 
 ## 8. S8: The resume print
 
-- [ ] 8.1 Add tests in `maintainer/test_context_print.py` for the scenarios: A later wording of the idea replaces the earlier; The last event and its note; Open questions with where each was sent; Decisions with their why and the second looks; Linked threads; A resume of an empty run; A resume leaves the log unchanged. Compare with an expected file under `maintainer/fixtures/context/`.
-- [ ] 8.2 Add the parts of `resume` that S1 left out: the last event, the open questions with where each was sent, the decisions and the second looks, and the linked threads.
+- [x] 8.1 Add tests in `maintainer/test_context_print.py` for the scenarios: A later wording of the idea replaces the earlier; The last event and its note; Open questions with where each was sent; Decisions with their why and the second looks; Linked threads; A resume of an empty run; A resume leaves the log unchanged. Compare with an expected file under `maintainer/fixtures/context/`.
+- [x] 8.2 Add the parts of `resume` that S1 left out: the last event, the open questions with where each was sent, the decisions and the second looks, and the linked threads.
 
 ## 9. S9: The autonomy print
 

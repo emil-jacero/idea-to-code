@@ -1,6 +1,6 @@
 name: want
 version: 1
-about: []
+about: [want]
 fields:
   text:
     type: string

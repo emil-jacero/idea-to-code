@@ -3,6 +3,9 @@
 
     context-print resume --run <run folder>
 
+resume prints the idea, the last event, the linked threads, the open questions with where each
+was sent, and the decisions with their why and a mark on each second look.
+
 Writes nothing to the log. Exit 0 done, 2 a wrong call or a missing folder.
 """
 import os
@@ -17,13 +20,71 @@ def wrong(message):
     return 2
 
 
+def _first_line(text):
+    lines = str(text).strip().splitlines()
+    return lines[0] if lines else ""
+
+
+def _sent_ref(records, ident):
+    """The ref of the newest status `sent` on a question, or None."""
+    ref = None
+    for r in records:
+        body = r.get("body") if isinstance(r.get("body"), dict) else {}
+        if r.get("type") == "status" and ident in (r.get("about") or []) and body.get("state") == "sent":
+            ref = body.get("ref") or "sent"
+    return ref
+
+
 def resume(run):
     records, _problems = context_core.read(run)
-    ideas = [r for r in records if r.get("type") == "want" and r.get("body", {}).get("idea")]
-    if not ideas:
-        print("The run holds no idea.")
+    if not records:
+        print("The run holds no record.")
         return 0
-    print("Idea: %s" % ideas[-1]["body"].get("text", ""))
+    state = context_core.replay(records)
+    by_id = {r.get("id"): r for r in records}
+
+    def body_of(r):
+        return r.get("body") if isinstance(r.get("body"), dict) else {}
+
+    ideas = [r for r in records if r.get("type") == "want" and body_of(r).get("idea")]
+    if ideas:
+        print("Idea: %s" % body_of(ideas[-1]).get("text", ""))
+    else:
+        print("The run holds no idea.")
+
+    events = [r for r in records if r.get("type") == "event"]
+    last = [r for r in events if body_of(r).get("kind") not in ("thread", "autonomy", "rename")]
+    if last:
+        b = body_of(last[-1])
+        line = "Last event: %s" % b.get("kind", "")
+        if b.get("step"):
+            line += ", step %s" % b["step"]
+        if b.get("note"):
+            line += ": %s" % b["note"]
+        print(line)
+
+    threads = [body_of(r) for r in events if body_of(r).get("kind") == "thread"]
+    if threads:
+        print("Threads:")
+        for b in threads:
+            print("- %s %s" % (b.get("thread", ""), b.get("name", "")))
+
+    if state.open_questions:
+        print("Open questions:")
+        for ident in state.open_questions:
+            ref = _sent_ref(records, ident)
+            print("- %s (%s)" % (_first_line(body_of(by_id[ident]).get("ask", "")),
+                                 ref if ref else "not sent"))
+
+    replaced = {body_of(r).get("replaces") for r in records if r.get("type") == "decision"}
+    decisions = [r for r in records if r.get("type") == "decision" and r.get("id") not in replaced]
+    if decisions:
+        print("Decisions:")
+        for r in decisions:
+            b = body_of(r)
+            mark = " [second look]" if r.get("id") in state.second_looks else ""
+            print("- %s: %s, because %s%s" % (_first_line(b.get("ask", "")), b.get("pick", ""),
+                                             b.get("reason", ""), mark))
     return 0
 
 
