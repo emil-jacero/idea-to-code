@@ -1,4 +1,4 @@
-"""Tests of the command runner, slices S1, S3 and S7 of build-stages-and-tests.
+"""Tests of the command runner, slices S1, S3, S7 and S8 of build-stages-and-tests.
 
 Seam: the command line of `skills/slice-build/runner.py`, run as a command on a scratch git
 repo with a scratch `i2c.yaml` and a scratch run folder (the seam map of design.md, row The
@@ -34,6 +34,24 @@ comes from a `Tests-For` trailer. The contract that these tests read:
   stdout names no other slice and no other commit of the branch.
 - Find runs the tests in a scratch checkout of each code commit, never in the checkout itself,
   and removes it after: the folder that `run_tests.py` ran in is gone when find exits.
+
+For S8 (`runner.py numbers --run <run folder> --base <branch>`), the scratch repo holds tests
+commits of S1 and S2 whose test files carry the two lines of a test, and the run folder holds a
+`commands.jsonl` that the test writes in the form of the log of S1. The contract that these tests
+read:
+
+- `numbers` prints two Markdown tables, each a header row, a separator row and one body row per
+  line: `| Slice | Scenarios | Tests | Seconds of its test list |` and `| Stage | Seconds of the
+  whole suite |`, with the header cells in these words. A cell may wrap its value in backticks.
+- A row of the first table holds the slice as `S<n>`, its counts as numbers, and in its last cell
+  the seconds of each run of its test list from the log, as numbers in any form (`3.2`, `3.2s`),
+  in one cell. A row of the second table holds one run of the whole suite: its stage and its
+  seconds. The tests read the rows in any order.
+- A run of the test list of a slice is a line of the log with the key `test_scope` and that
+  slice; a run of the whole suite is a line with the key `test`. A line of `check`, and a run of
+  the new tests at the red check (`test_scope` with no slice), is neither.
+- The fixture lines of the scratch tests are built from SCENARIO_MARK and FAILS_WHEN_MARK, so no
+  line of this file reads as one more test of S8 in the numbers of this build.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and
 a `Fails when:` line.
@@ -1533,6 +1551,278 @@ class FindPassesEachTestAsOneArgument(FindCase):
         runs = self.runs()
         self.assertEqual([run["words"] for run in runs], [[crafted]] * len(runs), self.where(done))
         self.assertNoPwned()
+
+
+# ---------------------------------------------------------------------------
+# Slice S8: the runner prints the numbers of the build report
+# ---------------------------------------------------------------------------
+
+# The two marks of a test, built so that no line of this file is a line of either form.
+SCENARIO_MARK = "Scenario" + ":"
+FAILS_WHEN_MARK = "Fails when" + ":"
+
+SLICE_HEADER = ["Slice", "Scenarios", "Tests", "Seconds of its test list"]
+STAGE_HEADER = ["Stage", "Seconds of the whole suite"]
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def scratch_test(name, scenario, fails_when):
+    """One test of a scratch test file, with its two lines; with no scenario, the line
+    `Scenario:` is left out."""
+    lines = ["def test_%s():" % name]
+    if scenario is not None:
+        lines.append("    # %s %s" % (SCENARIO_MARK, scenario))
+    lines.append("    # %s %s" % (FAILS_WHEN_MARK, fails_when))
+    lines.append("    pass")
+    return "\n".join(lines) + "\n\n"
+
+
+# The tests commits of the two slices. S1: two tests commits, the second a correction that adds
+# one more test with a scenario line that the first already holds; 2 distinct scenario lines and
+# 3 fails-when lines. S2: two tests with one scenario line; 1 scenario and 2 tests.
+S1_FIRST = (scratch_test("a_file_is_uploaded", "A file is uploaded", "an upload stores no file")
+            + scratch_test("a_name_that_is_too_long", "A name is too long",
+                           "a name of 256 bytes is stored"))
+S1_CORRECTION = scratch_test("a_file_is_uploaded_twice", "A file is uploaded",
+                             "a second upload of one file stores two copies")
+S2_TESTS = (scratch_test("a_name_is_kept", "A name is kept",
+                         "the stored name differs from the given one")
+            + scratch_test("a_name_keeps_its_case", "A name is kept",
+                           "the case of a name is changed"))
+# S1 of the scenario A slice whose tests name no scenario: two tests with no scenario line.
+S1_NO_SCENARIO = (scratch_test("an_upload_of_a_file", None, "an upload stores no file")
+                  + scratch_test("an_upload_of_a_long_name", None, "a name of 256 bytes is stored"))
+
+
+def log_line(minute, key, stage, seconds, slice_name=None, part=None, tests=None, code=0):
+    """One line of `commands.jsonl` in the form of the log of S1: `test` is the whole suite,
+    `test_scope` with a slice the test list of that slice."""
+    words = {"test": "python3 -m unittest", "check": "python3 -I -B maintainer/check_tree.py",
+             "test_scope": "python3 -m unittest tests/test_upload.py tests/test_names.py"}
+    return {"at": "2026-12-12T09:%02d:00Z" % minute, "key": key, "command": words[key],
+            "stage": stage, "slice": slice_name, "part": part, "commit": "1a2b3c4", "exit": code,
+            "seconds": seconds, "tests": tests, "whole_suite": key == "test"}
+
+
+# The log of the scenario Two slices and three runs of the whole suite: a run of `test` in the
+# stage Set-up, the test-list runs of S1 and S2, and two runs of `test` in the stage Whole suite
+# and docs.
+SCENARIO_LOG = [
+    log_line(0, "test", "Set-up", 612.4),
+    log_line(20, "test_scope", "Code", 3.2, slice_name="S1", part="g", tests=2),
+    log_line(40, "test_scope", "Code", 4.5, slice_name="S2", part="g", tests=4),
+    log_line(50, "test", "Whole suite and docs", 640.1),
+    log_line(59, "test", "Whole suite and docs", 655.0),
+]
+WHOLE_SUITE_ROWS = [("Set-up", [612.4]), ("Whole suite and docs", [640.1]),
+                    ("Whole suite and docs", [655.0])]
+
+
+def is_row(line):
+    return line.startswith("|")
+
+
+def cells(line):
+    """The cells of a table row, each without its spaces and its backticks or stars."""
+    inner = line[1:-1] if len(line) > 1 and line.endswith("|") else line[1:]
+    return [cell.strip().strip("`*").strip() for cell in inner.split("|")]
+
+
+def is_separator(line):
+    return is_row(line) and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells(line))
+
+
+def tables(text):
+    """Each Markdown table of text, as (its header cells, its body rows as lists of cells). A
+    table starts at a row that a separator row follows, and ends at a line that is no row or at
+    the header of the next table."""
+    lines = [line.strip() for line in text.splitlines()]
+    headers = [at for at in range(len(lines) - 1)
+               if is_row(lines[at]) and not is_separator(lines[at]) and is_separator(lines[at + 1])]
+    found = []
+    for at in headers:
+        rows = []
+        for line_at in range(at + 2, len(lines)):
+            if not is_row(lines[line_at]) or line_at in headers:
+                break
+            rows.append(cells(lines[line_at]))
+        found.append((cells(lines[at]), rows))
+    return found
+
+
+def numbers_of(cell):
+    return [float(value) for value in NUMBER.findall(cell)]
+
+
+class NumbersCase(SliceCase):
+    """The scratch repo of SliceCase on the branch `upload`, with the tests commits of S1 and S2
+    and a code commit after each slice, and the run folder with a log that the test writes."""
+
+    def add_tests(self, slice_name, files, append=False):
+        """A tests commit of `slice_name`: it writes (or, with `append`, extends) each file."""
+        for rel, text in files.items():
+            path = self.repo / rel
+            old = path.read_text(encoding="utf-8") if append and path.is_file() else ""
+            self.write(rel, old + text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "test(upload): cover slice %s" % slice_name,
+                 "--trailer", "Tests-For: " + slice_name)
+
+    def two_slices(self, s1=None, base=None):
+        """The tests commits of S1 (with their correction) and of S2, each slice closed by its
+        code commit. `s1` replaces the tests of S1 and its correction. `base` is a file (path ->
+        text) of a tests commit of S1 on the base branch, before the working branch starts."""
+        self.configure(check=self.probe("check"), test=self.probe("test"),
+                       test_scope=self.scope())
+        self.git("branch", "-M", BASE)
+        if base is not None:
+            self.add_tests("S1", base)
+        self.git("checkout", "-q", "-b", CHANGE)
+        if s1 is None:
+            self.add_tests("S1", {"tests/test_upload.py": S1_FIRST})
+            self.add_tests("S1", {"tests/test_upload.py": S1_CORRECTION}, append=True)
+        else:
+            self.add_tests("S1", {"tests/test_upload.py": s1})
+        self.code_commit(1, "src/upload.py")
+        self.add_tests("S2", {"tests/test_names.py": S2_TESTS})
+        self.code_commit(2, "src/names.py")
+
+    def write_log(self, lines):
+        (self.run_dir / LOG).write_text("".join(json.dumps(line) + "\n" for line in lines),
+                                        encoding="utf-8")
+
+    def numbers(self, *args):
+        return self.runner("numbers", *args)
+
+    def printed(self, lines=SCENARIO_LOG):
+        """Write the log, run `numbers` and return its two tables: (the slice table, the stage
+        table), each as (its header, its rows), after a check that it exited 0."""
+        self.write_log(lines)
+        done = self.numbers("--run", str(self.run_dir), "--base", BASE)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        found = tables(done.stdout)
+        slices = [table for table in found if table[0] and table[0][0] == "Slice"]
+        stages = [table for table in found if table[0] and table[0][0] == "Stage"]
+        self.assertEqual((len(slices), len(stages)), (1, 1),
+                         "numbers printed no table of the slices and one of the whole suite, "
+                         "each once:\n%s" % done.stdout)
+        return slices[0], stages[0]
+
+    def slice_rows(self, table):
+        """The rows of the slice table, by slice: (scenarios, tests, the seconds sorted)."""
+        rows = {}
+        for row in table[1]:
+            self.assertEqual(len(row), 4, "a row of the slice table has no four cells: %r" % row)
+            self.assertNotIn(row[0], rows, "the slice table holds two rows of %s" % row[0])
+            rows[row[0]] = (numbers_of(row[1]), numbers_of(row[2]), sorted(numbers_of(row[3])))
+        return rows
+
+    def stage_rows(self, table):
+        """The rows of the stage table, sorted: (stage, its seconds)."""
+        for row in table[1]:
+            self.assertEqual(len(row), 2, "a row of the stage table has no two cells: %r" % row)
+        return sorted((row[0], numbers_of(row[1])) for row in table[1])
+
+
+# ---------------------------------------------------------------------------
+# The runner prints the numbers of the build report
+# ---------------------------------------------------------------------------
+
+
+class TwoSlicesAndThreeRunsOfTheWholeSuite(NumbersCase):
+
+    def test_the_numbers_hold_one_row_for_s1_and_one_for_s2_with_the_seconds_of_its_test_list(
+            self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: the slice table of `numbers` lacks the row of S1 or of S2, holds a row of another slice, or gives a slice other seconds than those of its test-list run in the log
+        self.two_slices()
+        slices, _ = self.printed()
+        rows = self.slice_rows(slices)
+        self.assertEqual({name: row[2] for name, row in rows.items()},
+                         {"S1": [3.2], "S2": [4.5]})
+
+    def test_the_numbers_hold_three_rows_for_the_whole_suite_each_with_its_stage_and_seconds(
+            self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: the whole-suite table of `numbers` does not hold exactly the run of Set-up and the two runs of Whole suite and docs, each with its own stage and its own seconds from the log
+        self.two_slices()
+        _, stages = self.printed()
+        self.assertEqual(self.stage_rows(stages), WHOLE_SUITE_ROWS)
+
+    def test_the_row_of_a_slice_counts_its_distinct_scenario_lines_and_its_fails_when_lines(self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: the counts of a slice row miss a correction tests commit, count a scenario line that two tests share twice, or count the lines of the file and not the lines that the tests commits add
+        self.two_slices()
+        slices, _ = self.printed()
+        rows = self.slice_rows(slices)
+        self.assertEqual({name: row[:2] for name, row in rows.items()},
+                         {"S1": ([2.0], [3.0]), "S2": ([1.0], [2.0])})
+
+    def test_the_two_tables_have_the_columns_of_the_interface_sheet(self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: the tables of `numbers` name their columns other than `| Slice | Scenarios | Tests | Seconds of its test list |` and `| Stage | Seconds of the whole suite |`
+        self.two_slices()
+        slices, stages = self.printed()
+        self.assertEqual((slices[0], stages[0]), (SLICE_HEADER, STAGE_HEADER))
+
+    def test_each_run_of_the_test_list_of_a_slice_gives_its_seconds(self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: the row of a slice whose test list ran twice gives only one of the two runs, or their sum, and not the seconds of each run
+        self.two_slices()
+        log = SCENARIO_LOG[:2] + [
+            log_line(25, "test_scope", "Code", 3.4, slice_name="S1", part="g", tests=2, code=1),
+        ] + SCENARIO_LOG[2:]
+        slices, _ = self.printed(log)
+        self.assertEqual(self.slice_rows(slices)["S1"][2], [3.2, 3.4])
+
+    def test_a_run_of_the_check_command_or_of_the_new_tests_counts_for_no_row(self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: a run of the check command, or a run of the new tests at the red check that names no slice, shows in the numbers as a run of a test list or of the whole suite
+        self.two_slices()
+        log = list(SCENARIO_LOG)
+        log.insert(1, log_line(10, "check", "Set-up", 41.3))
+        log.insert(2, log_line(15, "test_scope", "Tests first", 0.8, tests=2))
+        log.insert(4, log_line(21, "check", "Code", 40.2, slice_name="S1", part="g"))
+        log.append(log_line(59, "check", "Whole suite and docs", 43.0))
+        slices, stages = self.printed(log)
+        self.assertEqual(({name: row[2] for name, row in self.slice_rows(slices).items()},
+                          self.stage_rows(stages)),
+                         ({"S1": [3.2], "S2": [4.5]}, WHOLE_SUITE_ROWS))
+
+    def test_a_tests_commit_on_the_base_branch_counts_for_no_slice(self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: `numbers` counts the scenario and fails-when lines of a tests commit that stands on the base branch, before the working branch, for the slice of its trailer
+        self.two_slices(base={"tests/test_store.py": scratch_test(
+            "a_file_is_stored", "A file is stored on the base", "a stored file is lost")})
+        slices, _ = self.printed()
+        self.assertEqual(self.slice_rows(slices)["S1"][:2], ([2.0], [3.0]))
+
+
+class ASliceWhoseTestsNameNoScenario(NumbersCase):
+
+    def test_the_row_of_s1_gives_0_scenarios(self):
+        # Scenario: A slice whose tests name no scenario
+        # Fails when: the row of a slice whose tests commit adds tests with no scenario line gives a count other than 0, or the slice has no row
+        self.two_slices(s1=S1_NO_SCENARIO)
+        slices, _ = self.printed()
+        rows = self.slice_rows(slices)
+        self.assertIn("S1", rows, "the slice table holds no row of S1")
+        self.assertEqual(rows["S1"][0], [0.0])
+
+
+class ANumbersCallThatMissesAnOption(NumbersCase):
+
+    def test_numbers_with_no_run_or_no_base_exits_125_and_names_the_option(self):
+        # Scenario: A call that misses an option
+        # Fails when: `numbers` with no `--run`, or with no `--base`, prints a table, or does not exit 125 with one `runner:` line that names the option it misses
+        self.two_slices()
+        self.write_log(SCENARIO_LOG)
+        for missing, args in (("--run", ("--base", BASE)),
+                              ("--base", ("--run", str(self.run_dir)))):
+            with self.subTest(missing=missing):
+                done = self.numbers(*args)
+                self.assertRefused(done, missing)
+                self.assertEqual(done.stdout, "", self.where(done))
 
 
 if __name__ == "__main__":

@@ -31,6 +31,13 @@ Slice S9 of idea-stages-and-ledger adds the slice-build scenarios A change folde
 file and A change folder from before: an input of each brief names the path of `decisions.md`
 beside the paths of `contextFiles`, only where the change folder holds the file, and one sentence
 of skills/slice-build/SKILL.md names `decisions.md` for the briefs.
+
+Slice S8 of build-stages-and-tests modifies the requirement The test writer gets the tests that a
+slice may affect: the report of the test writer may name more tests that the slice may affect,
+under `Added to the test list` (the interface sheet of design.md, block The text of the skills).
+The class TheReportMayNameMoreTestsThatTheSliceMayAffect reads the input of the slice block and
+the list under the line "Report:" of the test-writer brief; each of its tests names its scenario
+and the wrong behaviour that makes it fail, in its two lines.
 """
 
 import re
@@ -281,6 +288,60 @@ class TheInputNamesTheMayAffectField(unittest.TestCase):
                                      r"|\boptional\b|\bwhere\b|\bwhen\b|\bfifth\b"),
                         "no sentence of The input of skills/slice-build/SKILL.md names `May "
                         "affect` as a field that a slice block may hold")
+
+
+# ---------------------------------------------------------------------------
+# build-stages-and-tests, slice S8: the report of the test writer may name more tests that the
+# slice may affect (modified requirement The test writer gets the tests that a slice may affect)
+# ---------------------------------------------------------------------------
+
+ADDED_TO_THE_LIST = r"Added to the test list"
+# A report item that the brief keeps only for a slice whose block holds the `May affect` field.
+ONLY_WITH_THE_FIELD = (r"\bonly (where|when|if)\b[^.]*" + MAY_AFFECT
+                       + r"|" + MAY_AFFECT + r"[^.]*\bonly\b")
+
+
+def report_items(brief):
+    """The bullets of the list under the line "Report:" of a brief, each with its continuation."""
+    lines = brief.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.strip() == "Report:"), None)
+    if start is None:
+        return []
+    bullets = []
+    for line in lines[start + 1:]:
+        if line.startswith("- "):
+            bullets.append(line)
+        elif line.startswith("  ") and bullets:
+            bullets[-1] += " " + line.strip()
+        elif line.strip() and bullets:
+            break
+    return bullets
+
+
+class TheReportMayNameMoreTestsThatTheSliceMayAffect(BriefCase):
+
+    BRIEF = "Test writer"
+
+    def test_the_input_of_the_may_affect_line_points_to_the_report_for_more_tests(self):
+        # Scenario: A slice with the field
+        # Fails when: the test-writer brief hands on the `May affect` line as the whole list of the tests that the slice may break, with no word that the report may name more of them
+        hits = [b for b in self.inputs
+                if re.search(MAY_AFFECT, b) and re.search(r"\bDelivers\b", b)
+                and re.search(ADDED_TO_THE_LIST + r"|\b(your|the|its) report\b", b, re.I)]
+        self.assertTrue(hits, "no input of the test-writer brief that hands on the `May affect` "
+                              "line says that the report may name more tests that the slice may "
+                              "affect")
+
+    def test_a_slice_without_the_field_keeps_the_report_item_of_the_added_tests(self):
+        # Scenario: A slice without the field
+        # Fails when: the report of the test writer lacks the item `Added to the test list`, or keeps it only for a slice whose block holds a `May affect` line, so the test writer of a slice of four fields names no test that the slice may break
+        brief = section(read(BRIEFS), r"^%s$" % self.BRIEF)
+        items = [b for b in report_items(brief) if re.search(ADDED_TO_THE_LIST, b)]
+        self.assertTrue(items, "the report of the test-writer brief holds no item `Added to the "
+                               "test list`")
+        self.assertEqual([b for b in items if re.search(ONLY_WITH_THE_FIELD, b, re.I)], [],
+                         "the item `Added to the test list` of the report stands only where the "
+                         "slice block holds `May affect`")
 
 
 # ---------------------------------------------------------------------------
