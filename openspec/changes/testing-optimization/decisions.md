@@ -34,6 +34,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** S4 deletes hundreds of tests in one slice; a reviewer may want it split by file group.
 
+### Do the wording requirements of the workflow-docs spec stay as rules of the documents?
+
+> Yes, without the tree check: verify's reader reads the documents against them
+
+**Doubt:** The owner may want the wording requirements removed too, since no machine checks them.
+
 ## Product design
 
 | Decision | Decided | By |
@@ -49,6 +55,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How are the borderline tests of the sort settled? | Prose inside YAML, SVG labels and file-exists tests are word tests and go; the ledger skill's example lines that run against ledger.py stay; tests that run the tree check on the real repo go, since the check command runs it | agent |
 | Does the change also speed up the code tests that remain? | Run the test files in parallel with a small runner script | owner |
 | Which tests count as word tests and are deleted? | A test whose assertion searches prose of a Markdown or text file; a test that runs code, or parses a file a tool reads (YAML, JSON, workflow), stays | agent |
+| Do the wording requirements of the workflow-docs spec stay as rules of the documents? | Yes, without the tree check: verify's reader reads the documents against them | agent |
+| When does the checklist step of a text-only slice turn to doing? | At the slice's first commit, since it has no tests commit | agent |
 
 ### Does the suite keep tests that check the wording of skill and doc text?
 
@@ -188,6 +196,26 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
+### Do the wording requirements of the workflow-docs spec stay as rules of the documents?
+
+> Yes, without the tree check: verify's reader reads the documents against them
+
+**Why:** The owner ruled out checking words by machine, not the rules for what the documents say.
+
+**Not chosen:**
+
+- No: remove them: The documents lose the rules that say what each one must hold
+
+---
+
+### When does the checklist step of a text-only slice turn to doing?
+
+> At the slice's first commit, since it has no tests commit
+
+**Why:** Today the step turns at the first tests commit, which a text-only slice does not have.
+
+---
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -260,6 +288,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | How does the build know that a slice is text-only? | Every row that its Seam line names says Not proven by a test in the seam map; such a slice is built by the path of a repo without specs | agent |
 | Does the change edit a file that setup writes into a repo? | No: the build skills hold the exception; the config example keeps its words tests first, which stay true for slices with a seam | agent |
 | Which library does the runner use? | The standard library only: subprocess and concurrent.futures | agent |
+| Does the strict Antigravity check (check d) see ignored files? | No: it runs on a temporary copy of the listed files | agent |
 
 ### Which files does the tree check read?
 
@@ -328,12 +357,21 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - pytest with pytest-xdist: A new dependency for a suite written for unittest
 
+---
+
+### Does the strict Antigravity check (check d) see ignored files?
+
+> No: it runs on a temporary copy of the listed files
+
+**Why:** The check must read what git would commit, as the other checks do.
+
 ## Slices and tests
 
 | Decision | Decided | By |
 | --- | --- | --- |
 | How does the build of this change treat its own text-only slices, while the installed plugin still has the old rule? | The plan marks those slices text-only, and the build skips their tests commit as a departure you approve at the plan gate | owner |
 | How is the change cut into slices? | Five slices: S1 the tree check reads only files git would commit; S2 the parallel test runner, named in the test command and CI; S3 the tree check drops its wording checks and keeps its tool, link and leak checks; S4 the word tests and their helpers are deleted; S5 the build rule for text-only slices. S4 and S5 are text-only or test-only slices with no tests commit | agent |
+| Which tests does the tree-check slice delete? | The tests of the dropped checks go with the checks; the word-test slice deletes the rest | agent |
 
 ### How does the build of this change treat its own text-only slices, while the installed plugin still has the old rule?
 
@@ -356,3 +394,11 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - One slice per part, the word tests first: Deleting the word tests before the tree check is split would delete tests of checks that stay
+
+---
+
+### Which tests does the tree-check slice delete?
+
+> The tests of the dropped checks go with the checks; the word-test slice deletes the rest
+
+**Why:** A dropped check takes its tests with it, so each slice leaves the suite green.

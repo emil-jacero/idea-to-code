@@ -1013,3 +1013,121 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-12T17:32:01Z"
+    question: "Does the strict Antigravity check (check d) see ignored files?"
+    options:
+      a: "No: it runs on a temporary copy of the listed files"
+    cons: null
+    recommended: "a"
+    reason: "The check must read what git would commit, as the other checks do."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T17:32:02Z"
+    question: "Do the wording requirements of the workflow-docs spec stay as rules of the documents?"
+    options:
+      a: "Yes, without the tree check: verify's reader reads the documents against them"
+      b: "No: remove them"
+    cons:
+      b: "The documents lose the rules that say what each one must hold"
+    recommended: "a"
+    reason: "The owner ruled out checking words by machine, not the rules for what the documents say."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner may want the wording requirements removed too, since no machine checks them."
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-12T17:32:03Z"
+    question: "Which tests does the tree-check slice delete?"
+    options:
+      a: "The tests of the dropped checks go with the checks; the word-test slice deletes the rest"
+    cons: null
+    recommended: "a"
+    reason: "A dropped check takes its tests with it, so each slice leaves the suite green."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T17:32:03Z"
+    question: "When does the checklist step of a text-only slice turn to doing?"
+    options:
+      a: "At the slice's first commit, since it has no tests commit"
+    cons: null
+    recommended: "a"
+    reason: "Today the step turns at the first tests commit, which a text-only slice does not have."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
