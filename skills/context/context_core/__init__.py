@@ -230,8 +230,12 @@ def _check(spec, run, body, by, phase, source, about):
     return problems
 
 
-def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
-    """Append one record to the log of a run folder and return it."""
+def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
+           guard=None):
+    """Append one record to the log of a run folder and return it.
+
+    `guard`, when given, is called under the append lock with the records the log holds then; a
+    problem text it returns refuses the append, so the check reads the log the append extends."""
     spec = types().get(type)
     if spec is None:
         raise Refused("unknown type: %s" % type)
@@ -265,6 +269,10 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
     with open(os.path.join(run, LOCK), "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
+            if guard is not None:
+                problem = guard(read(run)[0])
+                if problem:
+                    raise Refused(problem)
             fd = os.open(os.path.join(run, LOG), os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o644)
             try:
                 size = os.fstat(fd).st_size
@@ -280,11 +288,12 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
 
 
 def read(run):
-    """Every whole line of the log, and each skipped line with its number and cause."""
+    """Every whole line of the log, and each skipped line or newer type version with its number and cause."""
     records, problems = [], []
     path = os.path.join(run, LOG)
     if not os.path.exists(path):
         return records, problems
+    known = types()
     with open(path, encoding="utf-8") as f:
         for number, text in enumerate(f.read().splitlines(), 1):
             if not text.strip():
@@ -297,10 +306,125 @@ def read(run):
             if not isinstance(value, dict):
                 problems.append((number, "not a JSON object"))
                 continue
+            spec = known.get(value.get("type"))
+            version = value.get("type_v")
+            if spec and isinstance(version, int) and not isinstance(version, bool) \
+                    and version > spec["version"]:
+                problems.append((number, "type_v %d of %s is newer than the type file, version %d; "
+                                         "read with the fields this reader knows"
+                                 % (version, value["type"], spec["version"])))
             records.append(value)
     return records, problems
 
 
+def first_line_key(ask):
+    """The normalized first line of a question: case, emphasis marks, spacing and closing punctuation
+    set aside."""
+    lines = str(ask).strip().splitlines()
+    text = re.sub(r"[*_`]", "", lines[0] if lines else "")
+    return " ".join(text.lower().split()).rstrip(" ?!.:;,")
+
+
+class State:
+    """What a replay of a log gives. Each list holds record ids in log order."""
+
+    def __init__(self):
+        self.open_questions = []
+        self.needs_why = []
+        self.second_looks = []
+        self.critical = []
+        self.waiting = []
+        self.states = {}  # record id -> the newest state word a status set on it
+        self.marks = {}   # id of the first claim -> the newest mark
+
+
+def _answer_label(answer):
+    body = answer.get("body") or {}
+    return body.get("choice") or body.get("other")
+
+
 def replay(records):
-    """The state of a run by the rules of How a record changes (stub: S5 delivers it)."""
-    raise NotImplementedError("replay")
+    """The state of a run by the rules of How a record changes, from its lines in order.
+
+    Nothing is stored: the second look and every list come from the links of the records."""
+    known = types()
+    by_id = {}
+    for record in records:
+        if isinstance(record.get("id"), str):
+            by_id[record["id"]] = record
+    state = State()
+    answers = {}   # id -> its answers, in order
+    named_by = {}  # id -> the types of the records that name it
+    replaced = {}  # id -> the id of the newest record of the same type that replaces it
+    root = {}      # id -> the first record of the chain of records of its type that name each other
+    for record in records:
+        ident, type_name = record.get("id"), record.get("type")
+        about = [a for a in (record.get("about") or []) if isinstance(a, str)]
+        body = record.get("body") if isinstance(record.get("body"), dict) else {}
+        spec = known.get(type_name)
+        for target in about:
+            named_by.setdefault(target, set()).add(type_name)
+        if type_name == "answer":
+            for target in about:
+                answers.setdefault(target, []).append(record)
+        if spec and spec.get("state_field") and not body.get(spec.get("part_field", "")):
+            word = body.get(spec["state_field"])
+            for target in about:
+                listed = known.get(by_id.get(target, {}).get("type"), {}).get("states", [])
+                if isinstance(word, str) and word in listed:
+                    state.states[target] = word
+        replaces = body.get("replaces")
+        if isinstance(replaces, str) and replaces in by_id and by_id[replaces].get("type") == type_name:
+            replaced[replaces] = ident
+        for target in about:
+            if target in by_id and by_id[target].get("type") == type_name:
+                root[ident] = root.get(target, target)
+                break
+    for record in records:
+        ident, type_name = record.get("id"), record.get("type")
+        body = record.get("body") if isinstance(record.get("body"), dict) else {}
+        spec = known.get(type_name) or {}
+        if spec.get("waits_for") and spec["waits_for"] not in named_by.get(ident, ()):
+            state.waiting.append(ident)
+        if type_name == "claim" and "mark" in body:
+            state.marks[root.get(ident, ident)] = body["mark"]
+        if type_name == "question":
+            if not answers.get(ident) and state.states.get(ident) != "dropped" and ident not in replaced:
+                state.open_questions.append(ident)
+            if _needs_why(record, answers.get(ident, [])):
+                state.needs_why.append(ident)
+        if type_name == "critical" and state.states.get(ident) != "dropped":
+            state.critical.append(ident)
+    for record in records:
+        if record.get("type") == "decision" and _waits_for_second_look(record, by_id, answers, replaced, state):
+            state.second_looks.append(record["id"])
+    return state
+
+
+def _needs_why(question, answered):
+    """An owner answer that picks a label other than the recommended one and holds no why, newest word."""
+    if not answered:
+        return False
+    newest = answered[-1]
+    body = newest.get("body") or {}
+    recommended = (question.get("body") or {}).get("recommended")
+    return bool(newest.get("by") == "owner" and recommended and body.get("choice")
+                and body["choice"] != recommended and not body.get("why"))
+
+
+def _waits_for_second_look(decision, by_id, answers, replaced, state):
+    """A decision whose opened_by question was replaced, the replacement settled with another answer,
+    and no status `kept` or later decision since."""
+    ident, body = decision["id"], decision.get("body") or {}
+    if state.states.get(ident) == "kept" or ident in replaced:
+        return False
+    opened = body.get("opened_by")
+    if opened not in by_id or opened not in replaced:
+        return False
+    latest = opened
+    while latest in replaced:
+        latest = replaced[latest]
+    if latest == opened or not answers.get(latest):
+        return False
+    before = [_answer_label(a) for a in answers.get(opened, [])]
+    return not before or _answer_label(answers[latest][-1]) != before[-1]

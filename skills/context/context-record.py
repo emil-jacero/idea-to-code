@@ -10,6 +10,7 @@ A list field takes its option again for each item. In a group field (`choice`) e
 --source and --about keep their names: a field of the same name (the `source` of a claim) is given
 in a body file. The body file is one JSON object and is not combined with field options.
 
+A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
 import json
@@ -119,12 +120,23 @@ def add(argv):
     if problem:
         return wrong(problem)
     by = by or "agent"
+    guard = None
+    if type_name == "question" and isinstance(body.get("ask"), str):
+        key = context_core.first_line_key(body["ask"])
+
+        def guard(records):
+            open_ids = set(context_core.replay(records).open_questions)
+            for record in records:
+                if record.get("id") in open_ids and context_core.first_line_key(
+                        (record.get("body") or {}).get("ask", "")) == key:
+                    return "an open question of this run has the same first line: %s" % record["id"]
+            return None
     if by == "owner" and "quote" in fields and not body.get("quote"):
         print("a record by owner needs a quote: give --quote", file=sys.stderr)
         return 1
     try:
         record = context_core.append(run, type_name, body, by=by, phase=phase,
-                                     source=source, about=about)
+                                     source=source, about=about, guard=guard)
     except context_core.Refused as error:
         print(error, file=sys.stderr)
         return 1

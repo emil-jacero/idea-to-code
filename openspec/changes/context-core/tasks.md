@@ -26,10 +26,10 @@
 
 ## 5. S5: Replay
 
-- [ ] 5.1 Add tests in `maintainer/test_context_core.py` for the scenarios: A bad line is skipped and reported; A newer type version is read and reported; A new type file needs no change of the core; A record waits until a record of the type it waits for names it; An open question is open until an answer names it; A dropped question is not open; A replaced question is not open; A pick of another label with no why needs a why; A later answer with a why settles the need; A decision waits for a second look; A kept status ends the second look; A later decision ends the second look; A claim that names an earlier claim updates it; A critical mark holds until a status drops it.
-- [ ] 5.2 Add tests in `maintainer/test_context_record.py` for the scenario: A second open question with the same first line.
-- [ ] 5.3 Add `read` with its problem list and `replay` with the general rule (any `about` link, the states of each type file, the type a record waits for, a later record of the same type that updates an earlier one) and the rules of How a record changes, with the second look computed from the links and never stored.
-- [ ] 5.4 Add the refusal of a second open question with the same normalized first line to `add question`.
+- [x] 5.1 Add tests in `maintainer/test_context_core.py` for the scenarios: A bad line is skipped and reported; A newer type version is read and reported; A new type file needs no change of the core; A record waits until a record of the type it waits for names it; An open question is open until an answer names it; A dropped question is not open; A replaced question is not open; A pick of another label with no why needs a why; A later answer with a why settles the need; A decision waits for a second look; A kept status ends the second look; A later decision ends the second look; A claim that names an earlier claim updates it; A critical mark holds until a status drops it.
+- [x] 5.2 Add tests in `maintainer/test_context_record.py` for the scenario: A second open question with the same first line.
+- [x] 5.3 Add `read` with its problem list and `replay` with the general rule (any `about` link, the states of each type file, the type a record waits for, a later record of the same type that updates an earlier one) and the rules of How a record changes, with the second look computed from the links and never stored.
+- [x] 5.4 Add the refusal of a second open question with the same normalized first line to `add question`.
 
 ## 6. S6: The answer command
 
