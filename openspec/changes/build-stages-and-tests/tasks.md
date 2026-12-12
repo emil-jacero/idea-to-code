@@ -29,9 +29,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 5. The rules for a test
 
-- [ ] 5.1 Extend the text tests for the test-rules scenarios The brief of the test writer asks for both lines, A test of the empty file name, The brief names the edges, A repo with a property tool, A repo with no property tool, The session lists the tests to break, A test that fails under its break, A slice with no critical behaviour, A test that stays green under its break, The failures file names the case, A test with no scenario, Two tests with one Fails when line and The verify skill names both findings
-- [ ] 5.2 In `skills/slice-build/BRIEFS.md`, ask the test writer for the `Scenario:` and `Fails when:` lines, one row per test, the edges of a rule and a property test with `repo.property_tool`; give the code writer the listed tests and the break check with its copy outside the repo. In `SKILL.md`, list the tests of a critical behaviour for the brief; in `FAILURES.md`, add the test that stays green under its break. Verify with the tests of 5.1
-- [ ] 5.3 In `skills/verify/SKILL.md`, add the two findings on the `Scenario:` and `Fails when:` lines of the tests that the change adds. Verify with the tests of 5.1
+- [x] 5.1 Extend the text tests for the test-rules scenarios The brief of the test writer asks for both lines, A test of the empty file name, The brief names the edges, A repo with a property tool, A repo with no property tool, The session lists the tests to break, A test that fails under its break, A slice with no critical behaviour, A test that stays green under its break, The failures file names the case, A test with no scenario, Two tests with one Fails when line and The verify skill names both findings
+- [x] 5.2 In `skills/slice-build/BRIEFS.md`, ask the test writer for the `Scenario:` and `Fails when:` lines, one row per test, the edges of a rule and a property test with `repo.property_tool`; give the code writer the listed tests and the break check with its copy outside the repo. In `SKILL.md`, list the tests of a critical behaviour for the brief; in `FAILURES.md`, add the test that stays green under its break. Verify with the tests of 5.1
+- [x] 5.3 In `skills/verify/SKILL.md`, add the two findings on the `Scenario:` and `Fails when:` lines of the tests that the change adds. Verify with the tests of 5.1
 
 ## 6. Departures, binding answers and no library
 
