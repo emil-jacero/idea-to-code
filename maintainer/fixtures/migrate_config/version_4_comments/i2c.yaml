@@ -1,0 +1,16 @@
+# The config of the docs repo.
+# Ask the owner before a change.
+version: 4
+
+global:
+  plannotator: on    # the owner reads the Inbox
+
+# The repo block: the switches, the gates and the commands.
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: off    # the owner reads each plan in the pull request
+    result: on
+  commands:
+    check: "make check"
