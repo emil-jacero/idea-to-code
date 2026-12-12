@@ -5,17 +5,24 @@ A migration takes a repo from the version that its `i2c.yaml` holds to the curre
 ## Run the program
 
 ```text
-python3 <folder of the setup skill>/migrate_config.py --root <folder> [--set <key>=<value> ...] [--dry-run]
+python3 <folder of the setup skill>/migrate_config.py --root <folder> [--kind workspace|repo] [--keep-openspec] [--dry-run] [--yes] [--set <key>=<value> ...]
 ```
 
 `<folder>` holds the `i2c.yaml`: the root of the repo, or the folder above the main checkout for a workspace file. The program applies one step for each version up to the current one. It writes the whole file or nothing, and the new file passes the check script.
 
+The options after the folder:
+
+- `--kind workspace` or `--kind repo` turns the file into the kind of its folder. Without it the file keeps its kind and the program lists nothing. `--kind workspace` also lists what an earlier setup wrote into the folder as a repo, as Version 4 says.
+- `--keep-openspec` leaves `openspec/` out of the list of `--kind workspace`.
+- `--yes` removes the items of the list. A list that is not empty is removed only with it.
+- `--dry-run` prints the moves and the list and writes nothing.
+
 | Exit | Meaning |
 |---|---|
-| 0 | The file is current: it was current, or the program migrated it. With `--dry-run` it printed its moves and wrote nothing. |
-| 1 | The file cannot be migrated, and the program wrote nothing. The causes: no valid YAML, a file ahead of the plugin, a key that the old form did not know, an old file that misses a switch of `parts` (the message names each as `parts.<switch>`), a given value of the wrong kind, a new file that would fail the check script, or a wrong call. Show the message to the owner and stop. For a missing switch, run the program again when the owner has added each named switch to `parts`. |
+| 0 | The run succeeded. A run without `--dry-run` leaves the file current: it was current, or the program migrated it, and the list is empty or removed. A dry run leaves the file as it was, even an older one. With `--dry-run` it printed its moves and its list and wrote nothing. A run whose list is empty needs no `--yes`. |
+| 1 | The file cannot be migrated, and the program wrote nothing. The causes: no valid YAML, a file ahead of the plugin, a key that the old form did not know, an old file that misses a switch of `parts` (the message names each as `parts.<switch>`), a given value of the wrong kind, a new file that would fail the check script, an `openspec/` folder that holds a change or a spec when `--kind workspace` runs without `--keep-openspec` (the message names each change and each spec), or a wrong call. Show the message to the owner and stop. For a missing switch, run the program again when the owner has added each named switch to `parts`. |
 | 2 | The folder holds no `i2c.yaml`. |
-| 3 | A value is needed. The program wrote nothing and printed each key that it needs. Ask, then run again with `--set`. |
+| 3 | A value is needed, or the list is not empty and `--yes` is missing. The program wrote nothing. For a value it printed each key that it needs: ask, then run again with `--set`. For a list it printed the list and the line `needs: --yes`: show the owner the whole list, and run again with `--yes` after the yes. A `--dry-run` without `--yes` on a list that is not empty exits 3 too, with the list printed: that is how the trial run shows the list. |
 
 A second run on a current file changes no byte.
 
@@ -27,6 +34,8 @@ Each line of the output is one of these:
 - `old -> new: <value>`: the program made the value from the old one. For `rules.decision_records.adr_folder -> repo.adr_folder: <folder>`, compare the folder with the old text, and tell the owner when the old text named something else.
 - `old: removed (reason). Value: <value>`: the old key has no home. The value is printed in full, and the new file does not hold it. A removed value is shown to the owner. The section of the version says what to do with it.
 - `needs: <key> ...`: a value that only the owner knows. The program exits 3 and writes nothing.
+- `cleanup: N items to remove`, then one line `remove: <path>` for each item: the list of the cleanup. A folder or a link ends in a slash. A line `remove: <guide>: the build line, line N` is a line of `AGENTS.md` or `CLAUDE.md`. Show the owner every `remove:` line.
+- `needs: --yes`: the list is not empty and the call did not give `--yes`. The program exits 3 and writes nothing.
 - `note: ...`: a fact that the owner may want to know. Put it in your last answer.
 - `comment: line N, at <old key>: <text>`: a comment of the old file that the program did not keep. Put it back at the new key of that old key. A comment on the line of a key goes on the line of the new key. A note between two blocks goes above the new key. When the old key is removed, the comment has no new key: name it in your last answer with its text.
 - `N comment lines at the top of the old file stay below the version`: the program kept them. Do nothing.
@@ -164,4 +173,44 @@ Change no other file of the repo in this migration.
 
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - Each stale rule of `openspec/config.yaml` was shown to the owner, and the owner's answer is carried out.
+- A second run of the program says that the file is current.
+
+## Version 4
+
+### Why version 4 exists
+
+The block `workspace` of the `i2c.yaml` of a workspace gained one optional key, `workspace.openspec_store`: the id of the OpenSpec store of the workspace, as text. Version 4 changes no key and no value of a file that exists.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1, 2 or 3 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 4
+
+- It writes `version: 4` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it. A workspace file gets no `openspec_store`: the owner adds the key when the workspace has a store.
+- A file from before the version goes through the steps to versions 1, 2 and 3 first, and ends at `version: 4`.
+
+### What the session asks the owner in version 4
+
+No value.
+
+### What the session changes in the other files in version 4
+
+The session changes no other file for the step to version 4. The cleanup below is the one exception, and the program does it.
+
+The cleanup of a workspace set up as a repo. An earlier setup treated a folder that holds the checkouts of several repos as one repo, and wrote into it what a repo needs: the block `repo`, `openspec/`, the folders `openspec-*` and the file `.openspec-target` under `.agents/skills/`, the folders or links `openspec-*` under `.claude/skills/`, and the build line and the verify line in `AGENTS.md` and `CLAUDE.md`.
+
+1. In a folder that setup names a workspace, run the program with `--kind workspace --dry-run` first.
+2. Show the owner the whole list that it prints, each `remove:` line and each value that it printed as removed.
+3. Ask one yes for the whole list, and not one yes for each item.
+4. After the yes, run the program with `--kind workspace --yes`. The program removes exactly the list: `.claude/settings.json`, the line `@AGENTS.md`, the section `## Text rules` and every other line and file stay.
+5. When the program refuses `openspec/` with exit 1 because it holds a change or a spec, ask the owner whether to keep it as the store of the work of the workspace, with `--keep-openspec`, or to stop. On a keep, run steps 1 to 4 again with `--keep-openspec` added. On a stop, change nothing. A later run with `--kind workspace` needs `--keep-openspec` again: without it the program lists `openspec/` or refuses it once more.
+
+A folder that setup names a repo but whose `i2c.yaml` is a workspace file is the mirror: run the program with `--kind repo --dry-run`, show the owner what it prints, ask one yes, and run it with `--kind repo --yes`. The program turns the file into a repo file with the switches of a repo at the defaults of `examples/i2c.yaml`, and `workspace.openspec_store` becomes `repo.openspec_store`. Its list holds the two sections of the workspace guide that setup wrote into `AGENTS.md` and `CLAUDE.md`, as `examples/workspace-guide.md` gives them, with the rows of the table of repos not compared. A section of the same heading that lacks a line of the example file is the owner's, and stays. The program removes no other file, so a call without `--yes` writes nothing when the list is not empty, and exits 3.
+
+### When the migration of version 4 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- In a workspace, the cleanup ran with the one yes of the owner, or the owner kept `openspec/`, and a second run with `--kind workspace` lists nothing.
 - A second run of the program says that the file is current.

@@ -97,6 +97,14 @@ The capture question shows the evidence of tests 2 to 5 in its background: the q
 
 A decision that binds more than one repo is not an ADR. Follow the `Cross-repo decisions:` of `## Decision records` (default: the decision is not written into this repo: name it to the owner as an open next step). An ADR may record this repo's own rule that follows from it.
 
+With no `repo.rules.decision_records.cross_repo_decisions` in this repo and a workspace file (the `i2c.yaml` in the folder that holds the primary checkout) that names `workspace.openspec_store`, name the decision to the owner as an open next step for that store, by the id of the store.
+
+The session writes nothing into that store or into the workspace.
+
+The `Cross-repo decisions:` of this repo wins over the store of the workspace: with that rule set, follow it and name no store.
+
+With no workspace file, or no store in it, the default stays.
+
 On the owner's yes, write the ADR in the form of [ADR-FORMAT.md](./ADR-FORMAT.md), into the ADR folder: the folder of `repo.adr_folder`. Then follow After a write. Never create the ADR folder: the key names a folder of the repo. A repo that holds no `repo.adr_folder` has no ADR folder. A folder of the same name inside a context's folder holds that context's ADRs. To change an ADR that exists, follow Changing an ADR in [ADR-FORMAT.md](./ADR-FORMAT.md).
 
 The grill offers a decision only where `repo.adr_folder` or a decision home names a place for it. In a repo with no ADR folder, write the same decision, on the owner's yes, into the decision home: the place that the `Decision home:` of `## Decision records` names for decisions a future maintainer needs (default: no decision home), in that place's form. Never write it only into the change's design: that is archived with the change. With neither `repo.adr_folder` nor a decision home, the grill makes no offer to record a decision: it stays in the record of decisions, and the write stage writes it into the change.

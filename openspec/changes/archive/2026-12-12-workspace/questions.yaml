@@ -1,0 +1,1850 @@
+idea: "A workspace, a folder that holds the checkouts of several repos and need not be a git repo, gets its own path in setup, its own keys (glossary, adr_folder, openspec_store), two sections of its guide, routing of the Idea, Build and Verify phases to a repo, and a conversion of a workspace that was set up as a repo, with cleanup of what older versions of setup added"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Setup stops in a folder that is no git repo"
+    mark: true
+    source: "skills/setup/SKILL.md:17"
+    read_at: "c99bfeb"
+  - id: "c2"
+    claim: "Setup has one path: in any git folder it writes openspec/, the generated skills, the build line and the repo keys"
+    mark: true
+    source: "skills/setup/SKILL.md:17"
+    read_at: "c99bfeb"
+  - id: "c3"
+    claim: "The workspace file is the i2c.yaml in the folder that holds the primary checkout of a repo, when it holds the block workspace"
+    mark: true
+    source: "skills/setup/CONFIG.md:32"
+    read_at: "c99bfeb"
+  - id: "c4"
+    claim: "The check script accepts no key in the block workspace"
+    mark: false
+    source: "skills/setup/check_config.py:56"
+    read_at: "c99bfeb"
+  - id: "c5"
+    claim: "The current config version is 2"
+    mark: false
+    source: "skills/setup/check_config.py:130"
+    read_at: "c99bfeb"
+  - id: "c6"
+    claim: "A change of a key of i2c.yaml or of a file that setup writes raises the config version"
+    mark: true
+    source: "AGENTS.md:7"
+    read_at: "ee0eb69"
+  - id: "c7"
+    claim: "A decision that binds several repos is not written: by default it is named to the owner as an open next step"
+    mark: true
+    source: "skills/domain-modeling/SKILL.md:98"
+    read_at: "ee0eb69"
+  - id: "c8"
+    claim: "The reference says that nothing the flow needs may live only at the workspace root"
+    mark: true
+    source: "docs/reference/optional-parts.md:143"
+    read_at: "ee0eb69"
+  - id: "c9"
+    claim: "The build and the code review resolve the repo of the work first, and no text says how in a workspace"
+    mark: true
+    source: "skills/slice-build/SKILL.md:39"
+    read_at: "98992e8"
+  - id: "c10"
+    claim: "Only one of the three workspaces holds repo files of an earlier setup, and its openspec folder holds no change and no spec"
+    mark: true
+    source: "evidence/01-workspace-inventory"
+    read_at: "ee0eb69"
+  - id: "c11"
+    claim: "OpenSpec registers a workspace repo whose root holds openspec/ as a store, and a child repo whose openspec/ holds only config.yaml with a store line resolves it; a child with a full openspec/ of its own ignores the line"
+    mark: true
+    source: "evidence/03-store-at-workspace-root"
+    read_at: "ee0eb69"
+  - id: "c12"
+    claim: "agy loads the AGENTS.md of a folder above the git root of its working folder"
+    mark: false
+    source: "evidence/02-agy-parent-guide"
+    read_at: "ee0eb69"
+  - id: "c13"
+    claim: "The current config version is 3, after the merge of the wider research rule"
+    mark: false
+    source: "skills/setup/check_config.py:130"
+    read_at: "c99bfeb"
+critical:
+  - behaviour: "Setup removes what an earlier setup wrote into a workspace"
+    criterion: "lost-data"
+    why: "A wrong removal deletes files that git may not hold, as in a workspace repo with no commit."
+    by: "agent"
+    at: "2026-12-11T19:16:23Z"
+    dropped_by: "agent"
+    dropped_why: "The written spec names the behaviour after the program that does the removal"
+    dropped_at: "2026-12-11T20:48:40Z"
+  - behaviour: "The block workspace names the OpenSpec store"
+    criterion: "public-contract"
+    why: "The workspace file is a config file that other repos and sessions read, and its keys are checked by the check script."
+    by: "agent"
+    at: "2026-12-11T19:16:23Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The step to version 4"
+    criterion: "public-contract"
+    why: "Every repo and workspace that is set up migrates its i2c.yaml by this step."
+    by: "agent"
+    at: "2026-12-11T19:16:23Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The program removes what an earlier setup wrote into a workspace"
+    criterion: "lost-data"
+    why: "The program deletes files that git may not hold, so a wrong item on the list loses the owner's work"
+    by: "agent"
+    at: "2026-12-11T20:48:45Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The cleanup waits for one yes"
+    criterion: "lost-data"
+    why: "Without the yes a run of the program removes files before the owner has seen the list"
+    by: "agent"
+    at: "2026-12-11T20:48:46Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T18:55:19Z"
+    question: "What is a workspace for?"
+    options:
+      a: "It routes work to a repo, holds the terms and decisions that several repos share, and holds the plan of work that spans repos"
+      b: "It is a full repo, and setup only skips the questions that do not fit"
+    cons:
+      b: "A plan in one repo and its code in another, with no path between them"
+    recommended: "a"
+    reason: "The owner's answer of 2026-12-09, section 2 row 1 of the settled design."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-11T18:55:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T18:55:19Z"
+    question: "Does setup set up a workspace that is no git repo?"
+    options:
+      a: "Yes, for routing and the Plannotator switch; a shared term or decision needs a git repo"
+      b: "No, a workspace must be a git repo"
+    cons:
+      b: "A workspace that is a plain folder stays without setup"
+    recommended: "a"
+    reason: "The owner's answer of 2026-12-09, section 2 row 3 of the settled design, and the note that a workspace need not be a git repo."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-11T18:55:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T18:55:19Z"
+    question: "Which keys does the block workspace hold in this change?"
+    options:
+      a: "glossary, adr_folder and openspec_store, each optional; a present key names its place, and a path counts from the workspace folder"
+      b: "Switches for each shared part, beside the places"
+    cons:
+      b: "Two keys for one part, which the owner refused in favour of places"
+    recommended: "a"
+    reason: "Section 3 of the settled design and the owner's comments: no switch for a shared thing, and the store key is openspec_store. The tracker key comes with change 3."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-11T18:55:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T18:55:19Z"
+    question: "Where does work go when a session starts in a workspace?"
+    options:
+      a: "An enhancement goes to the OpenSpec store; one change goes to its repo, where the step commands run with that repo's own i2c.yaml; build and verify name the repo of the change first and run in it"
+      b: "A change may be planned in the workspace and built in a child repo"
+    cons:
+      b: "The plan and the code stand in two repos, the gap that the design closes"
+    recommended: "a"
+    reason: "Section 4 of the settled design."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-11T18:55:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T18:55:19Z"
+    question: "What does setup ask and write in a workspace?"
+    options:
+      a: "It names the kind of the folder first, asks five questions (Plannotator, the autonomy, the glossary, the decision folder, the store), and writes i2c.yaml with global and workspace, the two sections of the guide, the CLAUDE.md line and the plugin in .claude/settings.json; it writes no repo key, no openspec folder, no build line and no verify line"
+      b: "The questions of a repo, with the ones that do not fit skipped"
+    cons:
+      b: "The more than twenty questions of a repo, which the owner called wrong in a workspace"
+    recommended: "a"
+    reason: "Section 6 of the settled design; the sixth question, on the tracker, comes with change 3."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-11T18:55:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T18:55:20Z"
+    question: "What happens to a workspace that an earlier setup set up as a repo?"
+    options:
+      a: "Setup converts it: it shows each key that it removes, and asks what becomes of the openspec folder, the store of the workspace or removed"
+      b: "It stays a repo until the owner converts it by hand"
+    cons:
+      b: "The repo files stay, and the workspace keeps asking the questions of a repo"
+    recommended: "a"
+    reason: "Section 6 of the settled design."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-11T18:55:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T18:55:20Z"
+    question: "What does setup recommend in a repo below a workspace for the store?"
+    options:
+      a: "The store of the workspace, as the value of the repo's own key, which the repo writes into its own file"
+      b: "No recommendation"
+    cons:
+      b: "A lone clone of the repo would not know the store of its workspace"
+    recommended: "a"
+    reason: "Section 6 of the settled design."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/changes/archive/2026-12-10-config-form/evidence/02-settled-design/workspace-design.md"
+      at: "2026-12-11T18:55:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-11T18:55:52Z"
+    question: "What does the Idea phase do with work of several repos that is no enhancement, before the tracking item exists?"
+    background: "Started in a workspace, the Idea phase sorts an idea: an enhancement goes to the OpenSpec store, one change goes to its repo. The third sort, work of several repos that is no enhancement, becomes a tracking item, and the tracking item comes only with change 3. Until then this change must say what happens to such work."
+    options:
+      a: "One change per repo, one run at a time"
+      b: "The Idea phase stops and says that such work waits for the tracking item"
+      c: "It goes to the OpenSpec store as an entry, when the workspace names a store"
+    pros:
+      a: "The work starts today, and the order of the repos stands in the thread"
+      b: "No change is started that change 3 would have to adopt"
+      c: "One place records the whole work"
+    cons:
+      a: "Nothing but the thread ties the changes together until change 3"
+      b: "Such work cannot start through the flow until change 3 is released"
+      c: "It uses the store for work that is no enhancement, against the words of the design"
+    recommended: "a"
+    reason: "It blocks no work, and change 3 adds the tracking item on top of the same runs. My judgement, from section 4 of the settled design."
+    stakes: "What a session in a workspace does with such an idea until change 3"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The routing text names the third sort and says: one change per repo, with the order in the thread"
+    answer:
+      choice: "a"
+      text: null
+      why: "We can still let it create a single run/thread folder in <home>/.i2c that is used for the IDEA phase"
+      by: "owner"
+      rule: null
+      at: "2026-12-11T18:59:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K7DM71NH54ATV2N24XAM0H"
+      key: "q-f8ad9215"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-11T18:55:52Z"
+    question: "Where does a session in a repo below a workspace write a term or a decision that several repos share?"
+    background: "Today a decision that binds several repos is not written at all: the domain-modeling skill names it to you as an open next step, unless the repo's own rule on cross-repo decisions says otherwise. A workspace can now name a shared glossary and a shared decision folder. The question is which wins when both the workspace and the repo say something."
+    options:
+      a: "The places of the workspace are the default, and a repo's own rule on cross-repo decisions wins"
+      b: "Setup writes into each repo's file a rule that names the workspace folder"
+      c: "The places of the workspace always win"
+    pros:
+      a: "No key is copied into each repo, and a repo with a rule of its own keeps it"
+      b: "The repo file says where its shared decisions go, also in a lone clone"
+      c: "One place for every repo below, with no exception"
+    cons:
+      a: "A repo that states a rule ignores the shared folder of its workspace"
+      b: "The same place is written in each repo, and goes stale when the workspace moves it"
+      c: "A repo's own rule on cross-repo decisions is silently ignored below a workspace"
+    recommended: "a"
+    reason: "It names each place once and keeps a repo's own words. A lone clone keeps today's default, which suits it: it has no shared place. My judgement, not researched."
+    stakes: "Where shared terms and decisions land, and what the domain-modeling skill offers"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The domain-modeling skill reads the workspace file for its two places when the repo states no rule of its own"
+    answer:
+      choice: "a"
+      text: null
+      why: "I generally am not making the workspace repos themself public on github. But to allow outside developers each repo should be able to stand alone. That said, sometimes a workspace repo is public. And other times it is only a local folder on my computer. That is the reason for why repo need to be able to stand alone.\nFor the platform workspace they can reference and write to either the enhancement store or to the .github tracking issue"
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:03:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q13"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K7DM71NH54ATV2N24XAM0H"
+      key: "q-841c8084"
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-11T18:55:52Z"
+    question: "How is a shared term or decision committed in a workspace that is a git repo?"
+    background: "A workspace that is a git repo gets files from the flow: a shared term, a decision, later a tracking file. You decided that a workspace file holds no commit rule of one repo, so no key says how such a commit is written. The change that needs the term is a run in a child repo, and its plan commit cannot carry a file of another repo."
+    options:
+      a: "The session commits it in the workspace with the defaults of the commit skill, and pushes nothing"
+      b: "The session writes the file, leaves it uncommitted, and names it to you"
+      c: "The workspace file gets commit rules of its own"
+    pros:
+      a: "The file is in git at once, and you push when you want"
+      b: "No commit outside the repo of the run"
+      c: "Each workspace can say how its commits look"
+    cons:
+      a: "A commit in a repo other than the one the run works in"
+      b: "An uncommitted file in a folder that nobody reviews is easy to forget"
+      c: "It undoes your comment that a workspace file holds no commit rule"
+    recommended: "a"
+    reason: "A shared term that stays uncommitted reaches no other person, and the defaults of the commit skill hold in any repo. My judgement, not researched."
+    stakes: "Commits that the flow makes outside the repo of a run"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The domain-modeling skill commits a workspace capture with the commit skill's defaults and pushes nothing"
+    answer:
+      choice: "other"
+      text: "Neither. I don't think we should store decisions in workspace repos. It should always be either enhancement store, github issue or none."
+      why: "I don't think we should store decisions in workspace repos. It should always be either enhancement store, github issue or none."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:05:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q12"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K7DM71NH54ATV2N24XAM0H"
+      key: "q-5a576901"
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-11T18:55:53Z"
+    question: "How does setup ask before it removes what an earlier setup wrote into a workspace?"
+    background: "You asked that the migration removes what earlier versions of setup added to a workspace. In one of your workspaces that is an i2c.yaml with the keys of a repo, an openspec folder, twelve generated skills and two lines of the guide, all untracked: git cannot bring them back. Its openspec folder holds no change and no spec."
+    options:
+      a: "One list of every file, folder and line, and one yes for the whole list"
+      b: "One question for each item"
+      c: "No question: setup removes it and lists what it removed"
+    pros:
+      a: "One answer, and you see everything before anything goes"
+      b: "You can keep a single item"
+      c: "No question at all"
+    cons:
+      a: "A long list to read once"
+      b: "About fifteen questions for one workspace"
+      c: "An untracked file is lost for good when the list is wrong"
+    recommended: "a"
+    reason: "It shows each item before the removal, at the cost of one answer. Removal of untracked files cannot be undone. Source: the inventory of the three workspaces."
+    stakes: "Files in your workspaces that git may not hold"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The migration guide of version 4 lists the cleanup, shows the list and asks one yes, and a folder openspec that holds a change or a spec gets its own question"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It shows each item before the removal, at the cost of one answer. Removal of untracked files cannot be undone. Source: the inventory of the three workspaces."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:04:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K7DM71NH54ATV2N24XAM0H"
+      key: "q-36abe232"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q10"
+    replaces: "q3"
+    asked: "2026-12-11T19:05:27Z"
+    question: "Which shared places does the block workspace name, now that no decision is stored in a workspace repo?"
+    background: "You answered today that no decision is stored in a workspace repo: a decision that binds several repos goes to the enhancement store, a tracking issue, or nowhere. The design of 2026-12-09 also gave the workspace a shared glossary, and a workspace repo is often private or only a local folder, so an outside developer of a repo never sees it. The question is whether shared terms follow your rule for decisions."
+    options:
+      a: "Only the OpenSpec store: a shared term goes, like a decision, to the store, a tracking issue, or the glossary of each repo that uses it"
+      b: "The store and a shared glossary; no decision folder"
+      c: "The store, and a shared glossary that must lie inside a child repo, such as the store repo"
+    pros:
+      a: "Every term that a repo needs stands in a place that its outside developers can read"
+      b: "One definition of a term that crosses repos"
+      c: "One definition, in a repo that can be public"
+    cons:
+      a: "Two repos that each define the same term can drift apart"
+      b: "The same reach problem as a decision: a private or local workspace hides the term from a repo's outside developers"
+      c: "A term of the whole workspace lives in one child repo, and the other repos point into it"
+    recommended: "a"
+    reason: "Your reason for decisions, that each repo must stand alone for outside developers, holds for terms in the same way. My reading of your note on the second card."
+    stakes: "The keys of the block workspace, and the rules of the domain-modeling skill"
+    stopped: null
+    holds_up: "Architecture design"
+    predicted_answer: "a"
+    predicted_outcome: "The block workspace holds only openspec_store in this change, and the domain-modeling skill reads no workspace place"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your reason for decisions, that each repo must stand alone for outside developers, holds for terms in the same way. My reading of your note on the second card."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:07:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    second_look: "q15"
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K7YDH9FD42TBKSFHNPA6H5"
+      key: "q-7d5c99ee"
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q1"
+    asked: "2026-12-11T19:08:21Z"
+    question: "What is a workspace for?"
+    background: "The owner answered on 2026-12-11 that no decision and no shared term is stored in a workspace repo."
+    options:
+      a: "It routes work to a repo, holds the terms and decisions that several repos share, and holds the plan of work that spans repos"
+      b: "It routes work to a repo and names the plan of work that spans repos (the OpenSpec store, later a tracking item); it stores no term and no decision"
+    pros:
+      a: "One home for what crosses repos"
+      b: "Each repo stands alone for its outside developers"
+    cons:
+      a: "A private or local workspace hides a shared term or decision from the outside developers of a repo"
+      b: "Two repos that each define a shared term can drift apart"
+    recommended: "b"
+    reason: "The owner's answers of 2026-12-11 to q10 and q12."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The block workspace names only openspec_store; no skill stores a term or a decision in a workspace"
+    answer:
+      choice: "b"
+      text: null
+      why: "I don't think we should store decisions in workspace repos. It should always be either enhancement store, github issue or none. A shared term goes, like a decision, to the store, a tracking issue, or the glossary of each repo that uses it."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:08:21Z"
+    thoughts: "The why joins the owner's own answer to q10 and the option that the owner picked in q12. The owner's note on the reason: workspace repos are often private or only local folders, and each repo must stand alone for outside developers."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: "q9"
+    asked: "2026-12-11T19:08:40Z"
+    question: "Where does a session in a repo below a workspace write a term or a decision that several repos share?"
+    background: "You answered this before your answer that a workspace stores no term and no decision. The workspace now names one shared place only: its OpenSpec store. So the default below means: with no rule of its own, a repo offers the store of its workspace for a decision that binds several repos, and its own glossary for a term."
+    options:
+      a: "The places of the workspace are the default, and a repo's own rule on cross-repo decisions wins"
+      b: "Setup writes into each repo's file a rule that names the workspace store"
+      c: "The places of the workspace always win"
+    pros:
+      a: "No key is copied into each repo, and a repo with a rule of its own keeps it"
+      b: "The repo file says where its shared decisions go, also in a lone clone"
+      c: "One place for every repo below, with no exception"
+    cons:
+      a: "A repo that states a rule ignores the store of its workspace"
+      b: "The same place is written in each repo, and goes stale when the workspace changes its store"
+      c: "A repo's own rule on cross-repo decisions is silently ignored below a workspace"
+    recommended: "a"
+    reason: "Your earlier answer, asked again because the answer above it changed: it still fits a workspace whose one shared place is the store."
+    stakes: "What the domain-modeling skill offers in a repo below a workspace"
+    stopped: null
+    holds_up: "Architecture design"
+    predicted_answer: "a"
+    predicted_outcome: "The domain-modeling skill offers the workspace store for a cross-repo decision when the repo states no rule of its own"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your earlier answer, asked again because the answer above it changed: it still fits a workspace whose one shared place is the store."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:09:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K845YXZ3G9QMGEJZ9DEZBY"
+      key: "q-841c8084"
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: "q10"
+    asked: "2026-12-11T19:08:41Z"
+    question: "How is a shared term or decision committed in a workspace that is a git repo?"
+    background: "Your own answer to this was: neither, a workspace repo stores no decision. Your answer since then on the glossary changed the decision that this one hangs from, so the ledger asks it once more. The same answer settles it."
+    options:
+      a: "The session commits it in the workspace with the defaults of the commit skill, and pushes nothing"
+      b: "The session writes the file, leaves it uncommitted, and names it to you"
+      c: "The workspace file gets commit rules of its own"
+      d: "Neither: no term and no decision is stored in a workspace repo, so the flow commits nothing there"
+    pros:
+      a: "The file is in git at once"
+      b: "No commit outside the repo of the run"
+      c: "Each workspace can say how its commits look"
+      d: "Each repo stands alone, and the flow writes nothing into a workspace repo"
+    cons:
+      a: "A commit in a repo other than the one the run works in"
+      b: "An uncommitted file in a folder that nobody reviews is easy to forget"
+      c: "It undoes your comment that a workspace file holds no commit rule"
+      d: "A term that two repos share is defined in each of them"
+    recommended: "d"
+    reason: "Your earlier answer, asked again because the answer above it changed."
+    stakes: "Commits of the flow outside the repo of a run"
+    stopped: null
+    holds_up: "Architecture design"
+    predicted_answer: "d"
+    predicted_outcome: "No skill writes or commits a file in a workspace repo; setup writes the workspace files and the owner commits them"
+    answer:
+      choice: "d"
+      text: null
+      why: "recommendation: Your earlier answer, asked again because the answer above it changed."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:10:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K845YXZ3G9QMGEJZ9DEZBY"
+      key: "q-5a576901"
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q10"
+    replaces: "q12"
+    asked: "2026-12-11T19:10:36Z"
+    question: "Which shared places does the block workspace name, now that no decision is stored in a workspace repo?"
+    background: "You answered this a few minutes ago. The ledger asks it once more because the answer it hangs from was recorded twice: first in your own words, then as the option that you picked, and the tool counts the two as different answers. The same answer settles it."
+    options:
+      a: "Only the OpenSpec store: a shared term goes, like a decision, to the store, a tracking issue, or the glossary of each repo that uses it"
+      b: "The store and a shared glossary; no decision folder"
+      c: "The store, and a shared glossary that must lie inside a child repo, such as the store repo"
+    pros:
+      a: "Every term that a repo needs stands in a place that its outside developers can read"
+      b: "One definition of a term that crosses repos"
+      c: "One definition, in a repo that can be public"
+    cons:
+      a: "Two repos that each define the same term can drift apart"
+      b: "A private or local workspace hides the term from a repo's outside developers"
+      c: "A term of the whole workspace lives in one child repo, and the other repos point into it"
+    recommended: "a"
+    reason: "Your earlier answer, asked again because the tool counted the answer above it as changed."
+    stakes: "The keys of the block workspace"
+    stopped: null
+    holds_up: "Architecture design"
+    predicted_answer: "a"
+    predicted_outcome: "The block workspace holds only openspec_store in this change"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your earlier answer, asked again because the tool counted the answer above it as changed."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:14:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K87KN5YJJG0QHPK0FXT03Y"
+      key: "q-7d5c99ee"
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-11T19:16:23Z"
+    question: "What are the parts of the change?"
+    options:
+      a: "Seven parts: the check script (the workspace key and version 4), the migration program (the step to version 4 and the cleanup list), the setup skill (the kind of a folder, the path of a workspace, the conversion), the migration guide (the section of version 4), the routing of the step commands from a workspace with the run of a workspace, the domain-modeling skill (the store of the workspace for a cross-repo decision), and the reference documents"
+      b: "One part per skill file that changes"
+    cons:
+      b: "Splits one behaviour, such as the cleanup, over several parts with no one place to test it"
+    recommended: "a"
+    reason: "Each part has one public interface that the kit already tests: a script's command line or the text of a skill. Source: maintainer/test_check_config.py, maintainer/test_migrate_config.py, the text tests of the skills."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:16:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-11T19:16:23Z"
+    question: "Where does the Idea phase of work of several repos keep its run?"
+    options:
+      a: "A run of the workspace: its run folder is <home>/.i2c/runs/<the workspace path, / turned to ->/<name>, also in a plain folder, with its own ledger and thread; it writes no change folder, and it ends with the repos in order and one idea line for each, which starts each repo's own run"
+      b: "In the run folder of the first repo of the list"
+    cons:
+      b: "The run of the whole work would hang off one repo, and the other repos' runs would not find it"
+    recommended: "a"
+    reason: "The owner's note on the first card: one run folder and one thread under <home>/.i2c for the Idea phase of the whole. The path rule is the one of RUN.md, applied to a folder that may have no git."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:16:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The run folder of a workspace hangs on the path of the workspace folder, so a workspace that moves loses its runs."
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-11T19:16:24Z"
+    question: "Which form does the key workspace.openspec_store take?"
+    options:
+      a: "Text, the id of the store, the same form as repo.openspec_store"
+      b: "A block with the id and the path of the store"
+    cons:
+      b: "The path is already in OpenSpec's registry of stores, so the file would hold it twice"
+    recommended: "a"
+    reason: "The skills name a store by its id with --store, and the runnable check showed that a child repo with an openspec folder of its own uses only --store. Source: evidence/03-store-at-workspace-root."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:16:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-11T19:16:24Z"
+    question: "Who finds and removes what an earlier setup wrote into a workspace?"
+    background: "You chose one list and one yes for the cleanup. Either a program finds the items and removes them after your yes, or the session does it by the steps of the migration guide, with plain commands. The build writes the tests before the code, and then locks them; the removal is marked critical, because the one real case has no git history."
+    options:
+      a: "A program: the migration program lists the items with --dry-run, and removes exactly that list when it runs with --yes"
+      b: "The session: the guide lists the items, and the session finds, shows and removes them with plain commands"
+    pros:
+      a: "Catches: that only the listed items go, that an openspec folder with a change or a spec is refused, and that a second run finds nothing"
+      b: "Catches: that the guide names each item and asks before the removal; no new code"
+    cons:
+      a: "Misses: a residue of a setup that the program does not know, such as a file that a project added by hand; about 200 lines of code and their tests"
+      b: "Misses: what the session removes in fact; a slip deletes an untracked file for good"
+    recommended: "a"
+    reason: "The removal deletes files that git may not hold, and only a program lets a test prove what goes. My judgement, from the inventory of the three workspaces."
+    stakes: "The safety of the cleanup, and about 200 lines of code"
+    stopped: null
+    holds_up: "Program design"
+    predicted_answer: "a"
+    predicted_outcome: "The migration program gets a cleanup of a workspace, and the guide of version 4 tells the session to show its list and ask one yes"
+    answer:
+      choice: "a"
+      text: null
+      why: "I believe we already have this program, but it may need expansion"
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:18:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K8JBGREES6RH0NV96C12V9"
+      key: "q-00eb526a"
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:19:14Z"
+    question: "Seam of the check script"
+    options:
+      a: "The command line of check_config.py, run on fixture folders of a workspace file and a repo below it: catches the exit code and each finding on workspace.openspec_store and on version 4; misses what a skill does with the value; no outside system"
+      b: "Calls of the functions inside the script"
+    cons:
+      b: "Misses the exit code and the words that setup and the step commands read"
+    recommended: "a"
+    reason: "The kit tests the check script at its command line, in maintainer/test_check_config.py and maintainer/test_setup_version.py."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:19:14Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-11T19:19:14Z"
+    question: "Seam of the migration program"
+    options:
+      a: "The command line of migrate_config.py on temporary copies of fixture folders: catches the step to version 4, the list of --dry-run, that --yes removes exactly that list, the refusal of an openspec folder with a change or a spec, and that a second run finds nothing; misses whether the session shows the list and waits for the yes; the file system is the real thing in a temporary folder"
+      b: "Calls of the functions inside the program"
+    cons:
+      b: "Misses the exit codes and the files that the run leaves"
+    recommended: "a"
+    reason: "The kit tests the migration program at its command line on temporary copies, in maintainer/test_migrate_config.py. The cleanup is critical by lost data, so the test reads the files that remain."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:19:14Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:19:14Z"
+    question: "Seam of the setup skill"
+    options:
+      a: "The text of skills/setup/SKILL.md and CONFIG.md, read by the text tests: catches that setup names the kind of a folder, runs in a plain folder, asks the five questions, writes the workspace files and no repo file, calls the cleanup with --dry-run and then --yes after one yes, and recommends the workspace store in a repo below; misses what a session does with the text; no outside system"
+      b: "A run of setup by a session on a fixture workspace"
+    cons:
+      b: "A live run costs a session and its result varies from run to run"
+    recommended: "a"
+    reason: "The kit tests skill text with text tests, in maintainer/test_setup_choices.py, test_setup_stop.py and test_setup_version.py."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:19:14Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:19:15Z"
+    question: "Seam of the migration guide"
+    options:
+      a: "The text of skills/setup/MIGRATE.md, read by maintainer/test_migrate_guide.py: catches the section of version 4, its list of what an earlier setup wrote, and the order dry run, one yes, removal; misses what a session does with it"
+      b: "No test of the guide"
+    cons:
+      b: "The section of version 4 could lose a step with no test that notices"
+    recommended: "a"
+    reason: "The kit tests the guide with maintainer/test_migrate_guide.py."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:19:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-11T19:19:15Z"
+    question: "Seam of the routing from a workspace"
+    options:
+      a: "The text of the idea, build and verify skills and of RUN.md of the grilling skill, read by the text tests: catches that a step command started in a workspace sorts the work, names the repo and runs from its root, and that the run of a workspace has its run folder by the path rule and writes no change; misses a live session in a plain folder"
+      b: "A run of a step command by a session in a fixture workspace"
+    cons:
+      b: "A live run costs a session and its result varies from run to run"
+    recommended: "a"
+    reason: "The kit tests skill text with text tests, in maintainer/test_idea_skill.py and test_ledger_skill.py."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:19:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-11T19:19:15Z"
+    question: "Seam of the domain-modeling skill"
+    options:
+      a: "The text of skills/domain-modeling/SKILL.md, read by a text test: catches that a repo with no rule on cross-repo decisions offers the store of its workspace, and that a repo's own rule wins; misses a live capture"
+      b: "No test"
+    cons:
+      b: "The default could fall back to today's words with no test that notices"
+    recommended: "a"
+    reason: "The kit tests skill text with text tests."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:19:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:19:15Z"
+    question: "Seam of the reference documents"
+    options:
+      a: "The docs pass of the build and the reference tests (maintainer/test_reference_docs.py): catches broken links and the presence of the workspace section; misses whether each sentence is true, which verify reads"
+      b: "A text test for each sentence of the reference"
+    cons:
+      b: "It would pin prose that the docs writer must be free to word"
+    recommended: "a"
+    reason: "The reference documents are checked by the docs pass and its tests, as in every change of the kit."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:19:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q22"
+    replaces: null
+    asked: "2026-12-11T19:20:24Z"
+    question: "How does a caller start the cleanup of a workspace?"
+    options:
+      a: "A mode of migrate_config.py: --kind workspace makes the file a workspace file and lists the cleanup; --dry-run prints the moves and the list and writes nothing; without --yes and with a list that is not empty it exits 3 with the line needs: --yes and writes nothing; with --yes it writes the file and removes exactly the list; --keep-openspec leaves the openspec folder out of the list"
+      b: "A new script of its own, cleanup_workspace.py"
+    cons:
+      b: "Two programs that read and write the same file, and setup must call both in order"
+    recommended: "a"
+    reason: "The owner's note on the cleanup card: the migration program exists and may need expansion. Exit 3 already means: a value is needed, and nothing is written. Source: skills/setup/MIGRATE.md, Run the program."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q22"
+    replaces: null
+    asked: "2026-12-11T19:20:24Z"
+    question: "What does the cleanup list hold?"
+    options:
+      a: "Each item that setup writes into a repo and not into a workspace, where it stands: the block repo of i2c.yaml (each value printed as removed), the folder openspec, the folders openspec-* and the file .openspec-target under .agents/skills, the folders or links openspec-* under .claude/skills, and the build line and the verify line, word for word, in AGENTS.md and CLAUDE.md; a folder that the removal leaves empty goes too; nothing else"
+      b: "Every file that setup may have touched, the settings and the CLAUDE.md line included"
+    cons:
+      b: "It removes the plugin from .claude/settings.json and the line @AGENTS.md, which a workspace keeps"
+    recommended: "a"
+    reason: "Section 6 of the settled design names what setup writes in a workspace and what it does not; skills/setup/SKILL.md step 3 names what it writes in a repo; the inventory shows the one real case."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "An earlier release of setup may have written an item that the list does not name, such as a file of another harness, and the cleanup would leave it."
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q22"
+    replaces: null
+    asked: "2026-12-11T19:20:24Z"
+    question: "What does the cleanup do with an openspec folder that holds a change or a spec?"
+    options:
+      a: "It refuses: exit 1, nothing written, the change or the spec named; setup then asks the owner to keep the folder as the store (--keep-openspec) or to move the work first"
+      b: "It removes the folder with the rest of the list"
+    cons:
+      b: "A plan or a spec that git may not hold is lost"
+    recommended: "a"
+    reason: "The removal is marked critical by lost data; the one real case holds no change and no spec, so the refusal costs it nothing."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:20:24Z"
+    question: "How does the check script hold the key workspace.openspec_store and version 4?"
+    options:
+      a: "The block workspace accepts one key, openspec_store, as text; any other key fails and is named; the current version is 4, and a file of version 3 is behind and still works"
+      b: "The block workspace accepts any key"
+    cons:
+      b: "A wrong key such as glossary would pass silently, against the owner's answer that a workspace stores no term"
+    recommended: "a"
+    reason: "The owner's answers q13 and q16; the rule of the repo on the version, AGENTS.md:7."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:20:25Z"
+    question: "What does the step to version 4 change in a file?"
+    options:
+      a: "The number of the version only, in a repo file and in a workspace file; the cleanup runs only with --kind workspace"
+      b: "It also converts each file below a workspace"
+    cons:
+      b: "The program would guess the kind of a folder, which setup settles with the owner"
+    recommended: "a"
+    reason: "Version 4 adds an optional key, so no file of version 3 needs a value; the kind of a folder is settled by setup, section 6 of the settled design."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-11T19:20:25Z"
+    question: "Where do the rules of the routing from a workspace stand?"
+    options:
+      a: "In one file of the grilling skill, WORKSPACE.md, beside RUN.md and AUTONOMY.md; the idea, build and verify skills point at it in their checks of the start"
+      b: "The same text in each of the three step commands"
+    cons:
+      b: "Three copies of one rule drift apart"
+    recommended: "a"
+    reason: "The grilling skill holds the files that the three step commands share: RUN.md and AUTONOMY.md."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-11T19:20:25Z"
+    question: "How do the three step commands know that they started in a workspace?"
+    options:
+      a: "The folder they start in holds an i2c.yaml with the block workspace; then the checks of the start run on the repo of the work, after the routing has named it, and never on the workspace folder"
+      b: "They ask the owner each time"
+    cons:
+      b: "A question in each run, for a fact that the file states"
+    recommended: "a"
+    reason: "The workspace file states its kind by its block, the owner's answer of 2026-12-09."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-11T19:20:26Z"
+    question: "What does the domain-modeling skill do with a decision that binds several repos, below a workspace that names a store?"
+    options:
+      a: "With no rule of the repo's own, it names the decision to the owner as an open next step to record in the OpenSpec store of the workspace, by its id; it writes nothing into the store and nothing into the workspace"
+      b: "It writes the decision into the store itself"
+    cons:
+      b: "A write into another repo, which the owner's answers keep out of a run, and the form of an entry in the store belongs to the store part"
+    recommended: "a"
+    reason: "The owner's answers q14 and q15, and section 10 of the settled design: how an entry is written in the store stays with the store part."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner's answer that the workspace store is the default may mean that the skill writes the decision into the store, not only names it."
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:20:26Z"
+    question: "Where does the text of the two sections of a workspace guide come from?"
+    options:
+      a: "A file of the plugin, examples/workspace-guide.md, that setup fills and writes into the AGENTS.md of the workspace: the section Workspace with its table of repos and its routing, and a section that says the workspace stores no term and no decision and where each goes"
+      b: "Setup writes the text from its own skill file"
+    cons:
+      b: "The text of a file that setup writes would stand inside a skill, where no test of the examples reads it"
+    recommended: "a"
+    reason: "Setup copies each file it writes from examples/, as it does with examples/i2c.yaml and examples/verify.md."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:20:26Z"
+    question: "Which libraries does the change add?"
+    options:
+      a: "None: the scripts use the standard library of Python and PyYAML, which the kit has"
+      b: "A library for the file tree"
+    cons:
+      b: "The standard library holds what the cleanup needs"
+    recommended: "a"
+    reason: "skills/setup/migrate_config.py imports only the standard library and yaml."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-11T19:20:50Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Five slices. S1, the tracer bullet: a workspace file names its store at version 4 (the check script, the step to version 4, the version that setup writes, the record of version 4 and the section of version 4 in the guide). S2: the cleanup of a workspace that an earlier setup set up as a repo (--kind workspace, --dry-run, --yes, --keep-openspec, the refusal, and the cleanup steps of the guide), depends on S1. S3: setup in a workspace (the kind of a folder, a plain folder, the five questions, the guide file of a workspace, the conversion through S2, the store recommended in a repo below, the child repos with no i2c.yaml), depends on S2. S4: the routing from a workspace (WORKSPACE.md, the three step commands, the run of a workspace and its run folder, work of several repos), depends on S1. S5: the store of the workspace for a cross-repo decision in the domain-modeling skill, depends on S1. The reference documents go to the docs pass."
+      b: "One slice per part of the seam map"
+    cons:
+      b: "The first slice would not cross the check script, the program, setup and the guide, so no tracer bullet"
+    recommended: "a"
+    reason: "S1 is the least behaviour that crosses every layer that changes a file of the kit for version 4; each later slice adds one capability. Source: CUT.md of the grilling skill."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:20:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q28"
+    replaces: null
+    asked: "2026-12-11T19:22:07Z"
+    question: "What does the mode --kind repo of the migration program do?"
+    background: "You asked for a mode for repos beside --kind workspace. The workspace mode turns a repo file into a workspace file and removes what setup writes only into a repo. A repo mode can mirror it, clean what older releases left in a repo, or both."
+    options:
+      a: "The mirror: it turns a workspace file into a repo file and removes what setup writes only into a workspace, the two sections of the workspace guide; setup then asks the questions of a repo"
+      b: "A cleanup of a repo: it lists what older releases left in a repo that the flow no longer uses, such as the seven unused OpenSpec skills, and removes it with --yes"
+      c: "Both: the mirror, and the cleanup of what older releases left"
+    pros:
+      a: "A folder that was set up as a workspace by mistake can be undone the same safe way, with --dry-run and --yes"
+      b: "Every repo that is set up gets the same safe cleanup"
+      c: "One mode covers every case of a repo"
+    cons:
+      a: "It cleans nothing that older releases left in an ordinary repo"
+      b: "Setup already deletes the unused OpenSpec skills at each run, so the list holds little today and must be kept up to date with each release"
+      c: "About twice the code and the tests of the mirror alone"
+    recommended: "a"
+    reason: "The mirror is the case that the kind question of setup can cause: a git repo with child repos is asked workspace or repo, and a wrong answer should be undone as safely as it was made. The cleanup of older releases has little to remove today. My judgement, not researched."
+    stakes: "The size of the cleanup slice"
+    stopped: null
+    holds_up: "The write stage"
+    predicted_answer: "a"
+    predicted_outcome: "The migration program gets --kind repo as the mirror of --kind workspace, in the slice of the cleanup"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The mirror is the case that the kind question of setup can cause: a git repo with child repos is asked workspace or repo, and a wrong answer should be undone as safely as it was made. The cleanup of older releases has little to remove today. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T19:22:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9K8WNGA4JNFASR6HJVE9T82"
+      key: "q-f49cb189"
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q39"
+    replaces: "q38"
+    asked: "2026-12-11T19:23:03Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Five slices: S1 tracer, a workspace file names its store at version 4; S2 the two kinds of the migration program, --kind workspace with its cleanup and --kind repo as its mirror (on S1); S3 setup in a workspace, which calls S2 (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass"
+      b: "A sixth slice for the repo mode"
+    pros:
+      a: "Each slice adds one capability, and S1 crosses every layer"
+      b: "Smaller slices"
+    cons:
+      a: "S2 is the largest slice"
+      b: "The two kinds share the dry run, the yes and the write of the file, so a slice of its own would test the same path twice"
+    recommended: "a"
+    reason: "The owner's answer q39 adds the mirror mode; it shares the path of the workspace mode, so it joins S2."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T19:23:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q31"
+    replaces: null
+    asked: "2026-12-11T20:42:22Z"
+    question: "Which config version does this change take, now that the merge of the wider research rule made version 3 current?"
+    options:
+      a: "Version 4, as the owner set: the wider research rule took 3, and this change adds a key"
+      b: "Version 3, folded into the released step"
+    cons:
+      b: "Version 3 is merged and goes out in the next release, and the rule of the repo asks for a new version for a new key"
+    recommended: "a"
+    reason: "The owner's order of 2026-12-11 (msg_01M9K6QAHPXEDSAA2P3N5R8EHN) and AGENTS.md:7; the claim that the current version is 2 changed to 3, as that order expected."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "AGENTS.md"
+      at: "2026-12-11T20:42:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q16"
+    replaces: "q5"
+    asked: "2026-12-11T20:43:32Z"
+    question: "What does setup ask and write in a workspace?"
+    background: null
+    options:
+      a: "It names the kind of the folder first, asks three questions (Plannotator, the autonomy, the OpenSpec store), and writes i2c.yaml with global and workspace, the two sections of the guide, the CLAUDE.md line and the plugin in .claude/settings.json; it writes no repo key, no openspec folder, no build line and no verify line"
+      b: "Five questions, with the glossary and the decision folder"
+    pros:
+      a: "Only what a workspace holds is asked"
+      b: "The questions of the design of 2026-12-09"
+    cons:
+      a: "A workspace that wants a shared glossary has no question for it"
+      b: "It asks for two places that the owner removed from a workspace"
+    recommended: "a"
+    reason: "The design's five questions, less the two places that the owner's answer on the shared places removed: a workspace names only its OpenSpec store."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T20:43:32Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q17"
+    replaces: "q31"
+    asked: "2026-12-11T20:49:20Z"
+    question: "How does the check script hold the key workspace.openspec_store and version 4?"
+    background: null
+    options:
+      a: "The block workspace accepts one key, openspec_store, as text; any other key fails and is named; the current version is 4, and a file of version 3 is behind and still works"
+      b: "The block workspace accepts any key"
+    pros:
+      a: "A wrong key is named at once"
+      b: "No change to the check script"
+    cons:
+      a: "Each later key of a workspace needs a new version"
+      b: "A wrong key such as glossary would pass silently, against the owner's answer that a workspace stores no term"
+    recommended: "a"
+    reason: "The owner's answers that a workspace stores no term and no decision and names only its OpenSpec store; the rule of the repo on the version, AGENTS.md:7."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T20:49:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q14"
+    replaces: "q35"
+    asked: "2026-12-11T20:49:21Z"
+    question: "What does the domain-modeling skill do with a decision that binds several repos, below a workspace that names a store?"
+    background: null
+    options:
+      a: "With no rule of the repo's own, it names the decision to the owner as an open next step to record in the OpenSpec store of the workspace, by its id; it writes nothing into the store and nothing into the workspace"
+      b: "It writes the decision into the store itself"
+    pros:
+      a: "No write into another repo during a run"
+      b: "The decision is recorded with no step of the owner"
+    cons:
+      a: "The owner records the decision in the store by hand"
+      b: "A write into another repo, which the owner's answers keep out of a run, and the form of an entry in the store belongs to the store part"
+    recommended: "a"
+    reason: "The owner's answers that the places of the workspace are the default, that a repo's own rule wins, and that the flow commits nothing in a workspace repo; section 10 of the settled design: how an entry is written in the store stays with the store part."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T20:49:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner's answer that the workspace store is the default may mean that the skill writes the decision into the store, not only names it."
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q39"
+    replaces: "q40"
+    asked: "2026-12-11T20:49:21Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Five slices: S1 tracer, a workspace file names its store at version 4; S2 the two kinds of the migration program, --kind workspace with its cleanup and --kind repo as its mirror (on S1); S3 setup in a workspace, which calls S2 (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass"
+      b: "A sixth slice for the repo mode"
+    pros:
+      a: "Each slice adds one capability, and S1 crosses every layer"
+      b: "Smaller slices"
+    cons:
+      a: "S2 is the largest slice"
+      b: "The two kinds share the dry run, the yes and the write of the file, so a slice of its own would test the same path twice"
+    recommended: "a"
+    reason: "The owner's answer that the program has a repo mode as the mirror of the workspace mode; it shares the path of the workspace mode, so it joins S2."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T20:49:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q46"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q39"
+    replaces: null
+    asked: "2026-12-11T21:58:49Z"
+    question: "When is the removal of the workspace guide sections by --kind repo built, and how does the program recognise them?"
+    background: "In S2, --kind repo removes the two sections of the workspace guide as setup wrote them. Their text comes from examples/workspace-guide.md, which S3 writes after S2, and no file of the change names the heading of the second section or how to recognise a section whose table of repos setup filled in. So S2 can neither test nor build that removal; the rest of S2 can be built now."
+    options:
+      a: "Move the example guide into S2: task 3.2 moves ahead of 2.2, and the program matches the two headings and the fixed lines of the template, skipping the rows of the table of repos"
+      b: "Move the repo-kind removal to S3: S2 keeps --kind workspace, --keep-openspec and the file conversion of --kind repo; the removal of the two sections and its scenario move to S3 after task 3.2, matched by the two headings and the fixed lines of the template"
+      c: "Recognise the sections by heading only: the spec names the second heading now, and the program removes each of the two headings up to the next heading of the same level"
+    pros:
+      a: "S2 keeps its whole scope, and both kinds ship together"
+      b: "The template exists before the code that reads it, and the cleanup of a real workspace is not held up"
+      c: "The smallest change; S2 goes on almost as planned"
+    cons:
+      a: "The guide text is written in S2 but tested only by the text tests of S3, so it stands before its tests; S2 grows"
+      b: "S3 grows, and its Delivers and Done when change; the mirror ships one slice after its file conversion"
+      c: "A requirement changes, and a Workspace section that the owner wrote by hand is removed, against as setup wrote them"
+    recommended: "b"
+    reason: "The removal reads the text of the template, so it belongs after the slice that writes the template; only b leaves no file built ahead of its tests and changes no requirement. The match rule is the test writer's judgement, not researched."
+    stakes: "Slices S2 and S3 and the requirement of the repo kind"
+    stopped: "the build stopped on a design flaw at S2"
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The refine moves the removal and its scenario from S2 to S3, after the example guide"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The removal reads the text of the template, so it belongs after the slice that writes the template; only b leaves no file built ahead of its tests and changes no requirement. The match rule is the test writer's judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-11T22:01:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9KHX3ZVPY8KVKFB98ZNBAP4"
+      key: "q-81d92952"
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-11T21:59:33Z"
+    question: "What do the two claims that changed their mark at the refine mean for the decisions that rest on them?"
+    options:
+      a: "Nothing: the change itself made both facts false, as its decisions intend, so no decision changes"
+      b: "Reopen the decisions that rest on them"
+    cons:
+      b: "It would ask again what S1 built on purpose, from the plan that the owner approved"
+    recommended: "a"
+    reason: "The new marks are the outcome of the closed slice S1: the key workspace.openspec_store and version 4. The decisions were made knowing these facts would change."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T21:59:33Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q46"
+    replaces: "q45"
+    asked: "2026-12-11T22:01:51Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Five slices: S1 tracer, a workspace file names its store at version 4 (closed); S2 the two kinds of the migration program, --kind workspace with its cleanup, --keep-openspec and the file conversion of --kind repo (on S1); S3 setup in a workspace, which writes the example guide and then gives --kind repo its removal of the two guide sections, matched by the two headings and the fixed lines of the template (on S2); S4 the routing from a workspace and the run of a workspace (on S1); S5 the store of the workspace in the domain-modeling skill (on S1); the reference documents go to the docs pass"
+      b: "Five slices as before, with the removal of the guide sections in S2"
+    pros:
+      a: "The template exists before the code that reads it"
+      b: "Both kinds of the program ship in one slice"
+    cons:
+      a: "S3 grows, and the mirror ships one slice after its file conversion"
+      b: "The removal reads the text of the template that S3 writes, so S2 cannot test or build it"
+    recommended: "a"
+    reason: "The owner's answer to the design flaw at S2: the removal of the two guide sections by --kind repo moves to S3, after the example guide, matched by the two headings and the fixed lines of the template."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-11T22:01:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

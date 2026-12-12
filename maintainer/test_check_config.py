@@ -87,11 +87,11 @@ WORKSPACE_FILE = str(Path(WORKSPACE_FOLDER) / "i2c.yaml")
 
 # The workspace files of the folder that holds the primary checkout, in the new form.
 # Scenario Another key in the block: a `workspace` block holds a `gates` key.
-WORKSPACE_WITH_GATES = "version: 3\nglobal:\n  plannotator: on\nworkspace:\n  gates:\n    plan: off\n"
+WORKSPACE_WITH_GATES = "version: 4\nglobal:\n  plannotator: on\nworkspace:\n  gates:\n    plan: off\n"
 # Plannotator is `on` or `off`: this value is neither (scenario Plannotator is no tool name).
-WORKSPACE_WITH_MISSPELT_TOOL = "version: 3\nglobal:\n  plannotator: none\nworkspace: {}\n"
+WORKSPACE_WITH_MISSPELT_TOOL = "version: 4\nglobal:\n  plannotator: none\nworkspace: {}\n"
 # Scenario The workspace wins: a workspace file that is well formed.
-WORKSPACE_WELL_FORMED = "version: 3\nglobal:\n  plannotator: off\nworkspace: {}\n"
+WORKSPACE_WELL_FORMED = "version: 4\nglobal:\n  plannotator: off\nworkspace: {}\n"
 
 
 def assert_one_line_names(test, output, key, value, file):
@@ -215,7 +215,7 @@ class TestAFileHoldsAVersionGlobalAndOneKindBlock(CheckConfigTestCase):
         self.assert_fails_on("neither_kind", "repo", "workspace")
 
     def test_a_block_that_the_file_does_not_know_fails_and_is_named(self):
-        # Scenario A block that the file does not know: `version: 3` and a top-level `parts`.
+        # Scenario A block that the file does not know: `version: 4` and a top-level `parts`.
         self.assert_fails_on("unknown_block_parts", "parts")
 
 
@@ -312,8 +312,8 @@ class TestTheConfigFileHoldsAVersion(CheckConfigTestCase):
         self.assert_fails_on("version_not_whole", "version", "whole number", "1 or more")
 
     def test_a_current_file_passes_with_no_news(self):
-        # Scenario A current file: the fixture `valid` holds version 3, the current version
-        # since wider-research-rule. The design's table: exit 0, and no line that starts with
+        # Scenario A current file: the fixture `valid` holds version 4, the current version
+        # since the change workspace. The design's table: exit 0, and no line that starts with
         # `news:`.
         output = self.assert_passes("valid")
         self.assertEqual(news_lines(output), [], output)
@@ -433,10 +433,10 @@ class TestOneConfigFileAtTheRoot(CheckConfigTestCase):
 
     def test_the_example_file_passes_in_the_new_form(self):
         # Done when line of slice S1: the check script passes on examples/i2c.yaml in the new
-        # form. Version 3 (wider-research-rule) puts `version: 3` on its first line.
+        # form. Version 4 (the change workspace) puts `version: 4` on its first line.
         self.assertTrue(self.EXAMPLE.is_file(), "examples/i2c.yaml is missing")
         text = self.EXAMPLE.read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 3")
+        self.assertEqual(text.splitlines()[0], "version: 4")
         code, output = run_check(self.EXAMPLE.parent)
         self.assertEqual(code, 0, output)
 
@@ -523,6 +523,18 @@ class TestTheCheckScriptListsItsKeys(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertRegex(self.line_of(lines, key), r"\boptional\b")
 
+    def test_the_list_names_the_store_of_a_workspace_as_optional_text(self):
+        # Requirement (project-config) The block workspace names the OpenSpec store: one
+        # optional key, `openspec_store`, as text. Task 1.2: the script lists it in `--keys`.
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = self.keys_output(tmp)
+        line = self.line_of(lines, "workspace.openspec_store")
+        self.assertRegex(line, r"\btext\b")
+        self.assertRegex(line, r"\boptional\b")
+        # The block holds a key now: no line says that it holds none.
+        self.assertFalse([found for found in lines if re.search(r"\bholds no key\b", found)],
+                         "\n".join(lines))
+
     def test_the_list_reads_no_config_file(self):
         # Requirement text: with `--keys` the script reads no config file. In a folder with no
         # i2c.yaml, and in one whose i2c.yaml is no valid YAML, it still lists the keys.
@@ -580,10 +592,10 @@ def chief_reports(output):
 
 
 class TestWorkspaceBlock(CheckConfigTestCase):
-    def test_guard_another_key_in_the_block_one_folder_above_fails(self):
+    def test_another_key_in_the_block_one_folder_above_fails(self):
         # Scenario Another key in the block, the file in the folder above the root (fixture
-        # workspace_above_other_key, in the new form): the script fails and names the key in
-        # a line that names the workspace file.
+        # workspace_above_other_key, at version 4): the script fails and names the key in a
+        # line that names the workspace file.
         root = FIXTURES / "workspace_above_other_key" / "repo"
         above = (FIXTURES / "workspace_above_other_key" / "i2c.yaml").resolve()
         code, output = run_check(root)
@@ -604,7 +616,7 @@ class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
         # workspace file.
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(
-                tmp, "version: 3\nglobal:\n  autonomy: run\nworkspace: {}\n", repo_text("on"))
+                tmp, "version: 4\nglobal:\n  autonomy: run\nworkspace: {}\n", repo_text("on"))
             code, output = run_check(root)
         self.assertEqual(code, 0, output)
         assert_one_line_names(self, output, "global.autonomy", "run", above)
@@ -613,7 +625,7 @@ class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
         # Requirement text: one line for each key of `global` that the workspace file
         # states. Two keys give two lines, each with its value and the file. A key that the
         # workspace file leaves out (`global.compaction_hooks`) gets no line.
-        text = "version: 3\nglobal:\n  plannotator: off\n  autonomy: step\nworkspace: {}\n"
+        text = "version: 4\nglobal:\n  plannotator: off\n  autonomy: step\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(tmp, text, repo_text("on"))
             code, output = run_check(root)
@@ -623,9 +635,9 @@ class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
         self.assertFalse([line for line in output.splitlines()
                           if names(line, "global.compaction_hooks")], output)
 
-    def test_guard_another_key_in_the_block_fails_and_names_the_key_and_the_file(self):
-        # Scenario Another key in the block: the `workspace` block holds a `gates` key.
-        # Guard: the script of today already refuses that key in the block above.
+    def test_another_key_in_the_block_fails_and_names_the_key_and_the_file(self):
+        # Scenario Another key in the block: the `workspace` block of a file of the current
+        # version, 4, holds a `gates` key. The script fails and names the key and the file.
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(tmp, WORKSPACE_WITH_GATES, repo_text("on"))
             code, output = run_check(root)
@@ -700,7 +712,7 @@ class TestChiefWithPlannotatorOffIsReported(CheckConfigTestCase):
     def test_the_workspace_file_turns_plannotator_on(self):
         # The repo file holds `chief` and `global.plannotator: off`, the workspace file holds
         # `global.plannotator: on`. Plannotator is on for the repo: no report.
-        text = "version: 3\nglobal:\n  plannotator: on\nworkspace: {}\n"
+        text = "version: 4\nglobal:\n  plannotator: on\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("off", autonomy="chief"))
             code, output = run_check(root)
@@ -710,7 +722,7 @@ class TestChiefWithPlannotatorOffIsReported(CheckConfigTestCase):
     def test_the_workspace_file_sets_chief(self):
         # The workspace file holds `global.autonomy: chief`, the repo file
         # `global.plannotator: off` and no autonomy. The run has `chief`, so the report is made.
-        text = "version: 3\nglobal:\n  autonomy: chief\nworkspace: {}\n"
+        text = "version: 4\nglobal:\n  autonomy: chief\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("off"))
             code, output = run_check(root)
@@ -852,6 +864,100 @@ class TestAFileOfVersion2StillWorks(CheckConfigTestCase):
         self.assertIn("/idea-to-code:setup", news[0])
 
 
+class TestAFileOfVersion3StillWorks(CheckConfigTestCase):
+    """Requirement (config-migration) The step to version 4: a file of version 1, 2 or 3 still
+    works (change workspace)."""
+
+    def test_a_file_of_version_3_before_its_migration_gives_one_line_of_news(self):
+        # Scenario A file of version 3 before its migration: the check script, as it is, on a
+        # file of version 3 that holds each required key. Exit 0, and one line that starts
+        # with `news:` and names `/idea-to-code:setup`.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, repo_text_of_version(3))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        news = news_lines(output)
+        self.assertEqual(len(news), 1, "not one line of news:\n%s" % output)
+        self.assertIn("/idea-to-code:setup", news[0])
+
+    def test_a_workspace_file_of_version_3_above_a_repo_still_works(self):
+        # The requirement: a file of version 1, 2 or 3 still works, the workspace file too. A
+        # workspace file of version 3 that holds `workspace: {}` above a repo of the current
+        # version: exit 0, and one line of news that names the workspace file and setup.
+        text = "version: 3\nglobal:\n  plannotator: on\nworkspace: {}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        news = news_lines(output)
+        self.assertEqual(len(news), 1, "not one line of news:\n%s" % output)
+        self.assertIn(str(above), news[0])
+        self.assertIn("/idea-to-code:setup", news[0])
+
+
+# Change workspace, slice S1: the block `workspace` names the OpenSpec store (delta spec
+# project-config: The block workspace names the OpenSpec store; The check script checks the
+# workspace file). The fixtures workspace_store, workspace_no_store, workspace_glossary and
+# workspace_store_not_text are workspace files of version 4; the check script runs on each with
+# its folder as the root. The store id `platform-enhancements` is the example of the kit.
+
+STORE = "platform-enhancements"
+
+
+class TestTheBlockWorkspaceNamesTheOpenSpecStore(CheckConfigTestCase):
+    """Requirement (project-config) The block workspace names the OpenSpec store."""
+
+    def test_a_workspace_with_a_store_passes(self):
+        # Scenario A workspace with a store: `workspace.openspec_store: platform-enhancements`.
+        # The Done when line of slice S1: the check script passes on a workspace file of
+        # version 4 that names its store.
+        text = (FIXTURES / "workspace_store" / "i2c.yaml").read_text(encoding="utf-8")
+        self.assertEqual(text.splitlines()[0], "version: 4")
+        self.assertIn("  openspec_store: %s\n" % STORE, text)
+        output = self.assert_passes("workspace_store")
+        self.assertEqual(news_lines(output), [], output)
+
+    def test_a_workspace_with_no_store_passes(self):
+        # Scenario A workspace with no store: `workspace: {}`, at version 4.
+        output = self.assert_passes("workspace_no_store")
+        self.assertEqual(news_lines(output), [], output)
+
+    def test_a_glossary_in_the_workspace_block_fails_and_is_named(self):
+        # Scenario A glossary in the workspace block: `workspace.glossary: "GLOSSARY.md"`. The
+        # check script fails and names `workspace.glossary`. The Done when line of slice S1:
+        # it fails on `workspace.glossary`.
+        self.assert_fails_on("workspace_glossary", "workspace.glossary")
+
+    def test_a_store_that_is_no_text_fails_and_says_that_it_accepts_text(self):
+        # Scenario A store that is no text: `workspace.openspec_store: [a, b]`. The check
+        # script fails, and names the key and that it accepts text.
+        self.assert_fails_on("workspace_store_not_text", "workspace.openspec_store", "text")
+
+    def test_a_store_in_the_workspace_file_above_a_repo_passes(self):
+        # Requirement The check script checks the workspace file: a repo below a workspace
+        # file of version 4 that names its store passes, and no finding names the file above.
+        text = "version: 4\nglobal:\n  plannotator: on\nworkspace:\n  openspec_store: %s\n" % STORE
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(news_lines(output), [], output)
+
+    def test_a_glossary_in_the_workspace_file_above_a_repo_fails_and_names_the_file(self):
+        # Requirement The check script checks the workspace file: it names that file in each
+        # finding on it. The workspace file above a repo holds `workspace.glossary`.
+        text = ("version: 4\nglobal:\n  plannotator: on\nworkspace:\n"
+                "  glossary: \"GLOSSARY.md\"\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 1, output)
+        lines = [line for line in output.splitlines() if names(line, "workspace.glossary")]
+        self.assertTrue(lines, "no line names workspace.glossary:\n%s" % output)
+        for line in lines:
+            self.assertIn(str(above), line)
+
+
 class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
     """Requirement The check script checks the workspace file: the script reads the workspace
     file in the folder that holds the main (primary) checkout of the repo. A step command
@@ -924,7 +1030,7 @@ RUN_MD = REPO_ROOT / "skills" / "grilling" / "RUN.md"
 RUN_NAME = "the-run"
 
 # Scenario The workspace wins: the repo says `off`, the workspace file `on`.
-WORKSPACE_PLANNOTATOR = "version: 3\nglobal:\n  plannotator: on\nworkspace: {}\n"
+WORKSPACE_PLANNOTATOR = "version: 4\nglobal:\n  plannotator: on\nworkspace: {}\n"
 
 
 def repo_text(plannotator, autonomy=None):

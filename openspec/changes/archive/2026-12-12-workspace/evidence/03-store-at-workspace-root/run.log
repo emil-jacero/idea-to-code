@@ -1,0 +1,263 @@
+## real registry BEFORE (no XDG override)
+{
+  "stores": [
+    {
+      "id": "platform-enhancements",
+      "root": "<home>/<path of the store>"
+    }
+  ],
+  "status": []
+}
+- Creating OpenSpec structure...
+▌ OpenSpec structure created
+
+OpenSpec Setup Complete
+
+Config: openspec/config.yaml (schema: spec-driven)
+
+Getting started:
+  Start your first change: /openspec-propose "your idea"
+
+Learn more: https://github.com/Fission-AI/OpenSpec
+Feedback:   https://github.com/Fission-AI/OpenSpec/issues
+
+- Creating OpenSpec structure...
+▌ OpenSpec structure created
+
+OpenSpec Setup Complete
+
+Config: openspec/config.yaml (schema: spec-driven)
+
+Getting started:
+  Start your first change: /openspec-propose "your idea"
+
+Learn more: https://github.com/Fission-AI/OpenSpec
+Feedback:   https://github.com/Fission-AI/OpenSpec/issues
+
+- Creating OpenSpec structure...
+▌ OpenSpec structure created
+
+OpenSpec Setup Complete
+
+Config: openspec/config.yaml (schema: spec-driven)
+
+Getting started:
+  Start your first change: /openspec-propose "your idea"
+
+Learn more: https://github.com/Fission-AI/OpenSpec
+Feedback:   https://github.com/Fission-AI/OpenSpec/issues
+
+
+### openspec store register . --id ws-store
+Error: Turn this OpenSpec root into store 'ws-store'?
+Fix: Run interactively or pass --yes to create <evidence folder>/check/ws/.openspec-store/store.yaml.
+[exit 1]
+
+### openspec store register . --id ws-store --yes
+Store registered: ws-store
+Location: <evidence folder>/check/ws
+OpenSpec root: ready
+Registry: registered
+
+Next: run normal OpenSpec commands against this store, for example:
+  openspec new change <change-id> --store ws-store
+Share this store by committing and pushing it like any Git repo.
+[exit 0]
+
+### openspec store register enh --id enh-store --yes
+Store registered: enh-store
+Location: <evidence folder>/check/ws/enh
+OpenSpec root: ready
+Registry: registered
+
+Next: run normal OpenSpec commands against this store, for example:
+  openspec new change <change-id> --store enh-store
+Share this store by committing and pushing it like any Git repo.
+[exit 0]
+
+### openspec store list --json
+{
+  "stores": [
+    {
+      "id": "enh-store",
+      "root": "<evidence folder>/check/ws/enh"
+    },
+    {
+      "id": "ws-store",
+      "root": "<evidence folder>/check/ws"
+    }
+  ],
+  "status": []
+}
+[exit 0]
+
+### openspec store doctor --json
+{
+  "stores": [
+    {
+      "id": "enh-store",
+      "root": "<evidence folder>/check/ws/enh",
+      "metadata_path": "<evidence folder>/check/ws/enh/.openspec-store/store.yaml",
+      "openspec_root": {
+        "present": true,
+        "config": {
+          "present": true,
+          "path": "openspec/config.yaml"
+        },
+        "specs": {
+          "present": true
+        },
+        "changes": {
+          "present": true
+        },
+        "archive": {
+          "present": true
+        },
+        "healthy": true,
+        "status": []
+      },
+      "metadata": {
+        "present": true,
+        "valid": true,
+        "id": "enh-store",
+        "remote": null
+      },
+      "git": {
+        "is_repository": true,
+        "has_commits": true,
+        "has_uncommitted_changes": true,
+        "has_remote": false,
+        "origin_url": null
+      },
+      "status": []
+    },
+    {
+      "id": "ws-store",
+      "root": "<evidence folder>/check/ws",
+      "metadata_path": "<evidence folder>/check/ws/.openspec-store/store.yaml",
+      "openspec_root": {
+        "present": true,
+        "config": {
+          "present": true,
+          "path": "openspec/config.yaml"
+        },
+        "specs": {
+          "present": true
+        },
+        "changes": {
+          "present": true
+        },
+        "archive": {
+          "present": true
+        },
+        "healthy": true,
+        "status": []
+      },
+      "metadata": {
+        "present": true,
+        "valid": true,
+        "id": "ws-store",
+        "remote": null
+      },
+      "git": {
+        "is_repository": true,
+        "has_commits": true,
+        "has_uncommitted_changes": true,
+        "has_remote": false,
+        "origin_url": null
+      },
+      "status": []
+    }
+  ],
+  "status": []
+}
+[exit 0]
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
+
+### openspec list --json --store ws-store
+{
+  "changes": [],
+  "root": {
+    "path": "<evidence folder>/check/ws",
+    "source": "store",
+    "store_id": "ws-store"
+  }
+}
+[exit 0]
+
+### openspec list --json
+Warning: <evidence folder>/check/ws/child/openspec/config.yaml declares store 'ws-store', but this directory is a real OpenSpec root; the declaration is ignored.
+{
+  "changes": [],
+  "root": {
+    "path": "<evidence folder>/check/ws/child",
+    "source": "nearest"
+  }
+}
+[exit 0]
+
+### openspec status
+Warning: <evidence folder>/check/ws/child/openspec/config.yaml declares store 'ws-store', but this directory is a real OpenSpec root; the declaration is ignored.
+- Loading change status...
+No active changes. Create one with: openspec new change <name>
+[exit 0]
+## real registry AFTER
+{
+  "stores": [
+    {
+      "id": "platform-enhancements",
+      "root": "<home>/<path of the store>"
+    }
+  ],
+  "status": []
+}
+
+## extra: child2 with only a declaring config (no specs/changes dirs)
+
+### openspec list --json
+{
+  "changes": [],
+  "root": {
+    "path": "<evidence folder>/check/ws",
+    "source": "declared",
+    "store_id": "ws-store"
+  }
+}
+[exit 0]
+
+### openspec status
+Using OpenSpec root: ws-store (<evidence folder>/check/ws)
+- Loading change status...
+No active changes. Create one with: openspec new change <name> --store ws-store
+[exit 0]

@@ -47,3 +47,19 @@ _Avoid_: Test plan, test matrix
 **Unknown**:
 A fact that the work rests on and that the session cannot state with a source yet. It stands in the ledger as an open claim, worded as a guess, until a lookup or the owner settles it.
 _Avoid_: Open question, gap, open point
+
+**Workspace**:
+A folder that holds the checkouts of several repos, each with its own git history, and no product code of its own. Its `i2c.yaml` holds the block `workspace`. It stores no term and no decision, and setup is the only writer of its files.
+_Avoid_: Monorepo, umbrella repo
+
+**Child repo**:
+An immediate child folder of a workspace that is a git repo. It has its own `i2c.yaml`, its own runs and its own commits.
+_Avoid_: Sub-repo, member repo
+
+**Run of the workspace**:
+A run for work that spans several child repos and is no enhancement. It grills only what spans the repos, writes no change folder and no file of a repo, and ends with the repos in merge order and one idea line for each.
+_Avoid_: Workspace change, cross-repo run
+
+**OpenSpec store**:
+A repo that holds the OpenSpec changes of an enhancement of several repos, named by its id in `workspace.openspec_store` (or `repo.openspec_store` in a repo). The session names it as the place of the work.
+_Avoid_: Spec repo, central repo

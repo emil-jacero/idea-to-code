@@ -13,7 +13,7 @@
 
 ## `version`
 
-A whole number of 1 or more. The current version is 3. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
+A whole number of 1 or more. The current version is 4. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
 
 ## `global`
 
@@ -147,8 +147,9 @@ Read by `idea-to-code:domain-modeling`. The skills that read the folder of the d
 
 ## `workspace`
 
-Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. A workspace file holds `version`, `global` and `workspace`, and no `repo`. The block `workspace` holds no key in this version. The check script reads that file only when it holds the block `workspace`: it checks its `version` and its `global` block, and names that file in a finding on it, also when its root is a linked worktree in another folder.
+Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. A workspace file holds `version`, `global` and `workspace`, and no `repo`. The block `workspace` holds one optional key, `openspec_store`. The check script reads that file only when it holds the block `workspace`: it checks its `version` and its `global` block, and names that file in a finding on it, also when its root is a linked worktree in another folder.
 
 | Key | Value | Read by |
 |---|---|---|
-| `workspace` | an empty block | no skill |
+| `workspace` | a block of the keys below; it may be empty | no skill |
+| `workspace.openspec_store` | text, the id of the OpenSpec store of the workspace; delete the key and the workspace names no store | `idea-to-code:domain-modeling`, the sort of an idea in `skills/grilling/WORKSPACE.md` (loaded by the idea, build and verify commands), and the question of `idea-to-code:setup` on `repo.openspec_store` in a repo below |

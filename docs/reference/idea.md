@@ -48,7 +48,20 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
 2. Optional: With tracker issues ([A tracker issue for several
    repos](optional-parts.md#a-tracker-issue-for-several-repos)), the agent first lists the open
    ones. With many repos ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)),
-   the session first names the repo it works in.
+   the session first names the repo it works in. A session that starts in a workspace (a folder
+   whose `i2c.yaml` holds the block `workspace`) reads
+   [`skills/grilling/WORKSPACE.md`](../../skills/grilling/WORKSPACE.md) first, names the place of
+   the work before any git command and any write (so that a workspace that is no git repo works),
+   and sorts the idea into one of three places: an enhancement goes to the OpenSpec store that
+   `workspace.openspec_store` names; one change in one repo goes to that repo, where the Idea phase
+   runs with the repo's own `i2c.yaml` and its own run folder; work of several repos that is no
+   enhancement becomes one *run of the workspace*. When the place is unclear, the session asks one
+   question that names the candidate repos. A run of the workspace grills only what spans the
+   repos (the intent, the repos, their order and what passes between them), writes no change folder
+   and no file of a repo, and ends with the repos in merge order and one idea line for each. Its
+   run folder is `$HOME/.i2c/runs/<project>/<name>/`, where `<project>` is the workspace path with each `/` turned into `-`, with `run.yaml` and the ledger, and its
+   thread is named `<workspace>/<name>`; the folder stands outside the workspace, and the ledger
+   stays in it, because the run writes no change. The repos then run one at a time, in that order.
 3. The agent reads the repo guide, the files that it names and the repo's OpenSpec config
    ([The rules of every phase](README.md#the-rules-of-every-phase)).
 4. The agent runs the fresh-base check

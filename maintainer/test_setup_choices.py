@@ -142,13 +142,17 @@ class TestSetupAsksBeforeItMigratesTheWorkspaceFile(SetupSkillCase):
         self.assertRule(r"\byes\b", r"before", r"workspace file")
 
     def test_the_dry_run_comes_before_the_yes(self):
-        # The order of two acts: show the moves first, then ask for the yes.
-        dry = [s for s in sentences(self.text) if "--dry-run" in s and "workspace file" in s]
-        self.assertTrue(dry, "no sentence names `--dry-run` and the workspace file")
-        yes = [s for s in sentences(self.text)
+        # The order of two acts: show the moves first, then ask for the yes. Both stand in The
+        # migration: the kind of the folder names a workspace file too, for the conversion of a
+        # repo with a workspace file, which has a yes of its own.
+        text = section(self.text, "The migration")
+        dry = [s for s in sentences(text) if "--dry-run" in s and "workspace file" in s]
+        self.assertTrue(dry, "no sentence of The migration names `--dry-run` and the workspace "
+                        "file")
+        yes = [s for s in sentences(text)
                if re.search(r"(?i)\byes\b", s) and re.search(r"(?i)workspace file", s)]
-        self.assertTrue(yes, "no sentence asks for a yes on the workspace file")
-        self.assertLessEqual(self.text.index(dry[0]), self.text.index(yes[0]))
+        self.assertTrue(yes, "no sentence of The migration asks for a yes on the workspace file")
+        self.assertLessEqual(text.index(dry[0]), text.index(yes[0]))
 
     def test_guard_on_a_no_the_workspace_file_stays_as_it_is(self):
         # Guard (Scenario: The owner says no): the rule of the old mend stays: the workspace file holds the same bytes as before.
@@ -193,22 +197,22 @@ class TestSetupCanRunAgain(SetupSkillCase):
 class TestSetupWritesTheCurrentVersion(SetupSkillCase):
     """Requirement: Setup writes the current version."""
 
-    def test_the_first_write_puts_version_3_as_the_first_line(self):
+    def test_the_first_write_puts_version_4_as_the_first_line(self):
         # Scenario: A fresh repo: the first line is the line of the current version,
-        # `version: 3` (change wider-research-rule).
-        self.assertRule(r"`version: 3`", r"first line")
+        # `version: 4` (change workspace).
+        self.assertRule(r"`version: 4`", r"first line")
 
-    def test_the_conversion_writes_version_3_as_the_first_line(self):
-        self.assertRule(r"`version: 3`", r"first line", text=read(CONVERT),
+    def test_the_conversion_writes_version_4_as_the_first_line(self):
+        self.assertRule(r"`version: 4`", r"first line", text=read(CONVERT),
                         where="skills/setup/CONVERT.md")
 
     def test_no_text_writes_an_older_version_as_the_first_line(self):
         # The requirement: each file that setup or the conversion creates holds the current
-        # version. No sentence of SKILL.md or CONVERT.md still names `version: 1` or
-        # `version: 2` as the first line.
+        # version. No sentence of SKILL.md or CONVERT.md still names `version: 1`,
+        # `version: 2` or `version: 3` as the first line.
         for where, text in (("skills/setup/SKILL.md", self.text),
                             ("skills/setup/CONVERT.md", read(CONVERT))):
-            for old in ("1", "2"):
+            for old in ("1", "2", "3"):
                 with self.subTest(text=where, version=old):
                     self.assertFalse(has_sentence(text, r"`version: %s`" % old, r"first line"),
                                      "a sentence of %s still names `version: %s` as the first "

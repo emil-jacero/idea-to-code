@@ -1,0 +1,8 @@
+# The workspace of the platform repos.
+version: 3
+
+global:
+  plannotator: on    # each repo below reads the Inbox
+  autonomy: step
+
+workspace: {}

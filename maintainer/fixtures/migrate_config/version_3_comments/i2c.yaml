@@ -1,0 +1,16 @@
+# The config of the web repo.
+# Ask the owner before a change.
+version: 3
+
+global:
+  plannotator: off    # the owner reads the pull request
+
+# The repo block: the switches, the gates and the commands.
+repo:
+  specs: on
+  side_steps: off    # no side step in this repo
+  gates:
+    plan: on
+    result: on
+  commands:
+    check: "make lint"

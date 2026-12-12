@@ -393,5 +393,110 @@ class TestTheStaleRulesOfVersion3(GuideCase):
             "before it changes one" % REL)
 
 
+# Change workspace: version 4. The expected values come from its delta spec config-migration (A
+# migration guide holds one section per version: scenario The section of version 4; The step to
+# version 4: version 4 exists because the block `workspace` gained the optional key
+# `openspec_store`, the step changes no key and no value and needs no value, and a file of
+# version 1, 2 or 3 still works).
+
+
+class TestTheSectionOfVersion4(GuideCase):
+    """Scenario: The section of version 4."""
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        headings = re.findall(r"^### (.+)$", self.section_of(4), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 4 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def test_the_section_says_why_the_version_exists(self):
+        # The step to version 4: the block `workspace` gained the optional key
+        # `openspec_store`.
+        part = self.part_of(4, PARTS["why the version exists"])
+        self.assertTrue(re.search(r"`workspace\.openspec_store`|`openspec_store`", part),
+                        "the part on why version 4 exists, in %s, does not name the key "
+                        "`workspace.openspec_store`" % REL)
+
+    def test_the_section_says_that_a_file_of_version_1_2_or_3_still_works(self):
+        part = self.part_of(4, PARTS["whether a file of the version before still works"])
+        found = [s for s in sentences(part)
+                 if re.search(r"\bversions? 1\b", s, re.I) and re.search(r"\b2\b", s)
+                 and re.search(r"\b3\b", s) and re.search(r"still works?", s, re.I)
+                 and not NEGATION.search(s)]
+        self.assertTrue(found, "no sentence of the part on whether a file of the version before "
+                        "still works, in the section of version 4 of %s, says that a file of "
+                        "version 1, 2 or 3 still works" % REL)
+
+    def test_the_section_says_that_the_program_needs_no_value(self):
+        self.assertTrue(
+            has_sentence(self.section_of(4), r"\bprogram\b", r"\bneeds?\b",
+                         r"\bno (?:\w+ )?values?\b"),
+            "no sentence of the section of version 4 of %s says that the program needs no "
+            "value" % REL)
+
+
+# Change workspace, slice S2: the cleanup of version 4. The expected values come from its delta
+# spec config-migration (A migration guide holds one section per version: scenario The cleanup of
+# version 4) and from the block "The migration guide" of the interface sheet in its design: the
+# trial run with `--kind workspace --dry-run`, the whole list to the owner, one yes, the run with
+# `--yes`, and the question on an `openspec/` folder that the program refuses.
+
+DRY_RUN = r"--kind workspace --dry-run\b"
+YES_RUN = r"--yes\b"
+
+
+class TestTheCleanupOfVersion4(GuideCase):
+    """Scenario: The cleanup of version 4."""
+
+    def first_sentence(self, found, after, what):
+        """The index of the first sentence at or after `after` that `found` accepts."""
+        all_sentences = sentences(self.section_of(4))
+        for index in range(after, len(all_sentences)):
+            if found(all_sentences[index]):
+                return index
+        self.fail("no sentence of the section of version 4 of %s %s" % (REL, what))
+
+    def test_the_trial_run_in_a_folder_that_setup_names_a_workspace(self):
+        self.assertTrue(
+            has_sentence(self.section_of(4), DRY_RUN, r"\bsetup\b", r"\bworkspace\b"),
+            "no sentence of the section of version 4 of %s says to run the program with "
+            "`--kind workspace --dry-run` in a folder that setup names a workspace" % REL)
+
+    def test_the_owner_sees_the_whole_list(self):
+        self.assertTrue(
+            has_sentence(self.section_of(4), r"\bshow", r"\bowner\b", r"\bwhole list\b"),
+            "no sentence of the section of version 4 of %s says to show the owner the whole "
+            "list" % REL)
+
+    def test_the_session_asks_one_yes(self):
+        self.assertTrue(
+            has_sentence(self.section_of(4), r"\bask", r"\bone yes\b"),
+            "no sentence of the section of version 4 of %s says to ask one yes" % REL)
+
+    def test_the_order_is_trial_run_whole_list_one_yes_then_the_run_with_yes(self):
+        # The trial run comes first, then the whole list to the owner, then one yes, and only
+        # then the run with `--yes`.
+        trial = self.first_sentence(lambda s: re.search(DRY_RUN, s), 0,
+                                    "names the trial run with `--kind workspace --dry-run`")
+        shown = self.first_sentence(
+            lambda s: re.search(r"\bshow", s, re.I) and re.search(r"\bwhole list\b", s, re.I),
+            trial, "after the trial run shows the owner the whole list")
+        asked = self.first_sentence(lambda s: re.search(r"\bone yes\b", s, re.I), shown,
+                                    "after the whole list asks one yes")
+        self.first_sentence(
+            lambda s: re.search(YES_RUN, s) and not re.search(r"needs: --yes", s)
+            and re.search(r"\brun\b", s, re.I),
+            asked, "after the one yes runs the program with `--yes`")
+
+    def test_the_session_asks_whether_to_keep_a_refused_openspec_folder(self):
+        self.assertTrue(
+            has_sentence(self.section_of(4), r"\bask", r"\bowner\b", r"\bkeep",
+                         r"`openspec/`", r"\brefus|\bexits? 1\b"),
+            "no sentence of the section of version 4 of %s says to ask the owner whether to "
+            "keep an `openspec/` folder that the program refuses" % REL)
+
+
 if __name__ == "__main__":
     unittest.main()

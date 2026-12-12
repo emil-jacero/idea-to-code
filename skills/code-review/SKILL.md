@@ -23,7 +23,7 @@ In your report, write one line that starts with `Project rules:` and names `i2c.
 
 ### 1. Resolve the repo
 
-First resolve the repo the work is about. Run every git and file command from the root of that repo. In a lone clone, that is the current repo.
+First resolve the repo the work is about. Run every git and file command from the root of that repo. In a lone clone, that is the current repo. In a workspace, `WORKSPACE.md` of the `idea-to-code:grilling` skill names it.
 
 ### 2. Pin the fixed point
 
