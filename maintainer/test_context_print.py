@@ -3,6 +3,7 @@
 Expected values come from the spec context-print: `resume` exits 0 and its output holds the
 words of the idea. The fixture log is maintainer/fixtures/context/resume-one-idea.jsonl.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -162,6 +163,125 @@ class ResumeFullTest(unittest.TestCase):
             found = out.find(word, position)
             self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
             position = found + len(word)
+
+
+REPO_TEXT = "version: 1\nglobal:\n  plannotator: on\n%srepo:\n  specs: on\n  side_steps: on\n  gates:\n    plan: on\n    result: on\n"
+WORKSPACE_TEXT = "version: 1\nglobal:\n  plannotator: on\n%sworkspace: {}\n"
+
+
+def autonomy_line(value):
+    return "  autonomy: %s\n" % value
+
+
+class AutonomyTest(unittest.TestCase):
+    """Slice S9: `context-print autonomy --run <run> [--repo <folder>]` prints `<value> (<source>)`.
+
+    Layout: <tmp>/above is the folder above the repo and holds the workspace file; <tmp>/above/repo
+    is the repo folder, given by `--repo`; <tmp>/my-run is the run folder. The log lines are written
+    by the test, in the envelope of the fixtures."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.above = os.path.join(self.tmp.name, "above")
+        self.repo = os.path.join(self.above, "repo")
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+        os.makedirs(self.repo)
+        os.makedirs(self.run_dir)
+        self.count = 0
+
+    def event(self, kind, value=None, step="build"):
+        self.count += 1
+        body = {"kind": kind, "step": step}
+        if value is not None:
+            body["value"] = value
+        line = {"v": 1, "id": "r-%012x" % self.count, "at": "2026-12-12T10:00:%02dZ" % self.count,
+                "run": "my-run", "phase": step, "type": "event", "type_v": 1, "by": "agent",
+                "source": "tool:context-record", "about": [], "body": body}
+        with open(os.path.join(self.run_dir, "log.jsonl"), "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(line) + "\n")
+
+    def write(self, folder, text):
+        with open(os.path.join(folder, "i2c.yaml"), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def repo_file(self, value=None):
+        self.write(self.repo, REPO_TEXT % (autonomy_line(value) if value else ""))
+
+    def workspace_file(self, value=None):
+        self.write(self.above, WORKSPACE_TEXT % (autonomy_line(value) if value else ""))
+
+    def autonomy(self, *extra):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, PRINT, "autonomy", "--run", self.run_dir,
+                               "--repo", self.repo, *extra],
+                              capture_output=True, text=True, env=env, cwd=self.tmp.name)
+
+    def printed(self):
+        done = self.autonomy()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def test_the_run_wins(self):
+        self.event("started")
+        self.event("autonomy", "step")
+        self.event("autonomy", "run")
+        self.workspace_file("chief")
+        self.repo_file("step")
+        self.assertEqual(self.printed(), "run (run)")
+
+    def test_the_newest_autonomy_event_of_the_run_wins(self):
+        self.event("autonomy", "run")
+        self.event("autonomy", "chief")
+        self.repo_file("step")
+        self.assertEqual(self.printed(), "chief (run)")
+
+    def test_the_workspace_file_wins_over_the_repo_file(self):
+        self.event("started")
+        self.workspace_file("chief")
+        self.repo_file("run")
+        self.assertEqual(self.printed(), "chief (workspace)")
+
+    def test_the_repo_file(self):
+        self.repo_file("run")
+        self.assertEqual(self.printed(), "run (repo)")
+
+    def test_the_default(self):
+        self.assertEqual(self.printed(), "step (default)")
+
+    def test_the_default_when_the_files_give_no_autonomy(self):
+        self.workspace_file()
+        self.repo_file()
+        self.assertEqual(self.printed(), "step (default)")
+
+    def test_a_file_above_that_is_another_repo_does_not_count(self):
+        self.write(self.above, REPO_TEXT % autonomy_line("chief"))
+        self.assertEqual(self.printed(), "step (default)")
+
+    def test_a_file_above_that_is_another_repo_leaves_the_repo_file_to_count(self):
+        self.write(self.above, REPO_TEXT % autonomy_line("chief"))
+        self.repo_file("run")
+        self.assertEqual(self.printed(), "run (repo)")
+
+    def test_the_print_writes_nothing_to_the_run(self):
+        self.event("autonomy", "run")
+        log = os.path.join(self.run_dir, "log.jsonl")
+        with open(log, "rb") as handle:
+            before = handle.read()
+        self.printed()
+        with open(log, "rb") as handle:
+            self.assertEqual(handle.read(), before)
+        self.assertEqual(sorted(os.listdir(self.run_dir)), ["log.jsonl"])
+
+    def test_done_when_the_order_is_run_workspace_repo_default(self):
+        self.assertEqual(self.printed(), "step (default)")
+        self.repo_file("run")
+        self.assertEqual(self.printed(), "run (repo)")
+        self.workspace_file("chief")
+        self.assertEqual(self.printed(), "chief (workspace)")
+        self.event("autonomy", "step")
+        self.assertEqual(self.printed(), "step (run)")
 
 
 if __name__ == "__main__":
