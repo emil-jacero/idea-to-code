@@ -47,5 +47,122 @@ class ResumeTest(unittest.TestCase):
         self.assertIn(IDEA, done.stdout)
 
 
+FULL = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-full.jsonl")
+EXPECTED = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-full.expected.txt")
+
+
+class ResumeFullTest(unittest.TestCase):
+    """Slice S8: the parts of `resume` beyond the idea, on the fixture log resume-full.jsonl.
+
+    The spec fixes no layout. A test finds a record by a word of its ask or name and reads the
+    line that holds it; the expected file lists the words the print must hold, in order."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        return env
+
+    def run_script(self, path, *args):
+        return subprocess.run([sys.executable, path, *args, "--run", self.run_dir],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp.name)
+
+    def resume(self):
+        shutil.copy(FULL, self.log)
+        done = self.run_script(PRINT, "resume")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def line_with(self, out, word):
+        lines = [ln for ln in out.splitlines() if word in ln]
+        self.assertTrue(lines, "no line holds %r in:\n%s" % (word, out))
+        return lines[0]
+
+    def test_later_wording_of_the_idea_replaces_the_earlier(self):
+        out = self.resume()
+        self.assertIn("Count the wombats with a camera trap", out)
+        self.assertNotIn("Count the wombats by hand", out)
+
+    def test_later_wording_can_be_added_by_the_command_with_about(self):
+        first = self.run_script(RECORD, "add", "want", "--text", "Count the wombats by hand", "--idea")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        second = self.run_script(RECORD, "add", "want", "--text", "Count the wombats with a camera trap",
+                                 "--idea", "--about", first.stdout.strip())
+        self.assertEqual(second.returncode, 0, second.stderr)
+        done = self.run_script(PRINT, "resume")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Count the wombats with a camera trap", done.stdout)
+        self.assertNotIn("Count the wombats by hand", done.stdout)
+
+    def test_last_event_shows_kind_step_and_note(self):
+        out = self.resume()
+        line = self.line_with(out, "waiting for the owner's answer to the seam")
+        self.assertIn("stopped", line)
+        self.assertIn("build", line)
+
+    def test_open_questions_show_where_each_was_sent(self):
+        out = self.resume()
+        sent = self.line_with(out, "Which store holds the sightings?")
+        self.assertIn("inbox:msg-41", sent)
+        self.assertNotIn("not sent", sent)
+        unsent = self.line_with(out, "Which unit counts the weights?")
+        self.assertIn("not sent", unsent)
+        self.assertNotIn("inbox:msg-41", unsent)
+
+    def test_open_questions_leave_out_settled_and_replaced_ones(self):
+        out = self.resume()
+        self.assertNotIn("Should photos be kept for a week?", out)
+        self.assertNotIn("Should photos be kept?", out)
+
+    def test_decisions_show_pick_and_reason_and_mark_the_second_look(self):
+        out = self.resume()
+        looked = self.line_with(out, "Where do photos live?")
+        self.assertIn("On disk", looked)
+        self.assertIn("Disk needs no account", looked)
+        self.assertIn("second look", looked.lower())
+        plain = self.line_with(out, "Which language writes the counter?")
+        self.assertIn("Python", plain)
+        self.assertIn("The repo already uses it", plain)
+        self.assertNotIn("second look", plain.lower())
+
+    def test_linked_thread_shows_id_and_name(self):
+        out = self.resume()
+        line = self.line_with(out, "th-7f3c2a")
+        self.assertIn("Wombat camera design", line)
+
+    def test_resume_of_an_empty_run_says_it_holds_no_record(self):
+        done = self.run_script(PRINT, "resume")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("holds no record", done.stdout)
+        self.assertFalse(os.path.exists(self.log))
+
+    def test_resume_leaves_the_log_unchanged(self):
+        # Guard: the print never wrote to the log, and must not once it grows.
+        shutil.copy(FULL, self.log)
+        with open(self.log, "rb") as handle:
+            before = handle.read()
+        done = self.run_script(PRINT, "resume")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(self.log, "rb") as handle:
+            self.assertEqual(handle.read(), before)
+        self.assertEqual(sorted(os.listdir(self.run_dir)), ["log.jsonl"])
+
+    def test_done_when_resume_on_the_fixture_log_holds_the_expected_file(self):
+        out = self.resume()
+        with open(EXPECTED, encoding="utf-8") as handle:
+            wanted = [ln.rstrip("\n") for ln in handle if ln.strip()]
+        position = 0
+        for word in wanted:
+            found = out.find(word, position)
+            self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
+            position = found + len(word)
+
+
 if __name__ == "__main__":
     unittest.main()
