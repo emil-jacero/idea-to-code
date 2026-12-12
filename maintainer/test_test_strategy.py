@@ -1,5 +1,5 @@
-"""Tests for slices S9 and S10 of build-stages-and-tests: the test strategy document and its
-eight worked examples.
+"""Tests for slices S9, S10 and S12 of build-stages-and-tests: the test strategy document, its
+eight worked examples, and the edits that the Idea phase proposes to it.
 
 The expected values come from the test-strategy delta spec of the change (requirements A repo may
 keep a test strategy document, The kit holds a template and eight worked examples, The template
@@ -59,6 +59,32 @@ The contract (the writer of the text follows it):
 - Each edge of the form is shown on both sides with planted texts built from SAMPLE, a small
   example of the test's own; the eight files show the side with no fault.
 
+Slice S12 adds the requirement The Idea phase proposes an edit when a change brings something new
+(its scenarios A change that adds a queue, Two gaps in one change and A repo with no document), the
+interface sheet of design.md (block The text of the skills: the document read at Architecture
+design; one question per gap of the document, all in one message, and a capture with
+`Target: <path of the document>`), task 12.2 (the rules stand in skills/idea/LEVELS.md and
+skills/idea/WRITE.md) and the decision "How does an edit that Idea proposes for the test strategy
+document wait until the plan?". Its contract:
+
+- A unit of a rule is a sentence, a list item joined to the last sentence of the lead line right
+  above its list (as in maintainer/test_idea_skill.py, rule_units), or a whole paragraph or list
+  item with the own text of each list item that holds it. A test looks for one unit that holds
+  every key pattern of its rule, case ignored.
+- The questions on the gaps stand at Architecture design of skills/idea/LEVELS.md: in its section
+  `## The seam map`, in a `## ` section whose heading or first paragraph names Architecture design,
+  or in a unit that names Architecture design itself. The capture of an accepted edit and the rule
+  for a repo with no document may stand anywhere in LEVELS.md.
+- A gap is named as a gap, as something new, or as what the document does not hold (names no,
+  lists no, is missing from); the document as the test strategy document, `repo.test_strategy`, or
+  "the document" where the rule speaks of it. The three kinds of gap are an outside system, a kind
+  of test and a criterion; the rule names each one.
+- The one message of the questions holds also with Plannotator off: a rule that ties it to the
+  Inbox alone, or that sends the questions on the gaps one after the other in the chat, fails.
+- In skills/idea/WRITE.md, a numbered step that names `captures/` (the step of the captures) names
+  the test strategy document, or `repo.test_strategy`, and a sentence of the file names the plan
+  commit with that document. No test reads a step by its number.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -67,7 +93,7 @@ import re
 import unittest
 from pathlib import Path
 
-from maintainer.test_idea_skill import body
+from maintainer.test_idea_skill import body, numbered_steps, rule_units
 from maintainer.test_test_rules import ONLY_WHERE, BriefCase, find_items, holds, items
 from maintainer.test_writer_context import inputs
 
@@ -785,6 +811,234 @@ class ARepoWithNoDocumentInTheBrief(StrategyBriefCase):
         loose = [s for s in sentences if not re.search(tied, s, re.I)]
         self.assertEqual(loose, [], "sentences of the test writer brief that send the writer to a "
                                     "test strategy document whatever the repo names")
+
+
+# ---------------------------------------------------------------------------
+# test-strategy: The Idea phase proposes an edit when a change brings something new (slice S12)
+# ---------------------------------------------------------------------------
+
+WRITE_MD = REPO_ROOT / "skills" / "idea" / "WRITE.md"
+ARCHITECTURE = r"\bArchitecture design\b"
+SEAM_MAP_HEADING = "The seam map"
+
+# The document, as a rule on a gap speaks of it.
+THE_DOCUMENT = STRATEGY + r"|\b(the|that|this|its) document\b"
+# What the document does not hold: a gap of it, or something new that a change brings.
+GAP = (r"\bgaps?\b|\bnew\b|\bdoes not (hold|name|list|cover|have)\b|\b(holds|names|lists) no\b"
+       r"|\bnot (in|held by|named in|listed in|covered by) the document\b|\bmissing from\b")
+ASK = r"\bquestions?\b|\basks?\b"
+ASKS_NONE = (r"\bno (such )?questions?\b|\basks? (the owner )?(no|nothing)\b|\bnever asks?\b"
+             r"|\b(does|do) not ask\b|\bproposes? (no|nothing)\b|\bno edits?\b")
+# The three kinds of gap that the requirement names.
+OUTSIDE_SYSTEM = r"\boutside systems?\b"
+KIND_OF_TEST = r"\bkinds? of tests?\b"
+CRITERION = r"\bcriteri(on|a)\b"
+ONE_PER_GAP = (r"\bone question (per|for each|for every|on each|on every|about each|each)\b"
+               r"|\b(each|every) gap\b[^.]*\b(its own|one) question\b|\bits own question\b")
+ONE_MESSAGE = r"\b(one|a single|the same) (chat |Inbox )?message\b"
+ALL = r"\ball\b|\bboth\b|\bevery\b|\beach\b|\btogether\b"
+INBOX_ONLY = r"\bPlannotator\b|\bInbox\b"
+BOTH_SIDES = (r"\bchat\b|\bPlannotator (is )?off\b|\bwhether\b|\beither\b|\balso\b|\bas well\b"
+              r"|\bwith or without\b|\bon or off\b")
+ONE_AFTER = (r"\bone after (the )?other\b|\bone (question )?at a time\b|\bseparate messages\b"
+             r"|\ba message (each|of (its|their) own)\b|\b(its|their) own messages?\b")
+PROPOSE = r"\bpropos(e|es|ed|al|als)\b"
+EDIT = r"\bedits?\b|\brows?\b|\blines?\b"
+CAPTURE = r"\bcaptures?\b"
+CAPTURES_FOLDER = r"`captures/`|\brun folder\b"
+ACCEPTED = (r"\baccept(s|ed)?\b|\bon a yes\b|\b(the owner's|a|the owner says) yes\b"
+            r"|\bapprov(e|es|ed)\b")
+# The document as the target of a capture: in its `Target:` line, or in one clause with the word.
+DOCUMENT_WORDS = (r"(\btest strategy document\b|`repo\.test_strategy`|\b(the|that|this|its) document\b"
+                  r"|\bpath of the document\b)")
+TARGET_IS_DOCUMENT = (r"`Target: [^`]*(document|test.strategy)[^`]*`"
+                      r"|\btarget\w*\b[^.,;:]*" + DOCUMENT_WORDS
+                      + r"|" + DOCUMENT_WORDS + r"[^.,;:]*\bas (its|the) target\b")
+LATER_WRITE = r"\bwrite stage\b|\bplan commit\b"
+AT_ONCE = r"\bat once\b|\bright away\b|\bimmediately\b|\bduring the grill\b"
+WRITES_INTO = r"\bwrit(e|es|ten|ing)\b|\bedits? (the|that|this|its) document\b|\badds?\b"
+NO_DOCUMENT = (r"\b(?:no|without(?: an?)?)\s+(?:`repo\.test_strategy`"
+               r"|(?:test strategy |such )?document\b)|`repo\.test_strategy` is (absent|missing)")
+
+
+def rule_units_of(text):
+    """Each sentence of text, each list item joined to the last sentence of the lead line above
+    its list, and each paragraph or list item whole, with the own text of each list item that
+    holds it."""
+    return rule_units(text) + [scope for _, scope in items(text)]
+
+
+def first_paragraph(text):
+    """The first block of text that is not empty, or ''."""
+    blocks = [block for block in re.split(r"\n\s*\n", text.strip()) if block.strip()]
+    return blocks[0] if blocks else ""
+
+
+def architecture_units(levels):
+    """The units of the levels at Architecture design: those of the section `## The seam map` and
+    of each `## ` section whose heading or first paragraph names Architecture design, and each
+    unit of the file that names Architecture design itself."""
+    out = []
+    for part in re.split(r"(?m)^## ", levels)[1:]:
+        heading, _, text = part.partition("\n")
+        heading = heading.strip()
+        if heading == SEAM_MAP_HEADING or re.search(ARCHITECTURE,
+                                                    heading + "\n" + first_paragraph(text)):
+            out += rule_units_of(text)
+    return out + [unit for unit in rule_units_of(levels) if re.search(ARCHITECTURE, unit)]
+
+
+def asks_on_a_gap(unit):
+    """The unit asks the owner on what the document does not hold."""
+    return holds(unit, GAP, THE_DOCUMENT, ASK) and not re.search(ASKS_NONE, unit, re.I)
+
+
+class GapCase(unittest.TestCase):
+    def levels(self):
+        text = read(LEVELS)
+        self.assertTrue(text.strip(), "skills/idea/LEVELS.md is absent or empty")
+        return text
+
+    def write_stage(self):
+        text = read(WRITE_MD)
+        self.assertTrue(text.strip(), "skills/idea/WRITE.md is absent or empty")
+        return body(text)
+
+    def assertAtArchitecture(self, what, test):
+        found = [unit for unit in architecture_units(self.levels()) if test(unit)]
+        self.assertTrue(found, "no rule of skills/idea/LEVELS.md at Architecture design %s" % what)
+
+    def assertInLevels(self, what, test):
+        found = [unit for unit in rule_units_of(self.levels()) if test(unit)]
+        self.assertTrue(found, "no rule of skills/idea/LEVELS.md %s" % what)
+
+
+class AChangeThatAddsAQueue(GapCase):
+    """Scenario: A change that adds a queue. A change adds a part that sends to a message queue,
+    and the document names no message queue under `## Outside systems`: the session asks the owner
+    one question with a proposed row for the queue, and on a yes the plan commit holds that row in
+    the document."""
+
+    def test_the_question_on_a_gap_of_the_document_stands_at_architecture_design(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the levels ask on a gap of the test strategy document at Product design, at Program design or only in the write stage, and not at Architecture design where the seam rows are settled
+        anywhere = [unit for unit in rule_units_of(self.levels()) if asks_on_a_gap(unit)]
+        here = [unit for unit in architecture_units(self.levels()) if asks_on_a_gap(unit)]
+        self.assertTrue(here, "skills/idea/LEVELS.md asks on a gap of the document %s"
+                        % ("outside Architecture design only: %s" % anywhere[:2] if anywhere
+                           else "nowhere"))
+
+    def test_a_new_outside_system_that_the_document_does_not_hold_opens_a_question(self):
+        # Scenario: A change that adds a queue
+        # Fails when: a part that sends to a message queue that `## Outside systems` does not name opens no question, as the levels never count a new outside system as a gap of the document
+        self.assertAtArchitecture("asks on an outside system that the document does not hold",
+                                  lambda unit: asks_on_a_gap(unit) and holds(unit, OUTSIDE_SYSTEM))
+
+    def test_a_new_kind_of_test_that_the_document_does_not_hold_opens_a_question(self):
+        # Scenario: A change that adds a queue
+        # Fails when: a seam row that needs a kind of test missing from `## Kinds of test` opens no question, as the levels count only outside systems and criteria as gaps of the document
+        self.assertAtArchitecture("asks on a kind of test that the document does not hold",
+                                  lambda unit: asks_on_a_gap(unit) and holds(unit, KIND_OF_TEST))
+
+    def test_each_gap_of_the_document_gets_one_question_of_its_own(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the session folds every gap of the test strategy document into one question, or asks one question on the whole document, in place of one question per gap
+        self.assertAtArchitecture("asks one question per gap of the document",
+                                  lambda unit: holds(unit, ONE_PER_GAP)
+                                  and re.search(GAP + "|" + THE_DOCUMENT, unit, re.I))
+
+    def test_the_question_on_a_gap_shows_the_edit_that_the_session_proposes(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the question on the queue asks only whether to add it, and shows no proposed row of the document, so the owner says yes to an edit that the question never showed
+        self.assertAtArchitecture("shows the edit that the session proposes in the question",
+                                  lambda unit: holds(unit, PROPOSE, EDIT)
+                                  and re.search(ASK + "|" + GAP, unit, re.I))
+
+    def test_an_accepted_edit_waits_as_a_capture_in_captures_of_the_run_folder(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the levels keep no capture in `captures/` of the run folder for an edit of the document that the owner accepted, so the yes on the row of the queue is lost before the write stage
+        self.assertInLevels("keeps an accepted edit as a capture in `captures/` of the run folder",
+                            lambda unit: holds(unit, CAPTURE, CAPTURES_FOLDER, ACCEPTED)
+                            and re.search(EDIT + "|" + THE_DOCUMENT, unit, re.I))
+
+    def test_the_capture_of_an_accepted_edit_names_the_document_as_its_target(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the capture of an accepted edit takes another target than the path of the test strategy document, such as the first file of the written standards that a kept rule targets
+        self.assertInLevels("gives the capture of an edit the document as its target",
+                            lambda unit: holds(unit, TARGET_IS_DOCUMENT)
+                            and re.search(CAPTURE + "|`Target:", unit, re.I))
+
+    def test_an_accepted_edit_reaches_the_document_only_through_the_write_stage(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the session writes an accepted edit into the test strategy document of the checkout during the grill, so the row of the queue reaches the repo with no plan gate
+        units = rule_units_of(self.levels())
+        later = [unit for unit in units if holds(unit, LATER_WRITE, THE_DOCUMENT)
+                 and re.search(CAPTURE + "|" + EDIT + r"|\bwaits?\b", unit, re.I)]
+        at_once = [unit for unit in units if holds(unit, AT_ONCE, WRITES_INTO, THE_DOCUMENT)
+                   and not re.search(NEGATION, unit, re.I)]
+        self.assertTrue(later, "no rule of skills/idea/LEVELS.md leaves the write of an accepted "
+                               "edit into the document to the write stage or the plan commit")
+        self.assertEqual(at_once, [], "rules of skills/idea/LEVELS.md that write the edit into the "
+                                      "document during the grill")
+
+    def test_the_step_of_the_captures_writes_a_capture_into_the_test_strategy_document(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the step of the write stage that empties `captures/` names the glossary, the decision records and the written standards, and never a capture whose target is the test strategy document
+        steps = [step for step in numbered_steps(self.write_stage()) if "`captures/`" in step]
+        self.assertTrue(steps, "no numbered step of skills/idea/WRITE.md names `captures/`")
+        found = [unit for step in steps for unit in rule_units_of(step) if holds(unit, STRATEGY)]
+        self.assertTrue(found, "the step of the captures of skills/idea/WRITE.md names no test "
+                               "strategy document")
+
+    def test_the_plan_commit_holds_the_test_strategy_document(self):
+        # Scenario: A change that adds a queue
+        # Fails when: the plan commit holds the files written from the captures of the glossary, the decision records and the rules, but not the test strategy document with the accepted row of the queue
+        found = [sentence for sentence in rule_sentences(self.write_stage())
+                 if holds(sentence, r"\bplan commit\b", STRATEGY)]
+        self.assertTrue(found, "no sentence of skills/idea/WRITE.md names the plan commit with the "
+                               "test strategy document")
+
+
+class TwoGapsInOneChange(GapCase):
+    """Scenario: Two gaps in one change. A change brings a new outside system and a new criterion:
+    both questions stand in one message."""
+
+    def test_a_new_criterion_that_the_document_does_not_hold_opens_a_question(self):
+        # Scenario: Two gaps in one change
+        # Fails when: a critical mark that needs a criterion missing from `## Criteria of a critical behaviour` opens no question, as the levels count only the gaps of the seam rows
+        self.assertAtArchitecture("asks on a criterion that the document does not hold",
+                                  lambda unit: asks_on_a_gap(unit) and holds(unit, CRITERION))
+
+    def test_the_questions_on_all_the_gaps_stand_in_one_message(self):
+        # Scenario: Two gaps in one change
+        # Fails when: the question on the new outside system and the question on the new criterion reach the owner in two messages, one for each gap
+        self.assertAtArchitecture("puts the questions on all the gaps in one message",
+                                  lambda unit: holds(unit, ONE_MESSAGE, ALL)
+                                  and re.search(ASK + "|" + GAP, unit, re.I))
+
+    def test_the_one_message_holds_in_the_chat_as_in_the_inbox(self):
+        # Scenario: Two gaps in one change
+        # Fails when: the levels put the questions on the gaps in one message only with Plannotator on, or send them one after the other in the chat, as a grill sends its questions
+        units = architecture_units(self.levels())
+        one = [unit for unit in units if holds(unit, ONE_MESSAGE)
+               and re.search(ASK + "|" + GAP, unit, re.I)
+               and (not re.search(INBOX_ONLY, unit) or re.search(BOTH_SIDES, unit, re.I))]
+        after = [unit for unit in units if asks_on_a_gap(unit) and re.search(ONE_AFTER, unit, re.I)]
+        self.assertTrue(one, "no rule of skills/idea/LEVELS.md at Architecture design puts the "
+                             "questions on the gaps in one message with Plannotator off too")
+        self.assertEqual(after, [], "rules of skills/idea/LEVELS.md that send the questions on the "
+                                    "gaps one after the other")
+
+
+class ARepoWithNoDocumentAtArchitectureDesign(GapCase):
+    """Scenario: A repo with no document. A change brings a new outside system in a repo with no
+    `repo.test_strategy`: the session asks no question on a document."""
+
+    def test_a_repo_with_no_test_strategy_key_gets_no_question_on_a_document(self):
+        # Scenario: A repo with no document
+        # Fails when: in a repo with no `repo.test_strategy` the session still asks the owner to add a new outside system to a test strategy document, or offers to start one, at Architecture design
+        self.assertInLevels("asks no question on a document in a repo with no document",
+                            lambda unit: holds(unit, NO_DOCUMENT, ASKS_NONE))
 
 
 if __name__ == "__main__":
