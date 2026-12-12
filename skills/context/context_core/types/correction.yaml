@@ -1,0 +1,14 @@
+name: correction
+version: 1
+about: [any]
+fields:
+  text:
+    type: string
+    required: true
+  quote:
+    type: string
+  of:
+    type: string
+  applies_to:
+    type: list
+states: []

@@ -1,0 +1,12 @@
+name: like
+version: 1
+about: []
+fields:
+  text:
+    type: string
+    required: true
+  quote:
+    type: string
+  applies_to:
+    type: list
+states: []

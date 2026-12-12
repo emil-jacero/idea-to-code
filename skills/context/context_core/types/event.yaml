@@ -1,0 +1,24 @@
+name: event
+version: 1
+about: []
+fields:
+  kind:
+    type: string
+    required: true
+    allowed: [started, ended, stopped, autonomy, rename, thread]
+  step:
+    type: string
+    allowed: [idea, build, verify, ship]
+  note:
+    type: string
+    required_when: {kind: stopped}
+  session:
+    type: string
+  value:
+    type: string
+    allowed: [step, run, chief]
+  name:
+    type: string
+  thread:
+    type: string
+states: []

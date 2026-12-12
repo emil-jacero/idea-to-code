@@ -1,0 +1,15 @@
+name: critical
+version: 1
+about: []
+fields:
+  behaviour:
+    type: string
+    required: true
+  criterion:
+    type: string
+    required: true
+    allowed: [money, lost-data, security, public-contract]
+  why:
+    type: string
+    required: true
+states: [dropped]

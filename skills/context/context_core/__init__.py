@@ -33,6 +33,21 @@ def types():
     return found
 
 
+BY_VALUES = ("owner", "agent", "model", "rule", "tool")
+PHASES = ("idea", "build", "verify", "ship", "none")
+SOURCE_KINDS = ("chat", "inbox", "hook", "transcript", "tool")
+
+
+def source_problem(source):
+    """Why a `<kind>:<ref>` source is badly formed, or None."""
+    kind, colon, ref = source.partition(":")
+    if not colon or not ref:
+        return "source %r is not <kind>:<ref>" % source
+    if kind not in SOURCE_KINDS:
+        return "source kind %r is not one of %s" % (kind, ", ".join(SOURCE_KINDS))
+    return None
+
+
 def _now():
     """The time of a write: `CONTEXT_NOW` when set, else the clock, in UTC to the second."""
     fixed = os.environ.get("CONTEXT_NOW")
@@ -72,11 +87,117 @@ def _rewrite_home(value, pattern):
     return value
 
 
+def _project_records(run):
+    """Every record of every run folder of the project that holds this run, by id."""
+    project = os.path.dirname(os.path.abspath(run))
+    found = {}
+    for name in sorted(os.listdir(project)):
+        folder = os.path.join(project, name)
+        if os.path.isdir(folder):
+            for record in read(folder)[0]:
+                if isinstance(record.get("id"), str):
+                    found[record["id"]] = record
+    return found
+
+
+def _newest_started_step(run):
+    for record in reversed(read(run)[0]):
+        body = record.get("body")
+        if record.get("type") == "event" and isinstance(body, dict) and body.get("kind") == "started":
+            return body.get("step") or "none"
+    return "none"
+
+
+def _value_problems(name, field, value):
+    kind = field.get("type", "string")
+    if kind == "boolean":
+        return [] if isinstance(value, bool) else ["%s must be true or false" % name]
+    if kind == "list":
+        if isinstance(value, list) and all(isinstance(item, str) for item in value):
+            return []
+        return ["%s must be a list of strings" % name]
+    if not isinstance(value, str):
+        return ["%s must be a string" % name]
+    allowed = field.get("allowed")
+    if allowed and value not in [str(item) for item in allowed]:
+        return ["%s %r is not one of %s" % (name, value, ", ".join(str(item) for item in allowed))]
+    return []
+
+
+def _status_problems(spec, body, named):
+    """The checks of a type that sets the state of a record, or notes the state of a part."""
+    state = body.get(spec["state_field"])
+    if not isinstance(state, str) or not state:
+        return []
+    part_states = spec.get("part_states", [])
+    if body.get(spec["part_field"]):
+        if state not in part_states:
+            return ["a note on a part sets one of %s, not %r" % (", ".join(part_states), state)]
+        return []
+    if not named:
+        return ["%s names no record and no %s" % (spec["name"], spec["part_field"])]
+    problems = []
+    known = types()
+    for record in named:
+        target = known.get(record.get("type"))
+        listed = target.get("states", []) if target else []
+        if state not in listed:
+            problems.append("%s %r is not a state of %s %s; it lists %s" % (
+                spec["state_field"], state, record.get("type"), record["id"],
+                ", ".join(listed) if listed else "none"))
+    return problems
+
+
+def _check(spec, run, body, by, phase, source, about):
+    """Every cause that a record is refused for, one string each."""
+    problems = []
+    if by not in BY_VALUES:
+        problems.append("by %r is not one of %s" % (by, ", ".join(BY_VALUES)))
+    if phase not in PHASES:
+        problems.append("phase %r is not one of %s" % (phase, ", ".join(PHASES)))
+    bad_source = source_problem(source)
+    if bad_source:
+        problems.append(bad_source)
+    fields = spec["fields"]
+    if not isinstance(body, dict):
+        return problems + ["the body is not an object"]
+    # A field the type file does not list is kept as written: the command refuses it as a wrong
+    # call, and an old reader keeps the fields of a newer line.
+    for name, field in fields.items():
+        value = body.get(name)
+        absent = value is None or value == "" or value == []
+        needed = field.get("required", False)
+        for key, wanted in (field.get("required_when") or {}).items():
+            if body.get(key) == wanted:
+                needed = True
+        if absent:
+            if needed:
+                problems.append("%s is required" % name)
+            continue
+        problems.extend(_value_problems(name, field, value))
+    named = []
+    if about:
+        known = _project_records(run)
+        for ident in about:
+            if ident in known:
+                named.append(known[ident])
+            else:
+                problems.append("about %s names no record of the project" % ident)
+    if spec.get("state_field") and not problems:
+        problems.extend(_status_problems(spec, body, named))
+    return problems
+
+
 def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
     """Append one record to the log of a run folder and return it."""
     spec = types().get(type)
     if spec is None:
         raise Refused("unknown type: %s" % type)
+    phase = phase or _newest_started_step(run)
+    source = source or "tool:context-record"
+    problems = _check(spec, run, body, by, phase, source, list(about))
+    if problems:
+        raise Refused("\n".join(problems))
     now = at or _now()
     record = {
         "v": ENVELOPE_VERSION,
@@ -87,7 +208,7 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
         "type": type,
         "type_v": spec["version"],
         "by": by,
-        "source": source or "tool:context-record",
+        "source": source,
         "about": list(about),
         "body": body,
     }

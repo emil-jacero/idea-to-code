@@ -3,9 +3,15 @@
 
     context-record add <type> --run <run folder> [--phase <phase>] [--by <by>]
                               [--source <kind>:<ref>] [--about <id>]... [--<field> <value>]...
+                              [--body-file <file> | --body-file -]
+
+A list field takes its option again for each item. The envelope options --run, --phase, --by,
+--source and --about keep their names: a field of the same name (the `source` of a claim) is given
+in a body file. The body file is one JSON object and is not combined with field options.
 
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
+import json
 import os
 import sys
 
@@ -18,6 +24,22 @@ def wrong(message):
     return 2
 
 
+def read_body_file(path):
+    """The body object of a body file or of standard input, or an error text."""
+    try:
+        if path == "-":
+            text = sys.stdin.read()
+        else:
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        value = json.loads(text)
+    except (OSError, ValueError) as error:
+        return None, "body file %s: %s" % (path, error)
+    if not isinstance(value, dict):
+        return None, "body file %s is not a JSON object" % path
+    return value, None
+
+
 def add(argv):
     if not argv or argv[0].startswith("--"):
         return wrong("add needs a type")
@@ -26,7 +48,7 @@ def add(argv):
     if spec is None:
         return wrong("unknown type: %s" % type_name)
     fields = spec["fields"]
-    run = phase = by = source = None
+    run = phase = by = source = body_file = None
     about, body = [], {}
     i = 0
     while i < len(rest):
@@ -34,9 +56,9 @@ def add(argv):
         if not option.startswith("--"):
             return wrong("unexpected argument: %s" % option)
         name = option[2:].replace("-", "_")
-        if name in ("run", "phase", "by", "source", "about") or name in fields:
+        if name in ("run", "phase", "by", "source", "about", "body_file") or name in fields:
             boolean = name in fields and fields[name].get("type") == "boolean"
-            if boolean:
+            if boolean and name not in ("run", "phase", "by", "source", "about"):
                 body[name] = True
                 i += 1
                 continue
@@ -54,6 +76,10 @@ def add(argv):
                 source = value
             elif name == "about":
                 about.append(value)
+            elif name == "body_file":
+                body_file = value
+            elif fields[name].get("type") == "list":
+                body.setdefault(name, []).append(value)
             else:
                 body[name] = value
         else:
@@ -62,8 +88,27 @@ def add(argv):
         return wrong("--run is needed")
     if not os.path.isdir(run):
         return wrong("no run folder: %s" % run)
+    if body_file is not None:
+        if body:
+            return wrong("field options and --body-file are not combined")
+        body, error = read_body_file(body_file)
+        if error:
+            return wrong(error)
+        for name in body:
+            if name not in fields:
+                return wrong("unknown field: --%s" % name.replace("_", "-"))
+    if source is None:
+        session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+        source = "chat:%s" % session if session else "tool:context-record"
+    problem = context_core.source_problem(source)
+    if problem:
+        return wrong(problem)
+    by = by or "agent"
+    if by == "owner" and "quote" in fields and not body.get("quote"):
+        print("a record by owner needs a quote: give --quote", file=sys.stderr)
+        return 1
     try:
-        record = context_core.append(run, type_name, body, by=by or "agent", phase=phase,
+        record = context_core.append(run, type_name, body, by=by, phase=phase,
                                      source=source, about=about)
     except context_core.Refused as error:
         print(error, file=sys.stderr)
