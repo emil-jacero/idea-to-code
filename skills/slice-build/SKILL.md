@@ -156,14 +156,12 @@ Report to the owner:
 - every guard test, with the scenario that it guards;
 - every base failure and every checkout failure, with the owner's answer, and each changed form that a command ran in;
 - every check that failed (red check, test lock, test command, check command), with its slice, its round and what was restored or retried;
-- every stop of the build, with its cause and the owner's answer; a resume counts as a stop ([FAILURES.md](FAILURES.md), The build report of a stopped run);
+- every stop of the build, with its cause and the owner's answer; a resume counts as a stop; a stopped run writes no file ([FAILURES.md](FAILURES.md), The build report of a stopped run);
 - the `Project rules:` line that the `idea-to-code:commit` skill gave, once for the build;
 - the `Check command:` line that the `idea-to-code:commit` skill gave at the code commits, once for the build; and
 - the docs commit (hash and title), or the line that no doc changed. The build report names the docs commit, or says that no doc changed.
 
-Write the same report to `build-report.md` in the change folder, and commit that file alone, after the last code commit. Put the record line of each answer Keep it out or Run it changed on a base failure under the heading `### Answers` at the end of the report, in the form that [CHECKS.md](CHECKS.md) gives under Answers in the build report. Load the `idea-to-code:commit` skill for that commit. When the check command fails at that commit, follow [CHECKS.md](CHECKS.md), A failed check at the report commit.
-
-A run that ends at a stop before the last slice is closed writes no `build-report.md`: [FAILURES.md](FAILURES.md), The build report of a stopped run, says what it gives.
+Write the same report to `build-report.md` in the change folder, and commit that file alone, after the last code commit. Take it from `build-record.md` and the numbers ([CHECKS.md](CHECKS.md), The build record). Put the record line of each answer Keep it out or Run it changed on a base failure under the heading `### Answers` at the end of the report, in the form that [CHECKS.md](CHECKS.md) gives under Answers in the build report. Load the `idea-to-code:commit` skill for that commit. When the check command fails at that commit, follow [CHECKS.md](CHECKS.md), A failed check at the report commit.
 
 The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that goes on by itself starts a fresh sub-agent for verify, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says. That command holds every step of verify, and it applies the result gate, which reads `build-report.md`.
 

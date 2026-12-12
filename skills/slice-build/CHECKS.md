@@ -57,6 +57,17 @@ The newest line with a `Refine-Of` value is the newest `Refine-Of` commit. A tes
 
 When the tests commits that the working branch ends in carry different values, or their value is not the name of a slice of `tasks.md` whose boxes are not all ticked, stop and put it to the owner as one question in the form of the `idea-to-code:grilling` skill. The value `verify` names no slice, so it stops the build the same way: the findings of the fix round are not in the repo. A tests commit can also stand lower on the working branch, below a commit without the trailer (a merge of the default branch, or a commit made by hand). When such a tests commit is not void and names a slice whose boxes are not all ticked, and that slice is not the one the branch ends in, stop and put it to the owner the same way. A start at (a) would run a second test writer over red tests that are already committed.
 
+## The build record
+
+The record of the build is `build-record.md` in the run folder, outside the repo: no commit carries it, and the change folder holds none.
+
+- The record is the build report in the making. It has the headings of the build report (SKILL.md, After the last slice), and each item goes under its heading.
+- After each part of a slice, (a) to (g), add what the part produced to the record: assumptions, bugs, disputed tests, guard tests, failed checks with their slice and their round, and commits.
+- At each stop of the build, add the stop to the record, with its cause and the owner's answer, and leave the file as it is.
+- Keep each test that the test writer lists under `Added to the test list` in the record, under its slice. Pass each one with `--add <path>` in the runner line, at each run of the test list of that slice and at the rest of the slice.
+- A resume reads the record first. It passes each added test of the record under the slice that it resumes with `--add` again, and gives the final report the items of the earlier run from the record.
+- Write `build-report.md` from `build-record.md` and the numbers of the runner. Run `python3 <folder of this skill>/runner.py numbers --run <run folder> --base <default branch>` once, after the last run of a command, and put its output under `## Numbers` in the report.
+
 ## Gate
 
 1. In `design.md`, find the block `### S<n>:` and read its Depends on line: "none", or slice names such as "S1, S2".

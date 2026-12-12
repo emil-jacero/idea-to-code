@@ -39,4 +39,4 @@ When an owner's answer makes you edit the spec, the design or the tasks of the c
 
 A run that ends at a stop before the last slice is closed writes no `build-report.md` and makes no commit for it: give the owner the report items so far in the chat. The run that resumes the build writes the file, and counts the resume as a stop.
 
-A resume counts as a stop in the report: name the slice and the part that this run resumed at, take the earlier slices and their commits from git, and say that this report does not hold the assumptions, bugs and failed checks of the earlier run.
+A resume counts as a stop in the report: name the slice and the part that this run resumed at, take the items of the earlier run from `build-record.md` (CHECKS.md, The build record). When the run folder holds no `build-record.md` (a resume on another machine), take the earlier slices and their commits from git, and say that this report does not hold the assumptions, bugs and failed checks of the earlier run.

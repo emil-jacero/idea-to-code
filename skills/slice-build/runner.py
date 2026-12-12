@@ -28,6 +28,14 @@ the command fails as `<hash>  <title>  <slice>`, the slice being the value of th
 the command goes to stderr. A repo with no `repo.commands.test_scope` is refused: find never runs
 `repo.commands.test`.
 
+`runner.py numbers --run <run folder> --base <branch>` prints the numbers of the build report as
+two Markdown tables: `| Slice | Scenarios | Tests | Seconds of its test list |`, one row per slice,
+and `| Stage | Seconds of the whole suite |`, one row per run of the whole suite. The log gives
+the seconds: a run of a slice's test list is a line with the key `test_scope` and that slice, a
+run of the whole suite a line with the key `test`; every other line counts for neither. The
+commits of `<base>..HEAD` with a `Tests-For` trailer give the counts: the distinct `Scenario:`
+lines and the `Fails when:` lines that they add, for each slice of the trailer. It exits 0.
+
 The runner's own refusal is exit 125 and one line on stderr that starts with `runner:`; nothing
 runs then. Standard library and PyYAML only.
 """
@@ -84,6 +92,9 @@ def build_parser():
     find.add_argument("--base", help="the base branch of the working branch")
     find.add_argument("--test", nargs="+", help="the tests that failed in the whole suite")
     find.add_argument("--run", dest="run_folder", help="the run folder of the build")
+    count = sub.add_parser("numbers", help="print the numbers of the build report")
+    count.add_argument("--run", dest="run_folder", help="the run folder that holds the log")
+    count.add_argument("--base", help="the base branch of the working branch")
     return parser
 
 
@@ -454,6 +465,83 @@ def cmd_find(args, root):
     return 1
 
 
+SCENARIO_LINE = re.compile(r"^\+\s*(?:#\s*)?Scenario:\s*(.*?)\s*$")
+FAILS_WHEN_LINE = re.compile(r"^\+\s*(?:#\s*)?Fails when:\s*(.*?)\s*$")
+
+
+def tests_added(root, base):
+    """For each slice of a `Tests-For` trailer in `base..HEAD`: (the set of the scenario lines,
+    the number of the fails-when lines) that its tests commits add."""
+    form = "%H%x1f%(trailers:key=Tests-For,valueonly,separator=%x2C)"
+    found = {}
+    for record in git(root, "log", "-z", "--format=" + form, base + "..HEAD", "--").split("\0"):
+        if not record.strip():
+            continue
+        commit, trailer = (record.strip("\n") + "\x1f").split("\x1f")[:2]
+        names = [value.strip() for value in trailer.split(",") if value.strip()]
+        if not names:
+            continue
+        patch = git(root, "diff-tree", "-p", "--root", "--no-commit-id", "-U0", "-r",
+                    commit.strip()).splitlines()
+        scenarios = {m.group(1) for m in map(SCENARIO_LINE.match, patch) if m and m.group(1)}
+        fails = sum(1 for line in patch if FAILS_WHEN_LINE.match(line))
+        for name in names:
+            seen, count = found.setdefault(name, (set(), 0))
+            found[name] = (seen | scenarios, count + fails)
+    return found
+
+
+def read_log(folder):
+    log = folder / LOG_NAME
+    lines = []
+    for text in log.read_text(encoding="utf-8").splitlines() if log.is_file() else []:
+        try:
+            line = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(line, dict):
+            lines.append(line)
+    return lines
+
+
+def seconds_text(value):
+    return ("%.1f" % value).rstrip("0").rstrip(".") if isinstance(value, (int, float)) else "?"
+
+
+def cmd_numbers(args, root):
+    for option, value in (("--run", args.run_folder), ("--base", args.base)):
+        if not value:
+            raise Refusal("numbers needs %s" % option)
+    if args.base.startswith("-"):
+        raise Refusal("%s is no name of a branch" % args.base)
+    folder = Path(args.run_folder)
+    if not folder.is_dir():
+        raise Refusal("the run folder %s does not exist" % folder)
+    added = tests_added(root, args.base)
+    runs, whole = {}, []
+    for line in read_log(folder):
+        if line.get("key") == "test_scope" and line.get("slice"):
+            runs.setdefault(line["slice"], []).append(line.get("seconds"))
+        elif line.get("key") == "test":
+            whole.append((line.get("stage") or "-", line.get("seconds")))
+    slices = sorted(set(added) | set(runs),
+                    key=lambda name: (0, int(name[1:])) if re.fullmatch(r"S\d+", name)
+                    else (1, name))
+    print("| Slice | Scenarios | Tests | Seconds of its test list |")
+    print("| --- | --- | --- | --- |")
+    for name in slices:
+        scenarios, tests = added.get(name, (set(), 0))
+        print("| %s | %d | %d | %s |" % (name, len(scenarios), tests,
+                                         ", ".join(seconds_text(s) for s in runs.get(name, []))
+                                         or "-"))
+    print()
+    print("| Stage | Seconds of the whole suite |")
+    print("| --- | --- |")
+    for stage, seconds in whole:
+        print("| %s | %s |" % (stage, seconds_text(seconds)))
+    return 0
+
+
 def run_cli(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     head, words = split_words(argv)
@@ -464,8 +552,10 @@ def run_cli(argv=None):
             return cmd_list(args, repo_root(args.root))
         if args.command == "find":
             return cmd_find(args, repo_root(args.root))
+        if args.command == "numbers":
+            return cmd_numbers(args, repo_root(args.root))
         if args.command != "run":
-            raise Refusal("give a command: run, list or find")
+            raise Refusal("give a command: run, list, find or numbers")
         return cmd_run(args, repo_root(args.root), words)
     except Refusal as refusal:
         print("runner: %s" % refusal, file=sys.stderr)

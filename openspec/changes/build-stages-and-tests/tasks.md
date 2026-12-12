@@ -45,8 +45,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 8. The record of a build and the numbers of its report
 
-- [ ] 8.1 Extend `maintainer/test_runner.py` for the command-runner scenarios Two slices and three runs of the whole suite and A slice whose tests name no scenario; extend the text tests for the slice-build scenarios A build that stops at S3 and resumes, The record after a part, The numbers of a build, A test of the store that the slice may break, A slice with the field and A slice without the field
-- [ ] 8.2 Add the command `numbers` to `skills/slice-build/runner.py`. In `skills/slice-build/SKILL.md`, keep `build-record.md` in the run folder after each part and at each stop, read it on a resume, pass the tests that the test writer added with `--add`, and write `build-report.md` from the record and the numbers under `## Numbers`. Verify with the tests of 8.1
+- [x] 8.1 Extend `maintainer/test_runner.py` for the command-runner scenarios Two slices and three runs of the whole suite and A slice whose tests name no scenario; extend the text tests for the slice-build scenarios A build that stops at S3 and resumes, The record after a part, The numbers of a build, A test of the store that the slice may break, A slice with the field and A slice without the field
+- [x] 8.2 Add the command `numbers` to `skills/slice-build/runner.py`. In `skills/slice-build/SKILL.md`, keep `build-record.md` in the run folder after each part and at each stop, read it on a resume, pass the tests that the test writer added with `--add`, and write `build-report.md` from the record and the numbers under `## Numbers`. Verify with the tests of 8.1
 
 ## 9. The test strategy document
 
