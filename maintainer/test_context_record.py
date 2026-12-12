@@ -740,3 +740,167 @@ class CheckClaimsTest(S7Base):
         done = self.check("--claims")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(done.stdout, "")
+
+
+# Slice S12: `check --change <change folder>` on the fixture change folder change-clean (its log is
+# decisions-full.jsonl, which holds the live critical "Never lose a sighting" and a dropped critical
+# "Keep the camera key secret"). The test copies the folder, writes `decisions.md` with the decisions
+# print (`context-print decisions --out`), and breaks one thing at a time.
+# Assumptions: a dropped critical needs no requirement name; a finding line holds the file name (and
+# its line number as a whole number) or the name it is about; the message of exit 2 holds
+# "no change folder".
+import shutil  # noqa: E402
+
+CHANGE_FIXTURE = os.path.join(ROOT, "maintainer", "fixtures", "context", "change-clean")
+CHANGE_LOG = os.path.join(ROOT, "maintainer", "fixtures", "context", "decisions-full.jsonl")
+PRINT_SCRIPT = os.path.join(ROOT, "skills", "context", "context-print.py")
+CRITICAL = "Never lose a sighting"
+DROPPED = "Keep the camera key secret"
+
+
+class CheckChangeTest(S7Base):
+    def setUp(self):
+        super().setUp()
+        shutil.copy(CHANGE_LOG, self.log)
+        self.change = os.path.join(self.tmp.name, "change")
+        shutil.copytree(CHANGE_FIXTURE, self.change)
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        printed = subprocess.run([sys.executable, PRINT_SCRIPT, "decisions", "--run", self.run_dir,
+                                  "--out", os.path.join(self.change, "decisions.md")],
+                                 capture_output=True, text=True, env=env, cwd=self.tmp.name)
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+
+    def check_change(self):
+        return self.check("--change", self.change)
+
+    def path(self, *parts):
+        return os.path.join(self.change, *parts)
+
+    def read(self, *parts):
+        with open(self.path(*parts), encoding="utf-8") as f:
+            return f.read()
+
+    def write(self, text, *parts):
+        with open(self.path(*parts), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def line_number(self, text, needle):
+        for number, line in enumerate(text.splitlines(), 1):
+            if needle in line:
+                return number
+        self.fail("no line holds %r" % needle)
+
+    def put_id_in_proposal(self):
+        text = self.read("proposal.md") + "\nSee r-wantaaaaaaaa for the wish.\n"
+        self.write(text, "proposal.md")
+        return self.line_number(text, "r-wantaaaaaaaa")
+
+    def drop_requirement(self):
+        self.write(self.read("specs", "counter", "spec.md").replace(CRITICAL, "Keep every sighting"),
+                   "specs", "counter", "spec.md")
+
+    def move_docs_after_slices(self):
+        text = self.read("design.md")
+        docs, slices = text.index("## Docs"), text.index("## Slices")
+        self.write(text[:docs] + text[slices:] + "\n" + text[docs:slices].rstrip() + "\n", "design.md")
+
+    def name_unknown_seam(self):
+        text = self.read("design.md").replace("Seam: The widget; The store", "Seam: The widget; The gadget")
+        self.write(text, "design.md")
+        return self.line_number(text, "The gadget")
+
+    def edit_decisions(self):
+        self.write(self.read("decisions.md") + "\nA line added by hand.\n", "decisions.md")
+
+    def test_a_clean_change_folder(self):
+        done = self.check_change()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_a_record_id_in_a_change_file(self):
+        number = self.put_id_in_proposal()
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = [x for x in self.lines(done) if "proposal.md" in x]
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertRegex(found[0], r"\b%d\b" % number)
+
+    def test_a_record_id_in_a_spec_of_the_change(self):
+        text = self.read("specs", "counter", "spec.md") + "\nSee r-wantaaaaaaaa.\n"
+        self.write(text, "specs", "counter", "spec.md")
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = [x for x in self.lines(done) if "spec.md" in x]
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertRegex(found[0], r"\b%d\b" % self.line_number(text, "r-wantaaaaaaaa"))
+
+    def test_a_critical_behaviour_with_no_requirement(self):
+        self.drop_requirement()
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = self.lines(done)
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertIn(CRITICAL, found[0])
+        self.assertNotIn(DROPPED, done.stdout)
+
+    def test_sections_out_of_order(self):
+        text = self.read("design.md")
+        seam, sheet = text.index("## Seam map"), text.index("## Interface sheet")
+        libraries = text.index("## Libraries")
+        self.write(text[:seam] + text[sheet:libraries] + text[seam:sheet] + text[libraries:], "design.md")
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertTrue("Interface sheet" in done.stdout or "Seam map" in done.stdout, done.stdout)
+
+    def test_a_section_after_slices(self):
+        self.move_docs_after_slices()
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = self.lines(done)
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertIn("Docs", found[0])
+
+    def test_a_missing_section(self):
+        text = self.read("design.md").replace("## Libraries\n\nnone\n\n", "")
+        self.write(text, "design.md")
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("Libraries", done.stdout)
+
+    def test_a_seam_name_that_is_no_row(self):
+        number = self.name_unknown_seam()
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = self.lines(done)
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertIn("The gadget", found[0])
+        self.assertRegex(found[0], r"\b%d\b" % number)
+
+    def test_a_decisions_file_that_differs_from_its_print(self):
+        self.edit_decisions()
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = self.lines(done)
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertIn("decisions.md", found[0])
+
+    def test_no_change_folder(self):
+        done = self.check("--change", os.path.join(self.tmp.name, "no-such-change"))
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("no change folder", done.stderr)
+
+    def test_done_when_one_line_for_each_of_the_five_faults(self):
+        number = self.put_id_in_proposal()
+        self.drop_requirement()
+        self.move_docs_after_slices()
+        gadget = self.name_unknown_seam()
+        self.edit_decisions()
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = self.lines(done)
+        self.assertEqual(len(found), 5, done.stdout)
+        for marker in ("proposal.md", CRITICAL, "Docs", "The gadget", "decisions.md"):
+            self.assertEqual(len([x for x in found if marker in x]), 1, "%s in:\n%s" % (marker, done.stdout))
+        self.assertRegex([x for x in found if "proposal.md" in x][0], r"\b%d\b" % number)
+        self.assertRegex([x for x in found if "The gadget" in x][0], r"\b%d\b" % gadget)
