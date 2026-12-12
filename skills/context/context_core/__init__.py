@@ -458,3 +458,15 @@ def _waits_for_second_look(decision, by_id, answers, replaced, state):
         return False
     before = [_answer_label(a) for a in answers.get(opened, [])]
     return not before or _answer_label(answers[latest][-1]) != before[-1]
+
+
+class ModelOff(Exception):
+    """No model command to run."""
+
+
+def run_of_session(project_runs, session):
+    raise NotImplementedError("run_of_session")
+
+
+def model(prompt, text):
+    raise NotImplementedError("model")

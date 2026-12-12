@@ -554,5 +554,84 @@ class LineSeparatorInsideATextTest(S5Base):
         self.assertEqual(records[0]["body"]["text"], first)
 
 
+class RunOfSessionTest(unittest.TestCase):
+    """S13: the run whose newest event names a session. Assumption: `project_runs` is a list of
+    run folder paths; the newest event is the last one by `at`."""
+
+    def setUp(self):
+        import context_core
+        self.core = context_core
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def run_with(self, name, events):
+        folder = os.path.join(self.tmp.name, name)
+        os.makedirs(folder)
+        for at, session in events:
+            self.core.append(folder, "event", {"kind": "started", "step": "idea", "session": session},
+                             by="tool", at=at)
+        return folder
+
+    def test_the_lookup_returns_the_run_whose_newest_event_names_the_session(self):
+        one = self.run_with("run-one", [("2026-03-01T10:00:00Z", "s0")])
+        two = self.run_with("run-two", [("2026-03-01T11:00:00Z", "s1")])
+        self.assertEqual(self.core.run_of_session([one, two], "s1"), two)
+        self.assertEqual(self.core.run_of_session([one, two], "s0"), one)
+
+    def test_no_run_names_the_session(self):
+        one = self.run_with("run-one", [("2026-03-01T10:00:00Z", "s0")])
+        two = self.run_with("run-two", [("2026-03-01T11:00:00Z", "s2")])
+        self.assertIsNone(self.core.run_of_session([one, two], "s1"))
+
+    def test_no_run_folder_has_events(self):
+        empty = os.path.join(self.tmp.name, "empty")
+        os.makedirs(empty)
+        self.assertIsNone(self.core.run_of_session([empty], "s1"))
+
+    def test_a_later_event_of_another_session_takes_the_run(self):
+        one = self.run_with("run-one", [("2026-03-01T10:00:00Z", "s1"),
+                                        ("2026-03-01T12:00:00Z", "s2")])
+        two = self.run_with("run-two", [("2026-03-01T09:00:00Z", "s0")])
+        self.assertIsNone(self.core.run_of_session([one, two], "s1"))
+        self.assertEqual(self.core.run_of_session([one, two], "s2"), one)
+
+
+class ModelCallTest(unittest.TestCase):
+    """S13: the model call. Assumptions: with `CONTEXT_MODEL` set, the call returns the stdout of
+    the command; the text goes on standard input whole."""
+
+    def setUp(self):
+        import context_core
+        self.core = context_core
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.stub = os.path.join(self.tmp.name, "stub.py")
+        self.seen = os.path.join(self.tmp.name, "seen.json")
+        with open(self.stub, "w", encoding="utf-8") as f:
+            f.write("import json, sys\n"
+                    "json.dump({'argv': sys.argv[1:], 'stdin': sys.stdin.read()}, open(%r, 'w'))\n"
+                    "print('answer')\n" % self.seen)
+
+    def test_the_text_goes_on_standard_input_and_no_shell_runs(self):
+        marker = os.path.join(self.tmp.name, "marker")
+        text = "a $(touch %s); `touch %s` | cat > x & \"q\" 'r' *\nline two" % (marker, marker)
+        command = "%s %s --flag" % (sys.executable, self.stub)
+        with mock.patch.dict(os.environ, {"CONTEXT_MODEL": command}):
+            out = self.core.model("Say ok", text)
+        with open(self.seen, encoding="utf-8") as f:
+            seen = json.load(f)
+        self.assertIn(text, seen["stdin"])
+        self.assertEqual(seen["argv"], ["--flag"])
+        self.assertFalse(os.path.exists(marker))
+        self.assertEqual(out.strip(), "answer")
+
+    def test_no_model_command_raises_model_off(self):
+        env = {k: v for k, v in os.environ.items() if k != "CONTEXT_MODEL"}
+        env["PATH"] = self.tmp.name
+        with mock.patch.dict(os.environ, env, clear=True):
+            with self.assertRaises(self.core.ModelOff):
+                self.core.model("Say ok", "text")
+
+
 if __name__ == "__main__":
     unittest.main()
