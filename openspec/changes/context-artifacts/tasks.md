@@ -1,0 +1,55 @@
+## 1. A path in a message
+
+- [ ] 1.1 Add tests at the command line of `context-artifacts scan` on a scratch git repo for the scenarios "A tracked path in a message", "A text with no mention", "No run folder" and "No repo", in `maintainer/test_context_artifacts.py`, with the helper that builds the scratch repo
+- [ ] 1.2 Write `skills/context/context-artifacts.py` with `scan`: read the text, find paths, stamp `exists`, `mtime` and `is_dir`, append one `artifact` record through the core, print its line, and exit 0 or 2
+
+## 2. Commits
+
+- [ ] 2.1 Add tests at the command line for the scenarios "A short hash of a known commit", "A hex word that is no commit", "A commit link of GitHub" and "No GitHub remote"
+- [ ] 2.2 Add the commit matcher: accept a hash only when `git cat-file` finds it, resolve it to the full hash, read the slug from the `origin` remote, take a GitHub commit link as it stands, and with no GitHub remote record the full hash with `repo` null
+
+## 3. URLs and claude.ai links
+
+- [ ] 3.1 Add tests at the command line for the scenarios "A plain URL", "A path inside a URL is not a path", "A claude.ai artifact link" and "An example URL"
+- [ ] 3.2 Add the URL matcher: mask each URL before the other matchers run, drop the trailing slash, drop the query of a claude.ai link, and mark `localhost`, `127.0.0.1` and `example.` as `maybe_example`
+
+## 4. Pull requests and issues
+
+- [ ] 4.1 Add tests at the command line for the scenarios "A reference with a repo", "A PR word with no repo", "A bare number is skipped", "A GitHub pull request link" and "An example reference"
+- [ ] 4.2 Add the matcher for `owner/repo#N`, for the words `PR`, `pull request`, `pull` and `issue` before `#N`, and for GitHub pull request and issue links, all as kind `pr_or_issue`, with `repo_assumed` and `maybe_example`, and `#N` with `repo` null when the checkout has no GitHub remote
+
+## 5. The state of a pull request or issue
+
+- [ ] 5.1 Add the stub `gh` fixture under `maintainer/fixtures/context/artifacts/` and tests at the command line, with `CONTEXT_GH` naming it, for the scenarios "The stub reports a state", "The stub fails", "No gh command", "A gh call past its time limit", "A scan with no stamp", "The stamp of a pending mention" and "A second stamp writes nothing"
+- [ ] 5.2 Add the state stamp: run the command named by `CONTEXT_GH` (default `gh`) with no shell and a time limit of 5 seconds, read `state` from its JSON, and write `unknown` on any failure or past the limit
+- [ ] 5.3 Add `scan --no-stamp`, which records `pending` and runs no `gh`, and the subcommand `stamp`, which appends one later record for each pending place, naming it in `about`
+
+## 6. Path rules and normalization
+
+- [ ] 6.1 Add tests at the command line for the scenarios "A placeholder, a glob and a date", "A glob stem", "A slice prefix", "An absolute fragment", "An absolute path inside the repo", "A path under the home folder", "A path that is gone" and "A folder"
+- [ ] 6.2 Add the false-hit rules for paths, the strip of the `S<n>/` prefix, and the normalization to a repo path or a `<home>/` path
+
+## 7. Bare file names
+
+- [ ] 7.1 Add tests at the command line for the scenarios "One tracked file", "Several tracked files" and "No tracked file"
+- [ ] 7.2 Add the bare-name matcher over `git ls-files`, with `ambiguous` and `candidates`
+
+## 8. Fences, repeats and ids
+
+- [ ] 8.1 Add tests at the command line for the scenarios "A mention in a fence", "A location named twice", "A second scan of the same text", "An Inbox message id" and "A session id"
+- [ ] 8.2 Add the `in_fence` mark, the one record for each location and source (also against the records already in the log), and the matchers for `msg_` ids and UUIDs
+
+## 9. The transcript
+
+- [ ] 9.1 Add the fixture transcript, a fixture sub-agent transcript and tests at the command line of `context-artifacts transcript` for the scenarios "User, assistant and tool lines", "Paths in tool output", "A pr-link line", "Lines before the start time", "A sub-agent's transcript" and "No transcript for the session"
+- [ ] 9.2 Add `transcript`: find the file of the session and those of its sub-agents, read each line, take the author from the line kind, keep only four kinds from a tool result, record a `pr-link` line, honour `--since`, and exit 2 with no transcript
+
+## 10. The Inbox reader hands over each message
+
+- [ ] 10.1 Add the fixture Inbox lines and tests at the command line of `context-inbox read` for the scenarios "A message of the owner", "A message of an agent" and "A message read again"
+- [ ] 10.2 Let the Inbox reader call `scan --no-stamp` for the subject and the body of each new message of a linked thread, with its source and its author
+
+## 11. No private content
+
+- [ ] 11.1 Add tests at the command line for the scenarios "No text around the mention", "A home path in a mention" and "Shell characters in a text"
+- [ ] 11.2 Check that no record field holds message text, that every field goes through the home-path rewrite of the core, and that message text reaches only the matchers
