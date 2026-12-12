@@ -74,4 +74,4 @@
 
 ## 14. S14: A line separator inside a text keeps its record
 
-- [ ] 14.1 Add a test in `maintainer/test_context_core.py` for the Done when line of S14, and correct `read` in `skills/context/context_core/__init__.py` to split only at the newline character.
+- [x] 14.1 Add a test in `maintainer/test_context_core.py` for the Done when line of S14, and correct `read` in `skills/context/context_core/__init__.py` to split only at the newline character.

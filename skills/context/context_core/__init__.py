@@ -295,7 +295,7 @@ def read(run):
         return records, problems
     known = types()
     with open(path, encoding="utf-8") as f:
-        for number, text in enumerate(f.read().splitlines(), 1):
+        for number, text in enumerate(f.read().split("\n"), 1):
             if not text.strip():
                 continue
             try:
