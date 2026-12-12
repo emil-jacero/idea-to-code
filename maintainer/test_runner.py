@@ -1,4 +1,4 @@
-"""Tests of the command runner, slices S1 and S3 of build-stages-and-tests.
+"""Tests of the command runner, slices S1, S3 and S7 of build-stages-and-tests.
 
 Seam: the command line of `skills/slice-build/runner.py`, run as a command on a scratch git
 repo with a scratch `i2c.yaml` and a scratch run folder (the seam map of design.md, row The
@@ -20,6 +20,20 @@ in skills/slice-build/SKILL.md (the seam The text of the skills): the build runs
 command and the check command there through the runner, with `--run` and the stage `Set-up`
 (task 1.3). The class VerifyRunsTheTestCommand reads step 4 of skills/verify/SKILL.md in the
 same way (task 3.1, the project-config scenario Verify runs the test command).
+
+For S7 (`runner.py find --base <branch> --test <path>... [--run <run folder>]`), the scratch
+repo's `repo.commands.test_scope` runs `run_tests.py`, committed on the base: it appends the
+words it got and the folder it ran in to the record `find`, outside the repo, runs each path it
+got as a Python script, and exits 1 when one of them fails. The test `tests/test_upload.py` of
+S1 passes only where `src/upload.py` holds `KEEP = True`: the code commit of S1 writes it, and
+the code commit of S2 breaks it. No commit title names a slice, so the slice that find prints
+comes from a `Tests-For` trailer. The contract that these tests read:
+
+- `--test` takes one or more paths, as `--tests` of `run test_scope` does.
+- Find prints the commit as its hash (short or full), its title, and the slice as `S<n>`; its
+  stdout names no other slice and no other commit of the branch.
+- Find runs the tests in a scratch checkout of each code commit, never in the checkout itself,
+  and removes it after: the folder that `run_tests.py` ran in is gone when find exits.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and
 a `Fails when:` line.
@@ -1151,6 +1165,374 @@ class VerifyRunsTheTestCommand(unittest.TestCase):
         self.assertRegex(item, r"\bonce\b",
                          "the item of the test command in step 4 of skills/verify/SKILL.md "
                          "does not run it once")
+
+
+# ---------------------------------------------------------------------------
+# Slice S7: the runner finds the slice that broke a test
+# ---------------------------------------------------------------------------
+
+# The command of the test list of the scratch repo for find. It runs each path that it gets as a
+# Python script, from the folder it runs in, and exits 1 when one of them exits non-zero.
+RUN_TESTS = """\
+import json, os, subprocess, sys
+record, paths = sys.argv[1], sys.argv[2:]
+with open(record, "a", encoding="utf-8") as fh:
+    fh.write(json.dumps({"words": paths, "cwd": os.getcwd()}) + "\\n")
+failed = [path for path in paths if subprocess.run([sys.executable, path]).returncode != 0]
+sys.exit(1 if failed else 0)
+"""
+
+# A test of S1: it passes where `src/upload.py` holds `KEEP = True`, and fails where the file is
+# missing or holds anything else.
+UPLOAD_TEST = """\
+import pathlib, sys
+code = pathlib.Path(__file__).resolve().parent.parent / "src" / "upload.py"
+sys.exit(0 if code.is_file() and "KEEP = True" in code.read_text(encoding="utf-8") else 1)
+"""
+STEADY_TEST = "import sys\nsys.exit(0)\n"  # a test that passes at every commit
+KEPT = "KEEP = True\n"
+BROKEN = "KEEP = False\n"
+
+UPLOAD = "tests/test_upload.py"
+STEADY = "tests/test_steady.py"
+FIND_RECORD = "find"
+
+# The titles of the code commits: none names a slice.
+CODE_TITLES = {1: "feat(upload): write the upload",
+               2: "feat(upload): keep the names of the files",
+               3: "feat(upload): keep the quota of a user"}
+REFACTOR_TITLE = "refactor(upload): fold the upload into one module"
+
+SLICE_NAME = re.compile(r"\bS\d+\b")
+HASH_WORD = re.compile(r"\b[0-9a-f]{7,40}\b")
+
+
+class FindCase(SliceCase):
+    """The scratch repo of SliceCase with `run_tests.py`, whose `repo.commands.test_scope` runs
+    `run_tests.py` and appends to the record `find`. `build` makes the working branch of a build
+    of three slices, each with a tests commit and a code commit: the tests commit of S1 adds
+    `tests/test_upload.py` and `tests/test_steady.py`, the code commit of S1 makes the first
+    pass, and the code commit of S2 breaks it (unless `breaks` is false)."""
+
+    def setUp(self):
+        super().setUp()
+        (self.repo / "run_tests.py").write_text(RUN_TESTS, encoding="utf-8")
+
+    def start_find(self, test_scope=True):
+        """Commit the base on `main`, with the test list command `run_tests.py` when
+        `test_scope` is true and no `repo.commands.test_scope` when it is false, and start the
+        branch `upload`."""
+        block = {"command": [sys.executable, "run_tests.py",
+                             str(self.records / (FIND_RECORD + ".jsonl"))]}
+        self.start(test_scope=block if test_scope else False)
+
+    def head(self):
+        return self.git("rev-parse", "HEAD").strip()
+
+    def add_tests(self, slice_name, title, files):
+        """A tests commit: it writes the files (path -> text) and carries `Tests-For`."""
+        for rel, text in files.items():
+            self.write(rel, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", title, "--trailer", "Tests-For: " + slice_name)
+        return self.head()
+
+    def add_code(self, number, title, files, tick=True):
+        """A commit with no trailer that writes the files; with `tick` it also ticks the boxes
+        of the section `## <number>.` of tasks.md, as the code commit of a slice does."""
+        if tick:
+            tasks = self.change / "tasks.md"
+            tasks.write_text(tasks.read_text(encoding="utf-8").replace(
+                "- [ ] %d." % number, "- [x] %d." % number), encoding="utf-8")
+        for rel, text in files.items():
+            self.write(rel, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", title)
+        return self.head()
+
+    def build(self, breaks=True, test_scope=True):
+        self.start_find(test_scope)
+        self.add_tests("S1", "test(upload): cover the upload",
+                      {UPLOAD: UPLOAD_TEST, STEADY: STEADY_TEST})
+        self.s1 = self.add_code(1, CODE_TITLES[1], {"src/upload.py": KEPT})
+        self.add_tests("S2", "test(upload): cover the names", {"tests/test_names.py": STEADY_TEST})
+        self.s2 = self.add_code(2, CODE_TITLES[2], {"src/upload.py": BROKEN if breaks else KEPT,
+                                                    "src/names.py": CODE_BODY})
+        self.add_tests("S3", "test(upload): cover the quota", {"tests/test_limits.py": STEADY_TEST})
+        self.s3 = self.add_code(3, CODE_TITLES[3], {"src/quota.py": CODE_BODY})
+
+    def find(self, *tests, extra=()):
+        return self.runner("find", "--base", BASE, "--test", *tests, *extra)
+
+    def runs(self):
+        """The runs of the test list command, one record each: its words and its folder."""
+        return self.ran(FIND_RECORD)
+
+    def assertNamesCommit(self, done, commit):
+        """Find exits 0 and its stdout holds the hash of `commit`, short or full, and the hash of
+        no other commit of the branch or of the base."""
+        self.assertEqual(done.returncode, 0, self.where(done))
+        words = HASH_WORD.findall(done.stdout)
+        self.assertTrue(any(commit.startswith(word) for word in words),
+                        "find printed no hash of the commit %s\n%s" % (commit, self.where(done)))
+        others = [other for other in self.git("rev-list", BASE + "..HEAD").split()
+                  + [self.git("rev-parse", BASE).strip()] if other != commit]
+        wrong = [word for word in words if any(other.startswith(word) for other in others)]
+        self.assertEqual(wrong, [], "find printed the hash of another commit\n%s"
+                         % self.where(done))
+
+    def assertSlice(self, done, slice_name):
+        self.assertEqual(sorted(set(SLICE_NAME.findall(done.stdout))), [slice_name],
+                         self.where(done))
+
+
+# ---------------------------------------------------------------------------
+# The runner finds the slice that broke a test
+# ---------------------------------------------------------------------------
+
+
+class TheSecondSliceBrokeATest(FindCase):
+
+    def setUp(self):
+        super().setUp()
+        self.build()
+
+    def test_find_names_the_code_commit_of_s2_and_exits_0(self):
+        # Scenario: The second slice broke a test
+        # Fails when: find does not exit 0 with the hash of the code commit of S2, where the test of S1 fails first, or names the tests commit of S1 or the code commit of S3 in its place
+        self.assertNamesCommit(self.find(UPLOAD), self.s2)
+
+    def test_find_prints_the_title_of_the_commit_that_broke_the_test(self):
+        # Scenario: The second slice broke a test
+        # Fails when: the output of find lacks the title of the commit where the given test first fails
+        done = self.find(UPLOAD)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertIn(CODE_TITLES[2], done.stdout, self.where(done))
+
+    def test_find_names_the_slice_of_the_nearest_tests_commit_before_the_commit(self):
+        # Scenario: The second slice broke a test
+        # Fails when: find names another slice than S2, such as S1 of the tests commit that added the failing test, or S3 of the tests commit after the commit that broke it
+        done = self.find(UPLOAD)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertSlice(done, "S2")
+
+    def test_find_runs_only_the_given_test_through_the_test_list_command(self):
+        # Scenario: The second slice broke a test
+        # Fails when: find runs the whole suite of `repo.commands.test` at a commit, or gives the command of `repo.commands.test_scope` other words than the one test it was given
+        done = self.find(UPLOAD)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        runs = self.runs()
+        self.assertGreaterEqual(len(runs), 2, "find ran the test list command %d times, not at "
+                                              "the code commits of S1 and S2\n%s"
+                                % (len(runs), self.where(done)))
+        self.assertEqual([run["words"] for run in runs], [[UPLOAD]] * len(runs), self.where(done))
+        self.assertEqual(self.ran("test"), [], "find ran the whole suite of repo.commands.test")
+
+    def test_of_two_given_tests_find_names_the_commit_where_the_second_fails(self):
+        # Scenario: The second slice broke a test
+        # Fails when: find runs only the first path after `--test`, so a test given second that fails at the code commit of S2 is never run
+        self.assertNamesCommit(self.find(STEADY, UPLOAD), self.s2)
+
+    def test_find_with_a_run_folder_names_the_same_commit(self):
+        # Scenario: The second slice broke a test
+        # Fails when: find refuses the option `--run <run folder>` of the interface sheet, or names another commit when the option is given
+        self.assertNamesCommit(self.find(UPLOAD, extra=("--run", str(self.run_dir))), self.s2)
+
+
+class ACodeCommitThatTicksNoBox(FindCase):
+
+    def test_a_commit_with_no_trailer_that_changes_only_files_outside_openspec_is_a_code_commit(
+            self):
+        # A code commit holds no Tests-For trailer and changes a file outside openspec/: this
+        # edge of the rule changes nothing under openspec/.
+        # Scenario: The second slice broke a test
+        # Fails when: find skips a commit with no `Tests-For` trailer that changes only files outside `openspec/`, such as a refactor that ticks no box of tasks.md
+        self.start_find()
+        self.add_tests("S1", "test(upload): cover the upload", {UPLOAD: UPLOAD_TEST})
+        self.add_code(1, CODE_TITLES[1], {"src/upload.py": KEPT})
+        self.add_tests("S2", "test(upload): cover the names", {"tests/test_names.py": STEADY_TEST})
+        refactor = self.add_code(2, REFACTOR_TITLE, {"src/upload.py": BROKEN}, tick=False)
+        self.add_code(2, CODE_TITLES[2], {"src/names.py": CODE_BODY})
+        done = self.find(UPLOAD)
+        self.assertNamesCommit(done, refactor)
+        self.assertSlice(done, "S2")
+
+
+class NoCommitFails(FindCase):
+
+    def test_find_exits_1_when_the_test_passes_at_each_code_commit(self):
+        # Scenario: No commit fails
+        # Fails when: find exits with another code than 1 when the given test passes at every code commit of the build
+        self.build()
+        done = self.find(STEADY)
+        self.assertEqual(done.returncode, 1, self.where(done))
+
+    def test_find_runs_the_test_once_at_each_of_the_three_code_commits(self):
+        # Scenario: No commit fails
+        # Fails when: find, with no commit that fails, runs the given test at a commit that is no code commit, or misses one of the three code commits
+        self.build()
+        done = self.find(STEADY)
+        self.assertEqual(done.returncode, 1, self.where(done))
+        self.assertEqual(len(self.runs()), 3, self.where(done))
+
+    def test_a_tests_commit_where_the_test_fails_is_no_code_commit(self):
+        # A code commit holds no Tests-For trailer: the test of S1 fails at its own tests commit,
+        # where src/upload.py does not exist yet, and passes at each code commit.
+        # Scenario: No commit fails
+        # Fails when: find runs the tests at a tests commit and names it, so a test that fails only before the code of its slice exists counts as broken
+        self.build(breaks=False)
+        done = self.find(UPLOAD)
+        self.assertEqual(done.returncode, 1, self.where(done))
+
+    def test_a_commit_that_changes_only_files_under_openspec_is_no_code_commit(self):
+        # A code commit changes a file outside openspec/: the test stands on the base with no
+        # code, so it fails at the commit that only notes the plan, and passes at the code
+        # commit of S1.
+        # Scenario: No commit fails
+        # Fails when: find counts a commit with no trailer that changes only files under `openspec/` as a code commit, and names it
+        self.write(UPLOAD, UPLOAD_TEST)
+        self.start_find()
+        design = self.change / "design.md"
+        design.write_text(design.read_text(encoding="utf-8") + "\nA note of the plan.\n",
+                          encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "docs(upload): note the plan")
+        self.add_code(1, CODE_TITLES[1], {"src/upload.py": KEPT})
+        done = self.find(UPLOAD)
+        self.assertEqual(done.returncode, 1, self.where(done))
+
+
+class TheCheckoutIsLeftAsItWas(FindCase):
+    """The build of three slices, with an unstaged change, a staged change and an untracked file
+    in the checkout, so that a reset, a checkout or a stash that find leaves behind shows. Each
+    test runs find twice: once on the test that S2 breaks (exit 0) and once on a test that
+    never fails (exit 1)."""
+
+    OUTCOMES = ((UPLOAD, 0), (STEADY, 1))
+
+    def setUp(self):
+        super().setUp()
+        self.build()
+        (self.repo / "README.md").write_text("A line that is not committed.\n", encoding="utf-8")
+        self.write("src/names.py", "NAMES = []\n")
+        self.git("add", "src/names.py")
+        (self.repo / "notes.txt").write_text("A note that git does not track.\n",
+                                             encoding="utf-8")
+
+    def status(self):
+        return self.git("status", "--porcelain=v2", "--branch", "--untracked-files=all")
+
+    def tree(self):
+        """Each file of the working tree, outside `.git`, with its bytes."""
+        return {str(path.relative_to(self.repo)): path.read_bytes()
+                for path in self.repo.rglob("*")
+                if path.is_file() and ".git" not in path.relative_to(self.repo).parts}
+
+    def assertSameAfterFind(self, observe):
+        for test, code in self.OUTCOMES:
+            with self.subTest(test=test):
+                before = observe()
+                done = self.find(test)
+                self.assertEqual(done.returncode, code, self.where(done))
+                self.assertEqual(observe(), before, self.where(done))
+
+    def test_git_status_shows_what_it_showed_before(self):
+        # Scenario: The checkout is left as it was
+        # Fails when: after find, `git status` of the checkout differs from before: HEAD moved or left the branch `upload`, or a staged, an unstaged or an untracked change is lost or added
+        self.assertSameAfterFind(self.status)
+
+    def test_the_files_of_the_working_tree_keep_their_bytes(self):
+        # Scenario: The checkout is left as it was
+        # Fails when: find writes over a file of the working tree, so an uncommitted change comes back with other bytes even where `git status` still shows the file as changed
+        self.assertSameAfterFind(self.tree)
+
+    def test_no_worktree_of_find_is_left(self):
+        # Scenario: The checkout is left as it was
+        # Fails when: find leaves a scratch worktree behind, so `git worktree list` holds an entry after find that it did not hold before
+        self.assertSameAfterFind(lambda: self.git("worktree", "list", "--porcelain"))
+
+    def test_no_branch_tag_or_stash_of_find_is_left(self):
+        # Scenario: The checkout is left as it was
+        # Fails when: find leaves a branch, a tag, a stash entry or another ref of its own in the repo, or moves a ref that was there
+        self.assertSameAfterFind(
+            lambda: self.git("for-each-ref", "--format=%(refname) %(objectname)"))
+
+    def test_the_folder_that_the_tests_ran_in_is_removed_after_find(self):
+        # Scenario: The checkout is left as it was
+        # Fails when: a folder that find ran the tests in still exists after find, as a scratch checkout left behind outside git's list of worktrees
+        for test, code in self.OUTCOMES:
+            done = self.find(test)
+            self.assertEqual(done.returncode, code, self.where(done))
+        folders = sorted({run["cwd"] for run in self.runs()})
+        self.assertTrue(folders, "find ran no test")
+        self.assertEqual([folder for folder in folders if Path(folder).exists()], [],
+                         "the folders that find ran the tests in are left")
+
+    def test_the_tests_run_in_a_scratch_checkout_and_not_in_the_checkout(self):
+        # Scenario: The checkout is left as it was
+        # Fails when: find checks out each commit in the checkout itself and runs the tests there, not in a scratch checkout of the commit
+        for test, code in self.OUTCOMES:
+            done = self.find(test)
+            self.assertEqual(done.returncode, code, self.where(done))
+        folders = [run["cwd"] for run in self.runs()]
+        self.assertTrue(folders, "find ran no test")
+        self.assertEqual([folder for folder in folders
+                          if Path(folder).resolve() == self.repo.resolve()], [],
+                         "find ran the tests in the checkout itself")
+
+
+# ---------------------------------------------------------------------------
+# The runner tells its own refusal from a failure of the command (the parts of S7)
+# ---------------------------------------------------------------------------
+
+
+class FindInARepoWithNoTestList(FindCase):
+
+    def test_find_with_no_test_list_exits_125_names_the_key_and_runs_nothing(self):
+        # Scenario: Find in a repo with no test list
+        # Fails when: with no `repo.commands.test_scope`, find falls back to the whole suite of `repo.commands.test` at a commit, logs a line, or does not exit 125 with one `runner:` line that names `repo.commands.test_scope`
+        self.build(test_scope=False)
+        done = self.find(UPLOAD, extra=("--run", str(self.run_dir)))
+        self.assertRefused(done, "repo.commands.test_scope")
+        self.assertEqual((self.ran("test"), self.ran("check"), self.runs(), self.log_lines()),
+                         ([], [], [], []), self.where(done))
+
+
+class AFindThatMissesAnOption(FindCase):
+
+    def test_find_with_no_base_or_no_test_exits_125_and_names_the_option(self):
+        # Scenario: A call that misses an option
+        # Fails when: find with no `--base`, or with no `--test`, runs the tests at a commit, or does not exit 125 with one `runner:` line that names the option it misses
+        self.build()
+        for missing, args in (("--base", ("find", "--test", UPLOAD)),
+                              ("--test", ("find", "--base", BASE))):
+            with self.subTest(missing=missing):
+                done = self.runner(*args)
+                self.assertRefused(done, missing)
+                self.assertEqual(self.runs(), [], self.where(done))
+
+
+# ---------------------------------------------------------------------------
+# The runner passes each test of the list as one argument (critical: security), in find
+# ---------------------------------------------------------------------------
+
+
+class FindPassesEachTestAsOneArgument(FindCase):
+
+    def test_a_failing_test_whose_path_holds_a_semicolon_reaches_the_command_as_one_word(self):
+        # Scenario: A file name with a semicolon
+        # Fails when: find hands a failing test whose path holds `; touch pwned` to the command of the test list split or through a shell, so the command gets other words or a file `pwned` is created
+        crafted = "tests/test_a; touch pwned.py"
+        self.start_find()
+        self.add_tests("S1", "test(upload): cover the upload", {crafted: UPLOAD_TEST})
+        self.add_code(1, CODE_TITLES[1], {"src/upload.py": KEPT})
+        self.add_tests("S2", "test(upload): cover the names", {"tests/test_names.py": STEADY_TEST})
+        broke = self.add_code(2, CODE_TITLES[2], {"src/upload.py": BROKEN})
+        done = self.find(crafted)
+        self.assertNamesCommit(done, broke)
+        runs = self.runs()
+        self.assertEqual([run["words"] for run in runs], [[crafted]] * len(runs), self.where(done))
+        self.assertNoPwned()
 
 
 if __name__ == "__main__":

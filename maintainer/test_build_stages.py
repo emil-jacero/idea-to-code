@@ -1,6 +1,8 @@
-"""Tests for slice S4 of build-stages-and-tests: the six stages of Build with Trouble as a
-branch, the test list of a slice, the whole suite before the first slice and at the end, and
-the runner line in each skill that runs a command of `repo.commands`.
+"""Tests for slices S4 and S7 of build-stages-and-tests. S4: the six stages of Build with
+Trouble as a branch, the test list of a slice, the whole suite before the first slice and at the
+end, and the runner line in each skill that runs a command of `repo.commands`. S7: a failed
+whole suite after the last slice runs `runner.py find` and adds a fix slice (the class
+AFailedWholeSuiteAfterTheLastSlice).
 
 The seam is the text of the skills (the seam map of design.md, row The text of the skills),
 read by unit tests. No test runs a session: the row A session runs each command through the
@@ -53,6 +55,22 @@ The contract (the writer of the skill text follows it):
   `runner.py run <key>` with `--run`. Step 9 of skills/idea/WRITE.md names
   `runner.py run slice_check` with `--run`. These runs name no stage: `--stage` takes only the
   six stages of Build.
+- Slice S7 (slice-build, requirement A failed whole suite after the last slice adds a fix
+  slice): the rule stands in skills/slice-build/FAILURES.md, in the top-level bullets of
+  `## Trouble` that name `runner.py find`, read together with their nested lines (the find
+  rule). The body of skills/slice-build/SKILL.md stands near the size limit of check d of
+  maintainer/check_tree.py, so no test asks for the rule there. Each part of the find rule
+  stands in one sentence of it: the run of `runner.py find` with `--base` and the failing tests
+  as `--test`; the fix slice at the next free number; its Depends on line with the slice that
+  find names; its Done when line, in which the failing tests pass; its block in `design.md` and
+  its section in `tasks.md` (or a pointer to the form of a fix slice for a bug on a Bugs left
+  line); its build next; the build report that counts it as a miss of the test list; one
+  question to the owner, with the failing tests and their output, when find exits 1 or names no
+  commit; one question too when the repo has no `repo.commands.test_scope` (find exits 125);
+  and no fix slice before the answer. The bullets name the whole suite. No sentence of
+  FAILURES.md sends a whole suite that fails after the last slice, or before the docs writer
+  starts, to the owner unless it names find, its exit 1, no commit, its 125 or
+  `repo.commands.test_scope`.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
@@ -534,6 +552,134 @@ class TheVerifyAndIdeaSkillsRunTheirCommandsThroughTheRunner(TextCase):
         self.assertTrue(any(gives(sentence, "--run") for _, sentence in found),
                         "the run of `slice_check` in step 9 of skills/idea/WRITE.md gives no "
                         "`--run`")
+
+
+# ---------------------------------------------------------------------------
+# slice-build: A failed whole suite after the last slice adds a fix slice (slice S7)
+# ---------------------------------------------------------------------------
+
+FIND = r"runner\.py\s+find\b"
+FAILING = r"\bfail(ing|ed)\b"
+# Find names no commit: it exits 1.
+NO_COMMIT = r"\bexits?\s+(with\s+)?1\b|\bexit (code |status )?1\b|\bnames? no commit\b|\bno commit\b"
+# A repo with no test list: find refuses with 125.
+NO_TEST_LIST = r"`repo\.commands\.test_scope`|\b125\b"
+HOLD_BACK = r"\bno\b|\bnot\b|\bnever\b|\buntil\b|\bonly after\b|\bwaits?\b"
+# A whole suite that fails after the last slice, before the docs writer starts.
+AFTER_THE_LAST_SLICE = r"\bbefore the docs writer\b|\bafter the last slice\b|\blast code commit\b"
+# A sentence that names find, or one of the cases where find names no commit.
+NAMES_FIND = r"\bfind\b|" + NO_COMMIT + "|" + NO_TEST_LIST
+
+
+def top_bullets(text):
+    """Each top-level bullet of a Markdown list, with its nested and continuation lines."""
+    return re.findall(r"(?m)^- .*(?:\n(?!- |\n).*)*", text)
+
+
+class AFailedWholeSuiteAfterTheLastSlice(TextCase):
+
+    def rule(self):
+        """The top-level bullets of `## Trouble` in FAILURES.md that name `runner.py find`."""
+        trouble = section(read(FAILURES), "Trouble")
+        self.assertTrue(trouble.strip(), "skills/slice-build/FAILURES.md has no `## Trouble`")
+        bullets = [bullet for bullet in top_bullets(trouble) if re.search(FIND, bullet)]
+        self.assertTrue(bullets, "no bullet of `## Trouble` in skills/slice-build/FAILURES.md "
+                                 "names `runner.py find`")
+        return "\n".join(bullets)
+
+    def assertRule(self, what, *patterns):
+        self.assertTrue(has_sentence(self.rule(), *patterns),
+                        "no sentence of the bullet of `runner.py find` in "
+                        "skills/slice-build/FAILURES.md %s (patterns %r)" % (what, patterns))
+
+    # Scenario: A test that S2 broke
+
+    def test_a_failed_whole_suite_runs_find_with_the_failing_tests(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the failures file runs no `runner.py find` for a whole suite that fails after the last slice, or runs it without `--base` and the failing tests as `--test`
+        self.assertRule("names the whole suite that fails", r"\bwhole suite\b", r"\bfail")
+        self.assertRule("runs `runner.py find` with `--base` and the failing tests as `--test`",
+                        FIND, r"--base\b", r"--test\b", FAILING)
+
+    def test_a_commit_that_find_names_adds_a_fix_slice_at_the_next_free_number(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the failures file adds no fix slice when find names a commit, or adds it at another number than the next free one
+        found = [sentence for sentence in sentences(self.rule())
+                 if re.search(r"\bfix slice\b", sentence, re.I)
+                 and re.search(r"\bnext free number\b", sentence, re.I)
+                 and not re.search(r"\bno fix slice\b", sentence, re.I)]
+        self.assertTrue(found, "no sentence of the bullet of `runner.py find` in "
+                               "skills/slice-build/FAILURES.md adds a fix slice at the next free "
+                               "number")
+
+    def test_the_fix_slice_depends_on_the_slice_that_find_names(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the fix slice of a failed whole suite does not depend on the slice that find names, as S5 depends on S2
+        self.assertRule("gives the fix slice a Depends on line with the slice that find names",
+                        r"\bdepends? on\b", r"\bfind\b")
+
+    def test_the_done_when_line_of_the_fix_slice_names_the_failing_tests(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the Done when line of the fix slice does not name the tests that failed in the whole suite, or does not ask them to pass
+        self.assertRule("gives the fix slice a Done when line in which the failing tests pass",
+                        r"\bDone when\b", FAILING, r"\bpass(es)?\b")
+
+    def test_the_fix_slice_gets_a_block_in_the_design_and_a_section_in_the_tasks(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the fix slice of a failed whole suite gets no block in `design.md` and no section in `tasks.md`, and no pointer to the form of the fix slice for a bug on a Bugs left line
+        rule = self.rule()
+        written = (has_sentence(rule, r"design\.md", r"\bblock\b")
+                   and has_sentence(rule, r"tasks\.md", r"\bsection\b"))
+        self.assertTrue(written or has_sentence(rule, r"\bfix slice\b", r"\bBugs left\b"),
+                        "the bullet of `runner.py find` in skills/slice-build/FAILURES.md writes "
+                        "the fix slice neither as a `design.md` block with a `tasks.md` section "
+                        "nor in the form of the fix slice for a bug on a Bugs left line")
+
+    def test_the_fix_slice_is_built_next(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the failures file adds the fix slice of a failed whole suite but does not build it next
+        self.assertRule("builds the fix slice next", r"\bbuil(d|ds|t)\b", r"\bnext\b")
+
+    def test_the_build_report_counts_the_fix_slice_as_a_miss_of_the_test_list(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the failures file does not say that the build report counts the fix slice of a failed whole suite as a miss of the test list
+        self.assertRule("says that the build report counts the fix slice as a miss of the test "
+                        "list", r"\breport\b", r"\bmiss(es|ed)?\b", r"\btest list\b")
+
+    def test_no_failed_whole_suite_after_the_last_slice_goes_straight_to_the_owner(self):
+        # Scenario: A test that S2 broke
+        # Fails when: the failures file still sends a whole suite that fails before the docs writer starts straight to the owner as one question, with no run of `runner.py find` first
+        straight = [sentence for sentence in sentences(read(FAILURES))
+                    if re.search(r"\bwhole suite\b", sentence, re.I)
+                    and re.search(AFTER_THE_LAST_SLICE, sentence, re.I)
+                    and re.search(r"\bowner\b|\bquestion\b", sentence, re.I)
+                    and not re.search(NAMES_FIND, sentence, re.I)]
+        self.assertEqual(straight, [], "sentences of skills/slice-build/FAILURES.md that send a "
+                                       "failed whole suite after the last slice to the owner "
+                                       "with no find")
+
+    # Scenario: Find names no commit
+
+    def test_find_with_no_commit_puts_one_question_with_the_failing_tests_and_their_output(self):
+        # Scenario: Find names no commit
+        # Fails when: when find exits 1 and names no commit, the failures file puts no one question to the owner, or puts it without the failing tests and their output
+        self.assertRule("puts one question to the owner with the failing tests and their output "
+                        "when find names no commit",
+                        NO_COMMIT, r"\bowner\b", r"\bone question\b", FAILING, r"\boutput\b")
+
+    def test_a_repo_with_no_test_list_puts_the_failed_whole_suite_to_the_owner(self):
+        # The requirement: when the repo has no repo.commands.test_scope, find refuses with 125
+        # and names no commit either, so the session asks the owner one question.
+        # Scenario: Find names no commit
+        # Fails when: in a repo with no `repo.commands.test_scope`, where find refuses with 125, the failures file puts no one question to the owner for the failed whole suite
+        self.assertRule("puts one question to the owner when the repo has no "
+                        "`repo.commands.test_scope`", NO_TEST_LIST, r"\bone question\b")
+
+    def test_find_with_no_commit_adds_no_fix_slice_before_the_answer(self):
+        # Scenario: Find names no commit
+        # Fails when: the failures file lets the session add a fix slice before the owner answers the question of a find that named no commit
+        self.assertRule("adds no fix slice before the answer of the owner",
+                        r"\bfix slice\b", r"\banswer\b", HOLD_BACK)
 
 
 if __name__ == "__main__":
