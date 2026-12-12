@@ -49,7 +49,7 @@ A fact that the work rests on and that the session cannot state with a source ye
 _Avoid_: Open question, gap, open point
 
 **Workspace**:
-A folder that holds the checkouts of several repos, each with its own git history, and no product code of its own. Its `i2c.yaml` holds the block `workspace`. It stores no term and no decision, and setup is the only writer of its files.
+A folder that holds the checkouts of several repos, each with its own git history, and no product code of its own. Its `i2c.yaml` holds the block `workspace`. A git repo with no child git repo stays a workspace when its `i2c.yaml` holds the block `workspace` and the owner answers workspace to the question on its kind. It stores no term and no decision, and setup is the only writer of its files.
 _Avoid_: Monorepo, umbrella repo
 
 **Child repo**:

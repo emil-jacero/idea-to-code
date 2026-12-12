@@ -62,13 +62,15 @@ skill that runs outside a step command stop there, and name the setup command.
 ### Setting up a workspace
 
 A *workspace* is a folder that holds the checkouts of several repos, each with its own git history,
-and no product code of its own. It may be a git repo or a plain folder. Setup names the kind of a
+and no product code of its own. It may be a git repo or a plain folder. A git repo with no child repo
+whose `i2c.yaml` holds the block `workspace` stays a workspace when the owner answers workspace to
+the question on its kind. Setup names the kind of a
 folder first, before any question and any write; a *child repo* is an immediate child folder that is
 a git repo:
 
 - A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a
   git repo with no child repo: that folder gets one question, workspace or repo, before any write,
-  and on repo setup converts it with `--kind repo` (below).
+  and on repo, setup converts it with `--kind repo` (below).
 - A folder that is no git repo and holds child repos is a workspace after one question that
   confirms it. A folder that is no git repo and holds none stops setup.
 - A git repo with child repos gets one question, workspace or repo, before any write.

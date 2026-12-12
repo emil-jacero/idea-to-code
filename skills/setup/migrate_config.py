@@ -915,8 +915,9 @@ class Cleanup:
             if not top.is_dir():
                 continue
             for name in sorted(os.listdir(str(top))):
+                entry = top / name
                 if name.startswith(OPENSPEC_PREFIX) and (
-                        (top / name).is_dir() or (top / name).is_symlink()):
+                        entry.is_dir() or (folder == SKILL_FOLDERS[1] and entry.is_symlink())):
                     removed.append("%s/%s" % (folder, name))
             if folder == SKILL_FOLDERS[0] and os.path.lexists(str(self.root / OPENSPEC_TARGET)):
                 removed.append(OPENSPEC_TARGET)
