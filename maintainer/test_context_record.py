@@ -566,3 +566,177 @@ class AnswerTest(S6Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# S7 tests (appended): `check`, `check --settled`, `check --claims`.
+# Assumptions: a hand-edited log is made by adding records with the command and then rewriting
+# lines of log.jsonl; a finding line names the record id, the line number (as a whole number) or
+# the claim id; for `--claims` a source `<file>:<line>` is read from the folder the command runs in,
+# which is the root of the scratch git repo that also holds the run folder.
+class S7Base(S3Base):
+    def rewrite(self, edit):
+        """Apply edit(list of record dicts) to the log and write it back, one line per record."""
+        records = self.records()
+        edit(records)
+        with open(self.log, "w", encoding="utf-8") as f:
+            for record in records:
+                f.write(json.dumps(record) + "\n")
+
+    def check(self, *flags, **kw):
+        return self.command("check", *flags, **kw)
+
+    def lines(self, done):
+        return [x for x in done.stdout.splitlines() if x.strip()]
+
+
+class CheckTest(S7Base):
+    def test_a_clean_log(self):
+        self.add_ok("want", "--text", "one")
+        self.add_ok("like", "--text", "two", "--applies-to", "x")
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.check("--settled").returncode, 0)
+
+    def test_a_bad_line_and_a_torn_last_line(self):
+        self.add_ok("want", "--text", "one")
+        self.add_ok("want", "--text", "two")
+        with open(self.log, encoding="utf-8") as f:
+            first, second = f.read().splitlines()
+        with open(self.log, "w", encoding="utf-8") as f:
+            f.write(first + "\nthis is not json\n" + second + "\n" + second[:30])
+        before = self.log_bytes()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        found = self.lines(done)
+        self.assertEqual(len(found), 2, done.stdout)
+        self.assertTrue(any(re.search(r"\b2\b", x) for x in found), done.stdout)
+        self.assertTrue(any(re.search(r"\b4\b", x) for x in found), done.stdout)
+        self.assertEqual(self.log_bytes(), before, "check writes nothing")
+
+    def test_a_record_that_does_not_fit_its_type(self):
+        self.add_ok("want", "--text", "one")
+        bad = self.add_ok("want", "--text", "two")
+
+        def edit(records):
+            del records[1]["body"]["text"]
+        self.rewrite(edit)
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual(len(self.lines(done)), 1, done.stdout)
+        self.assertIn(bad, done.stdout)
+
+    def test_a_home_path_in_a_record(self):
+        self.add_ok("want", "--text", "one")
+        bad = self.add_ok("want", "--text", "two")
+        home = self.tmp.name
+
+        def edit(records):
+            records[1]["body"]["text"] = "see " + home + "/notes/secret.txt now"
+        self.rewrite(edit)
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual(len(self.lines(done)), 1, done.stdout)
+        self.assertIn(bad, done.stdout)
+
+    def test_an_about_id_that_does_not_resolve(self):
+        self.add_ok("want", "--text", "one")
+        bad = self.add_ok("want", "--text", "two")
+
+        def edit(records):
+            records[1]["about"] = [MISSING_ID]
+        self.rewrite(edit)
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn(bad, done.stdout)
+        self.assertIn(MISSING_ID, done.stdout)
+
+    def test_a_run_folder_that_is_missing_is_exit_2(self):
+        gone = os.path.join(self.tmp.name, "no-such-run")
+        done = subprocess.run([sys.executable, SCRIPT, "check", "--run", gone],
+                              capture_output=True, text=True, cwd=self.tmp.name)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn(gone, done.stderr)
+
+
+class CheckSettledTest(S7Base):
+    def test_settled_finds_an_open_question(self):
+        q = self.add_ok("question", *Q_ARGS, *TWO)
+        self.assertEqual(self.check().returncode, 0, "an open question is no fault of the plain check")
+        done = self.check("--settled")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn(q, done.stdout)
+        self.assertEqual(len(self.lines(done)), 1, done.stdout)
+        answered = self.command("answer", q, "--by", "owner", "--choice", "a", "--quote", "the key")
+        self.assertEqual(answered.returncode, 0, answered.stderr)
+        again = self.check("--settled")
+        self.assertEqual(again.returncode, 0, again.stdout)
+        self.assertEqual(again.stdout, "")
+
+    def test_settled_finds_a_question_that_needs_a_why(self):
+        q = self.add_ok("question", *Q_ARGS, *TWO, "--recommended", "A key in the service config")
+        answered = self.command("answer", q, "--by", "owner", "--choice", "A constant in the code",
+                                "--quote", "the constant")
+        self.assertEqual(answered.returncode, 0, answered.stderr)
+        done = self.check("--settled")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn(q, done.stdout)
+
+    def test_settled_finds_a_second_look(self):
+        first = self.add_ok("question", *Q_ARGS, *TWO)
+        decision = self.add_ok("decision", *D_ARGS, "--opened-by", first)
+        second = self.add_ok("question", "--ask", "Where else?", "--background", "b", *TWO, "--replaces", first)
+        answered = self.command("answer", second, "--by", "owner", "--choice", "b", "--why", "simpler",
+                                "--quote", "the constant")
+        self.assertEqual(answered.returncode, 0, answered.stderr)
+        done = self.check("--settled")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn(decision, done.stdout)
+        self.assertEqual(self.check().returncode, 0, "a second look is no fault of the plain check")
+
+
+class CheckClaimsTest(S7Base):
+    def setUp(self):
+        super().setUp()
+        self.repo = self.tmp.name
+        os.makedirs(os.path.join(self.repo, "skills"))
+        self.source = os.path.join(self.repo, "skills", "x.py")
+        with open(self.source, "w", encoding="utf-8") as f:
+            f.write("a = 1\nb = 2\nc = 3\n")
+        self.git("init", "-q")
+        self.git("add", "skills/x.py")
+        self.git("commit", "-q", "-m", "first")
+        self.sha = self.git("rev-parse", "--short", "HEAD").stdout.strip()
+
+    def git(self, *args):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(HOME=self.tmp.name, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                               "-c", "commit.gpgsign=false", *args],
+                              capture_output=True, text=True, cwd=self.repo, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done
+
+    def add_claim(self):
+        body = dict(CLAIM_BODY, read_at=self.sha)
+        return self.add_ok("claim", "--body-file", "-", stdin=json.dumps(body))
+
+    def test_claims_finds_a_changed_source(self):
+        claim = self.add_claim()
+        with open(self.source, "w", encoding="utf-8") as f:
+            f.write("a = 1\nb = 2\nc = 4\n")
+        self.git("commit", "-q", "-am", "second")
+        done = self.check("--claims")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn(claim, done.stdout)
+        self.assertEqual(len(self.lines(done)), 1, done.stdout)
+
+    def test_a_claim_whose_source_did_not_change(self):
+        self.add_claim()
+        with open(os.path.join(self.repo, "other.txt"), "w", encoding="utf-8") as f:
+            f.write("unrelated\n")
+        self.git("add", "other.txt")
+        self.git("commit", "-q", "-m", "other file")
+        done = self.check("--claims")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
