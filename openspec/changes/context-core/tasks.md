@@ -1,8 +1,8 @@
 ## 1. S1: A want is written and resumed
 
-- [ ] 1.1 Add tests in `maintainer/test_context_core.py`, `maintainer/test_context_record.py` and `maintainer/test_context_print.py` for the scenarios: A written record has the whole envelope; The run field holds the folder name; A want is added and its id is printed; The resume print shows the idea.
-- [ ] 1.2 Add the package `skills/context/context_core/` with the envelope, a first append and read, and the type file `types/want.yaml`.
-- [ ] 1.3 Add `skills/context/context-record.py` with `add` for a `want`, and `skills/context/context-print.py` with `resume` that prints the idea.
+- [x] 1.1 Add tests in `maintainer/test_context_core.py`, `maintainer/test_context_record.py` and `maintainer/test_context_print.py` for the scenarios: A written record has the whole envelope; The run field holds the folder name; A want is added and its id is printed; The resume print shows the idea.
+- [x] 1.2 Add the package `skills/context/context_core/` with the envelope, a first append and read, and the type file `types/want.yaml`.
+- [x] 1.3 Add `skills/context/context-record.py` with `add` for a `want`, and `skills/context/context-print.py` with `resume` that prints the idea.
 
 ## 2. S2: The append keeps every record
 

@@ -1,0 +1,12 @@
+name: want
+version: 1
+about: []
+fields:
+  text:
+    type: string
+    required: true
+  quote:
+    type: string
+  idea:
+    type: boolean
+states: []

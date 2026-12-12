@@ -106,6 +106,10 @@ STEP_FILES = {"idea": ["SKILL.md", "LEVELS.md", "WRITE.md", "SECTIONS.md"]}
 # no step command: it has no run folder, so check 10 reads only its front matter.
 SETUP = "setup"
 
+# The context system. Its folder holds commands and a library, no `SKILL.md`: it is no skill and
+# no step command, so only check 9 counts it.
+CONTEXT = "context"
+
 # THE LOCK. The commands whose frontmatter carries `disable-model-invocation: true`.
 # To change the lock, change this list and the frontmatter of the command file
 # together. Check 10 reads this list and nothing else.
@@ -529,11 +533,11 @@ def check_9(run):
             run.fail(folder + "/", 0, "the public tree holds a `%s/` folder" % folder)
     found = sorted({rel.split("/")[1] for rel in names
                     if rel.startswith("skills/") and rel.count("/") >= 2})
-    wanted = sorted(SKILLS + COMMANDS + [SETUP])
+    wanted = sorted(SKILLS + COMMANDS + [SETUP, CONTEXT])
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
         missing = sorted(set(wanted) - set(found))
-        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-four folders (extra: %s; "
+        run.fail("skills/", 0, "`skills/` does not hold exactly the twenty-five folders (extra: %s; "
                  "missing: %s)" % (", ".join(extra) or "none", ", ".join(missing) or "none"))
     for problem in run.problems:
         run.fail(None, 0, problem)
