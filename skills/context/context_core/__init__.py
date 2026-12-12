@@ -5,10 +5,14 @@ import json
 import os
 import re
 import secrets
+import shlex
+import shutil
+import subprocess
 
 import yaml
 
 ENVELOPE_VERSION = 1
+DEFAULT_MODEL = "claude -p --model haiku --output-format json"
 LOG = "log.jsonl"
 LOCK = "log.lock"
 CLOCK_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -464,9 +468,47 @@ class ModelOff(Exception):
     """No model command to run."""
 
 
+def _newest_event(run):
+    """The newest `event` record of a run folder, by `at` and then by place in the log, or None."""
+    newest = None
+    for record in read(run)[0]:
+        if record.get("type") == "event" and (newest is None or str(record.get("at", "")) >= str(newest.get("at", ""))):
+            newest = record
+    return newest
+
+
 def run_of_session(project_runs, session):
-    raise NotImplementedError("run_of_session")
+    """The run folder whose newest event names the session, or None."""
+    for run in project_runs:
+        newest = _newest_event(run)
+        if newest is not None and isinstance(newest.get("body"), dict) \
+                and newest["body"].get("session") == session:
+            return run
+    return None
 
 
 def model(prompt, text):
-    raise NotImplementedError("model")
+    """One call of the model command: the prompt and the text go on standard input, with no shell."""
+    command = os.environ.get("CONTEXT_MODEL")
+    default = not command
+    if default:
+        if shutil.which("claude") is None:
+            raise ModelOff("no CONTEXT_MODEL and no claude on the PATH")
+        command = DEFAULT_MODEL
+    words = shlex.split(command)
+    if not words:
+        raise ModelOff("CONTEXT_MODEL holds no command")
+    try:
+        done = subprocess.run(words, input="%s\n\n%s" % (prompt, text), capture_output=True,
+                              text=True, encoding="utf-8", check=True)
+    except FileNotFoundError as error:
+        raise ModelOff("model command not found: %s" % words[0]) from error
+    out = done.stdout
+    if default:
+        try:
+            value = json.loads(out)
+        except ValueError:
+            return out
+        if isinstance(value, dict) and isinstance(value.get("result"), str):
+            return value["result"]
+    return out

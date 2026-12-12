@@ -69,8 +69,8 @@
 
 ## 13. S13: The run of a session and the model call
 
-- [ ] 13.1 Add tests in `maintainer/test_context_core.py` for the scenarios: The run of a session; No run for a session; A later event of another session takes the run; The text goes on standard input; No model command.
-- [ ] 13.2 Add `run_of_session` and `model` to the core, with a stub model command in the tests.
+- [x] 13.1 Add tests in `maintainer/test_context_core.py` for the scenarios: The run of a session; No run for a session; A later event of another session takes the run; The text goes on standard input; No model command.
+- [x] 13.2 Add `run_of_session` and `model` to the core, with a stub model command in the tests.
 
 ## 14. S14: A line separator inside a text keeps its record
 
