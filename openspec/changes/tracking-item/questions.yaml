@@ -1,5 +1,6 @@
-idea: "Change 3 of the workspace design: the tracking item. A workspace names a tracker, and the work that spans several child repos gets one tracking item there that lists each change and pull request of each child repo, as sections 5 and 9 of the settled workspace design say."
-idea_history: []
+idea: "Change 3 of the workspace design: the tracking item. A workspace names a tracker; work that spans several child repos gets one tracking item, an issue that lists each repo, its change and its pull request; and a skill that the user invokes finds and reads the open tracking items so that the user and the agent can choose one to work on."
+idea_history:
+  - "Change 3 of the workspace design: the tracking item. A workspace names a tracker, and the work that spans several child repos gets one tracking item there that lists each change and pull request of each child repo, as sections 5 and 9 of the settled workspace design say."
 claims:
   - id: "c1"
     claim: "No skill opens, writes or closes a tracking item today; only the reference describes it"
@@ -368,7 +369,7 @@ entries:
     phase: "idea"
     scope: "product"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "idea"
     replaces: null
     asked: "2026-12-12T12:32:56Z"
@@ -650,7 +651,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q12"
     replaces: null
     asked: "2026-12-12T13:23:01Z"
@@ -708,6 +709,10 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: "GitHub search may miss a new issue for a while, or match an issue that only quotes the heading, so the list can be short or long by one"
+    kept:
+      - after: "q44"
+        why: "The new skill finds the open items the same way: open issues of the tracker place whose body holds the heading Repos, in merge order"
+        at: "2026-12-12T13:58:02Z"
     observed: null
   - id: "q17"
     type: "decision"
@@ -983,7 +988,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q15"
     replaces: null
     asked: "2026-12-12T13:23:27Z"
@@ -1008,6 +1013,7 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    second_look: "q50"
     observed: null
   - id: "q27"
     type: "decision"
@@ -1153,6 +1159,10 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    kept:
+      - after: "q50"
+        why: "The reference documents keep their seam; only the file they link to moves"
+        at: "2026-12-12T14:01:54Z"
     observed: null
   - id: "q32"
     type: "decision"
@@ -1184,13 +1194,17 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    kept:
+      - after: "q51"
+        why: "The live write is still run by an agent from the text, now ITEM.md, and the suite runs no agent"
+        at: "2026-12-12T14:02:03Z"
     observed: null
   - id: "q33"
     type: "decision"
     phase: "idea"
     scope: "program-design"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q15"
     replaces: null
     asked: "2026-12-12T13:24:29Z"
@@ -1215,6 +1229,7 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    second_look: "q50"
     observed: null
   - id: "q34"
     type: "decision"
@@ -1469,7 +1484,7 @@ entries:
     phase: "idea"
     scope: "slices"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q12"
     replaces: "q41"
     asked: "2026-12-12T13:27:43Z"
@@ -1541,6 +1556,489 @@ entries:
       by: "agent"
       rule: null
       at: "2026-12-12T13:30:12Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q8"
+    asked: "2026-12-12T13:57:58Z"
+    question: "How does a session learn the open tracking items?"
+    background: null
+    options:
+      a: "The owner names the item, or tells the agent to read the open items"
+      b: "A skill that the user invokes finds and reads all open tracking items, so that the user and the agent can choose one of them to work on"
+    pros:
+      a: "Nothing new to build"
+      b: "One command shows every open item and leads to the work"
+    cons:
+      a: "The user must know the item or say how to find it each time"
+      b: "One more skill to build and document"
+    recommended: "b"
+    reason: "The owner's own words at the plan gate"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "a new user-invocable skill of the plugin"
+    answer:
+      choice: "b"
+      text: null
+      why: "Actually i want to go back to design. I want to add new skill that the user can invoke which will find and read all open tracking issue so the user and agent can choose to work on one of them."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T13:57:58Z"
+    thoughts: null
+    evidence: null
+    leads_to: "idea"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:26Z"
+    question: "What is the new skill called?"
+    background: "Every skill of the plugin is a command that you type as /idea-to-code:<name>, so the name is what you will type. The three step commands are idea, build and verify. This one finds and reads the open tracking items."
+    options:
+      a: "tracking"
+      b: "pick"
+      c: "items"
+    pros:
+      a: "Says what it is about, beside the word tracking item"
+      b: "Says what you do with it: pick the next work"
+      c: "Short"
+    cons:
+      a: "Does not say that it leads to work"
+      b: "Does not say what is picked"
+      c: "Items of what is unclear among the other skills"
+    recommended: "a"
+    reason: "The word tracking item names the thing it reads; my judgement"
+    stakes: "The name you type, in the README and the reference"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the command /idea-to-code:tracking"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The word tracking item names the thing it reads; my judgement"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-2ad88622"
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:27Z"
+    question: "What happens when you and the agent pick an item?"
+    background: "The skill lists each open item and reads it: its repos, their changes and pull requests. Once one is picked, the next piece of work is one repo line: a repo with no change yet, or a change that was parked."
+    options:
+      a: "It names the next repo line and the command to run there, and starts nothing"
+      b: "It starts the next step: the Idea phase in the repo of the first line with no change, with that line as the idea, or the build of a parked change"
+    pros:
+      a: "You start each run yourself"
+      b: "The pick is the go: one command leads straight into the work"
+    cons:
+      a: "One more step for you after each pick"
+      b: "A run starts on one pick, with no second word from you"
+    recommended: "b"
+    reason: "You asked for a skill that lets you and the agent choose one to work on, and the autonomy of this repo is run; my judgement"
+    stakes: "Whether the pick starts a run"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "the skill hands over to /idea-to-code:idea or /idea-to-code:build in the repo of the line"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: You asked for a skill that lets you and the agent choose one to work on, and the autonomy of this repo is run; my judgement"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-6677b881"
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:27Z"
+    question: "Where does the skill work?"
+    background: "A workspace names its tracker in workspace.tracker, and a repo set up on its own can name the same tracker in repo.tracker. In a repo, an open item may hold no line for that repo."
+    options:
+      a: "In a workspace and in a repo; in a repo it lists only the items that hold a line for that repo"
+      b: "Only in a workspace"
+    pros:
+      a: "A lone clone finds the work of its repo too"
+      b: "The smallest skill"
+    cons:
+      a: "One filter more"
+      b: "A developer of one repo cannot find the item that names it"
+    recommended: "a"
+    reason: "You asked that each repo stand alone (2026-12-11), and a repo run may join an item"
+    stakes: "Who can use the skill"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the skill reads repo.tracker in a repo and filters by the repo's own line"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You asked that each repo stand alone (2026-12-11), and a repo run may join an item"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-19edf164"
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: null
+    asked: "2026-12-12T13:58:28Z"
+    question: "Does the skill read the state of each pull request of an item?"
+    background: "You tick a line yourself or ask the agent to. An item's count of ticked lines can lag behind the host when a pull request merged and nobody ticked it yet. Reading the state is a read on the host; it writes nothing."
+    options:
+      a: "Yes: it reads the state of each linked pull request, shows a merged one that is not ticked, and offers to tick it"
+      b: "No: it counts the ticked lines only"
+    pros:
+      a: "The list shows the truth of the host, and a tick is one yes away"
+      b: "Fewer calls to the host"
+    cons:
+      a: "One call to the host for each linked pull request"
+      b: "The list can say 2 of 5 when 3 merged"
+    recommended: "a"
+    reason: "It writes nothing by itself, so your rule that you start each tick holds; my judgement"
+    stakes: "Whether the list matches the host"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the list marks a merged line that is not ticked"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It writes nothing by itself, so your rule that you start each tick holds; my judgement"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T14:00:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N8RTDBQB2WNBZBZ55BXZMH"
+      key: "q-456bccb7"
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q45"
+    replaces: null
+    asked: "2026-12-12T14:01:36Z"
+    question: "Is the tracking skill a step command or a skill of its own?"
+    options:
+      a: "A skill of its own, /idea-to-code:tracking, with a row in the table of method skills of the README, which then counts sixteen, and a name in the skill list of maintainer/check_tree.py"
+      b: "A fourth step command beside idea, build and verify"
+    cons:
+      b: "The specs, the reference and the tree check name three step commands, one per phase; the skill starts no phase of its own, it hands over to one"
+    recommended: "a"
+    reason: "It reads items and hands over to the Idea phase or the build"
+    predicted_answer: null
+    predicted_outcome: "skills/tracking/SKILL.md, a README row, and check_tree.py lists tracking"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q12"
+    replaces: "q15"
+    asked: "2026-12-12T14:01:37Z"
+    question: "Where do the form of an item and its gh steps stand?"
+    background: null
+    options:
+      a: "One new file, skills/grilling/TRACKING.md, beside WORKSPACE.md"
+      b: "In the new tracking skill: skills/tracking/SKILL.md lists, reads and hands over, and skills/tracking/ITEM.md holds the form and the steps write, join, tick and close; the routing, the track question and the pr skill point at ITEM.md"
+    pros:
+      a: "Beside the routing text that writes an item"
+      b: "All the text of the item in the folder of the skill that is named after it"
+    cons:
+      a: "The new skill would point into another skill's folder for its own thing"
+      b: "The routing points into another skill's folder"
+    recommended: "b"
+    reason: "The owner's new skill, and the pattern of a skill folder with a support file, as grilling holds RUN.md"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "skills/tracking/SKILL.md and skills/tracking/ITEM.md; no skills/grilling/TRACKING.md"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner asked for a tracking skill, which is the natural home of the item"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q51"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q50"
+    replaces: "q26"
+    asked: "2026-12-12T14:01:55Z"
+    question: "Where do the tests of the tracking skill and its item text go?"
+    background: null
+    options:
+      a: "The text of skills/grilling/TRACKING.md, read by a text test"
+      b: "The text of skills/tracking/SKILL.md and skills/tracking/ITEM.md, read by a new maintainer/test_tracking_skill.py: catches the form, issues only, no state line, the gh command of each step, the read before an edit, the list and its filter in a repo, the merged line that is not ticked, the hand-over of a pick, and the tick and the close only on the owner's yes; misses a live run against the git host, which is not proven by a test; outside systems none"
+    pros:
+      a: "One file"
+      b: "The tests follow the text to its new folder"
+    cons:
+      a: "The file no longer exists"
+      b: "none beyond a second file to read"
+    recommended: "b"
+    reason: "The repo tests skill text with text tests and runs no network in its suite"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "a new maintainer/test_tracking_skill.py"
+    answer:
+      choice: "b"
+      text: null
+      why: "The text moved into the tracking skill"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q52"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q50"
+    replaces: "q33"
+    asked: "2026-12-12T14:01:55Z"
+    question: "What do the two files of the tracking skill hold, and which gh commands do they give?"
+    background: null
+    options:
+      a: "TRACKING.md with five sections"
+      b: "SKILL.md: Find the open items (gh issue list --repo <place> --state open --search with the heading in:body, json number, title, url, body), Read each item (the count of ticked lines, gh pr view <link> --json state for each linked pull request, a merged line that is not ticked), In a repo (only the items with a line of this repo), The pick (the first line in merge order that is not merged: the Idea phase in its repo with the line as the idea, or the build of its parked change; a merged line that is not ticked is offered for a tick first). ITEM.md: The item (the form), Write an item (gh issue create), Join an item (Part of and the link, gh issue view, gh issue edit --body-file), Tick and close (gh pr view --json state, gh issue edit, gh issue close)"
+    pros:
+      a: "One file"
+      b: "The skill holds what the user invokes; ITEM.md holds what other skills point at"
+    cons:
+      a: "The file no longer exists"
+      b: "Two files to keep in step"
+    recommended: "b"
+    reason: "One section per moment, and the readers of ITEM.md each name the section they need"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "four sections in SKILL.md and four in ITEM.md"
+    answer:
+      choice: "b"
+      text: null
+      why: "The skill now holds the list and the pick"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Two files of one skill can drift apart, so ITEM.md and SKILL.md may give the form of a line two ways"
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q53"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q46"
+    replaces: null
+    asked: "2026-12-12T14:01:56Z"
+    question: "Which line of a picked item is the next work, and what does the pick start?"
+    options:
+      a: "The first line in merge order whose pull request is not merged: with no change, the Idea phase in the repo of the line, with the line as the idea and its Part of; with a change and an open draft, /idea-to-code:build <change> in that repo; a merged line that is not ticked is first offered for a tick"
+      b: "Any line that the owner names"
+    cons:
+      b: "The repos of an item run one at a time, in merge order, so the next line is fixed"
+    recommended: "a"
+    reason: "The owner's answer on the pick, and the routing rule that the repos run one at a time in merge order"
+    predicted_answer: null
+    predicted_outcome: "the skill hands over to idea or build in the repo of one line"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q54"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-12T14:01:56Z"
+    question: "How does the skill know the line of this repo, in a repo?"
+    options:
+      a: "A line whose repo name is the name of the folder of the repo's main checkout"
+      b: "The name of the repo on the host, from gh repo view"
+    cons:
+      b: "One more call to the host, and the lines name repos as the workspace names its child folders"
+    recommended: "a"
+    reason: "The run of the workspace names each repo by its child folder"
+    predicted_answer: null
+    predicted_outcome: "in a repo, the list holds only items with a line of that folder name"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:01:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A clone in a folder of another name than the repo finds no item of its own"
+    observed: null
+  - id: "q55"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q44"
+    replaces: "q42"
+    asked: "2026-12-12T14:03:40Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Five slices: S1 the key at version 6; S2 a run of the workspace writes an item; S3 setup asks for the tracker; S4 a repo run joins; S5 the tick, the close and the Board initiative"
+      b: "Six slices: the five, with the skill folder of tracking made in S2 (SKILL.md with its name, ITEM.md, the tree check list, the README row), and S6 the tracking skill lists the open items and starts the next step"
+    pros:
+      a: "One slice fewer"
+      b: "The new skill gets its own slice, and every slice leaves the tree check green"
+    cons:
+      a: "It has no slice for the skill that the owner added at the plan gate"
+      b: "S2 makes a skill whose SKILL.md holds only its name and description until S6"
+    recommended: "b"
+    reason: "The cut of CUT.md: one capability per later slice; the tree check of maintainer/check_tree.py lists each skill folder"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "six slices; S6 depends on S5"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner added the tracking skill, and the tree check needs each skill folder listed with its SKILL.md"
+      by: "agent"
+      rule: null
+      at: "2026-12-12T14:03:40Z"
     thoughts: null
     evidence: null
     leads_to: "none"
