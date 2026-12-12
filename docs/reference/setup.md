@@ -64,9 +64,8 @@ skill that runs outside a step command stop there, and name the setup command.
 A *workspace* is a folder that holds the checkouts of several repos, each with its own git history,
 and no product code of its own. It may be a git repo or a plain folder. A git repo with no child repo
 whose `i2c.yaml` holds the block `workspace` stays a workspace when the owner answers workspace to
-the question on its kind. Setup names the kind of a
-folder first, before any question and any write; a *child repo* is an immediate child folder that is
-a git repo:
+the question on its kind. Setup names the kind of a folder first, before any question and any write;
+a *child repo* is an immediate child folder that is a git repo:
 
 - A folder whose `i2c.yaml` holds the block `workspace` is a workspace, with no question, except a
   git repo with no child repo: that folder gets one question, workspace or repo, before any write,
@@ -106,10 +105,11 @@ without `--yes`. The program leaves `.claude/settings.json`, the line `@AGENTS.m
 `## Text rules` as they are. An `openspec/` folder that holds a change or a spec is refused with
 exit 1 unless `--keep-openspec` keeps it. The mirror is `--kind repo`, for a folder that setup set
 up as a workspace and that is a repo (setup asks the kind of such a folder, then runs the trial
-run, shows the whole list, asks one yes, and runs with `--yes` only after it): it turns the workspace file into a repo file with the
-switches of a repo at the defaults of `examples/i2c.yaml` (and `workspace.openspec_store` becomes
-`repo.openspec_store`), and lists the two sections of the workspace guide for removal; a section of
-the same heading that lacks a line of the example file is the owner's and stays.
+run, shows the whole list, asks one yes, and runs with `--yes` only after it): it turns the
+workspace file into a repo file with the switches of a repo at the defaults of `examples/i2c.yaml`
+(and `workspace.openspec_store` becomes `repo.openspec_store`), and lists the two sections of the
+workspace guide for removal; a section of the same heading that lacks a line of the example file is
+the owner's and stays.
 
 ### Install, repo setup and update
 

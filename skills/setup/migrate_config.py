@@ -116,7 +116,9 @@ PLAIN_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
 
 # The cleanup of the kind workspace: what setup writes into a repo and not into a workspace.
 GUIDE_FILES = ["AGENTS.md", "CLAUDE.md"]
-SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
+AGENTS_SKILLS = ".agents/skills"
+CLAUDE_SKILLS = ".claude/skills"
+SKILL_FOLDERS = [AGENTS_SKILLS, CLAUDE_SKILLS]
 OPENSPEC_PREFIX = "openspec-"
 OPENSPEC_TARGET = ".agents/skills/.openspec-target"
 # The build line and the verify line of the repo guide, word for word as setup writes them.
@@ -916,10 +918,11 @@ class Cleanup:
                 continue
             for name in sorted(os.listdir(str(top))):
                 entry = top / name
+                is_folder = entry.is_dir() and not entry.is_symlink()
                 if name.startswith(OPENSPEC_PREFIX) and (
-                        entry.is_dir() or (folder == SKILL_FOLDERS[1] and entry.is_symlink())):
+                        is_folder or (folder == CLAUDE_SKILLS and entry.is_symlink())):
                     removed.append("%s/%s" % (folder, name))
-            if folder == SKILL_FOLDERS[0] and os.path.lexists(str(self.root / OPENSPEC_TARGET)):
+            if folder == AGENTS_SKILLS and os.path.lexists(str(self.root / OPENSPEC_TARGET)):
                 removed.append(OPENSPEC_TARGET)
         for rel in removed:
             path = self.root / rel
