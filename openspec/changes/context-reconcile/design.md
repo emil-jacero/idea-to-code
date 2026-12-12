@@ -1,0 +1,239 @@
+## Context
+
+The context system replaces the question ledger. Changes 1 to 5 built it beside the old ledger: the core, the record command, the prints, the Inbox reader, the hooks, the proposer, the search and the outputs. Nothing calls them yet. This change is the reconcile pass of the stack, built only after the Ship change is released: it moves every skill from the old tool to the new commands, converts the runs at work, ports the features that the Build, Verify and Ship changes added to the old tool in the meantime, removes the old tool, its tests and its specs, raises the config version for the capture key, and tries a whole run live.
+
+The old ledger is `skills/ledger/ledger.py` with `questions.yaml`, `run.yaml` and the `decisions.md` that it prints. About 26 files outside the tests name it (the consumer matrix in the evidence). The design of the whole system is `docs/design/context-system.md`; this change is its change 6.
+
+Other changes are in flight while this one is written, and they edit the same files: the workspace change (config version 4), the Build change (version 5, which edits `ledger.py` and the run folder), the Verify and Ship changes, the reporting run, and the change `runbook-road`, which adds a `finding` type and three step names to the old tool. This change is written against `main` as it stands now. The build rebases on the released Ship change first, and the tasks of section 8 name what to look for in each of them.
+
+## Goals / Non-goals
+
+Goals:
+
+- Every run at work has a log, converted once from its old ledger; archived ledgers stay frozen.
+- Every skill, hook and doc calls the new commands, and none calls `ledger.py`.
+- Verify writes a lead for every finding that it does not act on, and its end report lists them all.
+- No feature of a change released meanwhile is lost: each runs on the log.
+- The old tool, its tests, its fixtures and its specs are gone.
+- The config version holds the capture key, with a step, a guide section and a record.
+- One live trial of a whole run on the new commands shows that agents follow the text.
+
+Non-goals:
+
+- No new record type, command or hook: changes 1 to 5 hold them. A feature of a released change that needs a type adds a type file, as the design allows.
+- No conversion of archived ledgers, and none of the Inbox saves (`inbox/<thread>.json`), which no reader ever opened.
+- No change of the rules of the context system: the types, the replay, the prints and the interface sheet are settled in the design.
+- No merge or release: the six changes merge in order after the reconcile pass, which the release step decides.
+
+## Risks
+
+- The base moves. The Build, Verify, Ship, workspace and reporting changes land before this one is built. A task that names a feature to port is only as good as its search of the merged code, so section 8 lists what to look for and ends with a re-run of the spec sweep.
+- Delta specs collide. The workspace change and `runbook-road` hold deltas on `run-folder`, `ledger-tool` and `question-ledger`. At the build, a MODIFIED requirement of this change must still find its name in `openspec/specs/`; the first task of section 9 checks that.
+- Old runs hold forms the map does not cover. The converter refuses such a run and writes nothing, so a gap shows at the first conversion and not later.
+
+## Decisions
+
+The decisions of the six changes of the context system are in `openspec/changes/context-core/decisions.md`; the design is `docs/design/context-system.md`.
+
+## Seam map
+
+Settled at Architecture design.
+
+| Part | Its tests go through | Catches | Misses | Outside systems |
+| --- | --- | --- | --- | --- |
+| The converter | Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass, with made-up text | Each old entry form becoming records; the refusals with exit 1 and 2; the old files left as they were | Forms of ledgers that are not at work: the owner froze those | none |
+| The skill text | Unit tests that read the skills for the new commands and for no old `ledger.py` call, plus one live trial of a whole run at the reconcile pass | Stale calls and missing rules, such as the rule that Verify records every lead | Whether agents follow the text, which the live trial shows | A session of Claude Code or agy, in the live trial only |
+| The compaction hook | The hook script run as a command, fed the hook JSON of the compaction hooks on standard input, over a scratch home with run folders that hold a log | The run found by its log, the text for the session after a compaction, the silence on every fault | A compaction that the harness starts by itself | The harness that calls the hook |
+| The config key | The command line of the migration program on fixture `i2c.yaml` files, the command line of the check script, and the tree check of the version | The step that changes only the line of the version, the four places of the version in step, the record of the keys | What the key does at run time, which the tests of change 4 hold | none |
+
+## Interface sheet
+
+Settled at Program design.
+
+### The converter
+
+```text
+context-convert --run <run folder> [--ledger <questions.yaml>] [--dry-run]
+```
+
+- Run as `python3 <plugin root>/skills/context/<command>.py`, like every command of the context system; `context-convert` is its short form.
+- `--run`: the full path of the run folder, as the lines of `RUN.md` print it. The log is written there.
+- `--ledger`: the old ledger; default `questions.yaml` in the run folder. A run whose write stage moved the ledger into its change folder names it here.
+- `--dry-run`: print the count of records for each type that a conversion would write, and write nothing.
+- Reads `questions.yaml` and `run.yaml`; writes `log.jsonl` through the core, so each record is checked against its type and each home path is written as `<home>/`. It passes the time of each old record as the `at` of `context_core.append`, the one caller of that option.
+- It keeps every entry of an old ledger: it writes a record for each, or refuses the run and writes nothing. An event of the old steps `explore` and `propose` becomes an event of the step `idea`; an event of any other step that the `event` type does not list (such as a `runbook-*` step) is refused.
+- Output: one line for each record type with its count.
+- Each record holds the old id in `source.ref` as `questions.yaml#` and the id, with the source kind `tool`, and the time of the old record in `at`.
+- Exit 0: done. Exit 1: the run folder already holds `log.jsonl`; the old ledger does not parse; an old record maps to no type; an old event names a step it cannot map, with the list of the steps it found; nothing is written for that run, and standard error names the file or the entry. Exit 2: no run folder; no old ledger; a wrong call.
+- It hides the map from the old entry forms to records, the order of the records and the links between them.
+
+### The skill text
+
+- The callers are the skills and commands of the plugin that an agent loads, and the owner who reads them. The files are `skills/context/SKILL.md` and the files of `skills/grilling/`, `skills/idea/`, `skills/build/`, `skills/slice-build/`, `skills/verify/`, `skills/owner-gate/`, `skills/inbox/`, `skills/chief-of-staff/`, `skills/research/`, `skills/prototype/` and `skills/domain-modeling/`.
+- The names that the text uses: `context-record add`, `context-record answer`, `context-record check`, `context-print resume`, `context-print cards`, `context-print batch`, `context-print decisions`, `context-print leads`, `context-print autonomy`, `context-inbox read`, `context-propose transcript`, `context-artifacts transcript`, `context-search find`, `context-output draft`, `context-output issue`, `context-convert`. The text names no `ledger.py` command, no `questions.yaml` and no `run.yaml`.
+- A caller must know the order of a step: `context-print resume`, an `event` `started`, the work, the net and the batch where the step has them, an `event` `ended` or `stopped`.
+- The text hides the type files, the replay and the form of a record: it points at `idea-to-code:context` for them.
+
+### The compaction hook
+
+```text
+python3 hooks/compaction.py pre | start | post
+```
+
+- Input: the hook JSON on standard input, as today. The three modes and their output are as today, with two differences: the text of `start` tells the agent to run `context-print resume`, and `post` saves the summary in the run folder whose log holds the newest `event` that names the session.
+- Output and exit: nothing on a fault, exit 0 in every case.
+- It hides the read of the log lines and the choice of the newest run.
+
+### The config key
+
+```text
+python3 skills/setup/migrate_config.py --root <folder> [--set <key>=<value> ...] [--dry-run]
+python3 skills/setup/check_config.py ...
+```
+
+- The migration program takes a file of the version before to the capture version: it writes the new version on the line of the version and keeps each other byte. It needs no value. Its exit codes are those of `MIGRATE.md`: 0 current or migrated, 1 cannot migrate, 2 no `i2c.yaml`, 3 a value is needed.
+- The check script accepts the key `global.capture.proposals` with the values `confirm`, `direct` and `off`, as change 4 built it; this change does not change that.
+- The version stands in four places that agree: `CURRENT_VERSION` of the check script, the last entry of `STEPS`, the last section of `MIGRATE.md` and the first line of `examples/i2c.yaml`; the record is `maintainer/fixtures/setup-version/<n>/`.
+- It hides how the program writes the file.
+
+## Libraries
+
+Settled at Program design.
+
+none. The change adds no library and changes no version: the converter uses the standard library and PyYAML, which the repo already has.
+
+## Docs
+
+Settled at Slices and tests.
+
+### New
+
+- `docs/reference/README.md`: a section on the log, in place of the section on the ledger: what a record is, where the log lives, the commands, the prints, the hooks and the leads list, and what is committed.
+- `docs/reference/verify.md`: the rule that Verify writes a lead for every finding that it does not act on, the cards in its end report, the four choices of the owner, and `docs/leads.md`.
+- `docs/reference/setup.md`: the key `global.capture.proposals` with its three values and the config version that holds it.
+
+### Changed
+
+- `docs/reference/idea.md`: the grill, the claims, the critical marks, the second look and the write stage now use the log and its prints. Search for `ledger`, `questions.yaml`, `run.yaml`, `claims check`, `critical add`, `keep` and `decisions`.
+- `docs/reference/build.md`: the stop on a design flaw and the fix round write questions to the log. Search for `ledger entry` and `event`.
+- `README.md`: the skills table, the count of method skills, and the row of `examples/`. Search for `ledger` and `questions.yaml`.
+- `docs/design/context-system.md`: its status line says that the system is built and converted.
+
+### Retired
+
+- `ledger.py`, `questions.yaml`, `run.yaml`, `idea-to-code:ledger`, the question ledger, `claims check`, `ledger lint` and `critical add` of the old tool.
+
+### Removed
+
+- `examples/questions.yaml`: the example of a question ledger has no subject left.
+- `maintainer/designs/question-ledger.md`: the older design note of the ledger.
+
+## Slices
+
+### S1: A run at work resumes from its converted log
+
+Delivers: compaction-hooks: "The text after a compaction", "A worker loads its rules first", "The session has a name", "The session has no name", "A session of a run is compacted", "Two compactions of one session", "Several runs name the session", "A session with no run", "A run from before the session field"; context-convert: "A run with a ledger and a run file", "A converted log passes the check", "A converted run resumes", "The idea of a ledger", "An open question", "A started and an ended event"; context-skills: "The skill names each rule".
+Seam: The converter; The compaction hook; The skill text
+May affect: maintainer/test_compaction_hooks.py
+Depends on: none
+Done when: a fixture run folder with an old ledger and run file converts into a log that `context-record check` accepts and `context-print resume` prints, and the compaction hook finds that run by its log.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the map from each old form to a record: section 1 of it); ../context-core/evidence/03-parallel-work/README.md (the config versions and the run folder names that other changes hold).
+
+### S2: The converter maps every old form
+
+Delivers: context-convert: "Every old entry has its record", "An event of an old step", "A ledger with older wordings", "A settled question", "An answer in the owner's words", "A delegated answer", "A rule answer", "The fields that no reader used", "A choice of the agent", "A choice by a rule", "A sent question", "A replaced entry", "A dropped entry", "A kept entry", "An entry that waits for a second look", "A claim of each mark", "A mark that stands", "A mark that the owner dropped", "A stopped event with its note", "The session of an event", "A run with an autonomy", "A run with no autonomy".
+Seam: The converter
+May affect: none
+Depends on: S1
+Done when: each old form of an entry, a claim, a mark, an event and the autonomy has a fixture, and the converter turns it into the records of the map.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the data model of the old ledger: the fields of an entry and the dropped ones).
+
+### S3: The converter refuses what it cannot convert
+
+Delivers: context-convert: "An event of a step it cannot map", "The old id in the source", "The old time in at", "The old files stay", "The Inbox saves are left out", "A second conversion", "A ledger that does not parse", "A record that maps to no type", "A dry run", "No run folder", "No ledger", "A ledger in the change folder", "A path in an old field".
+Seam: The converter
+May affect: none
+Depends on: S2
+Done when: the converter refuses a second run, a ledger that does not parse and a record that maps to no type with exit 1 and no write, and leaves each old file as it was.
+Evidence: none.
+
+### S4: The grill files use the log
+
+Delivers: context-skills: "The prose files of the grill restate no form", "A question is written before it is shown", "A choice of the agent is a decision", "An answer typed in the chat", "A want or a correction said plainly"; evidence-for-writers: "A note that a slice rests on", "A note that no slice names", "The files of a runnable check", "The folder of a library check", "The note stays as it was written", "One claim is not confirmed", "The field leaves the claim out", "The second pass on a claim that was not confirmed"; question-ledger: "A claim checked in the code", "A claim settled by a side step", "An unknown before its lookup", "A question with its background", "A question with no background", "The first question of the grill", "The write stage moves no log", "The run folder is renamed", "No skill names the old path", "The write stage in a new session", "Several runs wait for the write stage", "The grill asks a question", "A hand edit", "The path holds after the move", "The source did not change", "The source changed and the claim holds", "The mark changed", "The owner explains the pick", "The owner picks another option and gives no reason", "An open entry holds the write stage back", "All entries are settled", "The owner resumes", "The owner takes a new name", "A ledger id in the design", "The Idea phase ends", "A claim for a modified requirement", "A refine after a changed claim", "A refine after a design-flaw stop", "A choice of the agent is kept", "A marked choice holds the write back", "An answer of the owner goes back to the owner", "The same answer ends the second look", "The plan commit holds the decisions file", "An answer in the build changes the file", "A question that an answer opened", "An entry of the write stage names its parent", "A seam has the scope of Architecture design", "A seam entry from before"; run-autonomy: "The value is read", "The value is set"; run-folder: "A second session starts on the same run", "A session ended without an event", "Verify has passed", "The Idea phase starts a run", "A decided change starts a run", "Session in a linked worktree", "Two checkouts with one folder name", "The run folder is outside the checkout", "A grill in a checkout", "The write stage on the default branch", "The Idea phase ends", "The Idea phase waits at the plan gate", "The file parses after each write", "An old run is resumed"; side-steps: "Two research runs at once", "The report of a side step", "The grill goes on during research", "Two UI prototypes", "An assumption shows up in the write stage", "A finding overturns a settled entry", "A side step of the grill", "A side step before the write stage has moved the ledger", "A side step after the write stage has moved the ledger", "Background reading in the grill", "A temporary note is cited later", "Research with no run"; unknowns: "An idea with a written assumption", "A topic with no claim", "Nothing is unknown", "A decided small change", "The guess comes first", "The lookup settles the guess", "A fact learned by a read", "A new unknown in the write stage".
+Seam: The skill text
+May affect: maintainer/test_idea_skill.py, maintainer/test_unknowns.py, maintainer/test_writing_review.py, maintainer/test_pick_up.py, maintainer/test_stage_maps.py, maintainer/test_skill_links.py, maintainer/test_note_check.py, maintainer/test_ledger_skill.py
+Depends on: S1
+Done when: the skill-text tests pass for the grilling, research, prototype and domain-modeling files, and no file under `skills/grilling/`, `skills/research/`, `skills/prototype/` or `skills/domain-modeling/` names `ledger.py`, `questions.yaml` or `run.yaml`.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix: which grilling files call which ledger command, and at which step).
+
+### S5: The Idea command files use the log
+
+Delivers: context-skills: "The write stage checks first", "The write stage prints the decisions", "The write stage checks the change folder", "The log stays in the run folder"; idea-phase: "The grill writes no file of the checkout", "The grill of a refine writes the ledger of the change", "An open entry holds the write back", "A settled ledger starts the write", "A marked entry holds the write back", "A small decided change", "A run that stopped in explore", "A parked change is refined", "The agent made choices of its own", "Every decision was the owner's", "The text names every choice of the agent", "A behaviour that decides who may read a file", "A change with no critical behaviour", "A change of three parts", "No seam question after the cut", "Two real options", "One sensible option", "A decision that no test can see", "Every behaviour is caught", "The text names the four topics and their results", "A slice names a row", "A slice with tests at two interfaces", "A slice with no row", "A row for each part", "A behaviour that no test proves", "A plan with two critical behaviours", "The owner removes a mark".
+Seam: The skill text
+May affect: maintainer/test_idea_skill.py, maintainer/test_unknowns.py, maintainer/test_writing_review.py, maintainer/test_pick_up.py, maintainer/test_stage_maps.py, maintainer/test_openspec_config_example.py, maintainer/test_ledger_skill.py
+Depends on: S4
+Done when: the skill-text tests pass for the Idea command files, the write stage runs the checks, prints the decisions and moves no ledger, and no file under `skills/idea/` names `ledger.py`, `questions.yaml` or `run.yaml`.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix rows of the Idea files and the twelve steps of the write stage).
+
+### S6: Build, gates, Inbox and chief of staff use the log
+
+Delivers: chief-of-staff: "A fresh chief of staff session", "A run with a log"; context-skills: "The first slice waits for the check", "A claim that changed", "A design flaw stops the build", "The fix round asks its question", "The plan gate reads the decisions print", "The owner corrects a critical mark", "A round of questions", "The thread is linked"; question-ledger: "No claim changed", "A claim holds after a new lookup", "A mark changed before the first slice"; slice-build: "A flaw in a decision of the plan", "A flaw that names no decision".
+Seam: The skill text
+May affect: maintainer/test_design_flaw.py, maintainer/test_inbox_skill.py, maintainer/test_owner_gate_skill.py, maintainer/test_chief_of_staff_skill.py, maintainer/test_writer_context.py, maintainer/test_skill_links.py, maintainer/test_ledger_skill.py
+Depends on: S5
+Done when: the skill-text tests pass for the build, slice build, owner gate, Inbox and chief of staff files, and no file under `skills/build/`, `skills/slice-build/`, `skills/owner-gate/`, `skills/inbox/`, `skills/chief-of-staff/` or `skills/worker/` names `ledger.py`, `questions.yaml` or `run.yaml`.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix: which build, gate, Inbox and chief files call which ledger command).
+
+### S7: Verify records every lead and lists them
+
+Delivers: context-skills: "A step starts", "A step ends", "A step stops", "A finding that the run does not act on", "A finding that the run fixes", "A lead names its file and its finder", "A report with open leads", "A report with no open lead", "The owner chooses for a lead", "The list in the repo".
+Seam: The skill text
+May affect: maintainer/test_verify_clean_context.py, maintainer/test_ledger_skill.py
+Depends on: S5; S6
+Done when: the verify skill writes a lead for each finding that the run does not act on, and its end report lists every open lead with `context-print leads --cards`.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix row of the verify skill).
+
+### S8: The features of the changes released meanwhile are ported
+
+Delivers: context-skills: "A departure of a writer", "A critical mark by a criterion of the test strategy", "A finding record of Verify", "A reader of the decisions print", "The runbook road".
+Seam: The skill text
+May affect: maintainer/test_idea_skill.py, maintainer/test_ledger_skill.py, maintainer/test_design_flaw.py
+Depends on: S6; S7
+Done when: each feature that a change released since the base of this branch added on the old ledger has a test and runs on the log, and the list of such features in section 8 of the tasks is complete against the merged changes.
+Evidence: ../context-core/evidence/03-parallel-work/README.md (what the Build, Verify, Ship, workspace and reporting changes touch, and the points to keep stable).
+
+### S9: The old ledger is removed
+
+Delivers: context-skills: "The skill folder is gone", "The old tests and fixtures are gone", "The skills hold no old call"; plugin-release: "CI has no plannotator", "A local run with plannotator".
+Seam: The skill text
+May affect: maintainer/test_ledger.py, maintainer/test_ledger_inbox.py, maintainer/test_ledger_skill.py, maintainer/test_keep_answer.py, maintainer/test_check_config.py, maintainer/test_reference_docs.py, maintainer/test_check_page.py
+Depends on: S3; S8
+Done when: the folder `skills/ledger/`, the old ledger tests and their fixtures are gone, the tree check passes, and no skill, hook, example or test names `ledger.py`, `questions.yaml` or `run.yaml` apart from the converter and the migration notes.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the list of every file that names the ledger, the tests, the fixtures and the specs).
+
+### S10: The config version for the capture key
+
+Delivers: config-migration: "A file of the version before", "A file with comments", "A trial run", "The guide holds the section", "The record lists the key", "The version is the next free one".
+Seam: The config key
+May affect: maintainer/test_setup_version.py, maintainer/test_migrate_config.py, maintainer/test_migrate_guide.py, maintainer/test_check_config.py
+Depends on: none
+Done when: the migration program takes a file of the version before to the capture version with only the line of the version changed, the four places of the version agree, and the record of the version lists `global.capture.proposals`.
+Evidence: ../context-core/evidence/03-parallel-work/README.md (config versions 4 and 5 are taken by changes in flight, so this version is the next free one at the build).
+
+### S11: One whole run on the new commands
+
+Delivers: context-skills: "The trial record names each part".
+Seam: The skill text
+May affect: none
+Depends on: S9; S10
+Done when: the trial record names each of its six parts with a verdict, and each run at work on this machine converts and passes `context-record check`.
+Evidence: none.
+
+### S12: The reference docs describe the log
+
+Delivers: context-skills: "The reference docs name no old call", "The reference docs name the commands".
+Seam: The skill text
+May affect: maintainer/test_reference_docs.py, maintainer/test_reference_set.py, maintainer/test_phase_documents.py, maintainer/test_check_page.py, maintainer/test_build_site.py, maintainer/test_readme.py
+Depends on: S11
+Done when: no reference doc and no line of `README.md` names `ledger.py`, `questions.yaml` or the question ledger, and `docs/reference/README.md` holds the section on the log.
+Evidence: ../context-core/evidence/01-ledger-today/README.md (the consumer matrix rows of the reference docs).
