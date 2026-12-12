@@ -155,3 +155,36 @@ Bugs fixed: F1. Bugs left: none. Disputed tests: none.
 Project rules: i2c.yaml repo.rules.commit (absent, defaults), repo.rules.release, AGENTS.md ## Text rules
 
 Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks), with the private words list of the primary checkout.
+
+## Fix round
+
+Base: origin/main. A third round, which the owner's answers to verify pass 3 started. Pass 3 found seven findings and four leads; the owner answered four questions in one Inbox message.
+
+The main finding came from the second round. The session had recommended the lead "skip the kind question in a set-up workspace", and the owner took it. The skip took away setup's only route to `--kind repo` for a repo set up fully as a workspace by mistake, the case of W1. It caused O2, O3, D1 and D2.
+
+| Finding | Route | Outcome |
+|---|---|---|
+| O3 the skip takes away the route to `--kind repo` (design: a wrong kind can be undone the same way) | Owner | owner: undo the skip; spec changed back ("also when it is set up"), test and fix in `d071f48` and `1f35b7c` |
+| O2 two scenarios contradict each other | Owner | closed by O3: the scenario "A repo with a workspace file that is set up" is removed, and "A repo with a workspace file" says "set up or not" (`d071f48`) |
+| D1, D2 `docs/reference/setup.md` says the folder gets the question | Fix | true again with the skip undone; no change needed |
+| O1 `is_dir()` follows a link, so a link under `.agents/skills/` to a folder is listed | Owner, then Test first | owner: never list a link under `.agents/skills/`; new scenario "A link under the generated skills", tests `d071f48`, fix `1f35b7c` |
+| D3 the second round's report says a link counts only under `.claude/skills/` | Fix | true with the fix of O1; the report stays as written |
+| C1 the glossary entry Workspace has four sentences, one on what setup does | Owner | owner: take the sentence out; it stays in `docs/reference/setup.md` and `README.md` (`1f35b7c`) |
+
+The owner asked for the three leads of pass 3 that the cards offered: the first sentence of the exit-0 row of `skills/setup/MIGRATE.md` is now true for a dry run; `docs/reference/setup.md` is rewrapped, with no word changed; and `SKILL_FOLDERS[1]` is now `CLAUDE_SKILLS`, beside `AGENTS_SKILLS`. All three are in `1f35b7c`. The lead on the definition of a workspace in `README.md` and `docs/reference/setup.md` is true again with the skip undone.
+
+No answer changed what an entry of the ledger settled, so the ledger has no new entry.
+
+Commits of the round:
+- `d071f48` test(setup): cover the kind question when set up and agents links (`Tests-For: verify`, with the spec, design and tasks edits)
+- `1f35b7c` fix(setup): ask the kind question again and keep agents links
+
+Tests: 3 new tests red for the right reason before the code (1 for O3, 2 for O1). The 2 tests of the removed scenario are deleted. The test lock held after the code writer. The full suite passed: 2367 tests, OK, 8 skipped.
+
+Assumptions of the writers: a sentence of the kind section exempts a folder when it holds an "unless" or "except" clause on being set up, or says that a set-up folder gets no question or stops; the `--yes` test also checks that a real folder `openspec-*` under `.agents/skills/` still goes; the exit-0 row says first that the run succeeded.
+
+Bugs fixed: O1. Bugs left: none. Disputed tests: none.
+
+Project rules: i2c.yaml repo.rules.commit (absent, defaults), repo.rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks), with the private words list of the primary checkout.
