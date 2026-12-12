@@ -660,6 +660,83 @@ class ModelCallTest(unittest.TestCase):
                 self.core.model("Say ok", "text")
 
 
+# Fix round 2 after verify (S2, S3, S5): the clock form, the core with no code for one type, and the
+# lists of the replayed state from replay rules. Assumptions: the refusal of a type file with an
+# unknown replay kind may be of any error class, so it is told by its message, which holds the file
+# name `<type>.yaml` and the kind; the type files of a test give `until: []` so that no key of an
+# `open` rule is left to a default.
+CORE_DIR = os.path.join(ROOT, "skills", "context", "context_core")
+
+
+class ClockFormTest(S3Base):
+    def test_a_given_time_that_is_not_in_the_clock_form_is_refused(self):
+        """Fails when an `at` that is not `YYYY-MM-DDTHH:MM:SSZ` ends in a ValueError or is written."""
+        import context_core
+        before = self.seed()
+        with self.assertRaises(Exception) as caught:
+            context_core.append(self.run_dir, "want", {"text": "late"}, by="agent", at="2026-12-12 10:00")
+        self.assertIsInstance(caught.exception, context_core.Refused, repr(caught.exception))
+        self.assertRegex(str(caught.exception), r"\bat\b")
+        self.assertEqual(self.log_bytes(), before)
+
+
+class CoreNamesNoTypeTest(unittest.TestCase):
+    def test_the_core_names_no_type(self):
+        """Fails when a string constant of a `.py` file of the core is the name of a type file."""
+        import ast
+        type_names = {name[:-len(".yaml")] for name in os.listdir(os.path.join(CORE_DIR, "types"))
+                      if name.endswith(".yaml")}
+        self.assertIn("question", type_names)
+        sources = []
+        for folder, dirs, files in os.walk(CORE_DIR):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            sources += [os.path.join(folder, f) for f in files if f.endswith(".py")]
+        self.assertTrue(sources)
+        found = []
+        for path in sorted(sources):
+            with open(path, encoding="utf-8") as handle:
+                tree = ast.parse(handle.read(), path)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in type_names:
+                    found.append("%s:%d %r" % (os.path.relpath(path, ROOT), node.lineno, node.value))
+        self.assertEqual(found, [])
+
+
+LEAD = ("name: lead\nversion: 1\nabout: []\nfields:\n  text: {type: string, required: true}\n"
+        "states: [fixed]\n")
+
+
+class ReplayRuleTest(S5Base):
+    def use_types(self, **files):
+        import shutil
+        folder = os.path.join(self.tmp.name, "types")
+        shutil.copytree(self.core.TYPES_DIR, folder)
+        for name, text in files.items():
+            with open(os.path.join(folder, name + ".yaml"), "w", encoding="utf-8") as f:
+                f.write(text)
+        patch = mock.patch.object(self.core, "TYPES_DIR", folder)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_replay_rule_of_an_unknown_kind_is_refused(self):
+        """Fails when the core loads a type file whose replay rule is of a kind it does not know."""
+        self.use_types(lead=LEAD + "replay:\n  - {rule: wobble, list: open_leads}\n")
+        with self.assertRaises(Exception) as caught:
+            self.core.types()
+        self.assertIn("lead.yaml", str(caught.exception))
+        self.assertIn("wobble", str(caught.exception))
+
+    def test_a_new_type_gets_its_list_from_its_replay_rule(self):
+        """Fails when a list of the replayed state comes from the code, not from an `open` rule of a type file."""
+        self.use_types(lead=LEAD + "replay:\n  - {rule: open, list: open_leads, until: [], states: [fixed]}\n")
+        self.assertEqual(getattr(self.core.replay([]), "open_leads", None), [])
+        lead = self.add("lead", {"text": "the flaky test"})
+        self.assertEqual(getattr(self.state(), "open_leads", None), [lead])
+        self.add("status", {"state": "fixed"}, about=[lead])
+        self.assertEqual(self.state().states[lead], "fixed")
+        self.assertEqual(getattr(self.state(), "open_leads", None), [])
+
+
 CHECK_TREE = os.path.join(ROOT, "maintainer", "check_tree.py")
 
 

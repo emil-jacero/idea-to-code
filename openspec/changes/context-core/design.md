@@ -67,6 +67,24 @@ The commands call it; no skill does.
 
 It hides the lock, the line format, the newline repair after a torn line, the home-folder rewrite, the id form and the type check.
 
+### The type files
+
+One YAML file per type in `skills/context/context_core/types/`. The core reads every key below and names no type in its code. Its keys:
+
+- `name`, `version`, `about` (the types its `about` may name, or `any`), `fields` (each with `type`, `required`, `required_when`, `required_unless`, `allowed`, `label_of`, `names`), `states` (the states a status may set on it).
+- `state_field`, `part_field`, `part_states`: the type is a status. It sets the state in `state_field` on the records its `about` names, or notes the state of the part in `part_field`.
+- `waits_for`: a record waits until a record of that type names it.
+- `replace_field`: the field whose id names an earlier record of the same type that this one replaces (`replaces`).
+- `run`: the type holds the events of a run. `run.phase` (`when`, the field values of a record that starts a step, and `field`, the field that names the step) gives the default phase of a new record. `run.session` names the field that holds the session id, for the run of a session.
+- `replay`: a list of rules. Each rule has a `rule` (its kind) and names the list (`list`) or the map (`map`) of the replayed state that it fills. A list holds record ids in log order, and a map holds the newest value by record id. The kinds:
+  - `open`: the record stays in the list while no record of a type in `until` names it, its newest state is not in `states`, and (with `replaced: true`) no later record of its type replaces it.
+  - `lacks`: the record is in the list when the newest record of the type `of` that names it is by `by`, holds the field `field`, differs in it from this record's field `differs_from` (which is set), and leaves the field `lacks` empty.
+  - `second_look`: the record is in the list when the record its field `link` names was replaced, and the newest replacement was settled by a record of the type `settled_by` whose label (the first set field of `label`) differs from the newest one on the replaced record (or that one had none); unless its newest state is in `states`, or (with `replaced: true`) a later record of its type replaces it.
+  - `chain`: a record that holds the field `field` sets the map at the first record of its chain (the records of its type that name each other) to that value.
+
+  An unknown kind refuses the load: `types()` raises an error that names the file and the kind. The first release holds these rules: `question` keeps `open_questions` (open until an `answer`, `dropped` or replaced) and `needs_why` (the newest answer by owner picks another label than `recommended` with no `why`); `decision` keeps `second_looks` (link `opened_by`, settled by `answer`, label `choice` then `other`, ended by `kept` or a replacement); `critical` keeps `critical` (open until `dropped`); `claim` keeps the map `marks` (field `mark`).
+- `State` gives each list and map by its name as an attribute (`state.open_questions`), with every name that a rule of a loaded type file names, empty when no record fills it. It also gives `states` (id to the newest state a status set), `waiting`, `named` (id to the records that name it, by type, in log order) and `replaced_by` (id to the id of the newest record of its type that replaces it).
+
 ### The record command
 
 ```text

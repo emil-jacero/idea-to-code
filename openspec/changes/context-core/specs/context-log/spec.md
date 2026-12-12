@@ -30,6 +30,17 @@ An id SHALL be `r-` followed by 12 lowercase base32 characters, the first ones f
 - **WHEN** a record is appended with `at` set to a time a year before the clock
 - **THEN** the `at` field of the record is the given time, and its id sorts before the id of a record appended with no `at`
 
+### Requirement: A time that is not in the clock form is refused
+A `CONTEXT_NOW` or an `at` that is not in the form `YYYY-MM-DDTHH:MM:SSZ` SHALL be refused with a line that names it, and nothing SHALL be written.
+
+#### Scenario: A clock that is not in the clock form is refused
+- **WHEN** a record is added with `CONTEXT_NOW` set to `yesterday`
+- **THEN** the command exits 1, standard error holds one line that names `CONTEXT_NOW` and no traceback, and the log is unchanged
+
+#### Scenario: A given time that is not in the clock form is refused
+- **WHEN** a record is appended with the time `at` set to `2026-12-12 10:00`
+- **THEN** the append is refused, the refusal names `at`, and the log is unchanged
+
 ### Requirement: The log keeps every record written
 The core SHALL keep every record that a caller wrote. An append SHALL take an exclusive lock on `log.lock`, write one whole line, flush it and sync it to disk, and then let the lock go. A record that fails its check SHALL write nothing. When `log.jsonl` does not end with a newline, the next append SHALL start its record on a new line.
 
@@ -78,6 +89,17 @@ The core SHALL load each record type from one data file in `skills/context/conte
 #### Scenario: An unknown type is refused
 - **WHEN** a record of a type that has no file is appended
 - **THEN** the append is refused and names the type
+
+### Requirement: The core has no code for one type
+No name of a type SHALL stand in the code of the core. Each rule of How a record changes SHALL come from the replay rules of a type file, and the core SHALL refuse to load a type file whose replay rule is of a kind it does not know.
+
+#### Scenario: The core names no type
+- **WHEN** the code of the core library is read
+- **THEN** no string in it is the name of a type file of the types folder
+
+#### Scenario: A replay rule of an unknown kind is refused
+- **WHEN** a type file holds a replay rule of a kind the core does not know
+- **THEN** loading the types fails with an error that names the file and the kind
 
 ### Requirement: A record is checked against its type
 An append SHALL check the record against its type file: each required field is there, each value is allowed, each `about` id names a record of the project, and a record of a type that the type file allows. A status SHALL set only a state that the named record's type lists.
@@ -186,6 +208,13 @@ The replay rule SHALL be general, so that a type added later needs no change of 
 #### Scenario: A record waits until a record of the type it waits for names it
 - **WHEN** a type file names a second type as the type it waits for, and a record of the first type is appended
 - **THEN** the replayed state lists the record as waiting, and after a record of the second type names it, it no longer does
+
+### Requirement: The lists of the replayed state come from replay rules
+Each list and each map of the replayed state SHALL come from a replay rule of a type file, which names the list or the map and the records that close it.
+
+#### Scenario: A new type gets its list from its replay rule
+- **WHEN** a type file of a new type holds a rule that keeps its records in the list `open_leads` until a status sets `fixed` on them, and a record of that type is appended
+- **THEN** the replayed state lists the record under `open_leads`, and after a status `fixed` that names it, it does not, with no change of the code of the core
 
 ### Requirement: The run of a session is found from the log
 The core SHALL find the run folder whose newest `event` names a session id, among the run folders of a project.

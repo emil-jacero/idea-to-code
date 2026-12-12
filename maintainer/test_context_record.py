@@ -961,3 +961,32 @@ class CheckChangeTest(S7Base):
             self.assertEqual(len([x for x in found if marker in x]), 1, "%s in:\n%s" % (marker, done.stdout))
         self.assertRegex([x for x in found if "proposal.md" in x][0], r"\b%d\b" % number)
         self.assertRegex([x for x in found if "The gadget" in x][0], r"\b%d\b" % gadget)
+
+
+# Fix round 2 after verify (S2, S6): a clock that is not in the clock form, and a choice on a text
+# question. Assumptions: "says that its labels are none" is read as standard error holding the words
+# `labels` and `none`; "one line" is one non-empty line of standard error.
+class ClockFormCommandTest(S3Base):
+    def test_a_clock_that_is_not_in_the_clock_form_is_refused(self):
+        """Fails when `CONTEXT_NOW=yesterday` ends in a traceback or writes a line to the log."""
+        before = self.seed()
+        done = self.command("add", "want", "--text", "late", env={"CONTEXT_NOW": "yesterday"})
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        lines = [ln for ln in done.stderr.splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 1, done.stderr)
+        self.assertIn("CONTEXT_NOW", lines[0])
+        self.assertEqual(self.log_bytes(), before)
+
+
+class ChoiceOnATextQuestionTest(S6Base):
+    def test_a_choice_on_a_text_question(self):
+        """Fails when `answer --choice` on a question of kind text ends in a traceback or writes a line."""
+        q = self.add_ok("question", *Q_ARGS, "--kind", "text")
+        before = self.log_bytes()
+        done = self.answer(q, "--by", "agent", "--choice", "x")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("labels", done.stderr)
+        self.assertIn("none", done.stderr)
+        self.assertEqual(self.log_bytes(), before)

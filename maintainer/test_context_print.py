@@ -257,6 +257,12 @@ class AutonomyTest(unittest.TestCase):
         self.repo_file("run")
         self.assertEqual(self.printed(), "run (repo)")
 
+    def test_a_repo_file_with_no_repo_block(self):
+        """Fails when the repo `i2c.yaml` counts only when it holds the block `repo`."""
+        # Fix round 2 after verify (S9): the repo file counts whatever blocks it holds.
+        self.write(self.repo, "version: 1\nglobal:\n  plannotator: on\n" + autonomy_line("run"))
+        self.assertEqual(self.printed(), "run (repo)")
+
     def test_the_default(self):
         self.assertEqual(self.printed(), "step (default)")
 
@@ -520,6 +526,20 @@ class DecisionsFromRecordsTest(unittest.TestCase):
         done = self.decisions()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("Which unit counts the weights?", done.stdout)
+
+    def test_least_confident_when_the_agent_made_no_decision(self):
+        """Fails when Least confident is empty because a delegated answer counts as a decision of the agent."""
+        # Fix round 2 after verify (S10). The section runs from its heading to the next `## ` heading.
+        self.question("qdelegaaaaaa", "Which unit counts the weights?", scope="product")
+        self.add("adelegaaaaaa", "answer", {"choice": "Alpha", "why": "Grams are enough", "delegated": True},
+                 about=["qdelegaaaaaa"], by="agent")
+        done = self.decisions()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = done.stdout.splitlines()
+        self.assertIn("## Least confident", lines, done.stdout)
+        start = lines.index("## Least confident") + 1
+        end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
+        self.assertIn("The agent made no decision of its own.", lines[start:end], done.stdout)
 
     def test_the_kept_line(self):
         self.second_look_log()

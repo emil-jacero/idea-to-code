@@ -40,7 +40,7 @@
 - **THEN** `log.jsonl` is byte for byte as it was
 
 ### Requirement: The autonomy print gives the autonomy and its source
-`context-print autonomy --run <run folder> [--repo <folder>]` SHALL print `<value> (<source>)`: the run's newest `event` of kind `autonomy`, then the workspace `i2c.yaml` above the repo's primary checkout, then the repo's `i2c.yaml`, then `step`. The workspace file SHALL count only when it holds the block `workspace`.
+`context-print autonomy --run <run folder> [--repo <folder>]` SHALL print `<value> (<source>)`: the run's newest `event` of kind `autonomy`, then the workspace `i2c.yaml` above the repo's primary checkout, then the repo's `i2c.yaml`, then `step`. The workspace file SHALL count only when it holds the block `workspace`. The repo file SHALL count whatever blocks it holds.
 
 #### Scenario: The run wins
 - **WHEN** the run holds an `autonomy` event of value `run`, and both `i2c.yaml` files give another value
@@ -53,6 +53,10 @@
 #### Scenario: The repo file
 - **WHEN** only the repo `i2c.yaml` gives `global.autonomy`
 - **THEN** the output is that value with the source `repo`
+
+#### Scenario: A repo file with no repo block
+- **WHEN** the run holds no autonomy event, no workspace file gives an autonomy, and the repo `i2c.yaml` holds `global.autonomy` `run` and no block `repo`
+- **THEN** the output is `run (repo)`
 
 #### Scenario: The default
 - **WHEN** no event and no file gives an autonomy
@@ -92,6 +96,13 @@
 #### Scenario: The print goes to a file
 - **WHEN** a session runs `decisions --out <file>` in a folder that exists
 - **THEN** the file holds the print and standard output is empty; when the folder of `--out` does not exist, the exit code is 2
+
+### Requirement: Least confident says when the agent made no decision
+When no decision of the agent stands, the section Least confident of the decisions print SHALL hold the line `The agent made no decision of its own.`
+
+#### Scenario: Least confident when the agent made no decision
+- **WHEN** the agent's only settled items are delegated answers
+- **THEN** the section Least confident holds the line `The agent made no decision of its own.`
 
 ### Requirement: The decisions print holds the critical behaviours under Product design
 The critical behaviours SHALL stand in the block `### Critical behaviours` at the end of the section Product design of the decisions print.

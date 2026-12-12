@@ -140,6 +140,10 @@ The tool SHALL be `skills/context/context-record.py`, with the subcommands `add`
 - **WHEN** a session answers with a `--choice` that is no label and no letter of the question
 - **THEN** the exit code is 1 and standard error lists the labels
 
+#### Scenario: A choice on a text question
+- **WHEN** a session answers a question of kind `text` with `--choice`
+- **THEN** the exit code is 1, standard error says that its labels are none and holds no traceback, and the log is unchanged
+
 #### Scenario: A settled question is refused
 - **WHEN** a session answers a question that is settled, dropped or replaced
 - **THEN** the exit code is 1 and the log is unchanged
