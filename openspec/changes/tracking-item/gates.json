@@ -1,0 +1,16 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The change adds the config key workspace.tracker and the command /idea-to-code:tracking, both public contracts, and it rests on choices of the agent that no owner answer settled, such as the five and then six slices and the move of the item text into the tracking skill.",
+    "result": "approve",
+    "comments": [
+      {
+        "comment": "Go back to design: add a skill that the user invokes, which finds and reads all open tracking issues so the user and the agent can choose one to work on. Approve and park.",
+        "change": "The new skill /idea-to-code:tracking with its list, its filter in a repo, the merged line that is not ticked and the pick that starts the next step; the item text moved to skills/tracking/ITEM.md; a sixth slice. The build is parked until the Build change merges."
+      }
+    ],
+    "datetime": "2026-12-12T14:06:16Z"
+  }
+}
