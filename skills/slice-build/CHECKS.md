@@ -66,7 +66,7 @@ In a small change (no `design.md`, or no `## Slices` section in it), read the se
 
 ## Red check
 
-Run the test command (`repo.commands.test` in `i2c.yaml`) on the new or corrected tests, and read the result of each. When a stub ends the test run at the first test, run each new test alone and keep the output of each.
+Run the new or corrected tests with `runner.py run test_scope --tests <paths of the tests>`, and read the result of each. Their tests commit does not exist yet, so the test list of the slice cannot hold them; the whole suite is the test command (`repo.commands.test` in `i2c.yaml`), which this check does not run. When a stub ends the test run at the first test, run each new test alone and keep the output of each.
 
 - Right reason: an assertion on the scenario's behaviour, or a stub's "not implemented" error.
 - Wrong reason: a build or syntax error, a missing import or symbol, a missing fixture.
@@ -74,6 +74,17 @@ Run the test command (`repo.commands.test` in `i2c.yaml`) on the new or correcte
 A new or corrected test that passes, or fails for a wrong reason, fails the check. A guard test is the one exception. A *guard test* covers a scenario that says a behaviour of the code before the change stays as it is (a refusal that still holds, an output that does not change), so it passes before any code exists, by design. It passes the check when the test writer's report marks it as a guard and names that scenario, and the code before the change already shows that behaviour. Ask the owner nothing for it. At least one new test of the slice must still be red for the right reason, except in a tests-only slice. A *tests-only slice* adds tests for behaviour that exists and changes no behaviour: its Delivers line starts with `Tests only:`. Each of its new tests is a guard test, and the break check below takes the place of the red one. The build report lists each guard test.
 
 **Break check.** A guard test must be able to fail. For each guard test, the test writer breaks the production code that the test covers for one run only (a one-line change that removes the behaviour), runs the test, keeps its failing output, and restores the file with `git checkout -- <file>`. The test must fail on an assertion on its scenario's behaviour, as in the red check. Then check yourself that the tree holds no production change (`git status --porcelain` lists only test files and stubs), and run the guard tests once: they pass. A guard test that does not fail on its break fails the check. When the test check script fails only because guard tests pass, apply this rule to its output by hand.
+
+## Tests commit example
+
+The message of a tests commit has a title in the `Tests commit:` title form and the trailer `Tests-For: <slice name>`. An example, for slice S1:
+
+```text
+test(upload): cover the empty file name refusal
+
+Tests-For: S1
+<the attribution line, where the repo has one>
+```
 
 ## Test lock
 
@@ -199,3 +210,11 @@ The fix round writes each owner's answer on a commit that the flow cannot change
 - `<UTC time>` comes from `date -u +%Y-%m-%dT%H:%MZ`.
 
 A record holds the owner's answer to the question of this session, and nothing else. The round's report commit carries it (SKILL.md, After verify, step 6), or in the build, the commit of `build-report.md`. A record that is written but not committed answers nothing. For `past`, the later verify (the verify command, step 4) reads the committed records of the kind `past` with `git show HEAD:openspec/changes/<change>/build-report.md | grep -E '^- Answer: past \| '`, and a finding about the commit of a record, for the breach that its detail names, is listed as answered and is no finding. For `base`, it reads the records with `grep -E '^- Answer: base \| '` in place of that pattern. A failure of the test command or of the check command whose test or program a `base` record names, and that the check of A failure that the default branch has too still shows as a base failure, is listed as answered and is no finding. After a record with the choice `changed`, run the command once more in the form that the record holds: the result of that run is the result of the command.
+
+## A failed check at the report commit
+
+When the check command fails at that commit, change no code and untick no box: the `idea-to-code:commit` skill has taken the file out of the index, and the file stays in the change folder. Put the failure to the owner as one question in the form of the `idea-to-code:grilling` skill, with the output of the check command. The question offers two options: correct the report so that the check command passes, and commit it again (recommended), or stop.
+
+## One call for each check
+
+Run each check on its own. Run the red check (c), the test-lock check (f) and the test list of (g) alone, one shell call each, and read the exit status of each before you go on. The check command runs inside the `idea-to-code:commit` skill. Only then tick the boxes, run the CLI check of (g) and `git commit`, each in a shell call of its own. Never chain a check and a commit in one call: the commit could run after a failed check.

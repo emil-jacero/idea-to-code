@@ -79,7 +79,7 @@ profile](setup.md#the-projects-profile)).
    2. Set-up
    3. Tests first
    4. Code
-   5. Trouble (only when a part fails, a test is disputed or a bug is found)
+   5. Whole suite and docs
    6. Report and hand-off
 3. Verify: the built change goes in; a verified change comes out.
    1. Intake

@@ -1864,7 +1864,8 @@ STAGES_HEADING = "## The phases and their stages"
 PHASES = (
     ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
               "Slices and tests", "Write", "Checks and gate")),
-    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
+    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
+               "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
     ("Ship", ("Archive", "Pull request", "Merge")),
@@ -1889,7 +1890,7 @@ RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 # `**Open:**` and holds the words `test strategy document`. Four stages of idea.md hold
 # the words of their test work (STAGE_WORDS), found whatever their case.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
-ONLY_WHEN = {("Build", "Trouble"), ("Verify", "Fix round")}
+ONLY_WHEN = {("Verify", "Fix round")}
 TEST_STRATEGY = {("Idea", "Slices and tests")}
 OPEN_NOTE_WORDS = "test strategy document"
 STAGE_WORDS = {
