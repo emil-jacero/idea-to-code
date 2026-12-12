@@ -64,8 +64,8 @@
 
 ## 12. S12: Check of a change folder
 
-- [ ] 12.1 Add tests in `maintainer/test_context_record.py` for the scenarios: A record id in a change file; A critical behaviour with no requirement; Sections out of order; A seam name that is no row; A decisions file that differs from its print; A clean change folder; No change folder. Use a fixture change folder under `maintainer/fixtures/context/`.
-- [ ] 12.2 Add `check --change` with its five checks, using the decisions print for the comparison.
+- [x] 12.1 Add tests in `maintainer/test_context_record.py` for the scenarios: A record id in a change file; A critical behaviour with no requirement; Sections out of order; A seam name that is no row; A decisions file that differs from its print; A clean change folder; No change folder. Use a fixture change folder under `maintainer/fixtures/context/`.
+- [x] 12.2 Add `check --change` with its five checks, using the decisions print for the comparison.
 
 ## 13. S13: The run of a session and the model call
 

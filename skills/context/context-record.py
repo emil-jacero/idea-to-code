@@ -18,17 +18,22 @@ in a body file. The body file is one JSON object and is not combined with field 
 `--delegated` writes the answer by agent. An owner answer that picks another label than the
 recommended one with no `--why` is written and one line on standard error says it needs a why.
 
-    context-record check --run <run folder> [--settled] [--claims]
+    context-record check --run <run folder> [--settled] [--claims] [--change <change folder>]
 
 `check` prints one line per finding and writes nothing: a line that does not parse, a torn last
 line, a record that does not fit its type, an `about` id that names no record, a home path. With
 `--settled` it also finds each open question, question that needs a why, second look and record
 that waits by its type file. With `--claims` it also finds each claim whose source file changed
-since its `read_at` commit (`git diff`, run in the current folder). Exit 0 clean, 1 with findings.
+since its `read_at` commit (`git diff`, run in the current folder). With `--change` it also checks the
+change folder against the log: a record id in a `.md` file, a critical behaviour that is no requirement
+name of a spec, a section of `design.md` that is missing, out of order or after `## Slices`, a name on a
+`Seam:` line that is no row of the seam map, and a `decisions.md` that differs from the decisions print.
+Exit 0 clean, 1 with findings, 2 a wrong call, no run folder or no change folder.
 
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
+import importlib.util
 import json
 import os
 import re
@@ -373,9 +378,154 @@ def _claims_findings(run):
     return found
 
 
+_RECORD_ID = re.compile(r"(?<![\w-])r-[2-7a-z]{12}(?![\w-])")
+_SECTIONS = ["Seam map", "Interface sheet", "Libraries", "Docs", "Slices"]
+
+
+def _text_of(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _headings(text):
+    """(line number, level, title) of each Markdown heading outside a code fence."""
+    found, fence = [], None
+    for number, line in enumerate(text.split("\n"), 1):
+        mark = re.match(r"\s*(```+|~~~+)", line)
+        if mark:
+            if fence is None:
+                fence = mark.group(1)[0]
+            elif mark.group(1)[0] == fence:
+                fence = None
+            continue
+        heading = re.match(r"(#{1,6})\s+(.*?)\s*#*\s*$", line)
+        if fence is None and heading:
+            found.append((number, len(heading.group(1)), heading.group(2)))
+    return found
+
+
+def _id_findings(change):
+    found = []
+    for folder, _, names in sorted(os.walk(change)):
+        for name in sorted(names):
+            if not name.endswith(".md") or (name == "decisions.md" and folder == change):
+                continue
+            path = os.path.join(folder, name)
+            text = _text_of(path)
+            for number, line in enumerate((text or "").split("\n"), 1):
+                for ident in _RECORD_ID.findall(line):
+                    found.append("%s:%d: holds the record id %s" % (os.path.relpath(path, change), number, ident))
+    return found
+
+
+def _critical_findings(run, change):
+    names = set()
+    specs = os.path.join(change, "specs")
+    for folder, _, files in sorted(os.walk(specs)):
+        for name in files:
+            if name == "spec.md":
+                for line in (_text_of(os.path.join(folder, name)) or "").split("\n"):
+                    heading = re.match(r"###\s+Requirement:\s*(.*?)\s*$", line)
+                    if heading:
+                        names.add(heading.group(1))
+    records = context_core.read(run)[0]
+    state = context_core.replay(records)
+    found = []
+    for record in records:
+        if record.get("id") in state.critical:
+            behaviour = (record.get("body") or {}).get("behaviour")
+            if isinstance(behaviour, str) and behaviour.strip() not in names:
+                found.append("critical %s: behaviour \"%s\" is no requirement name of a spec of the change"
+                             % (record["id"], behaviour.strip()))
+    return found
+
+
+def _design_findings(change):
+    text = _text_of(os.path.join(change, "design.md"))
+    if text is None:
+        return []
+    found = []
+    heads = [(n, t) for n, level, t in _headings(text) if level == 2]
+    slices = next((n for n, t in heads if t == "Slices"), None)
+    present = {}
+    for number, title in heads:
+        present.setdefault(title, number)
+    for title in _SECTIONS:
+        if title not in present:
+            found.append("design.md: section ## %s is missing" % title)
+    if slices is not None:
+        for number, title in heads:
+            if number > slices:
+                found.append("design.md:%d: section ## %s comes after ## Slices" % (number, title))
+    before = [(n, t) for n, t in heads if t in _SECTIONS and (slices is None or n <= slices)]
+    top = -1
+    for number, title in before:
+        rank = _SECTIONS.index(title)
+        if rank < top:
+            earlier = _SECTIONS[top]
+            found.append("design.md:%d: section ## %s is out of order: it comes after ## %s"
+                         % (number, title, earlier))
+        top = max(top, rank)
+    found += _seam_findings(text)
+    return found
+
+
+def _seam_findings(text):
+    lines = text.split("\n")
+    heads = [(n, t) for n, level, t in _headings(text) if level == 2]
+    start = next((n for n, t in heads if t == "Seam map"), None)
+    if start is None:
+        return []
+    end = next((n for n, _ in heads if n > start), len(lines) + 1)
+    parts = set()
+    for line in lines[start:end - 1]:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.strip().startswith("|") else []
+        if cells and not re.fullmatch(r":?-+:?", cells[0]) and cells[0] != "Part":
+            parts.add(cells[0])
+    found = []
+    for number, line in enumerate(lines, 1):
+        seam = re.match(r"\s*Seam:\s*(.*?)\s*$", line)
+        if not seam:
+            continue
+        for name in (x.strip() for x in seam.group(1).split(";")):
+            if name and name not in parts:
+                found.append("design.md:%d: seam name \"%s\" is no row of the seam map" % (number, name))
+    return found
+
+
+def _print_module():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-print.py")
+    spec = importlib.util.spec_from_file_location("context_print", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _decisions_findings(run, change):
+    path = os.path.join(change, "decisions.md")
+    have = _text_of(path)
+    if have is None:
+        return ["decisions.md: missing or unreadable"]
+    try:
+        printed = _print_module().render_decisions(context_core.read(run)[0])
+    except ValueError as error:
+        return ["decisions.md: the print cannot be made: %s" % error]
+    if have != printed:
+        return ["decisions.md: differs from the decisions print; print it again"]
+    return []
+
+
+def _change_findings(run, change):
+    return (_id_findings(change) + _critical_findings(run, change) + _design_findings(change)
+            + _decisions_findings(run, change))
+
+
 def check(argv):
     settled = claims = False
-    run = None
+    run = change = None
     i = 0
     while i < len(argv):
         option = argv[i]
@@ -383,10 +533,13 @@ def check(argv):
             settled = True
         elif option == "--claims":
             claims = True
-        elif option == "--run":
+        elif option in ("--run", "--change"):
             if i + 1 >= len(argv):
-                return wrong("--run needs a value")
-            run = argv[i + 1]
+                return wrong("%s needs a value" % option)
+            if option == "--run":
+                run = argv[i + 1]
+            else:
+                change = argv[i + 1]
             i += 1
         else:
             return wrong("unknown option: %s" % option if option.startswith("--")
@@ -396,11 +549,15 @@ def check(argv):
         return wrong("--run is needed")
     if not os.path.isdir(run):
         return wrong("no run folder: %s" % run)
+    if change is not None and not os.path.isdir(change):
+        return wrong("no change folder: %s" % change)
     found = _log_findings(run)
     if settled:
         found += _settled_findings(run)
     if claims:
         found += _claims_findings(run)
+    if change is not None:
+        found += _change_findings(run, change)
     for line in found:
         print(line)
     return 1 if found else 0
