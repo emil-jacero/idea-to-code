@@ -3247,3 +3247,123 @@ entries:
       via: "inbox"
       message: "msg_01M9N14VQBDWTC16CE28W44N58"
       key: "q-fc7fed3f"
+  - id: "q94"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:04:18Z"
+    question: "Why record everything?"
+    background: "The owner stated this outright at the plan gate."
+    options:
+      a: "Recording everything is the prerequisite for a later skill that analyses the records and learns from them, so that future runs improve"
+    pros:
+      a: "The owner's own requirement"
+    cons:
+      a: "None named"
+    recommended: "a"
+    reason: "The owner stated it at the plan gate."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "This overhaul and the fact that i want to record everything is a prerequisite for building a skill to Analyse and Learn so that future runs are improved. So that is Why I want to record all this data."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T12:04:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q95"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:04:20Z"
+    question: "Does the run folder keep the raw Plannotator thread?"
+    background: "The owner stated this outright at the plan gate."
+    options:
+      a: "Yes: the whole thread, raw, is kept in the run folder, for the future Analyse and Learn system"
+    pros:
+      a: "The owner's own requirement"
+    cons:
+      a: "None named"
+    recommended: "a"
+    reason: "The owner stated it at the plan gate."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "I want to store the whole plannotator thread raw in the run folder as well. This will be used by the future Analyse & Learning system."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T12:04:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q96"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:04:21Z"
+    question: "Where does the work of the six changes run?"
+    background: "The owner stated this outright at the plan gate."
+    options:
+      a: "All six changes run in sequence in this one Inbox thread; each change has its own Board card"
+    pros:
+      a: "The owner's own requirement"
+    cons:
+      a: "None named"
+    recommended: "a"
+    reason: "The owner stated it at the plan gate."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "I want this thread to continue for all the changes. Each change can be represented as a Board Card, but all changes are done in sequence in this thread"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T12:04:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

@@ -1,6 +1,6 @@
 ## Why
 
-The question ledger keeps only the Idea phase well. It holds a form that is larger than what any reader reads, it moves between folders over the life of a run, and it loses the choices of agents in Build and Verify. The owner wants a log that loses nothing, so that a session resumed after a week finds everything important recorded.
+The question ledger keeps only the Idea phase well. It holds a form that is larger than what any reader reads, it moves between folders over the life of a run, and it loses the choices of agents in Build and Verify. The owner wants a log that loses nothing, so that a session resumed after a week finds everything important recorded. The records are also the ground for a later skill that analyses them and learns from them, so that future runs improve: the owner names recording everything a prerequisite for that skill. The skill itself is not part of the six changes.
 
 This is change 1 of 6 of the context system, whose design is `docs/design/context-system.md`. It builds the base that the other five changes use: the core library, the first ten record types, the command that writes records and the prints that read them back. It lives beside the old ledger and changes nothing it does.
 

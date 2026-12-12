@@ -16,7 +16,13 @@ External Context. It replaces the question ledger (`skills/ledger/ledger.py`, `q
 ## Why
 
 The owner relies on External Context "to make sure information is not lost during the sessions".
-Five requirements follow from that, each in the owner's words or from the owner's answers.
+And the records are the ground for what comes next: the owner names this overhaul, and the choice to
+record everything, "a prerequisite for building a skill to Analyse and Learn so that future runs are
+improved". So the system keeps raw material as well as prints: every record, and the raw Plannotator
+thread of each run, for a later Analyse and Learn skill to read. That skill is not part of these six
+changes.
+
+Five requirements follow, each in the owner's words or from the owner's answers.
 
 - **Resume after a week.** A session can stop halfway through the Idea phase for a week. The new
   session must find everything important recorded. Today a resumed session reads `run.yaml`, the
@@ -192,13 +198,14 @@ No state is stored beside the log. Every print and every check replays.
 ## Where it lives
 
 Each run has one folder, as today: `<home>/.i2c/runs/<project>/<run>/`, found by the lines of
-`skills/grilling/RUN.md`. The context system adds two files to it:
+`skills/grilling/RUN.md`. The context system adds these files to it:
 
 | File | Holds | Written by |
 | --- | --- | --- |
 | `log.jsonl` | Every record of the run, one per line, append only | The core, for every command |
 | `log.lock` | Nothing; an exclusive lock on it guards each append | The core |
 | `inbox-cursor.json` | The last Plannotator `seq` that the reader consumed, the floor of Plannotator's `seq.json`, the size of each file it read, and the Plannotator version | `context-inbox` |
+| `inbox/<thread id>.jsonl` | The raw thread: every Plannotator line (message, question, annotation, steps) that belongs to a linked thread, copied as it was read, in `seq` order, append only. Kept for the future Analyse and Learn skill; no command of these six changes reads it back | `context-inbox` |
 
 The other folders and files of a run folder stay as they are: `evidence/` (which the write stage
 still moves into the change folder), `scratch/`, `captures/`,
@@ -335,6 +342,9 @@ The reader:
 1. finds the Plannotator project whose `project.json` names the root of the primary checkout;
 2. reads every line of its `messages.jsonl`, `questions.jsonl` and `annotations.jsonl`, and keeps
    the lines of threads that the run linked with an `event` of kind `thread`;
+   it appends each kept line, raw and unchanged, to the run's `inbox/<thread id>.jsonl` (the raw
+   thread, kept for a later Analyse and Learn skill), also when the line yields no record, and also
+   a line that the format check then stops on;
 3. checks each line: `v` must be 1, the kind must be known, and each field the reader relies on must
    be there. Fields it does not know are ignored, as Plannotator promises in its source;
 4. takes the lines with a `seq` above the cursor, in `seq` order, and compares each with the line
@@ -856,6 +866,7 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
   `<home>/.plannotator`.
 - Order: the run must have linked its thread with an `event` of kind `thread`; a read before that
   writes nothing.
+- Writes: records into `log.jsonl`; each raw line of a linked thread into `inbox/<thread id>.jsonl`.
 - Output: one line per record written (`<id> <type> <kind or state>`), then `cursor <seq>`.
 - Exit 0: done, also with nothing new, with no linked thread, and with no Plannotator data folder (it
   then writes the `status` `off` once per run).
