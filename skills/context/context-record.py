@@ -18,11 +18,21 @@ in a body file. The body file is one JSON object and is not combined with field 
 `--delegated` writes the answer by agent. An owner answer that picks another label than the
 recommended one with no `--why` is written and one line on standard error says it needs a why.
 
+    context-record check --run <run folder> [--settled] [--claims]
+
+`check` prints one line per finding and writes nothing: a line that does not parse, a torn last
+line, a record that does not fit its type, an `about` id that names no record, a home path. With
+`--settled` it also finds each open question, question that needs a why, second look and record
+that waits by its type file. With `--claims` it also finds each claim whose source file changed
+since its `read_at` commit (`git diff`, run in the current folder). Exit 0 clean, 1 with findings.
+
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
 import json
 import os
+import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -268,9 +278,139 @@ def answer(argv):
     return 0
 
 
+def _scan(run):
+    """The lines of the log: (number, text, record or None, why it does not parse), blank lines left out."""
+    path = os.path.join(run, context_core.LOG)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        data = f.read()
+    lines = []
+    for number, text in enumerate(data.split("\n"), 1):
+        if not text.strip():
+            continue
+        try:
+            value = json.loads(text)
+            why = None if isinstance(value, dict) else "not a JSON object"
+        except ValueError as error:
+            value, why = None, "not JSON: %s" % error
+        lines.append((number, text, value if why is None else None, why))
+    return lines, data
+
+
+def _log_findings(run):
+    found = []
+    scanned = _scan(run)
+    if not scanned:
+        return found
+    lines, data = scanned
+    ids = {}
+    for _, _, record, _ in lines:
+        if record is not None and isinstance(record.get("id"), str):
+            ids[record["id"]] = record
+    # An id of another run folder of the project resolves too.
+    ids.update(context_core._project_records(run))
+    last = lines[-1][0] if lines else None
+    for number, text, record, why in lines:
+        if record is None:
+            torn = number == last and not data.endswith("\n")
+            found.append("line %d: %s" % (number, "torn last line (%s)" % why if torn else why))
+            continue
+        ident = record.get("id") if isinstance(record.get("id"), str) else None
+        label = "%s (line %d)" % (ident, number) if ident else "line %d" % number
+        for problem in context_core.record_problems(run, record):
+            found.append("%s: %s" % (label, problem))
+        about = record.get("about")
+        for target in about if isinstance(about, list) else []:
+            if isinstance(target, str) and target not in ids:
+                found.append("%s: about %s names no record of the project" % (label, target))
+        if context_core.holds_home_path(record):
+            found.append("%s: holds a home path" % label)
+    return found
+
+
+def _settled_findings(run):
+    state = context_core.replay(context_core.read(run)[0])
+    found = ["%s: open question" % x for x in state.open_questions]
+    found += ["%s: question needs a why" % x for x in state.needs_why]
+    found += ["%s: decision waits for a second look" % x for x in state.second_looks]
+    found += ["%s: record waits for its answer record" % x for x in state.waiting]
+    return found
+
+
+_LINE_SUFFIX = re.compile(r":\d+(-\d+)?$")
+
+
+def _claims_findings(run):
+    records = context_core.read(run)[0]
+    updated = set()
+    for record in records:
+        if record.get("type") == "claim":
+            updated.update(x for x in record.get("about") or [] if isinstance(x, str))
+    found = []
+    for record in records:
+        body = record.get("body") if isinstance(record.get("body"), dict) else {}
+        if record.get("type") != "claim" or record.get("id") in updated:
+            continue
+        source, read_at = body.get("source"), body.get("read_at")
+        if not isinstance(source, str) or not isinstance(read_at, str) or not read_at:
+            continue
+        path = _LINE_SUFFIX.sub("", source.strip())
+        if "://" in path or not path or " " in path:
+            continue  # a URL or a command: git cannot tell whether it changed
+        try:
+            done = subprocess.run(["git", "diff", "--quiet", read_at, "--", path],
+                                  capture_output=True, text=True)
+        except OSError as error:
+            found.append("%s: cannot run git: %s" % (record.get("id"), error))
+            continue
+        if done.returncode == 1:
+            found.append("%s: source %s changed since %s" % (record.get("id"), source, read_at))
+        elif done.returncode != 0:
+            found.append("%s: cannot compare %s with %s: %s" % (
+                record.get("id"), source, read_at, done.stderr.strip().splitlines()[-1]
+                if done.stderr.strip() else "git failed"))
+    return found
+
+
+def check(argv):
+    settled = claims = False
+    run = None
+    i = 0
+    while i < len(argv):
+        option = argv[i]
+        if option == "--settled":
+            settled = True
+        elif option == "--claims":
+            claims = True
+        elif option == "--run":
+            if i + 1 >= len(argv):
+                return wrong("--run needs a value")
+            run = argv[i + 1]
+            i += 1
+        else:
+            return wrong("unknown option: %s" % option if option.startswith("--")
+                         else "unexpected argument: %s" % option)
+        i += 1
+    if run is None:
+        return wrong("--run is needed")
+    if not os.path.isdir(run):
+        return wrong("no run folder: %s" % run)
+    found = _log_findings(run)
+    if settled:
+        found += _settled_findings(run)
+    if claims:
+        found += _claims_findings(run)
+    for line in found:
+        print(line)
+    return 1 if found else 0
+
+
 def run_command(argv):
     if argv and argv[0] == "answer":
         return answer(argv[1:])
+    if argv and argv[0] == "check":
+        return check(argv[1:])
     if not argv or argv[0] != "add":
         return wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
     return add(argv[1:])

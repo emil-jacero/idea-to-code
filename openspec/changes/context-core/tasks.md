@@ -38,8 +38,8 @@
 
 ## 7. S7: Check of the log
 
-- [ ] 7.1 Add tests in `maintainer/test_context_record.py` for the scenarios: A clean log; A bad line and a torn last line; A record that does not fit its type; A home path in a record; An about id that does not resolve; Settled finds an open question; Settled finds a question that needs a why; Settled finds a second look; Claims finds a changed source; A claim whose source did not change.
-- [ ] 7.2 Add the subcommand `check` with no flag, `--settled` (with any record that waits by its type file) and `--claims`, with fixture logs under `maintainer/fixtures/context/` and a scratch git repo for the claims.
+- [x] 7.1 Add tests in `maintainer/test_context_record.py` for the scenarios: A clean log; A bad line and a torn last line; A record that does not fit its type; A home path in a record; An about id that does not resolve; Settled finds an open question; Settled finds a question that needs a why; Settled finds a second look; Claims finds a changed source; A claim whose source did not change.
+- [x] 7.2 Add the subcommand `check` with no flag, `--settled` (with any record that waits by its type file) and `--claims`, with fixture logs under `maintainer/fixtures/context/` and a scratch git repo for the claims.
 
 ## 8. S8: The resume print
 

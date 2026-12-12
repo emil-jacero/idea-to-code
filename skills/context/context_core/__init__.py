@@ -74,6 +74,20 @@ def _home_pattern():
     return re.compile(r"(?<![\w.\-])" + re.escape(home) + r"(?![\w.\-])")
 
 
+def holds_home_path(value):
+    """True when a string, list or group holds an absolute path under the home folder."""
+    pattern = _home_pattern()
+    if pattern is None:
+        return False
+    if isinstance(value, str):
+        return bool(pattern.search(value))
+    if isinstance(value, list):
+        return any(holds_home_path(item) for item in value)
+    if isinstance(value, dict):
+        return any(holds_home_path(key) or holds_home_path(item) for key, item in value.items())
+    return False
+
+
 def _rewrite_home(value, pattern):
     """The value with each home folder path written as `<home>`, in every string, list and group."""
     if pattern is None:
@@ -106,6 +120,22 @@ def _newest_started_step(run):
         if record.get("type") == "event" and isinstance(body, dict) and body.get("kind") == "started":
             return body.get("step") or "none"
     return "none"
+
+
+def record_problems(run, record):
+    """Every cause that a stored record does not fit its type file, one string each.
+
+    An `about` id that names no record is left to the caller, which reports it with the id."""
+    spec = types().get(record.get("type"))
+    if spec is None:
+        return ["unknown type: %s" % record.get("type")]
+    about = record.get("about") or []
+    if not isinstance(about, list) or not all(isinstance(x, str) for x in about):
+        return ["about is not a list of ids"]
+    problems = _check(spec, run, record.get("body"), record.get("by"), record.get("phase"),
+                      record.get("source") if isinstance(record.get("source"), str) else "",
+                      about)
+    return [p for p in problems if not re.match(r"about \S+ names no record of the project$", p)]
 
 
 def _group_problems(name, field, value):
