@@ -1,6 +1,6 @@
 # Parallel work that touches the ledger and logs
 
-Read on 2026-12-12. Paths: `<home>/` is the home folder; `RUN` is `<home>/.i2c/runs/-var-home-emil-dev-idea-to-code`; `PHASES` is `<home>/.i2c/research/idea-to-code/phases-review`; `WS` is the worktree `.claude/worktrees/workspace`; `MEM` is `<home>/.claude/projects/-var-home-emil-dev-idea-to-code/memory`.
+Read on 2026-12-12. Paths: `<home>/` is the home folder; `RUN` is `<home>/.i2c/runs/<project>`; `PHASES` is `<home>/.i2c/research/idea-to-code/phases-review`; `WS` is the worktree `.claude/worktrees/workspace`; `MEM` is `<home>/.claude/projects/<project>/memory`.
 
 ## 1. Changes and what they touch
 
