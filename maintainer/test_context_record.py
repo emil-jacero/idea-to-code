@@ -402,5 +402,167 @@ class DuplicateQuestionTest(S3Base):
         self.assertEqual(self.log_bytes(), before)
 
 
+# S6 tests (appended)
+# Assumptions: an owner answer always carries --quote (the S3 rule for a record by owner), so the
+# tests give it where the scenario does not say; the line "needs a why" is found on either output
+# stream, as a line of its own that holds the words "why"; the state of a question is read with
+# context_core.replay from the log the command wrote.
+sys.path.insert(0, os.path.join(ROOT, "skills", "context"))
+import context_core  # noqa: E402
+
+LABEL_A = "A key in the service config"
+LABEL_B = "A constant in the code"
+
+
+class S6Base(S3Base):
+    def ask(self, *extra, ask="Where does the key live?"):
+        return self.add_ok("question", "--ask", ask, "--background", "b", *TWO, *extra)
+
+    def state(self):
+        return context_core.replay(self.records())
+
+    def answer(self, question, *args, **kw):
+        return self.command("answer", question, *args, **kw)
+
+
+class AnswerTest(S6Base):
+    def test_a_chat_answer_settles_a_question(self):
+        q = self.ask()
+        done = self.answer(q, "--by", "owner", "--choice", LABEL_B, "--why", "it is simpler",
+                           "--quote", "the constant, it is simpler")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        printed = done.stdout.strip()
+        self.assertRegex(printed, ID_LINE)
+        record = self.records()[-1]
+        self.assertEqual(record["id"], printed)
+        self.assertEqual(record["type"], "answer")
+        self.assertEqual(record["by"], "owner")
+        self.assertEqual(record["about"], [q])
+        self.assertEqual(record["body"]["choice"], LABEL_B)
+        self.assertEqual(record["body"]["why"], "it is simpler")
+        self.assertEqual(record["body"]["quote"], "the constant, it is simpler")
+        self.assertNotIn(q, self.state().open_questions)
+
+    def test_a_letter_picks_a_label(self):
+        q = self.ask()
+        self.assertEqual(self.answer(q, "--by", "owner", "--choice", "b", "--why", "w", "--quote", "b").returncode, 0)
+        self.assertEqual(self.records()[-1]["body"]["choice"], LABEL_B)
+        q2 = self.ask(ask="Which other place?")
+        done = self.answer(q2, "--by", "agent", "--choice", "a")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.records()[-1]["body"]["choice"], LABEL_A)
+
+    def test_own_words_answer_a_question(self):
+        q = self.ask()
+        done = self.answer(q, "--by", "owner", "--other", "something else", "--quote", "something else")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = self.records()[-1]["body"]
+        self.assertEqual(body["other"], "something else")
+        self.assertNotIn("choice", body)
+        self.assertNotIn(q, self.state().open_questions)
+
+    def test_a_pick_of_another_label_with_no_why_is_written_and_flagged(self):
+        q = self.ask("--recommended", LABEL_A)
+        done = self.answer(q, "--by", "owner", "--choice", LABEL_B, "--quote", "the constant")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        new_id = self.records()[-1]["id"]
+        lines = (done.stdout + done.stderr).splitlines()
+        self.assertIn(new_id, done.stdout.splitlines())
+        notes = [x for x in lines if x.strip() != new_id and "why" in x.lower()]
+        self.assertEqual(len(notes), 1, lines)
+        self.assertIn(q, self.state().needs_why)
+        self.assertNotIn(q, self.state().open_questions)
+        later = self.answer(q, "--by", "owner", "--choice", LABEL_B, "--why", "it is simpler",
+                            "--quote", "the constant, it is simpler")
+        self.assertEqual(later.returncode, 0, later.stderr)
+        self.assertNotIn(q, self.state().needs_why)
+
+    def test_the_recommended_label_with_no_why_needs_no_why_guard(self):
+        # guard: the scenario holds only for a label other than the recommended one.
+        q = self.ask("--recommended", LABEL_A)
+        done = self.answer(q, "--by", "owner", "--choice", LABEL_A, "--quote", "the key")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("why", (done.stdout + done.stderr).replace(self.records()[-1]["id"], "").lower())
+        self.assertNotIn(q, self.state().needs_why)
+
+    def test_both_or_neither_of_choice_and_other_is_refused(self):
+        q = self.ask()
+        before = self.log_bytes()
+        both = self.answer(q, "--by", "agent", "--choice", LABEL_A, "--other", "words")
+        neither = self.answer(q, "--by", "agent")
+        self.assertEqual(both.returncode, 1, both.stderr)
+        self.assertEqual(neither.returncode, 1, neither.stderr)
+        for done in (both, neither):
+            self.assertIn("--other", done.stderr)
+            self.assertIn("--choice", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assertEqual(self.answer(q, "--by", "agent", "--choice", LABEL_A).returncode, 0)  # control
+
+    def test_a_label_that_is_not_the_questions_is_refused_with_the_labels_listed(self):
+        q = self.ask()
+        before = self.log_bytes()
+        for bad in ("A label nobody has", "c", "z"):
+            done = self.answer(q, "--by", "agent", "--choice", bad)
+            self.assertEqual(done.returncode, 1, (bad, done.stderr))
+            self.assertIn(LABEL_A, done.stderr)
+            self.assertIn(LABEL_B, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_settled_dropped_or_replaced_question_is_refused(self):
+        answered = self.ask(ask="First ask?")
+        self.assertEqual(self.answer(answered, "--by", "agent", "--choice", "a").returncode, 0)
+        dropped = self.ask(ask="Second ask?")
+        self.add_ok("status", "--state", "dropped", "--about", dropped)
+        old = self.ask(ask="Third ask?")
+        self.add_ok("question", "--ask", "Third ask, reworded?", "--background", "b", *TWO, "--replaces", old)
+        before = self.log_bytes()
+        for target in (answered, dropped, old):
+            done = self.answer(target, "--by", "agent", "--choice", "a")
+            self.assertEqual(done.returncode, 1, (target, done.stderr))
+            self.assertIn(target, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_an_id_that_no_record_has_is_exit_2_and_named(self):
+        self.ask()
+        before = self.log_bytes()
+        done = self.answer(MISSING_ID, "--by", "agent", "--choice", "a")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn(MISSING_ID, done.stderr)
+        self.assertNotIn("unknown subcommand", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_rule_answer_names_its_rule(self):
+        q = self.ask()
+        before = self.log_bytes()
+        done = self.answer(q, "--by", "rule", "--choice", "a")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("rule", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        done = self.answer(q, "--by", "rule", "--choice", "a", "--rule", "autonomy-full")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        record = self.records()[-1]
+        self.assertEqual(record["by"], "rule")
+        self.assertEqual(record["body"]["rule"], "autonomy-full")
+
+    def test_a_delegated_answer_is_by_the_agent(self):
+        q = self.ask()
+        done = self.answer(q, "--by", "agent", "--delegated", "--choice", "b")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        record = self.records()[-1]
+        self.assertEqual(record["by"], "agent")
+        self.assertIs(record["body"]["delegated"], True)
+        self.assertEqual(record["body"]["choice"], LABEL_B)
+
+    def test_done_when_by_label_letter_or_words_and_a_settled_question_is_exit_1(self):
+        q1, q2, q3 = self.ask(ask="One?"), self.ask(ask="Two?"), self.ask(ask="Three?")
+        self.assertEqual(self.answer(q1, "--by", "agent", "--choice", LABEL_A).returncode, 0)
+        self.assertEqual(self.answer(q2, "--by", "agent", "--choice", "b").returncode, 0)
+        self.assertEqual(self.answer(q3, "--by", "owner", "--other", "mine", "--quote", "mine").returncode, 0)
+        self.assertEqual(self.state().open_questions, [])
+        before = self.log_bytes()
+        self.assertEqual(self.answer(q1, "--by", "agent", "--choice", "a").returncode, 1)
+        self.assertEqual(self.log_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
