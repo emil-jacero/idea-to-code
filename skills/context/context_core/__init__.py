@@ -1,15 +1,21 @@
 """The core library of the context log: the record envelope, the type files, append and read."""
 import datetime
+import fcntl
 import json
 import os
+import re
 import secrets
 
 import yaml
 
 ENVELOPE_VERSION = 1
 LOG = "log.jsonl"
+LOCK = "log.lock"
+CLOCK_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+_TIME_CHARS = 7
+_RANDOM_CHARS = 5
 TYPES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "types")
-_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567"
+_ALPHABET = "234567abcdefghijklmnopqrstuvwxyz"  # in byte order, so ids sort by time
 
 
 class Refused(Exception):
@@ -27,8 +33,43 @@ def types():
     return found
 
 
-def _new_id():
-    return "r-" + "".join(secrets.choice(_ALPHABET) for _ in range(12))
+def _now():
+    """The time of a write: `CONTEXT_NOW` when set, else the clock, in UTC to the second."""
+    fixed = os.environ.get("CONTEXT_NOW")
+    if fixed:
+        return fixed
+    return datetime.datetime.now(datetime.timezone.utc).strftime(CLOCK_FORMAT)
+
+
+def _new_id(at):
+    """`r-`, the time of the write in seconds as 7 base32 characters, then 5 random ones."""
+    stamp = datetime.datetime.strptime(at, CLOCK_FORMAT).replace(tzinfo=datetime.timezone.utc)
+    seconds = max(int(stamp.timestamp()), 0)
+    head = ""
+    for _ in range(_TIME_CHARS):
+        head = _ALPHABET[seconds % 32] + head
+        seconds //= 32
+    return "r-" + head + "".join(secrets.choice(_ALPHABET) for _ in range(_RANDOM_CHARS))
+
+
+def _home_pattern():
+    home = os.path.expanduser("~").rstrip("/")
+    if not home:
+        return None
+    return re.compile(r"(?<![\w.\-])" + re.escape(home) + r"(?![\w.\-])")
+
+
+def _rewrite_home(value, pattern):
+    """The value with each home folder path written as `<home>`, in every string, list and group."""
+    if pattern is None:
+        return value
+    if isinstance(value, str):
+        return pattern.sub("<home>", value)
+    if isinstance(value, list):
+        return [_rewrite_home(item, pattern) for item in value]
+    if isinstance(value, dict):
+        return {_rewrite_home(key, pattern): _rewrite_home(item, pattern) for key, item in value.items()}
+    return value
 
 
 def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
@@ -36,10 +77,10 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
     spec = types().get(type)
     if spec is None:
         raise Refused("unknown type: %s" % type)
-    now = at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = at or _now()
     record = {
         "v": ENVELOPE_VERSION,
-        "id": _new_id(),
+        "id": _new_id(now),
         "at": now,
         "run": os.path.basename(os.path.normpath(run)),
         "phase": phase,
@@ -50,11 +91,22 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None):
         "about": list(about),
         "body": body,
     }
-    line = json.dumps(record, ensure_ascii=False) + "\n"
-    with open(os.path.join(run, LOG), "a", encoding="utf-8") as f:
-        f.write(line)
-        f.flush()
-        os.fsync(f.fileno())
+    record = _rewrite_home(record, _home_pattern())
+    line = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
+    with open(os.path.join(run, LOCK), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            fd = os.open(os.path.join(run, LOG), os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o644)
+            try:
+                size = os.fstat(fd).st_size
+                if size and os.pread(fd, 1, size - 1) != b"\n":
+                    line = b"\n" + line
+                os.write(fd, line)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
     return record
 
 

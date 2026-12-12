@@ -6,9 +6,9 @@
 
 ## 2. S2: The append keeps every record
 
-- [ ] 2.1 Add tests in `maintainer/test_context_core.py` for the scenarios: Two writers at once keep both records; A torn last line is not joined to the next record; A record is on disk when the append returns; A home path in a body is written as the home placeholder; A home path inside a list or a group is rewritten; A path outside the home folder is kept; An id has the id form; Ids sort by time; The clock is set by the environment; A given time takes the place of the clock.
-- [ ] 2.2 Add the lock on `log.lock`, the whole-line write with flush and sync, and the newline repair after a torn line.
-- [ ] 2.3 Add the home-folder rewrite for every string of a record, the id form, the clock from `CONTEXT_NOW`, and the optional `at` of `append` that takes the place of the clock.
+- [x] 2.1 Add tests in `maintainer/test_context_core.py` for the scenarios: Two writers at once keep both records; A torn last line is not joined to the next record; A record is on disk when the append returns; A home path in a body is written as the home placeholder; A home path inside a list or a group is rewritten; A path outside the home folder is kept; An id has the id form; Ids sort by time; The clock is set by the environment; A given time takes the place of the clock.
+- [x] 2.2 Add the lock on `log.lock`, the whole-line write with flush and sync, and the newline repair after a torn line.
+- [x] 2.3 Add the home-folder rewrite for every string of a record, the id form, the clock from `CONTEXT_NOW`, and the optional `at` of `append` that takes the place of the clock.
 
 ## 3. S3: The simple types and the type check
 
