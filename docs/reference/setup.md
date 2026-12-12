@@ -33,8 +33,8 @@ A *migration* takes a repo from the version that its `i2c.yaml` holds to the cur
 setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
-the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2 or 3 whose keys
-already have the form of version 4 (the steps to versions 2, 3 and 4 change no key of a file that exists) it changes only the
+the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3 or 4 whose keys
+already have the form of version 5 (the steps to versions 2, 3, 4 and 5 change no key of a file that exists) it changes only the
 number on the line of the version. It exits 0 when the file is current or migrated, 1 when
 it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
 not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
@@ -146,7 +146,9 @@ config, and the migration to version 3 shows the two rules that name the field `
 design rule on the Slices section and the tasks rule on a change with no Slices section). The
 migration to version 4 changes no key of a file that exists; its only other work is the cleanup of
 a folder that an earlier setup set up as the wrong kind
-([Setting up a workspace](#setting-up-a-workspace)).
+([Setting up a workspace](#setting-up-a-workspace)). The migration to version 5 changes no key of a
+file that exists: it adds none of the four keys of version 5, and the owner adds one where the repo
+has the part.
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
@@ -221,8 +223,31 @@ The repo also carries:
 - written standards ([The verify rules file](verify.md#the-verify-rules-file));
 - a *check command* (`repo.commands.check`, run by `commit` before every commit that is not a tests
   commit) and a test command (`repo.commands.test`);
+- where the repo runs the tests of a slice by their own list, `repo.commands.test_scope`: the command
+  as a list of words (`command`) and how it takes a test (`each`: `path` or `folder`). Without the
+  key, a slice runs the whole suite;
+- where the repo has a property-based test tool, `repo.property_tool`, its name;
+- where used, a *test strategy document* (`repo.test_strategy`, the path of the document), described
+  below;
+- where a topic of Program design is off, the switches of `repo.program_design`
+  ([Switches for the topics of Program design](optional-parts.md#switches-for-the-topics-of-program-design));
 - where used, a glossary and an ADR folder or a decision home
   ([Glossary and decision records](idea.md#glossary-and-decision-records)).
+
+### The test strategy document
+
+The *test strategy document* says how the repo is tested: its kinds of test, its outside systems with
+their stand-ins, what it leaves untested, and the criteria of its own for a critical behaviour (the
+four sections of the template, [`examples/test-strategy.md`](../../examples/test-strategy.md)). The
+setup command offers to draft it ([`skills/setup/STRATEGY.md`](../../skills/setup/STRATEGY.md)): it
+names the kind of the repo from its files, reads the worked example of each kind that fits
+([`examples/test-strategy/`](../../examples/test-strategy/)) and the test folders, the fakes and the
+outside systems of the repo, and fills the template. Each line of the draft names its source file,
+and a line with no source file stays out. The owner approves the draft, and may change its proposed
+path, `docs/test-strategy.md`, or correct it. Only on the approval does setup write the document and
+`repo.test_strategy` with its path. A repo whose owner declines has neither. The Idea phase and the
+test writer read the document
+([The gaps of the test strategy document](idea.md#the-gaps-of-the-test-strategy-document)).
 
 ### The kit
 

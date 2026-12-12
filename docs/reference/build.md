@@ -154,6 +154,11 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    When the `Evidence` field of the slice names files, the test writer gets only the files with
    the words `outside tool`: the stand-ins and fixtures for that tool may follow them, and every
    expected value of the product still comes from the spec.
+   Each test carries two lines before its first statement, `Scenario:` (the scenario of the spec)
+   and `Fails when:` (the wrong behaviour that makes the test fail). A scenario that says never,
+   always or every is a rule, and gets a test on each side of each of its edges. Where the repo
+   names a property tool (`repo.property_tool`), a rule also gets a property test with that tool,
+   and the writer adds no other tool or dependency.
 3. **(c) Red check.** Every new test must fail before production code exists, on a behaviour
    assertion or a stub's "not implemented" error (never a syntax, build, import, or fixture
    error). A passing test or an uncovered scenario fails the *red check*. Exception: a *guard
@@ -161,6 +166,9 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    listed in the build report without asking the owner). A *tests-only slice* (`Delivers:` starts
    with `Tests only:`) runs a *break check* instead, briefly breaking the covered code to prove
    each guard test fails.
+   The code writer also runs a break check for each test whose scenario belongs to a requirement
+   with a critical mark: it makes the break that the `Fails when:` line names and shows that the
+   test fails.
 4. **(d) Tests commit.** The session commits only the test files, stubs, and uncommitted
    change-folder files (a term or decision record that the write stage wrote, on the owner's yes,
    and for a fix slice its new slice block and task section). The commit uses the repo's tests commit title form
@@ -243,6 +251,16 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > appends `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
 > session starts the refine, and the build resumes after its plan gate.
 
+> [!IMPORTANT]
+> **The owner's answers bind a writer.** The column By of `decisions.md` says who decided. A writer
+> departs from no answer of the owner, and hands back an answer that it cannot keep. A choice of
+> the agent is a default: a writer may depart from it for a reason that it names, and ends its
+> report with the section `Departures`, which lists each departure or says `none`. Before the code
+> commit, the session records each departure in the ledger, and `decisions.md` shows it under
+> Changed in the build. A library that the `Libraries` section of `design.md` does not name is a
+> hand-back: the writer adds no library and changes the version of none, and the session asks the
+> owner.
+
 > [!NOTE]
 > With Plannotator on, the run's checklist holds one step `Build: S<n>` per slice, and the
 > message of each closed slice carries a progress line such as `S2 of 4 done · 7/16 tasks`.
@@ -298,9 +316,26 @@ runs here, once the last slice is closed.
 Each command of `repo.commands` runs through `runner.py` of the `slice-build` skill
 ([`skills/slice-build/runner.py`](../../skills/slice-build/runner.py)): the runner runs the command
 of its key, logs the run with its time in the run folder, and gives back the exit code of the
-command. A slice runs its *test list*, the tests of its own tests commits and the paths of its `May
-affect` line, with `runner.py run test_scope`; a repo with no `repo.commands.test_scope` runs the
-whole suite at each slice. The whole suite runs at Set-up and twice in Whole suite and docs.
+command. A slice runs its *test list*, with `runner.py run test_scope`; a repo with no
+`repo.commands.test_scope` runs the whole suite at each slice. The whole suite runs at Set-up and
+twice in Whole suite and docs.
+
+The test list has three sources, and `runner.py list` prints each test with its source:
+
+- `tests commit`: a test file that a tests commit of the slice added or changed;
+- `may affect`: a path of the `May affect` line of the slice block in `design.md`;
+- `added`: a file that the test writer names under `Added to the test list`, which the session
+  passes with `--add`.
+
+The runner passes each test to the command as one argument, with no shell, so a path that holds
+a space or a `;` stays one argument. Where `repo.commands.test_scope.each` is `folder`, it passes
+the folder of each test instead. When the whole suite fails in Whole suite and docs,
+`runner.py find` names the first code commit where a failing test fails, and so the slice that
+broke it. It runs only in a repo with a `repo.commands.test_scope`.
+
+`runner.py numbers` prints the numbers of the build report from the log of the run folder and the
+tests commits: for each slice, its scenarios, its tests and the seconds of its test list, and the
+seconds of each run of the whole suite. The report carries them under `## Numbers`.
 
 ## Stage 6: Report and hand-off
 
