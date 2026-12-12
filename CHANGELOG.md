@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0](https://github.com/emil-jacero/idea-to-code/compare/v0.10.0...v0.11.0) (2026-12-12)
+
+
+### Features
+
+* **idea:** settle each unknown and hand the evidence to the writers ([#45](https://github.com/emil-jacero/idea-to-code/issues/45)) ([98992e8](https://github.com/emil-jacero/idea-to-code/commit/98992e8276624dc74d4153e8f839ad2858f820ee))
+* **setup:** give a workspace its own path, store key and cleanup ([#55](https://github.com/emil-jacero/idea-to-code/issues/55)) ([b8f4dc5](https://github.com/emil-jacero/idea-to-code/commit/b8f4dc5753f98a6dd23b3f9241c13a6fae6da14c))
+
 ## [0.10.0](https://github.com/emil-jacero/idea-to-code/compare/v0.9.0...v0.10.0) (2026-12-11)
 
 
