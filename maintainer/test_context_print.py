@@ -434,5 +434,207 @@ class DecisionsTest(unittest.TestCase):
             position = found + len(word)
 
 
+class CardsTest(unittest.TestCase):
+    """Slice S11: `context-print cards` and the refusal of a home path, from the spec context-print.
+
+    The spec fixes no layout beyond the words of the inbox skill: a block opens with `:::question`,
+    holds the ask first, the background, `Pros:` and `Cons:` under each label, `Recommended:` and `Why:`.
+    The logs are written here, by hand, as records of the envelope."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        self.records = []
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        return env
+
+    def add(self, ident, type_, body, about=(), by="agent"):
+        self.records.append({"v": 1, "id": "r-" + ident, "at": "2026-12-12T09:%02d:00Z" % len(self.records),
+                             "run": "my-run", "phase": "build", "type": type_, "type_v": 1, "by": by,
+                             "source": "tool:context-record", "about": ["r-" + a for a in about], "body": body})
+        self.write()
+
+    def write(self):
+        with open(self.log, "w", encoding="utf-8") as handle:
+            for r in self.records:
+                handle.write(json.dumps(r) + "\n")
+
+    def question(self, ident, ask, **more):
+        body = {"ask": ask, "background": "Background of " + ask,
+                "choice": [{"label": "Alpha", "pro": "Alpha is fast", "con": "Alpha is dear"},
+                           {"label": "Beta", "pro": "Beta is cheap", "con": "Beta is slow"}],
+                "recommended": "Alpha", "why": "Alpha wins on speed"}
+        body.update(more)
+        self.add(ident, "question", body)
+
+    def sent(self, ident, about):
+        self.add(ident, "status", {"state": "sent", "ref": "inbox:msg-1"}, about=[about])
+
+    def cards(self, *args):
+        return subprocess.run([sys.executable, PRINT, "cards", "--run", self.run_dir, *args],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp.name)
+
+    def blocks(self, out):
+        parts = re.split(r"(?m)^:::question.*$", out)
+        return parts[1:]
+
+    def key(self, done):
+        lines = [ln for ln in done.stderr.splitlines() if ln.startswith("idempotency_key:")]
+        self.assertEqual(len(lines), 1, done.stderr)
+        return lines[0]
+
+    def three(self):
+        self.question("qaaaaaaaaaaa", "Which store holds the sightings?")
+        self.question("qbbbbbbbbbbb", "Which unit counts the weights?")
+        self.question("qccccccccccc", "Should photos be kept?")
+        self.sent("scccccccccccc", "qccccccccccc")
+
+    def test_one_block_for_each_open_question_not_yet_sent(self):
+        self.three()
+        done = self.cards()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        blocks = self.blocks(done.stdout)
+        self.assertEqual(len(blocks), 2, done.stdout)
+        firsts = [[ln for ln in b.splitlines() if ln.strip()][0] for b in blocks]
+        self.assertIn("Which store holds the sightings?", firsts[0])
+        self.assertIn("Which unit counts the weights?", firsts[1])
+        self.assertNotIn("Should photos be kept?", done.stdout)
+
+    def test_the_block_holds_the_form_of_the_inbox_skill(self):
+        self.question("qaaaaaaaaaaa", "Which store holds the sightings?")
+        done = self.cards()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        out = done.stdout
+        for word in ("Background of Which store holds the sightings?", "Alpha", "Pros: Alpha is fast",
+                     "Cons: Alpha is dear", "Beta", "Pros: Beta is cheap", "Cons: Beta is slow",
+                     "Recommended: Alpha", "Why: Alpha wins on speed"):
+            self.assertIn(word, out)
+        position = 0
+        for word in ("Background of", "Alpha", "Pros: Alpha is fast", "Beta", "Cons: Beta is slow",
+                     "Recommended: Alpha", "Why: Alpha wins on speed"):
+            found = out.find(word, position)
+            self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
+            position = found
+        self.assertNotIn("(recommended)", out)
+
+    def test_the_idempotency_key_is_on_standard_error_and_stable(self):
+        self.three()
+        first, second = self.cards(), self.cards()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(self.key(first), self.key(second))
+        self.assertNotIn("idempotency_key", first.stdout)
+
+    def test_a_new_question_gives_another_idempotency_key(self):
+        self.three()
+        before = self.key(self.cards())
+        self.question("qdddddddddd1", "Where do photos live?")
+        self.assertNotEqual(before, self.key(self.cards()))
+
+    def test_the_chat_form_has_lettered_choices_and_no_key(self):
+        self.question("qaaaaaaaaaaa", "Which store holds the sightings?")
+        done = self.cards("--chat")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        out = done.stdout
+        self.assertIn("Which store holds the sightings?", out)
+        self.assertRegex(out, r"(?m)^[\s\-*(]*a[.)]\s*\**Alpha")
+        self.assertRegex(out, r"(?m)^[\s\-*(]*b[.)]\s*\**Beta")
+        self.assertNotIn("idempotency_key", done.stderr)
+        self.assertNotIn("idempotency_key", out)
+        self.assertNotIn(":::question", out)
+
+    def test_nothing_waits_when_every_question_is_sent_or_answered(self):
+        self.question("qaaaaaaaaaaa", "Which store holds the sightings?")
+        self.sent("saaaaaaaaaaa", "qaaaaaaaaaaa")
+        self.question("qbbbbbbbbbbb", "Which unit counts the weights?")
+        self.add("abbbbbbbbbbb", "answer", {"choice": "Alpha", "why": "Speed"}, about=["qbbbbbbbbbbb"], by="owner")
+        for args in ((), ("--chat",)):
+            done = self.cards(*args)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(done.stdout, "")
+            self.assertNotIn("unknown subcommand", done.stderr)
+
+    def test_a_text_question_has_the_ask_and_background_and_no_choices(self):
+        self.add("qtextaaaaaaa", "question", {"ask": "What name should the camera get?",
+                                              "background": "The camera needs a name for the report.",
+                                              "kind": "text"})
+        done = self.cards()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        blocks = self.blocks(done.stdout)
+        self.assertEqual(len(blocks), 1, done.stdout)
+        self.assertIn("What name should the camera get?", blocks[0])
+        self.assertIn("The camera needs a name for the report.", blocks[0])
+        for word in ("Pros:", "Cons:", "Recommended:"):
+            self.assertNotIn(word, blocks[0])
+
+    def test_done_when_cards_prints_a_block_for_each_unsent_question_with_a_key_on_stderr(self):
+        self.three()
+        done = self.cards()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.blocks(done.stdout)), 2)
+        self.key(done)
+
+    # A print that would hold a home path
+
+    def path(self):
+        return self.tmp.name + "/private/notes.txt"
+
+    def run_print(self, *args):
+        return subprocess.run([sys.executable, PRINT, args[0], "--run", self.run_dir, *args[1:]],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp.name)
+
+    def test_resume_with_a_home_path_exits_1_and_prints_nothing(self):
+        self.add("wantaaaaaaaa", "want", {"text": "Read " + self.path(), "idea": True}, by="owner")
+        done = self.run_print("resume")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_decisions_with_a_home_path_exits_1_and_writes_nothing(self):
+        self.question("qaaaaaaaaaaa", "Which store holds the sightings?", scope="product")
+        self.add("aaaaaaaaaaaa", "answer", {"choice": "Alpha", "why": "See " + self.path()},
+                 about=["qaaaaaaaaaaa"], by="owner")
+        done = self.run_print("decisions")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual(done.stdout, "")
+        target = os.path.join(self.tmp.name, "decisions.md")
+        done = self.run_print("decisions", "--out", target)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertFalse(os.path.exists(target))
+
+    def test_decisions_with_a_home_path_leaves_an_existing_file_as_it_was(self):
+        self.question("qaaaaaaaaaaa", "Which store holds the sightings?", scope="product")
+        self.add("aaaaaaaaaaaa", "answer", {"choice": "Alpha", "why": "See " + self.path()},
+                 about=["qaaaaaaaaaaa"], by="owner")
+        target = os.path.join(self.tmp.name, "decisions.md")
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write("old text\n")
+        done = self.run_print("decisions", "--out", target)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        with open(target, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "old text\n")
+
+    def test_cards_with_a_home_path_exits_1_and_prints_nothing(self):
+        self.question("qaaaaaaaaaaa", "Which store at " + self.path() + " holds the sightings?")
+        for args in ((), ("--chat",)):
+            done = self.cards(*args)
+            self.assertEqual(done.returncode, 1, done.stderr)
+            self.assertEqual(done.stdout, "")
+            self.assertNotIn("idempotency_key", done.stderr)
+
+    def test_cards_with_a_home_path_in_a_question_that_was_sent_still_prints(self):
+        self.question("qaaaaaaaaaaa", "Which store at " + self.path() + " holds the sightings?")
+        self.sent("saaaaaaaaaaa", "qaaaaaaaaaaa")
+        self.question("qbbbbbbbbbbb", "Which unit counts the weights?")
+        done = self.cards()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.blocks(done.stdout)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
