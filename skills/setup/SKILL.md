@@ -10,7 +10,7 @@ The input of this command is the text that the owner typed after the command, if
 
 The input may name a choice, such as `plannotator` or `word cap`. Then go to that choice: in a repo that is set up, ask that choice alone; in a repo that is not set up, make steps 1 to 4, and ask that choice first in step 5. With no input, make every step.
 
-The folder of the setup skill is the folder of this file. Three files there hold the detail: `CONFIG.md` lists every key of `i2c.yaml`, its kind of value and the skill that reads it, `CONVERT.md` holds the conversion of the old places, and `MIGRATE.md` is the migration guide. `migrate_config.py` is the migration program. A file named `examples/...` is in the `examples` folder of the plugin, beside the `skills` folder. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
+The folder of the setup skill is the folder of this file. Four files there hold the detail: `CONFIG.md` lists every key of `i2c.yaml`, its kind of value and the skill that reads it, `CONVERT.md` holds the conversion of the old places, `MIGRATE.md` is the migration guide, and `STRATEGY.md` is the draft of the test strategy document. `migrate_config.py` is the migration program. A file named `examples/...` is in the `examples` folder of the plugin, beside the `skills` folder. The repo guide is `AGENTS.md`, else `CLAUDE.md`.
 
 ## The kind of the folder
 
@@ -84,6 +84,7 @@ When the owner answers repo, and the `i2c.yaml` of the folder is a workspace fil
    - `repo.rules.merge` and `repo.rules.pull_request.word_cap`.
    - `repo.rules.written_standards`.
    - For each other section of `repo.rules` in `CONFIG.md`: one question, keep its defaults or change a label. On change, ask each label that the owner names. The rule on releases from commit types, `repo.rules.release.releases`, and the decision home, `repo.rules.decision_records.decision_home`, offer none too. When the answer for `repo.rules.release.releases` is none, write no key, because a present key turns the rule on. When the answer for `repo.rules.decision_records.decision_home` is none, write no key, because a present key turns the offer to record a decision on. Keeping the defaults of a section writes neither key.
+   - The test strategy document: where `repo.test_strategy` is absent, offer to draft it, as `STRATEGY.md` says; a repo with the key and its file gets no draft.
    - The points `Attribution:` and `Mentions:` of `## Text rules`.
    - The blocks marked Optional in `openspec/config.yaml`: delete each block that the answers leave unused, and ask on the user stories.
    - The verify rules: copy `examples/verify.md` to `openspec/verify.md` and add the verify line to the repo guide, or keep no verify rules of the repo. The verify line:

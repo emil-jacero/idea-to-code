@@ -43,20 +43,24 @@ The design of a change is settled in four levels, from the most abstract to the 
 
 ## Critical behaviours
 
-At Product design, the session marks each behaviour of the change that is critical. A behaviour is critical by one of four criteria: money, lost data, security or a public contract. The session marks a behaviour for no other reason.
+At Product design, the session marks each behaviour of the change that is critical. A behaviour is critical by one of four criteria: money, lost data, security or a public contract, or by a criterion of the project. The session marks a behaviour for no other reason.
 
 - Money: the behaviour moves, charges, refunds or computes an amount of money.
 - Lost data: a fault in the behaviour destroys or corrupts stored data, or loses a write.
 - Security: the behaviour decides who may see or do something, handles a secret, or passes input from outside to a command, a query or a file path.
 - Public contract: code or people outside the repo rely on the form of the behaviour, such as a public API, a command with its options and exit codes, a file format or a config key.
 
-A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
+A repo adds criteria of the project in its test strategy document, as lines under its section `Criteria of a critical behaviour`; a mark may take its criterion from that section.
+
+A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`, where `--criterion` also takes a criterion of the project, spelled as the test strategy document spells it. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
 
 ## The seam map
 
 The session settles the seams at Architecture design, after the parts of the change are settled and before a choice of Program design. Read the `SEAM.md` of the `idea-to-code:grilling` skill when the parts are settled, and settle the seam of each part as it says.
 
 - Each seam entry has the scope `architecture`.
+- Where `repo.test_strategy` names a test strategy document, read it when Architecture design starts: the seam map and the critical marks take their kinds of test, their stand-ins and their criteria of the project from it. A repo with no `repo.test_strategy` has no such document, and the session works as it does without one.
+- A seam row takes the kinds of test and the stand-ins of the document where they fit its part. A row that differs from the document says why in its ledger entry.
 - After the seams are settled, run the gap check of `SEAM.md`.
 - The stage Slices and tests asks no seam.
 - A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no second time.

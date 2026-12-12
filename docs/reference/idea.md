@@ -329,6 +329,8 @@ check of Program design is side work too ([The library check](#the-library-check
    map](#the-seam-map)).
 5. After the seams are settled, the agent runs the gap check ([The seam map](#the-seam-map)).
 
+Where `repo.test_strategy` names a test strategy document, the agent reads it when this stage starts. The seam map takes the kinds of test and the stand-ins of the document where they fit a part, a critical mark may take a criterion of the project from the last section of the document, and the Idea phase proposes an edit of the document when a change brings something that it does not hold. A repo with no test strategy document works as it does without one.
+
 ### The seam map
 
 A *seam* is the public interface where the tests of a part of the work go. The *seam map* has one
@@ -336,7 +338,7 @@ row for each part of the change. A row names the part and the interface that its
 through, says what those tests catch and what they miss, and says what stands in for each outside
 system that the tests reach: the real thing, a fake or a contract test. A part that is reached
 only through another part has no seam of its own, and its row names the row through which it is
-proven.
+proven. Where the repo has a test strategy document, a row takes its kinds of test and its stand-ins from the document, and a row that differs from the document says why in its ledger entry.
 
 Each row is an entry of the ledger with the scope `architecture`. A row with a *real alternative*
 is a question to the owner: two or more seams that could each hold the tests of the part, where
@@ -456,12 +458,6 @@ repo, or into `CODING_STANDARDS.md` where that list is empty
 5. Later, in the build, a fresh test writer loads `tdd`
    ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam
    ([Stage 3: Tests first of build](build.md#stage-3-tests-first)).
-
-> [!NOTE]
-> **Open:** A repo has no test strategy document yet. Today the flow works with these steps: the
-> seam map takes its seams from the tests that the repo holds, this phase settles what the tests
-> show (the scenarios and the Done when line), and how to test sits in the `tdd` skill, which the
-> test writer loads in the build. Until a test strategy document exists, a project works with them.
 
 ## Stage 7: Write
 
