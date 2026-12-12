@@ -121,3 +121,37 @@ Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks), wit
 
 - Answer: past | 443656dee5e58d563287994079a7d0d122633715 | keep | P1: title of 73 characters, over the 72 of the Subject rule | 2026-12-12T09:11:00Z
 - Answer: past | 1db509748347297ae41c4b953b9ea2c0a9c0d9b4 | keep | P2: title of 74 characters, over the 72 of the Subject rule | 2026-12-12T09:11:00Z
+
+## Fix round
+
+Base: origin/main. A second round, which the owner's answers to verify pass 2 started. Pass 2 found two findings, both made by the first round, and five leads; the owner answered three questions in one Inbox message.
+
+| Finding | Route | Outcome |
+|---|---|---|
+| F1 the cleanup lists an `openspec-*` link under `.agents/skills/`, which the spec does not ask for | Owner, then Test first | owner: limit the link rule to `.claude/skills/`, as the spec says; tests `8366e6c`, fix `596b433` |
+| F2 the exit-0 row of `skills/setup/MIGRATE.md` says a run with an empty list writes nothing | Fix | rewritten in `596b433` with the owner's text |
+
+The owner asked for all five leads:
+- A stricter test of the kind rule: corrected in `8366e6c`. It passes on the text and fails on a vague exception.
+- No kind question for a workspace that is set up: a spec change (the requirement "Setup asks the kind of a repo with a workspace file" and the scenario "A repo with a workspace file that is set up"), tests in `8366e6c`, fix in `596b433`.
+- A git repo with no child repo can stay a workspace: said in `GLOSSARY.md`, `README.md` and `docs/reference/setup.md`, in `596b433`.
+- A missing comma in `docs/reference/setup.md`: fixed in `596b433`.
+- `design.md` (S3 Delivers) and `tasks.md` (3.1) name the requirements and scenarios that the fix rounds added: in `8366e6c`.
+
+The session also shortened the requirement "Setup names the kind of a folder first", which `233256d` had taken over the 500 characters that `openspec validate --strict` allows; the change is valid again (in `8366e6c`). It also put the new sentence of the glossary entry Workspace after the base rule.
+
+No answer changed what an entry of the ledger settled, so the ledger has no new entry.
+
+Commits of the round:
+- `8366e6c` test(setup): cover the set-up kind question and links of agents (`Tests-For: verify`, with the spec, design and tasks edits)
+- `596b433` fix(setup): skip the kind question in a set-up workspace
+
+Tests: 3 new tests red for the right reason before the code (1 for F1, 2 for the skipped kind question). The test lock held after the code writer. The full suite passed: 2366 tests, OK, 8 skipped.
+
+Assumptions of the writers: `.claude/skills/` is the only folder where a link counts; a rule of the kind section is checked per bullet; lead 3 takes one sentence in the glossary and the setup reference, and a parenthesis in the README.
+
+Bugs fixed: F1. Bugs left: none. Disputed tests: none.
+
+Project rules: i2c.yaml repo.rules.commit (absent, defaults), repo.rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks), with the private words list of the primary checkout.
