@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
+    "reason": "One plan gate covered the six changes of the context system. The plan rests on 28 assumptions that no answer settled, and it adds commands with exit codes, a record file format and a config key.",
+    "result": "approve-with-changes",
+    "comments": [
+      {
+        "comment": "Recording everything is the prerequisite for a later skill that analyses and learns, so future runs improve; that is the why.",
+        "change": "docs/design/context-system.md: the Why section names the Analyse and Learn skill; context-core/proposal.md: the Why says so."
+      },
+      {
+        "comment": "Store the whole Plannotator thread raw in the run folder, for the future Analyse and Learn system.",
+        "change": "docs/design/context-system.md: the run folder holds inbox/<thread id>.jsonl, written by the Inbox reader; context-inbox: a requirement, a scenario and a task for the raw copy."
+      },
+      {
+        "comment": "This thread continues for all six changes, done in sequence; each change has its own Board card.",
+        "change": "Recorded in the ledger; one Board card per change, all worked in this thread."
+      }
+    ],
+    "datetime": "2026-12-12T12:03:50Z"
+  }
+}
