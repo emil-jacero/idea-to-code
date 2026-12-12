@@ -1,0 +1,222 @@
+## ADDED Requirements
+
+### Requirement: A run at work is converted into a log
+`context-convert --run <run folder>` SHALL read the old ledger of the run and its `run.yaml`, and SHALL write `<run folder>/log.jsonl`, once. It SHALL write only records that the context system's type files allow. It SHALL print the count of the records it wrote for each type, and exit 0.
+
+#### Scenario: A run with a ledger and a run file
+- **WHEN** the converter runs on a run folder that holds `questions.yaml` and `run.yaml` and no `log.jsonl`
+- **THEN** `log.jsonl` holds one record for each old record that the map covers, and the converter exits 0 and prints the count for each type
+
+#### Scenario: A converted log passes the check
+- **WHEN** `context-record check` runs on the run folder after the conversion
+- **THEN** it exits 0 and prints nothing
+
+#### Scenario: A converted run resumes
+- **WHEN** `context-print resume` runs on the converted run folder
+- **THEN** it prints the idea, the newest event with its note, the open questions and the decisions with their why
+
+### Requirement: The converter keeps every entry of an old ledger
+The converter SHALL write a record for every idea wording, entry, claim, mark and keep of the old ledger and for every event and the autonomy of the run file, or SHALL refuse the run and write nothing. It SHALL never drop an old entry in silence.
+
+#### Scenario: Every old entry has its record
+- **WHEN** the converter runs on a fixture ledger with an idea, three entries, two claims, a mark and a run file with three events
+- **THEN** each old item is named by the `source.ref` of at least one record of the log, and the counts it prints add up to the records of the log
+
+### Requirement: An old step maps to the Idea phase or is refused
+An event of the old steps `explore` and `propose` SHALL become an event of the step `idea`. An event of any other step that the `event` type does not list SHALL make the converter exit 1 with the list of the steps it found, and write nothing for that run.
+
+#### Scenario: An event of an old step
+- **WHEN** a run file holds a `started` event of the step `explore` and one of the step `propose`
+- **THEN** the log holds two `event` records of the step `idea`
+
+#### Scenario: An event of a step it cannot map
+- **WHEN** a run file holds an event of the step `runbook-run`
+- **THEN** the converter exits 1, standard error lists the steps it found in the run file, and no `log.jsonl` exists
+
+### Requirement: The idea becomes a want
+The converter SHALL write the idea of the ledger as a `want` record with `idea` true. It SHALL write one later `want` record for each older wording in `idea_history`.
+
+#### Scenario: The idea of a ledger
+- **WHEN** the converter runs on a ledger whose `idea` holds one wording and whose `idea_history` is empty
+- **THEN** the log holds one `want` record with `idea` true that holds that wording
+
+#### Scenario: A ledger with older wordings
+- **WHEN** the converter runs on a ledger whose `idea_history` holds two older wordings
+- **THEN** the log holds the `want` with `idea` true and two later `want` records, one for each older wording
+
+### Requirement: An old question becomes a question, and an answer when it was settled
+The converter SHALL write each entry of the kind `question` as a `question` record, and a settled entry also as an `answer` record that names the question. It SHALL keep the fields that a reader used and SHALL drop `predicted_outcome`, `observed` and `leads_to`.
+
+#### Scenario: An open question
+- **WHEN** the converter runs on a ledger with one entry of the kind `question` whose status is `open`
+- **THEN** the log holds one `question` record and no `answer` record for it
+
+#### Scenario: A settled question
+- **WHEN** the converter runs on an entry of the kind `question` that the owner settled with a letter and a why
+- **THEN** the log holds a `question` record and an `answer` record by `owner` that names it, with the label of that letter as `choice` and the why
+
+#### Scenario: An answer in the owner's words
+- **WHEN** an old answer holds the letter `other` and the owner's words as `text`
+- **THEN** the `answer` record holds those words as `other` and no `choice`
+
+#### Scenario: A delegated answer
+- **WHEN** an old answer holds `by: delegated`
+- **THEN** the `answer` record is by `agent` with `delegated` true
+
+#### Scenario: A rule answer
+- **WHEN** an old answer holds `by: rule` and the file of the rule
+- **THEN** the `answer` record is by `rule` and holds the file as `rule`
+
+#### Scenario: The fields that no reader used
+- **WHEN** an old entry holds `thoughts`, `predicted_outcome`, `observed` and `leads_to`
+- **THEN** the `question` record holds the words of `thoughts` in `background` and no field for the other three
+
+### Requirement: An old choice becomes a decision
+The converter SHALL write each entry of the kind `choice` as a `decision` record: the old question as `ask`, the options as the choices with a `con` for each option that was not picked, the pick as `pick`, the reason as `reason`, `doubt`, `scope`, `opened_by` and `evidence`. A choice by a rule SHALL hold the file of the rule as `rule` and be by `rule`.
+
+#### Scenario: A choice of the agent
+- **WHEN** the converter runs on an entry of the kind `choice` by the agent with a doubt
+- **THEN** the log holds a `decision` record by `agent` with the pick, the reason, the doubt and a `con` for each option that was not picked
+
+#### Scenario: A choice by a rule
+- **WHEN** the converter runs on an entry of the kind `choice` by a rule
+- **THEN** the log holds a `decision` record by `rule` that holds the file of the rule as `rule`
+
+### Requirement: The links of an old entry stay links
+The converter SHALL write `asked_in` of an entry as a `status` `sent` on its record, `replaces` as `replaces` of the new record, `opened_by` as `opened_by`, a dropped entry as a `status` `dropped`, and each keep of an entry as a `status` `kept` that holds the why of that keep. The second look SHALL be written as no mark: the replay finds it from the links.
+
+#### Scenario: A sent question
+- **WHEN** an old entry holds the message id and the key of an Inbox send in `asked_in`
+- **THEN** the log holds a `status` `sent` on its `question`, with the message id and the key in `ref`
+
+#### Scenario: A replaced entry
+- **WHEN** an old entry replaces another one
+- **THEN** its new record holds the id of the new record of the other one in `replaces`
+
+#### Scenario: A dropped entry
+- **WHEN** an old entry has the status `dropped`
+- **THEN** the log holds its record and a `status` `dropped` that names it
+
+#### Scenario: A kept entry
+- **WHEN** an old entry holds two keeps in `kept`
+- **THEN** the log holds two `status` `kept` records on its `decision`, one for each keep, with the why of each
+
+#### Scenario: An entry that waits for a second look
+- **WHEN** an old entry holds a `second_look` mark
+- **THEN** the log holds no record for the mark, and `context-record check --settled` finds the second look from the links
+
+### Requirement: A claim becomes a claim
+The converter SHALL write each claim of the ledger as a `claim` record with its mark, its source and its `read_at` commit.
+
+#### Scenario: A claim of each mark
+- **WHEN** the converter runs on a ledger with three claims, marked `true`, `false` and `open`
+- **THEN** the log holds three `claim` records with those three marks, each with its source and its commit
+
+### Requirement: A critical mark becomes a critical record
+The converter SHALL write each mark of the list `critical` as a `critical` record with its behaviour, criterion and why, by the party that marked it. For a mark that was dropped it SHALL also write a `status` `dropped` that names the mark and holds the why of the drop.
+
+#### Scenario: A mark that stands
+- **WHEN** the converter runs on a ledger whose list `critical` holds one mark by `agent`
+- **THEN** the log holds one `critical` record by `agent` with the behaviour, the criterion and the why
+
+#### Scenario: A mark that the owner dropped
+- **WHEN** a mark holds `dropped_by: owner` and a `dropped_why`
+- **THEN** the log holds the `critical` record and a `status` `dropped` by `owner` that names it and holds the why
+
+### Requirement: An event of the run file becomes an event
+The converter SHALL write each event of `run.yaml` as an `event` record with its kind, its step, its note and its session, and SHALL keep the old time of the event in `at`.
+
+#### Scenario: A started and an ended event
+- **WHEN** a run file holds a `started` and an `ended` event of the step `idea`
+- **THEN** the log holds two `event` records of the kinds `started` and `ended` with the step `idea`, in the order of the old times
+
+#### Scenario: A stopped event with its note
+- **WHEN** a run file holds a `stopped` event with the note `plan gate`
+- **THEN** the log holds an `event` of the kind `stopped` that holds that note
+
+#### Scenario: The session of an event
+- **WHEN** an old event holds the id of a session
+- **THEN** the `event` record holds that id as `session`
+
+### Requirement: The autonomy of the run becomes an event
+The converter SHALL write the `autonomy` block of `run.yaml` as an `event` of the kind `autonomy` with its value.
+
+#### Scenario: A run with an autonomy
+- **WHEN** a run file holds an `autonomy` block with the value `run`
+- **THEN** the log holds one `event` of the kind `autonomy` with the value `run`, and `context-print autonomy` prints `run`
+
+#### Scenario: A run with no autonomy
+- **WHEN** a run file holds no `autonomy` block
+- **THEN** the log holds no `event` of the kind `autonomy`
+
+### Requirement: Each record keeps the old id and the old time
+Each record that the converter writes SHALL hold the old id in its `source.ref`, as `questions.yaml#` and the id, and the time of the old record in `at`. The source kind SHALL be `tool`.
+
+#### Scenario: The old id in the source
+- **WHEN** the converter converts an entry that holds an old id
+- **THEN** the new record holds `questions.yaml#` and that id in `source.ref`
+
+#### Scenario: The old time in at
+- **WHEN** an old entry was asked at a time and answered at a later time
+- **THEN** the `question` record holds the first time in `at` and the `answer` record holds the later one
+
+### Requirement: The converter changes no old file and reads no Inbox save
+The converter SHALL change no old file: `questions.yaml`, its hash file and `run.yaml` stay as they were. It SHALL NOT convert the Inbox saves under `inbox/` and SHALL NOT convert an archived ledger.
+
+#### Scenario: The old files stay
+- **WHEN** the converter has run on a run folder
+- **THEN** `questions.yaml`, `questions.yaml.sha256` and `run.yaml` hold the same bytes as before
+
+#### Scenario: The Inbox saves are left out
+- **WHEN** the run folder holds `inbox/<thread>.json`
+- **THEN** the log holds no record that came from that file
+
+### Requirement: A run that already has a log is refused
+The converter SHALL refuse a run folder that already holds a `log.jsonl`. It SHALL exit 1, write nothing and name the file.
+
+#### Scenario: A second conversion
+- **WHEN** the converter runs twice on one run folder
+- **THEN** the second run exits 1 and names `log.jsonl`, and the log holds the bytes that the first run wrote
+
+### Requirement: An old ledger that does not convert is refused
+The converter SHALL exit 1 and write nothing when the old ledger does not parse or when an old record maps to no type. It SHALL name the cause on standard error.
+
+#### Scenario: A ledger that does not parse
+- **WHEN** the converter runs on a `questions.yaml` that is not valid YAML
+- **THEN** it exits 1, names the file, and no `log.jsonl` exists
+
+#### Scenario: A record that maps to no type
+- **WHEN** an old entry holds a kind that the map does not cover
+- **THEN** the converter exits 1, names the entry, and writes no record at all
+
+### Requirement: A dry run writes nothing
+`--dry-run` SHALL print the count of the records for each type that a conversion would write, and SHALL write no file.
+
+#### Scenario: A dry run
+- **WHEN** the converter runs with `--dry-run` on a run folder that holds a ledger
+- **THEN** the output holds a count for each record type, and the run folder holds no `log.jsonl`
+
+### Requirement: A wrong call and a missing file are exit 2
+The converter SHALL exit 2 when there is no run folder or no old ledger, and when the call is wrong.
+
+#### Scenario: No run folder
+- **WHEN** the converter runs with a `--run` that names no folder
+- **THEN** it exits 2
+
+#### Scenario: No ledger
+- **WHEN** the converter runs on a run folder that holds no `questions.yaml` and no `--ledger` is given
+- **THEN** it exits 2 and names the missing file
+
+### Requirement: A ledger of a change folder can be named
+`--ledger <file>` SHALL name the old ledger when it does not stand in the run folder, as for a run whose write stage moved the ledger into the change folder. The log SHALL be written into the run folder.
+
+#### Scenario: A ledger in the change folder
+- **WHEN** the converter runs with `--ledger openspec/changes/<change>/questions.yaml` on a run folder that holds only `run.yaml`
+- **THEN** the log in the run folder holds the records of that ledger and of that run file
+
+### Requirement: No home path stands in a converted log
+The converter SHALL write every absolute path under the home folder as `<home>/...`, in every field of every record.
+
+#### Scenario: A path in an old field
+- **WHEN** an old entry holds the absolute path of an evidence folder under the home folder
+- **THEN** the new record holds that path with `<home>/` in place of the home folder, and no line of the log holds the home folder
