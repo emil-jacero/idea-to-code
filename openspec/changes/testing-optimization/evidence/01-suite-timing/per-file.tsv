@@ -1,0 +1,64 @@
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .113224427: invalid number
+0,0	52	OK	maintainer/test_autonomy_rule.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .093009044: invalid number
+0,0	11	OK	maintainer/test_build_progress.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .103616810: invalid number
+0,0		OK (skipped=7)	maintainer/test_build_site.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .275687154: invalid number
+0,0	4	OK	maintainer/test_build_site_skip.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 7.560359126: invalid number
+7,0	101	OK	maintainer/test_check_config.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 1.702470339: invalid number
+1,0	37	OK	maintainer/test_check_page.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .101482800: invalid number
+0,0	46	OK	maintainer/test_chief_of_staff_skill.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 4.582381774: invalid number
+4,0	29	OK	maintainer/test_ci_workflow.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .082749862: invalid number
+0,0	6	OK	maintainer/test_commit_release_switch.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 13.094737729: invalid number
+13,0	51	OK	maintainer/test_compaction_hooks.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 51.361838787: invalid number
+51,0	4	OK	maintainer/test_config_doc.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .104840991: invalid number
+0,0	9	OK	maintainer/test_cross_repo_store.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .141224220: invalid number
+0,0	55	OK	maintainer/test_design_flaw.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 82.381908996: invalid number
+82,0	8	FAILED (failures=1)	maintainer/test_diagrams.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .127797365: invalid number
+0,0	26	OK	maintainer/test_docs_pass.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .104477518: invalid number
+0,0	23	OK	maintainer/test_evidence_briefs.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .124549963: invalid number
+0,0	17	OK	maintainer/test_evidence_field.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 552.973988610: invalid number
+552,0	3	FAILED (failures=1)	maintainer/test_glossary.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 664.738691893: invalid number
+664,0	338	FAILED (failures=1)	maintainer/test_idea_skill.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .156633111: invalid number
+0,0	64	OK	maintainer/test_inbox_skill.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .144140013: invalid number
+0,0	18	OK	maintainer/test_install_docs.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .098096693: invalid number
+0,0	26	OK	maintainer/test_keep_answer.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 96.635253196: invalid number
+96,0	59	OK	maintainer/test_ledger_inbox.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 169.900703913: invalid number
+169,0	334	OK	maintainer/test_ledger.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 64.762044006: invalid number
+64,0	58	OK	maintainer/test_ledger_skill.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 119.955169372: invalid number
+119,0	23	FAILED (failures=1)	maintainer/test_library_check.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .273301156: invalid number
+0,0	44	OK	maintainer/test_library_check_skill.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 29.490844212: invalid number
+29,0	158	OK	maintainer/test_migrate_config.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .148202117: invalid number
+0,0	37	OK	maintainer/test_migrate_guide.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .181950741: invalid number
+0,0	29	OK	maintainer/test_models_table.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: 1752.057101576: invalid number
+1752,0	25	FAILED (failures=2)	maintainer/test_no_old_key.py
+<run folder>/evidence/01-suite-timing/time_files.sh: line 11: printf: .145137139: invalid number
+0,0	22	OK	maintainer/test_note_check.py
