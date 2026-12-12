@@ -390,5 +390,17 @@ class S4Test(S3Base):
         self.assertEqual(records[1]["body"]["choice"], "A constant in the code")
 
 
+# S5 tests (appended)
+class DuplicateQuestionTest(S3Base):
+    def test_a_second_open_question_with_the_same_first_line_is_refused(self):
+        first = self.add_ok("question", *Q_ARGS, *TWO)
+        before = self.log_bytes()
+        done = self.command("add", "question", "--ask", "  **where   DOES the key live**  ",
+                            "--background", "other", *TWO)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(first, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()

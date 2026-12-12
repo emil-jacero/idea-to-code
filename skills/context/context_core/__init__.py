@@ -299,3 +299,8 @@ def read(run):
                 continue
             records.append(value)
     return records, problems
+
+
+def replay(records):
+    """The state of a run by the rules of How a record changes (stub: S5 delivers it)."""
+    raise NotImplementedError("replay")

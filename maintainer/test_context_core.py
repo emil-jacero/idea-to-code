@@ -345,5 +345,191 @@ class S4TypesTest(S3Base):
         self.assertEqual(self.log_bytes(), before)
 
 
+# S5 tests (appended): replay.
+# Assumptions: `replay(records)` returns a State with the attributes `open_questions`,
+# `needs_why`, `second_looks`, `critical`, `waiting` (lists of record ids in log order),
+# `states` (id -> state word a status set) and `marks` (id of the first claim -> newest mark).
+# A type file names the type it waits for with the key `waits_for`. A new type file is
+# tried by pointing `context_core.TYPES_DIR` at a temporary copy of the types folder.
+FIXTURES = os.path.join(ROOT, "maintainer", "fixtures", "context")
+CHOICES = [{"label": "A", "pro": "p", "con": "c"}, {"label": "B", "pro": "p", "con": "c"}]
+DECISION_CHOICES = [{"label": "A", "con": "c"}, {"label": "B", "con": "c"}]
+
+
+class S5Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "project", "my-run")
+        os.makedirs(self.run_dir)
+        import context_core
+        self.core = context_core
+
+    def add(self, type, body, by="agent", about=()):
+        return self.core.append(self.run_dir, type, body, by=by, about=list(about))["id"]
+
+    def question(self, ask="Which one?", **extra):
+        return self.add("question", dict({"ask": ask, "background": "b", "choice": CHOICES}, **extra))
+
+    def state(self):
+        return self.core.replay(self.core.read(self.run_dir)[0])
+
+
+class ReadProblemsTest(S5Base):
+    def raw(self, *lines):
+        with open(os.path.join(self.run_dir, "log.jsonl"), "w", encoding="utf-8") as f:
+            f.write("".join(line + "\n" for line in lines))
+
+    def test_a_bad_line_is_skipped_and_reported_guard(self):
+        # guard: A bad line is skipped and reported (S2 already reads this way).
+        self.add("want", {"text": "first"})
+        with open(os.path.join(self.run_dir, "log.jsonl"), "a", encoding="utf-8") as f:
+            f.write("this is not json\n")
+        self.add("want", {"text": "second"})
+        records, problems = self.core.read(self.run_dir)
+        self.assertEqual([r["body"]["text"] for r in records], ["first", "second"])
+        self.assertEqual(len(problems), 1)
+        self.assertEqual(problems[0][0], 2)
+
+    def test_a_newer_type_version_is_read_and_reported(self):
+        self.add("want", {"text": "first"})
+        newer = {"v": 1, "id": "r-aaaaaaaaaaaz", "at": "2026-03-01T10:00:00Z", "run": "my-run", "phase": "none",
+                 "type": "want", "type_v": 99, "by": "agent", "source": "tool:x", "about": [],
+                 "body": {"text": "from the future", "newfield": "kept as written"}}
+        with open(os.path.join(self.run_dir, "log.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(newer) + "\n")
+        records, problems = self.core.read(self.run_dir)
+        self.assertEqual([r["body"]["text"] for r in records], ["first", "from the future"])
+        self.assertEqual(len(problems), 1)
+        self.assertEqual(problems[0][0], 2)
+        self.assertIn("99", str(problems[0][1]))
+
+
+class ReplayQuestionTest(S5Base):
+    def test_an_open_question_is_open_until_an_answer_names_it(self):
+        q = self.question()
+        self.assertEqual(self.state().open_questions, [q])
+        self.add("answer", {"choice": "A"}, about=[q])
+        self.assertEqual(self.state().open_questions, [])
+
+    def test_a_dropped_question_is_not_open(self):
+        q = self.question()
+        other = self.question("Another one?")
+        self.add("status", {"state": "dropped"}, about=[q])
+        self.assertEqual(self.state().open_questions, [other])
+
+    def test_a_replaced_question_is_not_open(self):
+        first = self.question()
+        second = self.question("A better one?", replaces=first)
+        self.assertEqual(self.state().open_questions, [second])
+
+    def test_a_pick_of_another_label_with_no_why_needs_a_why(self):
+        q = self.question(recommended="A")
+        self.add("answer", {"choice": "B"}, by="owner", about=[q])
+        state = self.state()
+        self.assertEqual(state.open_questions, [])
+        self.assertEqual(state.needs_why, [q])
+
+    def test_the_recommended_label_needs_no_why(self):
+        q = self.question(recommended="A")
+        self.add("answer", {"choice": "A"}, by="owner", about=[q])
+        self.assertEqual(self.state().needs_why, [])
+
+    def test_a_later_answer_with_a_why_settles_the_need(self):
+        q = self.question(recommended="A")
+        self.add("answer", {"choice": "B"}, by="owner", about=[q])
+        self.assertEqual(self.state().needs_why, [q])
+        self.add("answer", {"choice": "B", "why": "it is simpler"}, by="owner", about=[q])
+        self.assertEqual(self.state().needs_why, [])
+
+
+class ReplayDecisionTest(S5Base):
+    def waiting_decision(self):
+        first = self.question("Where first?")
+        decision = self.add("decision", {"ask": "Where first?", "choice": DECISION_CHOICES, "pick": "A",
+                                         "reason": "r", "opened_by": first})
+        second = self.question("Where second?", replaces=first)
+        self.assertEqual(self.state().second_looks, [], "no look while the replacement is open")
+        self.add("answer", {"choice": "B", "why": "w"}, by="owner", about=[second])
+        return decision
+
+    def test_a_decision_waits_for_a_second_look(self):
+        decision = self.waiting_decision()
+        self.assertEqual(self.state().second_looks, [decision])
+        for record in self.core.read(self.run_dir)[0]:
+            self.assertNotIn("second", json.dumps(record["body"]).lower())
+
+    def test_a_kept_status_ends_the_second_look(self):
+        decision = self.waiting_decision()
+        self.add("status", {"state": "kept"}, about=[decision])
+        self.assertEqual(self.state().second_looks, [])
+
+    def test_a_later_decision_ends_the_second_look(self):
+        decision = self.waiting_decision()
+        self.add("decision", {"ask": "Where?", "choice": DECISION_CHOICES, "pick": "B", "reason": "r",
+                              "replaces": decision})
+        self.assertEqual(self.state().second_looks, [])
+
+
+class ReplayOtherRulesTest(S5Base):
+    def test_a_claim_that_names_an_earlier_claim_updates_it(self):
+        body = {"claim": "The gate runs first", "mark": "open", "source": "skills/x.py:3"}
+        first = self.add("claim", body)
+        self.assertEqual(self.state().marks[first], "open")
+        self.add("claim", dict(body, mark="false"), about=[first])
+        self.assertEqual(self.state().marks[first], "false")
+
+    def test_a_critical_mark_holds_until_a_status_drops_it(self):
+        body = {"behaviour": "Keep data", "criterion": "lost-data", "why": "w"}
+        kept = self.add("critical", body)
+        dropped = self.add("critical", dict(body, behaviour="Pay once", criterion="money"))
+        self.assertEqual(self.state().critical, [kept, dropped])
+        self.add("status", {"state": "dropped"}, about=[dropped])
+        self.assertEqual(self.state().critical, [kept])
+
+
+class GeneralRuleTest(S5Base):
+    def use_types(self, **files):
+        import shutil
+        folder = os.path.join(self.tmp.name, "types")
+        shutil.copytree(self.core.TYPES_DIR, folder)
+        for name, text in files.items():
+            with open(os.path.join(folder, name + ".yaml"), "w", encoding="utf-8") as f:
+                f.write(text)
+        patch = mock.patch.object(self.core, "TYPES_DIR", folder)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_new_type_file_needs_no_change_of_the_core(self):
+        self.use_types(job="name: job\nversion: 1\nabout: [any]\nfields:\n  text: {type: string, required: true}\n"
+                            "states: [done]\n")
+        job = self.add("job", {"text": "wash"})
+        self.add("status", {"state": "done"}, about=[job])
+        self.assertEqual(self.state().states[job], "done")
+
+    def test_a_record_waits_until_a_record_of_the_type_it_waits_for_names_it(self):
+        self.use_types(
+            need="name: need\nversion: 1\nabout: [any]\nwaits_for: tick\nfields:\n"
+                 "  text: {type: string, required: true}\nstates: []\n",
+            tick="name: tick\nversion: 1\nabout: [need]\nfields:\n  text: {type: string}\nstates: []\n")
+        need = self.add("need", {"text": "wait"})
+        self.assertEqual(self.state().waiting, [need])
+        self.add("tick", {"text": "seen"}, about=[need])
+        self.assertEqual(self.state().waiting, [])
+
+
+class FixtureReplayTest(S5Base):
+    def test_done_when_a_replay_of_a_fixture_log_gives_the_four_lists(self):
+        shutil_copy = __import__("shutil").copyfile
+        shutil_copy(os.path.join(FIXTURES, "replay-rules.jsonl"), os.path.join(self.run_dir, "log.jsonl"))
+        records, problems = self.core.read(self.run_dir)
+        self.assertEqual(problems, [])
+        state = self.core.replay(records)
+        self.assertEqual(state.open_questions, ["r-aaaaaaaaaaa4"])
+        self.assertEqual(state.needs_why, ["r-aaaaaaaaaaa2"])
+        self.assertEqual(state.second_looks, ["r-aaaaaaaaaaa8"])
+        self.assertEqual(state.critical, ["r-aaaaaaaaaaab3"])
+
+
 if __name__ == "__main__":
     unittest.main()
