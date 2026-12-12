@@ -225,6 +225,14 @@ class RefusalTest(S3Base):
         self.assertIn(MISSING_ID, done.stderr)
         self.assertEqual(self.log_bytes(), before)
 
+    def test_a_status_that_names_no_record_and_no_part_is_refused_guard(self):
+        # guard: spec context-log, A status that names no record and no part is refused.
+        before = self.seed()
+        done = self.command("add", "status", "--state", "sent")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("names no record and no part", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
     def test_command_refuses_a_state_the_type_lacks(self):
         mark = self.add_ok("critical", "--behaviour", "Lost writes", "--criterion", "lost-data", "--why", "w")
         want = self.add_ok("want", "--text", "w")
@@ -553,6 +561,34 @@ class AnswerTest(S6Base):
         self.assertIs(record["body"]["delegated"], True)
         self.assertEqual(record["body"]["choice"], LABEL_B)
 
+    def test_a_rule_with_another_by_is_refused_guard(self):
+        # guard: spec context-record, answer refuses a by that does not fit its option.
+        q = self.ask()
+        before = self.log_bytes()
+        done = self.answer(q, "--by", "agent", "--rule", "some-rule", "--choice", "a")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_delegated_answer_by_owner_or_rule_is_refused_guard(self):
+        # guard: spec context-record, answer refuses a by that does not fit its option.
+        q = self.ask()
+        before = self.log_bytes()
+        for args in (("--by", "owner", "--quote", "mine"), ("--by", "rule", "--rule", "some-rule")):
+            done = self.answer(q, "--delegated", *args, "--choice", "a")
+            self.assertEqual(done.returncode, 1, "%s: %s" % (args, done.stderr))
+            self.assertEqual(self.log_bytes(), before)
+
+    def test_the_phase_of_an_answer_guard(self):
+        # guard: spec context-record, answer takes the phase as add does.
+        self.add_ok("event", "--kind", "started", "--step", "idea")
+        q1, q2 = self.ask(ask="One?"), self.ask(ask="Two?")
+        done = self.answer(q1, "--by", "agent", "--choice", "a", "--phase", "build")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.records()[-1]["phase"], "build")
+        done = self.answer(q2, "--by", "agent", "--choice", "a")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.records()[-1]["phase"], "idea")
+
     def test_done_when_by_label_letter_or_words_and_a_settled_question_is_exit_1(self):
         q1, q2, q3 = self.ask(ask="One?"), self.ask(ask="Two?"), self.ask(ask="Three?")
         self.assertEqual(self.answer(q1, "--by", "agent", "--choice", LABEL_A).returncode, 0)
@@ -834,6 +870,27 @@ class CheckChangeTest(S7Base):
         found = [x for x in self.lines(done) if "spec.md" in x]
         self.assertEqual(len(found), 1, done.stdout)
         self.assertRegex(found[0], r"\b%d\b" % self.line_number(text, "r-wantaaaaaaaa"))
+
+    def test_a_record_id_in_a_text_file_that_is_not_markdown(self):
+        # Fix round after verify (S12): "a file of the change folder" is every file, not only `.md`.
+        text = "schema: spec-driven\nsource: r-wantaaaaaaaa\n"
+        self.write(text, "notes.yaml")
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        found = [x for x in self.lines(done) if "notes.yaml" in x]
+        self.assertEqual(len(found), 1, done.stdout)
+        self.assertRegex(found[0], r"\b%d\b" % self.line_number(text, "r-wantaaaaaaaa"))
+
+    def test_a_record_id_in_the_decisions_file(self):
+        # Fix round after verify (S12): the top-level `decisions.md` is a file of the change folder.
+        # The hand edit also makes the file differ from its print; that finding has no line number.
+        text = self.read("decisions.md") + "\nSee r-wantaaaaaaaa for the wish.\n"
+        self.write(text, "decisions.md")
+        done = self.check_change()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        number = self.line_number(text, "r-wantaaaaaaaa")
+        found = [x for x in self.lines(done) if "decisions.md" in x and re.search(r"\b%d\b" % number, x)]
+        self.assertEqual(len(found), 1, done.stdout)
 
     def test_a_critical_behaviour_with_no_requirement(self):
         self.drop_requirement()

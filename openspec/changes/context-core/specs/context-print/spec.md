@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: The resume print gives a resumed session what it needs
-`context-print resume --run <run folder>` SHALL print, by replaying the log: the idea of the run (the newest `want` with `idea` true); the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why. It SHALL write nothing to the log.
+`context-print resume --run <run folder>` SHALL print, by replaying the log: the idea of the run (the newest `want` with `idea` true); the last event, with its note; the autonomy, in the form `<value> (<source>)` of the autonomy print; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why. It SHALL write nothing to the log.
 
 #### Scenario: The resume print shows the idea
 - **WHEN** a log holds one `want` with `idea` true and a session runs `resume`
 - **THEN** the exit code is 0 and the output holds the words of the idea
+
+#### Scenario: The resume print shows the autonomy
+- **WHEN** the run holds an `autonomy` event of value `chief` and a session runs `resume`
+- **THEN** the output holds `chief (run)`
 
 #### Scenario: A later wording of the idea replaces the earlier
 - **WHEN** a second `want` with `idea` true names the first in `about`
@@ -59,7 +63,7 @@
 - **THEN** it does not count
 
 ### Requirement: The decisions print keeps the sections and columns of today
-`context-print decisions --run <run folder> [--out <file>]` SHALL print `decisions.md` with the sections Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests and Critical behaviours, and the columns Decision, Decided and By. A settled question and a decision SHALL stand under the heading of its scope. The print SHALL show no record id, and SHALL refuse with exit 1 when agent decisions hold no doubt.
+`context-print decisions --run <run folder> [--out <file>]` SHALL print `decisions.md` with the sections Least confident, Changed in the build, Product design, Architecture design, Program design and Slices and tests, and the columns Decision, Decided and By. A settled question and a decision SHALL stand under the heading of its scope. The print SHALL show no record id, and SHALL refuse with exit 1 when agent decisions hold no doubt.
 
 #### Scenario: A settled question under its scope
 - **WHEN** a question of scope `architecture` is answered by the owner with a why
@@ -72,10 +76,6 @@
 #### Scenario: Least confident lists the doubts
 - **WHEN** a decision holds a doubt
 - **THEN** the section Least confident holds that decision with its doubt
-
-#### Scenario: Critical behaviours
-- **WHEN** the log holds two critical marks and a status `dropped` on one of them
-- **THEN** the table holds only the other one, with its criterion and why
 
 #### Scenario: A replaced question is not printed as a decision
 - **WHEN** a question was replaced by a later question that was answered
@@ -92,6 +92,20 @@
 #### Scenario: The print goes to a file
 - **WHEN** a session runs `decisions --out <file>` in a folder that exists
 - **THEN** the file holds the print and standard output is empty; when the folder of `--out` does not exist, the exit code is 2
+
+### Requirement: The decisions print holds the critical behaviours under Product design
+The critical behaviours SHALL stand in the block `### Critical behaviours` at the end of the section Product design of the decisions print.
+
+#### Scenario: Critical behaviours
+- **WHEN** the log holds two critical marks and a status `dropped` on one of them
+- **THEN** the block `### Critical behaviours` at the end of the section Product design holds a table with only the other one, with its criterion and why
+
+### Requirement: The decisions print shows the second look
+A decision that a status `kept` with a why names SHALL carry the line `**Kept:** <why>` after its `**Why:**` line in the decisions print, with the why of the newest such status.
+
+#### Scenario: The Kept line
+- **WHEN** a decision waits for a second look and a status `kept` with the why "still right" names it
+- **THEN** the print holds the line `**Kept:** still right` after the `**Why:**` line of that decision; a decision with no such status has no `**Kept:**` line
 
 ### Requirement: Each print refuses a home path
 Every print SHALL check its output for a home path before it writes, and a print that finds one SHALL write nothing and exit 1. A committed print SHALL show no message text beyond the owner quotes it is meant to show: the why of an owner answer and the quote of a record that the print names.

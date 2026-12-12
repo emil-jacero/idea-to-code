@@ -56,6 +56,10 @@ The core SHALL write every absolute path under the home folder as `<home>/...`, 
 - **WHEN** a record is appended whose body field holds the home folder followed by a path
 - **THEN** the line in the log holds `<home>/` and that path, and not the home folder
 
+#### Scenario: A home path in its resolved form is rewritten
+- **WHEN** the home folder is reached through a symbolic link, and a record is appended whose body holds a path under the folder that the link resolves to and a path under the home folder as written
+- **THEN** each of them is written with `<home>/`
+
 #### Scenario: A home path inside a list or a group is rewritten
 - **WHEN** a record is appended with a home path inside a list item and inside the field of a group item
 - **THEN** each of them is written with `<home>/`
@@ -112,6 +116,10 @@ A `status` with the field `part` (`inbox`, `proposer` or `capture`) SHALL be a n
 #### Scenario: A part note with a state of a record
 - **WHEN** a `status` with `part` `capture` and the state `dropped` is appended
 - **THEN** the append is refused and names the states `off` and `fault`
+
+#### Scenario: A status that names no record and no part is refused
+- **WHEN** a `status` with no `part` and no `about` is appended
+- **THEN** the append is refused and says that the status names no record and no part, and the command that appends it exits 1
 
 #### Scenario: A part note that names a record sets no state
 - **WHEN** a `status` with `part` `inbox`, the state `fault` and a question in `about` is appended
@@ -193,6 +201,13 @@ The core SHALL find the run folder whose newest `event` names a session id, amon
 #### Scenario: A later event of another session takes the run
 - **WHEN** the newest event of a run names another session than the one asked
 - **THEN** the run is not found for the first session
+
+### Requirement: The tree check accepts the context folder
+The tree check of the repo, `maintainer/check_tree.py`, SHALL accept the folder `skills/context` beside the skill folders and the step commands. The folder holds commands and a library and no `SKILL.md`, so it is no skill and no step command, and only the check of the folder list (check 9) counts it, among twenty-two folders under `skills/`.
+
+#### Scenario: The tree check accepts the context folder
+- **WHEN** the tree check runs on a tree whose `skills/` holds the skill folders, the step commands, the setup command and `context`
+- **THEN** check 9 finds no extra and no missing folder, and a tree with no `skills/context` fails it with `context` as missing
 
 ### Requirement: The model call runs a command with no shell
 The core SHALL run the model command from the environment variable `CONTEXT_MODEL`, split into words and run with no shell, and SHALL give the text on standard input and never on the command line. With no `CONTEXT_MODEL`, the command SHALL be `claude -p` with a small model and JSON output; with no `claude` on the `PATH`, the model SHALL be off and the call SHALL raise `ModelOff`.

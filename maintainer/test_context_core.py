@@ -153,6 +153,33 @@ class HomeRewriteTest(S2Base):
         self.assertEqual(json.loads(self.lines()[0])["body"], body)
 
 
+class HomeThroughASymlinkTest(S2Base):
+    """Fix round after verify (S2): HOME names a folder that is reached through a symlink.
+
+    The home folder is the folder that HOME names, in the text of HOME and in its resolved form.
+    Here HOME is <tmp>/linkhome, a symlink to <tmp>/realhome."""
+
+    def setUp(self):
+        super().setUp()
+        real = os.path.join(self.tmp.name, "realhome")
+        os.makedirs(real)
+        self.link = os.path.join(self.tmp.name, "linkhome")
+        os.symlink(real, self.link)
+        self.resolved = os.path.realpath(self.link)
+        env = mock.patch.dict(os.environ, {"HOME": self.link})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_home_path_in_the_resolved_form_and_in_the_home_text_is_written_as_the_placeholder(self):
+        import context_core
+        body = {"text": "see " + self.resolved + "/notes/a.md and " + self.link + "/notes/b.md"}
+        context_core.append(self.run_dir, "want", body, by="agent")
+        raw = self.lines()[0]
+        self.assertEqual(json.loads(raw)["body"]["text"], "see <home>/notes/a.md and <home>/notes/b.md")
+        self.assertNotIn(self.resolved, raw)
+        self.assertNotIn(self.link, raw)
+
+
 class IdAndClockTest(S2Base):
     def test_id_has_the_id_form_guard(self):
         # guard: S1 already makes `r-` and 12 base32 characters.
@@ -631,6 +658,44 @@ class ModelCallTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(self.core.ModelOff):
                 self.core.model("Say ok", "text")
+
+
+CHECK_TREE = os.path.join(ROOT, "maintainer", "check_tree.py")
+
+
+class TreeCheckAcceptsTheContextFolderTest(unittest.TestCase):
+    """Spec context-log, The tree check accepts the context folder (kept behaviour).
+
+    The tree check runs with `--tree` on a temporary tree whose `skills/` holds one empty folder
+    for each folder of `skills/` in this repo; only the lines of check 9 are read. The folder
+    names come from the repo tree, not from the lists of the check."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.tree = os.path.join(self.tmp.name, "tree")
+        skills = os.path.join(ROOT, "skills")
+        self.names = sorted(n for n in os.listdir(skills)
+                            if os.path.isdir(os.path.join(skills, n)) and n != "__pycache__")
+        for name in self.names:
+            os.makedirs(os.path.join(self.tree, "skills", name))
+
+    def check_9(self):
+        done = subprocess.run([sys.executable, "-I", "-B", CHECK_TREE, "--tree", self.tree],
+                              capture_output=True, text=True, cwd=ROOT,
+                              env={k: v for k, v in os.environ.items() if k != "CI"})
+        return [ln for ln in done.stdout.splitlines() if ln.startswith("FAIL") and " check 9 " in ln], done.stdout
+
+    def test_the_tree_check_accepts_the_context_folder_guard(self):
+        # guard: check 9 already counts `context`; this keeps it so.
+        self.assertIn("context", self.names)
+        self.assertEqual(len(self.names), 22, self.names)
+        fails, out = self.check_9()
+        self.assertEqual(fails, [], out)
+        os.rmdir(os.path.join(self.tree, "skills", "context"))
+        fails, out = self.check_9()
+        self.assertEqual(len(fails), 1, out)
+        self.assertRegex(fails[0], r"missing: [^)]*\bcontext\b", out)
 
 
 if __name__ == "__main__":

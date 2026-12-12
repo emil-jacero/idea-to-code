@@ -156,6 +156,24 @@ The tool SHALL be `skills/context/context-record.py`, with the subcommands `add`
 - **WHEN** a session answers with `--by agent --delegated`
 - **THEN** the record is `by` `agent` and its body holds `delegated` true
 
+### Requirement: answer refuses a by that does not fit its option
+`answer` with `--rule` and a `--by` other than `rule` SHALL be refused with exit 1. `answer` with `--delegated` and `--by owner` or `--by rule` SHALL be refused with exit 1.
+
+#### Scenario: A rule with another by is refused
+- **WHEN** a session answers with `--by agent --rule some-rule`
+- **THEN** the exit code is 1 and the log is unchanged
+
+#### Scenario: A delegated answer by owner or rule is refused
+- **WHEN** a session answers with `--delegated` and `--by owner`, or with `--delegated` and `--by rule`
+- **THEN** the exit code is 1 and the log is unchanged
+
+### Requirement: answer takes the phase as add does
+`answer` SHALL take `--phase` as `add` does. With no `--phase` the phase of the answer SHALL be the step of the newest started event, or `none` with no started event.
+
+#### Scenario: The phase of an answer
+- **WHEN** a session answers with `--phase build`, and another time with no `--phase` in a run whose newest started event is of the step `idea`
+- **THEN** the first answer has the phase `build` and the second has the phase `idea`
+
 ### Requirement: check finds what is wrong in the log
 `check` SHALL find each line that does not parse, record that does not fit its type, `about` id that does not resolve and home path, and a torn last line. `--settled` SHALL find each open question, question that needs a why, second look and record that waits by its type file. `--claims` SHALL find each claim whose source changed since its `read_at` commit. It SHALL print one line per finding, write nothing, and exit 0 when clean, 1 with findings, 2 with no run folder.
 

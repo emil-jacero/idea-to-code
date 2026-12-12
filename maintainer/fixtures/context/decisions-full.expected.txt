@@ -7,6 +7,10 @@ Product design
 Decision | Decided | By
 Who counts the wombats?
 A camera
+### Critical behaviours
+Never lose a sighting
+lost-data
+A lost sighting cannot be counted again
 Architecture design
 Decision | Decided | By
 Which store holds the sightings?
@@ -21,7 +25,3 @@ Slices and tests
 Decision | Decided | By
 How many slices make the change?
 Three
-Critical behaviours
-Never lose a sighting
-lost-data
-A lost sighting cannot be counted again

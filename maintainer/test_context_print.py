@@ -47,6 +47,16 @@ class ResumeTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn(IDEA, done.stdout)
 
+    def test_resume_shows_the_autonomy_of_the_run(self):
+        # Fix round after verify (S8): the resume print shows the autonomy. The spec gives the form
+        # `<value> (<source>)` only for the autonomy print; this test takes that form.
+        self.assertEqual(self.script(RECORD, "add", "want", "--text", IDEA, "--idea").returncode, 0)
+        added = self.script(RECORD, "add", "event", "--kind", "autonomy", "--value", "chief")
+        self.assertEqual(added.returncode, 0, added.stderr)
+        done = self.script(PRINT, "resume")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("chief (run)", done.stdout)
+
 
 FULL = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-full.jsonl")
 EXPECTED = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-full.expected.txt")
@@ -290,14 +300,15 @@ DECISIONS_LOG = os.path.join(ROOT, "maintainer", "fixtures", "context", "decisio
 DECISIONS_NO_DOUBT = os.path.join(ROOT, "maintainer", "fixtures", "context", "decisions-no-doubt.jsonl")
 DECISIONS_EXPECTED = os.path.join(ROOT, "maintainer", "fixtures", "context", "decisions-full.expected.txt")
 SECTIONS = ("Least confident", "Changed in the build", "Product design", "Architecture design",
-            "Program design", "Slices and tests", "Critical behaviours")
+            "Program design", "Slices and tests")
 
 
 class DecisionsTest(unittest.TestCase):
     """Slice S10: `context-print decisions --run <run> [--out <file>]` on decisions-full.jsonl.
 
     The spec fixes the sections, the columns Decision, Decided, By and what each holds, not the
-    layout. A test reads a section as the text from its heading to the next of the seven headings."""
+    layout. A test reads a section as the text from its heading to the next of the six headings; the
+    block `### Critical behaviours` stands inside the section Product design."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -367,7 +378,12 @@ class DecisionsTest(unittest.TestCase):
         self.assertNotIn("Which store holds the sightings?", section)
 
     def test_critical_behaviours_hold_only_the_mark_that_was_not_dropped(self):
-        section = self.section(self.printed(), "Critical behaviours")
+        # Spec changed by the owner: the block `### Critical behaviours` ends the section Product design.
+        lines = self.section(self.printed(), "Product design").splitlines()
+        self.assertIn("### Critical behaviours", lines, "\n".join(lines))
+        block = lines[lines.index("### Critical behaviours") + 1:]
+        self.assertEqual([ln for ln in block if ln.startswith("#")], [], "\n".join(lines))
+        section = "\n".join(block)
         row = self.row(section, "Never lose a sighting")
         self.assertIn("lost-data", row)
         self.assertIn("A lost sighting cannot be counted again", row)
@@ -432,6 +448,102 @@ class DecisionsTest(unittest.TestCase):
             found = out.find(word, position)
             self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
             position = found + len(word)
+
+
+class DecisionsFromRecordsTest(unittest.TestCase):
+    """Fix round after verify (S10): `context-print decisions` on logs written here, by hand.
+
+    The decision `Where does the cache live?` was opened by a question that a later question
+    replaced and the owner settled with another answer, so it waits for a second look."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        self.records = []
+
+    def add(self, ident, type_, body, about=(), by="agent"):
+        self.records.append({"v": 1, "id": "r-" + ident, "at": "2026-12-12T09:%02d:00Z" % len(self.records),
+                             "run": "my-run", "phase": "build", "type": type_, "type_v": 1, "by": by,
+                             "source": "tool:context-record", "about": ["r-" + a for a in about], "body": body})
+        with open(self.log, "w", encoding="utf-8") as handle:
+            for r in self.records:
+                handle.write(json.dumps(r) + "\n")
+
+    def decisions(self):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, PRINT, "decisions", "--run", self.run_dir],
+                              capture_output=True, text=True, env=env, cwd=self.tmp.name)
+
+    def question(self, ident, ask, about=(), **more):
+        body = {"ask": ask, "background": "Background of " + ask,
+                "choice": [{"label": "Alpha"}, {"label": "Beta"}], "recommended": "Alpha",
+                "scope": "program-design"}
+        body.update(more)
+        self.add(ident, "question", body, about=about)
+
+    def second_look_log(self):
+        self.question("qoldaaaaaaaa", "Which file holds the key?")
+        self.add("aoldaaaaaaaa", "answer", {"choice": "Alpha", "why": "One file", "quote": "q"},
+                 about=["qoldaaaaaaaa"], by="owner")
+        self.add("dcacheaaaaaa", "decision", {"ask": "Where does the cache live?",
+                                             "choice": [{"label": "In memory"}, {"label": "On disk"}],
+                                             "pick": "In memory", "reason": "Memory is fast",
+                                             "doubt": "Memory may run out", "scope": "program-design",
+                                             "opened_by": "r-qoldaaaaaaaa"}, about=["qoldaaaaaaaa"])
+        self.question("qnewaaaaaaaa", "Which file holds the key now?", about=["qoldaaaaaaaa"],
+                      replaces="r-qoldaaaaaaaa")
+        self.add("anewaaaaaaaa", "answer", {"choice": "Beta", "why": "Two files now", "quote": "q"},
+                 about=["qnewaaaaaaaa"], by="owner")
+        self.add("dlangaaaaaaa", "decision", {"ask": "Which language writes the counter?",
+                                             "choice": [{"label": "Python"}, {"label": "Go"}],
+                                             "pick": "Python", "reason": "The repo already uses it",
+                                             "doubt": "Go may run faster", "scope": "program-design"})
+
+    def block_of(self, out, ask):
+        lines = out.splitlines()
+        heading = "### " + ask
+        self.assertIn(heading, lines, out)
+        # The last block of the ask: a decision with a doubt also heads a block in Least confident.
+        start = len(lines) - lines[::-1].index(heading)
+        end = next((i for i in range(start, len(lines)) if lines[i].startswith("#")), len(lines))
+        return lines[start:end]
+
+    def test_a_delegated_answer_is_no_decision_of_the_agent(self):
+        # The refusal counts `decision` records by the agent; a delegated answer is an answer.
+        self.question("qdelegaaaaaa", "Which unit counts the weights?", scope="product")
+        self.add("adelegaaaaaa", "answer", {"choice": "Alpha", "why": "Grams are enough", "delegated": True},
+                 about=["qdelegaaaaaa"], by="agent")
+        done = self.decisions()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Which unit counts the weights?", done.stdout)
+
+    def test_the_kept_line(self):
+        self.second_look_log()
+        self.add("skeptaaaaaaa", "status", {"state": "kept", "why": "still right"}, about=["dcacheaaaaaa"])
+        done = self.decisions()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        block = self.block_of(done.stdout, "Where does the cache live?")
+        why = [n for n, ln in enumerate(block) if ln.startswith("**Why:**")]
+        kept = [n for n, ln in enumerate(block) if ln.startswith("**Kept:**")]
+        self.assertEqual(len(why), 1, "\n".join(block))
+        self.assertEqual([block[n] for n in kept], ["**Kept:** still right"], "\n".join(block))
+        self.assertGreater(kept[0], why[0], "\n".join(block))
+        other = self.block_of(done.stdout, "Which language writes the counter?")
+        self.assertEqual([ln for ln in other if "**Kept:**" in ln], [], "\n".join(other))
+
+    def test_the_kept_line_holds_the_why_of_the_newest_kept_status(self):
+        self.second_look_log()
+        self.add("skept1aaaaaa", "status", {"state": "kept", "why": "first look"}, about=["dcacheaaaaaa"])
+        self.add("skept2aaaaaa", "status", {"state": "kept", "why": "still right"}, about=["dcacheaaaaaa"])
+        done = self.decisions()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        block = self.block_of(done.stdout, "Where does the cache live?")
+        self.assertEqual([ln for ln in block if ln.startswith("**Kept:**")], ["**Kept:** still right"],
+                         "\n".join(block))
 
 
 class CardsTest(unittest.TestCase):
@@ -522,6 +634,24 @@ class CardsTest(unittest.TestCase):
             self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
             position = found
         self.assertNotIn("(recommended)", out)
+
+    def test_the_block_holds_the_stakes_lines_when_the_question_holds_them(self):
+        # Fix round after verify (S11): the form of the inbox skill has a `Stakes:` line, then one
+        # `Stopped:` line and one `Holds up:` line, after `Why:`.
+        self.question("qaaaaaaaaaaa", "Which store holds the sightings?", stakes="Two slices wait on this",
+                      stopped="The seam of S3", holds_up="S4 and S5")
+        self.question("qbbbbbbbbbbb", "Which unit counts the weights?")
+        done = self.cards()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        first, second = self.blocks(done.stdout)
+        position = first.find("Why: Alpha wins on speed")
+        self.assertNotEqual(position, -1, first)
+        for line in ("Stakes: Two slices wait on this", "Stopped: The seam of S3", "Holds up: S4 and S5"):
+            found = first.find(line, position)
+            self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (line, first))
+            position = found
+        for word in ("Stakes:", "Stopped:", "Holds up:"):
+            self.assertNotIn(word, second)
 
     def test_the_idempotency_key_is_on_standard_error_and_stable(self):
         self.three()
