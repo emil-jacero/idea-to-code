@@ -284,5 +284,155 @@ class AutonomyTest(unittest.TestCase):
         self.assertEqual(self.printed(), "step (run)")
 
 
+import re  # noqa: E402
+
+DECISIONS_LOG = os.path.join(ROOT, "maintainer", "fixtures", "context", "decisions-full.jsonl")
+DECISIONS_NO_DOUBT = os.path.join(ROOT, "maintainer", "fixtures", "context", "decisions-no-doubt.jsonl")
+DECISIONS_EXPECTED = os.path.join(ROOT, "maintainer", "fixtures", "context", "decisions-full.expected.txt")
+SECTIONS = ("Least confident", "Changed in the build", "Product design", "Architecture design",
+            "Program design", "Slices and tests", "Critical behaviours")
+
+
+class DecisionsTest(unittest.TestCase):
+    """Slice S10: `context-print decisions --run <run> [--out <file>]` on decisions-full.jsonl.
+
+    The spec fixes the sections, the columns Decision, Decided, By and what each holds, not the
+    layout. A test reads a section as the text from its heading to the next of the seven headings."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+
+    def decisions(self, *extra, log=DECISIONS_LOG):
+        shutil.copy(log, self.log)
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        return subprocess.run([sys.executable, PRINT, "decisions", "--run", self.run_dir, *extra],
+                              capture_output=True, text=True, env=env, cwd=self.tmp.name)
+
+    def printed(self):
+        done = self.decisions()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def section(self, out, title):
+        body, inside = [], False
+        for line in out.splitlines():
+            if line.startswith("#"):
+                name = line.lstrip("#").strip()
+                if name in SECTIONS:
+                    inside = name == title
+                    continue
+            if inside:
+                body.append(line)
+        self.assertTrue(body, "no section %r in:\n%s" % (title, out))
+        return "\n".join(body)
+
+    def row(self, text, word):
+        lines = [ln for ln in text.splitlines() if word in ln and ln.lstrip().startswith("|")]
+        self.assertTrue(lines, "no table row holds %r in:\n%s" % (word, text))
+        return lines[0]
+
+    def test_a_settled_question_stands_under_its_scope_with_label_why_and_by(self):
+        section = self.section(self.printed(), "Architecture design")
+        self.assertIn("Which store holds the sightings?", section)
+        self.assertIn("A database", section)
+        self.assertIn("Queries need an index", section)
+        row = self.row(section, "Which store holds the sightings?")
+        self.assertIn("A database", row)
+        self.assertIn("owner", row)
+
+    def test_a_settled_question_stands_under_no_other_scope(self):
+        out = self.printed()
+        for title in ("Product design", "Program design", "Slices and tests"):
+            self.assertNotIn("Which store holds the sightings?", self.section(out, title))
+
+    def test_a_decision_of_the_agent_stands_under_its_scope_with_by_agent(self):
+        section = self.section(self.printed(), "Program design")
+        self.assertIn("Which language writes the counter?", section)
+        self.assertIn("Python", section)
+        self.assertIn("The repo already uses it", section)
+        self.assertIn("agent", self.row(section, "Which language writes the counter?"))
+
+    def test_least_confident_lists_the_decision_with_its_doubt(self):
+        section = self.section(self.printed(), "Least confident")
+        self.assertIn("Which language writes the counter?", section)
+        self.assertIn("Python may be too slow for video", section)
+
+    def test_least_confident_holds_no_answer_of_the_owner(self):
+        section = self.section(self.printed(), "Least confident")
+        self.assertNotIn("Which store holds the sightings?", section)
+
+    def test_critical_behaviours_hold_only_the_mark_that_was_not_dropped(self):
+        section = self.section(self.printed(), "Critical behaviours")
+        row = self.row(section, "Never lose a sighting")
+        self.assertIn("lost-data", row)
+        self.assertIn("A lost sighting cannot be counted again", row)
+        self.assertNotIn("Keep the camera key secret", section)
+        self.assertNotIn("Keep the camera key secret", self.printed())
+
+    def test_a_replaced_question_is_not_printed_but_the_later_answer_is(self):
+        out = self.printed()
+        self.assertNotIn("Should photos be kept?", out)
+        section = self.section(out, "Program design")
+        self.assertIn("Should photos be kept for a week?", section)
+        self.assertIn("Drop", self.row(section, "Should photos be kept for a week?"))
+        self.assertIn("Space is scarce", section)
+
+    def test_agent_decisions_with_no_doubt_exit_1_and_say_a_doubt_is_missing(self):
+        done = self.decisions(log=DECISIONS_NO_DOUBT)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("doubt", done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_agent_decisions_with_no_doubt_write_no_file(self):
+        target = os.path.join(self.tmp.name, "decisions.md")
+        done = self.decisions("--out", target, log=DECISIONS_NO_DOUBT)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("doubt", done.stderr)
+        self.assertFalse(os.path.exists(target))
+
+    def test_the_print_shows_no_record_id(self):
+        out = self.printed()
+        self.assertIn("Which store holds the sightings?", out)
+        self.assertIsNone(re.search(r"\br-[0-9a-z]{12}\b", out), out)
+
+    def test_out_writes_the_print_to_the_file_and_leaves_standard_output_empty(self):
+        expected = self.printed()
+        target = os.path.join(self.tmp.name, "decisions.md")
+        done = self.decisions("--out", target)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        with open(target, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), expected)
+
+    def test_out_in_a_folder_that_does_not_exist_exits_2(self):
+        done = self.decisions("--out", os.path.join(self.tmp.name, "nowhere", "decisions.md"))
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertNotIn("unknown subcommand", done.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "nowhere")))
+
+    def test_the_print_holds_the_why_but_no_quote_and_no_text_of_a_want(self):
+        out = self.printed()
+        self.assertIn("Queries need an index", out)
+        self.assertNotIn("Owner quote about the store", out)
+        self.assertNotIn("Owner quote about cameras", out)
+        self.assertNotIn("Wombat wish text for the idea", out)
+        self.assertNotIn("Wombat wish quote from the owner", out)
+
+    def test_done_when_the_print_holds_the_sections_and_columns_of_the_expected_file(self):
+        out = self.printed()
+        with open(DECISIONS_EXPECTED, encoding="utf-8") as handle:
+            wanted = [ln.rstrip("\n") for ln in handle if ln.strip()]
+        position = 0
+        for word in wanted:
+            found = out.find(word, position)
+            self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
+            position = found + len(word)
+
+
 if __name__ == "__main__":
     unittest.main()
