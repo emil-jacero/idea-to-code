@@ -312,3 +312,59 @@ After the fix, the test lock against `3e8bb5b` was clean, and the whole test com
 ### Answers
 
 - Answer: past | ed70298005e13949388f795de0abb95445d9d9d4 | keep | title of 72 characters, one over the limit | 2026-12-12T17:10Z
+
+## Fix round
+
+The round after the second verify pass. Base: main.
+
+Project rules: i2c.yaml repo.rules, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and before the fix commit of the round
+
+The second verify pass closed the 14 findings of the first. The test command (2383 tests), the check command and the test lock passed, each of the 133 scenarios had a test, and the record on `ed70298` answered the past commit. Two findings of the OpenSpec comparison and two of the docs check stayed open. One fix round runs without the owner, so the owner answered three questions, and this round is the one their answers start.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. `answer --choice` on a question of kind `text` ended in a `TypeError` traceback | Owner, then Test first | The owner chose a fix. New scenario "A choice on a text question". Fixed in `784158f`: `group_labels` gives no labels when the question holds no choices, so the refusal names "none" and exits 1 |
+| 2. The core named types in its code: the rules of How a record changes were code in `replay`, against "The core SHALL have no code for one type" | Owner, then Test first | The owner chose to move the rules into the type files. New requirements "The core has no code for one type" and "The lists of the replayed state come from replay rules", and the subsection `### The type files` of the interface sheet. Fixed in `784158f`: `replay` runs the rules of the type files, of the kinds `open`, `lacks`, `second_look` and `chain`. `question`, `decision`, `critical` and `claim` hold their rules, `question` and `decision` name `replace_field`, and `event` holds the `run` key that the default phase and the run of a session read. A rule of an unknown kind refuses the load with `TypeFileError`, which names the file and the kind. No string of the core is a type name |
+| Docs 1. `docs/design/context-system.md:865-866` said that `check --change` reads only `.md` files except `decisions.md` | Fix | Fixed in `784158f`: the doc says that the check reads every text file of the change folder, `decisions.md` included |
+| Docs 2. `docs/design/context-system.md:138-139` and `:161-162` said that the type files give the rules and that the core has no code for one type, which did not hold | Fix | Fixed in `784158f`: true after finding 2. The doc describes the replay rules of the type files, and its interface sheet of the core library gives the rule keys |
+| Lead: Least confident printed an empty section when the agent's only items were delegated answers | Owner, then Test first | The owner chose a fix. New requirement "Least confident says when the agent made no decision". Fixed in `784158f`: the agent's items for the section are its `decision` records, and with none it prints `The agent made no decision of its own.` |
+| Lead: a bad `CONTEXT_NOW` or `at` ended in a traceback | Owner, then Test first | The owner chose a fix. New requirement "A time that is not in the clock form is refused". Fixed in `784158f`: `append` checks both before it writes, and refuses with a line that names the one that is wrong |
+| Lead: the autonomy print counted the repo `i2c.yaml` only when it held the block `repo` | Owner, then Test first | The owner chose a fix. New sentence and scenario "A repo file with no repo block". Fixed in `784158f`: the repo file counts whatever blocks it holds; the workspace file still needs the block `workspace` |
+| Lead: duplicated code (`_default_source`, `wrong()`, `_scan`, the body helpers, the answer and replace maps) | Owner, then Fix | The owner chose a fix. Fixed in `784158f`, under the tests as they were: `add()` calls `_default_source()`; `wrong()` and `body_of()` have one definition each, in the core; `scan()` is the one parse of the log lines, for `read` and `check`; `_settled` and `resume` read `named` and `replaced_by` from the `State`. The dead `kept` lookup of `_settled` is gone |
+
+### Questions to the owner
+
+Three, in one Inbox message, each answered with the recommended option or more:
+
+- "A text question answered with `--choice` crashes with a traceback. Fix it in a second fix round?" Answer: "Fix both in a second fix round, test first".
+- "The record rules are code, but the spec says "no code for one type". Which way?" Answer: "Move the rules into the type files now, in the second fix round".
+- "Which leads of the second pass should the same round fix too?" Answer: all four: the empty Least confident section, the traceback on a bad `CONTEXT_NOW` or `at`, the repo `i2c.yaml` with no `repo` block, and the duplicated code.
+
+No answer changes what the ledger of the change settled: the move of the rules into the type files carries out the settled decision that a new type is a new file, so the ledger has no new entry.
+
+### Commits of the round
+
+- `d874fba` test(context): cover the findings of the second verify of the core (Tests-For: verify). It carries the spec edits of the owner's answers and the subsection `### The type files` of the interface sheet.
+- `784158f` fix(context): close the findings of the second verify of the core
+
+### Tests of the round
+
+Red before the fix, 8, each on an assertion on its scenario: `test_a_choice_on_a_text_question` (finding 1), `test_the_core_names_no_type`, `test_a_replay_rule_of_an_unknown_kind_is_refused` and `test_a_new_type_gets_its_list_from_its_replay_rule` (finding 2), `test_a_clock_that_is_not_in_the_clock_form_is_refused` and `test_a_given_time_that_is_not_in_the_clock_form_is_refused` (the clock), `test_least_confident_when_the_agent_made_no_decision` and `test_a_repo_file_with_no_repo_block`. No guard test. The red check passed with no flag. The existing replay tests stayed as they were, and pass on the rules from the type files.
+
+After the fix, the test lock against `d874fba` was clean, and the whole test command ran 2391 tests with no failure and 8 skipped. The check command passed.
+
+### Assumptions of the writers
+
+- Test writer: the refusal of a rule of an unknown kind may be of any error class, and is told by its message, which holds the file name and the kind (which error?). The test type file of the new list writes `until: []` and leaves out `replaced` (which keys does the rule need?). A list that no record fills is on the `State`, empty (is the list there before a record?). "Names `at`" is read as the word `at` in the refusal, and "one line" as one non-empty line of standard error (how is the refusal told?).
+- Code writer: `named` maps an id to the records that name it, by type, in log order (what does `named` hold?). A decision of the agent for Least confident is a `decision` record by agent (does a delegated answer count?). The refusal of a rule kind is `TypeFileError`, a `ValueError` (which class?). A time must match `YYYY-MM-DDTHH:MM:SSZ` with padded numbers and parse (is `2026-1-2T1:2:3Z` a time?). `wrong()` lives in the core library (where does the shared helper live?). The rule loader also refuses a rule that names no list or map (what of a rule with no name?).
+
+### Leads
+
+- `context_core.wrong()` prints to standard error from the library: a helper of the commands that lives in the library, so that both commands share it.
+- A `run.phase` key with no `when` would end in a `KeyError`; no type file holds one, and the rule loader checks only the `replay` rules.
+- The leads of the second verify pass that this round did not touch: the signature of `append` in `docs/design/context-system.md` and its Exit 1 list of `add`, `record_problems` dropping the about problems by a regex on their text, the private call to `context_core._project_records`, the options of `context-print` read by position, `_seam_findings` inside code fences, the branch 2 commits behind `origin/main`, and the `i2c.yaml` version notice.
+- A body that is truthy but not an object no longer ends in a traceback in `_critical_findings` and `_pick_label`, because they use `body_of` now.
