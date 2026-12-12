@@ -80,3 +80,44 @@ None.
 Project rules: i2c.yaml repo.rules.pull_request, repo.rules.release, repo.rules.merge, AGENTS.md ## Text rules
 
 Check command: `python3 -I -B maintainer/check_tree.py`, before each code commit, also with the private words list of the primary checkout.
+
+## Fix round
+
+Base: origin/main. Verify pass 1 found 11 findings and seven leads; the owner answered seven questions in one Inbox message.
+
+| Finding | Route | Outcome |
+|---|---|---|
+| D1 `docs/reference/setup.md`: exit 3 `needs: --yes` and the refused `openspec/` | Fix | fixed in `bdacd72` |
+| D2 `docs/reference/optional-parts.md`: work that spans repos | Fix | fixed in `bdacd72` |
+| D3 `skills/setup/CONFIG.md`: the readers of `workspace.openspec_store` | Fix | fixed in `bdacd72` |
+| D4 `skills/setup/SKILL.md`: "A workspace holds no repo." | Fix | fixed in `bdacd72` |
+| D5 `docs/decisions.md:81`: the forecast of the keys of a workspace file | Owner | kept as written: a decision record keeps the view of its time |
+| W1 setup cannot reach `--kind repo` | Owner, then Test first | spec changed: one question for a git repo with no child git repo whose file is a workspace file; tests `233256d`, fix `bdacd72` |
+| W2 a dangling `openspec-*` link is not listed | Test first | tests `233256d`, fix `bdacd72` (`Cleanup.find` counts links) |
+| U1 a set-up workspace changes no file and stops | Owner | kept; requirement "Setup leaves a workspace that is set up" added, guard test in `233256d` |
+| U2 setup leaves the owner's same-heading section | Owner | kept; requirement "Setup leaves a section of the owner in the guide of a workspace" added, guard test in `233256d` |
+| P1 `443656d` title is 73 characters | Past commit | owner: keep |
+| P2 `1db5097` title is 74 characters | Past commit | owner: keep |
+
+The owner asked for all seven leads. Six are fixed in `bdacd72`: the exit-0 row of `MIGRATE.md`, "on a no" in step 2 of the path of a workspace, `--keep-openspec` on a later run, the child repos' own commits in `WORKSPACE.md`, the run folder path in `docs/reference/idea.md`, and four terms in `GLOSSARY.md`. The lead on `migrate_config.py` (`if others or not repo:`) is not changed: the branch `not repo` reports an empty `repo` block, which no other line reports, so the condition is needed.
+
+No answer changed what an entry of the ledger settled, so the ledger has no new entry.
+
+Commits of the round:
+- `233256d` test(setup): cover the kind question of a repo and a dangling link (`Tests-For: verify`, with the spec edits)
+- `bdacd72` fix(setup): ask the kind of a repo set up as a workspace
+
+Tests: 7 new tests red for the right reason before the code (5 for W1, 2 for W2); 2 guard tests (U1, U2) passed their break checks. The test writer corrected three existing tests whose matching the new kind rule would break: `test_a_folder_with_the_block_workspace_is_a_workspace_with_no_question` (it now needs the exception), `TestSetupConvertsAFolderOfTheWrongKind.test_the_trial_run_comes_before_the_run_with_yes` and `test_setup_choices.test_the_dry_run_comes_before_the_yes` (each scoped to its section), and deleted `test_a_repo_whose_file_is_a_workspace_file_is_converted_with_kind_repo`, which the W1 tests replace. The test lock held after the code writer. The full suite passed: 2363 tests, OK, 8 skipped.
+
+Assumptions of the writers: the W1 question stands in the section on the kind, above step 1; the W2 rule "folder or link" holds for `.claude/skills/` only, as the spec writes it; the "Avoid" words of the four glossary terms are the code writer's choice.
+
+Bugs fixed: W2. Bugs left: none. Disputed tests: none.
+
+Project rules: i2c.yaml repo.rules.commit (absent, defaults), repo.rules.release, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks), with the private words list of the primary checkout.
+
+### Answers
+
+- Answer: past | 443656dee5e58d563287994079a7d0d122633715 | keep | P1: title of 73 characters, over the 72 of the Subject rule | 2026-12-12T09:11:00Z
+- Answer: past | 1db509748347297ae41c4b953b9ea2c0a9c0d9b4 | keep | P2: title of 74 characters, over the 72 of the Subject rule | 2026-12-12T09:11:00Z
