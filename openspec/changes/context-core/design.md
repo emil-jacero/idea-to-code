@@ -63,7 +63,7 @@ The commands call it; no skill does.
 - `context_core.model(prompt, text) -> str`: one call of the model command; raises `ModelOff` with no command.
 - The files: `log.jsonl`, `log.lock` and the envelope of a record: `v`, `id`, `at`, `run`, `phase`, `type`, `type_v`, `by`, `source`, `about`, `body`. The envelope and the type files are a public contract: other tools and old runs read them.
 - The home folder: the core rewrites a path under the home folder, as written in `$HOME` and in its resolved form (`os.path.realpath`), to `<home>/`.
-- The environment: `CONTEXT_NOW` sets the time of a write; `CONTEXT_MODEL` names the model command.
+- The environment: `CONTEXT_NOW` sets the time of a write, and a value that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused, as is an `at` that is not; `CONTEXT_MODEL` names the model command.
 
 It hides the lock, the line format, the newline repair after a torn line, the home-folder rewrite, the id form and the type check.
 
@@ -148,10 +148,11 @@ context-print autonomy  --run <run folder> [--repo <folder>]
 - `--out`: write the print to the file in place of standard output.
 - `--chat`: the lettered chat form, for the switch `global.plannotator` off.
 - `decisions`: Critical behaviours is the block `### Critical behaviours` at the end of the section Product design. A decision that a status `kept` with a why names carries the line `**Kept:** <why>` after its `**Why:**` line, with the why of the newest such status.
+- `decisions`: Least confident says `The agent made no decision of its own.` when no `decision` record of the agent stands; a delegated answer is no decision of the agent.
 - `resume`: also prints the line `Autonomy: <value> (<source>)`, as `autonomy` gives it, with the current folder as the repo.
 - `cards`: a question that holds `stakes`, `stopped` and `holds_up` gets the lines `Stakes:`, `Stopped:` and `Holds up:` after `Why:`.
 - `cards`, Inbox form: standard output holds the message body; standard error holds one line `idempotency_key: <key>`, to pass to the send, so a repeated send is one message.
-- `autonomy`: prints `<value> (<source>)`, where the source is `run`, `workspace`, `repo` or `default`.
+- `autonomy`: prints `<value> (<source>)`, where the source is `run`, `workspace`, `repo` or `default`. The workspace file counts only when it holds the block `workspace`; the repo file counts whatever blocks it holds.
 - Exit 0: done; `cards` prints nothing when nothing waits. Exit 1: the print would hold a home path; `decisions` when the `decision` records of the agent hold no doubt. Nothing is written. Exit 2: no run folder; a folder of `--out` that does not exist.
 
 It hides the replay, the layout of each print and the first line of each card.

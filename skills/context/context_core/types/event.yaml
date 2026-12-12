@@ -22,3 +22,6 @@ fields:
   thread:
     type: string
 states: []
+run:
+  phase: {when: {kind: started}, field: step}
+  session: session

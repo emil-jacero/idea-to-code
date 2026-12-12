@@ -13,3 +13,5 @@ fields:
     type: string
     required: true
 states: [dropped]
+replay:
+  - {rule: open, list: critical, until: [], states: [dropped]}

@@ -47,3 +47,7 @@ fields:
   predicted:
     type: string
 states: [sent, dropped]
+replace_field: replaces
+replay:
+  - {rule: open, list: open_questions, until: [answer], states: [dropped], replaced: true}
+  - {rule: lacks, list: needs_why, of: answer, by: owner, field: choice, differs_from: recommended, lacks: why}

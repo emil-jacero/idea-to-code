@@ -37,3 +37,6 @@ fields:
   rule:
     type: string
 states: [kept]
+replace_field: replaces
+replay:
+  - {rule: second_look, list: second_looks, link: opened_by, settled_by: answer, label: [choice, other], states: [kept], replaced: true}

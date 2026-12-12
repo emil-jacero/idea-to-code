@@ -10,11 +10,14 @@ resume prints the idea, the autonomy as the autonomy print gives it (the repo is
 was sent, and the decisions with their why and a mark on each second look.
 
 autonomy prints `<value> (<source>)`: the newest autonomy event of the run, then the workspace
-i2c.yaml above the primary checkout of the repo, then the i2c.yaml of the repo, then `step`.
+i2c.yaml above the primary checkout of the repo (it counts only with the block `workspace`), then the
+i2c.yaml of the repo (it counts whatever blocks it holds), then `step`.
 
 decisions prints the decisions file: Least confident, Changed in the build, the four levels with the
-columns Decision, Decided and By, and the block `### Critical behaviours` at the end of Product design. With --out it writes the file and prints
-nothing. It exits 1, writing nothing, when decisions of the agent hold no doubt.
+columns Decision, Decided and By, and the block `### Critical behaviours` at the end of Product design.
+Least confident lists the doubts of the decisions of the agent, and says `The agent made no decision of
+its own.` when none stands (a delegated answer is no decision of the agent). With --out it writes the
+file and prints nothing. It exits 1, writing nothing, when decisions of the agent hold no doubt.
 
 cards prints one Inbox question block for each open question not yet sent, with the line
 `idempotency_key: <key>` on standard error; with --chat it prints the lettered chat form and no key. It
@@ -37,9 +40,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
 
 
-def wrong(message):
-    print(message, file=sys.stderr)
-    return 2
+wrong = context_core.wrong
+body_of = context_core.body_of
 
 
 def _first_line(text):
@@ -51,7 +53,7 @@ def _sent_ref(records, ident):
     """The ref of the newest status `sent` on a question, or None."""
     ref = None
     for r in records:
-        body = r.get("body") if isinstance(r.get("body"), dict) else {}
+        body = body_of(r)
         if r.get("type") == "status" and ident in (r.get("about") or []) and body.get("state") == "sent":
             ref = body.get("ref") or "sent"
     return ref
@@ -64,9 +66,6 @@ def resume(run):
         return 0
     state = context_core.replay(records)
     by_id = {r.get("id"): r for r in records}
-
-    def body_of(r):
-        return r.get("body") if isinstance(r.get("body"), dict) else {}
 
     ideas = [r for r in records if r.get("type") == "want" and body_of(r).get("idea")]
     if ideas:
@@ -99,8 +98,7 @@ def resume(run):
             print("- %s (%s)" % (_first_line(body_of(by_id[ident]).get("ask", "")),
                                  ref if ref else "not sent"))
 
-    replaced = {body_of(r).get("replaces") for r in records if r.get("type") == "decision"}
-    decisions = [r for r in records if r.get("type") == "decision" and r.get("id") not in replaced]
+    decisions = [r for r in records if r.get("type") == "decision" and r.get("id") not in state.replaced_by]
     if decisions:
         print("Decisions:")
         for r in decisions:
@@ -133,14 +131,15 @@ def _primary_checkout(repo):
     return os.path.dirname(common) if os.path.basename(common) == ".git" else repo
 
 
-def _file_autonomy(folder, block):
-    """global.autonomy of the i2c.yaml in a folder when the file holds the block, else None."""
+def _file_autonomy(folder, block=None):
+    """global.autonomy of the i2c.yaml in a folder, when the file holds the block (any blocks when none is
+    named), else None."""
     try:
         with open(os.path.join(folder, "i2c.yaml"), encoding="utf-8") as handle:
             data = yaml.safe_load(handle)
     except (OSError, yaml.YAMLError):
         return None
-    if not isinstance(data, dict) or block not in data:
+    if not isinstance(data, dict) or (block is not None and block not in data):
         return None
     section = data.get("global")
     value = section.get("autonomy") if isinstance(section, dict) else None
@@ -148,18 +147,19 @@ def _file_autonomy(folder, block):
 
 
 def autonomy_text(run, repo):
-    """The autonomy as `<value> (<source>)`: the run, the workspace, the repo, else `step (default)`."""
+    """The autonomy as `<value> (<source>)`: the run, the workspace file (with the block `workspace`), the
+    repo file (whatever blocks it holds), else `step (default)`."""
     records, _problems = context_core.read(run)
     value = None
     for r in records:
-        body = r.get("body") if isinstance(r.get("body"), dict) else {}
+        body = body_of(r)
         if r.get("type") == "event" and body.get("kind") == "autonomy" and body.get("value") in AUTONOMY_VALUES:
             value = body["value"]
     if value:
         return "%s (run)" % value
     primary = _primary_checkout(repo)
     for folder, block, source in ((os.path.dirname(primary), "workspace", "workspace"),
-                                  (repo, "repo", "repo")):
+                                  (repo, None, "repo")):
         found = _file_autonomy(folder, block)
         if found:
             return "%s (%s)" % (found, source)
@@ -183,40 +183,33 @@ def _cell(text):
     return _one_line(text).replace("|", "\\|")
 
 
-def _body(r):
-    return r.get("body") if isinstance(r.get("body"), dict) else {}
-
-
 def _settled(records, state):
     """The settled items that stand: each a dict with ask, scope, decided, by, why, doubt, others, before, phase."""
     by_id = {r.get("id"): r for r in records}
-    answers = {}
-    for r in records:
-        if r.get("type") == "answer":
-            for target in r.get("about") or []:
-                answers.setdefault(target, []).append(r)
-    replaced = {_body(r).get("replaces") for r in records if r.get("type") in ("question", "decision")}
+
+    def answers_of(ident):
+        return state.named.get(ident, {}).get("answer", [])
+
     kept = {}
     for r in records:
-        if r.get("type") == "status" and _body(r).get("state") == "kept" and _one_line(_body(r).get("why")):
+        if r.get("type") == "status" and body_of(r).get("state") == "kept" and _one_line(body_of(r).get("why")):
             for target in r.get("about") or []:
-                kept[target] = _one_line(_body(r).get("why"))
+                kept[target] = _one_line(body_of(r).get("why"))
 
     def label(answer):
-        b = _body(answer)
+        b = body_of(answer)
         return _one_line(b.get("choice") or b.get("other"))
 
     items = []
     for r in records:
-        b, ident = _body(r), r.get("id")
-        if ident in replaced or b.get("scope") not in dict(LEVELS):
+        b, ident = body_of(r), r.get("id")
+        if ident in state.replaced_by or b.get("scope") not in dict(LEVELS):
             continue
         item = {"ask": _one_line(b.get("ask")), "kept": kept.get(ident, ""), "scope": b["scope"], "phase": r.get("phase"),
                 "options": b.get("choice") if isinstance(b.get("choice"), list) else [], "doubt": "", "before": None, "is_decision": False}
-        if r.get("type") == "question" and answers.get(ident):
-            newest = answers[ident][-1]
-            item["kept"] = kept.get(newest.get("id"), item["kept"])
-            item.update(decided=label(newest), by=newest.get("by"), why=_one_line(_body(newest).get("why")),
+        if r.get("type") == "question" and answers_of(ident):
+            newest = answers_of(ident)[-1]
+            item.update(decided=label(newest), by=newest.get("by"), why=_one_line(body_of(newest).get("why")),
                         picked=label(newest))
         elif r.get("type") == "decision":
             item["is_decision"] = True
@@ -225,8 +218,8 @@ def _settled(records, state):
         else:
             continue
         old = by_id.get(b.get("replaces"))
-        if old is not None and answers.get(old.get("id")):
-            item["before"] = label(answers[old["id"]][-1])
+        if old is not None and answers_of(old.get("id")):
+            item["before"] = label(answers_of(old["id"])[-1])
         item["replaces"] = old is not None
         items.append(item)
     return items
@@ -240,7 +233,7 @@ def _critical_lines(records, state):
         return lines + ["No behaviour of this change is marked as critical."]
     lines += ["| Behaviour | Criterion | Why | Marked by |", "| --- | --- | --- | --- |"]
     for r in marks:
-        b = _body(r)
+        b = body_of(r)
         lines.append("| %s | %s | %s | %s |" % (_cell(b.get("behaviour")), _cell(b.get("criterion")),
                                                _cell(b.get("why")), r.get("by")))
     return lines
@@ -250,8 +243,8 @@ def render_decisions(records):
     """The text of the decisions file, or raises ValueError when agent decisions hold no doubt."""
     state = context_core.replay(records)
     items = _settled(records, state)
-    agent = [i for i in items if i["by"] == "agent"]
-    if any(i["is_decision"] for i in agent) and not any(i["doubt"] for i in agent):
+    agent = [i for i in items if i["is_decision"] and i["by"] == "agent"]
+    if agent and not any(i["doubt"] for i in agent):
         raise ValueError("no decision of the agent holds a doubt: record a doubt on the decisions that are least sure")
     lines = ["# Decisions", "",
              "The context tool printed this file from the log. Do not edit it: the next print writes it again."]
@@ -338,8 +331,8 @@ def _unsent_questions(records):
 
 
 def _choices(question):
-    choices = _body(question).get("choice")
-    if _body(question).get("kind") == "text" or not isinstance(choices, list):
+    choices = body_of(question).get("choice")
+    if body_of(question).get("kind") == "text" or not isinstance(choices, list):
         return []
     return [c for c in choices if isinstance(c, dict) and _one_line(c.get("label"))]
 
@@ -347,7 +340,7 @@ def _choices(question):
 def render_card(question):
     """One Inbox question block in the form of the inbox skill: the ask first, then the background,
     each label with its Pros and Cons, Recommended and Why, then the Stakes, Stopped and Holds up lines."""
-    b = _body(question)
+    b = body_of(question)
     lines = [":::question", _one_line(b.get("ask")), ""]
     if _one_line(b.get("background")):
         lines += [str(b["background"]).strip(), ""]
@@ -370,7 +363,7 @@ def render_card(question):
 
 def render_chat_card(question):
     """One question in the chat form: the ask, the background and the choices lettered from a."""
-    b = _body(question)
+    b = body_of(question)
     lines = [_one_line(b.get("ask")), ""]
     if _one_line(b.get("background")):
         lines += [str(b["background"]).strip(), ""]

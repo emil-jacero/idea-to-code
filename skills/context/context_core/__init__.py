@@ -8,6 +8,7 @@ import secrets
 import shlex
 import shutil
 import subprocess
+import sys
 
 import yaml
 
@@ -26,13 +27,48 @@ class Refused(Exception):
     """A record that fails its check."""
 
 
+RULE_KINDS = ("open", "lacks", "second_look", "chain")
+
+
+class TypeFileError(ValueError):
+    """A type file that the core cannot load."""
+
+
+def wrong(message):
+    """Say a wrong call on standard error and give its exit code, 2."""
+    print(message, file=sys.stderr)
+    return 2
+
+
+def body_of(record):
+    """The body of a record when it is an object, else an empty one."""
+    body = record.get("body")
+    return body if isinstance(body, dict) else {}
+
+
+def _rule_problem(rule):
+    """Why a replay rule cannot be used, or None."""
+    kind = rule.get("rule") if isinstance(rule, dict) else None
+    if kind not in RULE_KINDS:
+        return "its replay rule is of the kind %r, which the core does not know; the kinds are %s" % (
+            kind, ", ".join(RULE_KINDS))
+    key = "map" if kind == "chain" else "list"
+    if not isinstance(rule.get(key), str) or not rule[key]:
+        return "its replay rule of the kind %s names no %s" % (kind, key)
+    return None
+
+
 def types():
-    """The loaded type files, by name."""
+    """The loaded type files, by name. A replay rule of an unknown kind refuses the load."""
     found = {}
     for name in sorted(os.listdir(TYPES_DIR)):
         if name.endswith(".yaml"):
             with open(os.path.join(TYPES_DIR, name), encoding="utf-8") as f:
                 spec = yaml.safe_load(f)
+            for rule in spec.get("replay") or []:
+                problem = _rule_problem(rule)
+                if problem:
+                    raise TypeFileError("%s: %s" % (name, problem))
             found[spec["name"]] = spec
     return found
 
@@ -52,10 +88,27 @@ def source_problem(source):
     return None
 
 
+_CLOCK_SHAPE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
+
+
+def _clock_problem(name, value):
+    """Why a time is not in the clock form `YYYY-MM-DDTHH:MM:SSZ`, or None."""
+    if isinstance(value, str) and _CLOCK_SHAPE.fullmatch(value):
+        try:
+            datetime.datetime.strptime(value, CLOCK_FORMAT)
+            return None
+        except ValueError:
+            pass
+    return "%s %r is not in the form YYYY-MM-DDTHH:MM:SSZ" % (name, value)
+
+
 def _now():
     """The time of a write: `CONTEXT_NOW` when set, else the clock, in UTC to the second."""
     fixed = os.environ.get("CONTEXT_NOW")
     if fixed:
+        problem = _clock_problem("CONTEXT_NOW", fixed)
+        if problem:
+            raise Refused(problem)
         return fixed
     return datetime.datetime.now(datetime.timezone.utc).strftime(CLOCK_FORMAT)
 
@@ -123,10 +176,13 @@ def _project_records(run):
 
 
 def _newest_started_step(run):
+    """The step of the newest record that starts a step (a `run.phase` rule of a type file), else `none`."""
+    known = types()
     for record in reversed(read(run)[0]):
-        body = record.get("body")
-        if record.get("type") == "event" and isinstance(body, dict) and body.get("kind") == "started":
-            return body.get("step") or "none"
+        rule = (known.get(record.get("type")) or {}).get("run", {}).get("phase")
+        body = body_of(record)
+        if rule and all(body.get(key) == value for key, value in rule["when"].items()):
+            return body.get(rule["field"]) or "none"
     return "none"
 
 
@@ -165,6 +221,8 @@ def _group_problems(name, field, value):
 
 def group_labels(field, value):
     """The labels of a group value that holds them, in order."""
+    if not isinstance(value, list):
+        return []
     first = next(iter(field["fields"]))
     return [item.get(first) for item in value if isinstance(item, dict)]
 
@@ -277,6 +335,13 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
     spec = types().get(type)
     if spec is None:
         raise Refused("unknown type: %s" % type)
+    if at is None:
+        now = _now()
+    else:
+        now = at
+        problem = _clock_problem("at", at)
+        if problem:
+            raise Refused(problem)
     phase = phase or _newest_started_step(run)
     source = source or "tool:context-record"
     about = list(about)
@@ -288,7 +353,6 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
     problems = _check(spec, run, body, by, phase, source, about)
     if problems:
         raise Refused("\n".join(problems))
-    now = at or _now()
     record = {
         "v": ENVELOPE_VERSION,
         "id": _new_id(now),
@@ -325,33 +389,48 @@ def append(run, type, body, *, by, phase=None, source=None, about=(), at=None,
     return record
 
 
+def scan(run):
+    """The lines of the log that are not blank, and whether the log ends in a newline.
+
+    Each line is `(number, record, why)`: the record is None, and `why` says so, when the line is not a
+    JSON object."""
+    path = os.path.join(run, LOG)
+    if not os.path.exists(path):
+        return [], True
+    with open(path, encoding="utf-8") as f:
+        data = f.read()
+    lines = []
+    for number, text in enumerate(data.split("\n"), 1):
+        if not text.strip():
+            continue
+        try:
+            value = json.loads(text)
+        except ValueError as error:
+            lines.append((number, None, "not JSON: %s" % error))
+            continue
+        if isinstance(value, dict):
+            lines.append((number, value, None))
+        else:
+            lines.append((number, None, "not a JSON object"))
+    return lines, data.endswith("\n")
+
+
 def read(run):
     """Every whole line of the log, and each skipped line or newer type version with its number and cause."""
     records, problems = [], []
-    path = os.path.join(run, LOG)
-    if not os.path.exists(path):
-        return records, problems
     known = types()
-    with open(path, encoding="utf-8") as f:
-        for number, text in enumerate(f.read().split("\n"), 1):
-            if not text.strip():
-                continue
-            try:
-                value = json.loads(text)
-            except ValueError as error:
-                problems.append((number, "not JSON: %s" % error))
-                continue
-            if not isinstance(value, dict):
-                problems.append((number, "not a JSON object"))
-                continue
-            spec = known.get(value.get("type"))
-            version = value.get("type_v")
-            if spec and isinstance(version, int) and not isinstance(version, bool) \
-                    and version > spec["version"]:
-                problems.append((number, "type_v %d of %s is newer than the type file, version %d; "
-                                         "read with the fields this reader knows"
-                                 % (version, value["type"], spec["version"])))
-            records.append(value)
+    for number, value, why in scan(run)[0]:
+        if value is None:
+            problems.append((number, why))
+            continue
+        spec = known.get(value.get("type"))
+        version = value.get("type_v")
+        if spec and isinstance(version, int) and not isinstance(version, bool) \
+                and version > spec["version"]:
+            problems.append((number, "type_v %d of %s is newer than the type file, version %d; "
+                                     "read with the fields this reader knows"
+                             % (version, value["type"], spec["version"])))
+        records.append(value)
     return records, problems
 
 
@@ -364,129 +443,161 @@ def first_line_key(ask):
 
 
 class State:
-    """What a replay of a log gives. Each list holds record ids in log order."""
+    """What a replay of a log gives. Each list holds record ids in log order, each map a newest value by id.
 
-    def __init__(self):
-        self.open_questions = []
-        self.needs_why = []
-        self.second_looks = []
-        self.critical = []
-        self.waiting = []
-        self.states = {}  # record id -> the newest state word a status set on it
-        self.marks = {}   # id of the first claim -> the newest mark
+    Besides `states`, `waiting`, `named` and `replaced_by`, it holds each list and each map that a replay
+    rule of a loaded type file names."""
+
+    def __init__(self, known):
+        self.states = {}       # record id -> the newest state word a status set on it
+        self.waiting = []      # ids of the records that wait for a record of the type their type file names
+        self.named = {}        # record id -> {type name -> the records of that type that name it, in log order}
+        self.replaced_by = {}  # record id -> the id of the newest record of its type that replaces it
+        for spec in known.values():
+            for rule in spec.get("replay") or []:
+                setattr(self, rule["map"] if rule["rule"] == "chain" else rule["list"],
+                        {} if rule["rule"] == "chain" else [])
 
 
-def _answer_label(answer):
-    body = answer.get("body") or {}
-    return body.get("choice") or body.get("other")
+def _label(record, fields):
+    """The first of the fields that the body of a record sets."""
+    body = body_of(record)
+    for name in fields:
+        if body.get(name):
+            return body[name]
+    return None
+
+
+def _rule_open(state, record, rule, by_id, root):
+    """Open until a record of a type in `until` names it, a status in `states` sets, or (`replaced`) a later
+    record of its type replaces it."""
+    ident = record.get("id")
+    named = state.named.get(ident, {})
+    if any(kind in named for kind in rule.get("until") or []):
+        return
+    if state.states.get(ident) in (rule.get("states") or []):
+        return
+    if rule.get("replaced") and ident in state.replaced_by:
+        return
+    getattr(state, rule["list"]).append(ident)
+
+
+def _rule_lacks(state, record, rule, by_id, root):
+    """The newest record of type `of` that names it is `by` that party, differs in `field` from this
+    record's `differs_from` and leaves `lacks` empty."""
+    named = state.named.get(record.get("id"), {}).get(rule["of"], [])
+    if not named:
+        return
+    newest = named[-1]
+    body = body_of(newest)
+    wanted = body_of(record).get(rule["differs_from"])
+    picked = body.get(rule["field"])
+    if newest.get("by") == rule["by"] and wanted and picked and picked != wanted \
+            and not body.get(rule["lacks"]):
+        getattr(state, rule["list"]).append(record.get("id"))
+
+
+def _rule_second_look(state, record, rule, by_id, root):
+    """The record its `link` names was replaced, and the newest replacement was settled by a record of
+    type `settled_by` with another label than the replaced one had."""
+    ident = record.get("id")
+    if state.states.get(ident) in (rule.get("states") or []):
+        return
+    if rule.get("replaced") and ident in state.replaced_by:
+        return
+    opened = body_of(record).get(rule["link"])
+    if not isinstance(opened, str) or opened not in by_id or opened not in state.replaced_by:
+        return
+    latest, seen = opened, set()
+    while latest in state.replaced_by and latest not in seen:
+        seen.add(latest)
+        latest = state.replaced_by[latest]
+    settled = state.named.get(latest, {}).get(rule["settled_by"], [])
+    if latest == opened or not settled:
+        return
+    before = [_label(r, rule["label"]) for r in state.named.get(opened, {}).get(rule["settled_by"], [])]
+    if not before or _label(settled[-1], rule["label"]) != before[-1]:
+        getattr(state, rule["list"]).append(ident)
+
+
+def _rule_chain(state, record, rule, by_id, root):
+    """The map at the first record of its chain takes the value of `field`."""
+    body = body_of(record)
+    if rule["field"] in body:
+        ident = record.get("id")
+        getattr(state, rule["map"])[root.get(ident, ident)] = body[rule["field"]]
+
+
+RULES = {"open": _rule_open, "lacks": _rule_lacks, "second_look": _rule_second_look,
+         "chain": _rule_chain}
 
 
 def replay(records):
     """The state of a run by the rules of How a record changes, from its lines in order.
 
-    Nothing is stored: the second look and every list come from the links of the records."""
+    The rules come from the type files: the state words of a status, the types a record waits for, the
+    field that replaces a record, and the replay rules that fill each list and map. Nothing is stored:
+    the second look and every list come from the links of the records."""
     known = types()
     by_id = {}
     for record in records:
         if isinstance(record.get("id"), str):
             by_id[record["id"]] = record
-    state = State()
-    answers = {}   # id -> its answers, in order
-    named_by = {}  # id -> the types of the records that name it
-    replaced = {}  # id -> the id of the newest record of the same type that replaces it
-    root = {}      # id -> the first record of the chain of records of its type that name each other
+    state = State(known)
+    root = {}  # id -> the first record of the chain of records of its type that name each other
     for record in records:
         ident, type_name = record.get("id"), record.get("type")
         about = [a for a in (record.get("about") or []) if isinstance(a, str)]
-        body = record.get("body") if isinstance(record.get("body"), dict) else {}
-        spec = known.get(type_name)
-        for target in about:
-            named_by.setdefault(target, set()).add(type_name)
-        if type_name == "answer":
-            for target in about:
-                answers.setdefault(target, []).append(record)
-        if spec and spec.get("state_field") and not body.get(spec.get("part_field", "")):
+        body = body_of(record)
+        spec = known.get(type_name) or {}
+        for target in dict.fromkeys(about):
+            state.named.setdefault(target, {}).setdefault(type_name, []).append(record)
+        if spec.get("state_field") and not body.get(spec.get("part_field", "")):
             word = body.get(spec["state_field"])
             for target in about:
                 listed = known.get(by_id.get(target, {}).get("type"), {}).get("states", [])
                 if isinstance(word, str) and word in listed:
                     state.states[target] = word
-        replaces = body.get("replaces")
+        replaces = body.get(spec["replace_field"]) if spec.get("replace_field") else None
         if isinstance(replaces, str) and replaces in by_id and by_id[replaces].get("type") == type_name:
-            replaced[replaces] = ident
+            state.replaced_by[replaces] = ident
         for target in about:
             if target in by_id and by_id[target].get("type") == type_name:
                 root[ident] = root.get(target, target)
                 break
     for record in records:
-        ident, type_name = record.get("id"), record.get("type")
-        body = record.get("body") if isinstance(record.get("body"), dict) else {}
-        spec = known.get(type_name) or {}
-        if spec.get("waits_for") and spec["waits_for"] not in named_by.get(ident, ()):
+        spec = known.get(record.get("type"))
+        if not spec:
+            continue
+        ident = record.get("id")
+        if spec.get("waits_for") and spec["waits_for"] not in state.named.get(ident, ()):
             state.waiting.append(ident)
-        if type_name == "claim" and "mark" in body:
-            state.marks[root.get(ident, ident)] = body["mark"]
-        if type_name == "question":
-            if not answers.get(ident) and state.states.get(ident) != "dropped" and ident not in replaced:
-                state.open_questions.append(ident)
-            if _needs_why(record, answers.get(ident, [])):
-                state.needs_why.append(ident)
-        if type_name == "critical" and state.states.get(ident) != "dropped":
-            state.critical.append(ident)
-    for record in records:
-        if record.get("type") == "decision" and _waits_for_second_look(record, by_id, answers, replaced, state):
-            state.second_looks.append(record["id"])
+        for rule in spec.get("replay") or []:
+            RULES[rule["rule"]](state, record, rule, by_id, root)
     return state
-
-
-def _needs_why(question, answered):
-    """An owner answer that picks a label other than the recommended one and holds no why, newest word."""
-    if not answered:
-        return False
-    newest = answered[-1]
-    body = newest.get("body") or {}
-    recommended = (question.get("body") or {}).get("recommended")
-    return bool(newest.get("by") == "owner" and recommended and body.get("choice")
-                and body["choice"] != recommended and not body.get("why"))
-
-
-def _waits_for_second_look(decision, by_id, answers, replaced, state):
-    """A decision whose opened_by question was replaced, the replacement settled with another answer,
-    and no status `kept` or later decision since."""
-    ident, body = decision["id"], decision.get("body") or {}
-    if state.states.get(ident) == "kept" or ident in replaced:
-        return False
-    opened = body.get("opened_by")
-    if opened not in by_id or opened not in replaced:
-        return False
-    latest = opened
-    while latest in replaced:
-        latest = replaced[latest]
-    if latest == opened or not answers.get(latest):
-        return False
-    before = [_answer_label(a) for a in answers.get(opened, [])]
-    return not before or _answer_label(answers[latest][-1]) != before[-1]
 
 
 class ModelOff(Exception):
     """No model command to run."""
 
 
-def _newest_event(run):
-    """The newest `event` record of a run folder, by `at` and then by place in the log, or None."""
-    newest = None
+def _newest_run_record(run):
+    """The newest record of a type that holds the events of a run (a `run` key of its type file), by `at`
+    and then by place in the log, with the field that holds its session id, or None."""
+    known = types()
+    newest, field = None, None
     for record in read(run)[0]:
-        if record.get("type") == "event" and (newest is None or str(record.get("at", "")) >= str(newest.get("at", ""))):
-            newest = record
-    return newest
+        rule = (known.get(record.get("type")) or {}).get("run")
+        if rule and (newest is None or str(record.get("at", "")) >= str(newest.get("at", ""))):
+            newest, field = record, rule.get("session")
+    return newest, field
 
 
 def run_of_session(project_runs, session):
     """The run folder whose newest event names the session, or None."""
     for run in project_runs:
-        newest = _newest_event(run)
-        if newest is not None and isinstance(newest.get("body"), dict) \
-                and newest["body"].get("session") == session:
+        newest, field = _newest_run_record(run)
+        if newest is not None and field and body_of(newest).get(field) == session:
             return run
     return None
 

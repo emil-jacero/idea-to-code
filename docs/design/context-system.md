@@ -135,8 +135,15 @@ The state of a run is what a replay of its lines gives. Replay reads the lines i
 the newest word on each record. Its rule is general: it follows any `about` link of any type, a
 status sets on a record only a state that the record's type file lists, a record whose type file
 names the type it waits for waits until a record of that type names it, and a later record of the
-same type that names an earlier one updates it. So a new type needs no change of the core. These
-are the rules that the type files of the first release give:
+same type that names an earlier one updates it. So a new type needs no change of the core.
+
+Each rule below is data, not code. It stands in the type file of the type it is about, as a `replay`
+rule (a kind, and the name of the list or the map of the replayed state that it fills), or as a key
+such as `waits_for` and `replace_field`. The core knows the kinds of rule (`open`, `lacks`,
+`second_look`, `chain`) and refuses to load a type file whose rule is of another kind. The
+first release gives the rules of the question, the decision and the critical mark below, and the
+claim rule above, in the files of `question`, `decision`, `critical` and `claim`; the others come
+with the type files of the later changes:
 
 - A question is open until an answer names it, a status drops it, or a later question replaces it.
   An owner answer that picks a choice other than the recommended one and holds no why waits as
@@ -158,8 +165,8 @@ are the rules that the type files of the first release give:
 
 Fifteen types. Each type is one small data file in `skills/context/context_core/types/`: its name,
 its version, its fields, which fields are required, the values each field allows, which fields hold
-words that search reads, the types its `about` may name, and the states a status may set on it. The
-core has no code for one type. A new type is a new file and its tests.
+words that search reads, the types its `about` may name, the states a status may set on it, and its
+replay rules. No name of a type stands in the code of the core. A new type is a new file and its tests.
 
 A type version only adds a field that is not required, or a value. Any other change is a new type.
 So an old line always reads under the newest file.
@@ -283,13 +290,16 @@ checks. Every command writes and reads through it.
 - **Append.** It takes an exclusive lock on `log.lock`, checks the record against its type file,
   writes the home folder as `<home>`, writes one whole line, flushes it and syncs it to disk, and
   lets the lock go. An optional `at` gives the time of the record in place of the clock; only the
-  converter uses it, to keep the time of each old record. When the file does not end with a newline (a torn last line), it starts the
+  converter uses it, to keep the time of each old record. An `at` or a `CONTEXT_NOW` that is not in the
+  form `YYYY-MM-DDTHH:MM:SSZ` is refused, with a line that names it. When the file does not end with a newline (a torn last line), it starts the
   record on a new line. Hooks, sub-agents and the session can write at once; the lock makes each
   line whole.
 - **Replay.** It reads every line, skips and reports a torn or bad line, and gives the state of the
-  run by the rules of How a record changes.
+  run by the rules of How a record changes. The rules come from the type files: the core has the
+  kinds of replay rule and no code for one type.
 - **Type registry.** It loads the type files with PyYAML and checks a body: required fields, allowed
-  values, the types that `about` may name, the states a status may set.
+  values, the types that `about` may name, the states a status may set. It refuses a type file whose
+  replay rule is of a kind it does not know, with an error that names the file and the kind.
 - **Run of a session.** It finds the run whose newest `event` names a session id, among the run
   folders of a project. The hooks use it to know which log to write.
 - **The model call.** It runs the model command for the proposer, the net and the search: the
@@ -297,7 +307,9 @@ checks. Every command writes and reads through it.
   shell; the text goes on standard input, never on the command line. With no `CONTEXT_MODEL`, the
   command is `claude -p` with a small model and JSON output; with no `claude` on the `PATH`, the
   model is off.
-- **The clock.** `CONTEXT_NOW` sets the time of a write in tests, as `LEDGER_NOW` does today.
+- **The clock.** `CONTEXT_NOW` sets the time of a write in tests, as `LEDGER_NOW` does today. A value
+  that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused, with a line that names it, and nothing
+  is written.
 
 **Reads and writes.** `log.jsonl` and `log.lock` of a run folder; the type files.
 
@@ -610,10 +622,12 @@ the log.
 | `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
 | `leads` | The leads of a run, or of every run of the project: open leads first, each with its run, phase, file and status; with `--cards`, one card per open lead for the Verify end report | The owner; `docs/leads.md` |
-| `autonomy` | The autonomy of the run and where it came from: the run's newest `autonomy` event, then the workspace `i2c.yaml`, then the repo `i2c.yaml`, then `step` | Every step that decides whether to stop for the owner |
+| `autonomy` | The autonomy of the run and where it came from: the run's newest `autonomy` event, then the workspace `i2c.yaml` (when it holds the block `workspace`), then the repo `i2c.yaml` (whatever blocks it holds), then `step` | Every step that decides whether to stop for the owner |
 
 The `decisions` print keeps today's headings and columns, because Build, Verify and Ship read them.
-It refuses, as today, when the run holds decisions of the agent and none of them holds a doubt. It is
+Least confident says `The agent made no decision of its own.` when no decision of the agent stands (a
+delegated answer is no decision of the agent). It refuses, as today, when the run holds decisions of the
+agent and none of them holds a doubt. It is
 printed when asked, and no longer again by every write; `context-record check --change` finds a
 `decisions.md` that is not equal to its print.
 
@@ -784,15 +798,39 @@ The commands call it; no skill does.
 - `context_core.read(run) -> (records, problems)`: every whole line, and each skipped line with its
   number and cause.
 - `context_core.replay(records) -> State`: the state of the run, by the rules of How a record changes.
+  The rule is general: it follows any `about` link, sets on a record only a state that its type file
+  lists, keeps a record waiting while its type file names a type it waits for and no record of that
+  type names it, and lets a later record of the same type that names an earlier one update it. A new
+  type is a new file, with no change of the core. See The type files below.
 - `context_core.types() -> {name: TypeSpec}`: the loaded type files.
 - `context_core.run_of_session(project_runs, session) -> run folder or None`.
 - `context_core.model(prompt, text) -> str`: one call of the model command; raises `ModelOff` with no
   command.
 - The files: `log.jsonl`, `log.lock` and the envelope of The record. The envelope and the type files
   are a public contract: other tools and old runs read them.
+- The environment: `CONTEXT_NOW` sets the time of a write, and a value that is not in the form
+  `YYYY-MM-DDTHH:MM:SSZ` is refused; `CONTEXT_MODEL` names the model command.
 
 It hides the lock, the line format, the newline repair after a torn line, the home-folder rewrite, the
 id form and the type check.
+
+### Type files: the core library reads them
+
+One YAML file per type in `skills/context/context_core/types/`. The core reads every key below and names no type in its code. Its keys:
+
+- `name`, `version`, `about` (the types its `about` may name, or `any`), `fields` (each with `type`, `required`, `required_when`, `required_unless`, `allowed`, `label_of`, `names`), `states` (the states a status may set on it).
+- `state_field`, `part_field`, `part_states`: the type is a status. It sets the state in `state_field` on the records its `about` names, or notes the state of the part in `part_field`.
+- `waits_for`: a record waits until a record of that type names it.
+- `replace_field`: the field whose id names an earlier record of the same type that this one replaces (`replaces`).
+- `run`: the type holds the events of a run. `run.phase` (`when`, the field values of a record that starts a step, and `field`, the field that names the step) gives the default phase of a new record. `run.session` names the field that holds the session id, for the run of a session.
+- `replay`: a list of rules. Each rule has a `rule` (its kind) and names the list (`list`) or the map (`map`) of the replayed state that it fills. A list holds record ids in log order, and a map holds the newest value by record id. The kinds:
+  - `open`: the record stays in the list while no record of a type in `until` names it, its newest state is not in `states`, and (with `replaced: true`) no later record of its type replaces it.
+  - `lacks`: the record is in the list when the newest record of the type `of` that names it is by `by`, holds the field `field`, differs in it from this record's field `differs_from` (which is set), and leaves the field `lacks` empty.
+  - `second_look`: the record is in the list when the record its field `link` names was replaced, and the newest replacement was settled by a record of the type `settled_by` whose label (the first set field of `label`) differs from the newest one on the replaced record (or that one had none); unless its newest state is in `states`, or (with `replaced: true`) a later record of its type replaces it.
+  - `chain`: a record that holds the field `field` sets the map at the first record of its chain (the records of its type that name each other) to that value.
+
+  An unknown kind refuses the load: `types()` raises an error that names the file and the kind. The first release holds these rules: `question` keeps `open_questions` (open until an `answer`, `dropped` or replaced) and `needs_why` (the newest answer by owner picks another label than `recommended` with no `why`); `decision` keeps `second_looks` (link `opened_by`, settled by `answer`, label `choice` then `other`, ended by `kept` or a replacement); `critical` keeps `critical` (open until `dropped`); `claim` keeps the map `marks` (field `mark`).
+- `State` gives each list and map by its name as an attribute (`state.open_questions`), with every name that a rule of a loaded type file names, empty when no record fills it. It also gives `states` (id to the newest state a status set), `waiting`, `named` (id to the records that name it, by type, in log order) and `replaced_by` (id to the id of the newest record of its type that replaces it).
 
 ### Record command: context-record
 
@@ -862,8 +900,8 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 - `--claims`: no claim whose source file changed since its `read_at` commit, by `git diff` run in the
   current folder. A claim that a later claim updates, and a source that is a URL or a command, are
   not compared.
-- `--change <change folder>`: five checks. No record id in a `.md` file of the change, except its
-  `decisions.md`; the behaviour of each critical mark that holds is the name of a requirement of a
+- `--change <change folder>`: five checks. No record id in any text file of the change folder,
+  `decisions.md` too; the behaviour of each critical mark that holds is the name of a requirement of a
   spec of the change; the sections `Seam map`, `Interface sheet`, `Libraries`, `Docs` and `Slices` of `design.md`
   stand in that order, with none after `Slices`; each name on a `Seam:` line is a row of the seam
   map; `decisions.md` equals its print.
@@ -1015,7 +1053,7 @@ context-print autonomy  --run <run folder> [--repo <folder>]
 - `autonomy`: prints `<value> (<source>)`, where the source is `run`, `workspace`, `repo` or
   `default`. `--repo` names the repo folder; with none, it is the current folder. The workspace file
   is the `i2c.yaml` in the folder above the repo's primary checkout, and counts only when it holds the
-  block `workspace`; the repo file counts only when it holds the block `repo`.
+  block `workspace`; the repo file counts whatever blocks it holds.
 - Exit 0: done; `cards` and `batch` print nothing when nothing waits. Exit 1: the print would hold a
   home path; `decisions` with agent decisions and no doubt. Nothing is written. Exit 2: a wrong call;
   no run folder; no folder of `--repo`; a folder of `--out` that does not exist.

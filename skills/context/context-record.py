@@ -30,6 +30,9 @@ name of a spec, a section of `design.md` that is missing, out of order or after 
 `Seam:` line that is no row of the seam map, and a `decisions.md` that differs from the decisions print.
 Exit 0 clean, 1 with findings, 2 a wrong call, no run folder or no change folder.
 
+A `CONTEXT_NOW` or an `at` that is not in the form `YYYY-MM-DDTHH:MM:SSZ` is refused: exit 1, one line
+that names it, nothing written.
+
 A question whose normalized first line equals that of an open question of the run is refused.
 Prints the new id. Exit 0 done, 1 refused, 2 a wrong call or a missing folder.
 """
@@ -44,9 +47,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
 
 
-def wrong(message):
-    print(message, file=sys.stderr)
-    return 2
+wrong = context_core.wrong
 
 
 def read_body_file(path):
@@ -63,6 +64,11 @@ def read_body_file(path):
     if not isinstance(value, dict):
         return None, "body file %s is not a JSON object" % path
     return value, None
+
+
+def _default_source():
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    return "chat:%s" % session if session else "tool:context-record"
 
 
 def add(argv):
@@ -137,8 +143,7 @@ def add(argv):
             if name not in fields:
                 return wrong("unknown field: --%s" % name.replace("_", "-"))
     if source is None:
-        session = os.environ.get("CLAUDE_CODE_SESSION_ID")
-        source = "chat:%s" % session if session else "tool:context-record"
+        source = _default_source()
     problem = context_core.source_problem(source)
     if problem:
         return wrong(problem)
@@ -151,7 +156,7 @@ def add(argv):
             open_ids = set(context_core.replay(records).open_questions)
             for record in records:
                 if record.get("id") in open_ids and context_core.first_line_key(
-                        (record.get("body") or {}).get("ask", "")) == key:
+                        context_core.body_of(record).get("ask", "")) == key:
                     return "an open question of this run has the same first line: %s" % record["id"]
             return None
     if by == "owner" and "quote" in fields and not body.get("quote"):
@@ -167,15 +172,10 @@ def add(argv):
     return 0
 
 
-def _default_source():
-    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
-    return "chat:%s" % session if session else "tool:context-record"
-
-
 def _pick_label(question, choice):
     """The label a --choice names (a label as written, or a letter in the order of the choices), or None."""
     labels = context_core.group_labels(
-        context_core.types()["question"]["fields"]["choice"], (question.get("body") or {}).get("choice"))
+        context_core.types()["question"]["fields"]["choice"], context_core.body_of(question).get("choice"))
     if choice in labels:
         return choice, labels
     if len(choice) == 1 and choice.isalpha():
@@ -283,42 +283,19 @@ def answer(argv):
     return 0
 
 
-def _scan(run):
-    """The lines of the log: (number, text, record or None, why it does not parse), blank lines left out."""
-    path = os.path.join(run, context_core.LOG)
-    if not os.path.exists(path):
-        return []
-    with open(path, encoding="utf-8") as f:
-        data = f.read()
-    lines = []
-    for number, text in enumerate(data.split("\n"), 1):
-        if not text.strip():
-            continue
-        try:
-            value = json.loads(text)
-            why = None if isinstance(value, dict) else "not a JSON object"
-        except ValueError as error:
-            value, why = None, "not JSON: %s" % error
-        lines.append((number, text, value if why is None else None, why))
-    return lines, data
-
-
 def _log_findings(run):
     found = []
-    scanned = _scan(run)
-    if not scanned:
+    lines, clean = context_core.scan(run)
+    if not lines:
         return found
-    lines, data = scanned
-    ids = {}
-    for _, _, record, _ in lines:
-        if record is not None and isinstance(record.get("id"), str):
-            ids[record["id"]] = record
+    ids = {record["id"]: record for _, record, _ in lines
+           if record is not None and isinstance(record.get("id"), str)}
     # An id of another run folder of the project resolves too.
     ids.update(context_core._project_records(run))
-    last = lines[-1][0] if lines else None
-    for number, text, record, why in lines:
+    last = lines[-1][0]
+    for number, record, why in lines:
         if record is None:
-            torn = number == last and not data.endswith("\n")
+            torn = number == last and not clean
             found.append("line %d: %s" % (number, "torn last line (%s)" % why if torn else why))
             continue
         ident = record.get("id") if isinstance(record.get("id"), str) else None
@@ -354,7 +331,7 @@ def _claims_findings(run):
             updated.update(x for x in record.get("about") or [] if isinstance(x, str))
     found = []
     for record in records:
-        body = record.get("body") if isinstance(record.get("body"), dict) else {}
+        body = context_core.body_of(record)
         if record.get("type") != "claim" or record.get("id") in updated:
             continue
         source, read_at = body.get("source"), body.get("read_at")
@@ -434,7 +411,7 @@ def _critical_findings(run, change):
     found = []
     for record in records:
         if record.get("id") in state.critical:
-            behaviour = (record.get("body") or {}).get("behaviour")
+            behaviour = context_core.body_of(record).get("behaviour")
             if isinstance(behaviour, str) and behaviour.strip() not in names:
                 found.append("critical %s: behaviour \"%s\" is no requirement name of a spec of the change"
                              % (record["id"], behaviour.strip()))

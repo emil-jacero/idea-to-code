@@ -15,3 +15,5 @@ fields:
   read_at:
     type: string
 states: []
+replay:
+  - {rule: chain, map: marks, field: mark}
