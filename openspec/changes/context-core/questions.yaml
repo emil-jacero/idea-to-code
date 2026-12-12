@@ -1,0 +1,3369 @@
+idea: "Rebuild the ledger and log system from the ground up as the whole capture system (External Context): every question, answer and decision of the owner or an agent, every Inbox comment, reaction and correction, every lead (tech debt) that Verify does not act on, and the metadata of each artifact mentioned, so a new session can resume any run; generalized tooling that can grow; the change rewrites the tool and updates every skill that uses it; built in parallel and merged after the Ship change, after a reconcile pass"
+idea_history:
+  - "Redesign and rebuild the ledger and log system of the flow from the ground up, in parallel with the config redesign and the phase-skills rewrite, then reconcile it with both before merge"
+  - "Rebuild the ledger and log system from the ground up as the whole capture system (External Context): every question, answer and decision of the owner or an agent, every Inbox comment, reaction and correction, and the metadata of each artifact mentioned, so a new session can resume any run; generalized tooling that can grow; built in parallel and merged after the Ship change, after a reconcile pass"
+claims:
+  - id: "c1"
+    claim: "ledger.py is one file of 1,988 lines with 25 commands and no internal modules; three skill files restate its rules in 8,098 words, and 93 spec requirements govern it"
+    mark: true
+    source: "evidence/01-ledger-today"
+    read_at: "ee0eb69"
+  - id: "c2"
+    claim: "One tool holds two jobs: the question ledger (questions.yaml, decisions.md) and the run state (run.yaml events, autonomy)"
+    mark: true
+    source: "evidence/01-ledger-today"
+    read_at: "ee0eb69"
+  - id: "c3"
+    claim: "19 ledgers hold 656 entries; nothing reads predicted_answer, predicted_outcome, stakes or holds_up, and observed is null in every entry"
+    mark: true
+    source: "evidence/02-ledger-in-use"
+    read_at: "ee0eb69"
+  - id: "c4"
+    claim: "The predicted answer and the recommendation each matched the owner's pick in 86 percent of entries"
+    mark: true
+    source: "evidence/02-ledger-in-use"
+    read_at: "ee0eb69"
+  - id: "c5"
+    claim: "Nothing reads the Inbox thread saves that pull writes, and run.yaml is not archived with the change"
+    mark: true
+    source: "evidence/02-ledger-in-use"
+    read_at: "ee0eb69"
+  - id: "c6"
+    claim: "Agents send question cards by hand and rarely use cards and pull; ledgers older than a schema step fail check"
+    mark: true
+    source: "evidence/02-ledger-in-use"
+    read_at: "ee0eb69"
+  - id: "c7"
+    claim: "The Build change plans edits to ledger.py (critical criteria from a test strategy document) and adds build-record.md and commands.jsonl to the run folder"
+    mark: true
+    source: "evidence/03-parallel-work"
+    read_at: "ee0eb69"
+  - id: "c8"
+    claim: "The workspace change does not edit ledger.py; config versions 4 and 5 are taken by the workspace and Build changes"
+    mark: true
+    source: "evidence/03-parallel-work"
+    read_at: "ee0eb69"
+  - id: "c9"
+    claim: "An unmerged design proposes one append-only log of five record types (decision, want, like, correction, fact) across all phases, with 12 decisions by the owner"
+    mark: true
+    source: "origin/docs/capture-system:docs/design/capture-system.md"
+    read_at: "ee0eb69"
+  - id: "c10"
+    claim: "Plannotator exports the decisions of a thread in a versioned form (export-decisions v1) with options, pros, cons, pick, note, recommendation taken and times, but no comments, reactions or annotations"
+    mark: true
+    source: "evidence/04-plannotator-log"
+    read_at: "ee0eb69"
+  - id: "c11"
+    claim: "Plannotator keeps an append-only, sequenced JSONL log per project (messages, questions, annotations, cards, steps, pulls) holding answers, notes, reactions, review verdicts and file annotations; the format is internal and undocumented"
+    mark: true
+    source: "evidence/04-plannotator-log"
+    read_at: "ee0eb69"
+  - id: "c12"
+    claim: "Each Plannotator attachment record holds path, kind, size, sent time and sha256, with no content: the artifact metadata exists natively"
+    mark: true
+    source: "evidence/04-plannotator-log"
+    read_at: "ee0eb69"
+  - id: "c13"
+    claim: "A deterministic extractor with no model finds artifact mentions in the Inbox log and transcripts at about 90 percent precision and an estimated 95 percent recall; 30 percent of mentioned paths no longer exist, so capture must stamp existence and time when the mention is made"
+    mark: true
+    source: "evidence/09-proto-artifact-mentions"
+    read_at: "ee0eb69"
+  - id: "c14"
+    claim: "Claude Code hooks fire and can add context at a typed prompt, a compaction, a sub-agent's end and an edit; the Inbox reply and the session end hold with limits (reply untested live, session end has a 1.5 s budget); a hook that calls a small model adds about 2 s unless it runs async; agy names no prompt, compaction or session-end event"
+    mark: true
+    source: "evidence/07-proto-hooks"
+    read_at: "ee0eb69"
+  - id: "c15"
+    claim: "Plannotator's JSONL log holds a full snapshot per revision with one global seq; lines are rewritten only when a thread or project is deleted; the only stability promise is a source comment that fields are only added; reading the files has no side effects, while read_thread as a session marks replies read"
+    mark: true
+    source: "evidence/10-plannotator-research"
+    read_at: "ee0eb69"
+  - id: "c16"
+    claim: "A comment on message text is an annotation record whose anchor (original text, block, offsets) sits inside an opaque annotation object; URLs in message bodies are not recorded by Plannotator"
+    mark: true
+    source: "evidence/10-plannotator-research"
+    read_at: "ee0eb69"
+  - id: "c17"
+    claim: "Plannotator has a local SSE route that replays records changed since a seq, and accepts pull requests with no issue required; the smallest upstream change is a documented export since a seq in JSONL"
+    mark: true
+    source: "evidence/10-plannotator-research"
+    read_at: "ee0eb69"
+  - id: "c18"
+    claim: "A rule delivered by a hook at the moment of an edit changes agent behaviour more than the same rule in the guide: not shown; in 28 Sonnet runs the rules were kept in every condition, and agents edited through shell commands, so an Edit or Write hook never fired; scripted checks at a stop or a commit cannot be bypassed"
+    mark: "open"
+    source: "evidence/08-proto-rule-delivery"
+    read_at: "ee0eb69"
+  - id: "c19"
+    claim: "Haiku tells a general owner message from a local one at 97 percent precision and 100 percent recall on 60 messages, for about 0.1 cent and 2.5 s each, but blurs decision, want and fact, and splits one message into about five records"
+    mark: true
+    source: "evidence/05-proto-message-sorting"
+    read_at: "ee0eb69"
+  - id: "c20"
+    claim: "Haiku finds about 80 percent of the unrecorded decisions in a transcript stretch, varies between runs, and cannot tell whether a decision is recorded; it works as a second net whose candidates go to the owner, not as the main record"
+    mark: true
+    source: "evidence/05-proto-message-sorting"
+    read_at: "ee0eb69"
+  - id: "c21"
+    claim: "Keyword search finds an earlier occurrence of a repeat in the top 5 for about half of 17 test groups; a Haiku rerank raises precision from about 0.2 to 0.6 but barely raises recall; repeats with no shared words are missed by every method, and no offline embedding model is installed"
+    mark: true
+    source: "evidence/06-proto-similarity-search"
+    read_at: "ee0eb69"
+critical:
+  - behaviour: "The log keeps every record written"
+    criterion: "lost-data"
+    why: "A lost or corrupted append loses a decision or an answer that a resumed session needs."
+    by: "agent"
+    at: "2026-12-12T10:40:36Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The Inbox reader stops on an unknown Plannotator format"
+    criterion: "lost-data"
+    why: "A reader that guesses on a changed format writes wrong answers into the log without a sign."
+    by: "agent"
+    at: "2026-12-12T10:40:36Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "Artifact and message records keep no private content in the repo"
+    criterion: "security"
+    why: "The repo is public, and owner messages, transcripts and attachments hold private text and paths."
+    by: "agent"
+    at: "2026-12-12T10:40:36Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "Capture hooks pass message text to a model without running it"
+    criterion: "security"
+    why: "Hook scripts take text from outside (messages, transcripts) and hand it to a command."
+    by: "agent"
+    at: "2026-12-12T10:40:36Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The record format and the commands of the tool"
+    criterion: "public-contract"
+    why: "Every phase skill, other tools and old runs rely on the record fields, the commands and their exit codes."
+    by: "agent"
+    at: "2026-12-12T10:40:37Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The converter keeps every entry of an old ledger"
+    criterion: "lost-data"
+    why: "A dropped or changed entry loses an owner decision of a run at work."
+    by: "agent"
+    at: "2026-12-12T11:28:28Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T09:42:44Z"
+    question: "What does the new ledger and log system cover?"
+    background: "Today one tool keeps the question ledger and the run log. An unmerged design of 6 December, the capture system, draws one append-only log of five record types (decision, want, like, correction, fact) across every phase, with hooks on your messages, a similarity search and outputs such as rules and checks. You decided there that a later change builds one part of it."
+    options:
+      a: "The whole capture system in this change"
+      b: "The log of the capture system as the core: questions, run events and your Inbox answers, comments and reactions now; hooks, search and outputs later"
+      c: "Today's ledger and run log, rebuilt smaller; capture stays a later change"
+    pros:
+      a: "One change for everything you asked for on 6 December"
+      b: "Every later part of capture plugs into a form that exists; nothing you write in the Inbox is lost from the first release"
+      c: "The smallest change, and the easiest to reconcile with the phase changes"
+    cons:
+      a: "Four of its parts rest on facts nobody has shown (a small model sorting your messages, a similarity search); each needs a prototype first"
+      b: "A bigger change than a cleanup; the form must leave room for record types that are not built yet"
+      c: "The form is rebuilt twice: once now, again when capture comes"
+    recommended: "b"
+    reason: "A ground-up rebuild is the one moment the form is free; building it as the capture log means it is not rebuilt again, and the unproven parts wait for their prototypes."
+    stakes: "Sets the size of the change and the form every later capture part builds on"
+    stopped: null
+    holds_up: "Every other question of this run"
+    predicted_answer: "b"
+    predicted_outcome: "The record form is designed for all five types; this change builds decision, fact and the Inbox interactions"
+    answer:
+      choice: "a"
+      text: null
+      why: "I am not sure i want one tool for all of it but i want to cover it all. This is called External Context and I rely on it heavily to make sure information is not lost during the sessions."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T09:52:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MT5F7ZATR4P6NPB7H2QW0T"
+      key: "q-7e4c3635"
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T09:42:44Z"
+    question: "What is the rebuild for, first, when the two aims pull apart?"
+    background: "The evidence shows two kinds of pain. The form is larger than any reader needs: about 22 keys an entry, 8,098 words of rules, and fields that nothing reads. And what you say outside a question card (comments, reactions, notes at a gate) is not recorded at all."
+    options:
+      a: "Smaller: fewer fields, fewer commands, fewer words of rules for agents"
+      b: "Capture more: every comment, reaction and correction you make"
+      c: "A small core that grows by record types, not by fields"
+    pros:
+      a: "Agents follow it more reliably and each call costs less context"
+      b: "Nothing you say is lost"
+      c: "Both aims; each new kind of input is a new record type with its own few fields"
+    cons:
+      a: "Capture waits"
+      b: "The form grows again, as it did over five schema steps"
+      c: "A record type is a public contract: adding one needs a spec and tests each time"
+    recommended: "c"
+    reason: "The evidence shows the form grew by adding fields to one entry type; separate small record types stop that."
+    stakes: "Decides which fields and commands survive the rebuild"
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "The design judges each field by a named reader; a field with no reader is dropped"
+    answer:
+      choice: "b"
+      text: null
+      why: "I also want to redesign the tooling to be more generalized and expandable in the future if possible"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:17:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MT5F7ZATR4P6NPB7H2QW0T"
+      key: "q-6fc8801e"
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T09:42:44Z"
+    question: "What happens to the ledgers that exist when the new system lands?"
+    background: "19 ledgers hold 656 entries. Most sit in archived changes, as records. A few runs will still be at work when this change merges: the Build change and possibly Verify. Older ledgers already fail today's check after each schema step."
+    options:
+      a: "Convert the runs at work, once, at the reconcile pass; archived ledgers stay as they are, as frozen records"
+      b: "Convert every ledger, archived ones too"
+      c: "The new tool reads both forms for ever"
+    pros:
+      a: "No tool code for the old form after the pass; the records keep their history as written"
+      b: "One form everywhere; a search across all ledgers works"
+      c: "No conversion at all"
+    cons:
+      a: "A search across runs cannot read the archived ledgers without a converter"
+      b: "Rewrites committed history in about 15 archived changes"
+      c: "The old form's rules stay in the code and the tests for ever"
+    recommended: "a"
+    reason: "Archived ledgers have no reader today; the runs at work are the only ones that must go on."
+    stakes: "Decides whether this change carries a migration program and old-form code"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One converter, run once at the reconcile pass, then deleted or kept as a maintainer script"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Archived ledgers have no reader today; the runs at work are the only ones that must go on."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:17:12Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MT5F7ZATR4P6NPB7H2QW0T"
+      key: "q-5328cad0"
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T09:42:45Z"
+    question: "How does this change live beside the Build change, which edits the old ledger.py?"
+    background: "The Build change, grilled and waiting to be written, adds critical criteria read from a test strategy document to ledger.py, and a build record and a command log to the run folder. Its phase skills will call today's commands. This change builds a new tool beside the old one and reconciles after the phase changes merge."
+    options:
+      a: "Build goes ahead as planned on the old tool; this change takes its features into the new design and ports the skills' calls at the reconcile pass"
+      b: "Build's ledger edits move into this change; Build calls the new tool"
+      c: "This change waits until Build is written, then designs on top"
+    pros:
+      a: "The Build change is not reopened; this change works now"
+      b: "The ledger is changed in one place only"
+      c: "No double work"
+    cons:
+      a: "The reconcile pass rewires every call in the rewritten skills"
+      b: "Reopens a finished grill, and ties Build's release to this change"
+      c: "This change stalls for days; you asked for parallel work"
+    recommended: "a"
+    reason: "The cost of option a is the call sites, and the design can shrink them; the other options stop or reopen work you just closed."
+    stakes: "Decides how much the reconcile pass rewrites and whether the Build change reopens"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The design keeps the number of commands that skills call small, so the reconcile pass stays small; I send the other sessions a note of what is coming"
+    answer:
+      choice: "a"
+      text: null
+      why: "Lets Design and build the ledger change in parallel but then if it finishes before SHIP we will wait. When ship finishes we run a pass to make sure we will not break any future changes and merge this change. This allows us to work in parallel."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:18:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MT5F7ZATR4P6NPB7H2QW0T"
+      key: "q-317f5bd9"
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T10:20:33Z"
+    question: "Where does the capture of your Inbox activity read from?"
+    background: "Plannotator already writes everything you asked to capture: answers with notes, reactions, file annotations, review verdicts and attachment metadata, in an append-only, numbered log per project on disk. That log is internal and undocumented. The documented ways out are the thread read and export-decisions, which holds questions and answers but no comments, reactions or annotations."
+    options:
+      a: "Read Plannotator's own log, through one small reader that checks the record version; and ask Plannotator for a documented feed that later replaces the reader"
+      b: "Only the documented ways: the thread read and export-decisions"
+      c: "A wrapper around every Inbox call, writing our own log"
+    pros:
+      a: "Every interaction, no wrapper, and it catches up after a week away by reading from the last number it saw"
+      b: "Nothing breaks when Plannotator changes its files"
+      c: "We own the format"
+    cons:
+      a: "A Plannotator release can change the files; the reader must refuse an unknown version rather than guess"
+      b: "Reactions and file annotations stay out of reach as fields; comments arrive only as text inside your reply"
+      c: "It cannot see your side at all: your replies reach the session by another path (research of 7 December)"
+    recommended: "a"
+    reason: "It is the redirect you asked for: Plannotator keeps the log, we read it, and the version check turns a format change into a clear stop instead of wrong records."
+    stakes: "Decides whether the capture of comments, reactions and annotations is possible at all, and what breaks on a Plannotator release"
+    stopped: null
+    holds_up: "The record form and the capture commands"
+    predicted_answer: "a"
+    predicted_outcome: "One reader module behind the capture tool, with fixture files of Plannotator's log for its tests, and an upstream request"
+    answer:
+      choice: "a"
+      text: null
+      why: "QUestion: Because we allow with plannotator and without, we need to support both options in the ledger. Should we remove the option to opt out of plannotator? It seems simpler to focus on one"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:25:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MWAZ136S96AJEER99BH482"
+      key: "q-8b95c0f9"
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T10:20:33Z"
+    question: "How does the whole capture system get built, given parts of it rest on facts nobody has shown?"
+    background: "You chose the whole capture system. Four of its parts rest on assumptions: a small model can sort your messages into decision, like or correction; a search finds the second occurrence of a thing worded differently; a hook can add context at the right moment; a rule delivered at the moment of an edit changes what the agent does."
+    options:
+      a: "Prototype each of the four as a side step in this Idea phase, before the plan; a part whose prototype fails is cut or redesigned before any slice is written"
+      b: "Plan all parts now; the unproven ones are the last slices, with a stop before each"
+      c: "Plan and build all parts on the assumptions"
+    pros:
+      a: "The plan rests on facts; no slice is built on a guess"
+      b: "The plan comes sooner"
+      c: "The fastest plan"
+    cons:
+      a: "The Idea phase takes longer: four prototypes, each about an hour of agent time"
+      b: "A failed assumption late in the build reopens the plan"
+      c: "A part may be built that does not work"
+    recommended: "a"
+    reason: "The build waits for Ship in any case, so time spent on prototypes now costs no calendar time at the merge."
+    stakes: "Decides whether the plan rests on facts or on four guesses"
+    stopped: null
+    holds_up: "Program design and the slices"
+    predicted_answer: "a"
+    predicted_outcome: "Four prototype side steps under evidence/, each with a yes or no, before Program design"
+    answer:
+      choice: "a"
+      text: null
+      why: "Yes, experimentation is good. Also do research into the plannotator codebase and documentation to understand how we can use it properly"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:26:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MWAZ136S96AJEER99BH482"
+      key: "q-4633fde0"
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T10:20:33Z"
+    question: "Is the capture system one change, or one design cut into several changes?"
+    background: "The whole system has at least five parts: the record log and its tool, the Inbox reader, the hooks for what you say unasked, the search, and the outputs (rules, checks, decision records). You wrote you are not sure about one tool for all of it. All of it waits for the Ship change before it merges."
+    options:
+      a: "One design from this Idea run, cut into several changes (log core first), each built and verified on its own branch, all merged after Ship in order"
+      b: "One change with all parts"
+      c: "Several changes, each with its own Idea run"
+    pros:
+      a: "Each part is reviewed at its own size; the core can be checked by the others before they are built"
+      b: "One plan gate, one result gate, one merge"
+      c: "Each part is designed when its turn comes"
+    cons:
+      a: "Several plan gates and result gates; the order of merges must be kept"
+      b: "A very large result gate and a long-lived branch"
+      c: "The parts are not designed together, so the form may not fit the later parts"
+    recommended: "a"
+    reason: "It keeps one design, as you asked, and keeps each review a size you can read."
+    stakes: "Decides the size of each review you do and how the merge after Ship runs"
+    stopped: null
+    holds_up: "The Slices stage"
+    predicted_answer: "a"
+    predicted_outcome: "The Slices stage cuts the design into changes, each with its own slices"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It keeps one design, as you asked, and keeps each review a size you can read."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:26:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MWAZ136S96AJEER99BH482"
+      key: "q-a11af317"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T10:20:34Z"
+    question: "What counts as a mention of an artifact, for the metadata log?"
+    background: "You want the place of an artifact and where it was mentioned, not its content. Plannotator's attachment records already hold the path, kind, size, time and a content hash. A URL or a file path written in a message body is only text, which a parse finds."
+    options:
+      a: "Attachments, plus every URL and file path written in a message, by you or an agent"
+      b: "Attachments only"
+      c: "a, plus artifacts named outside the Inbox: commits, pull requests, claude.ai artifact links in session transcripts"
+    pros:
+      a: "Covers what is shown and what is pointed to, all from the Inbox log"
+      b: "Exact: Plannotator already records them"
+      c: "The widest record"
+    cons:
+      a: "A parse finds false hits (an example path in a code block); each record keeps the message it came from, so it can be checked"
+      b: "A link you paste is lost"
+      c: "Reads session transcripts, which is the hook work of another question"
+    recommended: "a"
+    reason: "It is what the Inbox holds; transcripts belong with the hooks, which the prototypes settle first."
+    stakes: "Decides the reach of the artifact record"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One record type, artifact mention, with location, kind, hash when known, the message and the thread"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "dropped"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T10:20:34Z"
+    question: "Which decisions of an agent must be recorded?"
+    background: "You wrote that every decision of the owner or an agent must be recorded. Today an agent records its own choices only in the Idea grill. In Build and Verify, agents and sub-agents make many choices that no record holds, for example the fix of a failing test or the order of two tasks."
+    options:
+      a: "Every choice between options that a later session or reviewer could need, in every phase, written by the agent through the tool when it makes it"
+      b: "a, plus a hook that finds decisions the agent did not record, in the transcript"
+      c: "Only choices in the Idea phase, as today"
+    pros:
+      a: "One rule for every phase; a resumed session finds the why of each choice"
+      b: "Catches the choices an agent forgets to record"
+      c: "No change to Build and Verify"
+    cons:
+      a: "Rests on agents following the rule; the test is what a later session needed and did not find"
+      b: "The hook rests on the small model of the prototypes"
+      c: "Build and Verify choices stay lost"
+    recommended: "b"
+    reason: "Skill text alone misses some choices, as the capture design says of likes and corrections; the hook is the net, and its prototype is already planned."
+    stakes: "Decides how much Build and Verify record, and whether a hook reads transcripts"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A record type for agent decisions in every phase; the hook part waits for its prototype"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T10:20:52Z"
+    question: "What counts as a mention of an artifact, for the metadata log?"
+    background: "You want the place of an artifact and where it was mentioned, not its content. Plannotator's attachment records already hold the path, kind, size, time and a content hash. A URL or a file path written in a message body is only text, which a parse finds."
+    options:
+      a: "Attachments, plus every URL and file path written in a message, by you or an agent"
+      b: "Attachments only"
+      c: "Attachments, URLs and paths, plus artifacts named outside the Inbox: commits, pull requests, claude.ai artifact links in session transcripts"
+    pros:
+      a: "Covers what is shown and what is pointed to, all from the Inbox log"
+      b: "Exact: Plannotator already records them"
+      c: "The widest record"
+    cons:
+      a: "A parse finds false hits (an example path in a code block); each record keeps the message it came from, so it can be checked"
+      b: "A link you paste is lost"
+      c: "Reads session transcripts, which is the hook work of another question"
+    recommended: "a"
+    reason: "It is what the Inbox holds; transcripts belong with the hooks, which the prototypes settle first."
+    stakes: "Decides the reach of the artifact record"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One record type, artifact mention, with location, kind, hash when known, the message and the thread"
+    answer:
+      choice: "c"
+      text: null
+      why: "I want to keep track of all of them, if it is not to complicated"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:57:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MWAZ136S96AJEER99BH482"
+      key: "q-14304d0b"
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T10:20:52Z"
+    question: "Which decisions of an agent must be recorded?"
+    background: "You wrote that every decision of the owner or an agent must be recorded. Today an agent records its own choices only in the Idea grill. In Build and Verify, agents and sub-agents make many choices that no record holds, for example the fix of a failing test or the order of two tasks."
+    options:
+      a: "Every choice between options that a later session or reviewer could need, in every phase, written by the agent through the tool when it makes it"
+      b: "Every such choice, plus a hook that finds the decisions an agent did not record, in the transcript"
+      c: "Only choices in the Idea phase, as today"
+    pros:
+      a: "One rule for every phase; a resumed session finds the why of each choice"
+      b: "Catches the choices an agent forgets to record"
+      c: "No change to Build and Verify"
+    cons:
+      a: "Rests on agents following the rule; the test is what a later session needed and did not find"
+      b: "The hook rests on the small model of the prototypes"
+      c: "Build and Verify choices stay lost"
+    recommended: "b"
+    reason: "Skill text alone misses some choices, as the capture design says of likes and corrections; the hook is the net, and its prototype is already planned."
+    stakes: "Decides how much Build and Verify record, and whether a hook reads transcripts"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A record type for agent decisions in every phase; the hook part waits for its prototype"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Skill text alone misses some choices, as the capture design says of likes and corrections; the hook is the net, and its prototype is already planned."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:27:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MWAZ136S96AJEER99BH482"
+      key: "q-ad8116c6"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T10:22:03Z"
+    question: "Which change owns the lead (tech debt) log: this one or the Verify change?"
+    background: "On 10 December you pinned for the Verify change a tool that writes a log in the manner of the ledger for tech debt, plus structured finding records. The Verify change ships before this one merges, since this one waits for Ship. Today leads live as prose in the build report and the verify reports."
+    options:
+      a: "This change owns the lead record and its command; the Verify change writes leads in its reports as today, and the reconcile pass switches its skill to the new command"
+      b: "The Verify change builds its own lead log now; this change folds it in at the reconcile pass"
+      c: "The Verify change waits for this change"
+    pros:
+      a: "One design for every record; no tool is built twice"
+      b: "Leads are structured from the Verify release on"
+      c: "Verify uses the new tool from its first release"
+    cons:
+      a: "Between the Verify release and this merge, leads stay prose in reports"
+      b: "Two log tools exist for a while, and one is thrown away"
+      c: "Verify and Ship are delayed by this whole change"
+    recommended: "a"
+    reason: "The leads are not lost under a, only unstructured for a short time, and the reconcile pass can convert them from the reports."
+    stakes: "Decides what the Verify change plans, and whether a tool is built twice"
+    stopped: null
+    holds_up: "The planning of the Verify change"
+    predicted_answer: "a"
+    predicted_outcome: "A lead record type in this design; the Verify change's plan drops the tech-debt tool and keeps finding records in its report"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The leads are not lost under a, only unstructured for a short time, and the reconcile pass can convert them from the reports."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:23:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MWCG0K9SHVHT5E9BD3R0RB"
+      key: "q-0b81949b"
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T10:29:36Z"
+    question: "Does idea-to-code require Plannotator, with the switch global.plannotator removed?"
+    background: "You asked whether to drop the opt-out to keep one path. Today global.plannotator is a required key of i2c.yaml: on sends questions, gates and reports to the Inbox, off to the chat. Even with Plannotator on, you sometimes answer by typing in the chat, so the agent must be able to record an answer itself either way."
+    options:
+      a: "Require Plannotator: remove the key; setup checks that Plannotator is installed and the Inbox is on; the chat path leaves the skills"
+      b: "Keep the switch; the log does not depend on Plannotator: in the chat the agent records the answer, and only reactions and annotations are missing"
+      c: "Keep the switch for now and decide at the reconcile pass, with the config redesign merged"
+    pros:
+      a: "One path in every skill and every test; the full capture always runs"
+      b: "The plugin works for a user without Plannotator; the log core has one input more, not a second design"
+      c: "No clash with the config session working on i2c.yaml now"
+    cons:
+      a: "A public plugin needs a third-party tool; a config key is removed (version 6 and a migration step); the agent still records chat answers, so the ledger keeps that path anyway"
+      b: "Two ways to ask stay in the skill text, kept in one place by the inbox skill"
+      c: "The design carries both until then"
+    recommended: "b"
+    reason: "Removing the switch does not remove the chat path from the ledger, because you also answer in the chat; the saving is only in skill text, which the inbox skill already holds in one place."
+    stakes: "Decides whether Plannotator becomes a hard dependency of a public plugin, and a config version step"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The record log takes answers from two inputs, the Inbox reader and the agent; the skills keep one pointer to the inbox skill"
+    answer:
+      choice: "b"
+      text: null
+      why: "Add a card to plannotator so i can remove it later"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:53:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MWTDTHSZH33T7KC11F618D"
+      key: "q-33dd8006"
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T10:41:03Z"
+    question: "Where do the records live, and what is committed to the repo?"
+    background: "The repo is public. Raw records hold your message text, transcript excerpts and local paths. Today the ledger moves into the change folder and is committed; run.yaml and Inbox saves stay outside the repo. A search across runs needs all records in one place."
+    options:
+      a: "All records in a project log outside the repo (one folder per project, a file per run); the write stage commits only a print of the decisions and the leads"
+      b: "All records committed in the repo, under one folder"
+      c: "As today: each run's ledger committed with its change; everything else outside"
+    pros:
+      a: "Nothing private reaches the public repo; one place to search and resume from"
+      b: "The record travels with the code; a clone has it"
+      c: "No change to where things are"
+    cons:
+      a: "A second computer or a clone does not have the raw records; a backup is your own matter"
+      b: "Private text in a public repo; every capture is a commit"
+      c: "Records are split over two places, and the search must read both"
+    recommended: "a"
+    reason: "The repo is public, and the prints keep what a reviewer needs."
+    stakes: "Decides what leaves your machine and where a resumed session reads"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A project log under <home>/.i2c; the change folder gets a printed decisions file and the leads, made by the tool"
+    answer:
+      choice: "a"
+      text: null
+      why: "should be placed in <home>/.i2c/runs/<project>/<run>"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:54:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MXFPSFEVFMMEQVX0Y0CZH3"
+      key: "q-d398723d"
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T10:41:03Z"
+    question: "What form does the log take on disk?"
+    background: "Today the ledger is one YAML file that the tool rewrites in full, with a hash beside it to catch hand edits; old ledgers fail the check after each schema step. Plannotator keeps append-only JSONL: one line per record, each with a version, a number and a time."
+    options:
+      a: "Append-only JSONL: one line per record, each line with the type and the version of its type; the state is read by replaying the lines"
+      b: "YAML rewritten by the tool, with the hash, as today"
+      c: "A SQLite database per project"
+    pros:
+      a: "A write never rewrites old records; a new type or field needs no migration; the same form as Plannotator"
+      b: "Easy to read by eye"
+      c: "Fast queries across runs"
+    cons:
+      a: "A person reads it through the tool's prints, not by eye"
+      b: "Every write rewrites the file; schema steps break old files"
+      c: "A binary file; harder to diff, to repair and to read from skill text"
+    recommended: "a"
+    reason: "Append-only is what lost-data needs and what growth by types needs; the prototypes read Plannotator's JSONL without trouble."
+    stakes: "The file format is a public contract and decides how the system grows"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Records carry a type and a type version; readers skip unknown types; no hash file"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Append-only is what lost-data needs and what growth by types needs; the prototypes read Plannotator's JSONL without trouble."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:54:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MXFPSFEVFMMEQVX0Y0CZH3"
+      key: "q-98bd4c52"
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T10:41:03Z"
+    question: "How many tools make up the system?"
+    background: "You wrote you are not sure about one tool for all of it. The parts are: the record log, the Inbox reader, the capture hooks, the small-model proposer, the search and the outputs. Skills call the tool by shell commands; today one 1,988-line file does all of it."
+    options:
+      a: "One shared core library (the record form, the log, the checks) and a small command per part, each in its own file"
+      b: "One command with a subcommand group per part"
+      c: "Separate tools, each with its own copy of the record form"
+    pros:
+      a: "Each part is small and tested alone; the record form lives in one place"
+      b: "One name for agents to remember"
+      c: "No shared code to keep in step"
+    cons:
+      a: "Several commands for agents to know; the skill text must say which"
+      b: "Grows into one large file again, as today"
+      c: "The record form drifts between tools"
+    recommended: "a"
+    reason: "It is the general, extensible tooling you asked for, without one file that grows without end."
+    stakes: "Decides the shape of the code and how agents call it"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A core module under the plugin, and one command each for record, inbox, capture, search and print"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It is the general, extensible tooling you asked for, without one file that grows without end."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:54:35Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MXFPSFEVFMMEQVX0Y0CZH3"
+      key: "q-9963bf80"
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-12T10:41:03Z"
+    question: "Does a record that a model proposes need your yes before it counts?"
+    background: "The prototype sorted your messages well but blurred the type, and split one message into about five records. The transcript net finds about 80% of unrecorded agent decisions and varies between runs."
+    options:
+      a: "It stays proposed until you confirm it in one batch at the end of a phase, where you may change its type or drop it"
+      b: "It counts at once, marked as made by a model; you may correct it later"
+      c: "Model proposals are kept only as raw notes, never as records"
+    pros:
+      a: "The log holds only what you agreed to; one review per phase"
+      b: "No batch to answer"
+      c: "No wrong record can enter the log"
+    cons:
+      a: "One more batch of cards at each phase end"
+      b: "Wrong types and doubles enter the log, and later agents read them as true"
+      c: "Unasked likes and corrections are not usable records"
+    recommended: "a"
+    reason: "The prototype's type errors would otherwise bind later agents."
+    stakes: "Decides what a later agent can trust in the log"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A status proposed on records, and a phase-end batch of cards built by the tool"
+    answer:
+      choice: "a"
+      text: null
+      why: "This should be a config option in i2c.yaml. probably a global config."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:55:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MXFPSFEVFMMEQVX0Y0CZH3"
+      key: "q-236642ca"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T10:41:04Z"
+    question: "Where does a lead live after its run ends?"
+    background: "A lead (tech debt) outlives the change that found it: a later run picks it up. Your repo has a tracker setting (repo.tracker) for issues. The repo is public."
+    options:
+      a: "In the project log, with a printed list in the repo that the tool updates; a lead can be sent to the tracker as an issue when you choose"
+      b: "Each lead becomes a tracker issue at once"
+      c: "Only in the project log, outside the repo"
+    pros:
+      a: "Nothing is lost, the list is visible in the repo, and issues stay for the leads you choose"
+      b: "Visible to everyone, with the tracker's own tools"
+      c: "Nothing new in the repo"
+    cons:
+      a: "Two places to keep in step: the log and the printed list"
+      b: "Many small issues; a lead holds file paths that may be private"
+      c: "Not visible from a clone or on GitHub"
+    recommended: "a"
+    reason: "It keeps every lead and lets you choose which ones become public issues."
+    stakes: "Decides how tech debt is kept and found later"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A lead record with a status (open, taken, dropped, sent), and a printed leads file in the repo"
+    answer:
+      choice: "a"
+      text: null
+      why: "I want the Verify end report to list them all so that i can choose what to do with them"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:56:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MXFPSFEVFMMEQVX0Y0CZH3"
+      key: "q-ef0b6baf"
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T10:57:59Z"
+    question: "Which parts make up the capture system?"
+    options:
+      a: "Core library (record form, type registry, append and replay, checks); record command; Inbox reader; capture hooks; proposer (owner messages and the transcript net); artifact extractor; search; prints (decisions, leads, resume, phase-end batch); outputs (rule, check, decision record, glossary from confirmed records); converter of old ledgers; config key; skill text"
+    cons: null
+    recommended: "a"
+    reason: "Each part matches one answer: the core and one command per part (q16), the Inbox reader (q5), hooks and proposer (q6, q11, q17), artifacts (q10), leads print (q18), the converter (q3), the config option (note on q17)."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:57:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:57:59Z"
+    question: "Seam of the core library"
+    options:
+      a: "Its Python API, in unit tests on temporary folders: append, replay, type check, a torn last line, two writers at once"
+    cons: null
+    recommended: "a"
+    reason: "The lost-data mark needs crash and concurrency cases that no command line can set up; catches a lost or doubled record, misses how a command reports it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:57:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:00Z"
+    question: "Seam of the record command"
+    options:
+      a: "Its command line on a scratch run folder: each record type, the refusals with exit 1 and 2, the output an agent reads"
+    cons: null
+    recommended: "a"
+    reason: "The commands and exit codes are a public contract; catches what agents call, misses nothing the core tests do not hold."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:00Z"
+    question: "Seam of the Inbox reader"
+    options:
+      a: "Its command line against fixture copies of Plannotator's JSONL (field names only, made-up text), with a v2 line and a deleted thread; plus the real Inbox in a scratch data folder where Plannotator is installed"
+    cons: null
+    recommended: "a"
+    reason: "The owner chose fake and real-where-installed for the Inbox in run-ladder (D11); catches a format change and a wrong record, misses releases newer than the fixtures."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:00Z"
+    question: "Seam of the capture hooks"
+    options:
+      a: "Each hook script fed stdin JSON fixtures recorded in the hooks prototype, including message text with shell characters; plus one live headless trial at verify"
+    cons: null
+    recommended: "a"
+    reason: "Catches what a hook writes and that it never runs text; the live trial catches harness changes the fixtures miss."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:00Z"
+    question: "Seam of the proposer and the transcript net"
+    options:
+      a: "Their command line with a stub model command named by an environment variable; model quality is an evaluation on the labelled set of the prototype, run by hand, not a test"
+    cons: null
+    recommended: "a"
+    reason: "Catches the flow (proposed status, owner quote kept, no double of a ledgered answer), misses the quality of the model, which no test can lock."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:00Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:01Z"
+    question: "Seam of the artifact extractor"
+    options:
+      a: "Its command line on fixture Inbox lines, a fixture transcript and a scratch git repo"
+    cons: null
+    recommended: "a"
+    reason: "Catches each kind, normalisation and the existence stamp, misses forms not in the fixtures."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:01Z"
+    question: "Seam of the search"
+    options:
+      a: "Its command line on a fixture corpus with known repeat groups, with the stub model for the rerank"
+    cons: null
+    recommended: "a"
+    reason: "Catches ranking and the may-repeat output, misses real recall, which the prototype measured."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:01Z"
+    question: "Seam of the prints"
+    options:
+      a: "Their command line on fixture logs, compared with expected files: decisions, leads, resume summary, phase-end batch cards; each print checked for no home path and no message text beyond the owner quotes it is meant to show"
+    cons: null
+    recommended: "a"
+    reason: "The prints are what the repo commits and what a resumed session reads; catches content and the privacy mark, misses layout taste."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:02Z"
+    question: "Seam of the outputs"
+    options:
+      a: "The command line that applies the owner's answers of a phase-end batch to confirmed records and writes the drafts of rule, check, decision record or glossary term into the run folder"
+    cons: null
+    recommended: "a"
+    reason: "Catches which record becomes which output, misses the quality of the drafted text."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:02Z"
+    question: "Seam of the converter"
+    options:
+      a: "Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass"
+    cons: null
+    recommended: "a"
+    reason: "Catches each old entry form becoming records, misses forms of ledgers that are not at work, which stay frozen by the owner's answer (q3)."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:02Z"
+    question: "Seam of the config key"
+    options:
+      a: "The command line of check_config.py on fixture i2c.yaml files, as the config tests do today"
+    cons: null
+    recommended: "a"
+    reason: "Catches an unknown value and the default, misses nothing the key does."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:03Z"
+    question: "Seam of the skill text"
+    options:
+      a: "Unit tests that read the skills for the new commands and for no old ledger.py call, plus one live trial of a whole run at the reconcile pass"
+    cons: null
+    recommended: "a"
+    reason: "Catches stale calls and missing rules (the Verify agent records every lead), misses whether agents follow the text, which the live trial shows."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q19"
+    replaces: null
+    asked: "2026-12-12T10:58:26Z"
+    question: "Gap: what proves the state of a pull request or issue that an artifact mention stamps?"
+    options:
+      a: "A stub gh command named by an environment variable in the extractor's tests; the real gh is not reached by any test"
+    cons: null
+    recommended: "a"
+    reason: "The gap check found that the extractor seam reaches GitHub through gh; a stub stands in for that outside system."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:58:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T10:58:26Z"
+    question: "What is the system called in the plugin: the name of its skill and the prefix of its commands?"
+    background: "The name is a public contract: every skill names it, and agents call its commands. Today the skill is idea-to-code:ledger with ledger.py. You call the whole thing External Context. The record of questions and answers stays one part of it."
+    options:
+      a: "context: the skill idea-to-code:context, commands context-record, context-inbox, context-search and so on"
+      b: "ledger: keep the skill name; the commands become ledger-record, ledger-inbox and so on"
+      c: "capture: the skill idea-to-code:capture, as in the design of 6 December"
+    pros:
+      a: "Your own word for it; says what it is for, not how it is stored"
+      b: "Agents and docs already know the word"
+      c: "Matches the design document"
+    cons:
+      a: "A word used loosely elsewhere (the context window); docs must define it once"
+      b: "The name says question ledger, while the system holds much more"
+      c: "Names the act of capturing, not the record that agents read back"
+    recommended: "a"
+    reason: "It is your term, and a new name lets the new tool live beside the old ledger until the reconcile pass without a clash."
+    stakes: "A public name every skill and command carries"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A new skill folder skills/context/ beside the old skills/ledger/ until the reconcile pass removes the old one"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It is your term, and a new name lets the new tool live beside the old ledger until the reconcile pass without a clash."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T10:59:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9MYFKVR97F8F4YY5N2V66DH"
+      key: "q-ac7cadb0"
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-12T10:59:07Z"
+    question: "The envelope of a record"
+    options:
+      a: "One JSON object per line: v (envelope version), id, at, run, phase, type, type_v, by (owner, agent, model, rule or tool), source (kind: chat, inbox, hook, transcript or tool, and a ref), about (ids of related records), and body (the fields of the type)"
+    cons: null
+    recommended: "a"
+    reason: "Every reader needs the same few keys to replay, filter and link; the fields of a type live in body, so a new type adds no envelope key."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T10:59:07Z"
+    question: "How the record types are defined"
+    options:
+      a: "One small data file per type (its fields, required ones, allowed values, type version), loaded by the core; a new type is a new file plus its tests"
+    cons: null
+    recommended: "a"
+    reason: "The owner asked for tooling that can grow; types as data keep the core free of per-type code."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T10:59:07Z"
+    question: "The record types of the first release"
+    options:
+      a: "question, answer, decision, claim, want, like, correction, lead, artifact, interaction (reaction, comment, annotation, verdict), event (started, ended, stopped, autonomy, rename, thread), proposal, confirm, status, critical"
+    cons: null
+    recommended: "a"
+    reason: "Each comes from an answer: the ledger's own kinds, the five inputs of the capture design, leads (q12), artifacts (q10), Inbox interactions (q5), run events, and the proposed-then-confirmed flow (q17)."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Fifteen types at once may be more than the first change can build and test well."
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-12T10:59:08Z"
+    question: "How a record changes"
+    options:
+      a: "Never in place: a later record names the earlier one in about (an answer names its question, a status names its lead, a confirm names its proposal); replay gives the current state"
+    cons: null
+    recommended: "a"
+    reason: "Append-only is the lost-data mark; the state is always a print of the lines."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T10:59:08Z"
+    question: "The files of a run folder"
+    options:
+      a: "log.jsonl (every record of the run) and inbox-cursor.json (the last Plannotator seq read); evidence, scratch and captures stay as today; no hash file and no questions.yaml for new runs"
+    cons: null
+    recommended: "a"
+    reason: "The owner placed the log in the run folder (note on q14); one file per run keeps a resume to one read."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-12T10:59:08Z"
+    question: "How two writers share a log"
+    options:
+      a: "Each append takes an exclusive lock on a lock file beside the log, writes one whole line and flushes; a reader skips a torn last line and reports it"
+    cons: null
+    recommended: "a"
+    reason: "Hooks, sub-agents and the session can write at once; the core seam tests both cases."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-12T10:59:09Z"
+    question: "How the proposer and the transcript net reach a model"
+    options:
+      a: "A subprocess of claude -p with a small model, named by an environment variable so tests use a stub; with no such command (agy, or claude missing) the proposer records once that it is off"
+    cons: null
+    recommended: "a"
+    reason: "The prototypes used exactly this; agy has no documented equivalent."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "In agy the proposer is off, so likes and corrections said there are never proposed."
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T10:59:09Z"
+    question: "The libraries"
+    options:
+      a: "The standard library and PyYAML, which the repo has; the keyword search is own code of about 60 lines; no new library"
+    cons: null
+    recommended: "a"
+    reason: "The topic of libraries prefers what the language gives and what the repo has, and the search prototype needed nothing more."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T10:59:09Z"
+    question: "The exit codes of every command"
+    options:
+      a: "0 done, 1 refused or a check failed with the files unchanged, 2 a wrong call or a missing file, as ledger.py does today"
+    cons: null
+    recommended: "a"
+    reason: "Agents and skill text already act on these three; the public-contract mark keeps them."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T10:59:10Z"
+    question: "Which Inbox threads the reader captures"
+    options:
+      a: "Only threads that a run has linked with an event of the kind thread; the reader writes each derived record into the log of that run"
+    cons: null
+    recommended: "a"
+    reason: "The owner placed the records per run; a thread with no run has no log to go to."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A comment you make in a thread that no run linked, such as a general thread, is not captured at all."
+    observed: null
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-12T10:59:10Z"
+    question: "The config key for model proposals"
+    options:
+      a: "global.capture.proposals with confirm (the default: proposed records wait for the phase-end batch), direct (they count at once, marked as by model) or off (no proposer); it needs the next free config version, 6 or later at the reconcile pass"
+    cons: null
+    recommended: "a"
+    reason: "The owner asked for a global config option (note on q17); the three values cover the answer and its two alternatives."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The config session may reshape global keys before the reconcile pass, so the key's name and version may move."
+    observed: null
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-12T10:59:10Z"
+    question: "Where the printed list of leads lives in the repo"
+    options:
+      a: "docs/leads.md, printed by the tool from every run's log of the project: open leads first, each with its run, phase, file and status; the Verify end report lists the leads of its run for the owner to choose"
+    cons: null
+    recommended: "a"
+    reason: "The owner wants a list in the repo that the tool updates and the Verify end report to list them all (q18)."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A list in docs/ that changes with every verify run makes noisy diffs, and docs/ may be the wrong home for a working list."
+    observed: null
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T10:59:11Z"
+    question: "What a resumed session reads first"
+    options:
+      a: "A resume print of the run: the idea, the last event, open questions, decisions with their why, proposals that wait, open leads, and the last Inbox seq read"
+    cons: null
+    recommended: "a"
+    reason: "The owner's first requirement: a new session a week later finds everything important recorded."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-12T10:59:44Z"
+    question: "How is the design cut into changes, and in what order?"
+    options:
+      a: "Six changes in order: (1) core, record command and prints; (2) Inbox reader, interactions and attachment artifacts; (3) artifact extractor for message bodies and transcripts; (4) capture hooks, proposer, transcript net, phase-end batch and the config key; (5) leads, search and outputs; (6) the reconcile change: converter, every skill moved to the new commands, the old ledger removed. Changes 1 to 5 are built beside the old ledger; change 6 runs after Ship"
+      b: "Three larger changes: core with Inbox; capture with search and outputs; reconcile"
+    cons:
+      b: "Each review is twice the size, and the Inbox reader would wait on the core in the same branch"
+    recommended: "a"
+    reason: "Each change rests only on the ones before it, the core is checked by real readers before capture builds on it, and the reconcile change is the pass the owner asked for after Ship."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-12T10:59:44Z"
+    question: "How does this run write several changes?"
+    options:
+      a: "This run writes the design once (a design document for the whole system) and one change folder for each of the six changes, each on its own branch stacked on the one before; one plan gate covers all six; the ledger moves into the folder of change 1, and the others name it"
+      b: "This run writes only change 1; each later change gets a refine run from this ledger when its turn comes"
+    cons:
+      b: "The later changes are not written while the design is fresh, and their plans are not reviewed with the whole"
+    recommended: "a"
+    reason: "The owner asked for one design from this run; writing all six now lets the plan gate see the whole cut."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T10:59:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The write stage and the plan gate are made for one change; six folders and a stacked branch chain may strain both, and a refine of change 1 ripples through five branches."
+    observed: null
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q33"
+    replaces: null
+    asked: "2026-12-12T11:00:04Z"
+    question: "The layout of the files"
+    options:
+      a: "skills/context/ holds SKILL.md, the core package context_core/ (record form, types/, log, checks), and one command file per part: context-record, context-inbox, context-capture (the hook entry), context-propose, context-artifacts, context-search, context-print, context-output, context-convert; the hooks of the plugin call context-capture with the event name; tests under maintainer/ beside today's ledger tests"
+    cons: null
+    recommended: "a"
+    reason: "The owner named the system context with commands context-record and so on (q33); one folder keeps the core beside its commands, and the old skills/ledger/ stays untouched until change 6."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:00:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q49"
+    replaces: null
+    asked: "2026-12-12T11:13:40Z"
+    question: "Assumption: the command files"
+    options:
+      a: "Each command is skills/context/<command>.py, run with python3"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q51"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q34"
+    replaces: null
+    asked: "2026-12-12T11:13:40Z"
+    question: "Assumption: the form of an id"
+    options:
+      a: "r- and 12 lowercase base32 characters, time first, unique in the project"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q52"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q38"
+    replaces: null
+    asked: "2026-12-12T11:13:41Z"
+    question: "Assumption: the run option"
+    options:
+      a: "Every command takes the full path of the run folder, found by the lines of RUN.md"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q53"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T11:13:41Z"
+    question: "Assumption: home paths in records"
+    options:
+      a: "The core rewrites an absolute path under the home folder to <home>/ at write"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q54"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q36"
+    replaces: null
+    asked: "2026-12-12T11:13:41Z"
+    question: "Assumption: the idea of a run"
+    options:
+      a: "A want with idea true; a new wording is a later want that names the earlier one"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q55"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q37"
+    replaces: null
+    asked: "2026-12-12T11:13:42Z"
+    question: "Assumption: the second look"
+    options:
+      a: "Computed at replay from opened_by and replaces, never stored; a keep is a status kept"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q56"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T11:13:42Z"
+    question: "Assumption: the fields of a question"
+    options:
+      a: "Only the ask, the background and the choices are required; predicted_outcome, observed, thoughts and leads_to are dropped; predicted stays optional; a delegated answer is by agent with delegated true"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:42Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q57"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q35"
+    replaces: null
+    asked: "2026-12-12T11:13:43Z"
+    question: "Assumption: type versions"
+    options:
+      a: "A new version of a type only adds a field that is not required, or a value"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q58"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q35"
+    replaces: null
+    asked: "2026-12-12T11:13:43Z"
+    question: "Assumption: the states of a status"
+    options:
+      a: "The type file of a record lists the states a status may set on it"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q59"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T11:13:44Z"
+    question: "Assumption: the card match"
+    options:
+      a: "The reader matches a card by its normalized first line; two open questions with the same first line are refused; an answered card that matches no question is a fault and exit 1"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q60"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T11:13:44Z"
+    question: "Assumption: the idempotency key of a card print"
+    options:
+      a: "Printed on standard error, one line"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q61"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T11:13:45Z"
+    question: "Assumption: a pick with no why"
+    options:
+      a: "Recorded, and the question waits as needs a why until a later answer gives it"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q62"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q36"
+    replaces: null
+    asked: "2026-12-12T11:13:45Z"
+    question: "Assumption: part notes"
+    options:
+      a: "No Inbox, proposer off and a hook fault are status records with a part field and no about"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q63"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-12T11:13:45Z"
+    question: "Assumption: the hooks of the first release"
+    options:
+      a: "UserPromptSubmit (a waiting prompt, an async propose), Stop, PreCompact and SessionEnd; no SubagentStop capture"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q64"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-12T11:13:46Z"
+    question: "Assumption: the stretch the net reads"
+    options:
+      a: "The session's and its sub-agents' transcripts since the phase's newest started event; no cursor file"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q65"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T11:13:46Z"
+    question: "Assumption: environment variables"
+    options:
+      a: "CONTEXT_MODEL, CONTEXT_GH and CONTEXT_NOW"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q66"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T11:13:47Z"
+    question: "Assumption: where drafts of outputs go"
+    options:
+      a: "The run folder's captures/, in the form of the domain-modeling skill"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q67"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-12T11:13:47Z"
+    question: "Assumption: who commits the leads print"
+    options:
+      a: "Verify prints and commits docs/leads.md at its end, with its report"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q68"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-12T11:13:47Z"
+    question: "Assumption: type files by change"
+    options:
+      a: "Each change brings the type files it first writes; change 1 holds ten"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q69"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T11:13:48Z"
+    question: "Assumption: the decisions print"
+    options:
+      a: "Keeps today's sections and the no-doubt refusal; no longer printed again by every write"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q70"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T11:13:48Z"
+    question: "Assumption: one check command"
+    options:
+      a: "settled, claims check and lint fold into context-record check"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q71"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T11:13:49Z"
+    question: "Assumption: converted runs"
+    options:
+      a: "Old files stay in place; the converter refuses a run that has a log; Inbox saves are not converted"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q72"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T11:13:49Z"
+    question: "Assumption: the merge after the reconcile pass"
+    options:
+      a: "The six merge in order; whether one release carries all six is left to the release"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q73"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-12T11:13:50Z"
+    question: "Assumption: the cards of a batch and of the leads"
+    options:
+      a: "Their choices are fixed, as the prints section gives them"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q74"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-12T11:13:50Z"
+    question: "Assumption: a full search sweep"
+    options:
+      a: "Left out of the first release"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q75"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q39"
+    replaces: null
+    asked: "2026-12-12T11:13:51Z"
+    question: "Assumption: the append"
+    options:
+      a: "It syncs the line to disk after the flush; the lock file is log.lock"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q76"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q36"
+    replaces: null
+    asked: "2026-12-12T11:13:51Z"
+    question: "Assumption: phase values"
+    options:
+      a: "idea, build, verify, ship, or none outside a step"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q77"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-12T11:13:51Z"
+    question: "Assumption: open questions and the proposer"
+    options:
+      a: "The proposer gets the run's open questions and drops a candidate that answers one"
+    cons: null
+    recommended: "a"
+    reason: "No decision settles it; the design document takes it as written, and the plan gate may change it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:13:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q78"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T11:29:01Z"
+    question: "A card that answers a question already settled"
+    options:
+      a: "Recorded as an interaction of kind late-answer; when its pick differs from the settled answer, a status fault names both and the reader exits 1"
+    cons: null
+    recommended: "a"
+    reason: "The owner sometimes answers in the chat first; a late card must neither be lost nor overwrite the answer in silence."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:29:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q79"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T11:29:01Z"
+    question: "The cursor after a card fault"
+    options:
+      a: "It moves past the faulting line, so the fault is recorded once; after a format break it stays"
+    cons: null
+    recommended: "a"
+    reason: "A card fault is about one card; a format break is about every line after it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:29:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q80"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-12T11:29:02Z"
+    question: "The state stamp of a pull request or issue"
+    options:
+      a: "Never in a waiting hook: the prompt hook records the mention as pending, the stamp runs async or at stop with 5 seconds per gh call, else unknown; with no GitHub remote the mention is recorded with no repo and no stamp"
+    cons: null
+    recommended: "a"
+    reason: "The prompt hook waits about a second; the owner wants every mention kept."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:29:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q81"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-12T11:29:02Z"
+    question: "The time limits of the hooks"
+    options:
+      a: "prompt 5 s, stop 10 s, compact 10 s, end 2 s; a hook that runs out writes nothing partial"
+    cons: null
+    recommended: "a"
+    reason: "The hooks prototype measured the budgets; a whole-or-nothing append keeps the lost-data mark."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:29:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q82"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-12T11:29:03Z"
+    question: "A proposal of unsure type in direct mode"
+    options:
+      a: "It stays proposed and waits for the batch"
+    cons: null
+    recommended: "a"
+    reason: "Direct counts only what the model is sure of; unsure is exactly what the batch is for."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:29:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q83"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T11:29:03Z"
+    question: "The times and old steps in a converted ledger"
+    options:
+      a: "The core append takes an optional at, used only by the converter; explore and propose map to idea; any other unknown step is refused with the list, and that run is not written"
+    cons: null
+    recommended: "a"
+    reason: "Old times must survive the conversion, and a guessed step would be a wrong record."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:29:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q84"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-12T11:42:28Z"
+    question: "The states of a lead"
+    options:
+      a: "No status is open; planned (to fix in a later change), fixed (written by the run that fixes it), sent (an issue in the tracker), kept (accepted as it is) and dropped; each choice of a lead card maps to one state"
+    cons: null
+    recommended: "a"
+    reason: "The reviewer found that the earlier states had no state for the owner's choice to fix a lead later."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:42:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q85"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T11:43:37Z"
+    question: "Which evidence files move into the repo at the write stage"
+    options:
+      a: "Only the notes of each side step (README.md, schema-notes.md, inventory.csv); raw data, prompts, labels, transcripts and the Plannotator clone stay in the run folder"
+    cons: null
+    recommended: "a"
+    reason: "The repo is public and the raw files hold owner message text; the notes carry every finding the plan cites."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:43:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q86"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q16"
+    replaces: "q19"
+    asked: "2026-12-12T11:44:16Z"
+    question: "Which parts make up the capture system?"
+    background: null
+    options:
+      a: "Core library (record form, type registry, append and replay, checks); record command; Inbox reader; capture hooks; proposer (owner messages and the transcript net); artifact extractor; search; prints (decisions, leads, resume, phase-end batch); outputs (rule, check, decision record, glossary from confirmed records); converter of old ledgers; config key; skill text"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "Each part matches one answer of the owner: the core and one command per part, the Inbox reader, the hooks and the proposer, the artifacts, the leads print, the converter and the config option."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:44:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q87"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q19"
+    replaces: "q29"
+    asked: "2026-12-12T11:44:16Z"
+    question: "Seam of the converter"
+    background: null
+    options:
+      a: "Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "Catches each old entry form becoming records, misses forms of ledgers that are not at work, which stay frozen by the owner's answer on old ledgers."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:44:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q88"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: "q36"
+    asked: "2026-12-12T11:44:17Z"
+    question: "The record types of the first release"
+    background: null
+    options:
+      a: "question, answer, decision, claim, want, like, correction, lead, artifact, interaction (reaction, comment, annotation, verdict), event (started, ended, stopped, autonomy, rename, thread), proposal, confirm, status, critical"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "Each comes from an answer: the ledger's own kinds, the five inputs of the capture design, leads, artifacts, Inbox interactions, run events, and the proposed-then-confirmed flow."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:44:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Fifteen types at once may be more than the first release can build and test well."
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q89"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q14"
+    replaces: "q38"
+    asked: "2026-12-12T11:44:17Z"
+    question: "The files of a run folder"
+    background: null
+    options:
+      a: "log.jsonl (every record of the run) and inbox-cursor.json (the last Plannotator seq read); evidence, scratch and captures stay as today; no hash file and no questions.yaml for new runs"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The owner placed the log in the run folder, in a note on where records live; one file per run keeps a resume to one read."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:44:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q90"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q17"
+    replaces: "q44"
+    asked: "2026-12-12T11:44:18Z"
+    question: "The config key for model proposals"
+    background: null
+    options:
+      a: "global.capture.proposals with confirm (the default: proposed records wait for the phase-end batch), direct (they count at once, marked as by model) or off (no proposer); it needs the next free config version, 6 or later at the reconcile pass"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The owner asked for a global config option, in a note on model proposals; the three values cover the answer and its two alternatives."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:44:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The config session may reshape global keys before the reconcile pass, so the key's name and version may move."
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q91"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q18"
+    replaces: "q45"
+    asked: "2026-12-12T11:44:19Z"
+    question: "Where the printed list of leads lives in the repo"
+    background: null
+    options:
+      a: "docs/leads.md, printed by the tool from every run's log of the project: open leads first, each with its run, phase, file and status; the Verify end report lists the leads of its run for the owner to choose"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The owner wants a list in the repo that the tool updates, and the Verify end report to list every lead."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:44:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A list in docs/ that changes with every verify run makes noisy diffs, and docs/ may be the wrong home for a working list."
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q92"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q33"
+    replaces: "q49"
+    asked: "2026-12-12T11:44:19Z"
+    question: "The layout of the files"
+    background: null
+    options:
+      a: "skills/context/ holds SKILL.md, the core package context_core/ (record form, types/, log, checks), and one command file per part: context-record, context-inbox, context-capture (the hook entry), context-propose, context-artifacts, context-search, context-print, context-output, context-convert; the hooks of the plugin call context-capture with the event name; tests under maintainer/ beside today's ledger tests"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The owner named the system context, with commands context-record and so on; one folder keeps the core beside its commands, and the old skills/ledger/ stays untouched until change 6."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T11:44:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q93"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T11:45:10Z"
+    question: "May I rewrite the <home>/ in your note on where records live as <home>/, with a script, so the repo's tree check passes?"
+    background: "Your note said the log goes in <home>/.i2c/runs/<project>/<run>. The tree check refuses a local path in a committed file, and the ledger is committed with change 1. The ledger tool has no edit command, so the only ways are a scripted rewrite of that one line with a new hash, or a new card where you answer the same question again."
+    options:
+      a: "Rewrite the one line with a script and write a new hash"
+      b: "Ask me the card again and I answer it with <home>/"
+    pros:
+      a: "No card for you; the meaning stays the same"
+      b: "The ledger is changed only by the tool"
+    cons:
+      a: "A change of the ledger outside the tool, once"
+      b: "One more card, and the earlier answer stays in the ledger beside the new one"
+    recommended: "a"
+    reason: "The meaning does not change, and the workspace run did the same with your yes."
+    stakes: "The plan commit of change 1 waits on it"
+    stopped: "The plan commits and the plan gate"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One line changed, check passes, plan commit goes ahead"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The meaning does not change, and the workspace run did the same with your yes."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T11:46:34Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9N14VQBDWTC16CE28W44N58"
+      key: "q-fc7fed3f"
+  - id: "q94"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:04:18Z"
+    question: "Why record everything?"
+    background: "The owner stated this outright at the plan gate."
+    options:
+      a: "Recording everything is the prerequisite for a later skill that analyses the records and learns from them, so that future runs improve"
+    pros:
+      a: "The owner's own requirement"
+    cons:
+      a: "None named"
+    recommended: "a"
+    reason: "The owner stated it at the plan gate."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "This overhaul and the fact that i want to record everything is a prerequisite for building a skill to Analyse and Learn so that future runs are improved. So that is Why I want to record all this data."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T12:04:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q95"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:04:20Z"
+    question: "Does the run folder keep the raw Plannotator thread?"
+    background: "The owner stated this outright at the plan gate."
+    options:
+      a: "Yes: the whole thread, raw, is kept in the run folder, for the future Analyse and Learn system"
+    pros:
+      a: "The owner's own requirement"
+    cons:
+      a: "None named"
+    recommended: "a"
+    reason: "The owner stated it at the plan gate."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "I want to store the whole plannotator thread raw in the run folder as well. This will be used by the future Analyse & Learning system."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T12:04:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q96"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T12:04:21Z"
+    question: "Where does the work of the six changes run?"
+    background: "The owner stated this outright at the plan gate."
+    options:
+      a: "All six changes run in sequence in this one Inbox thread; each change has its own Board card"
+    pros:
+      a: "The owner's own requirement"
+    cons:
+      a: "None named"
+    recommended: "a"
+    reason: "The owner stated it at the plan gate."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "I want this thread to continue for all the changes. Each change can be represented as a Board Card, but all changes are done in sequence in this thread"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T12:04:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
