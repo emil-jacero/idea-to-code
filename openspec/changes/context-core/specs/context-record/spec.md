@@ -1,0 +1,231 @@
+## ADDED Requirements
+
+### Requirement: The record format and the commands of the tool
+The tool SHALL be `skills/context/context-record.py`, with the subcommands `add`, `answer` and `check`, each taking `--run <run folder>`. Every command SHALL exit 0 when it did its work, 1 when it refused or a check failed and left the files unchanged, with one line on standard error for each cause, and 2 for a wrong call or a missing file or folder. The record fields, the options and the exit codes are a public contract that other tools and old runs rely on.
+
+#### Scenario: A want is added and its id is printed
+- **WHEN** a session runs `add want --text "..." --idea` on a run folder
+- **THEN** the exit code is 0, standard output holds the new id alone on one line, and the log holds one record of that id
+
+#### Scenario: An unknown subcommand
+- **WHEN** a session runs `context-record frobnicate --run <run folder>`
+- **THEN** the exit code is 2 and the log is unchanged
+
+#### Scenario: No run folder
+- **WHEN** a session runs `add want --text "x"` with a `--run` folder that does not exist
+- **THEN** the exit code is 2 and standard error names the folder
+
+#### Scenario: A refusal leaves the files unchanged
+- **WHEN** a session runs `add want` with no `--text`
+- **THEN** the exit code is 1, standard error names the field, and `log.jsonl` is as it was
+
+### Requirement: add writes a record of any type
+`add <type>` SHALL write one record of any type that has a type file, with one option for each body field, by its name in kebab case. A list field SHALL take its option again for each item, and a group sub-field SHALL bind to the group option before it. `--body-file` SHALL give the whole body as one JSON object and SHALL NOT be combined with field options. `--phase`, `--by`, `--source` and `--about` SHALL have the defaults of the interface sheet.
+
+#### Scenario: Each simple type is added
+- **WHEN** a session adds a `want`, a `like`, a `correction`, a `claim`, a `critical`, an `event` and a `status` with their required fields
+- **THEN** each exit code is 0 and each record is in the log with its type
+
+#### Scenario: A list field takes the option again
+- **WHEN** a session adds a `like` with `--applies-to` twice
+- **THEN** the body holds a list of the two values
+
+#### Scenario: A body file gives the body
+- **WHEN** a session adds a `want` with `--body-file -` and a JSON object on standard input that holds shell characters
+- **THEN** the body is that object word for word
+
+#### Scenario: Options and a body file together are a wrong call
+- **WHEN** a session adds a `want` with `--text` and `--body-file`
+- **THEN** the exit code is 2
+
+#### Scenario: A body file that is not an object
+- **WHEN** a session adds a record with a body file that holds a JSON list, or a file that is missing
+- **THEN** the exit code is 2
+
+#### Scenario: An unknown type is a wrong call
+- **WHEN** a session adds a record of a type that has no file
+- **THEN** the exit code is 2 and standard error names the type
+
+#### Scenario: An unknown field is a wrong call
+- **WHEN** a session adds a `want` with an option that is no field of `want`
+- **THEN** the exit code is 2 and standard error names the option
+
+#### Scenario: A bad source form
+- **WHEN** a session adds a record with `--source` that has no colon, or a kind that is not allowed
+- **THEN** the exit code is 2
+
+#### Scenario: The phase defaults to the step of the newest started event
+- **WHEN** a run holds an `event` `started` of the step `build` and a session adds a `want` with no `--phase`
+- **THEN** the `phase` of the record is `build`; with no `started` event it is `none`
+
+#### Scenario: The source defaults from the session
+- **WHEN** `CLAUDE_CODE_SESSION_ID` is `s1` and a session adds a record with no `--source`
+- **THEN** the source is `chat` with the ref `s1`; with the variable unset, it is `tool` with the ref `context-record`
+
+#### Scenario: A record by owner needs a quote
+- **WHEN** a session adds a `want` with `--by owner` and no `--quote`
+- **THEN** the exit code is 1 and standard error names the quote
+
+#### Scenario: A stopped event needs a note
+- **WHEN** a session adds an `event` of kind `stopped` with no `--note`
+- **THEN** the exit code is 1 and standard error names the note
+
+#### Scenario: The links add to about
+- **WHEN** a session adds a question with `--opened-by` set to an earlier record and `--replaces` set to an earlier question
+- **THEN** the `about` of the record holds both ids
+
+#### Scenario: An about id that names no record
+- **WHEN** a session adds a record with `--about` set to an id that no record of the project has
+- **THEN** the exit code is 1 and standard error names the id
+
+#### Scenario: The command refuses a state the type lacks
+- **WHEN** a session adds a `status` with the state `fixed` about a `want`
+- **THEN** the exit code is 1 and standard error lists the states of a `want`
+
+### Requirement: A question and a decision carry groups of choices
+`add question` SHALL require the ask, the background and, unless `kind` is `text`, the choices, each with a label. `add decision` SHALL require the ask, the choices, the pick and the reason. The `recommended` label of a question and the `pick` of a decision SHALL be one of the labels. The command SHALL refuse a question whose normalized first line equals that of an open question of the run.
+
+#### Scenario: A question with a group of choices
+- **WHEN** a session adds a question with `--ask`, `--background` and two `--choice` options, each followed by `--pro` and `--con`
+- **THEN** the body holds a list of two choices, each with its label, its pro and its con
+
+#### Scenario: A choice with no label
+- **WHEN** a session adds a question with `--pro` before any `--choice`
+- **THEN** the exit code is 2
+
+#### Scenario: A recommended label that is no choice
+- **WHEN** a session adds a question with `--recommended` set to a label that no choice has
+- **THEN** the exit code is 1 and standard error names the label
+
+#### Scenario: A pick that is no choice
+- **WHEN** a session adds a decision with a `--pick` that is no label of its choices
+- **THEN** the exit code is 1
+
+#### Scenario: A text question needs no choices
+- **WHEN** a session adds a question with `--kind text` and no choice
+- **THEN** the exit code is 0
+
+#### Scenario: A second open question with the same first line
+- **WHEN** a session adds a question whose ask differs from an open question's only in case, emphasis marks, spacing and closing punctuation
+- **THEN** the exit code is 1 and standard error names the open question
+
+#### Scenario: A decision of the agent is recorded
+- **WHEN** a session adds a decision with the ask, two choices with their cons, the pick and the reason
+- **THEN** the exit code is 0 and the record is `by` `agent`
+
+### Requirement: answer settles a question with the checks an answer needs
+`answer <question id>` SHALL write an `answer` that names an open question, or a question that needs a why, with `--by owner|agent|rule` and one of `--choice <label or letter>` or `--other <text>`. `--rule` SHALL be required with `--by rule`. `--delegated` SHALL write the answer by `agent` with `delegated` true. An owner answer that picks another label than the recommended one with no `--why` SHALL be written, with exit 0 and one line that says the question needs a why.
+
+#### Scenario: A chat answer settles a question
+- **WHEN** a session answers an open question with `--by owner --choice <label> --why "..." --quote "..."`
+- **THEN** the exit code is 0, standard output holds the new id, and a replay shows the question settled
+
+#### Scenario: A letter picks a label
+- **WHEN** a session answers with `--choice b`
+- **THEN** the body holds the label of the second choice
+
+#### Scenario: Own words answer a question
+- **WHEN** a session answers with `--other "something else"` and no `--choice`
+- **THEN** the body holds the words as `other`
+
+#### Scenario: A pick of another label with no why
+- **WHEN** an owner answer picks a label other than the recommended one and gives no `--why`
+- **THEN** the exit code is 0, one line says that the question needs a why, and a later answer with a why settles the need
+
+#### Scenario: Both or neither of choice and other
+- **WHEN** a session answers with both `--choice` and `--other`, or with neither
+- **THEN** the exit code is 1
+
+#### Scenario: A label that is not the question's
+- **WHEN** a session answers with a `--choice` that is no label and no letter of the question
+- **THEN** the exit code is 1 and standard error lists the labels
+
+#### Scenario: A settled question is refused
+- **WHEN** a session answers a question that is settled, dropped or replaced
+- **THEN** the exit code is 1 and the log is unchanged
+
+#### Scenario: No such question
+- **WHEN** a session answers an id that no record has
+- **THEN** the exit code is 2
+
+#### Scenario: A rule answer names its rule
+- **WHEN** a session answers with `--by rule` and no `--rule`
+- **THEN** the exit code is 1; with `--rule` it is 0
+
+#### Scenario: A delegated answer is by the agent
+- **WHEN** a session answers with `--by agent --delegated`
+- **THEN** the record is `by` `agent` and its body holds `delegated` true
+
+### Requirement: check finds what is wrong in the log
+`check` SHALL find each line that does not parse, record that does not fit its type, `about` id that does not resolve and home path, and a torn last line. `--settled` SHALL find each open question, question that needs a why, second look and record that waits by its type file. `--claims` SHALL find each claim whose source changed since its `read_at` commit. It SHALL print one line per finding, write nothing, and exit 0 when clean, 1 with findings, 2 with no run folder.
+
+#### Scenario: A clean log
+- **WHEN** a session runs `check` on a log with sound records
+- **THEN** the exit code is 0 and the output is empty
+
+#### Scenario: A bad line and a torn last line
+- **WHEN** a log holds a line that is not JSON and ends with half a line
+- **THEN** the exit code is 1 and the output names the number of each line
+
+#### Scenario: A record that does not fit its type
+- **WHEN** a log holds a record with a required field removed by hand
+- **THEN** the exit code is 1 and the output names the record id
+
+#### Scenario: A home path in a record
+- **WHEN** a log holds a record with a home path written by hand
+- **THEN** the exit code is 1 and the output names the record id
+
+#### Scenario: An about id that does not resolve
+- **WHEN** a log holds a record whose `about` names an id that no record has
+- **THEN** the exit code is 1 and the output names both ids
+
+#### Scenario: Settled finds an open question
+- **WHEN** a session runs `check --settled` on a log with an open question
+- **THEN** the exit code is 1 and the output names it; once it is answered the exit code is 0
+
+#### Scenario: Settled finds a question that needs a why
+- **WHEN** a log holds an owner answer that picks another label with no why
+- **THEN** `check --settled` exits 1 and names the question
+
+#### Scenario: Settled finds a second look
+- **WHEN** a log holds a decision that waits for a second look
+- **THEN** `check --settled` exits 1 and names the decision
+
+#### Scenario: Claims finds a changed source
+- **WHEN** a claim cites a file and line and its `read_at` commit, and the file changed after that commit
+- **THEN** `check --claims` exits 1 and names the claim
+
+#### Scenario: A claim whose source did not change
+- **WHEN** the cited file is the same as at the `read_at` commit
+- **THEN** `check --claims` exits 0
+
+### Requirement: check --change checks the change folder against the log
+`check --change <change folder>` SHALL find each record id in a file of the change folder, each critical behaviour of the log that is no requirement name of a spec of the change, each section of `design.md` that is missing, out of order or after `## Slices`, each name on a `Seam:` line that is no row of the seam map, and a `decisions.md` that is not equal to the decisions print. A missing change folder SHALL be exit 2.
+
+#### Scenario: A record id in a change file
+- **WHEN** a file of the change folder holds a record id
+- **THEN** the exit code is 1 and the output names the file and line
+
+#### Scenario: A critical behaviour with no requirement
+- **WHEN** the log holds a `critical` whose behaviour is no requirement name of the change's specs
+- **THEN** the exit code is 1 and the output names the behaviour
+
+#### Scenario: Sections out of order
+- **WHEN** `design.md` holds `## Interface sheet` before `## Seam map`, or a section after `## Slices`
+- **THEN** the exit code is 1 and the output names the section
+
+#### Scenario: A seam name that is no row
+- **WHEN** a `Seam:` line names a part that the seam map does not hold
+- **THEN** the exit code is 1 and the output names the name and the line
+
+#### Scenario: A decisions file that differs from its print
+- **WHEN** `decisions.md` was edited by hand after it was printed
+- **THEN** the exit code is 1 and the output names the file
+
+#### Scenario: A clean change folder
+- **WHEN** the change folder holds no record id, names each critical behaviour, keeps its section order and seam names, and holds the printed `decisions.md`
+- **THEN** the exit code is 0 and the output is empty
+
+#### Scenario: No change folder
+- **WHEN** the `--change` folder does not exist
+- **THEN** the exit code is 2
