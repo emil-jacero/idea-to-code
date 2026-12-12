@@ -74,7 +74,16 @@ Program design works through four topics: interfaces, libraries, errors, and lay
 - Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
 - Layout and names: the result is choices in the ledger.
 - The session loads the `idea-to-code:codebase-design` skill before it settles the first block of the interface sheet.
-- No key of the config file switches a topic: each topic runs in each change.
+
+The config file switches each topic: `repo.program_design.interfaces`, `repo.program_design.libraries`, `repo.program_design.errors` and `repo.program_design.layout_and_names`, each `on` or `off`, and `on` when the key is absent. A topic that is `on` runs as above.
+
+When a topic is `off`:
+
+- The session decides the topic alone, on its own authority.
+- The session records each point of the topic, with two real options or not, as a choice of its own with `ledger.py choice`, and asks the owner nothing on it.
+- The result of the topic still stands in the plan, where the list above puts it.
+- A point of the five kinds of decision of the owner (scope, a public contract, a breaking change, a security trade-off, a new dependency) still goes to the owner as a question.
+- A library new to the repo stays a question to the owner with its library sheet, as it is with the topic `on`.
 
 A point of a topic is a question to the owner only when it has two real options and no written rule settles it. The files of the written standards of the repo count as written rules: the guide of the repo, a decision record, the glossary, a spec, and each file of the list of written standards. A point that one of them settles is a choice by that rule: run `ledger.py choice --by rule --rule <file>`, naming the file of the standard that settles it, and ask the owner nothing. Otherwise, with only one sensible option, record a choice of your own with `ledger.py choice` and ask the owner nothing.
 
