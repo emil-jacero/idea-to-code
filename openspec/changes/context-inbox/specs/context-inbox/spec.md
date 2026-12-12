@@ -19,6 +19,22 @@ The reader MUST check every line it reads from `messages.jsonl`, `questions.json
 - **WHEN** a line of `v` 1 holds a field that no fixture knew, beside every field the reader relies on
 - **THEN** the reader reads the line as usual and exits 0
 
+### Requirement: The reader keeps the raw thread in the run folder
+
+The reader SHALL append each line of a linked thread that it reads from Plannotator's files to `inbox/<thread id>.jsonl` in the run folder, raw and unchanged, in `seq` order, whether or not the line yields a record. It MUST NOT rewrite or shorten that file, and it MUST NOT copy a line of a thread that the run has not linked. The file is kept for a later Analyse and Learn skill; no command of the context system reads it back.
+
+#### Scenario: Each line of a linked thread is copied raw
+- **WHEN** a read finds three new lines of a linked thread, one of which yields no record
+- **THEN** `inbox/<thread id>.jsonl` gains those three lines, byte for byte, in `seq` order
+
+#### Scenario: A line of an unlinked thread is not copied
+- **WHEN** a read finds a new line of a thread that no `event` of kind `thread` links
+- **THEN** no file under `inbox/` holds that line
+
+#### Scenario: A line that stops the read is still copied
+- **WHEN** a read stops on a line of version 2 of a linked thread
+- **THEN** `inbox/<thread id>.jsonl` holds that line, and the log gains no record
+
 ### Requirement: The reader reads only the linked threads of the project of the run
 The reader SHALL find the Plannotator project whose `project.json` names the root of the primary checkout, and SHALL keep only the lines of threads that the run linked with an `event` of kind `thread`. It MUST write nothing for a run that has linked no thread.
 

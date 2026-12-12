@@ -2,13 +2,13 @@
 
 - [ ] 1.1 Write the type file `skills/context/context_core/types/interaction.yaml`: name, version, fields, required fields, allowed values, `about` and states.
 - [ ] 1.2 Add the fixture copies of Plannotator's JSONL under `maintainer/fixtures/context/inbox/` (field names only, made-up text): `project.json`, one thread, one settled reaction, one reaction of an unlinked thread.
-- [ ] 1.3 Add tests in `maintainer/test_context_inbox.py` for the scenarios "The project is found by its root", "A line of a thread that no event links is ignored", "A settled reaction is recorded", "The cursor file records the read", "A second read writes nothing", "A read leaves the Plannotator files as they were", "An interaction with a kind and an of is accepted", "An interaction without an of is refused" and "An interaction of an unknown kind is refused".
-- [ ] 1.4 Write `skills/context/context-inbox.py` with `read`: find the project by its root, read the three files, keep the linked threads, compare snapshots, write the `interaction` record, print the output lines, and write `inbox-cursor.json`.
+- [ ] 1.3 Add tests in `maintainer/test_context_inbox.py` for the scenarios "The project is found by its root", "A line of a thread that no event links is ignored", "A settled reaction is recorded", "The cursor file records the read", "A second read writes nothing", "A read leaves the Plannotator files as they were", "An interaction with a kind and an of is accepted", "An interaction without an of is refused", "An interaction of an unknown kind is refused", "Each line of a linked thread is copied raw" and "A line of an unlinked thread is not copied".
+- [ ] 1.4 Write `skills/context/context-inbox.py` with `read`: find the project by its root, read the three files, keep the linked threads, compare snapshots, append each raw line of a linked thread to `inbox/<thread id>.jsonl`, write the `interaction` record, print the output lines, and write `inbox-cursor.json`.
 
 ## 2. S2: The reader stops on an unknown format
 
 - [ ] 2.1 Add fixtures: a line of `v` 2, a line of an unknown kind, a question without `prompt`, and a line with an extra field.
-- [ ] 2.2 Add tests for the scenarios "A line of version 2 stops the read", "An unknown kind in a file it reads stops the read", "A known record without a field the reader relies on stops the read" and "A field the reader does not know is ignored".
+- [ ] 2.2 Add tests for the scenarios "A line of version 2 stops the read", "An unknown kind in a file it reads stops the read", "A known record without a field the reader relies on stops the read", "A field the reader does not know is ignored" and "A line that stops the read is still copied".
 - [ ] 2.3 Add the format check to the reader: it runs before any record is written, exits 1 with the `seq`, kind and field, and keeps the cursor.
 
 ## 3. S3: A card is matched to an open question
