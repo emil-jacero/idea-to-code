@@ -49,13 +49,17 @@ GLOBAL_KEYS = ["plannotator", "compaction_hooks", "autonomy", "models"]
 GLOBAL_SWITCHES = ["plannotator", "compaction_hooks"]
 # The keys of the block `repo`.
 REPO_KEYS = ["specs", "glossary", "adr_folder", "openspec_store", "tracker", "side_steps",
-             "gates", "commands", "rules"]
+             "gates", "commands", "property_tool", "test_strategy", "program_design", "rules"]
 # The switches that a repo file must state, under `repo`.
 REPO_SWITCHES = ["specs", "side_steps"]
 # The keys of the block `workspace`.
 WORKSPACE_KEYS = ["openspec_store"]
 # The keys that name a path inside the repo.
-REPO_PATHS = ["glossary", "adr_folder"]
+REPO_PATHS = ["glossary", "adr_folder", "test_strategy"]
+# The switches of the topics of Program design, under `repo.program_design`; each is optional.
+PROGRAM_DESIGN_TOPICS = ["interfaces", "libraries", "errors", "layout_and_names"]
+# The ways that the test list passes a test to its command.
+TEST_SCOPE_EACH = ["path", "folder"]
 TRACKER_KINDS = ["issues"]
 AUTONOMIES = ["step", "run", "chief"]
 MODEL_SIZES = ["small", "medium", "large"]
@@ -77,6 +81,8 @@ COMMANDS = {
     "slice_check": TEXT,
     "test_check": TEXT,
 }
+# The map `repo.commands.test_scope` is checked apart from these: it holds a list of words and a word.
+COMMAND_MAPS = ["test_scope"]
 
 # The labelled sections of the rules block. Each may also hold `added` and `read`.
 SECTIONS = {
@@ -125,9 +131,11 @@ RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
 
 # The version of the form of i2c.yaml that this script knows, and the oldest version whose
 # file still works. A file below the first is behind; a file below the second must migrate.
-# Versions 2 and 3 change no key, and version 4 adds the optional key `workspace.openspec_store`:
-# a file of an older version still works and gets a line of news.
-CURRENT_VERSION = 4
+# Versions 2 and 3 change no key, version 4 adds the optional key `workspace.openspec_store`, and
+# version 5 adds the optional keys `repo.commands.test_scope`, `repo.property_tool`,
+# `repo.test_strategy` and `repo.program_design`: a file of an older version still works and
+# gets a line of news.
+CURRENT_VERSION = 5
 OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"
@@ -167,6 +175,14 @@ def key_lines():
         keys.append(("repo.gates.%s" % gate, SWITCH, True, ""))
     for name, kind in COMMANDS.items():
         keys.append(("repo.commands.%s" % name, kind, False, ""))
+    keys.append(("repo.commands.test_scope.command", TEXT_LIST, False,
+                 "a list of words; required with repo.commands.test_scope"))
+    keys.append(("repo.commands.test_scope.each", "path or folder", False,
+                 "how a test is passed to the command"))
+    keys.append(("repo.property_tool", TEXT, False, "the name of the property-based test tool"))
+    keys.append(("repo.test_strategy", PATH, False, "the document of the test strategy"))
+    for name in PROGRAM_DESIGN_TOPICS:
+        keys.append(("repo.program_design.%s" % name, SWITCH, False, "absent means on"))
     for section, labels in SECTIONS.items():
         for name, kind in labels.items():
             keys.append(("repo.rules.%s.%s" % (section, name), kind, False, ""))
@@ -397,6 +413,10 @@ class Checker:
         self.gates(file, repo.get("gates"), "gates" in repo)
         if "commands" in repo:
             self.commands(file, repo["commands"])
+        if "property_tool" in repo:
+            self.value(file, "repo.property_tool", TEXT, repo["property_tool"])
+        if "program_design" in repo:
+            self.program_design(file, repo["program_design"])
         if "rules" in repo:
             self.rules(file, repo["rules"])
 
@@ -434,8 +454,38 @@ class Checker:
         for key, value in commands.items():
             if key in COMMANDS:
                 self.value(file, "repo.commands.%s" % key, COMMANDS[key], value)
+            elif key == "test_scope":
+                self.test_scope(file, value)
             else:
-                self.unknown(file, "repo.commands.%s" % key, list(COMMANDS))
+                self.unknown(file, "repo.commands.%s" % key, list(COMMANDS) + COMMAND_MAPS)
+
+    def test_scope(self, file, scope):
+        """The map `repo.commands.test_scope`: `command` (a list of words) and `each`."""
+        if not self.mapping(file, "repo.commands.test_scope", scope):
+            return
+        for key in scope:
+            if key not in ("command", "each"):
+                self.unknown(file, "repo.commands.test_scope.%s" % key, ["command", "each"])
+        words = "accepts a list of words, as the command and each of its arguments (not one string)"
+        command = scope.get("command")
+        if "command" not in scope:
+            self.fail(file, "repo.commands.test_scope.command", "is required; " + words)
+        elif (not isinstance(command, list) or not command
+              or not all(isinstance(item, str) and item.strip() for item in command)):
+            self.fail(file, "repo.commands.test_scope.command", words + ", and the list is not empty")
+        if "each" in scope and scope["each"] not in TEST_SCOPE_EACH:
+            self.fail(file, "repo.commands.test_scope.each", "accepts %s" % " or ".join(TEST_SCOPE_EACH))
+
+    def program_design(self, file, block):
+        """The block `repo.program_design`: one switch for each topic, each optional."""
+        if not self.mapping(file, "repo.program_design", block):
+            return
+        for key, value in block.items():
+            dotted = "repo.program_design.%s" % key
+            if key not in PROGRAM_DESIGN_TOPICS:
+                self.unknown(file, dotted, PROGRAM_DESIGN_TOPICS)
+            elif not is_switch(value):
+                self.fail(file, dotted, "accepts %s" % SWITCH_WORDS)
 
     def rules(self, file, rules):
         if not self.mapping(file, "repo.rules", rules):
