@@ -188,5 +188,130 @@ class IdAndClockTest(S2Base):
                 self.assertLess(old["id"], new["id"])
 
 
+# S3 tests (appended)
+CLAIM = {"claim": "The gate runs first", "mark": "true", "source": "skills/x.py:3"}
+MISSING_ID = "r-aaaaaaaaaaaa"
+
+
+class S3Base(unittest.TestCase):
+    """Two run folders of one project: tmp/project/run-a and tmp/project/run-b."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.project = os.path.join(self.tmp.name, "project")
+        self.run_dir = os.path.join(self.project, "run-a")
+        self.other_run = os.path.join(self.project, "run-b")
+        os.makedirs(self.run_dir)
+        os.makedirs(self.other_run)
+        env = mock.patch.dict(os.environ, {"HOME": os.path.join(self.tmp.name, "home")})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("CONTEXT_NOW", None)
+
+    def log_bytes(self, run=None):
+        path = os.path.join(run or self.run_dir, "log.jsonl")
+        if not os.path.exists(path):
+            return None
+        with open(path, "rb") as f:
+            return f.read()
+
+    def seed(self):
+        """A log that holds one good want, so that 'unchanged' means more than 'empty'."""
+        import context_core
+        context_core.append(self.run_dir, "want", {"text": "seed"}, by="agent")
+        return self.log_bytes()
+
+    def refused(self, type_name, body, **kw):
+        import context_core
+        with self.assertRaises(context_core.Refused) as caught:
+            context_core.append(self.run_dir, type_name, body, by="agent", **kw)
+        return str(caught.exception)
+
+
+class TypeCheckTest(S3Base):
+    def test_unknown_type_is_refused_guard(self):
+        # guard: scenario "An unknown type is refused"; S1 already refuses and names the type.
+        before = self.seed()
+        message = self.refused("wombat", {"text": "x"})
+        self.assertIn("wombat", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_missing_required_field_is_refused(self):
+        before = self.seed()
+        message = self.refused("want", {"quote": "no text here"})
+        self.assertIn("text", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_value_that_is_not_allowed_is_refused(self):
+        message = self.refused("claim", dict(CLAIM, mark="maybe"))
+        for word in ("mark", "true", "false", "open"):
+            self.assertIn(word, message)
+
+    def test_failed_record_leaves_the_log_byte_for_byte(self):
+        before = self.seed()
+        self.assertIn("mark", self.refused("claim", {"claim": "no mark and no source"}))
+        self.assertIn("mark", self.refused("claim", dict(CLAIM, mark="maybe")))
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_about_id_that_names_no_record_is_refused(self):
+        before = self.seed()
+        message = self.refused("claim", CLAIM, about=[MISSING_ID])
+        self.assertIn(MISSING_ID, message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_status_state_the_type_does_not_list_is_refused(self):
+        import context_core
+        mark = context_core.append(self.run_dir, "critical",
+                                   {"behaviour": "Lost writes", "criterion": "lost-data", "why": "w"}, by="agent")
+        before = self.log_bytes()
+        message = self.refused("status", {"state": "fixed"}, about=[mark["id"]])
+        self.assertIn("dropped", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_status_state_on_a_want_is_refused(self):
+        import context_core
+        want = context_core.append(self.run_dir, "want", {"text": "w"}, by="agent")
+        before = self.log_bytes()
+        message = self.refused("status", {"state": "fixed"}, about=[want["id"]])
+        self.assertIn("want", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_about_id_of_another_run_resolves(self):
+        import context_core
+        first = context_core.append(self.other_run, "claim", CLAIM, by="agent")
+        second = context_core.append(self.run_dir, "claim", dict(CLAIM, mark="false"), by="agent",
+                                     about=[first["id"]])
+        self.assertEqual(second["about"], [first["id"]])
+        self.assertEqual(json.loads(self.log_bytes().splitlines()[-1])["about"], [first["id"]])
+
+
+class PartNoteTest(S3Base):
+    def test_note_on_a_part(self):
+        import context_core
+        record = context_core.append(self.run_dir, "status", {"part": "inbox", "state": "off"}, by="agent")
+        self.assertEqual(record["type"], "status")
+        self.assertEqual(record["body"], {"part": "inbox", "state": "off"})
+        self.assertEqual(record["about"], [])
+
+    def test_part_note_with_a_state_of_a_record_is_refused(self):
+        before = self.seed()
+        message = self.refused("status", {"part": "capture", "state": "dropped"})
+        self.assertIn("off", message)
+        self.assertIn("fault", message)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_part_note_that_names_a_record_sets_no_state(self):
+        # The replayed half ("state of the record as before") is S5; here the append must not
+        # check `fault` against the states of the named record's type.
+        import context_core
+        mark = context_core.append(self.run_dir, "critical",
+                                   {"behaviour": "Lost writes", "criterion": "lost-data", "why": "w"}, by="agent")
+        note = context_core.append(self.run_dir, "status", {"part": "inbox", "state": "fault"}, by="agent",
+                                   about=[mark["id"]])
+        self.assertEqual(note["about"], [mark["id"]])
+        self.assertEqual(note["body"], {"part": "inbox", "state": "fault"})
+
+
 if __name__ == "__main__":
     unittest.main()

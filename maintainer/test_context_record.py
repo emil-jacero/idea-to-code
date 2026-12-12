@@ -62,5 +62,233 @@ class AddWantTest(unittest.TestCase):
         self.assertEqual(line["body"], {"text": "Keep wombats", "idea": True})
 
 
+# S3 tests (appended)
+CLAIM_BODY = {"claim": "The gate runs first", "mark": "true", "source": "skills/x.py:3", "read_at": "abc1234"}
+MISSING_ID = "r-aaaaaaaaaaaa"
+ID_LINE = re.compile(r"^r-[a-z2-7]{12}$")
+
+
+class S3Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "project", "my-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+
+    def command(self, *args, env=None, stdin=None, run=True, unset=("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")):
+        full = {k: v for k, v in os.environ.items() if k not in unset}
+        full["HOME"] = self.tmp.name
+        full.update(env or {})
+        argv = [sys.executable, SCRIPT, *args] + (["--run", self.run_dir] if run else [])
+        return subprocess.run(argv, capture_output=True, text=True, env=full, cwd=self.tmp.name, input=stdin)
+
+    def log_bytes(self):
+        if not os.path.exists(self.log):
+            return None
+        with open(self.log, "rb") as f:
+            return f.read()
+
+    def records(self):
+        data = self.log_bytes() or b""
+        return [json.loads(x) for x in data.decode("utf-8").splitlines()]
+
+    def add_ok(self, *args, **kw):
+        done = self.command("add", *args, **kw)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def seed(self):
+        self.add_ok("want", "--text", "seed")
+        return self.log_bytes()
+
+
+class WrongCallTest(S3Base):
+    def test_unknown_subcommand_guard(self):
+        # guard: S1 already answers exit 2 for a subcommand it does not know.
+        done = self.command("frobnicate")
+        self.assertEqual(done.returncode, 2)
+        self.assertIsNone(self.log_bytes())
+
+    def test_no_run_folder_guard(self):
+        # guard: S1 already answers exit 2 and names the folder.
+        gone = os.path.join(self.tmp.name, "no-such-run")
+        done = subprocess.run([sys.executable, SCRIPT, "add", "want", "--text", "x", "--run", gone],
+                              capture_output=True, text=True, cwd=self.tmp.name)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn(gone, done.stderr)
+
+    def test_unknown_type_is_a_wrong_call_guard(self):
+        # guard: S1 already answers exit 2 and names the type.
+        done = self.command("add", "wombat", "--text", "x")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("wombat", done.stderr)
+        self.assertIsNone(self.log_bytes())
+
+    def test_unknown_field_is_a_wrong_call_guard(self):
+        # guard: S1 already answers exit 2 and names the option.
+        before = self.seed()
+        done = self.command("add", "want", "--text", "x", "--wombat", "y")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("--wombat", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_bad_source_form(self):
+        before = self.seed()
+        for bad in ("nocolon", "bogus:ref"):
+            done = self.command("add", "want", "--text", "x", "--source", bad)
+            self.assertEqual(done.returncode, 2, bad)
+        self.assertEqual(self.log_bytes(), before)
+        self.add_ok("want", "--text", "y", "--source", "chat:s1")
+        self.assertEqual(self.records()[-1]["source"], "chat:s1")
+
+    def test_options_and_a_body_file_together_are_a_wrong_call(self):
+        before = self.seed()
+        self.add_ok("want", "--body-file", "-", stdin='{"text": "control"}')  # control: alone it works
+        before = self.log_bytes()
+        done = self.command("add", "want", "--text", "x", "--body-file", "-", stdin='{"text": "y"}')
+        self.assertEqual(done.returncode, 2)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_body_file_that_is_not_an_object_or_is_missing(self):
+        self.add_ok("want", "--body-file", "-", stdin='{"text": "control"}')  # control: an object works
+        before = self.log_bytes()
+        done = self.command("add", "want", "--body-file", "-", stdin='["text", "x"]')
+        self.assertEqual(done.returncode, 2)
+        done = self.command("add", "want", "--body-file", os.path.join(self.tmp.name, "nothing.json"))
+        self.assertEqual(done.returncode, 2)
+        self.assertEqual(self.log_bytes(), before)
+
+
+class RefusalTest(S3Base):
+    def test_refusal_leaves_the_files_unchanged(self):
+        before = self.seed()
+        done = self.command("add", "want")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("text", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_value_that_is_not_allowed_is_refused_and_the_log_is_unchanged(self):
+        # Done when: a value that is not allowed, exit 1, no change to the log.
+        before = self.seed()
+        bad_claim = dict(CLAIM_BODY, mark="maybe")
+        done = self.command("add", "claim", "--body-file", "-", stdin=json.dumps(bad_claim))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("mark", done.stderr)
+        done = self.command("add", "event", "--kind", "bogus")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("kind", done.stderr)
+        done = self.command("add", "critical", "--behaviour", "b", "--criterion", "fame", "--why", "w")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("criterion", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_missing_required_field_of_each_type_is_refused(self):
+        # Done when: a record with a missing field is refused with exit 1 and no change.
+        before = self.seed()
+        cases = [("like", [], "text"), ("correction", [], "text"), ("critical", ["--behaviour", "b"], "criterion"),
+                 ("event", [], "kind"), ("status", [], "state")]
+        for type_name, args, field in cases:
+            done = self.command("add", type_name, *args)
+            self.assertEqual(done.returncode, 1, type_name)
+            self.assertIn(field, done.stderr, type_name)
+        done = self.command("add", "claim", "--body-file", "-", stdin=json.dumps({"claim": "no mark"}))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("mark", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_record_by_owner_needs_a_quote(self):
+        before = self.seed()
+        done = self.command("add", "want", "--text", "x", "--by", "owner")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("quote", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.add_ok("want", "--text", "x", "--by", "owner", "--quote", "as the owner said it")
+        record = self.records()[-1]
+        self.assertEqual(record["by"], "owner")
+        self.assertEqual(record["body"]["quote"], "as the owner said it")
+
+    def test_stopped_event_needs_a_note(self):
+        before = self.seed()
+        done = self.command("add", "event", "--kind", "stopped")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("note", done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.add_ok("event", "--kind", "stopped", "--note", "waits for the owner")
+        self.add_ok("event", "--kind", "ended")
+
+    def test_about_id_that_names_no_record(self):
+        before = self.seed()
+        done = self.command("add", "claim", "--about", MISSING_ID, "--body-file", "-",
+                            stdin=json.dumps(CLAIM_BODY))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(MISSING_ID, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_command_refuses_a_state_the_type_lacks(self):
+        mark = self.add_ok("critical", "--behaviour", "Lost writes", "--criterion", "lost-data", "--why", "w")
+        want = self.add_ok("want", "--text", "w")
+        before = self.log_bytes()
+        done = self.command("add", "status", "--state", "fixed", "--about", mark)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("dropped", done.stderr)
+        done = self.command("add", "status", "--state", "fixed", "--about", want)
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(self.log_bytes(), before)
+        self.add_ok("status", "--state", "dropped", "--about", mark)
+
+
+class AddTest(S3Base):
+    def test_each_simple_type_is_added(self):
+        ids = [
+            self.add_ok("want", "--text", "w"),
+            self.add_ok("like", "--text", "l"),
+            self.add_ok("correction", "--text", "c", "--of", "skills/x.py"),
+            self.add_ok("claim", "--body-file", "-", stdin=json.dumps(CLAIM_BODY)),
+            self.add_ok("critical", "--behaviour", "Lost writes", "--criterion", "lost-data", "--why", "w"),
+            self.add_ok("event", "--kind", "started", "--step", "idea"),
+        ]
+        ids.append(self.add_ok("status", "--state", "dropped", "--about", ids[4]))
+        for printed in ids:
+            self.assertRegex(printed, ID_LINE)
+        records = self.records()
+        self.assertEqual([r["type"] for r in records],
+                         ["want", "like", "correction", "claim", "critical", "event", "status"])
+        self.assertEqual([r["id"] for r in records], ids)
+        self.assertEqual(records[3]["body"], CLAIM_BODY)
+        self.assertEqual(records[6]["about"], [ids[4]])
+        self.assertEqual(records[6]["body"]["state"], "dropped")
+
+    def test_list_field_takes_the_option_again(self):
+        self.add_ok("like", "--text", "t", "--applies-to", "skills/a", "--applies-to", "build")
+        self.assertEqual(self.records()[0]["body"], {"text": "t", "applies_to": ["skills/a", "build"]})
+
+    def test_body_file_gives_the_body(self):
+        body = {"text": "it's $(rm x) `y` \"z\" ; | & * \\n done", "idea": True}
+        self.add_ok("want", "--body-file", "-", stdin=json.dumps(body))
+        self.assertEqual(self.records()[0]["body"], body)
+        path = os.path.join(self.tmp.name, "body.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"text": "from a file"}, f)
+        self.add_ok("want", "--body-file", path)
+        self.assertEqual(self.records()[1]["body"], {"text": "from a file"})
+
+    def test_phase_defaults_to_the_step_of_the_newest_started_event(self):
+        self.add_ok("want", "--text", "before any start")
+        self.assertEqual(self.records()[-1]["phase"], "none")
+        self.add_ok("event", "--kind", "started", "--step", "idea", env={"CONTEXT_NOW": "2026-03-01T10:00:00Z"})
+        self.add_ok("event", "--kind", "started", "--step", "build", env={"CONTEXT_NOW": "2026-03-01T11:00:00Z"})
+        self.add_ok("want", "--text", "after the start")
+        self.assertEqual(self.records()[-1]["phase"], "build")
+        self.add_ok("want", "--text", "given", "--phase", "ship")
+        self.assertEqual(self.records()[-1]["phase"], "ship")
+
+    def test_source_defaults_from_the_session(self):
+        self.add_ok("want", "--text", "with a session", env={"CLAUDE_CODE_SESSION_ID": "s1"})
+        self.assertEqual(self.records()[-1]["source"], "chat:s1")
+        self.add_ok("want", "--text", "with none")
+        self.assertEqual(self.records()[-1]["source"], "tool:context-record")
+
+
 if __name__ == "__main__":
     unittest.main()
