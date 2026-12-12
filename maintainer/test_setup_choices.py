@@ -142,13 +142,17 @@ class TestSetupAsksBeforeItMigratesTheWorkspaceFile(SetupSkillCase):
         self.assertRule(r"\byes\b", r"before", r"workspace file")
 
     def test_the_dry_run_comes_before_the_yes(self):
-        # The order of two acts: show the moves first, then ask for the yes.
-        dry = [s for s in sentences(self.text) if "--dry-run" in s and "workspace file" in s]
-        self.assertTrue(dry, "no sentence names `--dry-run` and the workspace file")
-        yes = [s for s in sentences(self.text)
+        # The order of two acts: show the moves first, then ask for the yes. Both stand in The
+        # migration: the kind of the folder names a workspace file too, for the conversion of a
+        # repo with a workspace file, which has a yes of its own.
+        text = section(self.text, "The migration")
+        dry = [s for s in sentences(text) if "--dry-run" in s and "workspace file" in s]
+        self.assertTrue(dry, "no sentence of The migration names `--dry-run` and the workspace "
+                        "file")
+        yes = [s for s in sentences(text)
                if re.search(r"(?i)\byes\b", s) and re.search(r"(?i)workspace file", s)]
-        self.assertTrue(yes, "no sentence asks for a yes on the workspace file")
-        self.assertLessEqual(self.text.index(dry[0]), self.text.index(yes[0]))
+        self.assertTrue(yes, "no sentence of The migration asks for a yes on the workspace file")
+        self.assertLessEqual(text.index(dry[0]), text.index(yes[0]))
 
     def test_guard_on_a_no_the_workspace_file_stays_as_it_is(self):
         # Guard (Scenario: The owner says no): the rule of the old mend stays: the workspace file holds the same bytes as before.

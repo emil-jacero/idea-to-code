@@ -5,10 +5,14 @@ the plugin that setup fills and writes into the guide of a workspace. No test ru
 One guard test runs the check script on a workspace file of the form that setup writes.
 
 The expected values come from the delta spec setup-command of the change: Setup names the kind
-of a folder first, Setup asks three choices in a workspace, Setup writes only the files of a
-workspace, Setup names the child repos that are not set up, Setup converts a folder of the
-wrong kind, and Setup recommends the store of the workspace in a repo below; and from the block
-"The setup skill" of the interface sheet in design.md.
+of a folder first, Setup asks the kind of a repo with a workspace file, Setup asks three
+choices in a workspace, Setup writes only the files of a workspace, Setup names the child repos
+that are not set up, Setup converts a folder of the wrong kind, Setup leaves a workspace that is
+set up, Setup leaves a section of the owner in the guide of a workspace, and Setup recommends
+the store of the workspace in a repo below; and from the block "The setup skill" of the
+interface sheet in design.md. The fix round after verify pass 1 added the requirement on a repo
+with a workspace file (the owner's answer on W1) and the two requirements that keep what setup
+does in a workspace that is set up and with a section of the owner (U1 and U2).
 
 The contract (the writer of the skill follows it):
 
@@ -106,9 +110,22 @@ class TestSetupNamesTheKindOfAFolderFirst(SetupSkillCase):
 
     def test_a_folder_with_the_block_workspace_is_a_workspace_with_no_question(self):
         # The requirement: a folder whose i2c.yaml holds the block `workspace` is a workspace,
-        # with no question.
-        self.assertRule(r"block `workspace`|`workspace` block", r"\b(is|as) a workspace\b",
-                        r"no question")
+        # with no question, except a git repo with no child git repo (the requirement Setup
+        # asks the kind of a repo with a workspace file). So each sentence of that rule names
+        # the exception, or names the folders that it holds for (a folder with child repos, a
+        # folder that is no git repo).
+        pats = [re.compile(p, re.I) for p in
+                (r"block `workspace`|`workspace` block", r"\b(is|as) a workspace\b",
+                 r"no question")]
+        rule = [s for s in sentences(self.text) if all(p.search(s) for p in pats)]
+        self.assertTrue(rule, "no sentence of skills/setup/SKILL.md says that a folder with the "
+                        "block `workspace` is a workspace with no question")
+        plain = [s for s in rule
+                 if not re.search(r"(?i)\bexcept\b|\bunless\b|\bbut\b|\bchild\b"
+                                  r"|\bno git repo\b|\bnot a git repo\b", s)]
+        self.assertEqual(plain, [], "a sentence makes every folder with the block `workspace` a "
+                         "workspace with no question, a git repo with no child repo included:\n%s"
+                         % "\n".join(plain))
 
     def test_a_plain_folder_of_repos_gets_one_question_that_confirms_the_workspace(self):
         # Scenario A plain folder of repos: setup asks one question that confirms the kind
@@ -141,6 +158,54 @@ class TestSetupNamesTheKindOfAFolderFirst(SetupSkillCase):
     def test_any_other_folder_stops_setup(self):
         # The requirement: any other folder stops setup.
         self.assertRule(r"\bother folder\b", r"\bstop")
+
+
+class TestSetupAsksTheKindOfARepoWithAWorkspaceFile(SetupSkillCase):
+    """Requirement: Setup asks the kind of a repo with a workspace file (W1 of verify pass 1)."""
+
+    QUESTION = (r"block `workspace`|`workspace` block|\bworkspace file\b", r"\bgit repo\b",
+                r"\bno child\b|\bwithout (a |any )?child\b|\bnot? (any )?child\b",
+                r"\bone question\b|\basks?\b",
+                r"workspace or (a )?repo|repo or (a )?workspace")
+
+    # The paragraph of the conversion on the answer repo: the trial run, the whole list, one
+    # yes, and the run with `--yes` only after that yes.
+    CONVERSION = (r"--kind repo", r"--dry-run", r"\bwhole list\b|\beach item\b|\bevery item\b",
+                  r"\bone yes\b", r"--yes\b", r"\bonly after\b|\bafter (the|that|one|a) yes\b",
+                  r"\bon (the answer )?repo\b|\banswers? repo\b|\bsays\b[^.]*\brepo\b")
+
+    def test_a_repo_with_a_workspace_file_asks_workspace_or_repo(self):
+        # Scenario A repo with a workspace file: a git repo with no child git repo, whose
+        # i2c.yaml holds the block `workspace`, gets one question, workspace or repo.
+        self.assertRule(*self.QUESTION)
+
+    def test_the_question_stands_with_the_kind_before_any_write(self):
+        # Scenario A repo with a workspace file: the question comes before any write. The kind
+        # of the folder is named before any other question and any write, above the first
+        # step, so the question stands there.
+        pats = [re.compile(p, re.I) for p in self.QUESTION]
+        found = [s for s in sentences(self.text) if all(p.search(s) for p in pats)]
+        self.assertTrue(found, "no sentence asks the kind of a git repo with no child repo and "
+                        "a workspace file")
+        self.assertLess(self.text.index(found[0]), first_step_at(self.text),
+                        "the question on the kind of a repo with a workspace file stands after "
+                        "the first step:\n%s" % found[0])
+
+    def test_on_repo_the_trial_run_the_whole_list_one_yes_then_the_run(self):
+        # Scenario A repo set up as a workspace: on repo, setup runs the program with
+        # `--kind repo --dry-run`, shows the whole list, asks one yes, and only after the yes
+        # runs it with `--yes`.
+        self.assertParagraph(*self.CONVERSION)
+
+    def test_on_repo_the_trial_run_comes_before_the_run_with_yes(self):
+        # Scenario A repo set up as a workspace: the trial run first, the run with `--yes` last.
+        pats = [re.compile(p, re.I | re.S) for p in self.CONVERSION]
+        found = [par for par in paragraphs(self.text) if all(p.search(par) for p in pats)]
+        self.assertTrue(found, "no paragraph of skills/setup/SKILL.md holds the conversion "
+                        "with `--kind repo` on the answer repo")
+        par = found[0]
+        self.assertLess(par.index("--dry-run"), re.search(r"--yes\b", par).start(),
+                        "the run with `--yes` comes before the trial run:\n%s" % par)
 
 
 class TestSetupAsksThreeChoicesInAWorkspace(SetupSkillCase):
@@ -270,20 +335,22 @@ class TestSetupConvertsAFolderOfTheWrongKind(SetupSkillCase):
         self.assertRule(r"`?--yes`?", r"\bonly after\b|\bafter (the|that|one|a) yes\b")
 
     def test_the_trial_run_comes_before_the_run_with_yes(self):
-        dry = [s for s in sentences(self.text) if "--kind workspace" in s and "--dry-run" in s]
-        self.assertTrue(dry, "no sentence runs `--kind workspace --dry-run`")
-        yes = [s for s in sentences(self.text) if "--yes" in s]
-        self.assertTrue(yes, "no sentence runs the program with `--yes`")
-        self.assertLess(self.text.index(dry[0]), self.text.index(yes[0]))
+        # In the path of a workspace: the conversion with `--kind repo` (the requirement Setup
+        # asks the kind of a repo with a workspace file) has a run with `--yes` of its own, in
+        # the kind of the folder above.
+        text = section(self.text, "The path of a workspace")
+        dry = [s for s in sentences(text) if "--kind workspace" in s and "--dry-run" in s]
+        self.assertTrue(dry, "no sentence of The path of a workspace runs "
+                        "`--kind workspace --dry-run`")
+        yes = [s for s in sentences(text) if "--yes" in s]
+        self.assertTrue(yes, "no sentence of The path of a workspace runs the program with "
+                        "`--yes`")
+        self.assertLess(text.index(dry[0]), text.index(yes[0]))
 
     def test_a_refused_openspec_folder_is_kept_or_setup_stops(self):
         # The requirement: on a refused openspec/, setup asks whether to keep it with
         # --keep-openspec or to stop.
         self.assertRule(r"--keep-openspec", r"\bstop")
-
-    def test_a_repo_whose_file_is_a_workspace_file_is_converted_with_kind_repo(self):
-        # The requirement: a repo whose file is a workspace file is converted the same way.
-        self.assertRule(r"--kind repo", r"workspace file")
 
     def test_on_a_no_no_file_changes(self):
         # Scenario The owner says no: no file of the folder changes.
@@ -295,6 +362,38 @@ class TestSetupConvertsAFolderOfTheWrongKind(SetupSkillCase):
         self.assertRule(r"\bitems?\b|\bcleanup\b|\btrial run\b",
                         r"\bstay|\bleft\b|\bkept\b|\bremain", text=self.end,
                         where="the section The end of skills/setup/SKILL.md")
+
+
+class TestSetupLeavesAWorkspaceThatIsSetUp(SetupSkillCase):
+    """Requirement: Setup leaves a workspace that is set up (U1 of verify pass 1, kept by the
+    owner). The text held it before the fix round: the test is a guard."""
+
+    def test_guard_a_second_setup_changes_no_file_and_names_the_child_repos(self):
+        # Guard of scenario A second setup of a workspace: a workspace whose i2c.yaml passes
+        # the check script at the current version with no `news:` line, and whose AGENTS.md
+        # holds `## Workspace`, gets no change of a file, and the end names each child repo
+        # with no i2c.yaml.
+        self.assertRule(r"\bcheck script\b|\bcurrent version\b", r"`news:`",
+                        r"`## Workspace`",
+                        r"\bchanges? no file\b|\bno file (of the folder )?changes\b",
+                        r"\bchild (git )?repos?\b", r"no `i2c\.yaml`",
+                        text=section(self.text, "The path of a workspace"),
+                        where="the section The path of a workspace of skills/setup/SKILL.md")
+
+
+class TestSetupLeavesASectionOfTheOwner(SetupSkillCase):
+    """Requirement: Setup leaves a section of the owner in the guide of a workspace (U2 of
+    verify pass 1, kept by the owner). The text held it before the fix round: the test is a
+    guard."""
+
+    def test_guard_a_section_of_the_same_heading_is_left_and_named(self):
+        # Guard of scenario The owner's own section `## Workspace`: a section of AGENTS.md with
+        # the heading of a section of the guide template stays as it is, and the end names it.
+        self.assertRule(r"\bsection\b", r"\bheading\b", r"`AGENTS\.md`",
+                        r"\bleave|\bkeep|\bas it (is|was|stands)\b|\bno second\b",
+                        r"\bname\b|\bnames\b",
+                        text=section(self.text, "The path of a workspace"),
+                        where="the section The path of a workspace of skills/setup/SKILL.md")
 
 
 class TestSetupRecommendsTheStoreOfTheWorkspace(SetupSkillCase):

@@ -2065,6 +2065,35 @@ class TestTheProgramRemovesWhatAnEarlierSetupWroteIntoAWorkspace(CleanupCase):
         self.assertFalse(os.path.lexists(str(skills)))
         self.assertEqual((outside / "README.md").read_text(encoding="utf-8"), "A shared skill.\n")
 
+    def copy_with_dangling_link(self):
+        """Copy the fixture workspace_set_up_as_repo, and turn `.claude/skills/openspec-explore`
+        into a link whose target does not exist (the owner removed the target by hand). Git
+        keeps no dangling link well in a fixture folder, so the link is made here."""
+        root = self.copy_fixture(WORKSPACE_AS_REPO)
+        link = root / ".claude" / "skills" / "openspec-explore"
+        shutil.rmtree(str(link))
+        try:
+            os.symlink(str(Path("..") / ".." / ".agents" / "skills" / "openspec-gone"), str(link))
+        except OSError as error:
+            self.skipTest("no symbolic link here: %s" % error)
+        self.assertTrue(os.path.islink(str(link)) and not link.exists())
+        return root, link
+
+    def test_a_trial_run_lists_a_dangling_link_under_claude_skills(self):
+        # The requirement: each folder or link `openspec-*` under `.claude/skills/` is on the
+        # list, a link whose target is gone included (W2 of verify pass 1).
+        root, _ = self.copy_with_dangling_link()
+        self.assert_listed(self.trial_run(root), ".claude/skills/openspec-explore")
+
+    def test_the_cleanup_removes_a_dangling_link_under_claude_skills(self):
+        # The requirement: the items of the list go after one yes; the dangling link goes, and
+        # so does `.claude/skills`, which the removal leaves empty.
+        root, link = self.copy_with_dangling_link()
+        self.cleanup(root)
+        self.assertFalse(os.path.lexists(str(link)), "the dangling link stays")
+        self.assertFalse(os.path.lexists(str(root / ".claude" / "skills")),
+                         "`.claude/skills` stays, though the removal leaves it empty")
+
 
 class TestTheCleanupWaitsForOneYes(CleanupCase):
     """Requirement The cleanup waits for one yes."""
