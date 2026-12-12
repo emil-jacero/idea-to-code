@@ -65,6 +65,19 @@ The session settles the seams at Architecture design, after the parts of the cha
 - The stage Slices and tests asks no seam.
 - A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no second time.
 
+## The gaps of the test strategy document
+
+At Architecture design, after the seams are settled and the critical marks are placed, the session holds the seam rows and the marks against the test strategy document that `repo.test_strategy` names. A gap is what the document does not hold and the change needs: a new outside system (a part that sends to a message queue that `## Outside systems` does not name), a new kind of test (a seam row that needs one that `## Kinds of test` does not list), or a new criterion (a critical mark whose criterion `## Criteria of a critical behaviour` does not list).
+
+- Ask the owner one question per gap, each with the edit that the session proposes: the row or the line that would fill the gap, written out in the question.
+- Put the questions on all the gaps of the change in one message, in the Inbox with Plannotator on and in the chat with it off. This is the exception to the one question per message of the `idea-to-code:grilling` skill. Send the questions on the gaps together, and keep each gap its own question inside that message.
+- Record each question with `ledger.py ask` and `--phase idea`, as every question to the owner.
+- Keep an accepted edit as a capture in `captures/` of the run folder, with `Target: <path of the document>` as its first line, and under it the row or the line as the owner accepted it. A declined edit leaves no capture.
+- The write stage writes the capture into the document, and the plan commit holds it: the session edits the document of the checkout at no point during the grill.
+- A critical mark whose criterion comes from an accepted edit waits too, because `ledger.py critical add` takes a criterion of the project only from the document in the checkout. The write stage adds that mark after it has written the capture of the criterion, as step 8 of `WRITE.md` says.
+
+A repo with no `repo.test_strategy` has no document, so the session asks no question on a document and offers none to start.
+
 ## The topics of Program design
 
 Program design works through four topics: interfaces, libraries, errors, and layout and names. Each topic leaves its result in the plan. The form of the interface sheet stands in `SECTIONS.md`, which you read when Program design starts.

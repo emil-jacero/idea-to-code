@@ -68,5 +68,5 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 12. The Idea phase keeps the test strategy document current
 
-- [ ] 12.1 Extend the text tests for the test-strategy scenarios A change that adds a queue, Two gaps in one change and A repo with no document
-- [ ] 12.2 In `skills/idea/LEVELS.md`, at Architecture design, ask one question per gap of the document, all in one message, and keep an accepted edit as a capture with the document as its target; in `skills/idea/WRITE.md`, write such a capture into the document in the plan commit. Verify with the tests of 12.1
+- [x] 12.1 Extend the text tests for the test-strategy scenarios A change that adds a queue, Two gaps in one change and A repo with no document
+- [x] 12.2 In `skills/idea/LEVELS.md`, at Architecture design, ask one question per gap of the document, all in one message, and keep an accepted edit as a capture with the document as its target; in `skills/idea/WRITE.md`, write such a capture into the document in the plan commit. Verify with the tests of 12.1
