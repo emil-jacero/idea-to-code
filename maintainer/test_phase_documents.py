@@ -4,10 +4,8 @@ The tests run maintainer/check_tree.py on the real repo, and with `--tree` on co
 the repo where one phase document is a minimal document in the form, with one planted
 fault. The form (design.md, "The form of a phase document"): stage headings
 `## Stage <n>: <name>` in the order of the stage table, a frame table with six rows in
-order, a numbered list in each stage, a `Runs` row that starts with `Always` or
-`Only when`, and an Open note on the test strategy in the one `Slices and tests` stage
-of idea.md, which holds the words `test strategy document` (spec, "The stage Slices and
-tests marks the missing test strategy"). The stages Product design, Architecture design,
+order, a numbered list in each stage, and a `Runs` row that starts with `Always` or
+`Only when`. The stages Product design, Architecture design,
 Program design and Slices and tests of idea.md hold their words, whatever their case
 (spec of idea-seams-and-program-design, "The reference of the Idea phase tells the test
 work of each level").
@@ -21,6 +19,15 @@ Code, Whole suite and docs, Report and hand-off, each `Runs` row starts with `Al
 Trouble is a section `## Trouble` after the section of Report and hand-off, with no stage frame
 and no item in the stage list. A copy whose build.md holds `## Stage 5: Trouble` fails
 check_tree.py. Fix round of Verify is the only stage that runs only when.
+
+Slice S9 of build-stages-and-tests removes the requirement "The stage Slices and tests marks the
+missing test strategy": no Open note of idea.md holds the words `test strategy`, check_tree.py
+asks for none, and the minimal idea.md of a copy holds none. The stage Architecture design of
+idea.md names the test strategy document, what the seam map takes from it (its kinds of test and
+its stand-ins) and the edit of it that the Idea phase proposes (spec, "The reference of the Idea
+phase names the test strategy document"). The words are read in the text of the stage with each
+run of white space one space, so a line may break inside a sentence; a sentence ends at a full
+stop, a question or an exclamation mark before white space.
 """
 
 import re
@@ -57,10 +64,10 @@ BUILD_STAGES = ["Intake", "Set-up", "Tests first", "Code", "Whole suite and docs
 OLD_BUILD_STAGES = ["Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off"]
 TROUBLE_HEADING = re.compile(r"^## Trouble\s*$")
 
-# The one stage that holds the Open note on the test strategy (spec, "The stage Slices and
-# tests marks the missing test strategy"), and the words that the note holds.
-TEST_STRATEGY = {("Idea", "Slices and tests")}
-OPEN_NOTE_WORDS = "test strategy document"
+# The words of the Open note on the missing test strategy, which the change build-stages-and-tests
+# removes from idea.md (spec, the removed requirement "The stage Slices and tests marks the missing
+# test strategy").
+OPEN_NOTE_WORDS = "test strategy"
 
 # The words that a stage of idea.md holds (spec of idea-seams-and-program-design, "The
 # reference of the Idea phase tells the test work of each level"; design.md, interface
@@ -115,18 +122,14 @@ def stage_section(phase, number, stage, *, runs=None, rows=FRAME_ROWS, steps=Tru
                   open_note=None, words=None):
     """The lines of one stage section in the form of a phase document.
 
-    `open_note`: None for the note of the stage's place in TEST_STRATEGY, False for no
-    note, or the text of the note after `**Open:** `. `words`: None for a line that holds
-    the words of the stage in STAGE_WORDS (none for a stage with no words), False for no
-    such line, or the lines that stand in its place.
+    `open_note`: None for no note (the form holds none since the change build-stages-and-tests),
+    or the text of a note after `**Open:** `. `words`: None for a line that holds the words of
+    the stage in STAGE_WORDS (none for a stage with no words), False for no such line, or the
+    lines that stand in its place.
     """
     if runs is None:
         runs = ("Only when the stage is needed" if (phase, stage) in CONDITIONAL
                 else "Always")
-    if open_note is None:
-        open_note = (phase, stage) in TEST_STRATEGY
-    if open_note is True:
-        open_note = "A repo has no %s yet." % OPEN_NOTE_WORDS
     if words is None:
         word = STAGE_WORDS.get((phase, stage))
         words = ["The stage works with the %s of the change." % word] if word else False
@@ -412,22 +415,22 @@ class TestPhaseDocumentFaultsFailCheckTree(unittest.TestCase):
         res = run_check_tree(copy.root)
         self.assertFailNames(res, "Verify", ("Fix round",))
 
-    def test_slices_and_tests_stage_without_the_open_note_fails(self):
-        """Scenario: A stage Slices and tests without the Open note fails check_tree.py."""
+    def test_a_slices_and_tests_stage_without_the_open_note_passes(self):
+        """Done when of S9 of build-stages-and-tests: no Open note on the test strategy in
+        idea.md, and its rule goes from check_tree.py (the removed requirement "The stage Slices
+        and tests marks the missing test strategy")."""
+        # Scenario: Done when of S9, no Open note in idea.md (the removed requirement The stage Slices and tests marks the missing test strategy)
+        # Fails when: check_tree.py still fails an idea.md whose stage Slices and tests holds no `**Open:**` note on the test strategy document
         copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        number = stages_of("Idea").index("Slices and tests") + 1
-        copy.write_phase("Idea", phase_document(
-            "Idea", {"Slices and tests": stage_section("Idea", number, "Slices and tests",
-                                                       open_note=False)}))
+        copy.ensure_overview()
+        copy.write_phase("Idea", phase_document("Idea"))
         text = copy.path(REFERENCE / "idea.md").read_text(encoding="utf-8")
         self.assertNotIn("**Open:**", text)
         res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", ("Slices and tests",))
+        self.assertNoFailIn(res, "Idea")
 
-    # The words of the stages of idea.md and the Open note (spec of
-    # idea-seams-and-program-design, "The reference of the Idea phase tells the test work
-    # of each level" and "The stage Slices and tests marks the missing test strategy").
+    # The words of the stages of idea.md (spec of idea-seams-and-program-design, "The
+    # reference of the Idea phase tells the test work of each level").
 
     def write_idea_stage(self, copy, stage, **form):
         """Write a minimal idea.md to the copy whose stage `stage` takes the `form` of
@@ -503,19 +506,6 @@ class TestPhaseDocumentFaultsFailCheckTree(unittest.TestCase):
         res = run_check_tree(copy.root)
         self.assertNoFailIn(res, "Idea")
         self.assertStageWithoutWordsFails("Program design")
-
-    def test_open_note_that_names_no_document_fails(self):
-        """Scenario: An Open note that names no document fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        text = self.write_idea_stage(copy, "Slices and tests",
-                                     open_note="A repo has no test strategy yet.")
-        notes = [" ".join(note) for note in open_note_blocks(text.splitlines())]
-        self.assertEqual(len(notes), 1)
-        self.assertIn("test strategy", flat(notes[0]))
-        self.assertNotIn(OPEN_NOTE_WORDS, flat(notes[0]))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", ("Slices and tests",))
 
     def test_idea_with_a_retired_stage_fails(self):
         """Scenario: Each phase document holds its stages in order (idea.md holds no stage
@@ -721,23 +711,54 @@ class PhaseDocumentOnRealRepo:
 class TestIdeaOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
     """The real idea.md; check_tree.py passes on the real repo."""
 
-    def test_the_slices_and_tests_stage_holds_the_open_note(self):
-        """Scenario: The stage Slices and tests holds the Open note."""
-        sections = sections_of(self.read("Idea"))
-        found = [lines for _, name, lines in sections if name == "Slices and tests"]
-        self.assertEqual(len(found), 1, "idea.md holds %d stages `Slices and tests`, not one"
-                         % len(found))
-        notes = [" ".join(note) for note in open_note_blocks(found[0])]
-        self.assertEqual(len(notes), 1,
-                         "idea.md: the stage `Slices and tests` holds %d Open notes, not one"
-                         % len(notes))
-        self.assertTrue(notes[0].startswith("**Open:**"), notes[0])
-        self.assertIn(OPEN_NOTE_WORDS, flat(notes[0]),
-                      "idea.md: the Open note of `Slices and tests` does not hold `%s`: %r"
-                      % (OPEN_NOTE_WORDS, notes[0]))
+    def test_idea_holds_no_open_note_on_the_test_strategy(self):
+        """Done when of S9 of build-stages-and-tests: no Open note in idea.md on the test
+        strategy, and the check passes (the removed requirement "The stage Slices and tests marks
+        the missing test strategy")."""
+        # Scenario: Done when of S9, no Open note in idea.md (the removed requirement The stage Slices and tests marks the missing test strategy)
+        # Fails when: idea.md still holds an `**Open:**` note that says a repo has no test strategy document yet
+        notes = [" ".join(note) for note in open_note_blocks(self.read("Idea").splitlines())]
+        on_strategy = [note for note in notes if OPEN_NOTE_WORDS in flat(note)]
+        self.assertEqual(on_strategy, [], "Open notes of idea.md on the test strategy")
         res = run_check_tree()
         self.assertNoFailIn(res, "Idea")
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
+    def architecture_sentences(self):
+        """The sentences of the stage Architecture design of idea.md, in lower case."""
+        text = flat(idea_stage_text(self.read("Idea"), "Architecture design"))
+        return re.split(r"(?<=[.!?])\s+", text)
+
+    def assertArchitectureSentence(self, what, *patterns):
+        found = [s for s in self.architecture_sentences()
+                 if all(re.search(pattern, s) for pattern in patterns)]
+        self.assertTrue(found, "no sentence of the stage Architecture design of idea.md %s; "
+                               "patterns: %s" % (what, patterns))
+
+    def test_the_architecture_design_stage_names_the_test_strategy_document(self):
+        """Scenario: The stage names the document (workflow-docs, requirement The reference of
+        the Idea phase names the test strategy document)."""
+        # Scenario: The stage names the document
+        # Fails when: the stage Architecture design of idea.md never names the test strategy document of a repo
+        self.assertArchitectureSentence("names the test strategy document",
+                                        r"\btest strategy document\b")
+
+    def test_the_stage_says_what_the_seam_map_takes_from_the_document(self):
+        """Scenario: The stage names the document: what the seam map takes from it."""
+        # Scenario: The stage names the document
+        # Fails when: the stage names the test strategy document, but not that the seam map takes the kinds of test and the stand-ins from it
+        self.assertArchitectureSentence("says that the seam map takes the kinds of test and the "
+                                        "stand-ins of the document",
+                                        r"\bseam map\b|\brows?\b", r"\bkinds? of tests?\b",
+                                        r"\bstand-ins?\b")
+
+    def test_the_stage_names_the_edits_that_the_idea_phase_proposes(self):
+        """Scenario: The stage names the document: the edits that the Idea phase proposes."""
+        # Scenario: The stage names the document
+        # Fails when: the stage names the test strategy document, but not the edit of it that the Idea phase proposes when a change brings something new
+        self.assertArchitectureSentence("names the edit of the document that the Idea phase "
+                                        "proposes", r"\bpropos", r"\bedits?\b",
+                                        r"\bdocument\b")
 
     def test_each_stage_holds_its_words(self):
         """Scenario: Each stage holds its words (and the Done when line of S9: the tree

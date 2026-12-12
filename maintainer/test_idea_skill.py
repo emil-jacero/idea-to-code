@@ -2404,6 +2404,40 @@ class TheTextNamesTheFourCriteria(CriticalCase):
         self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
                         r"\bno other reason\b", r"\bmark")
 
+    def test_the_test_strategy_document_may_add_criteria_of_the_project(self):
+        # Scenario: The text names the four criteria
+        # Fails when: the section Critical behaviours of the levels names the four criteria as the only ones, and never says that the test strategy document of a repo may add criteria of the project
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        STRATEGY_DOCUMENT, r"\bcriteri(on|a)\b",
+                        r"\bprojects?\b|\badds?\b|\bown\b")
+
+
+# idea-phase, requirement A behaviour is critical by one of four criteria, as slice S9 of
+# build-stages-and-tests modifies it: a criterion of the project that the test strategy document
+# names under `## Criteria of a critical behaviour` counts beside the four. The seam is the section
+# `## Critical behaviours` of skills/idea/LEVELS.md; the ledger tool's side is tested in
+# maintainer/test_ledger.py.
+STRATEGY_DOCUMENT = r"\btest strategy document\b|`repo\.test_strategy`"
+
+
+class ACriterionOfTheProject(CriticalCase):
+    """Scenario: A criterion of the project. The test strategy document of a repo names
+    `destructive operation`, and a requirement deletes resources outside the repo: the session may
+    mark it with that criterion."""
+
+    def test_a_mark_may_take_a_criterion_from_the_section_of_the_document(self):
+        # Scenario: A criterion of the project
+        # Fails when: the levels never name the section `## Criteria of a critical behaviour` of the test strategy document as a place that a criterion of a mark may come from
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        r"\bCriteria of a critical behaviour\b",
+                        STRATEGY_DOCUMENT + r"|\bdocument\b")
+
+    def test_the_line_of_critical_add_takes_a_criterion_of_the_project(self):
+        # Scenario: A criterion of the project
+        # Fails when: the `critical add` line of the levels gives `--criterion` only the four criteria, so a session never passes `destructive operation` that the document names
+        self.assertRule(self.critical(), "## Critical behaviours of skills/idea/LEVELS.md",
+                        CRITICAL_ADD, r"--criterion", r"\bprojects?\b|\btest strategy\b")
+
 
 # ---------------------------------------------------------------------------
 # idea-phase: the four topics of Program design and the interface sheet (slice S3 of
