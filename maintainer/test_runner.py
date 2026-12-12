@@ -1,20 +1,25 @@
-"""Tests of the command runner, slice S1 of build-stages-and-tests.
+"""Tests of the command runner, slices S1 and S3 of build-stages-and-tests.
 
 Seam: the command line of `skills/slice-build/runner.py`, run as a command on a scratch git
 repo with a scratch `i2c.yaml` and a scratch run folder (the seam map of design.md, row The
 command runner). Git is real. The commands of the scratch `i2c.yaml` are small real commands
-that the test writes: `probe.py`, committed in the scratch repo, appends the words it got and
-the folder it ran in to a record file outside the repo, sleeps for a given time, and exits
-with a given code. A probe whose record is `-` writes nothing.
+that the test writes: `probe.py`, committed in the scratch repo, appends the words it got (as
+text and as the hex of their bytes) and the folder it ran in to a record file outside the repo,
+sleeps for a given time, and exits with a given code. A probe whose record is `-` writes
+nothing. For S3 the same probe, given as a list of words, stands in for `python3 -m pytest` in
+`repo.commands.test_scope`, and the scratch repo holds the change `upload` with its
+`design.md`, its `tasks.md` and tests commits that carry the trailer `Tests-For: <slice>`.
 
 Expected values come from the command-runner spec of the change and from the interface sheet
 of design.md, The command runner: `run <key> [--run <run folder>] [--stage <stage>] [--slice
 <S>] [--part <a-g>] [-- <word>...]`, the keys of a line of `commands.jsonl`, the `-dirty` mark
 of the commit, and exit 125 with one line on stderr that starts with `runner:`.
 
-The last class reads step 8 of Before the first slice in skills/slice-build/SKILL.md (the seam
-The text of the skills): the build runs the test command and the check command there through
-the runner, with `--run` and the stage `Set-up` (task 1.3).
+The class TheBuildRunsItsFirstCommandsThroughTheRunner reads step 8 of Before the first slice
+in skills/slice-build/SKILL.md (the seam The text of the skills): the build runs the test
+command and the check command there through the runner, with `--run` and the stage `Set-up`
+(task 1.3). The class VerifyRunsTheTestCommand reads step 4 of skills/verify/SKILL.md in the
+same way (task 3.1, the project-config scenario Verify runs the test command).
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and
 a `Fails when:` line.
@@ -32,7 +37,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from maintainer.test_idea_skill import SLICE_BUILD, read
+from maintainer.test_idea_skill import SLICE_BUILD, SKILLS, read, sentences
 from maintainer.test_pick_up import section
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -55,13 +60,14 @@ import json, os, sys, time
 record, code, pause = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
 if record != "-":
     with open(record, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps({"words": sys.argv[4:], "cwd": os.getcwd()}) + "\\n")
+        fh.write(json.dumps({"words": sys.argv[4:], "cwd": os.getcwd(),
+                             "bytes": [os.fsencode(w).hex() for w in sys.argv[4:]]}) + "\\n")
 time.sleep(pause)
 sys.exit(code)
 """
 
 CONFIG = """\
-version: 4
+version: 5
 
 global:
   plannotator: off
@@ -510,6 +516,641 @@ class TheBuildRunsItsFirstCommandsThroughTheRunner(unittest.TestCase):
         self.assertIn("--run", text, "step 8 of Before the first slice gives no `--run`")
         self.assertRegex(text, r"--stage\s+`?\"?Set-up|\bstage\b.*\bSet-up\b|\bSet-up\b.*\bstage\b",
                          "step 8 of Before the first slice names no stage `Set-up`")
+
+
+# ---------------------------------------------------------------------------
+# Slice S3: the test list of a slice and its run
+# ---------------------------------------------------------------------------
+
+CHANGE = "upload"
+BASE = "main"
+TEST_BODY = "def test_it():\n    pass\n"
+CODE_BODY = "VALUE = 1\n"
+
+# The design of the scratch change: three slice blocks in the form of design.md, ## Slices.
+DESIGN = """\
+# Design
+
+## Context
+
+A scratch change of the runner tests.
+
+## Slices
+
+### S1: Upload a file
+
+Delivers: upload "A file is uploaded"
+Seam: The upload command
+May affect: none
+Depends on: none
+Done when: a file is uploaded.
+Evidence: none
+
+### S2: The names of uploaded files
+
+Delivers: upload "A name is kept"
+Seam: The upload command
+May affect: tests/test_store.py
+Depends on: S1
+Done when: a name is kept.
+Evidence: none
+
+### S3: The quota of a user
+
+Delivers: upload "A quota is kept"
+Seam: The upload command
+May affect: tests/test_auth.py, tests/test_store.py
+Depends on: S2
+Done when: a quota is kept.
+Evidence: none
+"""
+
+TASKS = """\
+# Tasks
+
+## 1. Upload a file
+
+- [ ] 1.1 Add the tests of the upload
+- [ ] 1.2 Write the upload
+
+## 2. The names of uploaded files
+
+- [ ] 2.1 Add the tests of the names
+- [ ] 2.2 Write the names
+
+## 3. The quota of a user
+
+- [ ] 3.1 Add the tests of the quota
+- [ ] 3.2 Write the quota
+"""
+
+
+class SliceCase(RunnerCase):
+    """The scratch repo of RunnerCase with the change `upload` (its design.md and tasks.md) and
+    three tests that stand on the base before the build: `tests/test_store.py`,
+    `tests/test_quota.py` and `tests/test_auth.py`. `start` commits the base on the branch
+    `main` and starts the working branch `upload`."""
+
+    def setUp(self):
+        super().setUp()
+        self.change = self.repo / "openspec" / "changes" / CHANGE
+        self.change.mkdir(parents=True)
+        (self.change / "design.md").write_text(DESIGN, encoding="utf-8")
+        (self.change / "tasks.md").write_text(TASKS, encoding="utf-8")
+        for rel in ("tests/test_store.py", "tests/test_quota.py", "tests/test_auth.py"):
+            self.write(rel)
+
+    def write(self, rel, text=TEST_BODY):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def scope(self, name="scope", each=None, code=0):
+        """The block `repo.commands.test_scope` whose command is the probe `name`, as a list of
+        words; `each` is left out when None."""
+        block = {"command": [sys.executable, "probe.py", str(self.records / (name + ".jsonl")),
+                             str(code), "0"]}
+        if each is not None:
+            block["each"] = each
+        return block
+
+    def start(self, test_scope=None, base_tests=()):
+        """Write `i2c.yaml` and commit the base on `main`, then start the branch `upload`.
+        `test_scope` is the block of `repo.commands.test_scope`: the probe `scope` when None,
+        and no key when False. Each path of `base_tests` goes into a tests commit of S1 on the
+        base, before the working branch starts."""
+        commands = {"check": self.probe("check"), "test": self.probe("test")}
+        if test_scope is not False:
+            commands["test_scope"] = test_scope or self.scope()
+        self.configure(**commands)
+        self.git("branch", "-M", BASE)
+        if base_tests:
+            self.commit_tests("S1", *base_tests)
+        self.git("checkout", "-q", "-b", CHANGE)
+
+    def commit(self, title, files=(), delete=(), trailer=None, text=TEST_BODY):
+        for rel in files:
+            self.write(rel, text)
+        for rel in delete:
+            (self.repo / rel).unlink()
+        self.git("add", "-A")
+        args = ["commit", "-q", "-m", title]
+        if trailer:
+            args += ["--trailer", trailer]
+        self.git(*args)
+
+    def commit_tests(self, slice_name, *files, delete=()):
+        self.commit("test(upload): cover slice %s" % slice_name, files, delete,
+                    trailer="Tests-For: " + slice_name)
+
+    def code_commit(self, number, *files):
+        """The code commit of slice S<number>: it writes its files and ticks the boxes of its
+        section of tasks.md, so the slice is closed."""
+        tasks = self.change / "tasks.md"
+        tasks.write_text(tasks.read_text(encoding="utf-8").replace(
+            "- [ ] %d." % number, "- [x] %d." % number), encoding="utf-8")
+        self.commit("feat(upload): build slice S%d" % number, files, text=CODE_BODY)
+
+    def refine_commit(self, slice_name):
+        """The plan commit of a refine that stopped at `slice_name`: it rewrites the block of S2
+        and carries the trailer `Refine-Of: <slice>`."""
+        design = self.change / "design.md"
+        design.write_text(design.read_text(encoding="utf-8").replace(
+            "Done when: a name is kept.", "Done when: a name is kept in its own case."),
+            encoding="utf-8")
+        self.commit("docs(upload): refine the open slices", trailer="Refine-Of: " + slice_name)
+
+    def list_of(self, slice_name, *extra):
+        return self.runner("list", "--change", CHANGE, "--slice", slice_name, "--base", BASE,
+                           *extra)
+
+    def run_scope(self, slice_name, *extra):
+        return self.runner("run", "test_scope", "--change", CHANGE, "--slice", slice_name,
+                           "--base", BASE, *extra)
+
+    def run_tests(self, *paths):
+        return self.runner("run", "test_scope", "--tests", *paths)
+
+    def listed(self, done):
+        """The lines that `list` printed, after a check that it exited 0."""
+        self.assertEqual(done.returncode, 0, self.where(done))
+        return [line for line in done.stdout.splitlines() if line.strip()]
+
+    def assertArguments(self, name, done, expected):
+        """The probe `name` ran once, and the arguments that the runner added are the paths of
+        `expected`, byte for byte, one argument each, in any order."""
+        records = self.ran(name)
+        self.assertEqual(len(records), 1, self.where(done))
+        got = sorted(bytes.fromhex(word) for word in records[0]["bytes"])
+        want = sorted(path.encode("utf-8") for path in expected)
+        self.assertEqual(got, want, "the command got the arguments %r\n%s"
+                         % (records[0]["words"], self.where(done)))
+
+    def assertNoPwned(self):
+        self.assertEqual([str(path) for path in self.tmp.rglob("pwned")], [],
+                         "a path of the test list ran a command of its own")
+
+    def assertRefused(self, done, named):
+        """Exit 125, and one line on stderr that starts with `runner:` and names `named`."""
+        self.assertEqual(done.returncode, REFUSAL, self.where(done))
+        lines = self.stderr_lines(done)
+        self.assertEqual(len(lines), 1, self.where(done))
+        self.assertTrue(lines[0].startswith("runner:"), self.where(done))
+        self.assertIn(named, lines[0], self.where(done))
+
+
+# ---------------------------------------------------------------------------
+# The runner builds the test list of a slice
+# ---------------------------------------------------------------------------
+
+
+class TheTestsOfTheBuildSoFar(SliceCase):
+
+    def refined(self):
+        """S1 closed with its tests commit, a void tests commit of S2 that added
+        `tests/test_draft.py`, the refine that stopped at S2, and the new tests commit of S2.
+        `tests/test_draft.py` stays at HEAD."""
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py")
+        self.code_commit(1, "src/upload.py")
+        self.commit_tests("S2", "tests/test_draft.py")
+        self.refine_commit("S2")
+        self.commit_tests("S2", "tests/test_names.py")
+
+    def test_the_list_of_s2_holds_the_tests_of_s1_and_s2_from_their_tests_commits(self):
+        # Scenario: The tests of the build so far
+        # Fails when: the list of S2 lacks the test of the tests commit of S1 or of S2, or gives either a source other than `tests commit`
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py")
+        self.code_commit(1, "src/upload.py")
+        self.commit_tests("S2", "tests/test_names.py")
+        lines = self.listed(self.list_of("S2"))
+        for line in ("tests/test_names.py  tests commit", "tests/test_upload.py  tests commit"):
+            with self.subTest(line=line):
+                self.assertIn(line, lines)
+
+    def test_a_stub_of_a_tests_commit_is_no_test_of_the_list(self):
+        # Scenario: The tests of the build so far
+        # Fails when: the list holds a file of a tests commit that matches no pattern of `repo.commands.test_files`, such as a stub
+        self.start()
+        self.commit("test(upload): cover slice S2", ("tests/test_names.py",),
+                    trailer="Tests-For: S2")
+        self.commit("test(upload): stub the names", ("src/names.py",), trailer="Tests-For: S2",
+                    text=CODE_BODY)
+        lines = self.listed(self.list_of("S2"))
+        self.assertIn("tests/test_names.py  tests commit", lines)
+        self.assertEqual([line for line in lines if "src/" in line], [], lines)
+
+    def test_a_tests_commit_on_the_base_branch_stays_out_of_the_list(self):
+        # Scenario: The tests of the build so far
+        # Fails when: the list holds a test of a tests commit that stands on the base branch, before the working branch starts
+        self.start(base_tests=("tests/test_legacy.py",))
+        self.commit_tests("S2", "tests/test_names.py")
+        lines = self.listed(self.list_of("S2"))
+        self.assertIn("tests/test_names.py  tests commit", lines)
+        self.assertEqual([line for line in lines if "test_legacy" in line], [], lines)
+
+    def test_a_tests_commit_of_an_open_slice_below_a_refine_is_void(self):
+        # Scenario: The tests of the build so far
+        # Fails when: the list holds a test that only a tests commit of an open slice below the newest `Refine-Of` commit added
+        self.refined()
+        lines = self.listed(self.list_of("S2"))
+        self.assertIn("tests/test_names.py  tests commit", lines)
+        self.assertEqual([line for line in lines if "test_draft" in line], [], lines)
+
+    def test_a_refine_keeps_the_tests_commit_of_a_closed_slice(self):
+        # Scenario: The tests of the build so far
+        # Fails when: a `Refine-Of` commit voids the tests commit of a slice whose boxes in tasks.md are all ticked
+        self.refined()
+        self.assertIn("tests/test_upload.py  tests commit", self.listed(self.list_of("S2")))
+
+
+class ATestThatTheSliceMayAffect(SliceCase):
+
+    def test_the_list_of_s2_holds_the_path_of_its_may_affect_line(self):
+        # Scenario: A test that the slice may affect
+        # Fails when: the list of S2 lacks `tests/test_store.py` of its May affect line, or gives it a source other than `may affect`
+        self.start()
+        self.assertIn("tests/test_store.py  may affect", self.listed(self.list_of("S2")))
+
+    def test_a_may_affect_line_of_two_paths_gives_two_lines(self):
+        # Scenario: A test that the slice may affect
+        # Fails when: a May affect line that names two paths, split by a comma, gives the list one path, or a path that keeps the comma
+        self.start()
+        self.assertEqual(self.listed(self.list_of("S3")),
+                         ["tests/test_auth.py  may affect", "tests/test_store.py  may affect"])
+
+    def test_the_may_affect_line_of_another_slice_stays_out_of_the_list(self):
+        # Scenario: A test that the slice may affect
+        # Fails when: the list of S2 holds a path that only the May affect line of another slice names
+        self.start()
+        lines = self.listed(self.list_of("S2"))
+        self.assertIn("tests/test_store.py  may affect", lines)
+        self.assertEqual([line for line in lines if "test_auth" in line], [], lines)
+
+    def test_a_may_affect_line_of_none_adds_no_path(self):
+        # Scenario: A test that the slice may affect
+        # Fails when: the word `none` of a May affect line stands in the list as a path
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py")
+        self.assertEqual(self.listed(self.list_of("S1")), ["tests/test_upload.py  tests commit"])
+
+
+class ATestThatTheTestWriterAdds(SliceCase):
+
+    def test_a_path_given_with_add_is_in_the_list_as_added(self):
+        # Scenario: A test that the test writer adds
+        # Fails when: the list printed with `--add tests/test_quota.py` lacks that path, or gives it a source other than `added`
+        self.start()
+        self.assertIn("tests/test_quota.py  added",
+                      self.listed(self.list_of("S2", "--add", "tests/test_quota.py")))
+
+    def test_each_add_puts_its_path_in_the_list(self):
+        # Scenario: A test that the test writer adds
+        # Fails when: a list given `--add` twice keeps only one of the two paths
+        self.start()
+        lines = self.listed(self.list_of("S1", "--add", "tests/test_quota.py",
+                                         "--add", "tests/test_auth.py"))
+        self.assertEqual(lines, ["tests/test_auth.py  added", "tests/test_quota.py  added"])
+
+    def test_a_path_that_two_sources_name_stands_in_the_list_once(self):
+        # Scenario: A test that the test writer adds
+        # Fails when: a path that a tests commit and `--add` both name stands in the list twice
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py")
+        lines = self.listed(self.list_of("S2", "--add", "tests/test_upload.py"))
+        self.assertEqual(len([line for line in lines
+                              if line.split("  ")[0] == "tests/test_upload.py"]), 1, lines)
+
+
+class ATestFileThatALaterCommitDeleted(SliceCase):
+
+    def test_a_test_file_that_a_later_commit_deleted_is_not_in_the_list(self):
+        # Scenario: A test file that a later commit deleted
+        # Fails when: the list holds a test file that a tests commit added and a later commit deleted, which HEAD no longer holds
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py", "tests/test_old.py")
+        self.commit("refactor(upload): drop the old test", delete=("tests/test_old.py",))
+        lines = self.listed(self.list_of("S2"))
+        self.assertIn("tests/test_upload.py  tests commit", lines)
+        self.assertEqual([line for line in lines if "test_old" in line], [], lines)
+
+
+# ---------------------------------------------------------------------------
+# The runner tells its own refusal from a failure of the command (the parts of S3)
+# ---------------------------------------------------------------------------
+
+
+class ASliceWithNoBlock(SliceCase):
+
+    def test_list_of_a_slice_with_no_block_exits_125_and_names_the_slice(self):
+        # Scenario: A slice with no block
+        # Fails when: `list` for the slice S9, which the design holds no block for, prints a list, or does not exit 125 with one `runner:` line on stderr that names S9
+        self.start()
+        done = self.list_of("S9")
+        self.assertRefused(done, "S9")
+        self.assertEqual(done.stdout.strip(), "", self.where(done))
+
+    def test_run_test_scope_of_a_slice_with_no_block_runs_nothing(self):
+        # Scenario: A slice with no block
+        # Fails when: `run test_scope` for a slice with no block runs the command of the test list or the test command, logs a line, or does not name the slice
+        self.start()
+        done = self.run_scope("S9", "--run", str(self.run_dir))
+        self.assertRefused(done, "S9")
+        self.assertEqual((self.ran("scope"), self.ran("test"), self.log_lines()), ([], [], []))
+
+
+class ACallThatMissesAnOption(SliceCase):
+
+    def test_list_with_no_base_exits_125_and_names_base(self):
+        # Scenario: A call that misses an option
+        # Fails when: `list --change upload --slice S2` with no `--base` does not exit 125 with one `runner:` line that names `--base`
+        self.start()
+        self.assertRefused(self.runner("list", "--change", CHANGE, "--slice", "S2"), "--base")
+
+    def test_list_names_the_change_or_the_slice_that_it_misses(self):
+        # Scenario: A call that misses an option
+        # Fails when: `list` with no `--change`, or with no `--slice`, does not exit 125 with one `runner:` line that names the missing option
+        self.start()
+        given = {"--change": CHANGE, "--slice": "S2", "--base": BASE}
+        for missing in ("--change", "--slice"):
+            with self.subTest(missing=missing):
+                args = [word for option, value in given.items() if option != missing
+                        for word in (option, value)]
+                self.assertRefused(self.runner("list", *args), missing)
+
+    def test_run_test_scope_with_no_base_runs_nothing_and_names_base(self):
+        # Scenario: A call that misses an option
+        # Fails when: `run test_scope --change upload --slice S2` with no `--base` runs a command or logs a line, or does not name `--base`
+        self.start()
+        done = self.runner("run", "test_scope", "--change", CHANGE, "--slice", "S2",
+                           "--run", str(self.run_dir))
+        self.assertRefused(done, "--base")
+        self.assertEqual((self.ran("scope"), self.ran("test"), self.log_lines()), ([], [], []))
+
+
+# ---------------------------------------------------------------------------
+# The runner runs the test list of a slice
+# ---------------------------------------------------------------------------
+
+
+class AListOfTwoTests(SliceCase):
+
+    def two_tests(self, test_scope=None):
+        self.start(test_scope=test_scope)
+        self.commit_tests("S1", "tests/test_upload.py", "tests/test_names.py")
+
+    def test_the_command_of_the_test_list_gets_the_two_paths_as_two_more_arguments(self):
+        # Scenario: A list of two tests
+        # Fails when: the command of `repo.commands.test_scope` does not get the two paths of the list of S1 as two arguments after its own words, or the test command runs in its place
+        self.two_tests()
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["tests/test_names.py", "tests/test_upload.py"])
+        self.assertEqual(self.ran("test"), [], "the test command ran in place of the test list")
+
+    def test_the_line_of_a_test_list_run_counts_its_tests_and_is_not_the_whole_suite(self):
+        # Scenario: A list of two tests
+        # Fails when: the line of the log of a test-list run lacks the key test_scope, the slice S1 or the count 2 of its tests, or marks the run as the whole suite
+        self.two_tests()
+        done = self.run_scope("S1", "--run", str(self.run_dir), "--stage", "Code", "--part", "g")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        line = self.only_line(done)
+        self.assertEqual({key: line.get(key) for key in ("key", "slice", "tests", "whole_suite")},
+                         {"key": "test_scope", "slice": "S1", "tests": 2, "whole_suite": False},
+                         line)
+
+    def test_the_runner_exits_with_the_code_of_a_failed_test_list(self):
+        # Scenario: A list of two tests
+        # Fails when: the runner exits with another code than the 1 of a test-list command that fails
+        self.two_tests(test_scope=self.scope(code=1))
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 1, self.where(done))
+        self.assertEqual(len(self.ran("scope")), 1, self.where(done))
+
+    def test_each_path_given_in_so_many_words_passes_each_path(self):
+        # Scenario: A list of two tests
+        # Fails when: `each: path`, written out, passes anything but the path of each test
+        self.two_tests(test_scope=self.scope(each="path"))
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["tests/test_names.py", "tests/test_upload.py"])
+
+
+class EachTestAsItsFolder(SliceCase):
+
+    def folders(self, done):
+        """The words that the probe `scope` got in its one run, with no trailing slash."""
+        records = self.ran("scope")
+        self.assertEqual(len(records), 1, self.where(done))
+        return sorted(word.rstrip("/") for word in records[0]["words"])
+
+    def test_two_files_of_one_folder_give_that_folder_once(self):
+        # Scenario: Each test as its folder
+        # Fails when: with `each: folder`, the two files of the folder `tests` in the list do not give that folder once, as one argument
+        self.start(test_scope=self.scope(each="folder"))
+        self.commit_tests("S1", "tests/test_upload.py", "tests/test_names.py")
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.folders(done), ["tests"])
+
+    def test_files_of_two_folders_give_each_folder_once(self):
+        # Scenario: Each test as its folder
+        # Fails when: with `each: folder`, files of two folders give a folder twice, or lose one of the two
+        paths = ("tests/unit/test_a.py", "tests/unit/test_b.py", "tests/api/test_c.py")
+        for rel in paths:
+            self.write(rel)
+        self.start(test_scope=self.scope(each="folder"))
+        done = self.run_tests(*paths)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(self.folders(done), ["tests/api", "tests/unit"])
+
+
+class ARepoWithNoTestList(SliceCase):
+
+    def no_test_list(self):
+        self.start(test_scope=False)
+        self.commit_tests("S1", "tests/test_upload.py")
+
+    def test_the_test_command_runs_once_with_no_path_added(self):
+        # Scenario: A repo with no test list
+        # Fails when: with no `repo.commands.test_scope`, `run test_scope` does not run the command of `repo.commands.test` once, or adds a path of the list to it
+        self.no_test_list()
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual([record["words"] for record in self.ran("test")], [[]],
+                         self.where(done))
+
+    def test_the_line_of_the_log_says_that_the_whole_suite_ran(self):
+        # Scenario: A repo with no test list
+        # Fails when: the line of the log of a test-list run that fell back to the test command lacks `"whole_suite": true`
+        self.no_test_list()
+        done = self.run_scope("S1", "--run", str(self.run_dir), "--stage", "Code", "--part", "c")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertIs(self.only_line(done).get("whole_suite"), True, self.log_lines())
+
+
+# ---------------------------------------------------------------------------
+# The runner passes each test of the list as one argument (critical: security)
+# ---------------------------------------------------------------------------
+
+
+class AFileNameWithASemicolon(SliceCase):
+
+    def test_a_path_with_a_semicolon_reaches_the_command_as_one_argument(self):
+        # Scenario: A file name with a semicolon
+        # Fails when: the path `tests/a; touch pwned.py` given with `--tests` reaches the command split or changed, or a file `pwned` is created
+        path = "tests/a; touch pwned.py"
+        self.write(path)
+        self.start()
+        done = self.run_tests(path)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, [path])
+        self.assertNoPwned()
+
+
+class AFileNameWithACommandInIt(SliceCase):
+
+    def test_a_path_with_a_command_reaches_the_command_unchanged(self):
+        # Scenario: A file name with a command in it
+        # Fails when: the path `tests/$(touch pwned).py` given with `--tests` reaches the command expanded or changed, or a file `pwned` is created
+        path = "tests/$(touch pwned).py"
+        self.write(path)
+        self.start()
+        done = self.run_tests(path)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, [path])
+        self.assertNoPwned()
+
+    def test_an_added_path_with_a_command_reaches_the_command_unchanged(self):
+        # Scenario: A file name with a command in it
+        # Fails when: a path with `$(touch pwned)` that the list gets from `--add` reaches the command of the test list expanded or changed, or runs `touch`
+        path = "tests/$(touch pwned).py"
+        self.write(path)
+        self.start()
+        done = self.run_scope("S1", "--add", path)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, [path])
+        self.assertNoPwned()
+
+    def test_quotes_a_backquote_a_variable_and_a_glob_reach_the_command_unchanged(self):
+        # Scenario: A file name with a command in it
+        # Fails when: a path with a quote, a double quote, a backquote, a `$HOME` or a `*` reaches the command expanded, split or changed
+        paths = ["tests/it's.py", 'tests/say "hi".py', "tests/`touch pwned`.py",
+                 "tests/$HOME.py", "tests/test_*.py"]
+        for rel in paths:
+            self.write(rel)
+        self.start()
+        done = self.run_tests(*paths)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, paths)
+        self.assertNoPwned()
+
+    def test_a_crafted_name_read_from_git_reaches_the_command_byte_for_byte(self):
+        # Scenario: A file name with a command in it
+        # Fails when: a test file of a tests commit whose name holds a double quote, a `$(...)` and a letter outside ASCII reaches the command in the quoted form of git's output, or runs its command
+        path = 'tests/test_say "hi" $(touch pwned) å.py'
+        self.start()
+        self.commit_tests("S1", path)
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, [path])
+        self.assertNoPwned()
+
+
+class AFileNameWithASpace(SliceCase):
+
+    def test_a_path_with_a_space_reaches_the_command_as_one_argument(self):
+        # Scenario: A file name with a space
+        # Fails when: the path `tests/upload names.py` reaches the command as two arguments, or changed
+        path = "tests/upload names.py"
+        self.write(path)
+        self.start()
+        done = self.run_tests(path)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, [path])
+
+    def test_a_path_with_a_space_from_a_tests_commit_reaches_the_command_as_one_argument(self):
+        # Scenario: A file name with a space
+        # Fails when: a test file of a tests commit whose name holds a space is split into two arguments when the list is read from git
+        self.start()
+        self.commit_tests("S1", "tests/test_upload names.py")
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["tests/test_upload names.py"])
+
+
+class DoneWhenOfS3(SliceCase):
+    """The Done when line of S3: on a scratch repo with two tests commits and a `May affect`
+    line, `runner.py list` prints the three tests with their sources, and `runner.py run
+    test_scope` passes a path that holds `; touch pwned` as one argument and creates no file
+    `pwned`. The path comes from the tests commit of S2, as git holds it."""
+
+    CRAFTED = "tests/test_a; touch pwned.py"
+
+    def setUp(self):
+        super().setUp()
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py")
+        self.code_commit(1, "src/upload.py")
+        self.commit_tests("S2", self.CRAFTED)
+
+    def test_list_prints_the_three_tests_sorted_each_with_its_source(self):
+        # Scenario: The tests of the build so far
+        # Fails when: `list` of S2 prints other lines than the tests of its two tests commits and of its May affect line, sorted, each once, in the form `<path>  <source>`
+        self.assertEqual(self.listed(self.list_of("S2")), [
+            "tests/test_a; touch pwned.py  tests commit",
+            "tests/test_store.py  may affect",
+            "tests/test_upload.py  tests commit",
+        ])
+
+    def test_run_test_scope_passes_the_path_with_a_semicolon_as_one_argument(self):
+        # Scenario: A file name with a semicolon
+        # Fails when: `run test_scope` of S2 does not pass the three tests of its list, with the path that holds `; touch pwned` as one of them, or creates a file `pwned`
+        done = self.run_scope("S2")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done,
+                             [self.CRAFTED, "tests/test_store.py", "tests/test_upload.py"])
+        self.assertNoPwned()
+
+
+# ---------------------------------------------------------------------------
+# The commands and the gates stand in the config file (modified): verify runs the test command
+# through the runner, in step 4 of skills/verify/SKILL.md
+# ---------------------------------------------------------------------------
+
+VERIFY = SKILLS / "verify" / "SKILL.md"
+NAMES_TEST_COMMAND = re.compile(r"\btest command\b|`repo\.commands\.test`|\brun test\b(?!_)",
+                                re.I)
+
+
+def verify_test_command_item():
+    """The item of step 4 of skills/verify/SKILL.md whose first sentence names the test
+    command, or ''."""
+    found = re.search(r"(?ms)^4\. (.*?)(?=^\d+\. |\Z)", read(VERIFY))
+    if not found:
+        return ""
+    for item in re.split(r"(?m)^\s+- ", found.group(1))[1:]:
+        first = sentences(item)
+        if first and NAMES_TEST_COMMAND.search(first[0]):
+            return item
+    return ""
+
+
+class VerifyRunsTheTestCommand(unittest.TestCase):
+
+    def test_verify_runs_the_test_command_once_through_the_runner(self):
+        # Scenario: Verify runs the test command
+        # Fails when: the item of step 4 of the verify skill that runs the test command runs it by hand, with no runner named, or not once
+        item = verify_test_command_item()
+        self.assertTrue(item.strip(), "step 4 of skills/verify/SKILL.md holds no item that runs "
+                                      "the test command")
+        self.assertRegex(item, re.compile(RUNNER_NAMED, re.I),
+                         "the item of the test command in step 4 of skills/verify/SKILL.md "
+                         "does not name the runner")
+        self.assertRegex(item, r"\bonce\b",
+                         "the item of the test command in step 4 of skills/verify/SKILL.md "
+                         "does not run it once")
 
 
 if __name__ == "__main__":
