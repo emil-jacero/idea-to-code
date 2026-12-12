@@ -52,6 +52,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Which decisions of an agent must be recorded? | Every such choice, plus a hook that finds the decisions an agent did not record, in the transcript | owner |
 | Does idea-to-code require Plannotator, with the switch global.plannotator removed? | Keep the switch; the log does not depend on Plannotator: in the chat the agent records the answer, and only reactions and annotations are missing | owner |
 | Does a record that a model proposes need your yes before it counts? | It stays proposed until you confirm it in one batch at the end of a phase, where you may change its type or drop it | owner |
+| Why record everything? | Recording everything is the prerequisite for a later skill that analyses the records and learns from them, so that future runs improve | owner |
+| Does the run folder keep the raw Plannotator thread? | Yes: the whole thread, raw, is kept in the run folder, for the future Analyse and Learn system | owner |
 
 ### What does the new ledger and log system cover?
 
@@ -154,6 +156,22 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - It counts at once, marked as made by a model; you may correct it later: Wrong types and doubles enter the log, and later agents read them as true
 - Model proposals are kept only as raw notes, never as records: Unasked likes and corrections are not usable records
+
+---
+
+### Why record everything?
+
+> Recording everything is the prerequisite for a later skill that analyses the records and learns from them, so that future runs improve
+
+**Why:** This overhaul and the fact that i want to record everything is a prerequisite for building a skill to Analyse and Learn so that future runs are improved. So that is Why I want to record all this data.
+
+---
+
+### Does the run folder keep the raw Plannotator thread?
+
+> Yes: the whole thread, raw, is kept in the run folder, for the future Analyse and Learn system
+
+**Why:** I want to store the whole plannotator thread raw in the run folder as well. This will be used by the future Analyse & Learning system.
 
 ---
 
