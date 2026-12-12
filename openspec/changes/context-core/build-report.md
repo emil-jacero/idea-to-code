@@ -368,3 +368,53 @@ After the fix, the test lock against `d874fba` was clean, and the whole test com
 - A `run.phase` key with no `when` would end in a `KeyError`; no type file holds one, and the rule loader checks only the `replay` rules.
 - The leads of the second verify pass that this round did not touch: the signature of `append` in `docs/design/context-system.md` and its Exit 1 list of `add`, `record_problems` dropping the about problems by a regex on their text, the private call to `context_core._project_records`, the options of `context-print` read by position, `_seam_findings` inside code fences, the branch 2 commits behind `origin/main`, and the `i2c.yaml` version notice.
 - A body that is truthy but not an object no longer ends in a traceback in `_critical_findings` and `_pick_label`, because they use `body_of` now.
+
+## Fix round
+
+The round after the third verify pass. Base: main.
+
+Project rules: i2c.yaml repo.rules, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and before the fix commit of the round
+
+The third verify pass found that the second fix round held: the test command (2391 tests), the check command and the test lock passed, and each of the 141 scenarios had a test. It gave two new findings and a list of leads. Fix round 2 was the round the owner's answers started, so the owner answered four questions, and this round is the one their answers start.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. A torn last line that stops inside a character of more than one byte made `scan` raise `UnicodeDecodeError`, so every command ended in a traceback and the log took no new record. `append` also ignored what `os.write` returns | Owner, then Test first | The owner chose a fix. New scenarios "A torn last line that cuts a character is not joined to the next record" and "A short write is completed". Fixed in `78232c4`: `scan` reads the log as bytes and decodes each line by itself, so such a line is one skipped line, `not UTF-8`, with its number; `append` writes the rest again until the whole line is written. `docs/design/context-system.md:203-205`, which the finding showed false, holds again |
+| 2. `check --change` reported four sections as missing on every small-change design, against `openspec/config.yaml` rules.design, and read `Seam:` lines inside code fences and outside slice blocks | Owner, then Test first | The owner chose to narrow the spec to what the old `lint` did. New requirement "check --change reads the design as the old lint did", with three scenarios. Fixed in `78232c4`: the section checks run only on a design that holds `## Slices`, and a `Seam:` line is read only in a slice block, outside a code fence |
+| Lead: `run_of_session` returned the first run in the given order whose newest event names the session | Owner, then Test first | The owner chose a fix. New sentence and scenario "Two runs name the session". Fixed in `78232c4`: of the runs whose newest event names the session, the one whose event has the newest `at` |
+
+### Questions to the owner
+
+Four, in one Inbox message, each answered with the recommended option:
+
+- "A torn last line that cuts a non-ASCII character breaks every command. Fix it in a third fix round?" Answer: "Fix it in a third fix round, test first".
+- "`check --change` flags every small-change design as missing four sections. Narrow the spec and fix it?" Answer: "Narrow the spec to what `lint` did, then fix it test first".
+- "Which leads of the third pass should the same round fix too?" Answer: the run of a session, with the spec line that the newest `at` across the runs wins.
+- "After the third fix round, how wide should Verify 4 be?" Answer: "Scoped to the commits of round 3".
+
+No answer changes what the ledger of the change settled: the narrowed check keeps the settled decision that `check --change` takes over `lint`, so the ledger has no new entry.
+
+### Commits of the round
+
+- `afdb3f4` test(context): cover the findings of the third verify of the core (Tests-For: verify). It carries the spec edits of the owner's answers and the matching lines of the interface sheet.
+- `78232c4` fix(context): close the findings of the third verify of the core
+
+### Tests of the round
+
+Red before the fix, 8: `test_a_torn_last_line_that_cuts_a_character_is_not_joined_to_the_next_record`, `test_a_read_skips_a_torn_line_that_cuts_a_character_and_reads_the_other_lines` and `test_check_reports_a_torn_line_that_cuts_a_character` (finding 1, the first two on the `UnicodeDecodeError` of the finding itself), `test_a_short_write_is_completed` (finding 1), `test_a_small_change_design`, `test_a_seam_line_in_a_code_fence` and `test_a_seam_line_outside_the_slices` (finding 2), and `test_two_runs_name_the_session` (the lead). No guard test. The red check passed with no flag. No existing test changed.
+
+After the fix, the test lock against `afdb3f4` was clean, and the whole test command ran 2399 tests with no failure and 8 skipped. The check command passed.
+
+### Assumptions of the writers
+
+- Test writer: the cause of a line that does not decode holds the words `not UTF-8` (what does it say?). The short write is made by a stand-in for `os.write` that writes half the bytes at its first call (how is it made?). "Reports no section" and "reports no seam name" read as exit 0 with no output on an otherwise clean folder (what counts as no report?). The lookup is tried in both orders of the folders (does the order matter?).
+- Code writer: a line that is only whitespace counts as blank, checked on its bytes (is it a line?). Of two runs whose events have the same `at`, the first given wins (what of a tie?). A `Seam:` line may have leading spaces, as before (where must it start?). A heading inside a code fence does not count (does a fence hide a heading?).
+
+### Leads
+
+- The leads of the third verify pass that this round did not touch: a question that replaces another with the same first line is refused as a duplicate; `answer --choice X --choice Y` on a `multi` question keeps only `Y`; `add answer` writes an answer with none of the checks of `answer`; `types()` loads every file again on each call; the doc's `append` signature and the Exit 1 list of `add`; and the leads of the earlier passes that still stand.
+- A `Seam:` line under `## Slices` but before the first `### ` heading is not read. The old `lint` agrees, but no scenario names it.
