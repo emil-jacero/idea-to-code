@@ -1055,5 +1055,215 @@ class InteractionTypeTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.log))
 
 
+
+ARTIFACT = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "artifact")
+AGENT_MESSAGE = "msg_01HXTESTATTACHAGENT00000000"
+AGENT_BODY = "A made-up plan for the herd count, in the file below."
+AGENT_REL_PATH = "wombat-notes/tally-plan.md"
+AGENT_NAME = "tally-plan.md"
+AGENT_SIZE = 812
+AGENT_MEDIA_TYPE = "text/markdown"
+AGENT_SHA256 = "1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b"
+OWNER_REPLY = "msg_01HXTESTATTACHOWNER00000000"
+OWNER_BODY = "A rough sketch of the burrow, made up for the test."
+OWNER_PATH = "/srv/wombat-notes/burrow-sketch.png"
+FILE_CONTENT = "WOMBAT FILE CONTENT 7f3a: count each wombat once."
+
+
+class AttachmentArtifactTest(InboxReadBase):
+    """Slice S7 of context-inbox: an attachment becomes an artifact record.
+
+    Each folder under maintainer/fixtures/context/inbox/artifact holds message lines that a test
+    appends to `messages.jsonl` of the project of the checkout, all in thread LINKED. Attachments
+    follow Plannotator 0.29.29 (the evidence 04-plannotator-log): a list `attachments` on the
+    message record, each with `path`, `named_path`, `name`, `kind`, `media_type`, `size`, `sent_at`,
+    `sent_mtime` and `sent_sha256`.
+    `agent`: a message by an agent (seq 15) with one attachment whose path lies under the home folder
+      (`__HOME__/wombat-notes/tally-plan.md`; `__HOME__` is the scratch HOME, put in at copy time).
+    `agent-again`: a later snapshot of the same message (seq 16), read by the owner, same attachment.
+    `owner`: a reply of the owner (seq 17) with one attachment at OWNER_PATH, outside the home folder.
+    The base fixture's settled reaction (seq 13) gives its own interaction in every test. A test that
+    appends sets `seq.json` to its newest seq.
+    """
+
+    def append(self, *cases):
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY)
+        newest = SEQ_FILE_VALUE
+        home = json.dumps(self.home)[1:-1].encode("utf-8")
+        for case in cases:
+            with open(os.path.join(ARTIFACT, case, "messages.jsonl"), "rb") as f:
+                lines = f.read().replace(b"__HOME__", home)
+            newest = max([newest] + [json.loads(x)["seq"] for x in lines.split(b"\n") if x])
+            with open(os.path.join(project, "messages.jsonl"), "ab") as f:
+                f.write(lines)
+        with open(os.path.join(self.data, "inbox", "seq.json"), "w", encoding="utf-8") as f:
+            f.write('{"seq":%d}\n' % newest)
+
+    def artifacts(self):
+        return [r for r in self.records() if r["type"] == "artifact"]
+
+    def one_artifact(self):
+        found = self.artifacts()
+        self.assertEqual(len(found), 1, found)
+        return found[0]
+
+    def assert_one_line_of(self, done, record):
+        # Interface sheet: one output line `<id> <type> <kind or state>` per record written.
+        self.assertIn("%s artifact attachment" % record["id"], done.stdout.splitlines())
+
+    def test_attachment_of_an_agent_is_recorded(self):
+        # Scenario "An attachment of an agent is recorded": one artifact of kind `attachment`, author
+        # `agent`, the path in `location` and `normalized` with the home folder as `<home>/`, and
+        # `name`, `size`, `media_type` and `sha256` (Plannotator's `sent_sha256`) from the attachment.
+        self.link(LINKED)
+        self.append("agent")
+        done = self.read_ok()
+        record = self.one_artifact()
+        body = record["body"]
+        self.assertEqual(body["kind"], "attachment")
+        self.assertEqual(body["author"], "agent")
+        self.assertEqual(body["location"], "<home>/" + AGENT_REL_PATH)
+        self.assertEqual(body["normalized"], "<home>/" + AGENT_REL_PATH)
+        self.assertEqual(body["name"], AGENT_NAME)
+        self.assertEqual(body["size"], AGENT_SIZE)
+        self.assertEqual(body["media_type"], AGENT_MEDIA_TYPE)
+        self.assertEqual(body["sha256"], AGENT_SHA256)
+        self.assert_one_line_of(done, record)
+
+    def test_attachment_seen_in_a_later_snapshot_of_its_message_is_recorded_once(self):
+        # Scenario "An attachment of an agent is recorded" ("one artifact"), with the rule of the spec
+        # that a change of one Plannotator record becomes one record: a later snapshot of the same
+        # message, with the same attachment, writes no second artifact.
+        self.link(LINKED)
+        self.append("agent", "agent-again")
+        self.read_ok()
+        self.assertEqual(self.one_artifact()["body"]["author"], "agent")
+
+    def test_attachment_of_the_owner_is_recorded(self):
+        # Scenario "An attachment of the owner is recorded": one artifact of kind `attachment` with
+        # author `owner`. Its path lies outside the home folder, so it stands as written.
+        self.link(LINKED)
+        self.append("owner")
+        done = self.read_ok()
+        record = self.one_artifact()
+        self.assertEqual(record["body"]["kind"], "attachment")
+        self.assertEqual(record["body"]["author"], "owner")
+        self.assertEqual(record["body"]["location"], OWNER_PATH)
+        self.assertEqual(record["body"]["normalized"], OWNER_PATH)
+        self.assert_one_line_of(done, record)
+
+    def test_artifact_record_holds_no_content_and_no_home_path(self):
+        # Scenario "An artifact record holds no content and no home path": the attached file exists
+        # under the scratch home with a known content; the record names it as `<home>/...`, and no
+        # field holds the home folder, the file content or the text of either message.
+        target = os.path.join(self.home, AGENT_REL_PATH)
+        os.makedirs(os.path.dirname(target))
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(FILE_CONTENT + "\n")
+        self.link(LINKED)
+        self.append("agent", "owner")
+        self.read_ok()
+        found = self.artifacts()
+        self.assertEqual(sorted(r["body"]["author"] for r in found), ["agent", "owner"])
+        agent = [r for r in found if r["body"]["author"] == "agent"][0]
+        self.assertEqual(agent["body"]["normalized"], "<home>/" + AGENT_REL_PATH)
+        for record in found:
+            with self.subTest(author=record["body"]["author"]):
+                strings = [v for v in scalars(record) if isinstance(v, str)]
+                self.assertNotIn(self.home, json.dumps(record))
+                for text in (FILE_CONTENT, AGENT_BODY, OWNER_BODY):
+                    self.assertFalse([s for s in strings if text in s], text)
+
+    def test_done_when_one_attachment_gives_one_artifact_with_its_home_path_and_an_unknown_kind_is_refused(self):
+        # Done when: a fixture message with one attachment gives one `artifact` of kind `attachment`
+        # with the path as `<home>/...`, and `context-record add artifact` refuses an unknown kind.
+        self.link(LINKED)
+        self.append("agent")
+        self.read_ok()
+        record = self.one_artifact()
+        self.assertEqual(record["body"]["kind"], "attachment")
+        self.assertEqual(record["body"]["normalized"], "<home>/" + AGENT_REL_PATH)
+        before = self.log_bytes()
+        refused = subprocess.run([sys.executable, RECORD, "add", "artifact", "--kind", "poster", "--location", "x",
+                                  "--normalized", "x", "--run", self.run_dir],
+                                 capture_output=True, text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(refused.returncode, 1, refused.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+
+# Prints, for the record id in argv[2], each map of the replayed state of the run in argv[1] that
+# holds a value for that id, so a test reads the replayed state without naming the map.
+REPLAYED = (
+    "import json, sys\n"
+    "sys.path.insert(0, %r)\n"
+    "import context_core\n"
+    "state = context_core.replay(context_core.read(sys.argv[1])[0])\n"
+    "print(json.dumps({k: v[sys.argv[2]] for k, v in vars(state).items()\n"
+    "                  if isinstance(v, dict) and sys.argv[2] in v}))\n"
+) % os.path.join(ROOT, "skills", "context")
+
+
+class ArtifactTypeTest(unittest.TestCase):
+    """The type file `artifact`, through `context-record add` on a scratch run folder."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.run_dir = os.path.join(self.tmp, "my-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CONTEXT_NOW")}
+        env["HOME"] = self.tmp
+        return env
+
+    def add(self, *args):
+        return subprocess.run([sys.executable, RECORD, "add", "artifact", *args, "--run", self.run_dir],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp)
+
+    def add_ok(self, *args):
+        done = self.add(*args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertRegex(done.stdout, r"^%s\n$" % ID)
+        return done.stdout.strip()
+
+    def replayed(self, ident):
+        done = subprocess.run([sys.executable, "-c", REPLAYED, self.run_dir, ident],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def test_artifact_with_its_required_fields_is_accepted(self):
+        # Scenario "An artifact with its required fields is accepted".
+        url = "https://example.org/wombat/tally"
+        ident = self.add_ok("--kind", "url", "--location", url, "--normalized", url)
+        with open(self.log, encoding="utf-8") as f:
+            record = json.loads(f.read().splitlines()[-1])
+        self.assertEqual(record["id"], ident)
+        self.assertEqual(record["type"], "artifact")
+        self.assertEqual(record["body"], {"kind": "url", "location": url, "normalized": url})
+
+    def test_artifact_of_an_unknown_kind_is_refused(self):
+        # Scenario "An artifact of an unknown kind is refused": exit 1, a value not allowed (an
+        # unknown type or field would exit 2), and nothing written.
+        done = self.add("--kind", "poster", "--location", "x", "--normalized", "x")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertFalse(os.path.exists(self.log))
+
+    def test_later_artifact_record_stamps_an_earlier_one(self):
+        # Scenario "A later artifact record stamps an earlier one": a `pr_or_issue` with the state
+        # `pending`, then one of the same place with the state `merged` that names it in `about`;
+        # the replayed state of the first record is `merged`.
+        place = ("--kind", "pr_or_issue", "--location", "PR #12", "--normalized", "acme/wombat#12")
+        first = self.add_ok(*place, "--state", "pending")
+        self.assertIn("pending", self.replayed(first).values())
+        self.add_ok(*place, "--state", "merged", "--about", first)
+        values = list(self.replayed(first).values())
+        self.assertIn("merged", values)
+        self.assertNotIn("pending", values)
+
+
 if __name__ == "__main__":
     unittest.main()
