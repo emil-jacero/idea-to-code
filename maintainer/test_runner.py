@@ -69,6 +69,22 @@ The contract that these tests read:
   suite and needs no test list. An empty test list is refused only in a repo with
   `repo.commands.test_scope`; with none, the whole suite runs.
 
+The scenario A file name that starts with a dash (fix round after verify, the parts of S3 and S7):
+a path of the test list that starts with `-`, such as `--version_test.py`, reaches the command as
+the one argument `./<path>` at each place that a path reaches it: `run test_scope --tests`, a test
+file of a tests commit, `--add`, the `May affect` line of the slice block, and `find --test` at a
+code commit. A path with a `-` inside it, or at the head of a later part, reaches it unchanged.
+Each test is a guard. The contract that these tests read:
+
+- A test gives such a path to an option of the runner as `--tests=<path>`, `--add=<path>` or
+  `--test=<path>`, since argparse reads a separate word that starts with `-` as an option of its
+  own. In that form `--tests` and `--test` take the one path.
+- A tests commit adds such a file at the root of the scratch repo, whose `repo.commands.test_files`
+  is then `*_test.py`, a glob with no slash that matches the name of the file at any depth.
+- In find, the command `run_tests.py` runs each path it gets with Python, which reads a word that
+  starts with `-` as an option and exits 2, so a test that passes at every commit makes find exit
+  1 only when the command got `./<path>`.
+
 For S8 (`runner.py numbers --run <run folder> --base <branch>`), the scratch repo holds tests
 commits of S1 and S2 whose test files carry the two lines of a test, and the run folder holds a
 `commands.jsonl` that the test writes in the form of the log of S1. The contract that these tests
@@ -1414,6 +1430,87 @@ class AFileNameWithASpace(SliceCase):
         self.assertArguments("scope", done, ["tests/test_upload names.py"])
 
 
+# The path of the scenario A file name that starts with a dash. A tests commit adds such a file at
+# the root of the scratch repo, so `repo.commands.test_files` is DASH_FILES there: a glob with no
+# slash, which matches the name of the file at any depth.
+DASHED = "--version_test.py"
+DASH_FILES = ("*_test.py",)
+
+
+class AFileNameThatStartsWithADash(SliceCase):
+    """The scenario A file name that starts with a dash, at each place that a path reaches the
+    command of the test list in `run test_scope`: `--tests`, a test file of a tests commit,
+    `--add` and the `May affect` line of the slice block. A test gives such a path to an option of
+    the runner as `--tests=<path>` or `--add=<path>`, since argparse reads a separate word that
+    starts with `-` as an option of its own.
+
+    Each test here is a guard: the runner rewrote such a path before the scenario was written.
+    The expected arguments are the literals of the scenario, `./--version_test.py`, and of the
+    rule that it stands for, `./<path>`."""
+
+    def test_guard_a_path_given_with_tests_that_starts_with_a_dash_reaches_the_command_as_dot_path(
+            self):
+        # A guard of the scenario A file name that starts with a dash, in the form `--tests`.
+        # Scenario: A file name that starts with a dash
+        # Fails when: `run test_scope --tests=--version_test.py` hands the command the path as it is, a word that starts with `-` and that the command reads as an option, in place of the one argument `./--version_test.py`
+        self.write(DASHED)
+        self.start()
+        done = self.runner("run", "test_scope", "--tests=" + DASHED)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["./--version_test.py"])
+
+    def test_guard_test_files_of_a_tests_commit_that_start_with_a_dash_reach_it_as_dot_paths(
+            self):
+        # A guard of the scenario in the test list of a slice, from names read from git. The
+        # second name starts with one `-` only.
+        # Scenario: A file name that starts with a dash
+        # Fails when: a test file of a tests commit whose name starts with `-`, such as `--version_test.py` or `-k_test.py`, reaches the command of the test list as git holds it, in place of `./--version_test.py` and `./-k_test.py`
+        self.start(test_files=DASH_FILES)
+        self.commit_tests("S1", DASHED, "-k_test.py")
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["./--version_test.py", "./-k_test.py"])
+
+    def test_guard_an_added_path_that_starts_with_a_dash_reaches_the_command_as_dot_path(self):
+        # A guard of the scenario in the test list of a slice, from `--add`.
+        # Scenario: A file name that starts with a dash
+        # Fails when: a path that the test list of a slice gets from `--add=--version_test.py` reaches the command of the test list as it is, in place of `./--version_test.py`
+        self.write(DASHED)
+        self.start()
+        done = self.run_scope("S1", "--add=" + DASHED)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["./--version_test.py"])
+
+    def test_guard_a_may_affect_path_that_starts_with_a_dash_reaches_the_command_as_dot_path(self):
+        # A guard of the scenario in the test list of a slice, from the plan: the May affect line
+        # of the block of S2 names `--version_test.py` in place of `tests/test_store.py`.
+        # Scenario: A file name that starts with a dash
+        # Fails when: the path `--version_test.py` of the May affect line of a slice block reaches the command of the test list as it is, in place of `./--version_test.py`
+        (self.change / "design.md").write_text(
+            DESIGN.replace("May affect: tests/test_store.py", "May affect: " + DASHED),
+            encoding="utf-8")
+        self.write(DASHED)
+        self.start()
+        done = self.run_scope("S2")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["./--version_test.py"])
+
+    def test_guard_a_dash_inside_a_path_or_at_the_head_of_a_later_part_reaches_it_unchanged(
+            self):
+        # A guard of the other side of the edge: only a path whose first character is `-` is
+        # rewritten. A `-` inside a name, or at the head of the name of the file after a folder,
+        # leaves the path as it is.
+        # Scenario: A file name that starts with a dash
+        # Fails when: the runner rewrites a path that holds a `-` but does not start with one, such as `tests/a-b_test.py` or `tests/-x_test.py`, or puts `./` before every path of the list
+        paths = ["tests/a-b_test.py", "tests/-x_test.py"]
+        for rel in paths:
+            self.write(rel)
+        self.start()
+        done = self.run_tests(*paths)
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertArguments("scope", done, ["tests/a-b_test.py", "tests/-x_test.py"])
+
+
 class DoneWhenOfS3(SliceCase):
     """The Done when line of S3: on a scratch repo with two tests commits and a `May affect`
     line, `runner.py list` prints the three tests with their sources, and `runner.py run
@@ -1984,6 +2081,22 @@ class FindPassesEachTestAsOneArgument(FindCase):
         runs = self.runs()
         self.assertEqual([run["words"] for run in runs], [[crafted]] * len(runs), self.where(done))
         self.assertNoPwned()
+
+    def test_guard_find_hands_a_test_that_starts_with_a_dash_to_the_command_as_a_dot_path(self):
+        # A guard of the scenario A file name that starts with a dash, in find, at the one code
+        # commit of the branch. The command of the test list runs each path it gets with Python,
+        # which reads a word that starts with `-` as an option of its own and exits 2; the test
+        # passes at every commit only when the command runs the file. The path goes to find as
+        # `--test=<path>`, since argparse reads a separate word that starts with `-` as an option.
+        # Scenario: A file name that starts with a dash
+        # Fails when: find hands the test `--version_test.py` to the command of the test list at a code commit as it is, so Python reads it as an option and fails there and find names that commit, in place of the one argument `./--version_test.py`
+        self.start_find()
+        self.add_tests("S1", "test(upload): cover the upload", {DASHED: STEADY_TEST})
+        self.add_code(1, CODE_TITLES[1], {"src/upload.py": KEPT})
+        done = self.runner("find", "--base", BASE, "--test=" + DASHED)
+        self.assertEqual([run["words"] for run in self.runs()], [["./--version_test.py"]],
+                         self.where(done))
+        self.assertEqual(done.returncode, 1, self.where(done))
 
 
 # ---------------------------------------------------------------------------

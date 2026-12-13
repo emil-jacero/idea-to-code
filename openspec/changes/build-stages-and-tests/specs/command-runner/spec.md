@@ -92,7 +92,7 @@ With `--run <run folder>`, the runner SHALL append to `commands.jsonl` in that f
 - **THEN** the runner runs the command of `repo.commands.test`, and the line of the log says that the whole suite ran
 
 ### Requirement: The runner passes each test of the list as one argument
-The runner SHALL pass each path of a test list to the command as one argument, with no shell, whatever the path holds. A path that holds a space, a quote, a semicolon, a `$` or a backquote SHALL reach the command as the same one argument, and SHALL run no other command.
+The runner SHALL pass each path of a test list to the command as one argument, with no shell, whatever the path holds. A path that holds a space, a quote, a semicolon, a `$` or a backquote SHALL reach the command as the same one argument, and SHALL run no other command. A path that starts with `-` SHALL reach it as `./<path>`, one argument that the command cannot read as an option.
 
 #### Scenario: A file name with a semicolon
 - **WHEN** the test list holds the path `tests/a; touch pwned.py`
@@ -105,6 +105,10 @@ The runner SHALL pass each path of a test list to the command as one argument, w
 #### Scenario: A file name with a space
 - **WHEN** the test list holds the path `tests/upload names.py`
 - **THEN** the command gets `tests/upload names.py` as one argument
+
+#### Scenario: A file name that starts with a dash
+- **WHEN** the test list holds the path `--version_test.py`
+- **THEN** the command gets `./--version_test.py` as one argument, and does not read it as an option
 
 ### Requirement: The runner finds the slice that broke a test
 `runner.py find --base <branch> --test <path>...` SHALL run the given tests through `repo.commands.test_scope` at each code commit since the base, oldest first, each in a scratch checkout that it removes after. A code commit holds no `Tests-For` trailer and changes a file outside `openspec/`. It SHALL print the first commit where a test fails, its title and the slice of the nearest tests commit before it, and exit 0; with no such commit, it SHALL exit 1.
