@@ -2281,5 +2281,160 @@ class MalformedLineTest(FixRoundBase):
         self.assertNotRegex(again.stdout, r"(?m) status fault$")
 
 
+
+# Fix round after verify pass 2 of context-inbox. Each class names its finding, its slice and the
+# scenario of the spec that its tests take their expected values from.
+
+SECOND_CARD = "msg_01HXTESTCARDTWO0000000000"
+SECOND_CARD_ID = "%s/%s" % (SECOND_CARD, SAME_KEY)
+SECOND_CARD_SEQ = 33
+FIRST_PICK = "In the core"
+SECOND_PICK = "In the reader"
+BUDGET = os.path.join(FIXTURES, "budget")
+BADGER = "msg_01HXTESTBADGER0000000000"
+BADGER_SETTLED_SEQ = 24
+BADGER_NEWEST_SEQ = 25
+# Runs the reader with a stand-in for its clock: each time the reader's own code reads
+# `time.monotonic` (or `time.perf_counter`), the clock moves on by one second; a call from any other
+# module reads the real clock. With `--budget 1.5` the clock reads 1 when the read starts, 2 at the
+# first line (budget not spent) and 3 at the second (spent), so the read stops after its first line
+# however fast the machine is.
+STAND_IN_CLOCK = """
+import runpy, sys, time
+script = sys.argv[1]
+ticks = [0.0]
+real = {"monotonic": time.monotonic, "perf_counter": time.perf_counter}
+def stand_in(name):
+    def clock():
+        if sys._getframe(1).f_code.co_filename != script:
+            return real[name]()
+        ticks[0] += 1.0
+        return ticks[0]
+    return clock
+time.monotonic = stand_in("monotonic")
+time.perf_counter = stand_in("perf_counter")
+sys.argv = sys.argv[1:]
+runpy.run_path(script, run_name="__main__")
+"""
+
+
+class TwoCardsInOneReadTest(FixRoundBase):
+    """Finding W1, slice S11: two cards of one first line answered before one read.
+
+    The run asks TALLY. The Inbox gets S3's `card/same-line` (the first card CARD_MESSAGE, seq 15 and
+    16) and S4's `answer/sent-pick` (the owner's reply, seq 18, and the first card sent with
+    FIRST_PICK, seq 19), then `late/second-card`: the same card sent again as SECOND_CARD (seq 31),
+    the owner's reply to it (seq 32) and the second card sent with SECOND_PICK and the note
+    OTHER_NOTE (seq 33). The second card has the first line of the first, so it matches TALLY, which
+    the first card's answer settled.
+    """
+
+    ask = AnswerTest.ask
+    answers = AnswerTest.answers
+    late_answers = LateAnswerTest.late_answers
+    named_in = LateAnswerTest.named_in
+    assert_late_answer = LateAnswerTest.assert_late_answer
+
+    def first_card(self):
+        self.append_folder(os.path.join(CARD, "same-line"))
+        self.append_folder(os.path.join(ANSWER, "sent-pick"))
+
+    def second_card(self):
+        self.append_folder(os.path.join(LATE, "second-card"))
+
+    def assert_first_answer_late_answer_and_fault(self, question, done):
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["about"], [question])
+        self.assertEqual(answers[0]["body"]["choice"], FIRST_PICK)
+        self.assertIn(CARD_MESSAGE, answers[0]["source"])
+        late = self.late_answers()
+        self.assertEqual(len(late), 1, late)
+        self.assert_late_answer(late[0], question, SECOND_CARD_ID, SECOND_PICK)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        self.assertEqual(faults[0]["body"]["part"], "inbox")
+        named = self.named_in(faults[0])
+        self.assertTrue([v for v in named if answers[0]["id"] in v or FIRST_PICK in v], faults[0])
+        self.assertTrue([v for v in named if late[0]["id"] in v or SECOND_PICK in v or SECOND_CARD_ID in v],
+                        faults[0])
+        self.assertIn(FIRST_PICK, done.stderr)
+        self.assertIn(SECOND_PICK, done.stderr)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_two_cards_of_one_first_line_answered_before_one_read(self):
+        """Fails when, in one read, the second card's answer is dropped in silence: no late answer, no fault and exit 0, because the first card's answer of the same read already settled the question."""
+        # Scenario "Two cards of one first line answered before one read": one read writes the
+        # `answer` of the first card, an `interaction` of kind `late-answer` and a `status` fault for
+        # the second, standard error names both picks, and the exit code is 1.
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.first_card()
+        self.second_card()
+        done = self.read()
+        self.assert_first_answer_late_answer_and_fault(question, done)
+
+    def test_two_cards_of_one_first_line_answered_over_two_reads_guard(self):
+        """Guard (two reads give the late answer and its fault before this change). Fails when the second card, read in a later read than the first, gives no late answer or no fault."""
+        # Scenario "Two cards of one first line answered before one read", its comparison: "as when the
+        # two cards are read in two reads".
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.first_card()
+        self.read_ok()
+        self.second_card()
+        done = self.read()
+        self.assert_first_answer_late_answer_and_fault(question, done)
+
+
+class BudgetAcrossProjectsTest(FixRoundBase):
+    """Finding 3, slice S8: a budget stops the read across every project of the root.
+
+    A second project, `budget/badger-repo-5c7e9a1b3d2f`, is copied into the scratch data folder; it
+    names the root of the scratch checkout (the placeholder `__ROOT__`), as the project of the
+    checkout does. Its thread BADGER, which the run links beside LINKED, holds new lines of seq 21 to
+    25 with a settled reaction at seq BADGER_SETTLED_SEQ; the project of the checkout holds its base
+    lines of seq 3 to 14 with the settled reaction of LINKED at seq SETTLED_SEQ. `seq.json` is raised
+    to BADGER_NEWEST_SEQ. The second project's folder sorts before the first, so a reader that reads
+    one project after another reads seq 21 first. The read with a budget runs under STAND_IN_CLOCK, so
+    it stops after its first line.
+    """
+
+    def add_second_project(self):
+        target = os.path.join(self.data, "inbox", "projects", "badger-repo-5c7e9a1b3d2f")
+        shutil.copytree(os.path.join(BUDGET, "badger-repo-5c7e9a1b3d2f"), target)
+        path = os.path.join(target, "project.json")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text.replace("__ROOT__", json.dumps(self.repo)[1:-1]))
+        self.raise_seq_file(BADGER_NEWEST_SEQ)
+
+    def read_on_the_stand_in_clock(self, budget):
+        return subprocess.run([sys.executable, "-c", STAND_IN_CLOCK, INBOX, "read", "--run", self.run_dir,
+                               "--data-dir", self.data, "--budget", budget],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def test_budget_stops_the_read_across_every_project_of_the_root(self):
+        """Fails when the budget stops the lines of one project only, so the cursor moves past unread lines of the other project of the root and a later read never writes their records."""
+        # Scenario "A budget stops the read across every project of the root": two projects name the
+        # root, each with new lines of a linked thread, and a read stops at its budget after the first
+        # line; a later read with no budget writes the record of each new line of both projects once.
+        self.add_second_project()
+        self.link(LINKED)
+        self.link(BADGER)
+        cut = self.read_on_the_stand_in_clock("1.5")
+        self.assertEqual(cut.returncode, 0, cut.stdout + cut.stderr)
+        for number, line in enumerate(self.log_bytes().decode("utf-8").splitlines(), 1):
+            with self.subTest(line=number):
+                json.loads(line)
+        # The stand-in clock stopped the read before it reached both settled reactions.
+        self.assertLess(len(self.interactions()), 2, self.interactions())
+        self.read_ok()
+        sources = sorted(r["source"] for r in self.interactions())
+        self.assertEqual(sources, sorted(["inbox:%s#%d" % (LINKED, SETTLED_SEQ),
+                                          "inbox:%s#%d" % (BADGER, BADGER_SETTLED_SEQ)]))
+
+
 if __name__ == "__main__":
     unittest.main()

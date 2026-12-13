@@ -256,6 +256,46 @@ class ResumeInboxTest(unittest.TestCase):
         self.assertIn("inbox was not read", out.lower())
 
 
+INBOX_STATUS_RUN = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-inbox-status")
+FAULT_WHY = "answered card msg-c2/k-fence matches no question of the run"
+
+
+class ResumeInboxStatusTest(unittest.TestCase):
+    """Fix round after verify pass 2 of context-inbox, finding 2, slice S12: a `status` from the
+    Inbox shows its state.
+
+    The fixture run folder resume-inbox-status holds a log and an `inbox-cursor.json` whose `seq` is
+    41. After the newest `event` (a `stopped`), the Inbox brought a `status` `sent` for the card of
+    "Which gate does the trap face?" and a `status` `fault` with part `inbox` and the `why`
+    FAULT_WHY; then the chat answered that question, so no other part of `resume` names it and no
+    other word of the output is `sent` or `fault`. The spec fixes no layout: a test finds a record by
+    a word of it and reads the line that holds it."""
+
+    setUp = ResumeInboxTest.setUp
+    env = ResumeInboxTest.env
+    resume = ResumeInboxTest.resume
+    line_with = ResumeInboxTest.line_with
+
+    def status_run(self):
+        shutil.copytree(INBOX_STATUS_RUN, self.run_dir)
+        return self.resume()
+
+    def test_a_sent_status_from_the_inbox_shows_its_state(self):
+        """Fails when `resume` lists a `status` from the Inbox by its type alone (`status status`), so the state `sent` is not shown."""
+        # Scenario "A status from the Inbox shows its state": `resume` lists the `status` `sent` with
+        # its state.
+        out = self.status_run()
+        self.assertRegex(out, r"(?m)^.*\bsent\b.*$")
+
+    def test_a_fault_from_the_inbox_shows_its_state_and_its_why(self):
+        """Fails when `resume` lists a `status` fault from the Inbox without its state `fault` or without its `why`."""
+        # Scenario "A status from the Inbox shows its state": `resume` lists the `status` `fault` with
+        # its state and its `why`.
+        out = self.status_run()
+        line = self.line_with(out, FAULT_WHY)
+        self.assertRegex(line, r"\bfault\b")
+
+
 REPO_TEXT = "version: 1\nglobal:\n  plannotator: on\n%srepo:\n  specs: on\n  side_steps: on\n  gates:\n    plan: on\n    result: on\n"
 WORKSPACE_TEXT = "version: 1\nglobal:\n  plannotator: on\n%sworkspace: {}\n"
 

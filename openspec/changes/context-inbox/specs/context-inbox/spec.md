@@ -9,11 +9,11 @@ The reader MUST check every line it reads from `messages.jsonl`, `questions.json
 
 #### Scenario: An unknown kind in a file it reads stops the read
 - **WHEN** `messages.jsonl` holds a line whose kind is not `message`
-- **THEN** the exit code is 1, standard error names the `seq`, the kind and the file, and nothing is written
+- **THEN** the exit code is 1, standard error names the `seq`, the kind and the file, and no record is written
 
 #### Scenario: A known record without a field the reader relies on stops the read
 - **WHEN** a question line has no `prompt`
-- **THEN** the exit code is 1, standard error names the `seq`, the kind `question` and the field `prompt`, and nothing is written
+- **THEN** the exit code is 1, standard error names the `seq`, the kind `question` and the field `prompt`, and no record is written
 
 #### Scenario: A field the reader does not know is ignored
 - **WHEN** a line of `v` 1 holds a field that no fixture knew, beside every field the reader relies on
@@ -177,6 +177,10 @@ When the pick of a late answer differs from the answer that settled the question
 - **WHEN** the owner answered a question in the chat, and later sends another label on its card
 - **THEN** one `interaction` of kind `late-answer` and one `status` fault with part `inbox` that names the chat answer and the late answer are written, standard error names both picks, and the exit code is 1
 
+#### Scenario: Two cards of one first line answered before one read
+- **WHEN** an agent sent the same card twice, and the owner sent one label on the first card and another label on the second before the reader runs
+- **THEN** one read writes the `answer` of the first card, an `interaction` of kind `late-answer` and a `status` fault for the second, standard error names both picks, and the exit code is 1, as when the two cards are read in two reads
+
 #### Scenario: A late answer on a dropped question
 - **WHEN** the owner sends a label on the card of a question that a status dropped
 - **THEN** one `interaction` of kind `late-answer` and one `status` fault are written, and the exit code is 1
@@ -289,6 +293,10 @@ With `--budget <seconds>`, the reader SHALL read no further line once the budget
 #### Scenario: A read stops at its budget
 - **WHEN** a linked thread holds new lines and the reader runs with `--budget 0`
 - **THEN** it exits 0, every line of the log parses, and a later read with no budget writes the record of each new line once
+
+#### Scenario: A budget stops the read across every project of the root
+- **WHEN** two projects name the root of the primary checkout, each with new lines of a linked thread, and a read stops at its budget after the first line
+- **THEN** a later read with no budget writes the record of each new line of both projects once
 
 ### Requirement: The reader notes once that there is no Inbox
 With no Plannotator data folder, the reader SHALL write one `status` with `part` `inbox` and `state` `off` for the run, once, and exit 0. A `--data-dir` that does not exist, and a run folder that does not exist, MUST exit 2.

@@ -12,7 +12,7 @@ Goals:
 - The two type files `interaction` and `artifact`.
 - A card is matched to a question of the run by its first line, open or settled: a card of a settled question is a late answer, and an answered card that matches none is a fault.
 - The resume print shows what the Inbox brought.
-- A format break stops the read and writes nothing.
+- A format break stops the read and writes no record; each line read of a linked thread, that line included, is still copied raw to `inbox/<thread id>.jsonl`.
 
 Non-goals:
 
@@ -58,14 +58,14 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 - Exit 0: done, also with nothing new, with no linked thread, and with no Plannotator data folder (it then writes the `status` `off` once per run).
 - Card match: each card of a linked thread is matched by its normalized first line against every question of the run, open or settled; the open one wins a tie. A card answered after its question was settled is written as an `interaction` of kind `late-answer` that names the question.
 - Exit 1: a format break; the line's `seq`, kind and the missing or changed field on standard error; no record written and the cursor unchanged. Also exit 1 when an answered card of the linked thread matches no question of the run, or is a late answer whose pick differs from the settled answer (or whose question has no answer): the records before it are written, one `status` fault with `part` `inbox` names the card (and the settled answer), the card is listed on standard error, and the cursor moves past its line, so the fault is recorded once.
-- Every read skips a line whose `seq` and id a record of the log already names in its source, so a read that a hook stopped writes no record twice.
 - Exit 1 also for a malformed line: a line that ends with a line break and is not JSON or has no whole-number `seq`. One `status` fault with `part` `inbox` names the file and the sha256 of the line, the line is skipped and the read goes on; the same line gets no second fault. A last line with no line break is skipped with no fault.
 - Project: the root of the primary checkout, found as the run folder is found (`RUN.md` of the `idea-to-code:grilling` skill): the folder that `core.worktree` of the shared git folder names, else the folder that holds the shared `.git` folder, else the top of the checkout.
-- Dedupe: one key per Plannotator record and target (a reaction, a card's status, answer, late answer or fault, a verdict on the review or on one attachment, an attachment, a malformed line), checked against the sources of the log, so that a later line of the same record writes nothing twice.
+- Dedupe: one key per Plannotator record and target (a reaction, a card's status, answer, late answer or fault, a verdict on the review or on one attachment, an attachment, a malformed line), checked against the sources of the log, so that a later line of the same record, and a line that a read cut short already turned into a record, writes nothing twice. A card whose answer settled its question earlier in the same read is a late answer, as across two reads.
 - Exit 2: no run folder; a `--data-dir` that does not exist.
-- Files: it reads Plannotator's `messages.jsonl`, `questions.jsonl` and `annotations.jsonl` and the run's `log.jsonl`; it writes the log and `inbox-cursor.json`.
+- Files: it reads Plannotator's `messages.jsonl`, `questions.jsonl` and `annotations.jsonl` and the run's `log.jsonl`; it writes the log, `inbox-cursor.json` and `inbox/<thread id>.jsonl`.
+- Budget: the lines of every project that names the root are read in one `seq` order, so a read that its budget stops leaves no unread line below the cursor.
 
-It hides Plannotator's file layout and line form, the project key, the cursor, the snapshot comparison, the card match, the recovery after a deleted thread and the dedupe.
+It hides Plannotator's file layout and line form, the project key, the cursor, the dedupe key, the card match, the recovery after a deleted thread and the dedupe.
 
 ### The record command
 
@@ -101,7 +101,7 @@ none. The standard library and PyYAML, which the repo has, are enough.
 
 Settled at Slices and tests.
 
-No skill calls the reader before change 6, and change 6 moves the skills and the reference docs to the new commands. This change alters nothing that a doc says.
+No skill calls the reader before change 6, and change 6 moves the skills and the reference docs to the new commands. This change corrects `docs/design/context-system.md`, the design of the context system, where the built reader and the field type `integer` made it false.
 
 ### New
 
@@ -109,7 +109,7 @@ none
 
 ### Changed
 
-none
+- `docs/design/context-system.md`: the status of the change, the reader, its interface sheet and the type files.
 
 ### Retired
 
