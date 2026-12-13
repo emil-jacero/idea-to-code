@@ -117,8 +117,7 @@ no state line.
 - The body opens with one to three sentences on what the work is and why.
 - `## Repos, in merge order` has one line for each repo that changes, in merge order. A new item
   writes each line unticked.
-- `## Not affected` has one line for each repo that the work leaves alone, with its reason. The
-  section stays when no repo is left alone, with the word `none`.
+- `## Not affected` has one line for each repo that the work leaves alone, with its reason.
 - A public tracker never names a private repo; the text rules of pull requests apply.
 
 The agent writes, joins and ticks an item with `gh`, by the rules in

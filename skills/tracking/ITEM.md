@@ -21,7 +21,7 @@ A tracking item is one issue in the place of the tracker on the git host, and ne
 
 - The body opens with one to three sentences on what the work is and why.
 - The section `## Repos, in merge order` has one line for each repo that changes, in merge order. A new item writes each line unticked, as `- [ ] <repo>: <what changes there>`.
-- The section `## Not affected` has one line for each repo that the work leaves alone, with its reason. The section stays when no repo is left alone, with the word `none`.
+- The section `## Not affected` has one line for each repo that the work leaves alone, with its reason.
 - The body holds no state line: the ticks and the links are the state.
 
 ## Write an item

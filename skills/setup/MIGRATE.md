@@ -267,7 +267,13 @@ No value.
 
 ### What the session changes in the other files in version 6
 
-The session changes no other file for the step to version 6.
+In a workspace, the section `## Workspace` that setup copied into `AGENTS.md` holds the old form of one line. Compare it with `examples/workspace-guide.md`:
+
+- In the list of the three places of the work, the third bullet, on work of several repos that is no enhancement: it ended after the repos in merge order and one idea line for each. It now adds that when `workspace.tracker` in `i2c.yaml` names a tracker, the run of the workspace also writes one tracking item there, after the owner approves the list of repos, and that each idea line ends with `Part of` and the item.
+
+Show the owner the line if it differs from the example and is not a line of the project's own, and ask before you change it. A line that the project wrote for itself stays. On a yes, change that line to the words of the example. On a no, leave it. A repo that is no workspace has no such section.
+
+Change no other file of the repo in this migration.
 
 ### When the migration of version 6 is done
 
