@@ -71,17 +71,36 @@ def overview_section(text: str) -> str:
     return "\n".join(lines[start:end])
 
 
+def committed_files(root: Path) -> list[str]:
+    """The files that git would commit in `root`: tracked, and untracked but not ignored."""
+    out = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        cwd=root, capture_output=True, text=True, check=True,
+    ).stdout
+    return [rel for rel in out.split("\0") if rel and (root / rel).is_file()]
+
+
 class TreeCopy:
-    """A copy of the repo tree in a temporary folder, for one planted fault."""
+    """A copy of the repo tree in a temporary folder, for one planted fault.
+
+    The copy holds the files that git would commit, less `maintainer/`: a folder that git
+    ignores (`.claude/worktrees/`, `.i2c/`) is no part of the tree, and `--tree` walks every
+    file of the copy (change testing-optimization, "The tree check reads the files that git
+    would commit").
+    """
 
     def __init__(self, test: unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         test.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name) / "tree"
-        shutil.copytree(
-            REPO_ROOT, self.root, symlinks=True,
-            ignore=shutil.ignore_patterns(".git", "__pycache__", "maintainer"),
-        )
+        self.root.mkdir()
+        for rel in committed_files(REPO_ROOT):
+            parts = Path(rel).parts
+            if parts[0] == "maintainer" or "__pycache__" in parts:
+                continue
+            target = self.root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPO_ROOT / rel, target, follow_symlinks=False)
 
     def path(self, rel: Path | str) -> Path:
         return self.root / rel

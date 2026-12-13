@@ -29,8 +29,8 @@ claims:
   - id: "c6"
     claim: "check_tree.py reads every file under the checkout, untracked files included"
     mark: true
-    source: "maintainer/check_tree.py:1016"
-    read_at: "c0426d8"
+    source: "maintainer/check_tree.py:1014"
+    read_at: "ca5a1b9"
   - id: "c7"
     claim: "Of the tree check, a, b, c, d and h are tool or link checks; 1-7, e and g check wording; 8, 9, 10 and f mix both; i is borderline"
     mark: true
@@ -55,12 +55,12 @@ claims:
     claim: "The build has a path with no test steps for a repo without specs"
     mark: true
     source: "skills/slice-build/NO-SPECS.md:5"
-    read_at: "c0426d8"
+    read_at: "ca5a1b9"
   - id: "c12"
     claim: "The requirement One step command takes an idea to a reviewed change stands as the delta reads it"
     mark: true
-    source: "openspec/specs/idea-phase/spec.md"
-    read_at: "c0426d8"
+    source: "openspec/specs/idea-phase/spec.md:9"
+    read_at: "ca5a1b9"
   - id: "c13"
     claim: "The requirement The checklist of a build holds one step per slice stands as the delta reads it"
     mark: true
