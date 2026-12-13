@@ -812,6 +812,208 @@ class UnmatchedCardTest(InboxReadBase):
         self.assertEqual(len(self.faults()), 1, self.faults())
 
 
+INTERACTION = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "interaction")
+PLAN_MESSAGE = "msg_01HXTESTPLANMSG0000000000"
+COMMENT_ID = "ann_01HXTESTCOMMENT00000000000"
+COMMENT_TEXT = "Count them twice, to be safe."
+COMMENT_WORDS = "count each wombat once"
+COMMENT_SENT_SEQ = 18
+ATTACH_ID = "ann_01HXTESTATTACH000000000000"
+ATTACHMENT = "att_01HXTESTPLANFILE000000000"
+ATTACHMENT_PATH = "/srv/wombat-notes/plan.md"
+GUIDE_ID = "ann_01HXTESTGUIDE0000000000000"
+GUIDE_FILE = "skills/wombat/tally.py"
+REMOVED_ID = "ann_01HXTESTREMOVED00000000000"
+UNSENT_ID = "ann_01HXTESTUNSENT000000000000"
+REVIEW_REPLY = "msg_01HXTESTREPLYREVIEW0000000"
+VERDICT_REPLY = "msg_01HXTESTREPLYATTVERDICT000"
+UNDONE_NOT_SENT = "msg_01HXTESTUNDONEA00000000000"
+UNDONE_UNSETTLED = "msg_01HXTESTUNDONEB00000000000"
+
+
+class CommentAnnotationVerdictTest(InboxReadBase):
+    """Slice S6 of context-inbox: comments, annotations and verdicts become interaction records.
+
+    Each folder under maintainer/fixtures/context/inbox/interaction holds lines that a test appends to
+    the files of the same name in the project of the checkout, all in thread LINKED. `plan` (seq 15)
+    is an agent message PLAN_MESSAGE that the comments and verdicts are on; every test appends it.
+    Annotation records follow Plannotator 0.29.29 (`InboxAnnotationRecord`): the target is chosen by
+    which optional field is set.
+    `comment`: a comment on message text (`message {at}`, `attachment_id` empty, `path` the message id),
+      first a draft with no `sent_reply_id` (seq 16), then the owner's reply (seq 17), then the same
+      comment sent (seq 18); the comment is `annotation.text`, the selected words `annotation.originalText`.
+    `attachment`: a sent comment on the file ATTACHMENT_PATH of the attachment ATTACHMENT (seq 19).
+    `guide`: a sent comment on GUIDE_FILE lines 12 to 18 of a guided review (`guide {...}`, seq 20).
+    `removed`: a comment on message text with `removed_at` set (seq 21); `unsent`: one with no
+      `sent_reply_id` and no `removed_at` (seq 22).
+    `review-verdict`: a reply of the owner with `review_verdict` `changes_requested` of PLAN_MESSAGE (seq 23).
+    `attachment-verdict`: a reply of the owner with `attachment_verdict` `approved` of ATTACHMENT (seq 24).
+    `undone`: two agent messages whose reaction was not delivered: `ack.not_sent` set (seq 25), and
+      no `ack.settled_seq` (seq 26).
+    The base fixture's settled reaction (seq 13) gives its own interaction in every test. A test that
+    appends sets `seq.json` to its newest seq, as a real Inbox holds a value at or above its newest line.
+    """
+
+    def append(self, *cases):
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY)
+        newest = SEQ_FILE_VALUE
+        for case in ("plan",) + cases:
+            folder = os.path.join(INTERACTION, case)
+            for name in sorted(os.listdir(folder)):
+                with open(os.path.join(folder, name), "rb") as f:
+                    lines = f.read()
+                newest = max([newest] + [json.loads(x)["seq"] for x in lines.split(b"\n") if x])
+                with open(os.path.join(project, name), "ab") as f:
+                    f.write(lines)
+        with open(os.path.join(self.data, "inbox", "seq.json"), "w", encoding="utf-8") as f:
+            f.write('{"seq":%d}\n' % newest)
+
+    def of_kind(self, kind):
+        return [r for r in self.interactions() if r["body"].get("kind") == kind]
+
+    def mentions(self, ident):
+        return [r for r in self.records() if ident in json.dumps(r)]
+
+    def assert_one_line_of(self, done, record):
+        # Interface sheet: one output line `<id> <type> <kind or state>` per record written.
+        self.assertIn("%s interaction %s" % (record["id"], record["body"]["kind"]), done.stdout.splitlines())
+
+    def assert_lines_in(self, of, first, last):
+        for number in (first, last):
+            self.assertRegex(of, r"(?<!\d)%d(?!\d)" % number)
+
+    def test_sent_comment_on_message_text_becomes_a_comment(self):
+        # Scenario "A sent comment on message text becomes a comment": an interaction of kind
+        # `comment` by owner, with the comment in `text` and the selected words in `words`. It comes
+        # from the sent snapshot (seq 18), not from the draft before it (seq 16).
+        self.link(LINKED)
+        self.append("comment")
+        done = self.read_ok()
+        comments = self.of_kind("comment")
+        self.assertEqual(len(comments), 1, comments)
+        comment = comments[0]
+        self.assertEqual(comment["by"], "owner")
+        self.assertEqual(comment["body"]["text"], COMMENT_TEXT)
+        self.assertEqual(comment["body"]["words"], COMMENT_WORDS)
+        self.assertIn(PLAN_MESSAGE, comment["body"]["of"])
+        # source.ref of an inbox record: the annotation id after the message id, the seq after a `#`.
+        self.assertTrue(comment["source"].startswith("inbox:"), comment["source"])
+        self.assertIn(COMMENT_ID, comment["source"])
+        self.assertTrue(comment["source"].endswith("#%d" % COMMENT_SENT_SEQ), comment["source"])
+        self.assert_one_line_of(done, comment)
+
+    def test_sent_comment_on_a_file_of_an_attachment_becomes_an_annotation(self):
+        # Scenario "A sent comment on a file of an attachment becomes an annotation": kind
+        # `annotation`, with the attachment and the path in `of`.
+        self.link(LINKED)
+        self.append("attachment")
+        done = self.read_ok()
+        annotations = self.of_kind("annotation")
+        self.assertEqual(len(annotations), 1, annotations)
+        record = annotations[0]
+        self.assertEqual(record["by"], "owner")
+        self.assertIn(ATTACHMENT, record["body"]["of"])
+        self.assertIn(ATTACHMENT_PATH, record["body"]["of"])
+        self.assertIn(ATTACH_ID, record["source"])
+        self.assert_one_line_of(done, record)
+
+    def test_comment_on_a_file_of_a_guided_review_becomes_an_annotation(self):
+        # Scenario "A comment on a file of a guided review becomes an annotation": kind `annotation`,
+        # with the file and the lines (12 to 18) in `of`.
+        self.link(LINKED)
+        self.append("guide")
+        done = self.read_ok()
+        annotations = self.of_kind("annotation")
+        self.assertEqual(len(annotations), 1, annotations)
+        record = annotations[0]
+        self.assertEqual(record["by"], "owner")
+        self.assertIn(GUIDE_FILE, record["body"]["of"])
+        self.assert_lines_in(record["body"]["of"], 12, 18)
+        self.assertIn(GUIDE_ID, record["source"])
+        self.assert_one_line_of(done, record)
+
+    def test_review_verdict_on_a_reply_becomes_a_verdict(self):
+        # Scenario "A review verdict on a reply becomes a verdict": kind `verdict` by owner with
+        # `verdict` `changes_requested`, `of` the message the review is of.
+        self.link(LINKED)
+        self.append("review-verdict")
+        done = self.read_ok()
+        verdicts = self.of_kind("verdict")
+        self.assertEqual(len(verdicts), 1, verdicts)
+        record = verdicts[0]
+        self.assertEqual(record["by"], "owner")
+        self.assertEqual(record["body"]["verdict"], "changes_requested")
+        self.assertIn(PLAN_MESSAGE, record["body"]["of"])
+        self.assertIn(REVIEW_REPLY, record["source"])
+        self.assert_one_line_of(done, record)
+
+    def test_verdict_on_an_attachment_becomes_a_verdict(self):
+        # Scenario "A verdict on an attachment becomes a verdict": kind `verdict` with `verdict`
+        # `approved` and the attachment in `of`.
+        self.link(LINKED)
+        self.append("attachment-verdict")
+        done = self.read_ok()
+        verdicts = self.of_kind("verdict")
+        self.assertEqual(len(verdicts), 1, verdicts)
+        record = verdicts[0]
+        self.assertEqual(record["by"], "owner")
+        self.assertEqual(record["body"]["verdict"], "approved")
+        self.assertIn(ATTACHMENT, record["body"]["of"])
+        self.assertIn(VERDICT_REPLY, record["source"])
+        self.assert_one_line_of(done, record)
+
+    def test_removed_comment_is_not_recorded(self):
+        # Scenario "A removed or unsent comment is not recorded", `removed_at` set: beside the sent
+        # comment, which gives its record, the removed one gives none.
+        self.link(LINKED)
+        self.append("comment", "removed")
+        self.read_ok()
+        comments = self.of_kind("comment")
+        self.assertEqual(len(comments), 1, comments)
+        self.assertIn(COMMENT_ID, comments[0]["source"])
+        self.assertEqual(self.mentions(REMOVED_ID), [])
+
+    def test_unsent_comment_is_not_recorded(self):
+        # Scenario "A removed or unsent comment is not recorded", no `sent_reply_id`: beside the
+        # sent comment, which gives its record, the unsent one gives none.
+        self.link(LINKED)
+        self.append("comment", "unsent")
+        self.read_ok()
+        comments = self.of_kind("comment")
+        self.assertEqual(len(comments), 1, comments)
+        self.assertIn(COMMENT_ID, comments[0]["source"])
+        self.assertEqual(self.mentions(UNSENT_ID), [])
+
+    def test_reaction_that_was_undone_is_not_recorded(self):
+        # Scenario "A reaction that was undone is not recorded": an ack with `not_sent` set, and an
+        # ack with no `settled_seq`. Guard: S1's reader already passes both by; only the base
+        # fixture's settled reaction (seq 13) is recorded.
+        self.link(LINKED)
+        self.append("undone")
+        self.read_ok()
+        self.assertEqual([r["source"] for r in self.interactions()], ["inbox:%s#%d" % (LINKED, SETTLED_SEQ)])
+        self.assertEqual(self.mentions(UNDONE_NOT_SENT), [])
+        self.assertEqual(self.mentions(UNDONE_UNSETTLED), [])
+
+    def test_done_when_each_target_and_verdict_gives_one_interaction_and_removed_unsent_undone_give_none(self):
+        # Done when: the three annotation targets, a review verdict and an attachment verdict give
+        # one interaction each, and a removed comment, an unsent comment and an undone reaction give
+        # none. With the base reaction, the log holds six interactions.
+        self.link(LINKED)
+        self.append("comment", "attachment", "guide", "removed", "unsent", "review-verdict",
+                    "attachment-verdict", "undone")
+        self.read_ok()
+        interactions = self.interactions()
+        kinds = sorted(r["body"]["kind"] for r in interactions)
+        self.assertEqual(kinds, ["annotation", "annotation", "comment", "reaction", "verdict", "verdict"])
+        for ident in (COMMENT_ID, ATTACH_ID, GUIDE_ID, REVIEW_REPLY, VERDICT_REPLY):
+            with self.subTest(source=ident):
+                self.assertEqual(len([r for r in interactions if ident in r["source"]]), 1)
+        for ident in (REMOVED_ID, UNSENT_ID, UNDONE_NOT_SENT, UNDONE_UNSETTLED):
+            with self.subTest(none_for=ident):
+                self.assertEqual(self.mentions(ident), [])
+
+
 class InteractionTypeTest(unittest.TestCase):
     """The type file `interaction`, through `context-record add` on a scratch run folder."""
 
