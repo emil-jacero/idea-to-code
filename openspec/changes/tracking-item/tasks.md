@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Add tests for the scenarios A workspace with a tracker, A workspace tracker of another kind and A workspace tracker with no place, on fixture folders of a workspace file, through the command line of the check script.
 - [ ] 1.2 Add tests for the scenarios of The step to version 6, A repo file with a tracker in a workspace and A workspace file with a tracker in a repo, through the command line of the migration program, and for The step to version 6 of Each step of the program has a test on an old file, with an example file of version 5.
-- [ ] 1.3 Add a test for The section of version 6 of the migration guide, and move the tests that name the current version 4 to version 6, A fresh repo of setup included.
+- [ ] 1.3 Add a test for The section of version 6 of the migration guide, and move the tests that name the current version 5 to version 6, A fresh repo of setup included.
 - [ ] 1.4 Let the check script accept `workspace.tracker` with the check of `repo.tracker`, and raise its current version to 6.
 - [ ] 1.5 Add the step to version 6 to the migration program, and move the tracker in `--kind workspace` and `--kind repo`.
 - [ ] 1.6 Add the section `## Version 6` to `skills/setup/MIGRATE.md`, the rows of `workspace.tracker` to `skills/setup/CONFIG.md`, and the record `maintainer/fixtures/setup-version/6/`.

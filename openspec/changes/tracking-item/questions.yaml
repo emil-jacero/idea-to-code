@@ -5,18 +5,18 @@ claims:
   - id: "c1"
     claim: "No skill opens, writes or closes a tracking item today; only the reference describes it"
     mark: true
-    source: "docs/reference/optional-parts.md"
-    read_at: "c0426d8"
+    source: "docs/reference/optional-parts.md:69 (only the reference describes it; no skill writes an item)"
+    read_at: "2a811b2"
   - id: "c2"
     claim: "Section 9 names the repo keys parts.tracker_issues and rules.tracking as open"
     mark: false
-    source: "skills/setup/check_config.py:59 and :403 (repo.tracker with kind issues and place); skills/setup/MIGRATE.md:63 (rules.tracking moved to repo.rules.own.tracking)"
-    read_at: "c0426d8"
+    source: "skills/setup/check_config.py:170-172 and :411 (repo.tracker with kind and place); skills/setup/MIGRATE.md (rules.tracking moved to repo.rules.own.tracking)"
+    read_at: "2a811b2"
   - id: "c3"
     claim: "The block workspace holds only openspec_store; workspace.tracker does not exist yet"
     mark: true
     source: "skills/setup/check_config.py:56"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c4"
     claim: "A run of the workspace exists and ends with the repos in merge order and one idea line each, with no record outside the thread"
     mark: true
@@ -40,13 +40,13 @@ claims:
   - id: "c8"
     claim: "A shell script can create and move Board cards with an initiative, through plannotator inbox call card"
     mark: true
-    source: "plannotator inbox call --help, read 2026-12-12"
-    read_at: "c0426d8"
+    source: "plannotator inbox call --help, read 2026-12-13"
+    read_at: "2a811b2"
   - id: "c9"
     claim: "gh is installed and can read, write and close issues and read pull request state"
     mark: true
-    source: "gh version 2.107.0, read 2026-12-12"
-    read_at: "c0426d8"
+    source: "gh version 2.107.0, read 2026-12-13"
+    read_at: "2a811b2"
   - id: "c10"
     claim: "The last released config version is 4; the Build change plans version 5"
     mark: true
@@ -56,67 +56,67 @@ claims:
     claim: "The change modifies the requirement: The block workspace names the OpenSpec store"
     mark: true
     source: "openspec/specs/project-config/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c12"
     claim: "The change modifies the requirement: A key that names a place or a command is the switch of its part"
     mark: true
     source: "openspec/specs/project-config/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c13"
     claim: "The change modifies the requirement: Setup asks three choices in a workspace"
     mark: true
     source: "openspec/specs/setup-command/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c14"
     claim: "The change modifies the requirement: Setup writes the current version"
     mark: true
     source: "openspec/specs/setup-command/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c15"
     claim: "The change modifies the requirement: A migration program takes a config file to the current version"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c16"
     claim: "The change modifies the requirement: The first step moves each key to its home"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c17"
     claim: "The change modifies the requirement: A migration guide holds one section per version"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c18"
     claim: "The change modifies the requirement: Each step of the program has a test on an old file"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c19"
     claim: "The change modifies the requirement: The second step changes only the line of the version"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c20"
     claim: "The change modifies the requirement: The third step changes only the line of the version"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c21"
     claim: "The change modifies the requirement: The step to version 4"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c22"
     claim: "The change modifies the requirement: The program turns a file into the kind of its folder"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
   - id: "c23"
     claim: "The change modifies the requirement: The repo kind turns a workspace file into a repo file"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "c0426d8"
+    read_at: "2a811b2"
 critical:
   - behaviour: "The block workspace names the OpenSpec store and the tracker"
     criterion: "public-contract"
@@ -2048,3 +2048,34 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q56"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-13T14:17:43Z"
+    question: "The Build change merged at version 5 after this plan was written: how do the modified requirements of the migration and setup specs follow it?"
+    options:
+      a: "Copy each modified requirement again from the main spec of version 5, raise each current version to 6, keep this the additions of this change, and modify the requirement of the fifth step too"
+      b: "Keep the copies of version 4 and fix the main specs by hand at the archive"
+    cons:
+      b: "the archive would replace each requirement with the old copy and drop the scenarios of version 5 that the Build change added"
+    recommended: "a"
+    reason: "A modified requirement replaces the whole text at the archive, so it must start from the live text; the merge of the Build change made the copies stale, and nothing in the owner's answers changes"
+    predicted_answer: null
+    predicted_outcome: "the delta of config-migration gains the scenarios of version 5 and one more modified requirement; the tasks and the may-affect lists name version 5 as the version before; no slice and no behaviour changes"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:17:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

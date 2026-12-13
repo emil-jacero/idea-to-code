@@ -593,6 +593,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Decision | Decided | By |
 | --- | --- | --- |
 | How is the change cut into slices? | Six slices: the five, with the skill folder of tracking made in S2 (SKILL.md with its name, ITEM.md, the tree check list, the README row), and S6 the tracking skill lists the open items and starts the next step | agent |
+| The Build change merged at version 5 after this plan was written: how do the modified requirements of the migration and setup specs follow it? | Copy each modified requirement again from the main spec of version 5, raise each current version to 6, keep this the additions of this change, and modify the requirement of the fifth step too | agent |
 
 ### How is the change cut into slices?
 
@@ -603,3 +604,15 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Five slices: S1 the key at version 6; S2 a run of the workspace writes an item; S3 setup asks for the tracker; S4 a repo run joins; S5 the tick, the close and the Board initiative: It has no slice for the skill that the owner added at the plan gate
+
+---
+
+### The Build change merged at version 5 after this plan was written: how do the modified requirements of the migration and setup specs follow it?
+
+> Copy each modified requirement again from the main spec of version 5, raise each current version to 6, keep this the additions of this change, and modify the requirement of the fifth step too
+
+**Why:** A modified requirement replaces the whole text at the archive, so it must start from the live text; the merge of the Build change made the copies stale, and nothing in the owner's answers changes
+
+**Not chosen:**
+
+- Keep the copies of version 4 and fix the main specs by hand at the archive: the archive would replace each requirement with the old copy and drop the scenarios of version 5 that the Build change added

@@ -4,7 +4,7 @@ Third and last change of the workspace design of 2026-12-09. The first change ga
 
 The settled design asked for one script for every write, a list at the start of each session, a tick when a pull request merges, and items as issues or files. The owner's answers in this run made it smaller: issues only, no script, no list at the start, and the owner ticks a line or asks the agent to. At the plan gate the owner added one skill: `/idea-to-code:tracking` finds and reads the open items, so that the user and the agent can pick one, and the pick starts its next step.
 
-This change takes config version 6. The Build change takes version 5 and merges first.
+This change takes config version 6. The Build change took version 5 and merged first, so each modified requirement of the migration and setup specs starts from its text of version 5.
 
 ## Goals / Non-Goals
 
@@ -157,7 +157,7 @@ none
 ### S1: A workspace names its tracker at version 6
 Delivers: project-config, The block workspace names the OpenSpec store and the tracker (A workspace with a tracker; A workspace tracker of another kind; A workspace tracker with no place; and its scenarios of the store, kept); config-migration, The step to version 6 (each scenario), and the scenarios of version 6 in A migration program takes a config file to the current version, The first step moves each key to its home, A migration guide holds one section per version, Each step of the program has a test on an old file, The second step changes only the line of the version, The third step changes only the line of the version and The step to version 4; config-migration, The program turns a file into the kind of its folder (A repo file with a tracker in a workspace) and The repo kind turns a workspace file into a repo file (A workspace file with a tracker in a repo); setup-command, Setup writes the current version (A fresh repo)
 Seam: The check script; The migration program; The migration guide
-May affect: maintainer/test_check_config.py; maintainer/test_migrate_config.py; maintainer/test_migrate_guide.py; maintainer/test_setup_version.py; maintainer/test_setup_workspace.py; maintainer/test_config_doc.py
+May affect: maintainer/test_check_config.py; maintainer/test_migrate_config.py; maintainer/test_migrate_guide.py; maintainer/test_setup_version.py; maintainer/test_setup_workspace.py; maintainer/test_setup_choices.py; maintainer/test_config_doc.py
 Depends on: none
 Done when: the check script passes on a workspace file with `workspace.tracker` of kind `issues` and a place at version 6, fails and names the key on kind `files`, and the migration program takes a version 5 file to version 6 with each other byte kept.
 Evidence: none

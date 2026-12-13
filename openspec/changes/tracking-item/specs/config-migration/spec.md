@@ -92,6 +92,10 @@ The setup skill SHALL hold a migration guide with one section for each version. 
 - **THEN** it says to run the program with `--kind workspace --dry-run` in a folder that setup names a workspace, to show the owner the whole list, to ask one yes, and only then to run it with `--yes`
 - **AND** it says to ask the owner whether to keep an `openspec/` folder that the program refuses
 
+#### Scenario: The section of version 5
+- **WHEN** the migration guide is read
+- **THEN** its section of version 5 holds each of the six parts, names the four new optional keys, says that a file of version 1, 2, 3 or 4 still works, and says that the program needs no value for the step
+
 #### Scenario: The section of version 6
 - **WHEN** the migration guide is read
 - **THEN** its section of version 6 holds each of the six parts, says that a file of version 1 to 5 still works, and says that the program needs no value for the step
@@ -114,6 +118,10 @@ For each step of the migration program, the kit SHALL hold an old example file a
 #### Scenario: The step to version 4
 - **WHEN** the tests of the kit run
 - **THEN** one test runs the program on an example file of version 3, and sees a pass of the check script and an unchanged file after a second run
+
+#### Scenario: The step to version 5
+- **WHEN** the tests of the kit run
+- **THEN** one test runs the program on an example file of version 4, and sees a pass of the check script and an unchanged file after a second run
 
 #### Scenario: The step to version 6
 - **WHEN** the tests of the kit run
@@ -205,3 +213,26 @@ With `--kind repo`, a workspace file SHALL become a repo file, with the switches
 #### Scenario: A workspace file with a tracker in a repo
 - **WHEN** the program runs with `--kind repo --yes` on a workspace file that holds `workspace.tracker` with `kind: issues` and `place: example-org/.github`
 - **THEN** the repo file holds `repo.tracker` with the same kind and place, and the check script passes on it
+
+### Requirement: The fifth step changes only the line of the version
+Version 5 exists because the block `repo` gained four optional keys: `commands.test_scope`, `property_tool`, `test_strategy` and `program_design`. The step to version 5 SHALL change no key and no value, and SHALL need no value. On a file of version 4, the program SHALL change only the number on the line of the version, and SHALL keep each other byte, each comment and line end included. A file of version 1 to 4 SHALL still work: the check script SHALL exit 0 on it with its line of news.
+
+#### Scenario: A repo file of version 4
+- **WHEN** the program runs on a repo file of version 4
+- **THEN** the file holds the current version, `version: 6`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
+
+#### Scenario: A workspace file of version 4
+- **WHEN** the program runs on a workspace file of version 4 that holds `workspace.openspec_store`
+- **THEN** the file holds the current version, `version: 6`, and the same `workspace.openspec_store`, and each other byte is unchanged
+
+#### Scenario: A file of version 4 with comments and line ends of its own
+- **WHEN** the program runs on a file of version 4 that holds a comment on the line of a key, a comment line between two blocks and Windows line ends
+- **THEN** the new file differs from the old one only in the digit on the line of the version
+
+#### Scenario: A second run
+- **WHEN** the program runs again on the file that it migrated to the current version
+- **THEN** it says that the file is current, exits 0 and changes no byte
+
+#### Scenario: A file of version 4 before its migration
+- **WHEN** the check script runs on a file of version 4 that holds each required key
+- **THEN** it exits 0 and prints one line that starts with `news:` and names `/idea-to-code:setup`
