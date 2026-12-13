@@ -15,6 +15,11 @@ a GitHub commit link of another repo. The scratch repo of these tests has two co
 `origin` https://github.com/acme/scratch.git, so its slug is `acme/scratch`. The same short hash in a
 scratch repo with no remote, and with an `origin` that is not on GitHub, is recorded as the full hash
 with `repo` null.
+
+Slice S3 (URLs and claude.ai links): a plain URL with a trailing slash, a URL whose path is a tracked
+file of the scratch repo, a claude.ai artifact link with a query, and URLs of `localhost`, `127.0.0.1`
+and `example.`. The scratch repo of these tests also tracks `skills/build/SKILL.md`, so a path matcher
+that reads inside a URL would find a real file.
 """
 import json
 import os
@@ -340,6 +345,163 @@ class NonGitHubRemoteCommitTest(CommitBase):
         body = found[0]["body"]
         self.assertEqual(body["normalized"], self.first)
         self.assertIsNone(body.get("repo"), body)
+
+
+
+URL_FILES = dict(SCRATCH_FILES, **{"skills/build/SKILL.md": "# Build\n\nMade-up text.\n"})
+PLAIN_URL = "https://docs.acme.test/guide/"
+PATH_URL = "https://docs.acme.test/skills/build/SKILL.md"
+CLAUDE_LINK = "https://claude.ai/artifact/abc123?tab=files"
+LOCAL_URL = "http://localhost:8080/health"
+
+
+class UrlBase(ScanBase):
+    """A scratch repo that also tracks `skills/build/SKILL.md`, the path inside PATH_URL."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-urls")
+        make_repo(self.repo, self.home, files=URL_FILES)
+
+    def of_kind(self, kind):
+        return [r for r in self.artifacts() if r["body"].get("kind") == kind]
+
+
+class PlainUrlTest(UrlBase):
+    TEXT = "The guide is at %s if you need it.\n" % PLAIN_URL
+
+    def test_plain_url_is_recorded_as_kind_url_without_its_trailing_slash(self):
+        """Fails when: a URL writes no record, or its normalized location keeps the trailing slash."""
+        # Scenario: A plain URL.
+        self.scan_ok(self.TEXT)
+        found = self.of_kind("url")
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "https://docs.acme.test/guide")
+        self.assertEqual(body["location"], PLAIN_URL)
+        self.assertEqual(body["author"], "owner")
+        self.assertEqual(found[0]["source"], "inbox:msg-1")
+
+    def test_plain_url_writes_only_its_url_record_and_is_not_marked_an_example(self):
+        """Fails when: a plain URL also gives a path record, or is marked `maybe_example` with no example host."""
+        # Scenario: A plain URL (one record; `maybe_example` only for localhost, 127.0.0.1 and example.).
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual([r["body"]["kind"] for r in found], ["url"], found)
+        self.assertFalse(found[0]["body"].get("maybe_example"), found[0]["body"])
+
+    def test_plain_url_prints_its_line(self):
+        """Fails when: the printed line of a URL is missing or names it with its trailing slash."""
+        # Scenario: A plain URL (the output line of the interface sheet).
+        done = self.scan_ok(self.TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact url https://docs\.acme\.test/guide$" % ID)
+
+
+class PathInUrlTest(UrlBase):
+    TEXT = "The rules are in %s for now.\n" % PATH_URL
+
+    def test_path_inside_a_url_gives_one_url_record_and_no_path_record(self):
+        """Fails when: the URL is not recorded, or the tracked path inside it is recorded as a path as well."""
+        # Scenario: A path inside a URL is not a path.
+        self.scan_ok(self.TEXT)
+        found = self.of_kind("url")
+        self.assertEqual(len(found), 1, self.artifacts())
+        self.assertEqual(found[0]["body"]["normalized"], PATH_URL)
+        self.assertEqual(self.of_kind("path"), [])
+
+    def test_path_inside_a_url_beside_the_same_path_written_alone_gives_one_of_each(self):
+        """Fails when: the masked URL hides the same path written outside it, or the URL adds a second path record."""
+        # Scenario: A path inside a URL is not a path (the path written by itself still counts once).
+        self.scan_ok("The rules are in %s and in skills/build/SKILL.md here.\n" % PATH_URL)
+        self.assertEqual(len(self.of_kind("url")), 1, self.artifacts())
+        paths = self.of_kind("path")
+        self.assertEqual(len(paths), 1, self.artifacts())
+        self.assertEqual(paths[0]["body"]["normalized"], "skills/build/SKILL.md")
+
+
+class ClaudeLinkTest(UrlBase):
+    TEXT = "The page is at %s for review.\n" % CLAUDE_LINK
+
+    def test_claude_ai_artifact_link_is_recorded_without_its_query(self):
+        """Fails when: a claude.ai link is not kind `claude_artifact`, or its normalized location keeps the query."""
+        # Scenario: A claude.ai artifact link.
+        self.scan_ok(self.TEXT)
+        found = self.of_kind("claude_artifact")
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "https://claude.ai/artifact/abc123")
+        self.assertEqual(body["location"], CLAUDE_LINK)
+        self.assertEqual(body["author"], "owner")
+
+    def test_claude_ai_artifact_link_writes_no_url_record(self):
+        """Fails when: a claude.ai link is recorded twice, once as `claude_artifact` and once as `url`."""
+        # Scenario: A claude.ai artifact link (one record for the link).
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual([r["body"]["kind"] for r in found], ["claude_artifact"], found)
+
+    def test_claude_ai_artifact_link_prints_its_line(self):
+        """Fails when: the printed line of a claude.ai link is missing or keeps the query."""
+        # Scenario: A claude.ai artifact link (the output line of the interface sheet).
+        done = self.scan_ok(self.TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact claude_artifact https://claude\.ai/artifact/abc123$" % ID)
+
+
+class ExampleUrlTest(UrlBase):
+    def test_localhost_url_is_recorded_as_url_marked_maybe_example(self):
+        """Fails when: a localhost URL is dropped instead of kept, or is kept without the `maybe_example` mark."""
+        # Scenario: An example URL.
+        self.scan_ok("It answers on %s once it runs.\n" % LOCAL_URL)
+        found = self.of_kind("url")
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertIs(body.get("maybe_example"), True, body)
+        self.assertEqual(body["normalized"], LOCAL_URL)
+
+    def test_loopback_and_example_hosts_are_marked_maybe_example(self):
+        """Fails when: only `localhost` is marked, and a URL with `127.0.0.1` or `example.` is not."""
+        # Requirement: URLs are masked and kept apart from paths (`127.0.0.1` and `example.` are marked too).
+        self.scan_ok("Try http://127.0.0.1:3000/status and https://www.example.org/start today.\n")
+        found = self.of_kind("url")
+        self.assertEqual(sorted(r["body"]["normalized"] for r in found),
+                         ["http://127.0.0.1:3000/status", "https://www.example.org/start"], self.artifacts())
+        for record in found:
+            self.assertIs(record["body"].get("maybe_example"), True, record["body"])
+
+
+class HashInUrlTest(CommitBase):
+    def test_hash_inside_a_url_gives_a_url_record_and_no_commit_record(self):
+        """Fails when: a URL that holds a known short hash is not recorded, or the hash inside it is recorded as a commit."""
+        # Requirement: URLs are masked and kept apart from paths ("a path or a hash inside a URL").
+        url = "https://ci.acme.test/builds/%s/log" % self.first[:9]
+        self.scan_ok("The build log is at %s for that run.\n" % url)
+        found = self.of_kind("url")
+        self.assertEqual(len(found), 1, self.artifacts())
+        self.assertEqual(found[0]["body"]["normalized"], url)
+        self.assertEqual(self.of_kind("commit"), [])
+
+
+class UrlDoneWhenTest(UrlBase):
+    TEXT = "See %s and %s, and it runs on %s here.\n" % (PATH_URL, CLAUDE_LINK, LOCAL_URL)
+
+    def test_url_claude_link_and_localhost_url_give_three_records_and_no_path(self):
+        """Fails when: one of the three is missing or of the wrong kind, or the path inside a URL adds a path record."""
+        # Done when: a URL, a claude.ai link with a query and a localhost URL give three records of the
+        # right kinds, and no record of kind path for a path inside a URL.
+        done = self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        kinds = sorted((r["body"]["kind"], r["body"]["normalized"]) for r in found)
+        self.assertEqual(kinds, [
+            ("claude_artifact", "https://claude.ai/artifact/abc123"),
+            ("url", LOCAL_URL),
+            ("url", PATH_URL),
+        ], found)
+        self.assertEqual(self.of_kind("path"), [])
+        self.assertEqual(len(done.stdout.splitlines()), 3, done.stdout)
 
 
 if __name__ == "__main__":
