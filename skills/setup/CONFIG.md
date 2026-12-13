@@ -13,7 +13,7 @@
 
 ## `version`
 
-A whole number of 1 or more. The current version is 4. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
+A whole number of 1 or more. The current version is 5. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
 
 ## `global`
 
@@ -33,7 +33,7 @@ The workspace file wins for each key of `global`: a key that it states wins over
 
 ## `repo`
 
-The choices of one repo. A key that names a place or a command is the switch of its part: a present key means that the repo has the part, and an absent key means that it has none. This holds for `repo.glossary`, `repo.adr_folder`, `repo.openspec_store`, `repo.tracker`, `repo.commands.slice_check`, `repo.commands.test_check` and `repo.rules.release.releases`. The file holds no second key that turns such a part on or off.
+The choices of one repo. A key that names a place or a command is the switch of its part: a present key means that the repo has the part, and an absent key means that it has none. This holds for `repo.glossary`, `repo.adr_folder`, `repo.openspec_store`, `repo.tracker`, `repo.commands.slice_check`, `repo.commands.test_check`, `repo.commands.test_scope`, `repo.property_tool`, `repo.test_strategy` and `repo.rules.release.releases`. The file holds no second key that turns such a part on or off.
 
 | Key | Value | Read by |
 |---|---|---|
@@ -45,6 +45,13 @@ The choices of one repo. A key that names a place or a command is the switch of 
 | `repo.tracker.kind` | `issues`; required with `repo.tracker` | `idea-to-code:idea` |
 | `repo.tracker.place` | text; required with `repo.tracker` | `idea-to-code:idea` |
 | `repo.side_steps` | `on` or `off`, required | `idea-to-code:idea`, `idea-to-code:grilling`, `idea-to-code:library-check` |
+| `repo.property_tool` | text, the name of the property-based test tool; a present key means that the repo has one | `idea-to-code:slice-build` |
+| `repo.test_strategy` | path of the test strategy document, inside the repo | `idea-to-code:slice-build`, `idea-to-code:idea` |
+| `repo.program_design` | the block of the four switches below | `idea-to-code:idea` |
+| `repo.program_design.interfaces` | `on` or `off`; absent means `on` | `idea-to-code:idea` |
+| `repo.program_design.libraries` | `on` or `off`; absent means `on` | `idea-to-code:idea` |
+| `repo.program_design.errors` | `on` or `off`; absent means `on` | `idea-to-code:idea` |
+| `repo.program_design.layout_and_names` | `on` or `off`; absent means `on` | `idea-to-code:idea` |
 
 ### `repo.gates`
 
@@ -66,6 +73,9 @@ The commands of the repo. A command has no default: a skill that needs a command
 | `repo.commands.test_files` | list of text, one pattern each | `idea-to-code:slice-build` |
 | `repo.commands.slice_check` | text, one command; a present key means that the repo has a slice check script | `idea-to-code:idea`, `idea-to-code:slice-build`, `idea-to-code:verify` |
 | `repo.commands.test_check` | text, one command; a present key means that the repo has a test check script | `idea-to-code:slice-build` |
+| `repo.commands.test_scope` | the block of the two keys below; a present key means that the repo runs the tests of a slice by their own list | `idea-to-code:slice-build` |
+| `repo.commands.test_scope.command` | list of words, not empty; required with `repo.commands.test_scope` | `idea-to-code:slice-build` |
+| `repo.commands.test_scope.each` | `path` or `folder`: how a test is passed to the command | `idea-to-code:slice-build` |
 
 ## `repo.rules`
 

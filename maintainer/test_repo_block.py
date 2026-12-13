@@ -21,7 +21,7 @@ The contract (the writer of the skill text follows it):
 - A key of the old form is the pattern `OLD_KEY` of maintainer/test_setup_choices.py, the one
   meaning of the kit: a key of the blocks `parts` and `agents`, `workspace.plannotator` or
   `workspace.review_tool`, and a key of `gates`, `commands` or `rules` with no `repo.` in
-  front. A file name is no key.
+  front. A file name is no key, as `commands.jsonl`, the log of the runner.
 - In a Python file under skills/, only the string literals and the comments are searched, so a
   key in a message or a comment counts, and code such as `commands.add_parser` does not.
 - A test whose name starts with `test_guard_` holds before the change by design.
@@ -116,9 +116,23 @@ class TestNoKeyOfTheOldFormUnderSkills(unittest.TestCase):
     migration program and its guide."""
 
     def test_no_file_under_skills_names_a_key_of_the_old_form(self):
+        # Scenario: An old key in a skill
+        # Fails when: a file under skills/ names a key of the old form, such as `commands.test`,
+        # or the test takes a file name, such as `commands.jsonl`, for a key
         found = hits(OLD_KEY)
         self.assertFalse(found, "%d names of an old key under skills/:\n%s"
                          % (len(found), "\n".join(found)))
+
+    def test_guard_the_log_of_the_runner_is_a_file_name_and_each_old_command_key_is_a_key(self):
+        # Scenario: An old key in a skill
+        # Fails when: the pattern of an old key matches the log file `commands.jsonl` that the
+        # runner writes, or misses a key of the old block `commands`
+        for text in ("`commands.jsonl`", "<run folder>/commands.jsonl"):
+            with self.subTest(file_name=text):
+                self.assertIsNone(OLD_KEY.search(text))
+        for key in ("check", "test", "test_files", "slice_check", "test_check"):
+            with self.subTest(key=key):
+                self.assertIsNotNone(OLD_KEY.search("`commands.%s`" % key))
 
     def test_no_file_under_skills_reads_a_block_of_the_old_form(self):
         found = hits(OLD_BLOCK)

@@ -171,7 +171,7 @@ there. It rewrites the change files, commits them on the change's own branch and
 ### Critical behaviours
 
 A *critical behaviour* is a behaviour of the change that must never be wrong. The agent marks a
-behaviour as critical by one of four criteria, and for no other reason:
+behaviour as critical by one of four criteria, or by a criterion of the project, and for no other reason:
 
 - Money: the behaviour moves, charges, refunds or computes an amount of money.
 - Lost data: a fault in the behaviour destroys or corrupts stored data, or loses a write.
@@ -179,6 +179,10 @@ behaviour as critical by one of four criteria, and for no other reason:
   from outside to a command, a query or a file path.
 - Public contract: code or people outside the repo rely on the form of the behaviour, such as a
   public API, a command with its options and exit codes, a file format or a config key.
+
+A repo adds criteria of its own in the last section of its test strategy document, `Criteria of a
+critical behaviour`. A mark may take such a criterion, and the ledger tool accepts it as the
+document spells it.
 
 A mark names one requirement of the change, one criterion and one sentence that says why. The
 agent writes the mark with the ledger tool and asks the owner nothing for it. When no behaviour of
@@ -329,6 +333,8 @@ check of Program design is side work too ([The library check](#the-library-check
    map](#the-seam-map)).
 5. After the seams are settled, the agent runs the gap check ([The seam map](#the-seam-map)).
 
+Where `repo.test_strategy` names a test strategy document, the agent reads it when this stage starts. The seam map takes the kinds of test and the stand-ins of the document where they fit a part, a critical mark may take a criterion of the project from the last section of the document, and the Idea phase proposes an edit of the document when a change brings something that it does not hold. A repo with no test strategy document works as it does without one.
+
 ### The seam map
 
 A *seam* is the public interface where the tests of a part of the work go. The *seam map* has one
@@ -336,7 +342,7 @@ row for each part of the change. A row names the part and the interface that its
 through, says what those tests catch and what they miss, and says what stands in for each outside
 system that the tests reach: the real thing, a fake or a contract test. A part that is reached
 only through another part has no seam of its own, and its row names the row through which it is
-proven.
+proven. Where the repo has a test strategy document, a row takes its kinds of test and its stand-ins from the document, and a row that differs from the document says why in its ledger entry.
 
 Each row is an entry of the ledger with the scope `architecture`. A row with a *real alternative*
 is a question to the owner: two or more seams that could each hold the tests of the part, where
@@ -350,6 +356,21 @@ code must hold, against the rows: does a seam catch it? Each behaviour that no r
 gap, and each gap is one entry of the ledger. The agent closes a gap with a new row, with a new
 scenario, or with the words that no test proves the behaviour, and gives the reason for those
 words. A row of that kind says `Not proven by a test` and the reason.
+
+### The gaps of the test strategy document
+
+After the seams are settled and the critical marks are placed, the agent holds the rows and the
+marks against the test strategy document. A *gap* is what the document does not hold and the change
+needs: an outside system that its section Outside systems does not name, a kind of test that its
+section Kinds of test does not list, or a criterion that its section Criteria of a critical
+behaviour does not list. The agent asks the owner one question for each gap, each with the edit that
+it proposes (the row or the line that would fill the gap), and puts the questions on all the gaps
+of the change in one message. An accepted edit is kept as a capture, and the write stage writes it
+into the document, so that the plan commit holds it; the agent edits the document of the checkout at
+no point of the grill. A critical mark that takes a criterion from an accepted edit is added after
+the write stage has written the capture. A declined edit leaves nothing. A repo with no test
+strategy document gets no such question
+([`skills/idea/LEVELS.md`](../../skills/idea/LEVELS.md)).
 
 ## Stage 5: Program design
 
@@ -392,7 +413,13 @@ words. A row of that kind says `Not proven by a test` and the reason.
 - Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
 - Layout and names: the result is choices in the ledger.
 
-Each topic runs in each change. No key of the config file switches a topic.
+The config file switches each topic: `repo.program_design.interfaces`, `.libraries`, `.errors` and
+`.layout_and_names`, each `on` or `off`, and `on` when the key is absent. A topic that is `on` runs
+as above. When a topic is `off`, the agent decides it alone and records each point as a choice of
+its own, asking the owner nothing, and the result of the topic still stands in the plan. A point of
+the five kinds of decision of the owner (scope, a public contract, a breaking change, a security
+trade-off, a new dependency) still goes to the owner, and a library that is new to the repo still
+comes to the owner with its library sheet.
 
 ### The library check
 
@@ -456,12 +483,6 @@ repo, or into `CODING_STANDARDS.md` where that list is empty
 5. Later, in the build, a fresh test writer loads `tdd`
    ([`skills/tdd/SKILL.md`](../../skills/tdd/SKILL.md)) and writes tests at the slice's Seam
    ([Stage 3: Tests first of build](build.md#stage-3-tests-first)).
-
-> [!NOTE]
-> **Open:** A repo has no test strategy document yet. Today the flow works with these steps: the
-> seam map takes its seams from the tests that the repo holds, this phase settles what the tests
-> show (the scenarios and the Done when line), and how to test sits in the `tdd` skill, which the
-> test writer loads in the build. Until a test strategy document exists, a project works with them.
 
 ## Stage 7: Write
 

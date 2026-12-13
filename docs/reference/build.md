@@ -9,18 +9,19 @@ its tests and code commits, nothing pushed (the draft pull request holds the pla
 Report and hand-off](#stage-6-report-and-hand-off)).
 
 The agent runs the build. The owner acts only on a condition: the owner starts the build, and
-answers only on a stop of a stage below or a handed-back decision. The session writes no test or
+answers only on a stop of a stage below, a stop of [Trouble](#trouble) or a handed-back decision. The session writes no test or
 code: for each slice it starts a fresh test writer, then a fresh code writer (a code writer only in
 a repo without specs, [A repo without specs](optional-parts.md#a-repo-without-specs)).
 
 The stages follow, and the overview lists the stages of every phase
-([The phases and their stages](README.md#the-phases-and-their-stages)).
+([The phases and their stages](README.md#the-phases-and-their-stages)). A stage that fails goes to
+[Trouble](#trouble), a section after the stages and no stage of its own.
 
 1. [Stage 1: Intake](#stage-1-intake)
 2. [Stage 2: Set-up](#stage-2-set-up)
 3. [Stage 3: Tests first](#stage-3-tests-first)
 4. [Stage 4: Code](#stage-4-code)
-5. [Stage 5: Trouble](#stage-5-trouble)
+5. [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs)
 6. [Stage 6: Report and hand-off](#stage-6-report-and-hand-off)
 
 ![Build stages](../../diagrams/build-stages.svg)
@@ -62,7 +63,7 @@ The stages follow, and the overview lists the stages of every phase
 | Runs | Always |
 | Goes in | The repo, its OpenSpec config and the chosen change. |
 | Who acts | The agent; the owner answers each set-up question. |
-| Checks | The fresh-base check; the baseline run of the test and check commands. |
+| Checks | The fresh-base check; the baseline run of the test and check commands through the command runner. |
 | Comes out | The session at the repo root on the working branch, with a clean tree and every question answered. |
 | Stops for the owner | No default branch matches; an unrelated change sits in the tree; whether the first commit carries a term or decision record that the write stage wrote; an apply-guidance clash; an unconfigured required command; a claim whose mark changed. |
 
@@ -91,9 +92,11 @@ The session sets up once, before the first slice
    whose mark changed stops the build before any test: it names the claim and
    `/idea-to-code:idea <change>`, and the change goes to a refine
    ([Refine a written change](idea.md#refine-a-written-change)).
-7. The session runs the test and check commands once, the *baseline run*, so pre-existing
-   failures surface before any writer starts
-   ([Stage 5: Trouble](#stage-5-trouble)).
+7. The session runs the test and check commands once, the *baseline run*, each through the command
+   runner (`runner.py run test` and `runner.py run check`, with `--run` and `--stage "Set-up"`),
+   so pre-existing failures surface before any writer starts
+   ([Trouble](#trouble)). The runner logs each run with its time in the run folder
+   ([The command runner](#the-command-runner)).
 
 > [!NOTE]
 > The *test command* is `repo.commands.test` and the check command ([The repo's own
@@ -118,7 +121,7 @@ The session sets up once, before the first slice
 | Runs | Always |
 | Goes in | One slice: its slice block in `design.md` and its task section in `tasks.md`. |
 | Who acts | The agent: the session runs the gate, the checks and the commit; a fresh test writer writes the tests. |
-| Checks | The gate; the red check (or the break check of a tests-only slice). |
+| Checks | The gate; the red check (or the break check of a tests-only slice), run on the new tests through the command runner. |
 | Comes out | The slice's tests commit, with the trailer `Tests-For: <slice name>`. |
 | Stops for the owner | A blocked gate; a failed or unwritable tests commit trailer block; a writer hands back an owner decision or a design flaw. |
 
@@ -151,6 +154,11 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    When the `Evidence` field of the slice names files, the test writer gets only the files with
    the words `outside tool`: the stand-ins and fixtures for that tool may follow them, and every
    expected value of the product still comes from the spec.
+   Each test carries two lines before its first statement, `Scenario:` (the scenario of the spec)
+   and `Fails when:` (the wrong behaviour that makes the test fail). A scenario that says never,
+   always or every is a rule, and gets a test on each side of each of its edges. Where the repo
+   names a property tool (`repo.property_tool`), a rule also gets a property test with that tool,
+   and the writer adds no other tool or dependency.
 3. **(c) Red check.** Every new test must fail before production code exists, on a behaviour
    assertion or a stub's "not implemented" error (never a syntax, build, import, or fixture
    error). A passing test or an uncovered scenario fails the *red check*. Exception: a *guard
@@ -158,6 +166,9 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    listed in the build report without asking the owner). A *tests-only slice* (`Delivers:` starts
    with `Tests only:`) runs a *break check* instead, briefly breaking the covered code to prove
    each guard test fails.
+   The code writer also runs a break check for each test whose scenario belongs to a requirement
+   with a critical mark: it makes the break that the `Fails when:` line names and shows that the
+   test fails.
 4. **(d) Tests commit.** The session commits only the test files, stubs, and uncommitted
    change-folder files (a term or decision record that the write stage wrote, on the owner's yes,
    and for a fix slice its new slice block and task section). The commit uses the repo's tests commit title form
@@ -200,7 +211,7 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 | Runs | Always |
 | Goes in | The slice's tests commit and its task section. |
 | Who acts | The agent: a fresh code writer writes the code; the session runs the checks and the commit. |
-| Checks | The test-lock check; the test command; the CLI check of the ticks; the check command, which `commit` runs. |
+| Checks | The test-lock check; the *test list* of the slice, through the command runner; the CLI check of the ticks; the check command, which `commit` runs. |
 | Comes out | The slice's code commit, with every box of its task section ticked: the slice is closed. |
 | Stops for the owner | A writer hands back an owner decision; a task with no place in the report after one retry; a task that still does not read `done` after the CLI check. |
 
@@ -218,13 +229,14 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
    newest tests commit, committed or not, fails the *test-lock check* (details in
    [`skills/slice-build/CHECKS.md#test-lock`](../../skills/slice-build/CHECKS.md#test-lock)). No
    hook blocks edits: this check is the guard.
-3. **(g) Code commit.** Once the test command passes, the session ticks a task only when the
+3. **(g) Code commit.** Once the test list of the slice passes (`runner.py run test_scope` with
+   `--change`, `--slice` and `--base` exits 0), the session ticks a task only when the
    code writer's report says where it is done, then runs `openspec instructions apply --json` to
    confirm that each task of the slice reads `done`. It corrects a box once; a task that still
    does not read `done` stops the build with a question. It then commits the code and `tasks.md` via `commit` (which runs the check command).
    This *code commit* closes the slice.
 4. If slices are left: the next slice starts at (a), in the stage Tests first. After the last
-   slice, the build goes to [Stage 6: Report and hand-off](#stage-6-report-and-hand-off).
+   slice, the build goes to [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs).
 
 > [!IMPORTANT]
 > **Stops for the owner when** a writer hands back an owner decision
@@ -238,6 +250,16 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > beside the five owner kinds. The session starts no further writer or slice, writes an open ledger entry and
 > appends `stopped`. The change goes to a refine with `/idea-to-code:idea <change>`; at `run` the
 > session starts the refine, and the build resumes after its plan gate.
+
+> [!IMPORTANT]
+> **The owner's answers bind a writer.** The column By of `decisions.md` says who decided. A writer
+> departs from no answer of the owner, and hands back an answer that it cannot keep. A choice of
+> the agent is a default: a writer may depart from it for a reason that it names, and ends its
+> report with the section `Departures`, which lists each departure or says `none`. Before the code
+> commit, the session records each departure in the ledger, and `decisions.md` shows it under
+> Changed in the build. A library that the `Libraries` section of `design.md` does not name is a
+> hand-back: the writer adds no library and changes the version of none, and the session asks the
+> owner.
 
 > [!NOTE]
 > With Plannotator on, the run's checklist holds one step `Build: S<n>` per slice, and the
@@ -259,16 +281,103 @@ and the two commits that close it: tests, then code.](../../diagrams/per-slice.s
 > feat(upload): refuse a file name of only spaces
 > ```
 
-## Stage 5: Trouble
+## Stage 5: Whole suite and docs
 
 | | |
 | --- | --- |
-| Runs | Only when a part fails, the code writer disputes a test, or the code writer finds a bug |
-| Goes in | The failed part and its output, the disputed test, or the reported bug. |
-| Who acts | The agent: the session and fresh writers; the owner answers each stop. |
-| Checks | The same checks as the part that runs again; the red check on a corrected test. |
-| Comes out | The part passes, the test stands or a correction is committed, or the bug is fixed, appended as a fix slice or listed as a lead. |
-| Stops for the owner | The last retry still fails; a base failure or a checkout failure; a disputed test the spec cannot settle, or disputed a second time; a bug in older code that blocks the slice. |
+| Runs | Always |
+| Goes in | Every slice closed, with its commits, and the change folder. |
+| Who acts | The agent: the session runs the commands; a fresh docs writer corrects the docs. |
+| Checks | The whole suite, through the command runner, before and after the docs commit; the check command after it. |
+| Comes out | A whole suite that passes, and the docs commit of the build (or the line that no doc changed). |
+| Stops for the owner | The whole suite or the check command still fails after the second docs writer. |
+
+A slice runs only its *test list* ([The command runner](#the-command-runner)), so the whole suite
+runs here, once the last slice is closed.
+
+1. The session runs the whole suite with `runner.py run test`, with `--run` and
+   `--stage "Whole suite and docs"`. A failure goes to [Trouble](#trouble).
+2. After the last code commit, the *docs pass* starts: one fresh docs writer reads the whole diff
+   of the build and the change folder, and corrects each doc that the change made false or
+   incomplete. It changes no code and no test file.
+3. The session makes one *docs commit* for its work, before the commit of the build report. When no
+   doc changed, the build makes no docs commit.
+4. After the docs commit, the session runs the whole suite and the check command once more, each
+   through the runner, with `--run` and `--stage "Whole suite and docs"`. When one fails, a fresh
+   docs writer runs once more with the failure, and the docs commit is made again. A failure that
+   stays after that goes to the owner, and the build report waits for the answer.
+
+> [!IMPORTANT]
+> **Stops for the owner when** the whole suite or the check command still fails after the second
+> docs writer.
+
+### The command runner
+
+Each command of `repo.commands` runs through `runner.py` of the `slice-build` skill
+([`skills/slice-build/runner.py`](../../skills/slice-build/runner.py)): the runner runs the command
+of its key, logs the run with its time in the run folder, and gives back the exit code of the
+command. A slice runs its *test list*, with `runner.py run test_scope`; a repo with no
+`repo.commands.test_scope` runs the whole suite at each slice. The whole suite runs at Set-up and
+twice in Whole suite and docs.
+
+The test list has three sources, and `runner.py list` prints each test with its source:
+
+- `tests commit`: a test file that a tests commit since the base added or changed;
+- `may affect`: a path of the `May affect` line of the slice block in `design.md`;
+- `added`: a file that the test writer names under `Added to the test list`, which the session
+  passes with `--add`.
+
+The runner passes each test to the command as one argument, with no shell, so a path that holds
+a space or a `;` stays one argument. Where `repo.commands.test_scope.each` is `folder`, it passes
+the folder of each test instead. When the whole suite fails in Whole suite and docs before the
+docs writer starts, `runner.py find` names the first code commit where a failing test fails, and
+so the slice that broke it. A failure after the docs commit goes to a fresh docs writer, and
+`find` does not run. It runs only in a repo with a `repo.commands.test_scope`.
+
+`runner.py numbers` prints the numbers of the build report from the log of the run folder and the
+tests commits: for each slice, its scenarios, its tests and the seconds of its test list, and the
+seconds of each run of the whole suite. The report carries them under `## Numbers`.
+
+## Stage 6: Report and hand-off
+
+| | |
+| --- | --- |
+| Runs | Always |
+| Goes in | Every slice closed, with its commits, and the notes of the session. |
+| Who acts | The agent. |
+| Checks | The check command, which `commit` runs on the commit of `build-report.md`. |
+| Comes out | The final report to the owner and in `build-report.md`, committed alone; the next command. |
+| Stops for the owner | The check command fails at the commit of `build-report.md`. |
+
+1. After the docs pass of [Stage 5: Whole suite and docs](#stage-5-whole-suite-and-docs), the session gives the owner one report and writes it to `build-report.md` ([The final report](#the-final-report)).
+2. The session commits `build-report.md` alone, after the last code commit
+   ([`skills/slice-build/SKILL.md#after-the-last-slice`](../../skills/slice-build/SKILL.md#after-the-last-slice)).
+   If the check command fails on the report commit, the session asks the owner to correct and
+   recommit or stop.
+3. The session appends `ended` to `run.yaml`, names `/idea-to-code:verify <change>` for the owner
+   to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself. At `run`, it starts a fresh sub-agent for verify.
+
+### The final report
+
+The final report records:
+
+- `Base: <branch>`, each slice's commits (hash and title), and the `Project rules:` and
+  `Check command:` lines once for the build;
+- every assumption (with the question it answered), bug fixed, fix slice, lead, disputed test
+  (ruling and correction commit), guard test, base/checkout failure (with owner answer), failed
+  check, and stop (including resume point).
+
+A build stopped before its last slice writes no `build-report.md`; the resumed run writes it.
+Failed-check entries show when the test lock fired.
+
+## Trouble
+
+Trouble is the branch that any stage takes when a step fails, a writer disputes a test or a writer
+finds a bug. It is no stage: it has no frame, no `Runs` row and no place in the stage list. The
+build starts it from Set-up (a baseline run that fails), from Tests first (a failed red check or a
+failed gate script), from Code (a failed test-lock check, a failed test list or check command, a
+disputed test or a bug), and from Whole suite and docs (a failed whole suite or check command).
+The build then goes back to the step that failed. The owner answers each stop of Trouble.
 
 1. If a part fails: the session retries by the defaults of
    [When a part fails](#when-a-part-fails).
@@ -289,7 +398,7 @@ fails (full retry and recovery rules in
   test output.
 - **Failed test-lock check:** the session restores test files from the newest tests commit,
   removes any added test files, and starts one fresh code writer with the finding.
-- **Failed code-writer tests or check command:** one fresh code writer gets the output (after a
+- **Failed test list or check command:** one fresh code writer gets the output (after a
   failed check command, the session first unticks the slice's task boxes).
 - **Base failure vs checkout failure:** when a command fails on an untouched test, the session
   checks a clean checkout of the default branch. If it fails identically there, it is a *base
@@ -353,35 +462,3 @@ The code writer reports every bug it finds
 > [!IMPORTANT]
 > **Owner:** A bug in code from before the change goes to the owner as a scope question only when
 > the slice cannot be done without the fix.
-
-## Stage 6: Report and hand-off
-
-| | |
-| --- | --- |
-| Runs | Always |
-| Goes in | Every slice closed, with its commits, and the notes of the session. |
-| Who acts | The agent. |
-| Checks | The check command, which `commit` runs on the commit of `build-report.md`. |
-| Comes out | The final report to the owner and in `build-report.md`, committed alone; the next command. |
-| Stops for the owner | The check command fails at the commit of `build-report.md`. |
-
-1. After the last slice, the docs pass makes one docs commit. Then the session gives the owner one report and writes it to `build-report.md` ([The final report](#the-final-report)).
-2. The session commits `build-report.md` alone, after the last code commit
-   ([`skills/slice-build/SKILL.md#after-the-last-slice`](../../skills/slice-build/SKILL.md#after-the-last-slice)).
-   If the check command fails on the report commit, the session asks the owner to correct and
-   recommit or stop.
-3. The session appends `ended` to `run.yaml`, names `/idea-to-code:verify <change>` for the owner
-   to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself. At `run`, it starts a fresh sub-agent for verify.
-
-### The final report
-
-The final report records:
-
-- `Base: <branch>`, each slice's commits (hash and title), and the `Project rules:` and
-  `Check command:` lines once for the build;
-- every assumption (with the question it answered), bug fixed, fix slice, lead, disputed test
-  (ruling and correction commit), guard test, base/checkout failure (with owner answer), failed
-  check, and stop (including resume point).
-
-A build stopped before its last slice writes no `build-report.md`; the resumed run writes it.
-Failed-check entries show when the test lock fired.

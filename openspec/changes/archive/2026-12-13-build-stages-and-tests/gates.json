@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "autonomy",
+    "criteria": [],
+    "reason": "The plan gate of the refine after the design flaw at S11: the refine writes the owner's answer that a decision of the owner's five kinds still goes to the owner when its topic of Program design is off, and rests on no other choice and touches no public contract. At the autonomy run the plan was shown anyway, and the owner answered approve and build. The first plan gate of this change ended on 2026-12-12T13:51:22Z with the criteria assumption and contract and the result approve.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-12T22:19:37Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed five fix rounds before its sixth pass passed with no finding. The build report names a disputed test at S1 and the stop at S11 on a design flaw, and the leads of the verify reports stay open.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-13T13:24:58Z"
+  }
+}

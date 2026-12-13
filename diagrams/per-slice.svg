@@ -76,7 +76,7 @@
 <text class="d-label" x="52" y="249">(e) Code writer</text>
 <text class="d-label" x="52" y="293">(f) Test-lock check</text>
 <text class="d-label" x="52" y="337">(g) Code commit</text>
-<text class="d-text" x="52" y="355">after the test command passes</text>
+<text class="d-text" x="52" y="355">after the test list passes</text>
 <text class="d-label" x="52" y="389">Slices left</text>
 <text class="d-label" x="52" y="433">Every slice closed</text>
 </svg>

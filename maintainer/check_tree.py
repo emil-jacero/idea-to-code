@@ -37,9 +37,7 @@ rules, and nine more checks:
      (PHASE_DOCUMENTS) holds its stages as `## Stage <n>: <name>` in the order
      of PHASES, each stage with the frame rows (FRAME_ROWS) in order, a `Runs`
      row that starts with `Only when` for a stage of ONLY_WHEN and with
-     `Always` for every other stage, and a numbered list; the stage
-     `Slices and tests` of idea.md holds one `**Open:**` note on
-     the `test strategy document`, and four stages of idea.md hold their words
+     `Always` for every other stage, and a numbered list; four stages of idea.md hold their words
      (`critical behaviour`, `seam map`, `interface sheet`, `seam map`), whatever their case; before its first stage section each phase document
      holds one stage list, a numbered list with one link per stage section, in
      order, each with the text `Stage <n>: <name>` and the heading of that
@@ -1864,7 +1862,8 @@ STAGES_HEADING = "## The phases and their stages"
 PHASES = (
     ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
               "Slices and tests", "Write", "Checks and gate")),
-    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
+    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
+               "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
     ("Ship", ("Archive", "Pull request", "Merge")),
@@ -1884,14 +1883,10 @@ RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 # is a stage list when the text of one of its links has that form (STAGE_LINK_TEXT).
 # Each stage section opens with a frame, a table with these rows in this order. The
 # `Runs` row of a stage of ONLY_WHEN starts with `Only when` and names the
-# condition; the `Runs` row of every other stage starts with `Always`. The stage
-# `Slices and tests` of Idea, the one such stage of idea.md, holds one note that starts with
-# `**Open:**` and holds the words `test strategy document`. Four stages of idea.md hold
+# condition; the `Runs` row of every other stage starts with `Always`. Four stages of idea.md hold
 # the words of their test work (STAGE_WORDS), found whatever their case.
 FRAME_ROWS = ("Runs", "Goes in", "Who acts", "Checks", "Comes out", "Stops for the owner")
-ONLY_WHEN = {("Build", "Trouble"), ("Verify", "Fix round")}
-TEST_STRATEGY = {("Idea", "Slices and tests")}
-OPEN_NOTE_WORDS = "test strategy document"
+ONLY_WHEN = {("Verify", "Fix round")}
 STAGE_WORDS = {
     ("Idea", "Product design"): "critical behaviour",
     ("Idea", "Architecture design"): "seam map",
@@ -2018,24 +2013,6 @@ def frame_of(lines):
 
 
 QUOTE_MARKS = re.compile(r"^\s*(?:>\s?)+")  # the quote marks at the start of a line
-
-
-def open_notes(lines):
-    """The notes of a stage section that start with `**Open:**`: [(line, text of the note)].
-
-    A note runs to the end of its paragraph (or of its blockquote paragraph).
-    """
-    notes, current = [], None
-    for number, line in lines:
-        text = QUOTE_MARKS.sub("", line).strip()
-        if text.startswith("**Open:**"):
-            current = [number, text]
-            notes.append(current)
-        elif current is not None and text and not text.startswith("[!"):
-            current[1] += " " + text
-        else:
-            current = None
-    return [(number, text) for number, text in notes]
 
 
 def numbered_lists(lines):
@@ -2174,11 +2151,6 @@ def check_phase_document(run, doc, phase, stages):
                          "`Always`" % (name, value))
         if not any(re.match(r" {0,3}\d+\.\s", text) for _, text in lines):
             run.fail(doc, line, "stage `%s`: no numbered list of steps" % name)
-        if (phase, name) in TEST_STRATEGY:
-            notes = [note for note in open_notes(lines) if holds(note[1], OPEN_NOTE_WORDS)]
-            if len(notes) != 1:
-                run.fail(doc, line, "stage `%s`: %d notes start with `**Open:**` and hold the "
-                         "words `%s`, not one" % (name, len(notes), OPEN_NOTE_WORDS))
         words = STAGE_WORDS.get((phase, name))
         if words is not None:
             fenced = doc.fenced()
@@ -2347,7 +2319,7 @@ def check_h(run):
 # Check i. No file of the kit names a key or a block of the old form of `i2c.yaml`. The pattern is a
 # copy of OLD_KEY (maintainer/test_setup_choices.py) and OLD_BLOCK (maintainer/test_repo_block.py):
 # this script imports no test file, and the three must mean the same.
-NOT_A_FILE = r"(?!(?:md|json|ya?ml|py|html|txt)\b)"
+NOT_A_FILE = r"(?!(?:md|jsonl?|ya?ml|py|html|txt)\b)"
 OLD_KEY = re.compile(r"\b(parts|agents)\." + NOT_A_FILE + r"[a-z_]"
                      r"|\bworkspace\.(plannotator|review_tool)"
                      r"|(?<![\w.])(gates|commands|rules)\." + NOT_A_FILE + r"[a-z_]")

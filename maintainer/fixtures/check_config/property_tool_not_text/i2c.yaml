@@ -1,0 +1,12 @@
+version: 5
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+  property_tool: [hypothesis]

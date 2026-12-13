@@ -312,12 +312,18 @@ class TestSetupWritesOnlyTheFilesOfAWorkspace(SetupSkillCase):
         # `workspace.openspec_store: platform-enhancements`.
         self.assertRule(r"`workspace\.openspec_store", r"\bwrites?\b|\banswer\b")
 
-    def test_guard_the_check_script_passes_on_a_workspace_file_with_a_store(self):
-        # Guard (Scenario A workspace with a store: the check script passes on it). Slice S1
-        # gave the check script the key; the file is of the form that setup writes.
+    def test_the_check_script_passes_on_a_workspace_file_with_a_store(self):
+        # Scenario: A workspace with a store
+        # Fails when: the check script refuses a workspace file of version 5 that names its
+        # store, in the form that setup writes
+        # Slice S1 of the change workspace gave the check script the key; the file is of the
+        # form that setup writes, at the current version, 5 since the change
+        # build-stages-and-tests. The test was a guard of the change workspace; with version 5
+        # it waits for the check script of version 5, so its name no longer starts with
+        # `test_guard_`.
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "i2c.yaml").write_text(
-                "version: 4\n\nglobal:\n  plannotator: on\n  autonomy: step\n\nworkspace:\n"
+                "version: 5\n\nglobal:\n  plannotator: on\n  autonomy: step\n\nworkspace:\n"
                 "  openspec_store: %s\n" % STORE, encoding="utf-8")
             res = subprocess.run([sys.executable, str(CHECK_CONFIG), "--root", tmp],
                                  capture_output=True, text=True, cwd=REPO_ROOT)
