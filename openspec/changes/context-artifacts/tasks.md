@@ -15,8 +15,8 @@
 
 ## 4. Pull requests and issues
 
-- [ ] 4.1 Add tests at the command line for the scenarios "A reference with a repo", "A PR word with no repo", "A bare number is skipped", "A GitHub pull request link", "An example reference" and "A PR word with no GitHub remote"
-- [ ] 4.2 Add the matcher for `owner/repo#N`, for the words `PR`, `pull request`, `pull` and `issue` before `#N`, and for GitHub pull request and issue links, all as kind `pr_or_issue`, with `repo_assumed` and `maybe_example`, and `#N` with `repo` null when the checkout has no GitHub remote
+- [x] 4.1 Add tests at the command line for the scenarios "A reference with a repo", "A PR word with no repo", "A bare number is skipped", "A GitHub pull request link", "An example reference" and "A PR word with no GitHub remote"
+- [x] 4.2 Add the matcher for `owner/repo#N`, for the words `PR`, `pull request`, `pull` and `issue` before `#N`, and for GitHub pull request and issue links, all as kind `pr_or_issue`, with `repo_assumed` and `maybe_example`, and `#N` with `repo` null when the checkout has no GitHub remote
 
 ## 5. The state of a pull request or issue
 

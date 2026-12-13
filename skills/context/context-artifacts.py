@@ -15,6 +15,10 @@ recorded twice. It finds four kinds:
 - `path`: a word with a slash that ends in a known extension or starts with a top folder of the checkout.
   The record holds the place as written (`location`), its form relative to the checkout (`normalized`), the
   `author`, and the stamps taken at the scan: `exists`, `is_dir` and `mtime`.
+- `pr_or_issue`: `owner/repo#N`, a GitHub pull request or issue link, or `#N` after the word `PR`,
+  `pull request`, `pull` or `issue`. `normalized` is `owner/repo#N`. A `#N` after a word takes the repo of the
+  `origin` remote and is marked `repo_assumed`; with no GitHub remote it is `#N` and `repo` is left out.
+  `owner/repo#123` is marked `maybe_example`. A bare `#N` writes nothing.
 - commit: a hex word of 7 to 40 characters that `git cat-file` finds as a commit of the checkout, or a
   GitHub commit link. `normalized` is `owner/repo@<full hash>`, the slug read from the `origin` remote; with
   no GitHub remote it is the full hash and `repo` is left out. A hex word that is no commit writes nothing.
@@ -43,6 +47,9 @@ _COMMIT_LINK = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+
 _URL = re.compile(r"https?://[^\s<>\"'`\]]+")
 _URL_TRAILING = ".,;:!?)}"
 _EXAMPLE_HOSTS = ("localhost", "127.0.0.1", "example.")
+_PULL_LINK = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(?:pull|issues)/(\d+)(?![0-9A-Za-z])")
+_REPO_REF = re.compile(r"(?<![\w/.#@~-])([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]*[A-Za-z0-9_])#(\d+)(?![\w-])")
+_PR_WORD = re.compile(r"(?<![\w#/-])(?:pull\s+request|pull|issue|PR)\s*#(\d+)(?![\w-])", re.IGNORECASE)
 _HEX_WORD = re.compile(r"(?<![\w/.~#@-])[0-9a-f]{7,40}(?![\w/-])(?!\.\w)")
 _GITHUB_REMOTE = re.compile(r"^(?:https?://(?:[^@/]+@)?|ssh://git@|git@)github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$")
 
@@ -137,6 +144,40 @@ def commit_bodies(text, top):
     return bodies, urls, masked
 
 
+def pr_bodies(text, top):
+    """The pr_or_issue record bodies of `text` and the text with each mention masked; none repeats."""
+    bodies = []
+    seen = set()
+
+    def add(location, repo, number, body):
+        if location not in seen:
+            seen.add(location)
+            normalized = "%s#%s" % (repo or "", number)
+            bodies.append(dict(body, kind="pr_or_issue", location=location, normalized=normalized))
+
+    for found in _PULL_LINK.finditer(text):
+        add(found.group(0), found.group(1), found.group(2), {"repo": found.group(1)})
+    text = _PULL_LINK.sub(" ", text)
+    plain = _URL.sub(" ", text)
+    for found in _REPO_REF.finditer(plain):
+        repo, number = found.groups()
+        if repo.rpartition(".")[2] in KNOWN_EXTENSIONS:
+            continue
+        body = {"repo": repo}
+        if (repo, number) == ("owner/repo", "123"):
+            body["maybe_example"] = True
+        add(found.group(0), repo, number, body)
+    slug = repo_slug(top)
+    for found in _PR_WORD.finditer(plain):
+        body = {"repo_assumed": True}
+        if slug:
+            body["repo"] = slug
+        add(" ".join(found.group(0).split()), slug, found.group(1), body)
+    masked = _REPO_REF.sub(lambda m: m.group(0) if m.group(1).rpartition(".")[2] in KNOWN_EXTENSIONS else " ", text)
+    masked = _PR_WORD.sub(" ", masked)
+    return bodies, masked
+
+
 def stamps(top, path):
     """The `exists`, `is_dir` and `mtime` of a repo-relative path, taken now."""
     full = os.path.join(top, path)
@@ -155,8 +196,9 @@ def scan(args):
         return context_core.wrong("no git checkout at %s" % (args.repo or os.getcwd()))
     tracked = git_lines(top, "ls-files") or []
     tops = {name.split("/")[0] for name in tracked if "/" in name}
-    commits, urls, text = commit_bodies(sys.stdin.read(), top)
-    for body in commits + urls:
+    prs, masked = pr_bodies(sys.stdin.read(), top)
+    commits, urls, text = commit_bodies(masked, top)
+    for body in prs + commits + urls:
         body["author"] = args.author
         made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
         print("%s artifact %s %s" % (made["id"], body["kind"], body["normalized"]))
