@@ -59,10 +59,10 @@ RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
 WORKSPACE_GUIDE_REL = "examples/workspace-guide.md"
 COPIED = ["examples/openspec-config.yaml", "examples/verify.md", WORKSPACE_GUIDE_REL]
 
-# The current version of the kit: version 5, because the change build-stages-and-tests gave the
-# block `repo` of i2c.yaml four optional keys (delta spec config-migration: The fifth step changes
-# only the line of the version).
-CURRENT_VERSION = 5
+# The current version of the kit: version 6, because the change tracking-item gave the block
+# `workspace` of i2c.yaml the optional key `tracker` (delta spec config-migration: The step to
+# version 6).
+CURRENT_VERSION = 6
 
 # The one key that version 4 adds to the keys of version 3.
 KEY_OF_VERSION_4 = "workspace.openspec_store"
@@ -81,6 +81,12 @@ KEYS_OF_VERSION_5 = [
     "repo.program_design.errors",
     "repo.program_design.layout_and_names",
 ]
+
+# The keys that version 6 adds to the keys of version 5, as `check_config.py --keys` prints them:
+# `workspace.tracker` holds `kind` and `place` as `repo.tracker` does, and `--keys` lists the two
+# keys under it as it lists `repo.tracker.kind` and `repo.tracker.place`, with no line for the map
+# itself (the block "The check script" of the interface sheet of the change tracking-item).
+KEYS_OF_VERSION_6 = ["workspace.tracker.kind", "workspace.tracker.place"]
 
 VERSION_IN_CHECK = re.compile(r"^CURRENT_VERSION = (\d+)\s*$", re.M)
 VERSION_HEADING = re.compile(r"^## Version (\d+)\s*$", re.M)
@@ -308,19 +314,28 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         keys_2, _ = read_record(2)
         self.assertEqual(sorted(keys_2), sorted(keys_1))
 
-    def test_the_check_script_accepts_the_keys_of_version_4_and_the_eight_keys_of_version_5(self):
-        # Scenario: The keys are listed
-        # Fails when: the check script lists a key that version 5 does not add, leaves out one
-        # of its eight keys, or drops a key of version 4
-        # Requirement The fifth step changes only the line of the version: version 5 exists
-        # because the block `repo` gained four optional keys. The check script accepts each key
-        # of the record of version 4 and the eight keys of version 5, and no other new key.
-        # This test replaces the one of version 4, which compared the check script with the
-        # record of version 3; the record test of version 4 below keeps that comparison.
-        keys_4, _ = read_record(4)
+    def test_the_check_script_accepts_the_keys_of_version_5_and_the_two_keys_of_version_6(self):
+        # Scenario: none of its own; requirement The step to version 6
+        # Fails when: the check script lists a key that version 6 does not add, leaves out
+        # `workspace.tracker.kind` or `workspace.tracker.place`, or drops a key of version 5
+        # Version 6 exists because the block `workspace` gained the optional key `tracker`. The
+        # check script accepts each key of the record of version 5 and the two keys of version
+        # 6, and no other new key. This test replaces the one of version 5, which compared the
+        # check script with the record of version 4; the record test of version 5 below keeps
+        # that comparison.
+        keys_5, _ = read_record(5)
         accepted = accepted_keys()
-        self.assertEqual(sorted(set(accepted) - set(keys_4)), sorted(KEYS_OF_VERSION_5))
-        self.assertEqual(sorted(set(keys_4) - set(accepted)), [])
+        self.assertEqual(sorted(set(accepted) - set(keys_5)), sorted(KEYS_OF_VERSION_6))
+        self.assertEqual(sorted(set(keys_5) - set(accepted)), [])
+
+    def test_the_record_of_version_6_holds_the_keys_of_version_5_and_the_tracker(self):
+        # Scenario: none of its own; requirement The step to version 6, and task 1.6
+        # Fails when: the record `maintainer/fixtures/setup-version/6/` is missing, or its keys
+        # are not the keys of version 5 and the two keys of `workspace.tracker`
+        keys_5, _ = read_record(5)
+        keys_6, _ = read_record(6)
+        self.assertEqual(sorted(set(keys_6) - set(keys_5)), sorted(KEYS_OF_VERSION_6))
+        self.assertEqual(sorted(set(keys_5) - set(keys_6)), [])
 
     def test_the_record_of_version_5_holds_the_keys_of_version_4_and_the_new_keys(self):
         # Scenario: A key is added and the version stays

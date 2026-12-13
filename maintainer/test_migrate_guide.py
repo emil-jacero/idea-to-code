@@ -567,5 +567,74 @@ class TestTheSectionOfVersion5(GuideCase):
             "value" % REL)
 
 
+# Change tracking-item: version 6. The expected values come from its delta spec config-migration
+# (A migration guide holds one section per version: scenario The section of version 6; The step
+# to version 6: version 6 exists because the block `workspace` gained the optional key
+# `tracker`, the step needs no value, and a file of version 1 to 5 still works) and from the
+# block "The migration guide" of the interface sheet in its design: the section `## Version 6`,
+# in the six parts of every section. The key counts as named as `workspace.tracker`, or as a key
+# under it, such as `workspace.tracker.place`. A file of version 1 to 5 counts as named in the
+# words `1 to 5`, or with each of the versions 1, 2, 3, 4 and 5 in the sentence.
+
+
+def names_versions_1_to_5(sentence):
+    """True when the sentence names the versions 1 to 5: `version 1 to 5`, `versions 1 to 5`, or
+    `version 1` with 2, 3, 4 and 5."""
+    if re.search(r"\bversions? 1 to 5\b", sentence, re.I):
+        return True
+    return bool(re.search(r"\bversions? 1\b", sentence, re.I)
+                and all(re.search(r"\b%d\b" % n, sentence) for n in (2, 3, 4, 5)))
+
+
+class TestTheSectionOfVersion6(GuideCase):
+    """Scenario: The section of version 6."""
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        # Scenario: The section of version 6
+        # Fails when: the guide has no section `## Version 6`, or the section lacks a `### `
+        # heading for one of the six parts
+        headings = re.findall(r"^### (.+)$", self.section_of(6), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 6 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def test_the_part_on_why_names_the_tracker_of_a_workspace(self):
+        # Scenario: The section of version 6
+        # Fails when: the part on why version 6 exists does not name the key
+        # `workspace.tracker`, or does not say that it is optional
+        # The step to version 6: the block `workspace` gained the optional key `tracker`.
+        part = self.part_of(6, PARTS["why the version exists"])
+        self.assertTrue(re.search(r"`workspace\.tracker[`.]", part),
+                        "the part on why version 6 exists, in %s, does not name the key "
+                        "`workspace.tracker`" % REL)
+        self.assertTrue(re.search(r"\boptional\b", part, re.I),
+                        "the part on why version 6 exists, in %s, does not say that the new key "
+                        "is optional" % REL)
+
+    def test_the_section_says_that_a_file_of_version_1_to_5_still_works(self):
+        # Scenario: The section of version 6
+        # Fails when: the part on whether a file of the version before still works leaves out
+        # version 5, or says that such a file no longer works
+        part = self.part_of(6, PARTS["whether a file of the version before still works"])
+        found = [s for s in sentences(part)
+                 if names_versions_1_to_5(s) and re.search(r"still works?", s, re.I)
+                 and not NEGATION.search(s)]
+        self.assertTrue(found, "no sentence of the part on whether a file of the version before "
+                        "still works, in the section of version 6 of %s, says that a file of "
+                        "version 1 to 5 still works" % REL)
+
+    def test_the_section_says_that_the_program_needs_no_value(self):
+        # Scenario: The section of version 6
+        # Fails when: no sentence of the section of version 6 says that the program needs no
+        # value for the step
+        self.assertTrue(
+            has_sentence(self.section_of(6), r"\bprogram\b", r"\bneeds?\b",
+                         r"\bno (?:\w+ )?values?\b"),
+            "no sentence of the section of version 6 of %s says that the program needs no "
+            "value" % REL)
+
+
 if __name__ == "__main__":
     unittest.main()
