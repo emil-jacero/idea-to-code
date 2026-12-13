@@ -25,7 +25,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 START_WORKER = REPO_ROOT / "skills" / "chief-of-staff" / "start_worker.py"
 
-NAME = "idea-to-code/feat-example"
+NAME = "Feat example"
 MODEL = "opus"
 EFFORT = "high"
 BRIEF = "/tmp/run/briefs/s3.md"
@@ -149,7 +149,7 @@ class TestPromptGivesTheSessionName(StartWorkerCase):
     def test_prompt_gives_the_name_as_a_whole_word_of_its_text(self):
         tokens = self.printed_tokens()
         prompt = tokens[-1]
-        # Not a longer name that merely starts with it, such as feat-example-2.
+        # Not a longer name that merely starts with it, such as Feat example-2.
         self.assertRegex(prompt, r"(?<![\w/-])" + re.escape(NAME) + r"(?![\w/-])")
 
 
@@ -226,26 +226,46 @@ class TestStarterOption(StartWorkerCase):
 
 
 class TestNameForm(StartWorkerCase):
-    """Scenario: The name has the wrong form."""
+    """Scenario: The name has the wrong form.
 
-    def test_space_in_name_is_refused(self):
-        res = self.run_script("feat example")
-        self.assertNotEqual(res.returncode, 0, res.stdout)
-        self.assertIn("<project>/<run or session>", res.stdout + res.stderr)
+    The name is a run name: at most 3 words and 24 characters, checked by `ledger.py name`
+    without `--new`. The script exits 2, repeats the limit of that check, and starts no session.
+    """
+
+    def assert_refused(self, name, limit, print_flag=True):
+        res = self.run_script(name, print_flag=print_flag)
+        self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+        self.assertRegex(res.stdout + res.stderr, limit)
         self.assert_no_session()
 
-    def test_other_wrong_forms_are_refused(self):
-        for bad in ["feat-example", "/feat", "idea-to-code/", "a/b/c", "a/b c"]:
-            with self.subTest(name=bad):
-                res = self.run_script(bad)
-                self.assertNotEqual(res.returncode, 0, res.stdout)
-                self.assertIn("<project>/<run or session>", res.stdout + res.stderr)
-                self.assert_no_session()
+    def test_four_words_are_refused_with_the_limit_of_3_words(self):
+        self.assert_refused("Upload retries with backoff", r"3 words")
+
+    def test_over_24_characters_is_refused_with_the_limit_of_24_characters(self):
+        # Three words, 30 characters.
+        self.assert_refused("Verification passes everywhere", r"24 characters")
+
+    def test_empty_name_is_refused_as_giving_no_name(self):
+        self.assert_refused("", r"no name")
+
+    def test_name_with_no_letter_or_digit_is_refused_as_giving_no_name(self):
+        self.assert_refused("!!!", r"no name")
 
     def test_refused_without_print_flag_starts_no_session(self):
-        res = self.run_script("feat example", print_flag=False)
-        self.assertNotEqual(res.returncode, 0, res.stdout)
-        self.assertIn("<project>/<run or session>", res.stdout + res.stderr)
+        self.assert_refused("Upload retries with backoff", r"3 words", print_flag=False)
+
+
+class TestShortTitle(StartWorkerCase):
+    """Scenario: A short title."""
+
+    def test_short_title_prints_the_start_line_and_exits_0(self):
+        res = self.run_script("Feat example")
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        lines = [ln for ln in res.stdout.splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 1, res.stdout)
+        tokens = shlex.split(lines[0])
+        self.assertEqual(self.session_name(tokens), "Feat example")
+        self.assertEqual(self.rc_name(tokens), "Feat example")
         self.assert_no_session()
 
 
