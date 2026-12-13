@@ -41,6 +41,12 @@ the rules must drop would pass the top-folder rule of S1. A placeholder sign is 
 before the sign is a real path of the repo (`docs/guide*.md`), so a matcher that splits a word at the sign finds
 `docs/guide`. The home folder of a test is its scratch HOME, which holds `notes/plan.md`; the repo lies outside it.
 An absolute path is tested only when the temporary folder lies under a root that the spec allows.
+
+Slice S7 (Bare file names): a name with a known extension and no folder. The scratch repo of these tests tracks one
+`AGENTS.md`, in a sub folder (`kit/AGENTS.md`), so its normal form differs from the name as written; three files
+named `design.md` and a `docs/redesign.md`, whose name only ends in `design.md` and is no candidate; and no
+`gates.json`. An untracked `gates.json` lies in the work tree, so only `git ls-files` can tell that no file of that
+name is tracked.
 """
 import json
 import os
@@ -1270,6 +1276,146 @@ class PathRulesDoneWhenTest(PathRuleBase):
         self.assertNotIn("mtime", found["docs/moved.md"])
         self.assertIs(found["docs"]["is_dir"], True)
         self.assertIs(found["docs"]["exists"], True)
+
+
+BARE_FILES = {
+    "README.md": "# Scratch\n",
+    "docs/guide.md": "# Guide\n\nMade-up text.\n",
+    "kit/AGENTS.md": "# Made-up rules\n",
+    "docs/design.md": "# Made-up design\n",
+    "openspec/changes/alpha/design.md": "# Alpha\n",
+    "openspec/changes/beta/design.md": "# Beta\n",
+    "docs/redesign.md": "# Not a candidate\n",
+}
+DESIGN_CANDIDATES = ["docs/design.md", "openspec/changes/alpha/design.md", "openspec/changes/beta/design.md"]
+
+
+class BareNameBase(ScanBase):
+    """A scratch repo with BARE_FILES, and an untracked `gates.json` in its work tree."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-bare")
+        make_repo(self.repo, self.home, files=BARE_FILES)
+        with open(os.path.join(self.repo, "gates.json"), "w", encoding="utf-8") as f:
+            f.write("{}\n")
+        tracked = subprocess.run(["git", "ls-files"], cwd=self.repo, env=clean_env(self.home),
+                                 capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(sorted(tracked), sorted(BARE_FILES))
+
+    def paths(self):
+        return [r for r in self.artifacts() if r["body"].get("kind") == "path"]
+
+
+class OneTrackedFileTest(BareNameBase):
+    TEXT = "Please read AGENTS.md before you go on.\n"
+
+    def test_bare_name_of_one_tracked_file_is_recorded_with_the_path_of_that_file(self):
+        """Fails when: a bare name is dropped, kept as written instead of the tracked path, or not kind `path`."""
+        # Scenario: One tracked file. Done when: a bare name of one tracked file is recorded with its path.
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual(len(found), 1, found)
+        record = found[0]
+        body = record["body"]
+        self.assertEqual(body["kind"], "path")
+        self.assertEqual(body["location"], "AGENTS.md")
+        self.assertEqual(body["normalized"], "kit/AGENTS.md")
+        self.assertEqual(body["author"], "owner")
+        self.assertEqual(record["source"], "inbox:msg-1")
+
+    def test_bare_name_of_one_tracked_file_has_the_stamps_of_that_file_and_is_not_ambiguous(self):
+        """Fails when: the stamps are taken of the name at the repo root, where no file lies, or one file is `ambiguous`."""
+        # Scenario: One tracked file (a path record holds `exists`, `mtime` and `is_dir`; `ambiguous` only for several).
+        self.scan_ok(self.TEXT)
+        found = self.paths()
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertIs(body["exists"], True)
+        self.assertIs(body["is_dir"], False)
+        self.assertIsInstance(body.get("mtime"), str)
+        self.assertTrue(body["mtime"])
+        self.assertFalse(body.get("ambiguous"), body)
+
+    def test_bare_name_of_one_tracked_file_prints_the_line_of_its_path(self):
+        """Fails when: no line is printed for a bare name, or the line names it as written instead of by its path."""
+        # Scenario: One tracked file (the output line of the interface sheet).
+        done = self.scan_ok(self.TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact path kit/AGENTS\.md$" % ID)
+
+
+class SeveralTrackedFilesTest(BareNameBase):
+    TEXT = "The plan is in `design.md`, as before.\n"
+
+    def test_bare_name_of_three_tracked_files_gives_one_record_marked_ambiguous_with_three_candidates(self):
+        """Fails when: a name of several files is dropped, split into one record per file, not marked `ambiguous`,
+        or lists other than the three tracked paths of that name (such as `docs/redesign.md`)."""
+        # Scenario: Several tracked files. Done when: a name of three tracked files is recorded `ambiguous`
+        # with three candidates.
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual(len(found), 1, found)
+        body = found[0]["body"]
+        self.assertIs(body.get("ambiguous"), True, body)
+        self.assertIsInstance(body.get("candidates"), list, body)
+        self.assertEqual(sorted(body["candidates"]), DESIGN_CANDIDATES)
+
+    def test_bare_name_of_three_tracked_files_is_a_path_record_as_written(self):
+        """Fails when: the ambiguous record is not kind `path`, or does not keep the name as written."""
+        # Scenario: Several tracked files (the record of a bare file name, as the requirement names it).
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual(len(found), 1, found)
+        body = found[0]["body"]
+        self.assertEqual(body["kind"], "path")
+        self.assertEqual(body["location"], "design.md")
+        self.assertEqual(body["author"], "owner")
+        self.assertEqual(found[0]["source"], "inbox:msg-1")
+
+    def test_bare_name_of_three_tracked_files_prints_one_line(self):
+        """Fails when: the ambiguous record prints no line, or one line for each candidate."""
+        # Scenario: Several tracked files (the output line of the interface sheet: one line per record written).
+        done = self.scan_ok(self.TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact path \S+$" % ID)
+        self.assertEqual(printed[0].split(" ")[0], self.artifacts()[0]["id"])
+
+
+class NoTrackedFileTest(BareNameBase):
+    def test_bare_name_that_no_tracked_file_has_writes_no_record(self):
+        """Fails when: a bare name is recorded though `git ls-files` lists no file of that name."""
+        # Scenario: No tracked file. Guard: no bare name is recorded before this slice, and the rule keeps it so.
+        done = self.scan("The gates live in gates.json for now.\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.records(), [])
+
+    def test_untracked_bare_name_beside_a_tracked_one_adds_no_record(self):
+        """Fails when: the untracked `gates.json` in the work tree is recorded, or the tracked `AGENTS.md` is not."""
+        # Scenario: No tracked file, beside one tracked file: only the tracked name is recorded.
+        self.scan_ok("The gates live in gates.json; AGENTS.md holds the rules.\n")
+        found = self.artifacts()
+        self.assertEqual([(r["body"]["kind"], r["body"]["normalized"]) for r in found],
+                         [("path", "kit/AGENTS.md")], found)
+
+
+class BareNameDoneWhenTest(BareNameBase):
+    def test_one_tracked_three_tracked_and_untracked_names_give_two_records(self):
+        """Fails when: one of the two names that the repo tracks is missing or wrong, or `gates.json` adds a record."""
+        # Done when: a bare name of one tracked file is recorded with its path, a name of three tracked files is
+        # recorded `ambiguous` with three candidates, and a name no file has writes no record.
+        done = self.scan_ok("Read AGENTS.md, then design.md, and leave gates.json alone.\n")
+        self.assertEqual(len(done.stdout.splitlines()), 2, done.stdout)
+        found = {r["body"]["location"]: r["body"] for r in self.artifacts()}
+        self.assertEqual(sorted(found), ["AGENTS.md", "design.md"], self.artifacts())
+        self.assertEqual(found["AGENTS.md"]["normalized"], "kit/AGENTS.md")
+        self.assertFalse(found["AGENTS.md"].get("ambiguous"), found["AGENTS.md"])
+        self.assertIs(found["design.md"].get("ambiguous"), True, found["design.md"])
+        self.assertEqual(sorted(found["design.md"].get("candidates") or []), DESIGN_CANDIDATES)
+        self.assertTrue(all(b["kind"] == "path" for b in found.values()))
 
 
 if __name__ == "__main__":
