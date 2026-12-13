@@ -19,9 +19,9 @@
 
 ## 4. S4: A sent answer becomes an answer record
 
-- [ ] 4.1 Add fixtures: a question with three snapshots, a pick in the owner's own words, a saved pick, a skipped question and a pick of another label with no note.
-- [ ] 4.2 Add tests for the scenarios "A sent pick becomes an owner answer", "A sent answer in the owner's own words becomes an other answer", "A pick that is saved and not sent is not recorded", "A skipped question stays open", "A pick of another label with no note is written" and "Each change of a record is written once".
-- [ ] 4.3 Add the answer mapping to the reader, with the note as `why` and `quote` and the `source.ref` of the message, key and `seq`.
+- [x] 4.1 Add fixtures: a question with three snapshots, a pick in the owner's own words, a saved pick, a skipped question and a pick of another label with no note.
+- [x] 4.2 Add tests for the scenarios "A sent pick becomes an owner answer", "A sent answer in the owner's own words becomes an other answer", "A pick that is saved and not sent is not recorded", "A skipped question stays open", "A pick of another label with no note is written" and "Each change of a record is written once".
+- [x] 4.3 Add the answer mapping to the reader, with the note as `why` and `quote` and the `source.ref` of the message, key and `seq`.
 
 ## 5. S5: An unmatched answered card is a fault
 

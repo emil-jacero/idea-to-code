@@ -10,6 +10,9 @@ in the run folder, and writes an `interaction` record of kind `reaction` for eac
 settled and delivered. It also matches each card of a linked thread (a question line of the Inbox) to
 an open question of the run by the normalized first line (`context_core.first_line_key`), and writes
 a `status` `sent` that names the question, with `<message id>/<key>` in `ref`, once for each card.
+When the card's answer was sent (`sent_reply_id` set, not skipped), it also writes one `answer` by
+`owner` for the question: the pick in `choice` or the owner's own words in `other`, the note as `why`
+and `quote`, and `inbox:<message id>/<key>#<seq>` as source. A saved pick or a skipped card writes none.
 It prints one line `<id> <type> <kind>` for each record it writes, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
@@ -138,6 +141,29 @@ def settled(record):
     return label if isinstance(label, str) and label else None
 
 
+def sent_answer(record):
+    """The body of the answer record of a question line whose answer was sent, else None.
+
+    A pick that is saved and not sent (`sent_reply_id` null) and a skipped question give None."""
+    answer = record.get("answer")
+    if not isinstance(answer, dict) or not record.get("sent_reply_id") or answer.get("skipped"):
+        return None
+    body = {}
+    picked = [label for label in answer.get("selected") or [] if isinstance(label, str) and label]
+    words = answer.get("other") or answer.get("text")
+    if picked:
+        body["choice"] = ", ".join(picked)
+    elif isinstance(words, str) and words:
+        body["other"] = words
+    else:
+        return None
+    note = answer.get("note")
+    if isinstance(note, str) and note:
+        body["why"] = note
+        body["quote"] = note
+    return body
+
+
 def write_atomic(path, text):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -176,6 +202,7 @@ def read(args):
     sent_refs = {(about, (r.get("body") or {}).get("ref"))
                  for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
                  for about in r.get("about") or []}
+    answered = set()
     thread_of = {}
     raw_by_thread = {}
     was_settled = {}
@@ -202,6 +229,10 @@ def read(args):
                 if match is not None and (match, parsed.get("id")) not in sent_refs:
                     sent_refs.add((match, parsed.get("id")))
                     pending.append(("sent", "inbox:%s#%d" % (parsed.get("id"), seq), match, parsed.get("id")))
+                body = sent_answer(record)
+                if match is not None and body is not None and match not in answered:
+                    answered.add(match)
+                    pending.append(("answer", "inbox:%s#%d" % (parsed.get("id"), seq), match, body))
             if thread in threads:
                 if fresh:
                     raw_by_thread.setdefault(thread, []).append(raw)
@@ -230,6 +261,11 @@ def read(args):
         return 1
     written = []
     for item in pending:
+        if item[0] == "answer":
+            _, source, question, body = item
+            made = context_core.append(run, "answer", body, by="owner", source=source, about=[question])
+            written.append("%s answer" % made["id"])
+            continue
         if item[0] == "sent":
             _, source, question, ref = item
             made = context_core.append(run, "status", {"state": "sent", "ref": ref},
