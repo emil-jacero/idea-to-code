@@ -41,14 +41,6 @@ A step command SHALL read its input from the text the person typed after the com
 - **WHEN** a person types `/idea-to-code:build` with no text after it
 - **THEN** the build selects the change by the skill's fallback rules, as it does today
 
-### Requirement: Harness-neutral tool names
-The skill text SHALL name a harness mechanism by its role: a fresh sub-agent with a clean context, loading a skill, a question dialog. Where the text names a tool, it SHALL name the tool of each supported harness, in parentheses.
-
-#### Scenario: Tree check finds a lone harness tool name
-- **GIVEN** a skill that names `AskUserQuestion`, the Agent tool or the Skill tool without the matching `agy` tool beside it
-- **WHEN** the tree check runs
-- **THEN** the tree check fails and names the file and the line
-
 ### Requirement: Pinned OpenSpec on the PATH without a hook
 The flow SHALL name direnv (an `.envrc` with `PATH_add`) as the way a repo puts its pinned OpenSpec on the PATH. The flow SHALL NOT require a session-start hook in any harness. The version check SHALL stay in the repo's check command.
 
@@ -100,3 +92,10 @@ The plugin SHALL ship its hooks for Claude Code only, in a hook config that the 
 - **WHEN** `agy plugin validate --strict` runs on the repository root
 - **THEN** no finding names a hook file
 - **AND** the tree holds no `hooks.json` at its root and no `hooks/hooks.json`
+
+### Requirement: Skill text names a harness tool beside its role
+The skill text SHALL name a harness mechanism by its role: a fresh sub-agent with a clean context, loading a skill, a question dialog. Where the text names a tool, it SHALL name the tool of each supported harness, in parentheses.
+
+#### Scenario: A named tool has its counterpart beside it
+- **WHEN** a skill that names `AskUserQuestion`, the Agent tool or the Skill tool is read by verify's reader
+- **THEN** the matching `agy` tool stands beside it in parentheses
