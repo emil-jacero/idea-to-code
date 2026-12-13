@@ -37,5 +37,5 @@
 
 ## 6. The tracking skill lists the open items and starts the next step
 
-- [ ] 6.1 Add tests for the scenarios The list in a workspace, The list in a repo, A merged line that is not ticked, No tracker, A session starts, A line with no change and A parked change, on the text of `skills/tracking/SKILL.md`.
-- [ ] 6.2 Add the sections Find the open items, Read each item, In a repo and The pick to `skills/tracking/SKILL.md`.
+- [x] 6.1 Add tests for the scenarios The list in a workspace, The list in a repo, A merged line that is not ticked, No tracker, A session starts, A line with no change and A parked change, on the text of `skills/tracking/SKILL.md`.
+- [x] 6.2 Add the sections Find the open items, Read each item, In a repo and The pick to `skills/tracking/SKILL.md`.
