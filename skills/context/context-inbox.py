@@ -18,6 +18,11 @@ removed (a `comment` on message text with the selected words in `words`, or an `
 attachment or of a guided review, with the file and lines in `of`), once for each annotation id, and a
 `verdict` for each review or attachment verdict on a reply of the owner. A draft, a removed comment and a
 reaction that was undone or never settled give none.
+For each attachment of a message of a linked thread it writes one `artifact` of kind `attachment`, with
+`author` `owner` or `agent`, the path as `location` and `normalized` (the home folder is written
+`<home>/`), and `name`, `size`, `media_type` and `sha256` (Plannotator's `sent_sha256`) of the attachment,
+and no content of the file. A later snapshot of the same message writes no second artifact for an
+attachment that the log already names (`inbox:<message id>/<attachment id>#<seq>` as source).
 It prints one line `<id> <type> <kind>` for each record it writes, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
@@ -228,6 +233,30 @@ def write_atomic(path, text):
     os.replace(tmp, path)
 
 
+def attachment_bodies(record):
+    """The (attachment id, author, body) of each attachment of a message record: the structured fields only."""
+    kind = (record.get("author") or {}).get("kind") if isinstance(record.get("author"), dict) else None
+    author = {"person": "owner", "agent": "agent"}.get(kind)
+    found = []
+    attachments = record.get("attachments")
+    if author is None or not isinstance(attachments, list):
+        return found
+    for item in attachments:
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item["path"] \
+                or not isinstance(item.get("id"), str):
+            continue
+        body = {"kind": "attachment", "author": author, "location": item["path"], "normalized": item["path"]}
+        for key, field in (("name", "name"), ("size", "size"), ("media_type", "media_type"),
+                           ("sent_sha256", "sha256")):
+            value = item.get(key)
+            if isinstance(value, bool) or not isinstance(value, (str, int)):
+                continue
+            if (key == "size") == isinstance(value, int):
+                body[field] = value
+        found.append((item["id"], author, body))
+    return found
+
+
 def read(args):
     run = args.run
     if not os.path.isdir(run):
@@ -262,6 +291,7 @@ def read(args):
                  for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
                  for about in r.get("about") or []}
     answered = set()
+    seen_attachments = {src.split("#")[0] for src in known_sources if isinstance(src, str)}
     written_pairs = {(r.get("source"), (r.get("body") or {}).get("kind")) for r in records
                      if r.get("type") == "interaction"}
     was_sent = {}
@@ -310,6 +340,11 @@ def read(args):
                 if parsed.get("kind") == "message":
                     was_settled[ident] = label is not None
                     if fresh and broke is None:
+                        for attached, _, body in attachment_bodies(record):
+                            stem = "inbox:%s/%s" % (ident, attached)
+                            if stem not in seen_attachments:
+                                seen_attachments.add(stem)
+                                pending.append(("artifact", "%s#%d" % (stem, seq), None, body))
                         for body in verdict_bodies(record):
                             source = "inbox:%s#%d" % (ident, seq)
                             if (source, "verdict") not in written_pairs:
@@ -350,6 +385,11 @@ def read(args):
                 continue
             made = context_core.append(run, "interaction", body, by="owner", source=source)
             written.append("%s interaction %s" % (made["id"], body["kind"]))
+            continue
+        if item[0] == "artifact":
+            _, source, _, body = item
+            made = context_core.append(run, "artifact", body, by="tool", source=source)
+            written.append("%s artifact attachment" % made["id"])
             continue
         if item[0] == "fault":
             _, source, _, card = item

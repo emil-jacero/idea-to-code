@@ -37,10 +37,10 @@
 
 ## 7. S7: An attachment becomes an artifact record
 
-- [ ] 7.1 Write the type file `skills/context/context_core/types/artifact.yaml`, with `candidates` as a list, `repo`, the states of `state` and an `about` that names an earlier `artifact`.
-- [ ] 7.2 Add fixtures: a message by an agent and a reply of the owner, each with an attachment; one path under the home folder.
-- [ ] 7.3 Add tests for the scenarios "An attachment of an agent is recorded", "An attachment of the owner is recorded", "An artifact record holds no content and no home path", "An artifact with its required fields is accepted", "An artifact of an unknown kind is refused" and "A later artifact record stamps an earlier one".
-- [ ] 7.4 Add the attachment mapping to the reader.
+- [x] 7.1 Write the type file `skills/context/context_core/types/artifact.yaml`, with `candidates` as a list, `repo`, the states of `state` and an `about` that names an earlier `artifact`.
+- [x] 7.2 Add fixtures: a message by an agent and a reply of the owner, each with an attachment; one path under the home folder.
+- [x] 7.3 Add tests for the scenarios "An attachment of an agent is recorded", "An attachment of the owner is recorded", "An artifact record holds no content and no home path", "An artifact with its required fields is accepted", "An artifact of an unknown kind is refused" and "A later artifact record stamps an earlier one".
+- [x] 7.4 Add the attachment mapping to the reader.
 
 ## 8. S8: A deleted thread is not read twice
 

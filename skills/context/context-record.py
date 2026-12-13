@@ -126,6 +126,9 @@ def add(argv):
                 body.setdefault(name, []).append({first: value})
             elif fields[name].get("type") == "list":
                 body.setdefault(name, []).append(value)
+            elif fields[name].get("type") == "integer":
+                # A value that is no whole number stays a string, which the check refuses.
+                body[name] = int(value) if re.fullmatch(r"-?[0-9]+", value) else value
             else:
                 body[name] = value
         else:

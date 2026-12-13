@@ -231,6 +231,8 @@ def _value_problems(name, field, value):
     kind = field.get("type", "string")
     if kind == "boolean":
         return [] if isinstance(value, bool) else ["%s must be true or false" % name]
+    if kind == "integer":
+        return [] if isinstance(value, int) and not isinstance(value, bool) else ["%s must be a whole number" % name]
     if kind == "group":
         return _group_problems(name, field, value)
     if kind == "list":

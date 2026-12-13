@@ -1,0 +1,51 @@
+name: artifact
+version: 1
+about: [artifact]
+fields:
+  kind:
+    type: string
+    required: true
+    allowed: [attachment, url, path, commit, pr_or_issue, claude_artifact, other]
+  location:
+    type: string
+    required: true
+  normalized:
+    type: string
+    required: true
+  subkind:
+    type: string
+  author:
+    type: string
+    allowed: [owner, agent, tool, session]
+  in_fence:
+    type: boolean
+  maybe_example:
+    type: boolean
+  ambiguous:
+    type: boolean
+  candidates:
+    type: list
+  repo_assumed:
+    type: boolean
+  exists:
+    type: boolean
+  mtime:
+    type: string
+  is_dir:
+    type: boolean
+  repo:
+    type: string
+  state:
+    type: string
+    allowed: [pending, open, closed, merged, unknown]
+  name:
+    type: string
+  size:
+    type: integer
+  media_type:
+    type: string
+  sha256:
+    type: string
+states: []
+replay:
+  - {rule: chain, map: artifact_states, field: state}
