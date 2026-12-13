@@ -2870,5 +2870,92 @@ class TestTheRepoKindRemovesTheSectionsOfAWorkspaceGuide(RepoKindCase):
                          % output)
 
 
+# Fix round 2 after verify of the change tracking-item, finding O1: the requirement The repo kind
+# removes what setup writes only into a workspace lists the two sections "where `AGENTS.md` or
+# `CLAUDE.md` holds them as setup wrote them", and a guide that setup wrote at version 5 or before
+# holds the sections of the template of that time. The change tracking-item edited the template
+# (the third place of the work in `## Workspace`, and "a tracking issue" in the section on shared
+# terms and decisions), and the owner decided that the program also knows the old lines.
+#
+# The fixture workspace_guide_v5_in_repo is the workspace file of workspace_file_in_repo with an
+# AGENTS.md that holds a title, the two sections of examples/workspace-guide.md at version 5
+# (commit 84e30c5) with two rows in the table of repos, and the owner's section
+# `## Local development`. Its sections are copied on purpose: they are the frozen old form, which
+# no later edit of the template changes.
+
+GUIDE_V5_IN_REPO = "workspace_guide_v5_in_repo"
+GUIDE_HEADINGS = ["## Workspace", "## Shared terms and decisions"]
+# The lines of the fixture's AGENTS.md that are not setup's: the title and the owner's section.
+GUIDE_V5_OWNER_LINES = ["# The orders service", OWNER_HEADING,
+                        "Run `make dev` to start the service and its database."]
+
+
+class TestTheRepoKindRemovesTheSectionsOfAnOlderWorkspaceGuide(RepoKindCase):
+    """Requirement The repo kind removes what setup writes only into a workspace, for a guide
+    that setup wrote from the template of version 5."""
+
+    def test_the_trial_run_lists_the_two_sections_of_a_version_5_guide(self):
+        # Fails when: `--kind repo --dry-run` on a folder whose AGENTS.md holds the two sections
+        # as setup wrote them at version 5 does not list `## Workspace` or the section on shared
+        # terms and decisions, lists the owner's section, or changes a byte
+        root = self.copy_fixture(GUIDE_V5_IN_REPO)
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "repo", "--dry-run")
+        self.assertIn(code, (0, 3), output)
+        for heading in GUIDE_HEADINGS:
+            with self.subTest(section=heading):
+                self.assertTrue(self.section_lines(output, "AGENTS.md", heading),
+                                "the list does not name the section %r of AGENTS.md:\n%s"
+                                % (heading, output))
+        self.assertEqual(self.section_lines(output, "AGENTS.md", OWNER_HEADING), [],
+                         "the list names the owner's section:\n%s" % output)
+        self.assertEqual(snapshot(root), before, "the trial run changed the folder:\n%s"
+                         % output)
+
+    def test_the_two_sections_of_a_version_5_guide_are_removed(self):
+        # Fails when: `--kind repo --yes` on a folder whose AGENTS.md holds the two sections as
+        # setup wrote them at version 5 keeps a line of either section, or drops the title or a
+        # line of the owner's section
+        root = self.copy_fixture(GUIDE_V5_IN_REPO)
+        code, output = run_migrate(root, "--kind", "repo", "--yes")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.non_blank_lines(root / "AGENTS.md"), GUIDE_V5_OWNER_LINES,
+                         "AGENTS.md after the run:\n%s" % (root / "AGENTS.md").read_text(
+                             encoding="utf-8"))
+
+    def test_no_yes_on_a_version_5_workspace_section_alone_exits_3_and_changes_no_byte(self):
+        # Fails when: `--kind repo` without `--yes` on a folder whose AGENTS.md holds only the
+        # section `## Workspace` as setup wrote it at version 5 (the fixture with its section on
+        # shared terms and decisions cut out) exits other than 3, prints no line
+        # `needs: --yes`, or changes a byte
+        root = self.copy_fixture(GUIDE_V5_IN_REPO)
+        path = root / "AGENTS.md"
+        text = path.read_text(encoding="utf-8")
+        start, end = text.index(GUIDE_HEADINGS[1]), text.index(OWNER_HEADING)
+        path.write_text(text[:start] + text[end:], encoding="utf-8")
+        before = snapshot(root)
+        code, output = run_migrate(root, "--kind", "repo")
+        self.assertEqual(code, 3, output)
+        self.assertTrue(needs_yes_lines(output), "no line `needs: --yes`:\n%s" % output)
+        self.assertEqual(snapshot(root), before, "the program changed the folder:\n%s" % output)
+
+    def test_guard_the_trial_run_lists_the_two_sections_of_the_current_guide(self):
+        # Guard, green before the fix: knowing the old lines must not cost the current ones.
+        # Fails when: `--kind repo --dry-run` on the folder workspace_file_in_repo whose AGENTS.md
+        # holds the two sections of the current examples/workspace-guide.md, as setup writes
+        # them, does not list `## Workspace` or the section on shared terms and decisions
+        root = self.copy_fixture(WORKSPACE_FILE_IN_REPO)
+        self.add_file(root, "AGENTS.md", "# The orders service\n\n" + self.guide_sections_text()
+                      + OWNER_HEADING + "\n\nRun `make dev` to start the service and its "
+                      "database.\n")
+        code, output = run_migrate(root, "--kind", "repo", "--dry-run")
+        self.assertIn(code, (0, 3), output)
+        for heading, _ in self.template_sections():
+            with self.subTest(section=heading):
+                self.assertTrue(self.section_lines(output, "AGENTS.md", heading),
+                                "the list does not name the section %r of AGENTS.md:\n%s"
+                                % (heading, output))
+
+
 if __name__ == "__main__":
     unittest.main()
