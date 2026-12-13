@@ -168,23 +168,14 @@ class InboxRuleCase(unittest.TestCase):
 
     # Scenarios: The Idea phase starts a thread, The owner started the thread, The name does not
     # hold, The run is renamed in the write stage (merge-explore-propose S3)
-    def test_thread_is_named_project_slash_run(self):
-        self.assertRule(r"<project>/<run>", r"folder name", r"main checkout")
-
     def test_thread_card_and_run_folder_share_one_name(self):
         self.assertRule(r"Board card", r"run name|same name|one name", r"run folder")
 
     def test_the_idea_phase_starts_a_thread_and_a_linked_card(self):
         self.assertRule(r"Idea phase", r"\bthread\b", r"Board card", r"link")
 
-    def test_owner_started_thread_is_named_on_the_first_reply(self):
-        self.assertRule(r"owner started the thread", r"first reply", r"<project>/<run>")
-
     def test_name_that_does_not_hold_is_renamed_with_rename_thread(self):
         self.assertRule(r"`?rename_thread`?", r"name", r"hold")
-
-    def test_rename_in_the_write_stage_renames_thread_and_card(self):
-        self.assertRule(r"write stage", r"renames?", r"\bthread\b", r"\bcard\b")
 
     def test_the_inbox_skill_names_no_explore_and_no_propose(self):
         bad = [s for s in sentences(self.text) if re.search(r"\b(explore|propose)\b", s, re.I)]

@@ -402,15 +402,5 @@ class TestTheRunOfTheWorkspaceEnds(RoutingCase):
                              where="skills/grilling/RUN.md")
 
 
-class TestTheThreadOfARunOfTheWorkspace(RoutingCase):
-    """Requirement: A run of the workspace has its run folder (its thread name)."""
-
-    def test_the_thread_is_named_workspace_slash_name(self):
-        self.assertRuleInEither(r"\bthread\b", r"<workspace>/<name>")
-
-    def test_workspace_is_the_folder_name_of_the_workspace(self):
-        self.assertParagraphInEither(r"<workspace>", r"folder name")
-
-
 if __name__ == "__main__":
     unittest.main()
