@@ -689,6 +689,129 @@ class AnswerTest(InboxReadBase):
         self.assertEqual(answers[0]["body"]["quote"], NOTE)
 
 
+UNMATCHED_MESSAGE = "msg_01HXTESTUNMATCHED00000000"
+UNMATCHED_KEY = "which-branch-holds-the-draft"
+UNMATCHED_CARD = "%s/%s" % (UNMATCHED_MESSAGE, UNMATCHED_KEY)
+UNMATCHED_LINE = "Which branch holds the draft?"
+UNMATCHED_SEQ = 23
+
+
+class UnmatchedCardTest(InboxReadBase):
+    """Slice S5 of context-inbox: an answered card that matches no question of the run is a fault.
+
+    maintainer/fixtures/context/inbox/unmatched holds, in thread LINKED, an agent message
+    UNMATCHED_MESSAGE (seq 20) with one card whose first line UNMATCHED_LINE no question of the run
+    has, its unanswered snapshot (seq 21), the owner's reply (seq 22) and its sent answer (seq 23,
+    the last line). It comes after S4's `card/same-line` and `answer/sent-pick` (the question TALLY,
+    answered and sent at seq 19), and after the settled reaction of the base fixture (seq 13), so in
+    `seq` order a reaction and a matched answer come before the unmatched card. A test that appends
+    it sets `seq.json` to 23, as a real Inbox holds a value at or above its newest line.
+    The card is named by Plannotator's question id `<message id>/<key>` (UNMATCHED_CARD).
+    """
+
+    # The helpers of S4's AnswerTest, borrowed so its tests do not run again under this class.
+    append = AnswerTest.append
+    ask = AnswerTest.ask
+    answers = AnswerTest.answers
+    assert_inbox_source = AnswerTest.assert_inbox_source
+
+    def append_unmatched(self):
+        self.append(os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox"), "unmatched")
+        with open(os.path.join(self.data, "inbox", "seq.json"), "w", encoding="utf-8") as f:
+            f.write('{"seq":%d}\n' % UNMATCHED_SEQ)
+
+    def faults(self):
+        return [r for r in self.records() if r["type"] == "status" and r["body"].get("state") == "fault"]
+
+    def cursor_seq(self):
+        with open(os.path.join(self.run_dir, "inbox-cursor.json"), encoding="utf-8") as f:
+            cursor = json.load(f)
+        return cursor["seq"]
+
+    def assert_fault_of_the_card(self, fault):
+        # The spec: a `status` with state `fault` and part `inbox` that names the card. A card is no
+        # record of the log, so it is named in the body by its id `<message id>/<key>`, as the
+        # `ref` of a `status` `sent` names a card.
+        self.assertEqual(fault["body"]["part"], "inbox")
+        named = [v for k, v in fault["body"].items() if k not in ("state", "part") and isinstance(v, str)]
+        self.assertTrue([v for v in named if UNMATCHED_CARD in v], fault)
+
+    def assert_lists_the_card(self, stderr):
+        # Standard error lists the card: by its id or by its first line.
+        self.assertTrue(UNMATCHED_CARD in stderr or UNMATCHED_LINE in stderr, stderr)
+
+    def fault_after_reaction_and_answer(self):
+        """The run links LINKED and asks TALLY; the Inbox then holds the settled reaction (seq 13),
+        TALLY's card and its sent answer (seq 15 to 19) and the unmatched card (seq 20 to 23). One
+        read. Returns the read and TALLY's question id."""
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        self.append_unmatched()
+        return self.read(), question
+
+    def test_unmatched_answered_card_writes_a_fault_and_exits_1(self):
+        # Scenario "An unmatched answered card writes a fault and exits 1": the run holds the open
+        # question TALLY, whose first line is not the card's.
+        self.link(LINKED)
+        self.ask(TALLY)
+        self.append_unmatched()
+        done = self.read()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        self.assert_fault_of_the_card(faults[0])
+        self.assert_lists_the_card(done.stderr)
+
+    def test_records_before_the_unmatched_card_stay(self):
+        # Scenario "Records before the unmatched card stay": the reaction of seq 13 and TALLY's answer
+        # of seq 19 come before the card; after the exit both are in the log, ahead of the fault.
+        done, question = self.fault_after_reaction_and_answer()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        records = self.records()
+        interactions = self.interactions()
+        self.assertEqual([r["source"] for r in interactions], ["inbox:%s#%d" % (LINKED, SETTLED_SEQ)])
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["about"], [question])
+        self.assert_inbox_source(answers[0], SAME_KEY, SENT_SEQ)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        ids = [r["id"] for r in records]
+        self.assertLess(ids.index(interactions[0]["id"]), ids.index(faults[0]["id"]))
+        self.assertLess(ids.index(answers[0]["id"]), ids.index(faults[0]["id"]))
+
+    def test_fault_is_recorded_once(self):
+        # Scenario "A fault is recorded once": a second read with no new line writes no second fault,
+        # exits 0, and inbox-cursor.json holds a seq at or past the card's line (seq 23).
+        self.link(LINKED)
+        self.ask(TALLY)
+        self.append_unmatched()
+        first = self.read()
+        self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
+        again = self.read()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(len(self.faults()), 1, self.faults())
+        self.assertNotRegex(again.stdout, r"(?m) status fault$")
+        self.assertGreaterEqual(self.cursor_seq(), UNMATCHED_SEQ)
+
+    def test_done_when_an_unmatched_card_gives_exit_1_one_fault_the_card_on_stderr_and_a_quiet_second_read(self):
+        # Done when: exit 1, one `status` fault with part `inbox`, the card on standard error and the
+        # earlier records in the log; a second read gives exit 0 and no second fault.
+        done, question = self.fault_after_reaction_and_answer()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        self.assert_fault_of_the_card(faults[0])
+        self.assert_lists_the_card(done.stderr)
+        self.assertEqual(len(self.interactions()), 1)
+        self.assertEqual([r["about"] for r in self.answers()], [[question]])
+        again = self.read()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(len(self.faults()), 1, self.faults())
+
+
 class InteractionTypeTest(unittest.TestCase):
     """The type file `interaction`, through `context-record add` on a scratch run folder."""
 
