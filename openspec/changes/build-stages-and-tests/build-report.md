@@ -181,3 +181,73 @@ From `runner.py numbers --base main`. The log starts at S9; with no `repo.comman
 | Whole suite and docs | 662 |
 
 Whole-suite runs before the log: Set-up 2,367 tests in 750 s; S1 2,392 tests; S2 passed; S3 2,458 tests in 1,126 s; S4 round 1 2,491 tests with 10 failures in 1,009 s, round 2 2,491 tests in 823 s; S5 2,527 tests in 653 s; S6 2,561 tests in 650 s; S7 2,592 tests in 648 s; S8 2,618 tests in 610 s.
+
+## Fix round
+
+Base: main. The first verify pass found 23 findings: one check-command failure, eleven stale docs, two cases of unasked work and nine OpenSpec warnings. The round sorted them, asked the owner three questions, and closed every finding.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F1: the check command fails with the primary checkout's private list, on the name of the configuration language of the new worked example | Owner | Closed by the owner's answer: four allow rules added to the private list; the check passes with it |
+| D1: `GLOSSARY.md`, the test list takes only the slice's own tests commits | Fix | Fixed: the tests commits since the base |
+| D2: `docs/reference/build.md`, the same | Fix | Fixed |
+| D3: `CHECKS.md`, the red check never runs the whole suite | Fix | Fixed: it does in a repo with no `repo.commands.test_scope` |
+| D4: `diagrams/per-slice.svg`, (g) runs after the test command | Fix | Fixed: after the test list passes |
+| D5: `skills/grilling/LEDGER.md`, the `criterion` schema line names only the four criteria | Fix | Fixed: a project criterion with `criterion_from` |
+| D6: `LEDGER.md`, the build writes to the ledger in two cases | Fix | Fixed: three, with a departure |
+| D7: `docs/reference/README.md`, the same | Fix | Fixed |
+| D8: `docs/reference/README.md`, seven optional parts | Fix | Fixed: eight |
+| D9: `maintainer/README.md`, an `Only when` row for Trouble | Fix | Fixed: for the fix round only |
+| D10: `skills/slice-build/SKILL.md` lost "apart from a disputed test" | Fix | Fixed |
+| D11: the grilling skill names no exception for the gap questions sent in one message | Fix | Fixed: a second exception, and the one-question line points to it |
+| U1: six runner refusals that nothing asked for | Owner | Kept by the owner's answer: the requirement on the runner's refusals names them, with the scenario "An input that the runner does not take"; 13 guard tests |
+| U2: the write stage adds a critical mark that waited for a new criterion | Owner | Kept by the owner's answer: the scenario "A critical mark that waits for a new criterion"; 3 guard tests |
+| O1: `find` names a commit where the test does not exist yet | Test first | Fixed: `find` runs only the given tests that exist at a commit |
+| O2: with no test list, the runner line refuses instead of running the whole suite | Test first | Fixed: the scope is read first; a path as a change name and a base that starts with `-` are still refused |
+| O3: `find --run` writes no log line | Test first | Fixed: one `test_scope` line per run |
+| O4: the commit skill gives no stage | Test first | Fixed: `--stage` beside `--run` where a stage is named |
+| O5: `--add` and the build record named only outside a slice | Test first | Fixed: pointers in Per slice and step 6, `--add` in the code-writer brief and the runner line |
+| O6: `numbers` misses `//` and docstring scenario lines | Test first | Fixed |
+| O7: the check scripts lost their arguments | Test first | Fixed: one rule on the runner line, and `-- <the arguments that its --help names>` in the write stage and verify |
+| O8: the four criteria of the kit and the criteria of the project are mixed | Test first | Fixed: a kit criterion is never a gap; the kit-criterion lines are dropped from six examples |
+| O9: an example line says more than its source | Fix | Fixed: `frontend-app.md` states only what its source states |
+
+### Questions to the owner
+
+- How does the private-words check treat the configuration language of the new worked example? Answer: add the four allow rules to the private list. The session added them, with a backup of the old list.
+- Do the runner's six extra refusals stay, written into the spec? Answer: keep them, with one sentence and a scenario.
+- Does the write stage add the critical mark that waited for an accepted criterion? Answer: keep it, as a scenario.
+
+No answer changed what the ledger settled, so the round wrote no ledger entry. The session first told the owner that the six refusals were tested; none was, and the round added guard tests for them. The second test writer found that the `--tests` form reads no change name and no base, so the session narrowed the requirement and the scenario to a call that reads them.
+
+### Commits
+
+- `ecae1d2` test(slice-build): cover the findings of the first verify pass. It carries the two spec edits. 21 tests red for the right reason, 0 errors; 23 guard tests, each failing under a one-line break.
+- `f58f6e2` fix(slice-build): correct the runner and docs after the first verify. After it, the whole suite passed (2,735 tests, 730 s).
+
+### Checks
+
+- Red check by hand: 239 tests in four modules, the same 21 tests red, 0 errors. The test check script did not run, as the round says.
+- Test lock by hand against `ecae1d2`: no test file differs.
+- Whole suite: the first call gave the stage `Fix round`, which the runner does not take: exit 125, no test ran. The rerun with the stage `Whole suite and docs` passed.
+
+### Assumptions of the writers
+
+- The kit-criterion lines of the examples are dropped, not renamed, because the template's prose already names the kit criteria.
+- A `find` log line holds `stage` and `slice` as null, because `find` takes neither option.
+- `run test_scope --tests` in a repo with no `repo.commands.test_scope` still runs the whole suite.
+- The test writers tested a base that starts with `-` with `--output=x`, which git would write as a file, and a change name that is a path with five forms.
+
+### Leads
+
+The 15 leads of the first verify pass stand, unchanged by this round: docs that are incomplete rather than false; the order in which marks are placed and the document is read; no `May affect` line on a fix slice after a failed whole suite; no Trouble line for the runner's own refusal (this round met it once more); `commit_mark` after the command; Run it changed has no runner path; the `Scenario:` line of a Done-when test; Not tested lines with no reason; the scenario "A file of today"; small wording gaps; the smells Duplicated Code and Shotgun Surgery in the runner and its line; the template comment of `openspec/verify.md`; the word "gap"; the repo's own config version; a self-link in `FAILURES.md`.
+
+One more, from the session's review of the fix: `SCENARIO_LINE` keeps the closing `"""` of a one-line docstring in the scenario name, so `numbers` could count that name apart from the same name in a comment. A test with its two lines needs a docstring of more than one line, so the case is rare.
+
+### Rules and check
+
+Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py through `runner.py run check`, passed at the fix commit
