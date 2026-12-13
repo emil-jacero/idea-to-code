@@ -40,13 +40,13 @@
 **Reason**: The tree check no longer checks wording, so no check fails on this rule, and its scenarios of a failing check no longer hold.
 **Migration**: The rule is added again under the name "The glossary holds the terms of the flow", with no tree check. Verify's reader reads the document against it.
 
-### Requirement: The stage Slices and tests marks the missing test strategy
-**Reason**: The tree check no longer checks wording, so no check fails on this rule, and its scenarios of a failing check no longer hold.
-**Migration**: The rule is added again under the name "The stage Slices and tests notes the missing test strategy", with no tree check. Verify's reader reads the document against it.
-
 ### Requirement: The reference of the Idea phase tells the test work of each level
 **Reason**: The tree check no longer checks wording, so no check fails on this rule, and its scenarios of a failing check no longer hold.
 **Migration**: The rule is added again under the name "The Idea reference tells the test work of each level", with no tree check. Verify's reader reads the document against it.
+
+### Requirement: Trouble is a section of the reference of the build and no stage
+**Reason**: The tree check no longer checks wording, so no check fails on this rule, and its scenario of a failing check no longer holds.
+**Migration**: The rule is added again under the name "Trouble is a section of the build reference and no stage", with no tree check. Verify's reader reads the document against it.
 
 ## ADDED Requirements
 
@@ -62,7 +62,7 @@ Each of the four phase documents SHALL hold one section per stage of its phase, 
 
 #### Scenario: Each phase document holds its stages in order
 - **WHEN** the four phase documents are read by verify's reader
-- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order; `build.md` holds Intake, Set-up, Tests first, Code, Trouble, Report and hand-off; `verify.md` holds Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off; `ship.md` holds Archive, Pull request, Merge
+- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order; `build.md` holds Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off; `verify.md` holds Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off; `ship.md` holds Archive, Pull request, Merge
 
 ### Requirement: Each phase document holds a stage list
 Each phase document SHALL hold a stage list before its first stage section: a numbered list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the heading of that section as its target. Before its first stage section it SHALL also link to `README.md#the-phases-and-their-stages`.
@@ -72,11 +72,11 @@ Each phase document SHALL hold a stage list before its first stage section: a nu
 - **THEN** each holds, before its heading `## Stage 1`, the numbered list of links and the link to `README.md#the-phases-and-their-stages`, and the tree check resolves each link
 
 ### Requirement: The frame of a stage says when it runs
-The `Runs` row of each stage frame SHALL start with `Always` or with `Only when`. The stages `Trouble` of Build and `Fix round` of Verify SHALL start with `Only when` and name the condition. Every other stage SHALL start with `Always`.
+The `Runs` row of each stage frame SHALL start with `Always` or with `Only when`. The stage `Fix round` of Verify SHALL start with `Only when` and name the condition. Every other stage SHALL start with `Always`. Trouble is a section of `build.md` and no stage, so it has no `Runs` row.
 
 #### Scenario: The conditional stages name their condition
 - **WHEN** the `Runs` rows are read by verify's reader
-- **THEN** the rows of `Trouble` and `Fix round` start with `Only when`, and every other row starts with `Always`
+- **THEN** the row of `Fix round` starts with `Only when`, and every other row starts with `Always`
 
 ### Requirement: Reference documents hold pure Markdown
 Each document under `docs/reference/` SHALL be pure Markdown with zero `<details>` elements, and each of its blockquotes SHALL be a GitHub alert (`> [!NOTE]` or `> [!IMPORTANT]`).
@@ -120,16 +120,16 @@ The repository SHALL hold the workflow reference as eight Markdown documents und
 - **WHEN** `GLOSSARY.md` is read by verify's reader
 - **THEN** it defines `Idea`, `Parked change`, `Refine` and `Ship`
 
-### Requirement: The stage Slices and tests notes the missing test strategy
-The stage `Slices and tests` of `docs/reference/idea.md` SHALL tell what the flow does today for tests, and SHALL hold one note that starts with `**Open:**` and says that a repo has no test strategy document yet.
-
-#### Scenario: The stage Slices and tests holds the Open note
-- **WHEN** the stage is read by verify's reader
-- **THEN** it holds one note that starts with `**Open:**` and says that a repo has no test strategy document yet
-
 ### Requirement: The Idea reference tells the test work of each level
 `docs/reference/idea.md` SHALL tell the test work of the Idea phase at the stage that does it: the critical behaviours at `Product design`, the seam map at `Architecture design`, the interface sheet at `Program design`, and at `Slices and tests` that a slice names a row of the seam map.
 
 #### Scenario: Each stage tells its test work
 - **WHEN** the four stages of `idea.md` are read by verify's reader
 - **THEN** Product design tells the critical behaviours, Architecture design the seam map, Program design the interface sheet and Slices and tests that a slice names a row of the seam map
+
+### Requirement: Trouble is a section of the build reference and no stage
+`docs/reference/build.md` SHALL hold a section `## Trouble` after its last stage section, which says what the build does when a step fails and from which stages it starts. The stage list SHALL not link it, and no stage frame SHALL be written for it.
+
+#### Scenario: Trouble after the stages
+- **WHEN** `docs/reference/build.md` is read by verify's reader
+- **THEN** the document holds the section `## Trouble` after the section of the stage Report and hand-off, and its stage list holds no item for Trouble

@@ -78,6 +78,16 @@ def erroring(record: Path) -> str:
         """)
 
 
+def missing_module(record: Path) -> str:
+    """A file whose import fails with ModuleNotFoundError, after it writes its record."""
+    return textwrap.dedent(f"""\
+        import os
+        with open({str(record)!r}, "a") as out:
+            out.write("%d\\n" % os.getpid())
+        import nonexistent_module_xyz
+        """)
+
+
 def kind(word: str) -> str:
     word = word.lower()
     if word.startswith("pass"):
@@ -235,6 +245,40 @@ class AMixedRun(unittest.TestCase):
         """Fails when: a run with a failed and an errored file does not exit 1."""
         self.assertEqual(len(self.fixture.pids("test_broken")), 1, self.output)
         self.assertEqual(self.code, 1, self.output)
+
+
+class AMixedRunWithAFailedImport(unittest.TestCase):
+    """Scenario A mixed run, where the file that errors on import imports a module that does
+    not exist (verify item 7): unittest's loader turns that import into one failed test, and the
+    runner still counts the file as errored."""
+
+    def setUp(self):
+        self.fixture = Fixture(self)
+        self.fixture.add("test_good")
+        self.fixture.add("test_bad", make=failing)
+        self.fixture.add("test_noimport", make=missing_module)
+        self.code, self.stdout, self.output = self.fixture.run()
+
+    def test_the_line_of_the_file_says_it_errored(self):
+        """Fails when: a file whose import raises ModuleNotFoundError has a line that does not
+        say error, or says fail."""
+        self.assertEqual(len(self.fixture.pids("test_noimport")), 1, self.output)
+        lines = self.fixture.file_lines(self.stdout, "test_noimport")
+        self.assertEqual(len(lines), 1, "test_noimport has %d lines with its name and a time, "
+                         "not one:\n%s" % (len(lines), self.output))
+        line = self.stdout.splitlines()[lines[0]].lower()
+        self.assertRegex(line, r"error", "the line of test_noimport does not say error:\n"
+                         + self.output)
+        self.assertNotRegex(line, r"fail", "the line of test_noimport says fail:\n" + self.output)
+
+    def test_the_summary_counts_one_pass_one_failure_and_one_error(self):
+        """Fails when: the summary counts a file whose import fails as a failure, not as an
+        error."""
+        lines = [line for line in self.stdout.splitlines() if line.strip()]
+        self.assertTrue(lines, "the runner printed nothing:\n" + self.output)
+        self.assertEqual(counts(lines[-1]), {"passed": 1, "failed": 1, "errored": 1},
+                         "the last line is not a summary of 1, 1 and 1: %r\n%s"
+                         % (lines[-1], self.output))
 
 
 class AllPass(unittest.TestCase):

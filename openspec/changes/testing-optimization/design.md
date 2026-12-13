@@ -37,7 +37,7 @@ The decisions of this change, with their reasons and what was not chosen, are in
 - **A new file is read before `git add`.** The list holds untracked files that git does not ignore, so the check sees a new file at once.
 - **A slice that changes code and names only rows that no test proves skips its tests.** The rule reads the seam map, so a code slice must name the row that its tests go through. Verify's reader checks the Seam line.
 - **S4 deletes hundreds of tests in one slice.** The deletion is mechanical, from the list in `evidence/03-test-sort/tests.tsv`; verify's reader checks that no word test is left and the suite passes.
-- **The config example keeps the words tests first.** They stay true for a slice with a seam. The exception for text-only slices is in the build skills, which the build loads.
+- **The config example keeps the words tests first.** They stay true for a slice with a seam. The exception for text-only slices is in the build skills, which the build loads: the one commit of such a slice carries a `Text-Only: S<n>` trailer, which the test lock at verify accepts as it accepts a tests commit.
 - **The check of the old command names goes.** A retired command name in a skill is wording; the folder check still fails on a folder `skills/explore/` or `skills/propose/`.
 - **`agy plugin validate --strict` runs on a copy.** It sees the files that git would commit and no ignored file.
 
