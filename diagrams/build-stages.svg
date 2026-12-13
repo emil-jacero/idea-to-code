@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 560 428" width="700" height="535" role="img" aria-labelledby="build-stages-title build-stages-desc">
 <title id="build-stages-title">The stages of Build</title>
-<desc id="build-stages-desc">Six stages of Build, top to bottom. Trouble, which runs only when needed, sits between Code and Report and hand-off. After Code, the next slice starts again at Tests first.</desc>
+<desc id="build-stages-desc">Six stages of Build, top to bottom. After Code, the next slice starts again at Tests first; after the last slice, Whole suite and docs runs before Report and hand-off.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
@@ -39,7 +39,6 @@
 .d-cond-owner, .d-chip-owner-text { fill: var(--owner); }
 .d-chip-agent-text { fill: var(--ink-soft); }
 .d-stage .d-box { stroke-width: 1.6; stroke: var(--ink); }
-.d-stage.d-may .d-box { stroke-dasharray: 6 4; stroke: var(--muted); }
 .d-loop { fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linejoin: round; }
 </style>
 <defs><marker id="build-stages-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
@@ -57,6 +56,6 @@
 <g class="d-stage"><rect class="d-box" x="170" y="92" width="200" height="40" rx="6"/><text class="d-label" x="270" y="117" text-anchor="middle">Set-up</text></g>
 <g class="d-stage"><rect class="d-box" x="170" y="160" width="200" height="40" rx="6"/><text class="d-label" x="270" y="185" text-anchor="middle">Tests first</text></g>
 <g class="d-stage"><rect class="d-box" x="170" y="228" width="200" height="40" rx="6"/><text class="d-label" x="270" y="253" text-anchor="middle">Code</text></g>
-<g class="d-stage d-may"><rect class="d-box" x="170" y="296" width="200" height="40" rx="6"/><text class="d-label" x="270" y="321" text-anchor="middle">Trouble</text></g>
+<g class="d-stage"><rect class="d-box" x="170" y="296" width="200" height="40" rx="6"/><text class="d-label" x="270" y="321" text-anchor="middle">Whole suite and docs</text></g>
 <g class="d-stage"><rect class="d-box" x="170" y="364" width="200" height="40" rx="6"/><text class="d-label" x="270" y="389" text-anchor="middle">Report and hand-off</text></g>
 </svg>

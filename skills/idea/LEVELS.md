@@ -43,23 +43,42 @@ The design of a change is settled in four levels, from the most abstract to the 
 
 ## Critical behaviours
 
-At Product design, the session marks each behaviour of the change that is critical. A behaviour is critical by one of four criteria: money, lost data, security or a public contract. The session marks a behaviour for no other reason.
+At Product design, the session marks each behaviour of the change that is critical. A behaviour is critical by one of four criteria: money, lost data, security or a public contract, or by a criterion of the project. The session marks a behaviour for no other reason.
 
 - Money: the behaviour moves, charges, refunds or computes an amount of money.
 - Lost data: a fault in the behaviour destroys or corrupts stored data, or loses a write.
 - Security: the behaviour decides who may see or do something, handles a secret, or passes input from outside to a command, a query or a file path.
 - Public contract: code or people outside the repo rely on the form of the behaviour, such as a public API, a command with its options and exit codes, a file format or a config key.
 
-A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
+A repo adds criteria of the project in its test strategy document, as lines under its section `Criteria of a critical behaviour`; a mark may take its criterion from that section.
+
+A mark names one requirement of the change, one criterion and one sentence why. Write it with `ledger.py critical add --behaviour "<name of the requirement>" --criterion <money|lost-data|security|public-contract> --why "<one sentence>"`, where `--criterion` also takes a criterion of the project, spelled as the test strategy document spells it. The session asks the owner nothing for a mark. When no behaviour of the change meets a criterion, the session writes no mark, and `decisions.md` says that no behaviour of the change is marked as critical.
 
 ## The seam map
 
 The session settles the seams at Architecture design, after the parts of the change are settled and before a choice of Program design. Read the `SEAM.md` of the `idea-to-code:grilling` skill when the parts are settled, and settle the seam of each part as it says.
 
 - Each seam entry has the scope `architecture`.
+- Where `repo.test_strategy` names a test strategy document, read it when Architecture design starts: the seam map and the critical marks take their kinds of test, their stand-ins and their criteria of the project from it. A repo with no `repo.test_strategy` has no such document, and the session works as it does without one.
+- A seam row takes the kinds of test and the stand-ins of the document where they fit its part. A row that differs from the document says why in its ledger entry.
 - After the seams are settled, run the gap check of `SEAM.md`.
 - The stage Slices and tests asks no seam.
 - A run that resumes keeps a settled seam entry of the scope `slices`, and settles that seam no second time.
+
+## The gaps of the test strategy document
+
+At Architecture design, after the seams are settled and the critical marks are placed, the session holds the seam rows and the marks against the test strategy document that `repo.test_strategy` names. A gap is what the document does not hold and the change needs: a new outside system (a part that sends to a message queue that `## Outside systems` does not name), a new kind of test (a seam row that needs one that `## Kinds of test` does not list), or a new criterion (a critical mark whose criterion is a criterion of the project that `## Criteria of a critical behaviour` does not list).
+
+- The four criteria of the kit (`money`, `lost-data`, `security`, `public-contract`) are never a gap: a mark by one of them asks no question, and the document need not list it.
+
+- Ask the owner one question per gap, each with the edit that the session proposes: the row or the line that would fill the gap, written out in the question.
+- Put the questions on all the gaps of the change in one message, in the Inbox with Plannotator on and in the chat with it off. This is the exception to the one question per message of the `idea-to-code:grilling` skill. Send the questions on the gaps together, and keep each gap its own question inside that message.
+- Record each question with `ledger.py ask` and `--phase idea`, as every question to the owner.
+- Keep an accepted edit as a capture in `captures/` of the run folder, with `Target: <path of the document>` as its first line, and under it the row or the line as the owner accepted it. A declined edit leaves no capture.
+- The write stage writes the capture into the document, and the plan commit holds it: the session edits the document of the checkout at no point during the grill.
+- A critical mark whose criterion comes from an accepted edit waits too, because `ledger.py critical add` takes a criterion of the project only from the document in the checkout. The write stage adds that mark after it has written the capture of the criterion, as step 8 of `WRITE.md` says.
+
+A repo with no `repo.test_strategy` has no document, so the session asks no question on a document and offers none to start.
 
 ## The topics of Program design
 
@@ -70,7 +89,16 @@ Program design works through four topics: interfaces, libraries, errors, and lay
 - Errors: the result is the errors on the interface sheet, in the block of the part that can fail.
 - Layout and names: the result is choices in the ledger.
 - The session loads the `idea-to-code:codebase-design` skill before it settles the first block of the interface sheet.
-- No key of the config file switches a topic: each topic runs in each change.
+
+The config file switches each topic: `repo.program_design.interfaces`, `repo.program_design.libraries`, `repo.program_design.errors` and `repo.program_design.layout_and_names`, each `on` or `off`, and `on` when the key is absent. A topic that is `on` runs as above.
+
+When a topic is `off`:
+
+- The session decides the topic alone, on its own authority.
+- The session records each point of the topic, with two real options or not, as a choice of its own with `ledger.py choice`, and asks the owner nothing on it.
+- The result of the topic still stands in the plan, where the list above puts it.
+- A point of the five kinds of decision of the owner (scope, a public contract, a breaking change, a security trade-off, a new dependency) still goes to the owner as a question.
+- A library new to the repo stays a question to the owner with its library sheet, as it is with the topic `on`.
 
 A point of a topic is a question to the owner only when it has two real options and no written rule settles it. The files of the written standards of the repo count as written rules: the guide of the repo, a decision record, the glossary, a spec, and each file of the list of written standards. A point that one of them settles is a choice by that rule: run `ledger.py choice --by rule --rule <file>`, naming the file of the standard that settles it, and ask the owner nothing. Otherwise, with only one sensible option, record a choice of your own with `ledger.py choice` and ask the owner nothing.
 

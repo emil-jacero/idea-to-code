@@ -1,4 +1,4 @@
-version: 4
+version: 5
 
 # Example `i2c.yaml` for a repo that runs the idea-to-code flow. It stands at the root of the
 # repo, and a commit carries it.
@@ -49,6 +49,24 @@ repo:
     test_files: ["<test-file pattern>"]
     slice_check: "<slice check command>"    # present means the repo has a slice check script
     test_check: "<test check command>"      # present means the repo has a test check script
+    # The test list of a slice: `command` is a list of words, and `each` (`path` or `folder`) says
+    # how a test is passed to it. Delete both keys when the repo has none.
+    # test_scope:
+    #   command: ["<test command>", "<argument>"]
+    #   each: path
+
+  # The name of the property-based test tool of the repo. Delete the key when the repo has none.
+  # property_tool: "<tool>"
+
+  # The path of the test strategy document, from the root of the repo.
+  # test_strategy: "<path>"
+
+  # The topics of Program design, each a switch: an absent key means on.
+  # program_design:
+  #   interfaces: on
+  #   libraries: on
+  #   errors: on
+  #   layout_and_names: on
 
   # The rules of the repo. Each value keeps the words of the project, as one YAML string.
   # `word_cap` is a number, and `types` is a list. Each section of labels may also hold `added`,
@@ -105,7 +123,7 @@ repo:
 # Only in the i2c.yaml of the folder that holds the main checkout of a repo, such as a workspace:
 # the file holds `version`, `global` and the block `workspace`, and no `repo`. Each key of its
 # `global` wins over the same key of the repo below. The block `workspace` holds one key, `openspec_store`.
-# version: 4
+# version: 5
 # global:
 #   plannotator: on
 # workspace:

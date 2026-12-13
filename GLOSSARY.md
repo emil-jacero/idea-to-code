@@ -44,6 +44,22 @@ _Avoid_: Schema version, release number, alpha and beta names
 The table of a plan that says, for each part of a change, through which interface its tests go, what those tests catch and miss, and what stands in for each outside system. The Idea phase writes it at Architecture design.
 _Avoid_: Test plan, test matrix
 
+**Test list**:
+The tests that one slice runs: the tests of the tests commits since the base, the paths of its `May affect` line, and each test that its test writer adds. The command runner builds it and runs it with the command of `repo.commands.test_scope`.
+_Avoid_: Test set, affected tests
+
+**Command runner**:
+The script `runner.py` of the slice-build skill. It runs a command of `repo.commands` by its key, logs the run with its time in the run folder, builds the test list of a slice, and prints the numbers of the build report.
+_Avoid_: Test runner, task runner
+
+**Departure**:
+A writer's change of a choice of the agent in `decisions.md`, with its reason. The writer lists it in its report, and the session records it in the ledger before the code commit. A writer departs from no answer of the owner.
+_Avoid_: Deviation, override
+
+**Test strategy document**:
+The file that `repo.test_strategy` names: the kinds of test of the repo, its outside systems with their stand-ins, what it leaves untested, and its own criteria of a critical behaviour. Setup drafts it and the owner approves it; the Idea phase proposes edits to it.
+_Avoid_: Test plan, test policy
+
 **Unknown**:
 A fact that the work rests on and that the session cannot state with a source yet. It stands in the ledger as an open claim, worded as a guess, until a lookup or the owner settles it.
 _Avoid_: Open question, gap, open point

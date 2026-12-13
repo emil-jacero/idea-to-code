@@ -498,5 +498,74 @@ class TestTheCleanupOfVersion4(GuideCase):
             "keep an `openspec/` folder that the program refuses" % REL)
 
 
+# Change build-stages-and-tests: version 5. The expected values come from its delta spec
+# config-migration (A migration guide holds one section per version: scenario The section of
+# version 5; The fifth step changes only the line of the version: version 5 exists because the
+# block `repo` gained four optional keys, `commands.test_scope`, `property_tool`, `test_strategy`
+# and `program_design`, the step needs no value, and a file of version 1 to 4 still works). A key
+# counts as named in its full form, such as `repo.property_tool`, or in its form under the block
+# `repo`, such as `property_tool`, as the test of version 4 accepts `openspec_store`; a key under
+# it, such as `repo.program_design.errors`, names it too.
+
+KEYS_OF_VERSION_5 = {
+    "repo.commands.test_scope": r"`(?:repo\.)?commands\.test_scope[`.]",
+    "repo.property_tool": r"`(?:repo\.)?property_tool`",
+    "repo.test_strategy": r"`(?:repo\.)?test_strategy`",
+    "repo.program_design": r"`(?:repo\.)?program_design[`.]",
+}
+
+
+class TestTheSectionOfVersion5(GuideCase):
+    """Scenario: The section of version 5."""
+
+    def test_the_section_holds_each_of_the_six_parts(self):
+        # Scenario: The section of version 5
+        # Fails when: the guide has no section `## Version 5`, or the section lacks a `### `
+        # heading for one of the six parts
+        headings = re.findall(r"^### (.+)$", self.section_of(5), re.M)
+        for part, pattern in PARTS.items():
+            with self.subTest(part=part):
+                self.assertTrue([h for h in headings if re.search(pattern, h, re.I)],
+                                "the section of version 5 of %s has no `### ` heading for %s"
+                                % (REL, part))
+
+    def test_the_part_on_why_names_the_four_new_optional_keys(self):
+        # Scenario: The section of version 5
+        # Fails when: the part on why version 5 exists leaves out one of the four new keys, or
+        # does not say that they are optional
+        part = self.part_of(5, PARTS["why the version exists"])
+        for key, pattern in KEYS_OF_VERSION_5.items():
+            with self.subTest(key=key):
+                self.assertTrue(re.search(pattern, part),
+                                "the part on why version 5 exists, in %s, does not name the key "
+                                "`%s`" % (REL, key))
+        self.assertTrue(re.search(r"\boptional\b", part, re.I),
+                        "the part on why version 5 exists, in %s, does not say that the new "
+                        "keys are optional" % REL)
+
+    def test_the_section_says_that_a_file_of_version_1_2_3_or_4_still_works(self):
+        # Scenario: The section of version 5
+        # Fails when: the part on whether a file of the version before still works leaves out
+        # version 4, or says that such a file no longer works
+        part = self.part_of(5, PARTS["whether a file of the version before still works"])
+        found = [s for s in sentences(part)
+                 if re.search(r"\bversions? 1\b", s, re.I) and re.search(r"\b2\b", s)
+                 and re.search(r"\b3\b", s) and re.search(r"\b4\b", s)
+                 and re.search(r"still works?", s, re.I) and not NEGATION.search(s)]
+        self.assertTrue(found, "no sentence of the part on whether a file of the version before "
+                        "still works, in the section of version 5 of %s, says that a file of "
+                        "version 1, 2, 3 or 4 still works" % REL)
+
+    def test_the_section_says_that_the_program_needs_no_value(self):
+        # Scenario: The section of version 5
+        # Fails when: no sentence of the section of version 5 says that the program needs no
+        # value for the step
+        self.assertTrue(
+            has_sentence(self.section_of(5), r"\bprogram\b", r"\bneeds?\b",
+                         r"\bno (?:\w+ )?values?\b"),
+            "no sentence of the section of version 5 of %s says that the program needs no "
+            "value" % REL)
+
+
 if __name__ == "__main__":
     unittest.main()

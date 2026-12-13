@@ -1,0 +1,15 @@
+version: 5
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+  commands:
+    test: "pytest -q"
+    test_scope:
+      command: []

@@ -18,11 +18,13 @@ REFERENCE = Path("docs") / "reference"
 OVERVIEW = REFERENCE / "README.md"
 
 # The four phases and their 23 stages, in order (spec of idea-stages-and-ledger, "Each
-# phase document holds its stages in order").
+# phase document holds its stages in order"; the change build-stages-and-tests gave Build its
+# stage 5 Whole suite and docs, and made Trouble a branch and no stage).
 PHASES = (
     ("Idea", ("Intake", "Facts", "Product design", "Architecture design", "Program design",
               "Slices and tests", "Write", "Checks and gate")),
-    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off")),
+    ("Build", ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
+               "Report and hand-off")),
     ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
                 "Result gate and hand-off")),
     ("Ship", ("Archive", "Pull request", "Merge")),
@@ -115,6 +117,8 @@ class TestOverviewOnRealRepo(unittest.TestCase):
 
     def test_overview_lists_four_phases_and_their_stages_in_order(self):
         """Scenario: The overview lists the phases and their stages (the four phases)."""
+        # Scenario: The overview lists the phases and their stages
+        # Fails when: the list of the overview still names Trouble as stage 5 of Build, or leaves out Whole suite and docs
         self.assertEqual([phase for phase, _ in PHASES], ["Idea", "Build", "Verify", "Ship"])
         path = REPO_ROOT / OVERVIEW
         self.assertTrue(path.is_file(), "docs/reference/README.md is absent")

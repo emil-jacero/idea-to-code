@@ -4507,8 +4507,10 @@ class TestADoubtOnAQuestionThatTheAgentAnswered(DecisionsFileCase):
 # Assumptions of these tests (the spec leaves them open; the code writer follows them):
 #
 # - `critical add --run <folder> --behaviour <name> --criterion <criterion> --why <text>`; the
-#   criterion is one of `money`, `lost-data`, `security` and `public-contract`. An unknown
-#   criterion is a wrong call of argparse: exit 2, and the output names `--criterion`.
+#   criterion is one of `money`, `lost-data`, `security` and `public-contract`, or (slice S9 of
+#   build-stages-and-tests) a criterion of the project. An unknown criterion is a refusal since
+#   that slice: exit 1, the output lists the criteria that the command accepts, and nothing is
+#   written (it was a wrong call of argparse, exit 2, before).
 # - The `at` of a mark is the clock of the tool, which LEDGER_NOW overrides.
 # - A refusal (exit 1) names its cause: the word `why` for an empty why, and the behaviour for a
 #   second mark on it.
@@ -4568,10 +4570,73 @@ class CriticalCase(DecisionsFileCase):
         self.ledger.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
         self.hash_file.write_text(hashlib.sha256(self.ledger.read_bytes()).hexdigest() + "\n")
 
-    def mark(self, behaviour, criterion="security", by="agent"):
+    def mark(self, behaviour, criterion="security", by="agent", **extra):
         return {"behaviour": behaviour, "criterion": criterion, "why": "A wrong check leaks a file.",
                 "by": by, "at": "2026-12-06T12:00:00Z", "dropped_by": None, "dropped_why": None,
-                "dropped_at": None}
+                "dropped_at": None, **extra}
+
+    # A criterion of the project (slice S9 of build-stages-and-tests): a scratch git repo beside the
+    # run folder, with an i2c.yaml that names the test strategy document and the document itself.
+    STRATEGY = "docs/test-strategy.md"
+    DESTRUCTIVE = "destructive operation"
+    DESTRUCTIVE_LINE = "- destructive operation: a command that deletes resources outside the repo"
+    AVAILABILITY_LINE = "- availability: the service that people depend on stays up"
+    DELETE = "The cleanup deletes the buckets of a test run"
+    DELETE_WHY = "A wrong match deletes a bucket that another team still uses."
+    FOUR = ("money", "lost-data", "security", "public-contract")
+
+    def strategy_repo(self, criteria=None, not_tested=(), key=STRATEGY, config=True,
+                      document=True):
+        """A git repo at <tmp>/repo. Its i2c.yaml names `key` as `repo.test_strategy` (no key when
+        `key` is None, no i2c.yaml when `config` is False). The document at docs/test-strategy.md
+        (none when `document` is False) holds the four sections; `criteria` are the lines of its
+        last section (the line of `destructive operation` when None), `not_tested` are more lines
+        of its section `## Not tested`."""
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=repo, env=self.env(), check=True)
+        if config:
+            text = "version: 5\nrepo:\n  specs: on\n"
+            if key is not None:
+                text += '  test_strategy: "%s"\n' % key
+            (repo / "i2c.yaml").write_text(text, encoding="utf-8")
+        if document:
+            lines = [
+                "# Test strategy", "",
+                "## Kinds of test", "",
+                "| Kind | Runs against | Where | Catches | Misses | Costs |",
+                "| --- | --- | --- | --- | --- | --- |",
+                "| Unit | one process | `tests/unit/` | a wrong branch | a wrong call of the cloud API "
+                "| seconds |", "",
+                "## Outside systems", "",
+                "| System | Stand-in |", "| --- | --- |",
+                "| The cloud API | a fake in `tests/fakes/` |", "",
+                "## Not tested", "",
+                "- The speed of the cloud API: no test reaches the real service.",
+                *not_tested, "",
+                "## Criteria of a critical behaviour", "",
+                *([self.DESTRUCTIVE_LINE] if criteria is None else criteria),
+            ]
+            (repo / "docs").mkdir()
+            (repo / self.STRATEGY).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return repo
+
+    def critical_add_in(self, cwd, behaviour, criterion, why, *extra):
+        return self.tool("critical", "add", "--run", str(self.run_dir), "--behaviour", behaviour,
+                         "--criterion", criterion, "--why", why, *extra, cwd=cwd)
+
+    def check_in(self, cwd):
+        return self.tool("check", "--run", str(self.run_dir), cwd=cwd)
+
+    def mark_values(self, mark):
+        return {key: mark.get(key) for key in ("behaviour", "criterion", "criterion_from", "why", "by")}
+
+    def assert_refused_with_the_list(self, code, out, before, accepted):
+        """Exit 1, each accepted criterion in the output, and no file of the run folder changed."""
+        self.assertEqual(code, 1, out)
+        for criterion in accepted:
+            self.assertIn(criterion, out, "the refusal does not list `%s`" % criterion)
+        self.assertEqual(self.snapshot(self.run_dir), before)
 
 
 class TestACriticalMarkIsARecordOfTheLedger(CriticalCase):
@@ -4599,14 +4664,13 @@ class TestACriticalMarkIsARecordOfTheLedger(CriticalCase):
                          ["money", "lost-data", "security", "public-contract"])
         self.assertEqual(self.check()[0], 0)
 
-    def test_an_unknown_criterion_exits_2_and_writes_no_record(self):
+    def test_an_unknown_criterion_exits_1_lists_what_it_accepts_and_writes_no_record(self):
         # Scenario: An unknown criterion
+        # Fails when: `critical add --criterion important` in a repo whose document lists no `important` is a wrong call with exit 2, or its refusal leaves out a criterion that the command accepts there, the four or `destructive operation`, or a record is written
+        repo = self.strategy_repo()
         before = self.snapshot(self.run_dir)
-        code, out = self.critical_add(self.READ, "important", self.READ_WHY)
-        self.assertEqual(code, 2, out)
-        self.assertIn("--criterion", out)
-        self.assertIn("important", out)
-        self.assertEqual(self.snapshot(self.run_dir), before)
+        code, out = self.critical_add_in(repo, self.READ, "important", self.READ_WHY)
+        self.assert_refused_with_the_list(code, out, before, self.FOUR + (self.DESTRUCTIVE,))
 
     def test_a_mark_on_a_ledger_from_before_creates_the_list(self):
         # Scenario: A mark on a ledger from before
@@ -4750,6 +4814,139 @@ class TestTheCheckReadsTheListOfMarks(CriticalCase):
         code, out = self.check()
         self.assertEqual(code, 1, out)
         self.assert_fail_names(out, self.REFUND, "robot")
+        self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
+
+
+# ---------------------------------------------------------------------------
+# Slice S9 of build-stages-and-tests: a criterion of the project comes from the test strategy
+# document (ledger-tool: A criterion of the project comes from the test strategy document; A
+# critical mark is a record of the ledger; The check reads the list of marks; test-strategy: A
+# repo may keep a test strategy document). Each test runs the tool as a command on the scratch run
+# folder, from a scratch git repo beside it (CriticalCase.strategy_repo). Assumptions:
+# - The tool reads the `i2c.yaml` at the root of the git repo of the folder that it runs in, also
+#   from a folder below the root, and the path of `repo.test_strategy` from that root.
+# - A criterion of the project is the text between `- ` and the first `:` of a line of the
+#   section `## Criteria of a critical behaviour`, up to the next `## ` heading.
+# - `criterion_from` holds the path as `repo.test_strategy` gives it. A mark by one of the four
+#   holds no `criterion_from`, or holds it as null, so the record of the four keeps its keys of
+#   slice S1 of idea-seams-and-program-design.
+# - A refusal names each criterion that the command accepts, the four as `ledger.py` writes them
+#   (`lost-data`, `public-contract`); the tests read stdout and stderr.
+# ---------------------------------------------------------------------------
+
+
+class TestACriterionOfTheProjectComesFromTheDocument(CriticalCase):
+    """ledger-tool: A criterion of the project comes from the test strategy document."""
+
+    def test_a_criterion_that_the_document_lists_is_marked_with_its_document(self):
+        # Scenario: A criterion of the project
+        # Fails when: `critical add` refuses `destructive operation` that the document of `repo.test_strategy` lists, or writes its record with no `criterion_from: docs/test-strategy.md`, or `check` fails on that record
+        repo = self.strategy_repo()
+        code, out = self.critical_add_in(repo, self.DELETE, self.DESTRUCTIVE, self.DELETE_WHY)
+        self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual(len(marks), 1, marks)
+        self.assertEqual(self.mark_values(marks[0]), {
+            "behaviour": self.DELETE, "criterion": self.DESTRUCTIVE,
+            "criterion_from": self.STRATEGY, "why": self.DELETE_WHY, "by": "agent"})
+        code, out = self.check_in(repo)
+        self.assertEqual(code, 0, out)
+
+    def test_each_line_of_the_section_of_the_criteria_names_one_criterion(self):
+        # Scenario: A criterion of the project
+        # Fails when: the tool takes only the first line of `## Criteria of a critical behaviour`, or a whole line with its sentence, as the criterion, so `destructive operation` on the second line is refused or written with its sentence
+        repo = self.strategy_repo(criteria=[self.AVAILABILITY_LINE, self.DESTRUCTIVE_LINE])
+        code, out = self.critical_add_in(repo, self.DELETE, self.DESTRUCTIVE, self.DELETE_WHY)
+        self.assertEqual(code, 0, out)
+        self.assertEqual([m["criterion"] for m in self.marks()], [self.DESTRUCTIVE])
+
+    def test_a_line_outside_the_section_of_the_criteria_names_no_criterion(self):
+        # Scenario: A criterion of the project
+        # Fails when: the tool takes a criterion from a line `- <name>: ...` of another section of the document, such as `## Not tested`
+        repo = self.strategy_repo(criteria=[self.AVAILABILITY_LINE],
+                                  not_tested=[self.DESTRUCTIVE_LINE])
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add_in(repo, self.DELETE, self.DESTRUCTIVE, self.DELETE_WHY)
+        self.assert_refused_with_the_list(code, out, before, self.FOUR + ("availability",))
+
+    def test_a_criterion_is_found_from_a_folder_below_the_root_of_the_repo(self):
+        # Scenario: A criterion of the project
+        # Fails when: the tool looks for `i2c.yaml` in the folder that it runs in and not at the root of its repo, so a call from `src/` refuses a criterion that the document lists
+        repo = self.strategy_repo()
+        below = repo / "src"
+        below.mkdir()
+        code, out = self.critical_add_in(below, self.DELETE, self.DESTRUCTIVE, self.DELETE_WHY)
+        self.assertEqual(code, 0, out)
+        self.assertEqual([m.get("criterion_from") for m in self.marks()], [self.STRATEGY])
+
+    def test_guard_the_four_criteria_still_count_beside_those_of_the_document(self):
+        # Scenario: A mark is added (guard: the four count in a repo with a document too)
+        # Fails when: in a repo with a test strategy document the tool takes only the criteria of the document, so `security` or another of the four is refused there
+        repo = self.strategy_repo()
+        for number, criterion in enumerate(self.FOUR):
+            code, out = self.critical_add_in(repo, "Behaviour %d" % number, criterion, "It matters.")
+            self.assertEqual(code, 0, out)
+        marks = self.marks()
+        self.assertEqual([m["criterion"] for m in marks], list(self.FOUR))
+        self.assertEqual([m.get("criterion_from") for m in marks], [None] * 4)
+        code, out = self.check_in(repo)
+        self.assertEqual(code, 0, out)
+
+
+class TestOnlyTheFourCountWithNoDocument(CriticalCase):
+    """ledger-tool: A criterion of the project comes from the test strategy document (with no such
+    key or no such file, only the four criteria count)."""
+
+    def assert_only_the_four(self, repo):
+        before = self.snapshot(self.run_dir)
+        code, out = self.critical_add_in(repo, self.DELETE, self.DESTRUCTIVE, self.DELETE_WHY)
+        self.assert_refused_with_the_list(code, out, before, self.FOUR)
+
+    def test_a_config_file_with_no_key_counts_only_the_four(self):
+        # Scenario: A repo with no document
+        # Fails when: a repo whose `i2c.yaml` names no `repo.test_strategy` takes `destructive operation` from a document at `docs/test-strategy.md`, or refuses it with an exit other than 1 or with no list of the four criteria
+        self.assert_only_the_four(self.strategy_repo(key=None))
+
+    def test_a_repo_with_no_config_file_counts_only_the_four(self):
+        # Scenario: A repo with no document
+        # Fails when: a repo with no `i2c.yaml` takes a criterion from a document that stands at the default path, or the tool stops there with an exit other than 1
+        self.assert_only_the_four(self.strategy_repo(config=False))
+
+    def test_a_key_that_names_no_file_counts_only_the_four(self):
+        # Scenario: A repo with no document
+        # Fails when: a `repo.test_strategy` that names a file that does not exist ends `critical add` with exit 2 or a traceback, in place of exit 1 with the four criteria
+        self.assert_only_the_four(self.strategy_repo(document=False))
+
+
+class TestTheCheckReadsTheMarksOfTheProject(CriticalCase):
+    """ledger-tool: The check reads the list of marks (a criterion outside the four counts only with
+    `criterion_from`, and the check reads no test strategy document)."""
+
+    def project_mark(self, **extra):
+        return self.mark(self.DELETE, criterion=self.DESTRUCTIVE, **extra)
+
+    def test_a_mark_of_the_project_passes_after_its_document_dropped_the_criterion(self):
+        # Scenario: A mark of the project after its document changed
+        # Fails when: `check` fails a mark with `criterion_from` because its criterion is none of the four, or because the document no longer lists it
+        repo = self.strategy_repo(criteria=[self.AVAILABILITY_LINE])
+        self.write_marks(self.mark(self.READ), self.project_mark(criterion_from=self.STRATEGY))
+        code, out = self.check_in(repo)
+        self.assertEqual(code, 0, out)
+
+    def test_a_mark_of_the_project_passes_with_no_repo_beside_the_ledger(self):
+        # Scenario: A mark of the project after its document changed
+        # Fails when: `check` needs the repo and its test strategy document beside the ledger, so a ledger checked outside any repo fails its mark of the project
+        self.write_marks(self.project_mark(criterion_from=self.STRATEGY))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_guard_a_mark_outside_the_four_with_a_null_criterion_from_fails(self):
+        # Scenario: A mark with a broken criterion (guard: a criterion outside the four needs a `criterion_from` that holds a path)
+        # Fails when: `check` passes a mark whose criterion is none of the four and whose `criterion_from` is null, as if the key alone made it a criterion of the project
+        self.write_marks(self.mark(self.READ), self.project_mark(criterion_from=None))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assert_fail_names(out, self.DELETE, self.DESTRUCTIVE)
         self.assertFalse(any(self.READ in l for l in out.splitlines() if l.startswith("fail:")), out)
 
 

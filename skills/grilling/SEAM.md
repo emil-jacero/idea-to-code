@@ -6,7 +6,7 @@ A **seam** is the public interface where the tests of a part of the work go. The
 
 Write one row for each part that Architecture design settled. A row names the part and the interface that its tests go through, and says what those tests catch and what they miss.
 
-A row also says what stands in for each outside system that its tests reach: the real thing, a fake or a contract test.
+A row also says what stands in for each outside system that its tests reach: the real thing, a fake or a contract test. Where the repo has a test strategy document, the row takes its kinds of test and its stand-ins from that document, and a row that differs from the document says why in its ledger entry, as `LEVELS.md` says.
 
 A part that is reached only through another part is a part inside another part: it has no seam of its own, and its row names the row through which it is proven.
 

@@ -2,8 +2,8 @@
 
 The tests read the eight reference documents of the real repo and run
 maintainer/check_tree.py and maintainer/check_page.py on it. The four phase documents
-hold their 23 stages in the form and list them before the first stage, the two
-conditional stages say when they run, the documents link to the owning skill files, and
+hold their 23 stages in the form and list them before the first stage, the one
+conditional stage (Fix round of Verify) says when it runs, the documents link to the owning skill files, and
 the eight documents hold the seven figures and five of the six Open notes of the old WORKFLOW.md (the sixth, on who starts the archive and
 whether it runs before or after the pull request opens, is settled by Ship: archive
 first, then push, then ready for review).
@@ -102,6 +102,8 @@ class TestPhaseDocumentsOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
 
     def test_each_phase_document_holds_its_stages_in_order(self):
         """Scenario: Each phase document holds its stages in order (all four)."""
+        # Scenario: Each phase document holds its stages in order
+        # Fails when: one of the four phase documents holds stage sections other than those of the stage table, such as Trouble as stage 5 of build.md
         self.assertEqual(len(PHASES), 4)
         self.assertEqual(sum(len(stages) for _, stages in PHASES), 23)
         for phase, _ in PHASES:
@@ -125,10 +127,12 @@ class TestPhaseDocumentsOnRealRepo(PhaseDocumentOnRealRepo, unittest.TestCase):
     def test_the_conditional_stages_name_their_condition(self):
         """Scenario: The conditional stages name their condition.
 
-        Over the 23 stages of the four phase documents, the `Runs` rows that start with
-        `Only when` are exactly those of Trouble and Fix round; each other `Runs` row,
-        each row of idea.md among them, starts with `Always`.
+        Over the 23 stages of the four phase documents, the one `Runs` row that starts with
+        `Only when` is that of Fix round of Verify; each other `Runs` row, each row of build.md
+        and of idea.md among them, starts with `Always` (spec of build-stages-and-tests).
         """
+        # Scenario: The conditional stages name their condition
+        # Fails when: a stage other than Fix round of Verify, such as a stage of build.md, has a `Runs` row that starts with `Only when`
         conditional, other = set(), {}
         for phase, _ in PHASES:
             for _, stage, lines in sections_of(self.read(phase)):

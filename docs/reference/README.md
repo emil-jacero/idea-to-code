@@ -79,7 +79,7 @@ profile](setup.md#the-projects-profile)).
    2. Set-up
    3. Tests first
    4. Code
-   5. Trouble (only when a part fails, a test is disputed or a bug is found)
+   5. Whole suite and docs
    6. Report and hand-off
 3. Verify: the built change goes in; a verified change comes out.
    1. Intake
@@ -156,7 +156,8 @@ the merge rule lets it.
 ## How the agent asks a question
 
 Every question to the owner uses the *question form*: one question per message in chat, or, with Plannotator on, one Inbox
-message per round ([inbox skill](../../skills/inbox/SKILL.md)). It holds a numbered heading, plain-English background (naming decisions in words, never by
+message per round ([inbox skill](../../skills/inbox/SKILL.md)). Two exceptions: a quiz or exercise question of a teaching skill keeps that skill's own form, and the questions on the gaps of the test strategy
+document go together in one message, in the chat too ([The gaps of the test strategy document](idea.md#the-gaps-of-the-test-strategy-document)). The question form holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
 and a `Next:` prompt. Offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.
@@ -225,7 +226,8 @@ These rules hold in every phase:
 
 The *question ledger* (`questions.yaml`) is one YAML file per piece of work holding every question
 the Idea phase puts to the owner and every agent choice reflected in the change's files. The
-build and fix round append an entry only when an owner's answer replaces an earlier settlement.
+build and fix round append an entry only when an owner's answer or a departure of a writer
+replaces an earlier settlement.
 
 - **Location:** the grill starts it in the run folder ([The run folder](#the-run-folder)) as
   `questions.yaml`; the write stage moves it into the change folder, and archive preserves it.
@@ -293,7 +295,7 @@ The reference has eight documents, all in this folder:
 | [`verify.md`](verify.md) | Phase 3, Verify, in six stages |
 | [`ship.md`](ship.md) | Phase 4, Ship, in three stages, then what happens after main |
 | [`other-roads.md`](other-roads.md) | The roads that change the path: a small change, a bug, work outside a change |
-| [`optional-parts.md`](optional-parts.md) | The seven optional parts |
+| [`optional-parts.md`](optional-parts.md) | The eight optional parts |
 | [`setup.md`](setup.md) | Setting up a project: what a repo needs, the skills, the project's profile |
 
 Each phase document opens with what the phase is for, its command, what goes in and what comes

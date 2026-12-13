@@ -25,6 +25,14 @@ The tests of fix slice S12 build a git submodule (`git submodule add`) and a rep
 `git init --separate-git-dir` the same way. They run the lines of Find the run folder in
 skills/grilling/RUN.md in those repos for `M`, the root of the checkout, whose folder above is
 the folder that the owner gate reads, and run the check script with `--root` at that root.
+
+The change build-stages-and-tests raised the current version to 5 (its delta spec
+config-migration: The fifth step changes only the line of the version) and gave the block `repo`
+the optional keys `commands.test_scope`, `property_tool`, `test_strategy` and `program_design`
+(its delta spec project-config, and the block "The config check" of the interface sheet in its
+design). Each fixture of the current form holds `version: 5`. The fixtures test_scope_*,
+property_tool_*, test_strategy_outside and program_design_* are repo files of version 5 with one
+new key each; version_5_new_keys holds all four.
 """
 
 import os
@@ -87,11 +95,11 @@ WORKSPACE_FILE = str(Path(WORKSPACE_FOLDER) / "i2c.yaml")
 
 # The workspace files of the folder that holds the primary checkout, in the new form.
 # Scenario Another key in the block: a `workspace` block holds a `gates` key.
-WORKSPACE_WITH_GATES = "version: 4\nglobal:\n  plannotator: on\nworkspace:\n  gates:\n    plan: off\n"
+WORKSPACE_WITH_GATES = "version: 5\nglobal:\n  plannotator: on\nworkspace:\n  gates:\n    plan: off\n"
 # Plannotator is `on` or `off`: this value is neither (scenario Plannotator is no tool name).
-WORKSPACE_WITH_MISSPELT_TOOL = "version: 4\nglobal:\n  plannotator: none\nworkspace: {}\n"
+WORKSPACE_WITH_MISSPELT_TOOL = "version: 5\nglobal:\n  plannotator: none\nworkspace: {}\n"
 # Scenario The workspace wins: a workspace file that is well formed.
-WORKSPACE_WELL_FORMED = "version: 4\nglobal:\n  plannotator: off\nworkspace: {}\n"
+WORKSPACE_WELL_FORMED = "version: 5\nglobal:\n  plannotator: off\nworkspace: {}\n"
 
 
 def assert_one_line_names(test, output, key, value, file):
@@ -215,7 +223,9 @@ class TestAFileHoldsAVersionGlobalAndOneKindBlock(CheckConfigTestCase):
         self.assert_fails_on("neither_kind", "repo", "workspace")
 
     def test_a_block_that_the_file_does_not_know_fails_and_is_named(self):
-        # Scenario A block that the file does not know: `version: 4` and a top-level `parts`.
+        # Scenario: A block that the file does not know
+        # Fails when: a top-level block `parts` in a file of version 5 passes or goes unnamed
+        # The fixture holds `version: 5`, the current version, and a top-level `parts`.
         self.assert_fails_on("unknown_block_parts", "parts")
 
 
@@ -312,10 +322,14 @@ class TestTheConfigFileHoldsAVersion(CheckConfigTestCase):
         self.assert_fails_on("version_not_whole", "version", "whole number", "1 or more")
 
     def test_a_current_file_passes_with_no_news(self):
-        # Scenario A current file: the fixture `valid` holds version 4, the current version
-        # since the change workspace. The design's table: exit 0, and no line that starts with
+        # Scenario: A current file
+        # Fails when: a file of version 5 still gets a line of news, as if 4 were current
+        # The fixture `valid` holds version 5, the current version since the change
+        # build-stages-and-tests. The design's table: exit 0, and no line that starts with
         # `news:`.
         output = self.assert_passes("valid")
+        self.assertEqual((FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
+                         .splitlines()[0], "version: 5")
         self.assertEqual(news_lines(output), [], output)
 
     def assert_one_finding_that_names_setup(self, fixture):
@@ -432,11 +446,14 @@ class TestOneConfigFileAtTheRoot(CheckConfigTestCase):
     EXAMPLE = REPO_ROOT / "examples" / "i2c.yaml"
 
     def test_the_example_file_passes_in_the_new_form(self):
-        # Done when line of slice S1: the check script passes on examples/i2c.yaml in the new
-        # form. Version 4 (the change workspace) puts `version: 4` on its first line.
+        # Scenario: none of its own; requirement The version stands in four places that agree
+        # Fails when: the example file that setup reads its defaults from keeps `version: 4`
+        # Done when line of slice S1 of config-form: the check script passes on
+        # examples/i2c.yaml in the new form. Version 5 (the change build-stages-and-tests, task
+        # 2.3) puts `version: 5` on its first line.
         self.assertTrue(self.EXAMPLE.is_file(), "examples/i2c.yaml is missing")
         text = self.EXAMPLE.read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 4")
+        self.assertEqual(text.splitlines()[0], "version: 5")
         code, output = run_check(self.EXAMPLE.parent)
         self.assertEqual(code, 0, output)
 
@@ -483,6 +500,24 @@ REQUIRED_REPO_SWITCHES = ["repo.specs", "repo.side_steps", "repo.gates.plan", "r
 # Keys that no file must state.
 OPTIONAL_KEYS = ["global.autonomy", "global.compaction_hooks", "repo.glossary",
                  "repo.openspec_store", "repo.commands.test"]
+
+# The four switches of the topics of Program design (delta spec project-config of the change
+# build-stages-and-tests: Each topic of Program design has a switch).
+PROGRAM_DESIGN_SWITCHES = ["repo.program_design.interfaces", "repo.program_design.libraries",
+                           "repo.program_design.errors", "repo.program_design.layout_and_names"]
+# The keys that version 5 adds, each with a pattern of the kind that its line of `--keys` names
+# (the block "The config check" of the interface sheet: a list of text, `path` or `folder`,
+# text, a path, and a switch).
+NEW_KEYS_OF_VERSION_5 = {
+    "repo.commands.test_scope.command": r"\blist\b",
+    "repo.commands.test_scope.each": r"\bpath\b.*\bfolder\b|\bfolder\b.*\bpath\b",
+    "repo.property_tool": r"\btext\b",
+    "repo.test_strategy": r"\bpath\b",
+}
+NEW_KEYS_OF_VERSION_5.update({key: r"\bswitch\b" for key in PROGRAM_DESIGN_SWITCHES})
+# A line of `--keys` that says that its key is not required: the word `optional` of the lines of
+# today, or the words `not required` of the interface sheet.
+NOT_REQUIRED = r"\boptional\b|\bnot required\b"
 
 
 class TestTheCheckScriptListsItsKeys(unittest.TestCase):
@@ -534,6 +569,31 @@ class TestTheCheckScriptListsItsKeys(unittest.TestCase):
         # The block holds a key now: no line says that it holds none.
         self.assertFalse([found for found in lines if re.search(r"\bholds no key\b", found)],
                          "\n".join(lines))
+
+    def test_the_list_holds_each_switch_of_program_design_as_a_switch_not_required(self):
+        # Scenario: The keys are listed
+        # Fails when: a switch of a topic of Program design is missing from `--keys`, is not a
+        # switch there, or is listed as required
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = self.keys_output(tmp)
+        for key in PROGRAM_DESIGN_SWITCHES:
+            with self.subTest(key=key):
+                line = self.line_of(lines, key)
+                self.assertRegex(line, r"\bswitch\b")
+                self.assertRegex(line, NOT_REQUIRED)
+
+    def test_the_list_holds_each_new_key_of_version_5_with_its_kind_not_required(self):
+        # Scenario: The keys are listed
+        # Fails when: a key of the test list, the property tool or the document is missing
+        # from `--keys`, names another kind, or is listed as required
+        # The interface sheet: `--keys` lists each new key with its kind and `not required`.
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = self.keys_output(tmp)
+        for key, kind in NEW_KEYS_OF_VERSION_5.items():
+            with self.subTest(key=key):
+                line = self.line_of(lines, key)
+                self.assertRegex(line, kind)
+                self.assertRegex(line, NOT_REQUIRED)
 
     def test_the_list_reads_no_config_file(self):
         # Requirement text: with `--keys` the script reads no config file. In a folder with no
@@ -593,9 +653,11 @@ def chief_reports(output):
 
 class TestWorkspaceBlock(CheckConfigTestCase):
     def test_another_key_in_the_block_one_folder_above_fails(self):
-        # Scenario Another key in the block, the file in the folder above the root (fixture
-        # workspace_above_other_key, at version 4): the script fails and names the key in a
-        # line that names the workspace file.
+        # Scenario: Another key in the block
+        # Fails when: `workspace.gates` in a workspace file of version 5 one folder above the
+        # root goes unnamed, or its finding does not name that file
+        # The file in the folder above the root (fixture workspace_above_other_key, at version
+        # 5): the script fails and names the key in a line that names the workspace file.
         root = FIXTURES / "workspace_above_other_key" / "repo"
         above = (FIXTURES / "workspace_above_other_key" / "i2c.yaml").resolve()
         code, output = run_check(root)
@@ -610,22 +672,27 @@ class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
     is a repo file of the requirement The workspace file wins for each key of global."""
 
     def test_the_keys_that_win_are_named(self):
-        # Scenario The keys that win are named, and the Done when line of slice S2: on a repo
-        # below a workspace file that holds `global.autonomy: run`, the check script passes
-        # and prints one line that names `global.autonomy`, the value `run` and the
-        # workspace file.
+        # Scenario: The keys that win are named
+        # Fails when: a workspace file of version 5 with `global.autonomy: run` gets no line
+        # with the key, its value and the file
+        # The Done when line of slice S2 of config-form: on a repo below a workspace file that
+        # holds `global.autonomy: run`, the check script passes and prints one line that names
+        # `global.autonomy`, the value `run` and the workspace file.
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(
-                tmp, "version: 4\nglobal:\n  autonomy: run\nworkspace: {}\n", repo_text("on"))
+                tmp, "version: 5\nglobal:\n  autonomy: run\nworkspace: {}\n", repo_text("on"))
             code, output = run_check(root)
         self.assertEqual(code, 0, output)
         assert_one_line_names(self, output, "global.autonomy", "run", above)
 
     def test_one_line_for_each_key_that_the_workspace_file_states(self):
+        # Scenario: The keys that win are named
+        # Fails when: a workspace file of version 5 that states two keys of `global` gets
+        # fewer or more than one line for each, or a line for a key that it leaves out
         # Requirement text: one line for each key of `global` that the workspace file
         # states. Two keys give two lines, each with its value and the file. A key that the
         # workspace file leaves out (`global.compaction_hooks`) gets no line.
-        text = "version: 4\nglobal:\n  plannotator: off\n  autonomy: step\nworkspace: {}\n"
+        text = "version: 5\nglobal:\n  plannotator: off\n  autonomy: step\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(tmp, text, repo_text("on"))
             code, output = run_check(root)
@@ -636,8 +703,11 @@ class TestTheCheckScriptChecksTheWorkspaceFile(CheckConfigTestCase):
                           if names(line, "global.compaction_hooks")], output)
 
     def test_another_key_in_the_block_fails_and_names_the_key_and_the_file(self):
-        # Scenario Another key in the block: the `workspace` block of a file of the current
-        # version, 4, holds a `gates` key. The script fails and names the key and the file.
+        # Scenario: Another key in the block
+        # Fails when: a `gates` key in the block `workspace` of a file of version 5 above a
+        # repo passes, or its finding does not name the file
+        # The `workspace` block of a file of the current version, 5, holds a `gates` key. The
+        # script fails and names the key and the file.
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(tmp, WORKSPACE_WITH_GATES, repo_text("on"))
             code, output = run_check(root)
@@ -710,9 +780,12 @@ class TestChiefWithPlannotatorOffIsReported(CheckConfigTestCase):
         self.assert_reports_chief_as_run(output)
 
     def test_the_workspace_file_turns_plannotator_on(self):
+        # Scenario: Chief with Plannotator off
+        # Fails when: `chief` is reported as `run` though a workspace file of version 5 turns
+        # Plannotator on
         # The repo file holds `chief` and `global.plannotator: off`, the workspace file holds
         # `global.plannotator: on`. Plannotator is on for the repo: no report.
-        text = "version: 4\nglobal:\n  plannotator: on\nworkspace: {}\n"
+        text = "version: 5\nglobal:\n  plannotator: on\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("off", autonomy="chief"))
             code, output = run_check(root)
@@ -720,9 +793,12 @@ class TestChiefWithPlannotatorOffIsReported(CheckConfigTestCase):
         self.assertEqual(chief_reports(output), [], output)
 
     def test_the_workspace_file_sets_chief(self):
+        # Scenario: Chief with Plannotator off
+        # Fails when: `chief` set by a workspace file of version 5 over a repo with Plannotator
+        # off gets no report
         # The workspace file holds `global.autonomy: chief`, the repo file
         # `global.plannotator: off` and no autonomy. The run has `chief`, so the report is made.
-        text = "version: 4\nglobal:\n  autonomy: chief\nworkspace: {}\n"
+        text = "version: 5\nglobal:\n  autonomy: chief\nworkspace: {}\n"
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("off"))
             code, output = run_check(root)
@@ -895,11 +971,47 @@ class TestAFileOfVersion3StillWorks(CheckConfigTestCase):
         self.assertIn("/idea-to-code:setup", news[0])
 
 
+class TestAFileOfVersion4StillWorks(CheckConfigTestCase):
+    """Requirement (config-migration) The fifth step changes only the line of the version: a
+    file of version 1 to 4 still works (change build-stages-and-tests)."""
+
+    def test_a_file_of_version_4_before_its_migration_gives_one_line_of_news(self):
+        # Scenario: A file of version 4 before its migration
+        # Fails when: the check script treats version 4 as current and prints no line of news,
+        # or refuses a file of version 4
+        # The check script, as it is, on a file of version 4 that holds each required key. Exit
+        # 0, and one line that starts with `news:` and names `/idea-to-code:setup`.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, repo_text_of_version(4))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        news = news_lines(output)
+        self.assertEqual(len(news), 1, "not one line of news:\n%s" % output)
+        self.assertIn("/idea-to-code:setup", news[0])
+
+    def test_a_workspace_file_of_version_4_above_a_repo_still_works(self):
+        # Scenario: A file of version 4 before its migration
+        # Fails when: a workspace file of version 4 that names its store, above a repo of
+        # version 5, fails or gets no line of news that names it
+        # The requirement: a file of version 1 to 4 still works, the workspace file too.
+        text = ("version: 4\nglobal:\n  plannotator: on\nworkspace:\n  openspec_store: %s\n"
+                % "platform-enhancements")
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        news = news_lines(output)
+        self.assertEqual(len(news), 1, "not one line of news:\n%s" % output)
+        self.assertIn(str(above), news[0])
+        self.assertIn("/idea-to-code:setup", news[0])
+
+
 # Change workspace, slice S1: the block `workspace` names the OpenSpec store (delta spec
 # project-config: The block workspace names the OpenSpec store; The check script checks the
 # workspace file). The fixtures workspace_store, workspace_no_store, workspace_glossary and
-# workspace_store_not_text are workspace files of version 4; the check script runs on each with
-# its folder as the root. The store id `platform-enhancements` is the example of the kit.
+# workspace_store_not_text are workspace files of the current version, 5 since the change
+# build-stages-and-tests; the check script runs on each with its folder as the root. The store id
+# `platform-enhancements` is the example of the kit.
 
 STORE = "platform-enhancements"
 
@@ -908,17 +1020,22 @@ class TestTheBlockWorkspaceNamesTheOpenSpecStore(CheckConfigTestCase):
     """Requirement (project-config) The block workspace names the OpenSpec store."""
 
     def test_a_workspace_with_a_store_passes(self):
-        # Scenario A workspace with a store: `workspace.openspec_store: platform-enhancements`.
-        # The Done when line of slice S1: the check script passes on a workspace file of
-        # version 4 that names its store.
+        # Scenario: A workspace with a store
+        # Fails when: a workspace file of version 5 with `workspace.openspec_store` fails or
+        # gets a line of news
+        # `workspace.openspec_store: platform-enhancements`. The Done when line of slice S1 of
+        # the change workspace: the check script passes on a workspace file of the current
+        # version that names its store.
         text = (FIXTURES / "workspace_store" / "i2c.yaml").read_text(encoding="utf-8")
-        self.assertEqual(text.splitlines()[0], "version: 4")
+        self.assertEqual(text.splitlines()[0], "version: 5")
         self.assertIn("  openspec_store: %s\n" % STORE, text)
         output = self.assert_passes("workspace_store")
         self.assertEqual(news_lines(output), [], output)
 
     def test_a_workspace_with_no_store_passes(self):
-        # Scenario A workspace with no store: `workspace: {}`, at version 4.
+        # Scenario: A workspace with no store
+        # Fails when: a workspace file of version 5 with `workspace: {}` fails or gets a line
+        # of news
         output = self.assert_passes("workspace_no_store")
         self.assertEqual(news_lines(output), [], output)
 
@@ -934,9 +1051,13 @@ class TestTheBlockWorkspaceNamesTheOpenSpecStore(CheckConfigTestCase):
         self.assert_fails_on("workspace_store_not_text", "workspace.openspec_store", "text")
 
     def test_a_store_in_the_workspace_file_above_a_repo_passes(self):
+        # Scenario: A workspace with a store
+        # Fails when: a repo below a workspace file of version 5 that names its store fails or
+        # gets a line of news
         # Requirement The check script checks the workspace file: a repo below a workspace
-        # file of version 4 that names its store passes, and no finding names the file above.
-        text = "version: 4\nglobal:\n  plannotator: on\nworkspace:\n  openspec_store: %s\n" % STORE
+        # file of the current version that names its store passes, and no finding names the
+        # file above.
+        text = "version: 5\nglobal:\n  plannotator: on\nworkspace:\n  openspec_store: %s\n" % STORE
         with tempfile.TemporaryDirectory() as tmp:
             root, _ = make_workspace(tmp, text, repo_text("on"))
             code, output = run_check(root)
@@ -944,9 +1065,12 @@ class TestTheBlockWorkspaceNamesTheOpenSpecStore(CheckConfigTestCase):
         self.assertEqual(news_lines(output), [], output)
 
     def test_a_glossary_in_the_workspace_file_above_a_repo_fails_and_names_the_file(self):
+        # Scenario: A glossary in the workspace block
+        # Fails when: `workspace.glossary` in a workspace file of version 5 above a repo passes,
+        # or a finding on it does not name that file
         # Requirement The check script checks the workspace file: it names that file in each
         # finding on it. The workspace file above a repo holds `workspace.glossary`.
-        text = ("version: 4\nglobal:\n  plannotator: on\nworkspace:\n"
+        text = ("version: 5\nglobal:\n  plannotator: on\nworkspace:\n"
                 "  glossary: \"GLOSSARY.md\"\n")
         with tempfile.TemporaryDirectory() as tmp:
             root, above = make_workspace(tmp, text, repo_text("on"))
@@ -956,6 +1080,139 @@ class TestTheBlockWorkspaceNamesTheOpenSpecStore(CheckConfigTestCase):
         self.assertTrue(lines, "no line names workspace.glossary:\n%s" % output)
         for line in lines:
             self.assertIn(str(above), line)
+
+
+# Change build-stages-and-tests, slice S2: the keys of the test list, the property tool and the
+# test strategy document, and the switches of the topics of Program design (delta spec
+# project-config: The keys of the test list, the property tool and the test strategy document;
+# Each topic of Program design has a switch). Each fixture is a repo file of version 5; the check
+# script runs on each with its folder as the root. A finding names the key and the kind that it
+# accepts (the block "The config check" of the interface sheet).
+
+
+class TestTheKeysOfTheTestListThePropertyToolAndTheDocument(CheckConfigTestCase):
+    """Requirement (project-config) The keys of the test list, the property tool and the test
+    strategy document."""
+
+    def test_a_test_list_of_a_python_repo_passes(self):
+        # Scenario: A test list of a Python repo
+        # Fails when: a test list whose command is a list of words and that has no `each` is
+        # refused, as if `each` were required or the key unknown
+        # `repo.commands.test_scope.command: [python3, -m, pytest]` and no `each`. The part of
+        # the scenario on the runner, which passes each test as its path, is slice S3.
+        text = (FIXTURES / "test_scope_python" / "i2c.yaml").read_text(encoding="utf-8")
+        self.assertIn("      command: [python3, -m, pytest]\n", text)
+        self.assertNotIn("each:", text)
+        output = self.assert_passes("test_scope_python")
+        self.assertEqual(news_lines(output), [], output)
+
+    def test_a_command_given_as_one_string_fails_and_asks_for_a_list_of_words(self):
+        # Scenario: A command given as one string
+        # Fails when: `repo.commands.test_scope.command: "pytest -q"` passes, or its finding
+        # does not say that the key accepts a list of words
+        # The Done when line of slice S2: the check script fails on this value.
+        self.assert_fails_on("test_scope_one_string", "repo.commands.test_scope.command",
+                             "list", "words")
+
+    def test_an_empty_command_fails_and_is_named(self):
+        # Scenario: A test list with no command
+        # Fails when: an empty list passes as the command of the test list
+        # The requirement: `command` is a list of words that is required and not empty, so
+        # `command: []` is no command either.
+        self.assert_fails_on("test_scope_empty_command", "repo.commands.test_scope.command")
+
+    def test_an_unknown_way_to_pass_a_test_fails_and_names_path_and_folder(self):
+        # Scenario: An unknown way to pass a test
+        # Fails when: `repo.commands.test_scope.each: file` passes, or its finding does not name
+        # `path` and `folder` as the values that the key accepts
+        self.assert_fails_on("test_scope_each_file", "repo.commands.test_scope.each",
+                             "path", "folder")
+
+    def test_a_test_list_with_no_command_fails_and_names_the_command(self):
+        # Scenario: A test list with no command
+        # Fails when: a test list with `each: folder` and no `command` passes, or its finding
+        # names another key than `repo.commands.test_scope.command`
+        self.assert_fails_on("test_scope_no_command", "repo.commands.test_scope.command")
+
+    def test_the_property_tool_and_the_document_pass(self):
+        # Scenario: The property tool and the document
+        # Fails when: `repo.property_tool: hypothesis` or `repo.test_strategy:
+        # docs/test-strategy.md` is refused as an unknown key or a wrong kind
+        output = self.assert_passes("property_tool_and_document")
+        self.assertEqual(news_lines(output), [], output)
+
+    def test_a_property_tool_that_is_no_text_fails_and_is_named(self):
+        # Scenario: The property tool and the document
+        # Fails when: a property tool given as a list of names passes
+        # The requirement: the check script fails and names a key whose value has the wrong
+        # kind; the property tool is the name of a tool, as text.
+        self.assert_fails_on("property_tool_not_text", "repo.property_tool", "text")
+
+    def test_a_document_outside_the_repo_fails_and_is_named(self):
+        # Scenario: The property tool and the document
+        # Fails when: a path of the test strategy document that leaves the repo with `..` passes
+        # The requirement: `repo.test_strategy` is the path of the document from the root of
+        # the repo, a path as `repo.glossary` is.
+        self.assert_fails_on("test_strategy_outside", "repo.test_strategy", "path")
+
+    def test_a_file_of_today_passes(self):
+        # Scenario: A file of today
+        # Fails when: a repo file of version 5 that holds none of the three keys fails, as if
+        # one of them were required
+        # The fixture `valid` holds none of the three keys. Only the part of the check script
+        # is tested here: what a slice, the test writer and the repo then do is in later slices.
+        text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
+        for key in ("test_scope", "property_tool", "test_strategy"):
+            with self.subTest(key=key):
+                self.assertNotIn(key, text)
+        output = self.assert_passes("valid")
+        self.assertEqual(news_lines(output), [], output)
+
+
+class TestEachTopicOfProgramDesignHasASwitch(CheckConfigTestCase):
+    """Requirement (project-config) Each topic of Program design has a switch."""
+
+    def test_one_topic_off_passes(self):
+        # Scenario: One topic off
+        # Fails when: `repo.program_design.libraries: off` is refused, or the three switches
+        # that the file leaves out are reported as missing
+        # The other three topics are on because their switches are absent: the check script
+        # names none of them.
+        output = self.assert_passes("program_design_libraries_off")
+        self.assertEqual([line for line in output.splitlines() if "program_design" in line], [],
+                         output)
+
+    def test_a_switch_with_another_value_fails_and_is_named(self):
+        # Scenario: A switch with another value
+        # Fails when: `repo.program_design.errors: maybe` passes, or its finding does not name
+        # the key with `on` and `off`
+        self.assert_fails_on("program_design_errors_maybe", "repo.program_design.errors",
+                             "on", "off")
+
+    def test_a_topic_that_does_not_exist_fails_and_is_named(self):
+        # Scenario: A topic that does not exist
+        # Fails when: a key `tests` under `repo.program_design` passes as if it were a fifth
+        # topic
+        self.assert_fails_on("program_design_tests_off", "repo.program_design.tests")
+
+
+class TestAFileOfVersion5WithTheFourNewKeys(CheckConfigTestCase):
+    """The Done when line of slice S2 of the change build-stages-and-tests: the check script
+    passes on a file of version 5 with the four new keys (its failure on
+    `repo.commands.test_scope.command: "pytest -q"` is the test of the scenario A command given
+    as one string)."""
+
+    def test_a_file_of_version_5_with_the_four_new_keys_passes(self):
+        # Scenario: none of its own; the Done when line of slice S2
+        # Fails when: a repo file of version 5 that holds the four new keys together fails or
+        # gets a line of news
+        text = (FIXTURES / "version_5_new_keys" / "i2c.yaml").read_text(encoding="utf-8")
+        self.assertEqual(text.splitlines()[0], "version: 5")
+        for key in ("test_scope:", "property_tool:", "test_strategy:", "program_design:"):
+            with self.subTest(key=key):
+                self.assertIn(key, text)
+        output = self.assert_passes("version_5_new_keys")
+        self.assertEqual(news_lines(output), [], output)
 
 
 class TestWorkspaceBlockAndLinkedWorktree(CheckConfigTestCase):
@@ -1030,7 +1287,7 @@ RUN_MD = REPO_ROOT / "skills" / "grilling" / "RUN.md"
 RUN_NAME = "the-run"
 
 # Scenario The workspace wins: the repo says `off`, the workspace file `on`.
-WORKSPACE_PLANNOTATOR = "version: 4\nglobal:\n  plannotator: on\nworkspace: {}\n"
+WORKSPACE_PLANNOTATOR = "version: 5\nglobal:\n  plannotator: on\nworkspace: {}\n"
 
 
 def repo_text(plannotator, autonomy=None):

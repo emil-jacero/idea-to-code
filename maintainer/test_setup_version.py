@@ -28,7 +28,10 @@ The record of a version stands under `maintainer/fixtures/setup-version/<n>/`, i
   path from the repo root. The files are `examples/openspec-config.yaml`,
   `examples/verify.md` and, since slice S3 of the change workspace, `examples/workspace-guide.md`,
   the template of the two sections that setup writes into the guide of a workspace (task 3.2 of
-  that change: its hash goes into the record of version 4).
+  that change: its hash goes into the record of version 4). The change build-stages-and-tests
+  adds no copied file: setup drafts the test strategy document from `examples/test-strategy.md`
+  and copies neither it nor the worked examples, so the record of version 5 holds no hash of
+  them (the block "The version record" of its interface sheet).
 
 `owed` below is the comparison of the design. The record test calls it with the real values;
 the two scenario tests call it with the real record and one value changed.
@@ -56,13 +59,28 @@ RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
 WORKSPACE_GUIDE_REL = "examples/workspace-guide.md"
 COPIED = ["examples/openspec-config.yaml", "examples/verify.md", WORKSPACE_GUIDE_REL]
 
-# The current version of the kit: version 4, because the change workspace gave the block
-# `workspace` of i2c.yaml the optional key `openspec_store` (delta spec config-migration: The
-# step to version 4).
-CURRENT_VERSION = 4
+# The current version of the kit: version 5, because the change build-stages-and-tests gave the
+# block `repo` of i2c.yaml four optional keys (delta spec config-migration: The fifth step changes
+# only the line of the version).
+CURRENT_VERSION = 5
 
 # The one key that version 4 adds to the keys of version 3.
 KEY_OF_VERSION_4 = "workspace.openspec_store"
+
+# The keys that version 5 adds to the keys of version 4, as `check_config.py --keys` prints them:
+# the keys of the block "The config check" of the interface sheet of the change
+# build-stages-and-tests. The maps `repo.commands.test_scope` and `repo.program_design` get no
+# line of their own, as `repo.tracker` gets none.
+KEYS_OF_VERSION_5 = [
+    "repo.commands.test_scope.command",
+    "repo.commands.test_scope.each",
+    "repo.property_tool",
+    "repo.test_strategy",
+    "repo.program_design.interfaces",
+    "repo.program_design.libraries",
+    "repo.program_design.errors",
+    "repo.program_design.layout_and_names",
+]
 
 VERSION_IN_CHECK = re.compile(r"^CURRENT_VERSION = (\d+)\s*$", re.M)
 VERSION_HEADING = re.compile(r"^## Version (\d+)\s*$", re.M)
@@ -290,15 +308,29 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         keys_2, _ = read_record(2)
         self.assertEqual(sorted(keys_2), sorted(keys_1))
 
-    def test_the_check_script_accepts_the_keys_of_version_3_and_the_store_of_a_workspace(self):
-        # Requirement The step to version 4: version 4 exists because the block `workspace`
-        # gained the optional key `openspec_store`. The check script accepts each key of the
-        # record of version 3 and `workspace.openspec_store`, and no other new key. The line of
-        # the block `workspace` itself may go, now that the block holds a key.
-        keys_3, _ = read_record(3)
+    def test_the_check_script_accepts_the_keys_of_version_4_and_the_eight_keys_of_version_5(self):
+        # Scenario: The keys are listed
+        # Fails when: the check script lists a key that version 5 does not add, leaves out one
+        # of its eight keys, or drops a key of version 4
+        # Requirement The fifth step changes only the line of the version: version 5 exists
+        # because the block `repo` gained four optional keys. The check script accepts each key
+        # of the record of version 4 and the eight keys of version 5, and no other new key.
+        # This test replaces the one of version 4, which compared the check script with the
+        # record of version 3; the record test of version 4 below keeps that comparison.
+        keys_4, _ = read_record(4)
         accepted = accepted_keys()
-        self.assertEqual(sorted(set(accepted) - set(keys_3)), [KEY_OF_VERSION_4])
-        self.assertEqual(sorted(set(keys_3) - set(accepted) - {"workspace"}), [])
+        self.assertEqual(sorted(set(accepted) - set(keys_4)), sorted(KEYS_OF_VERSION_5))
+        self.assertEqual(sorted(set(keys_4) - set(accepted)), [])
+
+    def test_the_record_of_version_5_holds_the_keys_of_version_4_and_the_new_keys(self):
+        # Scenario: A key is added and the version stays
+        # Fails when: the record `maintainer/fixtures/setup-version/5/` is missing, or its keys
+        # are not the keys of version 4 and the eight keys of version 5
+        # Task 2.3: the record folder 5 holds the keys of version 5.
+        keys_4, _ = read_record(4)
+        keys_5, _ = read_record(5)
+        self.assertEqual(sorted(set(keys_5) - set(keys_4)), sorted(KEYS_OF_VERSION_5))
+        self.assertEqual(sorted(set(keys_4) - set(keys_5)), [])
 
     def test_the_record_of_version_4_holds_the_keys_of_version_3_and_the_store(self):
         # Task 1.3: the record folder 4 holds the keys of version 4, which are the keys of
