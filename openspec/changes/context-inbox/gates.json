@@ -23,5 +23,17 @@
       }
     ],
     "datetime": "2026-12-12T12:03:50Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed two fix rounds, the build report names a disputed test, three tests delivered early and the stops of the build, and the last verify report still lists leads. The owner approved the guided review of the branch.",
+    "result": "approve",
+    "datetime": "2026-12-13T19:31:26Z"
   }
 }
