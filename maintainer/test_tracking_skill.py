@@ -36,6 +36,13 @@ The contract (the writer of the skill text follows it):
   a repo line ` · change <name> · <pull request link>`, which the section writes on the line of
   the repo. The tests of the Idea phase and the pr skill of S4 are in
   maintainer/test_idea_skill.py.
+- Slice S5 (the tick and the close) adds the section `Tick and close` of ITEM.md, from the
+  scenarios The owner asks for a tick of a merged pull request, The pull request is still open,
+  The last line and No ask of the delta spec tracking-item, and from the block "The tracking
+  skill" of the interface sheet. Literal forms of that section: the commands `gh pr view <link>
+  --json state`, `gh issue edit <item> --body-file` and `gh issue close <item>`, in that order,
+  the state `MERGED` and the ticked box `- [x]`. The tests of the Board initiative of S5 are in
+  maintainer/test_inbox_skill.py.
 - A test whose name starts with `test_guard_` holds before the slice by design.
 """
 
@@ -361,6 +368,138 @@ class TestAnEditOfOneLine(JoinCase):
         # slice S2.
         # Fails when: no sentence of ITEM.md says that no script and no hook writes an item.
         self.assertRule(r"\bno script\b", r"\bno hook\b", r"\bwrit")
+
+
+# ---------------------------------------------------------------------------
+# Slice S5: tracking-item, The owner starts each tick and the close
+# ---------------------------------------------------------------------------
+
+PR_STATE = "gh pr view <link> --json state"
+CLOSE_ITEM = "gh issue close <item>"
+TICKED = "- [x]"
+
+
+class TickCase(ItemCase):
+    def setUp(self):
+        super().setUp()
+        self.tick = section(self.item, "Tick and close")
+
+
+class TestTheOwnerAsksForATickOfAMergedPullRequest(TickCase):
+    """Scenario: The owner asks for a tick of a merged pull request. The agent ticks that line and
+    changes no other line. Interface sheet, Tick and close: `gh pr view <link> --json state`
+    first, a tick only on `MERGED`."""
+
+    def test_the_tick_and_close_section_exists(self):
+        # Fails when: ITEM.md has no section `Tick and close`.
+        self.assertTrue(self.tick.strip(), "%s has no section `Tick and close`" % ITEM_REL)
+
+    def test_tick_and_close_reads_the_state_of_the_pull_request(self):
+        # Fails when: the section Tick and close does not give `gh pr view <link> --json state`.
+        self.assertIn(PR_STATE, self.tick)
+
+    def test_a_tick_only_on_the_state_merged(self):
+        # Fails when: no sentence of Tick and close says that a line is ticked only on `MERGED`.
+        self.assertRule(r"`MERGED`", r"\btick", r"\bonly\b|\bwhen\b|\bif\b", text=self.tick)
+
+    def test_the_tick_writes_the_body_back_with_gh_issue_edit_from_a_file(self):
+        # Fails when: the section Tick and close does not give `gh issue edit <item> --body-file`.
+        self.assertIn(EDIT_BODY, self.tick)
+
+    def test_the_state_is_read_before_the_edit(self):
+        # Fails when: in Tick and close, `gh pr view` does not stand before `gh issue edit`.
+        view = self.tick.find("gh pr view")
+        edit = self.tick.find("gh issue edit")
+        self.assertNotEqual(view, -1, "Tick and close gives no `gh pr view`")
+        self.assertNotEqual(edit, -1, "Tick and close gives no `gh issue edit`")
+        self.assertLess(view, edit)
+
+    def test_the_tick_reads_the_body_of_the_item_before_its_edit(self):
+        # Requirement Each write of an item goes through gh: before each edit of the body, the
+        # agent reads the body of the issue. The section gives the read or says it.
+        # Fails when: Tick and close neither gives `gh issue view` nor holds a sentence that says
+        # to read the body or the item first.
+        self.assertTrue(
+            "gh issue view" in self.tick
+            or matching(self.tick, r"\bread", r"\bbody\b|\bitem\b", r"\bbefore\b|\bfirst\b"),
+            "Tick and close neither gives `gh issue view` nor says to read the body first")
+
+    def test_a_ticked_line_starts_with_a_ticked_box(self):
+        # The tick turns `- [ ]` into `- [x]`, the ticked box of a Markdown task list.
+        # Fails when: the section Tick and close does not give `- [x]`.
+        self.assertIn(TICKED, self.tick)
+
+    def test_the_tick_changes_that_line_and_no_other_line(self):
+        # Fails when: no sentence of Tick and close says that the tick changes the one line of the
+        # repo and no other line.
+        self.assertRule(r"\bone (repo )?line\b|\bthat line\b|\bthe line of (the|its|this|one) repo\b",
+                        r"\bonly\b|\bno other\b|\bnothing else\b|\bevery other line\b",
+                        text=self.tick)
+
+
+class TestThePullRequestIsStillOpen(TickCase):
+    """Scenario: The pull request is still open. The agent ticks nothing and says that the pull
+    request is not merged."""
+
+    def test_a_state_other_than_merged_ticks_nothing(self):
+        # Fails when: no sentence of Tick and close says that an open pull request, or a state
+        # other than `MERGED`, ticks nothing.
+        self.assertRule(r"\bopen\b|\bnot `?MERGED`?|\bother state\b|\bany other\b",
+                        r"\btick(s)? nothing\b|\bno tick\b|\bdo(es)? not tick\b|\bnever tick",
+                        text=self.tick)
+
+    def test_the_agent_says_that_the_pull_request_is_not_merged(self):
+        # Fails when: no sentence of Tick and close says that the agent tells the owner that the
+        # pull request is not merged.
+        self.assertRule(r"\b(say|tell|report)", r"\bnot merged\b", text=self.tick)
+
+
+class TestTheLastLine(TickCase):
+    """Scenario: The last line. When the agent ticks the last unticked line of an item, it closes
+    the issue, with `gh issue close <item>`."""
+
+    def test_tick_and_close_gives_gh_issue_close(self):
+        # Fails when: the section Tick and close does not give `gh issue close <item>`.
+        self.assertIn(CLOSE_ITEM, self.tick)
+
+    def test_the_last_tick_closes_the_item(self):
+        # Fails when: no sentence of Tick and close says that the tick of the last line closes the
+        # item or the issue.
+        self.assertRule(r"\blast\b", r"\btick|\bunticked\b", r"\bclose", r"\bitem\b|\bissue\b",
+                        text=self.tick)
+
+    def test_the_close_stands_after_the_edit(self):
+        # Fails when: in Tick and close, `gh issue close` does not stand after `gh issue edit`.
+        edit = self.tick.find("gh issue edit")
+        close = self.tick.find("gh issue close")
+        self.assertNotEqual(edit, -1, "Tick and close gives no `gh issue edit`")
+        self.assertNotEqual(close, -1, "Tick and close gives no `gh issue close`")
+        self.assertLess(edit, close)
+
+
+class TestNoAsk(TickCase):
+    """Scenario: No ask. When a pull request of a line merges and the owner asks nothing, no agent
+    ticks the line. Requirement: the agent ticks a line only when the owner asks, and the owner
+    may tick a line and close the item by hand."""
+
+    def test_the_agent_ticks_only_when_the_owner_asks(self):
+        # Fails when: no sentence of Tick and close says that the agent ticks only on the owner's
+        # ask or yes.
+        self.assertRule(r"\btick", r"\bowner\b", r"\bask|\byes\b", r"\bonly\b|\bnever\b|\bno\b",
+                        text=self.tick)
+
+    def test_a_merge_with_no_ask_ticks_nothing(self):
+        # Fails when: no sentence of Tick and close says that a merge with no ask of the owner
+        # ticks nothing.
+        self.assertRule(r"\bmerg", r"\btick", NEG,
+                        r"\basks? nothing\b|\bno ask\b|\bwithout (an |the owner's )?ask"
+                        r"|\bnot ask|\bunasked\b|\bon its own\b|\bby itself\b",
+                        text=self.tick)
+
+    def test_the_owner_may_tick_and_close_by_hand(self):
+        # Fails when: no sentence of Tick and close says that the owner may tick a line and close
+        # the item by hand.
+        self.assertRule(r"\bowner\b", r"\bby hand\b", r"\btick", r"\bclose", text=self.tick)
 
 
 if __name__ == "__main__":

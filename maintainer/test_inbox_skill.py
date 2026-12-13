@@ -30,6 +30,9 @@ The contract (the writer of the skill follows it):
   says so. No file under skills/ names `parts.plannotator`, a key of the block `agents` or
   `workspace.plannotator`, apart from the migration program and the migration guide. A test
   whose name starts with `test_guard_` holds before the change by design.
+- tracking-item S5: the section The Board says that the run of the workspace makes one
+  initiative per tracking item, named by the title of the item, after it writes the item, and
+  that the card of a repo run whose idea names the item names that initiative.
 """
 
 import re
@@ -251,6 +254,38 @@ class InboxRuleCase(unittest.TestCase):
     def test_the_inbox_skill_holds_the_rule_of_a_session_another_agent_started(self):
         self.assertRule(r"Inbox tool", r"\breports?\b", r"\bthread\b",
                         r"another agent|other agent|chief of staff|starter|\bworker\b")
+
+
+class BoardInitiativeCase(unittest.TestCase):
+    """tracking-item S5, requirement An item is one Board initiative. The rules stand in the
+    section The Board of skills/inbox/SKILL.md (interface sheet, The Board initiative)."""
+
+    def setUp(self):
+        self.board = section(read(INBOX), "The Board")
+
+    def assertBoardRule(self, *patterns):
+        self.assertTrue(
+            has_sentence(self.board, *patterns),
+            f"no sentence of The Board in skills/inbox/SKILL.md holds all of {patterns}",
+        )
+
+    # Scenario: A run of the workspace writes an item
+    def test_one_initiative_per_item_named_by_the_title_of_the_item(self):
+        # Fails when: no sentence of The Board says one initiative, named by the title of the item.
+        self.assertBoardRule(r"\bone (Board )?initiative\b", r"\bitem\b", r"\btitle\b")
+
+    def test_the_run_of_the_workspace_makes_the_initiative_after_it_writes_the_item(self):
+        # Fails when: no sentence of The Board says that the run of the workspace makes the
+        # initiative after the item is written.
+        self.assertBoardRule(r"\binitiative\b", r"run of the workspace|workspace run",
+                             r"\bafter\b", r"\bwrit")
+
+    # Scenario: A repo run of the item
+    def test_the_card_of_a_repo_run_of_the_item_names_its_initiative(self):
+        # Fails when: no sentence of The Board says that the card of a repo run whose idea names
+        # the item names the initiative of the item.
+        self.assertBoardRule(r"\bcard\b", r"\brepo run\b", r"\bidea\b|`?Part of`?",
+                             r"\bnames?\b", r"\binitiative\b")
 
 
 class PointerCase(unittest.TestCase):
