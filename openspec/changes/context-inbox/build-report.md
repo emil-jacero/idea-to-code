@@ -386,3 +386,7 @@ Three, in one Inbox message:
 
 - The leads of the first fix round still stand: the `card` field of `status.yaml`, the `core.worktree` branch with no test, the bytes of the sha256 of a malformed line, a malformed-line test only for `messages.jsonl`, and no test of the tie rule or of a question settled by a replace.
 - A malformed line yields a fault in the run whatever thread it stands in, and after the budget is spent; the requirement is unconditional.
+
+### Answers
+
+- Answer: past | 2c5b2da100e11b071b701fea9f3a6bbdf6a2dbc3 | keep | title of 73 characters, two over the limit | 2026-12-13T18:45Z
