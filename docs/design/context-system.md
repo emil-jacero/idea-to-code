@@ -4,8 +4,10 @@
 it, and none of them merges before the Ship change is released. Change 1, `context-core`, is built on
 its branch: the core library `skills/context/context_core/`, the ten type files of its row in
 [The six changes](#the-six-changes), `context-record` (`add`, `answer`, `check`) and
-`context-print` (`resume`, `decisions`, `cards`, `autonomy`). No skill calls them yet. Changes 2 to
-6 are not built, so every other part, type, print and the skill text below are still design.
+`context-print` (`resume`, `decisions`, `cards`, `autonomy`). Change 2, `context-inbox`, is built on
+its branch, stacked on change 1: `context-inbox read`, the type files `interaction` and `artifact`,
+and the part of the resume print that the Inbox brought. No skill calls these commands yet. Changes 3
+to 6 are not built, so every other part, type, print and the skill text below are still design.
 
 The context system keeps everything a run must not lose: every question, answer and decision of the
 owner or an agent, every interaction of the owner in the Plannotator Inbox, every finding that Verify
@@ -375,7 +377,7 @@ The reader:
 | --- | --- |
 | A question of a linked thread whose first line matches an open question of the run | `status` `sent`, with `<message id>/<key>` in `ref` |
 | An answer sent on such a question (`sent_reply_id` set) | `answer`, by `owner`, with the note as `why` and `quote`; source `inbox` |
-| An answer sent on a card whose question the run settled already (in the chat, or by a drop or a replace) | `interaction` `late-answer` that names the question; and, when its pick differs from the answer that settled it, a `status` fault that names both (change 2) |
+| An answer sent on a card whose question the run settled already (in the chat, or by a drop or a replace) | `interaction` `late-answer` that names the question; and, when its pick differs from the answer that settled it, a `status` fault that names both |
 | An answer sent on a card of the phase-end batch | `confirm` on its proposal (change 4) |
 | An answer sent on a card of the leads list | `status` on its lead (change 5) |
 | A reaction settled and delivered (`ack.settled_seq` set, `not_sent` unset) | `interaction` `reaction` |
@@ -621,7 +623,7 @@ the log.
 
 | Print | Holds | Reader |
 | --- | --- | --- |
-| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the open leads; what the Inbox brought since the session's last event; the last Inbox `seq` read | A session that starts or resumes a step |
+| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the open leads; what the Inbox brought since the session's last event (the answers, with their question, and the interactions, by kind), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
 | `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
 | `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
@@ -938,11 +940,12 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
   then writes the `status` `off` once per run).
 - Exit 1: a format break; the line's `seq`, kind and the missing or changed field on standard error;
   no record written and the cursor unchanged. Also exit 1 when an answered card of the linked thread
-  matches no question, proposal or lead of the run, or is a late answer whose pick differs from the
+  matches no question of the run (proposals and leads join the match in changes 4 and 5), or is a late answer whose pick differs from the
   settled answer: the records before it are written, one `status` fault names the card (and the
   settled answer), the card is listed on standard error, and the cursor moves past its line.
 - Each new message body of a linked thread goes to the artifact extractor with no stamp: a pull
-  request or issue is recorded with `state: pending`, and the stamp runs later.
+  request or issue is recorded with `state: pending`, and the stamp runs later. (Change 3 adds this
+  handoff; the reader of change 2 records only the attachments of a message.)
 - Exit 2: no run folder; a `--data-dir` that does not exist.
 
 It hides Plannotator's file layout and line form, the project key, the cursor, the snapshot
