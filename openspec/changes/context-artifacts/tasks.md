@@ -26,8 +26,8 @@
 
 ## 6. Path rules and normalization
 
-- [ ] 6.1 Add tests at the command line for the scenarios "A placeholder, a glob and a date", "A glob stem", "A slice prefix", "An absolute fragment", "An absolute path inside the repo", "A path under the home folder", "A path that is gone" and "A folder"
-- [ ] 6.2 Add the false-hit rules for paths, the strip of the `S<n>/` prefix, and the normalization to a repo path or a `<home>/` path
+- [x] 6.1 Add tests at the command line for the scenarios "A placeholder, a glob and a date", "A glob stem", "A slice prefix", "An absolute fragment", "An absolute path inside the repo", "A path under the home folder", "A path that is gone" and "A folder"
+- [x] 6.2 Add the false-hit rules for paths, the strip of the `S<n>/` prefix, and the normalization to a repo path or a `<home>/` path
 
 ## 7. Bare file names
 

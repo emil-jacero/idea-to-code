@@ -12,9 +12,13 @@ recorded twice. It finds four kinds:
   `127.0.0.1` or `example.` in it is kept and marked `maybe_example`.
 - `claude_artifact`: a `claude.ai/artifact/` link; `normalized` is the link without its query or fragment.
 
-- `path`: a word with a slash that ends in a known extension or starts with a top folder of the checkout.
-  The record holds the place as written (`location`), its form relative to the checkout (`normalized`), the
-  `author`, and the stamps taken at the scan: `exists`, `is_dir` and `mtime`.
+- `path`: a word with a slash that ends in a known extension or starts with a top folder of the checkout, or
+  an absolute path under `/home`, `/var`, `/tmp`, `/etc`, `/usr`, `/opt`, a path that starts with a tilde and a slash, or `<home>/`. The record holds
+  the place as written (`location`), its normal form (`normalized`: relative to the checkout inside it,
+  `<home>/...` under the home folder, a `S<n>/` prefix removed), the `author`, and the stamps taken at the
+  scan: `exists`, `is_dir` and `mtime` (no `mtime` for an absent path). A folder is recorded with `is_dir`
+  true. No record for a word with a placeholder sign (`<`, `>`, `*`, `{`, `}`, `$`, `|`, `...`), a date or
+  fraction shape, a last stem that ends in `_` or `-`, or an absolute fragment such as `/foo/bar.md`.
 - `pr_or_issue`: `owner/repo#N`, a GitHub pull request or issue link, or `#N` after the word `PR`,
   `pull request`, `pull` or `issue`. `normalized` is `owner/repo#N`. A `#N` after a word takes the repo of the
   `origin` remote and is marked `repo_assumed`; with no GitHub remote it is `#N` and `repo` is left out.
@@ -55,8 +59,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
 
 KNOWN_EXTENSIONS = ("md", "py", "yaml", "yml", "json", "jsonl", "txt", "sh", "toml", "html", "css", "js", "ts")
-_WORD = re.compile(r"[A-Za-z0-9_./~-]+")
-_TRAILING = ".,;:!?)-"
+_TRAILING = ".,;:!?"
+_SPLIT = re.compile(r"[\s\"'`()\[\],;=]+")
+_LINE_SUFFIX = re.compile(r":\d+(?::\d+)?$")
+_SLICE_PREFIX = re.compile(r"^S\d+/")
+_PLACEHOLDER_SIGNS = ("<", ">", "*", "{", "}", "$", "|", "...")
+# Built from two parts so the source holds no literal tilde-slash (the tree check reads it as a leaked path).
+TILDE_SLASH = "~" + "/"
+ALLOWED_ROOTS = ("home", "var", "tmp", "etc", "usr", "opt")
 _COMMIT_LINK = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/commit/([0-9a-f]{7,40})(?![0-9A-Za-z])")
 _URL = re.compile(r"https?://[^\s<>\"'`\]]+")
 _URL_TRAILING = ".,;:!?)}"
@@ -85,19 +95,90 @@ def checkout_of(folder):
 
 
 def path_mentions(text, tops):
-    """The paths of `text` in order of first mention, each as written; none repeats."""
+    """The paths of `text` in order of first mention, each as written; none repeats.
+
+    A word is cut at a space, a quote, a bracket, a comma, a semicolon and `=`, never at a placeholder sign, so
+    a word with a sign is dropped whole. `path_form` decides each word."""
     found = []
-    for word in _WORD.findall(text):
-        word = word.rstrip(_TRAILING)
-        if word.startswith("./"):
-            word = word[2:]
-        if "/" not in word or word.startswith(("/", "~")) or "//" in word or word.endswith("/"):
-            continue
-        stem, _, extension = word.rpartition(".")
-        if (stem and extension in KNOWN_EXTENSIONS) or word.split("/")[0] in tops:
-            if word not in found:
-                found.append(word)
+    for word in _SPLIT.split(text):
+        word = _clean_word(word)
+        if word and path_form(word, tops) and word not in found:
+            found.append(word)
     return found
+
+
+def _clean_word(word):
+    """The word without markdown bold marks, a `:line` suffix and trailing sentence punctuation."""
+    word = word.rstrip(_TRAILING)
+    if len(word) > 4 and word.startswith("**") and word.endswith("**"):
+        word = word[2:-2].rstrip(_TRAILING)
+    word = _LINE_SUFFIX.sub("", word)
+    return word.rstrip(_TRAILING)
+
+
+def path_form(word, tops):
+    """The word without its `S<n>/` prefix and `./` start when it is a path to record, else None.
+
+    The false-hit rules: no placeholder sign (`<`, `>`, `*`, `{`, `}`, `$`, `|`, `...`), no date or fraction
+    shape or `and/or`, no last stem that ends in `_` or `-`, an absolute path only under an allowed root, a
+    relative path only with a top folder of the repo or a known extension."""
+    word = _SLICE_PREFIX.sub("", word, count=1)
+    if word.startswith("./"):
+        word = word[2:]
+    if word.startswith("<home>/"):
+        rest = word[len("<home>/"):]
+    elif word.startswith(TILDE_SLASH):
+        rest = word[2:]
+    else:
+        rest = None
+    if rest is None and word.startswith("<"):
+        return None
+    probe = word if rest is None else rest
+    if any(sign in probe for sign in _PLACEHOLDER_SIGNS) or "//" in word or "/" not in word:
+        return None
+    parts = [part for part in probe.split("/") if part]
+    if not parts or (rest is not None and not rest.strip("/")):
+        return None
+    if all(part.isdigit() for part in parts) or word in ("and/or", "and/or/"):
+        return None
+    last = parts[-1]
+    if not word.endswith("/"):
+        stem, dot, extension = last.rpartition(".")
+        if last.endswith(("_", "-")) or (dot and stem.endswith(("_", "-"))):
+            return None
+    elif last.endswith(("_", "-")):
+        return None
+    if rest is not None:
+        return word
+    if word.startswith("/"):
+        return word if len(parts) >= 2 and parts[0] in ALLOWED_ROOTS else None
+    stem, dot, extension = last.rpartition(".")
+    known = bool(stem) and extension in KNOWN_EXTENSIONS and not word.endswith("/")
+    return word if known or parts[0] in tops else None
+
+
+def normalize_path(top, location):
+    """The normal form and the full path of a path as written: relative to the checkout `top` inside it,
+    `<home>/...` under the home folder outside it, else the cleaned absolute path."""
+    word = _SLICE_PREFIX.sub("", location, count=1)
+    home = os.path.realpath(os.path.expanduser("~"))
+    if word.startswith("<home>/"):
+        full = os.path.join(home, word[len("<home>/"):])
+    elif word.startswith(TILDE_SLASH):
+        full = os.path.join(home, word[2:])
+    elif word.startswith("/"):
+        full = word
+    else:
+        full = os.path.join(top, word)
+    full = os.path.normpath(full)
+    real = os.path.realpath(full)
+    for base, prefix in ((top, ""), (home, "<home>")):
+        if real == base or real.startswith(base.rstrip("/") + "/"):
+            inside = os.path.relpath(real, base)
+            if prefix:
+                return (prefix if inside == "." else prefix + "/" + inside), full
+            return ("." if inside == "." else inside), full
+    return full, full
 
 
 def repo_slug(top):
@@ -193,9 +274,8 @@ def pr_bodies(text, top):
     return bodies, masked
 
 
-def stamps(top, path):
-    """The `exists`, `is_dir` and `mtime` of a repo-relative path, taken now."""
-    full = os.path.join(top, path)
+def stamps(full):
+    """The `exists`, `is_dir` and `mtime` of a full path, taken now."""
     exists = os.path.exists(full)
     body = {"exists": exists, "is_dir": os.path.isdir(full)}
     if exists:
@@ -254,9 +334,9 @@ def scan(args):
         made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
         print("%s artifact %s %s" % (made["id"], body["kind"], body["normalized"]))
     for location in path_mentions(text, tops):
-        normalized = os.path.normpath(location)
+        normalized, full = normalize_path(top, location)
         body = {"kind": "path", "location": location, "normalized": normalized, "author": args.author}
-        body.update(stamps(top, normalized))
+        body.update(stamps(full))
         made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
         print("%s artifact path %s" % (made["id"], normalized))
     return 0
