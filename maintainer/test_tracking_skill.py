@@ -43,6 +43,17 @@ The contract (the writer of the skill text follows it):
   --json state`, `gh issue edit <item> --body-file` and `gh issue close <item>`, in that order,
   the state `MERGED` and the ticked box `- [x]`. The tests of the Board initiative of S5 are in
   maintainer/test_inbox_skill.py.
+- Slice S6 (the list and the pick) adds four sections to SKILL.md: `Find the open items`,
+  `Read each item`, `In a repo` and `The pick`, from the requirements The tracking skill lists
+  and reads the open items and A pick of an item starts its next step of the delta spec
+  tracking-item, and from the block "The tracking skill" of the interface sheet. Literal forms of
+  those sections: the command `gh issue list --repo <place> --state open --search '"Repos, in
+  merge order" in:body' --json number,title,url,body` (Find the open items), the command `gh pr
+  view <link> --json state`, the state `MERGED` and a count of the form `2 of 5 repos merged`
+  (Read each item), and the commands `/idea-to-code:idea` and `/idea-to-code:build <change>`
+  (The pick). The scenario A session starts is held by the hooks of the plugin and the First act
+  of the worker skill, which name no `gh issue list` and no tracking item, and by two sentences
+  of SKILL.md.
 - A test whose name starts with `test_guard_` holds before the slice by design.
 """
 
@@ -500,6 +511,247 @@ class TestNoAsk(TickCase):
         # Fails when: no sentence of Tick and close says that the owner may tick a line and close
         # the item by hand.
         self.assertRule(r"\bowner\b", r"\bby hand\b", r"\btick", r"\bclose", text=self.tick)
+
+
+# ---------------------------------------------------------------------------
+# Slice S6: tracking-item, The tracking skill lists and reads the open items, and A pick of an
+# item starts its next step
+# ---------------------------------------------------------------------------
+
+SKILL_REL = "skills/tracking/SKILL.md"
+LIST_ITEMS = ("gh issue list --repo <place> --state open --search "
+              "'\"Repos, in merge order\" in:body' --json number,title,url,body")
+# `/idea-to-code:idea`, and not a longer name that starts with it.
+IDEA_COMMAND = r"/idea-to-code:idea\b(?!-)"
+BUILD_COMMAND = "/idea-to-code:build <change>"
+NOT_TICKED = r"\bnot ticked\b|\bunticked\b|`- \[ \]`"
+REPO_OF_LINE = r"\brepo of (the|that|its) line\b|\bthat repo\b|\bits repo\b"
+HOOKS = REPO_ROOT / "hooks"
+HOOKS_JSON = REPO_ROOT / ".claude-plugin" / "hooks.json"
+WORKER = SKILLS / "worker" / "SKILL.md"
+
+
+class SkillCase(unittest.TestCase):
+    def setUp(self):
+        self.skill = read_or_empty(SKILL_MD)
+        self.find = section(self.skill, "Find the open items")
+        self.read = section(self.skill, "Read each item")
+        self.in_repo = section(self.skill, "In a repo")
+        self.pick = section(self.skill, "The pick")
+
+    def assertRule(self, *patterns, text=None, where=SKILL_REL):
+        text = self.skill if text is None else text
+        self.assertTrue(matching(text, *patterns),
+                        "no sentence of %s holds all of %s" % (where, patterns))
+
+
+class TestTheListInAWorkspace(SkillCase):
+    """Scenario: The list in a workspace. The skill lists the open issues of the place of
+    `workspace.tracker` whose body holds `## Repos, in merge order`, each with its title, its
+    link and its count of ticked lines. Interface sheet: Find the open items and Read each
+    item."""
+
+    def test_the_find_the_open_items_section_exists(self):
+        # Fails when: SKILL.md has no section `Find the open items`.
+        self.assertTrue(self.find.strip(), "%s has no section `Find the open items`" % SKILL_REL)
+
+    def test_find_the_open_items_gives_gh_issue_list_with_the_search_of_the_heading(self):
+        # Fails when: the section Find the open items does not give the command
+        # `gh issue list --repo <place> --state open --search '"Repos, in merge order" in:body'
+        # --json number,title,url,body` of the interface sheet.
+        self.assertIn(LIST_ITEMS, self.find)
+
+    def test_the_tracker_of_a_workspace_is_workspace_tracker(self):
+        # Fails when: no sentence of Find the open items names `workspace.tracker` as the tracker
+        # in a workspace.
+        self.assertRule(r"`workspace\.tracker`", r"\b(in|of) a workspace\b|\ba workspace\b",
+                        text=self.find)
+
+    def test_the_read_each_item_section_exists(self):
+        # Fails when: SKILL.md has no section `Read each item`.
+        self.assertTrue(self.read.strip(), "%s has no section `Read each item`" % SKILL_REL)
+
+    def test_each_item_shows_its_title_its_link_and_its_count_of_ticked_lines(self):
+        # Requirement: for each issue, its title, its link and its count of ticked lines.
+        # Fails when: no sentence of SKILL.md names the title, the link and the count of ticked
+        # lines of an item.
+        self.assertRule(r"\btitle\b", r"\blink\b|\burl\b",
+                        r"\bcount\b|\bnumber of\b|\bhow many\b", r"\bticked\b")
+
+    def test_the_count_reads_as_n_of_m_repos_merged(self):
+        # Interface sheet: the count of ticked lines, such as `2 of 5 repos merged`.
+        # Fails when: Read each item gives no count of the form `<n> of <m> repos merged`.
+        self.assertRegex(self.read, r"(\d+|<\w+>) of (\d+|<\w+>) repos merged")
+
+
+class TestTheListInARepo(SkillCase):
+    """Scenario: The list in a repo. In a repo whose file holds `repo.tracker`, the skill lists
+    only the open items that hold a line of that repo. Interface sheet, In a repo: only the items
+    with a line whose repo is the folder name of the repo's main checkout."""
+
+    def test_the_tracker_of_a_repo_is_repo_tracker(self):
+        # Fails when: no sentence of Find the open items names `repo.tracker` as the tracker in a
+        # repo.
+        self.assertRule(r"`repo\.tracker`", r"\b(in|of) a repo\b|\ba repo\b", text=self.find)
+
+    def test_the_in_a_repo_section_exists(self):
+        # Fails when: SKILL.md has no section `In a repo`.
+        self.assertTrue(self.in_repo.strip(), "%s has no section `In a repo`" % SKILL_REL)
+
+    def test_in_a_repo_only_the_items_with_a_line_of_that_repo(self):
+        # Fails when: no sentence of In a repo says that only the items with a line of the repo
+        # are listed.
+        self.assertRule(r"\bonly\b", r"\bitems?\b", r"\bline\b", r"\brepo\b", text=self.in_repo)
+
+    def test_the_repo_of_a_line_is_the_folder_name_of_the_main_checkout(self):
+        # Fails when: no sentence of In a repo names the folder name of the main checkout as the
+        # repo that a line must name.
+        self.assertRule(r"\bfolder name\b|\bname of the folder\b", r"\bmain checkout\b",
+                        text=self.in_repo)
+
+
+class TestAMergedLineThatIsNotTicked(SkillCase):
+    """Scenario: A merged line that is not ticked. The skill shows that line as merged, and ticks
+    it only on the owner's yes. Interface sheet: `gh pr view <link> --json state` for each linked
+    pull request (Read each item); the line is offered for a tick first, by Tick and close of
+    ITEM.md (The pick)."""
+
+    def test_read_each_item_gives_gh_pr_view_for_each_linked_pull_request(self):
+        # Fails when: the section Read each item does not give `gh pr view <link> --json state`.
+        self.assertIn(PR_STATE, self.read)
+
+    def test_a_merged_line_that_is_not_ticked_is_shown_as_merged(self):
+        # Fails when: no sentence of Read each item says that a line whose pull request is
+        # `MERGED` and that is not ticked is shown as merged.
+        self.assertRule(r"`MERGED`", NOT_TICKED, r"\bshow|\bmark|\blist", r"\bas merged\b",
+                        text=self.read)
+
+    def test_the_pick_offers_the_merged_line_for_a_tick_first(self):
+        # Fails when: no sentence of The pick says that a merged line that is not ticked is
+        # offered for a tick first.
+        self.assertRule(r"\bmerged\b", NOT_TICKED, r"\boffer|\bask", r"\btick\b",
+                        r"\bfirst\b|\bbefore\b", text=self.pick)
+
+    def test_the_tick_goes_by_tick_and_close_of_item_md(self):
+        # Fails when: no sentence of The pick names Tick and close of `ITEM.md`.
+        self.assertRule(r"\bTick and close\b", r"ITEM\.md", text=self.pick)
+
+    def test_the_skill_ticks_only_on_the_owner_yes(self):
+        # Fails when: no sentence of SKILL.md says that the line is ticked only on the owner's
+        # yes.
+        self.assertRule(r"\btick", r"\bowner\b", r"\byes\b", r"\bonly\b|\bnever\b|\bno\b")
+
+
+class TestNoTracker(SkillCase):
+    """Scenario: No tracker. In a folder whose file names no tracker, the skill says that no
+    tracker is named, and lists nothing."""
+
+    def test_with_no_tracker_the_skill_says_so_and_lists_nothing(self):
+        # Fails when: no sentence of Find the open items says that with no tracker the skill
+        # says so and lists nothing.
+        self.assertRule(r"\bno tracker\b|\bnames no tracker\b|\bno `?(workspace|repo)\.tracker`?",
+                        r"\bsays?\b|\btells?\b|\breports?\b",
+                        r"\blists? nothing\b|\bnothing (is )?listed\b|\blists? no (items?|issues?)\b"
+                        r"|\bno list\b",
+                        text=self.find)
+
+
+class TestASessionStarts(SkillCase):
+    """Scenario: A session starts. In a workspace whose file names a tracker, no hook and no step
+    of the start lists the tracking items. The hooks of the plugin and the First act of the worker
+    skill name no `gh issue list` and no tracking item, and SKILL.md says that it runs only when
+    the user invokes it or asks, never at the start of a session."""
+
+    def hook_texts(self):
+        paths = sorted(p for p in HOOKS.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+        paths.append(HOOKS_JSON)
+        return [(p, read_or_empty(p)) for p in paths]
+
+    def test_guard_no_hook_of_the_plugin_lists_the_items(self):
+        # Fails when: no hook text is read, or a file of hooks/ or .claude-plugin/hooks.json names
+        # `gh issue list`, the heading `Repos, in merge order`, the tracking skill or a tracking
+        # item.
+        texts = self.hook_texts()
+        self.assertTrue(any(t for _, t in texts), "no hook text was read")
+        for path, text in texts:
+            for pattern in (r"gh issue list", r"Repos, in merge order", r"idea-to-code:tracking",
+                            r"(?i)tracking item"):
+                with self.subTest(path=str(path.relative_to(REPO_ROOT)), pattern=pattern):
+                    self.assertNotRegex(text, pattern)
+
+    def test_guard_the_first_act_of_a_worker_lists_no_items(self):
+        # Fails when: the section First act of the worker skill is missing, or names
+        # `gh issue list`, the tracking skill or a tracking item.
+        first = section(read_or_empty(WORKER), "First act")
+        self.assertTrue(first.strip(), "skills/worker/SKILL.md has no section `First act`")
+        for pattern in (r"gh issue list", r"idea-to-code:tracking", r"(?i)tracking item"):
+            with self.subTest(pattern=pattern):
+                self.assertNotRegex(first, pattern)
+
+    def test_the_skill_runs_only_when_the_user_invokes_it_or_asks(self):
+        # Fails when: no sentence of SKILL.md says that the skill runs only when the user invokes
+        # it or asks.
+        self.assertRule(r"\bonly\b", r"\buser\b|\bowner\b",
+                        r"\binvoke|\basks? for (it|the list|the items|the open items)\b")
+
+    def test_no_session_lists_the_items_at_its_start(self):
+        # Fails when: no sentence of SKILL.md says that no session lists the items at its start.
+        self.assertRule(NEG, r"\blist",
+                        r"\bstart of (a|the|its|each) session\b|\bsession starts?\b"
+                        r"|\bsession start\b|\bsessions? at (its|their) start\b")
+
+
+class TestALineWithNoChange(SkillCase):
+    """Scenario: A line with no change. The pick takes the first line in merge order whose pull
+    request is not merged; when it names no change, the skill starts `/idea-to-code:idea` in the
+    repo of that line, with the line as the idea and its `Part of` line."""
+
+    def test_the_pick_section_exists(self):
+        # Fails when: SKILL.md has no section `The pick`.
+        self.assertTrue(self.pick.strip(), "%s has no section `The pick`" % SKILL_REL)
+
+    def test_the_pick_takes_the_first_line_in_merge_order_that_is_not_merged(self):
+        # Fails when: no sentence of The pick names the first line in merge order whose pull
+        # request is not merged.
+        self.assertRule(r"\bfirst\b", r"\bline\b", r"\bmerge order\b",
+                        r"\bnot merged\b|\bunmerged\b|\bnot `MERGED`", text=self.pick)
+
+    def test_a_line_with_no_change_starts_the_idea_phase_in_the_repo_of_the_line(self):
+        # Fails when: no sentence of The pick says that a line with no change starts
+        # `/idea-to-code:idea` in the repo of that line.
+        self.assertRule(IDEA_COMMAND, r"\bno change\b|\bnames no change\b|\bwithout a change\b",
+                        REPO_OF_LINE, text=self.pick)
+
+    def test_the_idea_takes_the_line_as_the_idea_and_its_part_of_line(self):
+        # Fails when: no sentence of The pick says that `/idea-to-code:idea` takes the line as the
+        # idea, with its `Part of` line.
+        self.assertRule(IDEA_COMMAND, r"\bas the idea\b", PART_OF, text=self.pick)
+
+    def test_the_tick_offer_stands_before_the_next_step(self):
+        # Interface sheet: a merged line that is not ticked is offered for a tick first, then the
+        # next step.
+        # Fails when: in The pick, `Tick and close` does not stand before `/idea-to-code:idea`.
+        tick = self.pick.find("Tick and close")
+        idea = self.pick.find("/idea-to-code:idea")
+        self.assertNotEqual(tick, -1, "The pick names no `Tick and close`")
+        self.assertNotEqual(idea, -1, "The pick names no `/idea-to-code:idea`")
+        self.assertLess(tick, idea)
+
+
+class TestAParkedChange(SkillCase):
+    """Scenario: A parked change. When the first line that is not merged names a change with an
+    open draft pull request, the skill starts `/idea-to-code:build <change>` in the repo of that
+    line."""
+
+    def test_the_pick_gives_the_build_of_the_change(self):
+        # Fails when: the section The pick does not give `/idea-to-code:build <change>`.
+        self.assertIn(BUILD_COMMAND, self.pick)
+
+    def test_a_line_with_a_change_and_an_open_draft_starts_its_build_in_that_repo(self):
+        # Fails when: no sentence of The pick says that a line whose change has an open draft
+        # pull request starts `/idea-to-code:build` in the repo of that line.
+        self.assertRule(r"/idea-to-code:build\b", r"\bdraft\b", r"\bopen\b", REPO_OF_LINE,
+                        text=self.pick)
 
 
 if __name__ == "__main__":
