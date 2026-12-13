@@ -79,3 +79,35 @@ None. The run was not a resume.
 
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 Check command: python3 -I -B maintainer/check_tree.py, passed at each code commit (19 checks at S1 and S2, 10 checks from S3 on)
+
+## Fix round
+
+Base: main. The verify report of the first pass held 10 findings (item 4 critical). Each with its route and outcome:
+
+- 1, test lock offence `f66853b` (the S4 commit, no `Tests-For` trailer): Owner. The owner answered Keep the edit (record below).
+- 2, `skills/inbox/SKILL.md` named only the first tests commit as the start of `Build: S<n>`: Fix, done in `68829ab`.
+- 3, `examples/test-strategy/agent-kit.md` named `python3 -m unittest` and wording checks of the tree check: Fix, done in `68829ab`.
+- 4 and 9, the `workflow-docs` delta removed a requirement that main no longer holds and added an Open note that the doc no longer holds: Owner. The owner answered Correct the delta to match main; the edit is in `43e2e4b`.
+- 5, two added `workflow-docs` requirements stale against #62 (the Build stages, Trouble as a stage): Owner, same answer; rewritten in `43e2e4b`.
+- 6, three main-spec scenarios that say the tree check fails on wording (harness-support, question-ledger, workflow-docs): Owner. The owner answered Remove the scenarios in the delta; the deltas are in `43e2e4b`.
+- 7, the runner counted a failed import as failed, not errored: Test first. Tests in `43e2e4b`, fix in `68829ab`.
+- 8, the text-only rule against the test lock at verify: Owner. The owner answered Lock exception: a text-only slice's commit carries a `Text-Only: S<n>` trailer, which the lock accepts. Spec in `43e2e4b`, a test of the lock block in `43e2e4b` (one red test, one guard), the rule and the lock in `68829ab`.
+- 10, S5 cut two rules from `skills/slice-build/SKILL.md`: Fix, both restored in `68829ab`, with seven shorter phrases so the body stays under 24,000 bytes (23,966).
+
+Commits of the round:
+
+- `43e2e4b` test(verify): cover the import error count and the text-only lock (with the spec edits of the owner's answers)
+- `68829ab` fix(build): count import errors and accept text-only commits
+
+Questions put to the owner: the four above (items 1, 4 and 5, 6, 8), in one Inbox message; each answer took the recommendation.
+
+Leads: the docstrings of `maintainer/test_no_old_key.py` and `maintainer/test_ledger.py` still name a deleted file and a deleted class (test files, locked); `docs/research/chief-of-staff/harness-primitives.md` (a dated note) still says the tree check enforces tool names; `test_ledger.py` and `test_ledger_inbox.py` set the wall time of the suite; `i2c.yaml` is at config version 1 and the plugin at 4.
+
+Test command: `python3 maintainer/run_tests.py`, 34 passed, 0 failed, 0 errored.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed
+
+### Answers
+
+- Answer: lock | f66853b4f4d1f2b39b482f22a7f203619eb0dc78 | keep | maintainer/test_autonomy_rule.py, maintainer/test_build_progress.py, maintainer/test_build_record.py, maintainer/test_build_stages.py, maintainer/test_check_config.py, maintainer/test_check_page.py, maintainer/test_chief_of_staff_skill.py, maintainer/test_commit_release_switch.py, maintainer/test_config_doc.py, maintainer/test_cross_repo_store.py, maintainer/test_departures.py, maintainer/test_design_flaw.py, maintainer/test_diagrams.py, maintainer/test_docs_pass.py, maintainer/test_evidence_briefs.py, maintainer/test_evidence_field.py, maintainer/test_glossary.py, maintainer/test_idea_skill.py, maintainer/test_inbox_skill.py, maintainer/test_install_docs.py, maintainer/test_keep_answer.py, maintainer/test_ledger.py, maintainer/test_ledger_skill.py, maintainer/test_library_check.py, maintainer/test_library_check_skill.py, maintainer/test_migrate_guide.py, maintainer/test_models_table.py, maintainer/test_no_old_key.py, maintainer/test_note_check.py, maintainer/test_openspec_config_example.py, maintainer/test_owner_gate_inbox.py, maintainer/test_owner_gate_skill.py, maintainer/test_phase_documents.py, maintainer/test_phase_wording.py, maintainer/test_pick_up.py, maintainer/test_readme.py, maintainer/test_reference_docs.py, maintainer/test_reference_set.py, maintainer/test_reference_tree.py, maintainer/test_repo_block.py, maintainer/test_runner.py, maintainer/test_setup_choices.py, maintainer/test_setup_stop.py, maintainer/test_setup_trim.py, maintainer/test_setup_version.py, maintainer/test_setup_workspace.py, maintainer/test_slice_ticks.py, maintainer/test_stage_maps.py, maintainer/test_test_rules.py, maintainer/test_test_strategy.py, maintainer/test_trial_record.py, maintainer/test_unknowns.py, maintainer/test_verify_clean_context.py, maintainer/test_worker_skill.py, maintainer/test_workflow_html.py, maintainer/test_workspace_routing.py, maintainer/test_writer_context.py, maintainer/test_writing_review.py | 2026-12-13T17:52Z
