@@ -28,6 +28,15 @@ The contract (the writer of the skill text follows it):
   later slice), and the command `gh issue create --repo <place>` with `--body-file`.
 - The README table of method skills has one row per method skill, each a line that starts with
   ``| `idea-to-code:<skill>` |``; with the tracking skill it has sixteen.
+- Slice S4 (a repo run joins a tracking item) adds the section `Join an item` of ITEM.md, from
+  the scenarios The draft of a change of an item and An edit of one line of the delta spec
+  tracking-item, and from the block "The tracking skill" of the interface sheet. Literal forms
+  of that section: the line `Part of <item URL>`, the commands `gh issue view <item> --json body`
+  and `gh issue edit <item> --body-file <file>` (the read stands before the edit), and the end of
+  a repo line ` · change <name> · <pull request link>`, which the section writes on the line of
+  the repo. The tests of the Idea phase and the pr skill of S4 are in
+  maintainer/test_idea_skill.py.
+- A test whose name starts with `test_guard_` holds before the slice by design.
 """
 
 import re
@@ -256,6 +265,102 @@ class TestTheTextOfTheItem(ItemCase):
         self.assertRule(r"\bowner\b", r"approv", r"\blist\b",
                         r"\bafter\b|\bonly when\b|\bonce\b|\buntil\b|\bbefore\b",
                         text=self.write)
+
+
+# ---------------------------------------------------------------------------
+# Slice S4: tracking-item, A change of an item names it (The draft of a change of an item), and
+# No script and no hook writes a tracking item (An edit of one line)
+# ---------------------------------------------------------------------------
+
+PART_OF_LINE = "Part of <item URL>"
+# The line in a code span: `Part of <item URL>` or `Part of`, so the words "part of" of
+# a plain sentence do not count.
+PART_OF = r"`Part of\b"
+VIEW_BODY = "gh issue view <item> --json body"
+EDIT_BODY = "gh issue edit <item> --body-file"
+LINE_END = " · change <name> · <pull request link>"
+
+
+class JoinCase(ItemCase):
+    def setUp(self):
+        super().setUp()
+        self.join = section(self.item, "Join an item")
+
+
+class TestJoinAnItem(JoinCase):
+    """Interface sheet, The tracking skill: Join an item gives the `Part of <item URL>` line, and
+    at the draft `gh issue view <item> --json body`, then `gh issue edit <item> --body-file
+    <file>` with the change name and the link on the line of the repo. Scenario: The draft of a
+    change of an item (the line of its repo in the item holds the change name and the link)."""
+
+    def test_the_join_an_item_section_exists(self):
+        # Fails when: ITEM.md has no section `Join an item`.
+        self.assertTrue(self.join.strip(), "%s has no section `Join an item`" % ITEM_REL)
+
+    def test_join_an_item_gives_the_part_of_line(self):
+        # Fails when: the section Join an item does not give the line `Part of <item URL>`.
+        self.assertIn(PART_OF_LINE, self.join)
+
+    def test_the_part_of_line_goes_in_the_proposal_and_the_pull_request_body(self):
+        # Requirement A change of an item names it: the Part of line stands in the proposal and
+        # in the body of the pull request.
+        # Fails when: no sentence of Join an item names `Part of`, the proposal and the body of
+        # the pull request.
+        self.assertRule(PART_OF, r"proposal", r"pull request|\bPR\b", text=self.join)
+
+    def test_at_the_draft_the_session_writes_the_change_name_and_the_link_on_the_line_of_its_repo(
+            self):
+        # Fails when: no sentence of Join an item says that at the draft the change name and the
+        # link of the pull request go on the line of the repo.
+        self.assertRule(r"\bdraft\b", r"change name|name of the change|change <name>",
+                        r"\blink\b", r"\bline\b", r"\brepo\b", text=self.join)
+
+    def test_the_line_of_the_repo_ends_with_the_change_and_the_pull_request_link(self):
+        # Interface sheet: a repo line `- [ ] <repo>: <what changes there> · change <name> ·
+        # <pull request link>`.
+        # Fails when: the section Join an item does not give ` · change <name> · <pull request
+        # link>`.
+        self.assertIn(LINE_END, self.join)
+
+    def test_the_edit_writes_the_body_back_with_gh_issue_edit_from_a_file(self):
+        # Fails when: the section Join an item does not give `gh issue edit <item> --body-file`.
+        self.assertIn(EDIT_BODY, self.join)
+
+
+class TestAnEditOfOneLine(JoinCase):
+    """Scenario: An edit of one line. When the agent adds a pull request link to the line of one
+    repo, it reads the body with `gh issue view` first, and the body that it writes back differs
+    from the read body in that line only."""
+
+    def test_join_an_item_reads_the_body_with_gh_issue_view(self):
+        # Fails when: the section Join an item does not give `gh issue view <item> --json body`.
+        self.assertIn(VIEW_BODY, self.join)
+
+    def test_the_read_stands_before_the_edit(self):
+        # Fails when: in Join an item, `gh issue view` does not stand before `gh issue edit`.
+        view = self.join.find("gh issue view")
+        edit = self.join.find("gh issue edit")
+        self.assertNotEqual(view, -1, "Join an item gives no `gh issue view`")
+        self.assertNotEqual(edit, -1, "Join an item gives no `gh issue edit`")
+        self.assertLess(view, edit)
+
+    def test_the_agent_reads_the_body_before_each_edit(self):
+        # Requirement: before each edit of the body, it reads the body of the issue.
+        # Fails when: no sentence of ITEM.md says to read the body before each edit, or first.
+        self.assertRule(r"\bread", r"\bbody\b", r"\bbefore\b|\bfirst\b", r"\bedit")
+
+    def test_the_written_body_differs_from_the_read_body_in_one_line_only(self):
+        # Fails when: no sentence of Join an item says that the edit changes the one line of the
+        # repo and no other line.
+        self.assertRule(r"\bone (repo )?line\b|\bthat line\b|\bthe line of (the|its|this|one) repo\b",
+                        r"\bonly\b|\bno other\b|\bnothing else\b|\bevery other line\b",
+                        text=self.join)
+
+    def test_guard_no_script_and_no_hook_writes_an_item(self):
+        # Requirement: no script and no hook of the plugin writes an item. ITEM.md says so since
+        # slice S2.
+        # Fails when: no sentence of ITEM.md says that no script and no hook writes an item.
+        self.assertRule(r"\bno script\b", r"\bno hook\b", r"\bwrit")
 
 
 if __name__ == "__main__":

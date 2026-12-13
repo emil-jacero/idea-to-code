@@ -155,6 +155,19 @@ The contract (the writer of the skill text and of check_tree.py follows it):
   - LEDGER.md: the scope `architecture` names a seam.
   - Done when: no sentence of a file under skills/ says that the stage Slices and tests asks a
     seam, or asks a seam with the cut as its parent.
+- Slice S4 of tracking-item (a repo run joins a tracking item). The seams are the text of
+  skills/idea/SKILL.md (with WRITE.md for the proposal) and of skills/pr/SKILL.md, from the
+  blocks "The Idea phase in a repo" and "The pr skill" of the interface sheet; the section Join
+  an item of skills/tracking/ITEM.md is tested in maintainer/test_tracking_skill.py.
+  - SKILL.md, The track: with `repo.tracker`, one sentence asks whether the work is part of an
+    open tracking item in the place of the tracker; one sentence says that the question offers no
+    new item; the owner names the item or invokes `/idea-to-code:tracking`; the track question
+    points at the `ITEM.md` of the tracking skill.
+  - The Idea skill (SKILL.md or WRITE.md) gives a change whose idea names an item the line
+    `Part of <item URL>`, as the last line of the Why section of `proposal.md`.
+  - skills/pr/SKILL.md: a change that is part of an item ends its body with `Part of <item URL>`,
+    before a squash footer; at the draft, the session adds the change name and the link of the
+    pull request to the line of its repo in the item, by Join an item of `ITEM.md`.
 """
 
 import importlib.util
@@ -1080,6 +1093,129 @@ class ThePlacesOfTheIdeaPhase(TextCase):
                          "skills/idea/WRITE.md still names parts.check_scripts")
         self.assertFalse(re.search(r"(?i)check scripts? (are|is) (on|off)", text),
                          "skills/idea/WRITE.md still names a switch of the check scripts")
+
+
+# ---------------------------------------------------------------------------
+# tracking-item S4: a repo run joins a tracking item
+# ---------------------------------------------------------------------------
+
+PART_OF_LINE = "Part of <item URL>"
+# The line in a code span: `Part of <item URL>` or `Part of`, so the words "part of" of
+# a plain sentence do not count.
+PART_OF = r"`Part of\b"
+TRACKING_SKILL = "/idea-to-code:tracking"
+NEW_ITEM_NONE = (r"\bno new (tracking )?item\b|\bnever (offers|creates|opens|writes) (a )?new\b"
+                 r"|\b(creates|opens|writes) no (new )?(tracking )?item\b")
+
+
+def track_text(text):
+    """The item of the track in the steps of skills/idea/SKILL.md: the line of `**The track:**`
+    with its indented lines below; '' when there is none."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if "**The track:**" in line:
+            indent = len(line) - len(line.lstrip())
+            out = [line]
+            for later in lines[i + 1:]:
+                if later.strip() and len(later) - len(later.lstrip()) <= indent:
+                    break
+                out.append(later)
+            return "\n".join(out)
+    return ""
+
+
+class TheRepoNamesATracker(TextCase):
+    """project-config, requirement A key that names a place or a command is the switch of its
+    part. Scenario: The repo names a tracker. With `repo.tracker`, the grill asks whether the work
+    is part of an open tracking item in that place, and offers no new item. Interface sheet, The
+    Idea phase in a repo: the owner names the item, or invokes `/idea-to-code:tracking`."""
+
+    def track(self):
+        return track_text(self.idea())
+
+    def test_the_track_question_asks_whether_the_work_is_part_of_an_open_item_of_the_tracker(self):
+        # Fails when: no sentence of The track in skills/idea/SKILL.md asks, for the tracker,
+        # whether the work is part of an open item in its place.
+        self.assertRule(self.track(), "The track of skills/idea/SKILL.md",
+                        r"\btracker\b|repo\.tracker", r"\bpart of\b", r"\bopen\b",
+                        r"\bitems?\b", r"\bplace\b")
+
+    def test_the_track_question_offers_no_new_item(self):
+        # Fails when: no sentence of The track says that the question offers no new item.
+        self.assertRule(self.track(), "The track of skills/idea/SKILL.md", NEW_ITEM_NONE)
+
+    def test_the_owner_names_the_item_or_invokes_the_tracking_skill(self):
+        # Fails when: no sentence of The track names the owner, the item and
+        # `/idea-to-code:tracking`.
+        self.assertRule(self.track(), "The track of skills/idea/SKILL.md",
+                        r"\bowner\b", r"\bitem\b", re.escape(TRACKING_SKILL))
+
+    def test_the_track_question_points_at_the_item_text_of_the_tracking_skill(self):
+        # Interface sheet: the track question of the Idea phase in a repo reads `ITEM.md`.
+        # Fails when: The track does not name the `ITEM.md` of the tracking skill.
+        self.assertRule(self.track(), "The track of skills/idea/SKILL.md",
+                        r"`ITEM\.md`", r"tracking")
+
+
+class TheProposalOfAChangeOfAnItem(TextCase):
+    """tracking-item, requirement A change of an item names it. Scenario: The proposal of a change
+    of an item. When the Idea phase writes a change whose idea names a tracking item, the Why
+    section of its proposal ends with `Part of <item URL>`."""
+
+    def test_the_idea_skill_gives_the_part_of_line(self):
+        # Fails when: neither skills/idea/SKILL.md nor WRITE.md gives `Part of <item URL>`.
+        self.assertTrue(PART_OF_LINE in self.both(),
+                        "neither skills/idea/SKILL.md nor WRITE.md gives `%s`" % PART_OF_LINE)
+
+    def test_the_part_of_line_is_the_last_line_of_the_why_section_of_the_proposal(self):
+        # Fails when: no sentence of the Idea skill puts `Part of` last in the Why section of the
+        # proposal.
+        self.assertRule(self.both(), "skills/idea/SKILL.md or WRITE.md",
+                        PART_OF, r"\bWhy\b", r"proposal", r"\blast line\b|\bends? with\b")
+
+    def test_an_idea_that_names_an_item_gives_the_change_its_part_of_line(self):
+        # Fails when: no sentence of the Idea skill ties the `Part of` line to an idea, or a
+        # change, that names an item.
+        self.assertRule(self.both(), "skills/idea/SKILL.md or WRITE.md",
+                        PART_OF, r"\bidea\b|\bchange\b", r"\bitem\b",
+                        r"\bnames?\b|\bpart of an\b|\bjoins?\b")
+
+
+class TheDraftOfAChangeOfAnItem(TextCase):
+    """tracking-item, requirement A change of an item names it. Scenario: The draft of a change of
+    an item. The body of the pull request holds the `Part of` line, the last line before a squash
+    footer; at the draft, the session adds the change name and the link of the pull request to
+    the line of its repo in the item, by Join an item of `ITEM.md` (which reads the body first)."""
+
+    def pr(self):
+        return read(PR)
+
+    def test_the_pr_skill_gives_the_part_of_line(self):
+        # Fails when: skills/pr/SKILL.md does not give `Part of <item URL>`.
+        self.assertTrue(PART_OF_LINE in self.pr(),
+                        "skills/pr/SKILL.md does not give `%s`" % PART_OF_LINE)
+
+    def test_a_change_of_an_item_ends_its_body_with_the_part_of_line_before_a_squash_footer(self):
+        # Fails when: no sentence of skills/pr/SKILL.md says that a change of an item ends the
+        # body with `Part of`, as its last line, before a squash footer.
+        self.assertRule(self.pr(), "skills/pr/SKILL.md",
+                        PART_OF, r"\bitem\b", r"\bbody\b", r"\blast line\b|\bends?\b",
+                        r"squash footer", r"\bbefore\b|\babove\b")
+
+    def test_at_the_draft_the_session_adds_the_link_to_the_line_of_its_repo(self):
+        # Fails when: no sentence of skills/pr/SKILL.md says that at the draft the change name and
+        # the link of the pull request go on the line of its repo in the item.
+        self.assertRule(self.pr(), "skills/pr/SKILL.md",
+                        r"\bdraft\b", r"change name|name of the change|change <name>",
+                        r"\blink\b", r"\bline\b", r"\brepo\b", r"\bitem\b")
+
+    def test_the_draft_adds_the_link_by_join_an_item_of_item_md(self):
+        # Done when: the pr skill adds the link to the item at the draft after a read of the
+        # body; the read is a step of Join an item (maintainer/test_tracking_skill.py).
+        # Fails when: no sentence of skills/pr/SKILL.md names the draft, Join an item and
+        # `ITEM.md`.
+        self.assertRule(self.pr(), "skills/pr/SKILL.md",
+                        r"\bdraft\b", r"Join an item", r"`ITEM\.md`")
 
 
 class GuardsOfTheProjectConfig(unittest.TestCase):
