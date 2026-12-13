@@ -19,6 +19,7 @@ The name of a run SHALL be optional in the input of the Idea phase. When the own
 #### Scenario: The thread name is taken
 - **WHEN** Plannotator refuses to create the thread `Upload retries` because another thread holds that name
 - **THEN** the session asks the name question again, with three new names, and creates no thread before the owner picks one
+- **AND** no run folder exists until the thread with the picked name is created
 
 ### Requirement: The change takes the run name
 The write stage SHALL give the change the kebab form of the run name, so the change, its branch and the run folder carry one name. Only when the run is cut into several changes SHALL each change take a name of its own, and the session SHALL record the part of each change with the ledger tool in the run folder of that change.

@@ -5790,6 +5790,18 @@ class TestBlockCommand(LedgerCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out.splitlines(), ["> [!NOTE]", "> **Run:** upload-retries"])
 
+    def test_a_run_with_no_thread_and_no_name_exits_1_and_prints_nothing(self):
+        # Scenario: No name for the box (guard test of a behaviour that stays)
+        self.run_yaml.write_text(self.RUN_YAML.replace("name: pr-rewrite\n", ""))
+        result = subprocess.run(
+            [sys.executable, str(LEDGER), "block", "--run", str(self.run_dir)],
+            capture_output=True, text=True, cwd=self.tmp, env=self.env(),
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("unrecognized", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("run.yaml", result.stderr)
+
     def test_no_run_file_exits_2_and_writes_nothing(self):
         # Scenario: No run file
         code, out = self.block()
