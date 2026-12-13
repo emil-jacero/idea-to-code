@@ -1832,38 +1832,66 @@ def cmd_name(args):
     return 0
 
 
-def cmd_thread(args):
-    name = (args.name or "").strip()
-    if not name:
-        raise Refusal("thread needs a name: give --name")
-    run = Path(args.run)
+def write_block(run, key, block, wanted):
+    """Write the block of the key into run.yaml before the events, over an earlier one; every other key and event stay."""
     path = run / RUN_NAME
     if not path.is_file():
         raise Missing("no %s in %s" % (RUN_NAME, run))
-    block = "thread:\n  name: %s\n  id: %s\n" % (
-        text_value(name), "null" if args.id is None else text_value(args.id))
     fd = os.open(str(run), os.O_RDONLY)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         old = path.read_bytes().decode("utf-8")
         old_data = read_run(path)
-        if "thread" in old_data:
-            text, count = re.subn(r"^thread:[^\n]*\n(?:[ \t]+[^\n]*\n)*", lambda _: block, old, count=1, flags=re.M)
+        if key in old_data:
+            text, count = re.subn(r"^%s:[^\n]*\n(?:[ \t]+[^\n]*\n)*" % key, lambda _: block, old, count=1, flags=re.M)
         else:
             text, count = re.subn(r"^events:", lambda _: block + "events:", old, count=1, flags=re.M)
         new_data = yaml.safe_load(text) if count else None
-        wanted = {"name": name, "id": args.id}
-        if (not isinstance(new_data, dict) or new_data.get("thread") != wanted
+        if (not isinstance(new_data, dict) or new_data.get(key) != wanted
                 or list(new_data)[-1] != "events"
                 or new_data["events"] != old_data["events"]
-                or {k: v for k, v in new_data.items() if k != "thread"}
-                != {k: v for k, v in old_data.items() if k != "thread"}):
-            raise Refusal("%s cannot take the thread in its form; nothing written" % path)
+                or {k: v for k, v in new_data.items() if k != key}
+                != {k: v for k, v in old_data.items() if k != key}):
+            raise Refusal("%s cannot take the %s in its form; nothing written" % (path, key))
         write_atomic(path, text)
         read_run(path)
     finally:
         os.close(fd)
+    return path
+
+
+def cmd_thread(args):
+    name = (args.name or "").strip()
+    if not name:
+        raise Refusal("thread needs a name: give --name")
+    run = Path(args.run)
+    if not (run / RUN_NAME).is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    block = "thread:\n  name: %s\n  id: %s\n" % (
+        text_value(name), "null" if args.id is None else text_value(args.id))
+    path = write_block(run, "thread", block, {"name": name, "id": args.id})
     print("thread %s: %s" % (name, path))
+    return 0
+
+
+def cmd_part(args):
+    number, total, after = args.number, args.of, args.after
+    if after is not None and not after.strip():
+        after = None
+    if total < 2:
+        raise Refusal("a cut run has at least 2 parts: --of %d" % total)
+    if number < 1 or number > total:
+        raise Refusal("the number of a part is from 1 to %d: --number %d" % (total, number))
+    if number > 1 and after is None:
+        raise Refusal("part %d needs the change before it: give --after" % number)
+    run = Path(args.run)
+    if not (run / RUN_NAME).is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    block = "part:\n  number: %d\n  of: %d\n  after: %s\n" % (
+        number, total, "null" if after is None else text_value(after.strip()))
+    wanted = {"number": number, "of": total, "after": None if after is None else after.strip()}
+    path = write_block(run, "part", block, wanted)
+    print("part %d of %d: %s" % (number, total, path))
     return 0
 
 
@@ -1882,6 +1910,13 @@ def cmd_block(args):
         if not isinstance(name, str) or not name.strip():
             raise Refusal("%s holds no thread and no name for the box" % path)
         line = "> **Run:** %s" % name.strip()
+    part = data.get("part")
+    if isinstance(part, dict):
+        line += " \u00b7 **Part:** %s of %s" % (part.get("number"), part.get("of"))
+        if isinstance(part.get("number"), int) and part["number"] > 1:
+            if args.after_pr is None:
+                raise Refusal("part %s needs the pull request before it: give --after-pr" % part["number"])
+            line += ", after #%d" % args.after_pr
     print("> [!NOTE]")
     print(line)
     return 0
@@ -2135,7 +2170,15 @@ def build_parser():
 
     sub = commands.add_parser("block", help="print the note box that starts the body of the pull request of a run")
     sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--after-pr", type=int, help="the number of the pull request of the part before; needed for a part after the first")
     sub.set_defaults(func=cmd_block)
+
+    sub = commands.add_parser("part", help="write the part of a cut run into run.yaml, before the events")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--number", required=True, type=int, help="the number of this change in the cut run, from 1")
+    sub.add_argument("--of", required=True, type=int, help="the total of changes in the cut run, at least 2")
+    sub.add_argument("--after", help="the change before this one; needed for a number above 1")
+    sub.set_defaults(func=cmd_part)
 
     return parser
 

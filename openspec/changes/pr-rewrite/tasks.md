@@ -18,9 +18,9 @@ The build starts at the plan gate, before the Testing optimization change (#64).
 
 ## 3. The change takes the run name, and a part names its place
 
-- [ ] 3.1 Add tests to `maintainer/test_ledger.py` for the ledger-tool scenarios The part is recorded, A part out of range, A later part with no part before it, A total below two, A part and A part with no number before it
-- [ ] 3.2 Add the command `part` to `skills/ledger/ledger.py`, and the part line to `block`, as the interface sheet gives them. Verify with the tests of 3.1
-- [ ] 3.3 In `skills/idea/WRITE.md`, step 7, and in `skills/grilling/RUN.md`, The rename at the write stage: the change takes the kebab form of the run name, and only a part of a cut run takes a name of its own, renames its run folder and records its part with `ledger.py part`. In `skills/pr/SKILL.md`, find the pull request of the part before with `gh pr list --head <after>` and pass it as `--after-pr`. Name the command `part` in `skills/ledger/SKILL.md`. Verify by reading them against the idea-phase scenarios A run of one change and A run cut into several changes, the run-folder scenario The change gets another name than the idea, and the pull-request scenarios The fourth of six parts, The first part and A run of one change
+- [x] 3.1 Add tests to `maintainer/test_ledger.py` for the ledger-tool scenarios The part is recorded, A part out of range, A later part with no part before it, A total below two, A part and A part with no number before it
+- [x] 3.2 Add the command `part` to `skills/ledger/ledger.py`, and the part line to `block`, as the interface sheet gives them. Verify with the tests of 3.1
+- [x] 3.3 In `skills/idea/WRITE.md`, step 7, and in `skills/grilling/RUN.md`, The rename at the write stage: the change takes the kebab form of the run name, and only a part of a cut run takes a name of its own, renames its run folder and records its part with `ledger.py part`. In `skills/pr/SKILL.md`, find the pull request of the part before with `gh pr list --head <after>` and pass it as `--after-pr`. Name the command `part` in `skills/ledger/SKILL.md`. Verify by reading them against the idea-phase scenarios A run of one change and A run cut into several changes, the run-folder scenario The change gets another name than the idea, and the pull-request scenarios The fourth of six parts, The first part and A run of one change
 
 ## 4. A worker takes a short name
 
