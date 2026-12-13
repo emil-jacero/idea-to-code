@@ -1,11 +1,11 @@
 name: interaction
 version: 1
-about: []
+about: [question]
 fields:
   kind:
     type: string
     required: true
-    allowed: [reaction, comment, annotation, verdict]
+    allowed: [reaction, comment, annotation, verdict, late-answer]
   of:
     type: string
     required: true
@@ -14,6 +14,8 @@ fields:
   words:
     type: string
   reaction:
+    type: string
+  pick:
     type: string
   verdict:
     type: string

@@ -60,10 +60,10 @@
 
 ## 11. S11: A card answered after its question was settled
 
-- [ ] 11.1 Add the value `late-answer` and the field `pick` to `interaction.yaml`, with a question allowed in `about`.
-- [ ] 11.2 Add fixtures: a card answered with the label of the chat answer, a card answered with another label, and a card of a dropped question.
-- [ ] 11.3 Add tests for the scenarios "A late answer with the same pick", "A late answer with another pick" and "A late answer on a dropped question".
-- [ ] 11.4 Match cards against every question of the run, the open one first, and add the late answer to the reader: the `interaction`, the `status` fault that names both answers when the pick differs or no answer exists, exit 1, and the cursor past the line.
+- [x] 11.1 Add the value `late-answer` and the field `pick` to `interaction.yaml`, with a question allowed in `about`.
+- [x] 11.2 Add fixtures: a card answered with the label of the chat answer, a card answered with another label, and a card of a dropped question.
+- [x] 11.3 Add tests for the scenarios "A late answer with the same pick", "A late answer with another pick" and "A late answer on a dropped question".
+- [x] 11.4 Match cards against every question of the run, the open one first, and add the late answer to the reader: the `interaction`, the `status` fault that names both answers when the pick differs or no answer exists, exit 1, and the cursor past the line.
 
 ## 12. S12: The resume print shows what the Inbox brought
 

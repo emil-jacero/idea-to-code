@@ -28,6 +28,14 @@ It prints one line `<id> <type> <kind>` for each record it writes, then
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
 
+A card is matched to the open question of its first line first, else to the newest question of that line
+that the run settled (an answer in the chat, a drop or a replace). A card whose answer was sent after its
+question was settled writes one `interaction` of kind `late-answer` that names the question, with the card in
+`of`, the pick in `pick` and the note in `text`, and no `answer`. When the pick differs from the answer that
+settled the question, or the question holds no answer, it also writes a `status` `fault` with part `inbox`
+that names the settled answer (when there is one) and the late answer, lists both on standard error and
+exits 1; the cursor moves past the line, so the fault is written once.
+
 A card whose answer was sent and whose first line matches no question of the run, open or settled,
 is a fault: the reader writes a `status` `fault` with part `inbox` and the card's id `<message id>/<key>`
 in `card`, lists the card on standard error and exits 1. The records before it stay and the cursor
@@ -46,7 +54,7 @@ source gives no second record, so a read that stopped before it wrote the cursor
 lines consumed and exits 0; each record it wrote is whole.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
-Exit 0 done, 1 a format break or an unmatched answered card, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+Exit 0 done, 1 a format break, an unmatched answered card or a late answer that differs, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
 No data folder by default (no `--data-dir`) is not a wrong call: with a linked thread the reader writes one
 `status` `off` with part `inbox` per run and exits 0; with no linked thread it writes nothing.
 """
@@ -314,8 +322,18 @@ def read(args):
         ask = (by_id.get(ident, {}).get("body") or {}).get("ask")
         if ask is not None:
             open_by_line.setdefault(context_core.first_line_key(ask), ident)
-    known_lines = {context_core.first_line_key(ask) for r in records if r.get("type") == "question"
-                   for ask in [(r.get("body") or {}).get("ask")] if isinstance(ask, str)}
+    known_lines = {}  # first line -> the newest question of the run with it, open or settled
+    for r in records:
+        ask = (r.get("body") or {}).get("ask") if r.get("type") == "question" else None
+        if isinstance(ask, str):
+            known_lines[context_core.first_line_key(ask)] = r["id"]
+    chat_answers = {}  # question id -> its newest answer record
+    for r in records:
+        if r.get("type") == "answer":
+            for about in r.get("about") or []:
+                chat_answers[about] = r
+    late_done = {(r.get("body") or {}).get("of") for r in records
+                 if r.get("type") == "interaction" and (r.get("body") or {}).get("kind") == "late-answer"}
     sent_refs = {(about, (r.get("body") or {}).get("ref"))
                  for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
                  for about in r.get("about") or []}
@@ -357,9 +375,14 @@ def read(args):
                 if match is not None and body is not None and match not in answered:
                     answered.add(match)
                     pending.append(("answer", "inbox:%s#%d" % (parsed.get("id"), seq), match, body))
-                if body is not None and match is None \
-                        and context_core.first_line_key(record.get("prompt", "")) not in known_lines:
+                line = context_core.first_line_key(record.get("prompt", ""))
+                if body is not None and match is None and line not in known_lines:
                     pending.append(("fault", "inbox:%s#%d" % (parsed.get("id"), seq), None, parsed.get("id")))
+                elif body is not None and match is None and parsed.get("id") not in late_done \
+                        and "inbox:%s#%d" % (parsed.get("id"), seq) not in known_sources:
+                    late_done.add(parsed.get("id"))
+                    pending.append(("late", "inbox:%s#%d" % (parsed.get("id"), seq), known_lines[line],
+                                    (parsed.get("id"), body)))
             if thread in threads:
                 if fresh:
                     raw_by_thread.setdefault(thread, []).append(raw)
@@ -413,7 +436,7 @@ def read(args):
              for r in records if isinstance(r.get("source"), str) and r["source"].startswith("inbox:")}
     for item in pending:
         if (item[1], *{"sent": ("status", "sent"), "answer": ("answer", None), "fault": ("status", "fault"),
-                       "artifact": ("artifact", "attachment")}.get(
+                       "late": ("interaction", "late-answer"), "artifact": ("artifact", "attachment")}.get(
                            item[0], ("interaction", item[3].get("kind") if isinstance(item[3], dict) else "reaction"))) in named:
             continue
         if item[0] == "interaction":
@@ -433,7 +456,30 @@ def read(args):
             made = context_core.append(run, "status", {"state": "fault", "part": "inbox", "card": card},
                                        by="tool", source=source)
             written.append("%s status fault" % made["id"])
-            faulted.append(card)
+            faulted.append("answered card matches no question of the run: %s" % card)
+            continue
+        if item[0] == "late":
+            _, source, question, (card, body) = item
+            pick = body.get("choice") or body.get("other")
+            late = {"kind": "late-answer", "of": card, "pick": pick}
+            if body.get("why"):
+                late["text"] = body["why"]
+            made = context_core.append(run, "interaction", late, by="owner", source=source, about=[question])
+            written.append("%s interaction late-answer" % made["id"])
+            settled_answer = chat_answers.get(question)
+            settled_pick = ((settled_answer or {}).get("body") or {}).get("choice") \
+                or ((settled_answer or {}).get("body") or {}).get("other")
+            if settled_answer is None or settled_pick != pick:
+                if settled_answer is None:
+                    why = "late answer %s on card %s (%s); the question holds no answer" % (made["id"], card, pick)
+                else:
+                    why = "late answer %s on card %s (%s) differs from answer %s (%s)" % (
+                        made["id"], card, pick, settled_answer["id"], settled_pick)
+                fault = context_core.append(
+                    run, "status", {"state": "fault", "part": "inbox", "card": card, "why": why},
+                    by="tool", source=source, about=[question] + ([settled_answer["id"]] if settled_answer else []))
+                written.append("%s status fault" % fault["id"])
+                faulted.append(why)
             continue
         if item[0] == "answer":
             _, source, question, body = item
@@ -459,8 +505,8 @@ def read(args):
     for line in written:
         print(line)
     print("cursor %d" % newest)
-    for card in faulted:
-        print("answered card matches no question of the run: %s" % card, file=sys.stderr)
+    for text in faulted:
+        print(text, file=sys.stderr)
     return 1 if faulted else 0
 
 
