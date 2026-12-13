@@ -9,9 +9,9 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 2. The test files run in parallel
 
-- [ ] 2.1 Add tests in a new `maintainer/test_run_tests.py` for the test-runner scenarios Every file runs, A pattern picks files, No more than N at once, A mixed run, All pass, One fails, A wrong call, A pattern that matches nothing, The test command and The CI step: they run `maintainer/run_tests.py` as a command on a fixture folder of small test files, and read `i2c.yaml` and `.github/workflows/ci.yml`.
-- [ ] 2.2 Write `maintainer/run_tests.py` with the interface of the design: `[--jobs N] [pattern ...]`, one `python3 -m unittest <module>` process for each file, at most N at once, one line for each file, the output of a file that did not pass, a summary line, and the exit codes 0, 1 and 2. Use the standard library only.
-- [ ] 2.3 Set `repo.commands.test` in `i2c.yaml` to `python3 maintainer/run_tests.py`, and make the test step of `.github/workflows/ci.yml` run the same command. Keep the key `repo.commands.test_files`.
+- [x] 2.1 Add tests in a new `maintainer/test_run_tests.py` for the test-runner scenarios Every file runs, A pattern picks files, No more than N at once, A mixed run, All pass, One fails, A wrong call, A pattern that matches nothing, The test command and The CI step: they run `maintainer/run_tests.py` as a command on a fixture folder of small test files, and read `i2c.yaml` and `.github/workflows/ci.yml`.
+- [x] 2.2 Write `maintainer/run_tests.py` with the interface of the design: `[--jobs N] [pattern ...]`, one `python3 -m unittest <module>` process for each file, at most N at once, one line for each file, the output of a file that did not pass, a summary line, and the exit codes 0, 1 and 2. Use the standard library only.
+- [x] 2.3 Set `repo.commands.test` in `i2c.yaml` to `python3 maintainer/run_tests.py`, and make the test step of `.github/workflows/ci.yml` run the same command. Keep the key `repo.commands.test_files`.
 
 ## 3. The tree check drops its wording checks
 
