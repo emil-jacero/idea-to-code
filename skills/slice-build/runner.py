@@ -62,8 +62,11 @@ LOG_NAME = "commands.jsonl"
 SHELL_KEYS = ("check", "test", "slice_check", "test_check")
 KEYS = SHELL_KEYS + ("test_scope",)
 SOURCES = ("tests commit", "may affect", "added")
-STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
-          "Report and hand-off")
+BUILD_STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
+                "Report and hand-off")
+VERIFY_STAGES = ("Intake", "Mechanical checks", "Reading checks", "Report and verdict",
+                 "Fix round", "Result gate and hand-off")
+STAGES = tuple(dict.fromkeys(BUILD_STAGES + VERIFY_STAGES))
 
 
 class Refusal(Exception):

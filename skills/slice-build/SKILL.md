@@ -38,7 +38,7 @@ A repo without specs builds without the test steps. When `repo.specs` is `off`, 
 
 ### The runner line
 
-The runner line of a slice is `python3 <folder of this skill>/runner.py run test_scope --change <change> --slice S<n> --base <default branch>`. A repo with no `repo.commands.test_scope` runs the whole suite at each slice: the same line runs the whole suite there. The session adds `--run <run folder>` (the run folder of step 8 of Before the first slice) and `--stage` to its own runs: `--stage` takes only the six stages of Build. A check script that needs arguments gets them after `--`, as its `--help` names them: `-- <the arguments>`. Each run of the test list of a slice also gives `--add <path>` for each test that the test writer added to the list.
+The runner line of a slice is `python3 <folder of this skill>/runner.py run test_scope --change <change> --slice S<n> --base <default branch>`. A repo with no `repo.commands.test_scope` runs the whole suite at each slice: the same line runs the whole suite there. The session adds `--run <run folder>` (the run folder of step 8 of Before the first slice) and `--stage` to its own runs: `--stage` takes the six stages of Build and the six of verify. A check script that needs arguments gets them after `--`, as its `--help` names them: `-- <the arguments>`. Each run of the test list of a slice also gives `--add <path>` for each test that the test writer added to the list.
 
 ## Before the first slice
 

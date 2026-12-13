@@ -103,7 +103,7 @@ Settled at Program design.
 - `run coverage --base <branch> [--run <run folder>] [--stage <stage>] [-- <word>...]` and `run planted_bugs ...` in the same form: run `repo.commands.<key>` through the shell, with each word after `--` and then the full hash of `git merge-base <branch> HEAD` added, each as one quoted argument; the base is always the last word.
 - `run doc_examples [--run <run folder>] [--stage <stage>] [-- <word>...]`: runs `repo.commands.doc_examples` through the shell as written.
 - `--stage` takes the six stages of the build and the six stages of verify: `Intake`, `Mechanical checks`, `Reading checks`, `Report and verdict`, `Fix round`, `Result gate and hand-off`.
-- Exit codes: the exit code of the command; 125 for a key that `i2c.yaml` does not name and for `coverage` or `planted_bugs` with no `--base`, with one line on stderr that starts with `runner:`, and nothing runs; 2 for a stage that it does not take.
+- Exit codes: the exit code of the command; 125 for a key that `i2c.yaml` does not name, for `coverage` or `planted_bugs` with no `--base`, and for a stage that it does not take, with one line on stderr that starts with `runner:`, and nothing runs.
 - It hides: how it finds the merge base, and the quoting.
 
 ### The config check and the migration
