@@ -2,7 +2,10 @@
   "plan": {
     "outcome": "reviewed",
     "source": "criteria",
-    "criteria": ["assumption", "contract"],
+    "criteria": [
+      "assumption",
+      "contract"
+    ],
     "reason": "The change adds the config key workspace.tracker and the command /idea-to-code:tracking, both public contracts, and it rests on choices of the agent that no owner answer settled, such as the five and then six slices and the move of the item text into the tracking skill. A refine after the Build change merged copied each modified requirement of the migration spec again from its version 5 text, a choice of the agent, and the owner reviewed it a third time.",
     "result": "approve",
     "comments": [
@@ -12,5 +15,17 @@
       }
     ],
     "datetime": "2026-12-13T14:25:04Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "open-finding"
+    ],
+    "reason": "Verify needed two fix rounds, both recorded in build-report.md, and the third pass left one docs finding and five leads open after the owner ruled out a third round unless something was critical. The build report names no disputed test and no stop.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-13T20:43:43Z"
   }
 }
