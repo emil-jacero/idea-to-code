@@ -10,6 +10,8 @@ The newest line of the project of the checkout is seq 14, and `seq.json` holds 2
 
 Every test copies the fixture into a scratch data folder, passes it by `--data-dir` and by
 PLANNOTATOR_DATA_DIR, and sets HOME to a scratch folder, so no test reads the owner's Inbox.
+The one exception is RealInboxTest (slice S10): there Plannotator itself writes a scratch data
+folder, and the test is skipped where Plannotator is not installed.
 The scratch checkout is a git repo and the working folder of the reader; its run folder stands
 at `<home>/.i2c/runs/<root with / as ->/<run>`, as skills/grilling/RUN.md finds it.
 """
@@ -20,7 +22,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import urllib.parse
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INBOX = os.path.join(ROOT, "skills", "context", "context-inbox.py")
@@ -1570,6 +1575,124 @@ class NoInboxAndWrongCallTest(InboxReadBase):
             done = subprocess.run([sys.executable, INBOX, "read", "--run", missing], capture_output=True,
                                   text=True, env=self.env_without_data(), cwd=self.repo)
             self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+
+
+class RealInboxTest(unittest.TestCase):
+    """Slice S10 of context-inbox: a real Inbox is read.
+
+    Plannotator itself writes the Inbox, in a scratch data folder: an agent message through
+    `plannotator inbox call send_message` (documented in `plannotator inbox --help`, Scripting the
+    Inbox), and the person's reaction "Looks good" through the Inbox window's own route, a POST of
+    `{"ack": true}` to `/api/inbox/messages/<message id>/ack` (the call the window makes; agents have
+    no tool that reacts). Plannotator settles a reaction about ten seconds after it is made, so the
+    test reads again until the reaction's `interaction` is written or a deadline passes; every read
+    must exit 0.
+
+    Plannotator runs in its own test mode (PLANNOTATOR_TEST_SANDBOX, with HOME a scratch folder),
+    turned on for the scratch data folder only (PLANNOTATOR_TEST_INBOX_ON), with no agent connected
+    (PLANNOTATOR_INBOX_CONNECT=0). The environment is built from nothing but PATH and TMPDIR, so no
+    session id and no PLANNOTATOR_DATA_DIR of the shell reach it: the owner's Inbox is never read or
+    written. The scratch Inbox is stopped by `plannotator inbox stop` with the same environment.
+    The test is skipped where Plannotator is not installed.
+    """
+
+    SESSION = "s10-real-inbox-test"
+    SETTLE_DEADLINE = 60
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = os.path.realpath(tmp.name)
+        self.home = os.path.join(base, "home")
+        self.repo = os.path.join(base, "repo")
+        self.data = os.path.join(base, "pdata")
+        for folder in (self.home, self.repo, self.data):
+            os.makedirs(folder)
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        self.run_dir = os.path.join(self.home, ".i2c", "runs", self.repo.replace("/", "-"), "s10-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        self.addCleanup(self.stop_inbox)
+
+    def env(self):
+        return {
+            "PATH": os.environ.get("PATH", ""),
+            "TMPDIR": tempfile.gettempdir(),
+            "HOME": self.home,
+            "PLANNOTATOR_DATA_DIR": self.data,
+            "PLANNOTATOR_TEST_SANDBOX": "1",
+            "PLANNOTATOR_TEST_INBOX_ON": "1",
+            "PLANNOTATOR_INBOX_CONNECT": "0",
+        }
+
+    def plannotator(self, *args):
+        return subprocess.run(["plannotator", *args], capture_output=True, text=True, env=self.env(),
+                              cwd=self.repo, timeout=120)
+
+    def stop_inbox(self):
+        if os.path.exists(os.path.join(self.data, "inbox", "inbox.json")):
+            self.plannotator("inbox", "stop")
+
+    def send_message(self):
+        done = self.plannotator("inbox", "call", "--session", self.SESSION, "send_message",
+                                json.dumps({"body": "A made-up message of the real-Inbox test.",
+                                            "project_path": self.repo}))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def react(self, message_id):
+        status = self.plannotator("inbox", "status", "--json")
+        self.assertEqual(status.returncode, 0, status.stdout + status.stderr)
+        url = json.loads(status.stdout)["url"].rstrip("/")
+        request = urllib.request.Request(
+            "%s/api/inbox/messages/%s/ack" % (url, urllib.parse.quote(message_id)),
+            data=json.dumps({"ack": True}).encode("utf-8"),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(request, timeout=30) as response:
+            self.assertEqual(response.status, 200)
+
+    def link(self, thread):
+        done = subprocess.run([sys.executable, RECORD, "add", "event", "--kind", "thread", "--thread", thread,
+                               "--run", self.run_dir], capture_output=True, text=True, env=self.env(),
+                              cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def read(self):
+        return subprocess.run([sys.executable, INBOX, "read", "--run", self.run_dir, "--data-dir", self.data],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo, timeout=120)
+
+    def interactions(self):
+        with open(self.log, encoding="utf-8") as f:
+            records = [json.loads(line) for line in f.read().splitlines()]
+        return [r for r in records if r["type"] == "interaction"]
+
+    @unittest.skipUnless(shutil.which("plannotator"), "Plannotator is not installed")
+    def test_real_inbox_in_a_scratch_data_folder_is_read(self):
+        # Scenario "A real Inbox in a scratch data folder is read", and the Done when line of S10:
+        # a message and a reaction written by Plannotator give exit 0 and one `interaction`.
+        sent = self.send_message()
+        message_id, thread = sent["message_id"], sent["thread_id"]
+        self.link(thread)
+        self.react(message_id)
+        outputs = []
+        deadline = time.monotonic() + self.SETTLE_DEADLINE
+        while True:
+            done = self.read()
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            outputs.append(done.stdout)
+            if self.interactions() or time.monotonic() > deadline:
+                break
+            time.sleep(1)
+        written = self.interactions()
+        self.assertEqual(len(written), 1, "reads: %r" % outputs)
+        record = written[0]
+        self.assertEqual(record["body"]["kind"], "reaction")
+        self.assertEqual(record["body"]["of"], message_id)
+        self.assertEqual(record["by"], "owner")
+        self.assertIn("%s interaction reaction" % record["id"], outputs[-1].splitlines())
+        again = self.read()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(len(self.interactions()), 1)
 
 
 if __name__ == "__main__":
