@@ -118,3 +118,30 @@ Base: main. Verify pass 1 reported 7 findings and 10 leads; the test command, th
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules (no repo.rules.commit, so the commit defaults hold)
 
 Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed).
+
+## Fix round
+
+Base: main. Verify pass 2 reported 3 findings and 14 leads; the test command, the check command and the test lock passed. The owner answered each finding and picked seven leads to fix in this round.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1. `skills/setup/CONFIG.md` said the current version is 5 | Fix, by the owner's answer | Says 6 |
+| U1. `skills/tracking/ITEM.md`, Write an item, offered `repo.tracker` as a place | Fix, by the owner's answer (only a workspace run writes an item) | The place is `workspace.tracker` |
+| O1. `migrate_config.py --kind repo` did not list a `## Workspace` section that setup wrote at version 5 | Test first, by the owner's answer (the program also knows the old lines) | `VERSION_5_GUIDE_LINES` holds the two version 5 lines; `template_sections` adds the version 5 form of each section; the current match is unchanged |
+| L2. two inbox Board bullets said "item" | Fix, owner's pick | "tracking item" |
+| L6. no glossary entry for Tracking item | Fix, owner's pick | New entry; Run of the workspace names it |
+| L7. `WORKSPACE.md` did not point at the Board initiative | Fix, owner's pick | The run of the workspace makes one initiative per item |
+| L11. the workspace guide said "tracking issue" | Fix, owner's pick | "tracking item"; record `6/hashes.txt` and the version 6 part of `MIGRATE.md` follow |
+| L12. `ship.md` put `Part of` after the breaking footer | Fix, owner's pick | `Part of` is the last line of the body before a squash footer |
+| L13. `CONFIG.md` left setup out of the readers of `repo.tracker` | Fix, owner's pick | Setup named |
+| L14. `setup.md` did not name the tracker recommendation in a repo below | Fix, owner's pick | Named beside the store recommendation |
+
+- Tests commit: `249af30` test(setup): cover the cleanup of a workspace guide of version 5 (`Tests-For: verify`). Red check: 3 tests red on the behaviour, 0 errors; 1 guard green (the current guide is still listed).
+- Code commit: `0481c2d` fix(setup): clean up an old workspace guide and fix tracker text.
+- Test lock against `249af30`: no test file changed. Full suite before the commit: OK (skipped 8). Check command: 19 checks, 0 failed.
+- Assumptions of the writers: the version 5 text lives in the fixture `workspace_guide_v5_in_repo` word for word, because the scratch copy does not last; only version 5 needs an old form, because the guide had one form before this change; a section that mixes a current line and a version 5 line does not count as setup's; the glossary entry avoids "Epic, umbrella issue".
+- Leads left by the owner: L1, L3, L4, L5, L8, L9, L10.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules (no repo.rules.commit, so the commit defaults hold)
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed).
