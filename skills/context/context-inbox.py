@@ -434,7 +434,10 @@ def run_cli(argv):
     one = sub.add_parser("read")
     one.add_argument("--run", required=True)
     one.add_argument("--data-dir")
+    one.add_argument("--budget", type=float)
     args = parser.parse_args(argv)
+    if args.budget is not None:
+        raise NotImplementedError("--budget")
     try:
         return read(args)
     except context_core.Refused as error:

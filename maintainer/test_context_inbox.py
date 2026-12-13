@@ -1265,5 +1265,210 @@ class ArtifactTypeTest(unittest.TestCase):
         self.assertNotIn("pending", values)
 
 
+
+DELETED = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "deleted")
+GONE = "msg_01HXTESTGONE0000000000000"
+NEW_MESSAGE = "msg_01HXTESTNEWMSG00000000000"
+GONE_SETTLED_SEQ = 16
+NEW_SETTLED_SEQ = 16
+BEFORE_NEWEST_SEQ = 17
+
+
+class DeletedThreadTest(InboxReadBase):
+    """Slice S8 of context-inbox: a deleted thread is not read twice.
+
+    maintainer/fixtures/context/inbox/deleted holds a fixture pair for the project of the checkout.
+    `before`: messages.jsonl is the base fixture's file and a thread GONE (seq 15 to 17: an agent
+    message, its settled reaction at seq 16, the owner's note); `seq.json` holds 20. `after`: the same
+    Inbox rewritten without GONE's lines (the base file, byte for byte), with a lower `seq.json` (14),
+    as Plannotator's deletion rewrites its files (temp file and rename). `new`: two lines appended after
+    the deletion, a follow-up agent message NEW_MESSAGE in thread LINKED (seq 15) and its settled
+    reaction `Nice` at seq 16; their seqs repeat seqs that GONE held, and are at or below the cursor of
+    the first read (17). The run links LINKED and GONE, so the first read writes the reactions of
+    seq 13 (LINKED) and seq 16 (GONE): the log then names `inbox:<GONE>#16`, and the new reaction is
+    `inbox:<NEW_MESSAGE>#16`, the same seq with another id.
+    """
+
+    def project_file(self, name):
+        return os.path.join(self.data, "inbox", "projects", MAIN_KEY, name)
+
+    def put(self, case, name="messages.jsonl"):
+        shutil.copyfile(os.path.join(DELETED, case, name), self.project_file(name))
+
+    def put_seq(self, case):
+        shutil.copyfile(os.path.join(DELETED, case, "seq.json"), os.path.join(self.data, "inbox", "seq.json"))
+
+    def append_new(self):
+        with open(os.path.join(DELETED, "new", "messages.jsonl"), "rb") as f:
+            lines = f.read()
+        with open(self.project_file("messages.jsonl"), "ab") as f:
+            f.write(lines)
+
+    def first_read(self):
+        """The `before` Inbox, both threads linked, one read. Returns the log bytes after it."""
+        self.put("before")
+        self.put_seq("before")
+        self.link(LINKED)
+        self.link(GONE)
+        done = self.read_ok()
+        self.assertEqual(done.stdout.splitlines()[-1], "cursor %d" % BEFORE_NEWEST_SEQ)
+        self.assertEqual(sorted(r["source"] for r in self.interactions()),
+                         sorted(["inbox:%s#%d" % (LINKED, SETTLED_SEQ), "inbox:%s#%d" % (GONE, GONE_SETTLED_SEQ)]))
+        return self.log_bytes()
+
+    def sources(self):
+        return [r["source"] for r in self.records() if str(r.get("source", "")).startswith("inbox:")]
+
+    def assert_each_source_once(self):
+        sources = self.sources()
+        self.assertEqual(sorted(sources), sorted(set(sources)), sources)
+
+    def new_records(self, log_before):
+        return [json.loads(x) for x in self.log_bytes()[len(log_before):].decode("utf-8").splitlines()]
+
+    def test_smaller_file_writes_no_record_the_log_already_has(self):
+        # Scenario "A smaller file is read from the start" (guard: the reader of S1 already writes
+        # nothing for lines at or below its cursor; this test holds the dedupe once the reader reads
+        # from the start): GONE is deleted, so messages.jsonl is smaller than in inbox-cursor.json,
+        # LINKED's and UNLINKED's lines are unchanged and `seq.json` stays 20. Exit 0, no record.
+        log_before = self.first_read()
+        size_before = os.path.getsize(self.project_file("messages.jsonl"))
+        self.put("after")
+        self.assertLess(os.path.getsize(self.project_file("messages.jsonl")), size_before)
+        self.read_ok()
+        self.assertEqual(self.log_bytes(), log_before)
+
+    def test_smaller_file_is_read_from_the_start(self):
+        # Scenario "A smaller file is read from the start": GONE is deleted and NEW_MESSAGE's two
+        # lines follow; the file is still smaller than in inbox-cursor.json and `seq.json` stays 20,
+        # so only the size tells of the rewrite. The reaction of seq 16 lies at or below the cursor
+        # (17): a reader that went on from the cursor misses it. Reading from the start writes it
+        # once, and no second record for LINKED's seq 13 or GONE's seq 16.
+        log_before = self.first_read()
+        size_before = os.path.getsize(self.project_file("messages.jsonl"))
+        self.put("after")
+        self.append_new()
+        self.assertLess(os.path.getsize(self.project_file("messages.jsonl")), size_before)
+        self.read_ok()
+        added = self.new_records(log_before)
+        self.assertEqual([(r["type"], r["source"]) for r in added],
+                         [("interaction", "inbox:%s#%d" % (NEW_MESSAGE, NEW_SETTLED_SEQ))])
+        self.assertEqual(added[0]["body"]["reaction"], "Nice")
+        self.assertEqual(added[0]["body"]["of"], LINKED)
+        self.assert_each_source_once()
+
+    def test_seq_file_below_the_cursor_is_read_from_the_start(self):
+        # Scenario "A seq file below the cursor is read from the start": no line is removed, so no
+        # file is smaller; `seq.json` holds 14, below the cursor (17), and NEW_MESSAGE's lines (seq 15,
+        # 16) are new since the last read. Its reaction gets its record once, over two reads.
+        log_before = self.first_read()
+        self.append_new()
+        self.put_seq("after")
+        self.read_ok()
+        added = self.new_records(log_before)
+        self.assertEqual([(r["type"], r["source"]) for r in added],
+                         [("interaction", "inbox:%s#%d" % (NEW_MESSAGE, NEW_SETTLED_SEQ))])
+        log_after = self.log_bytes()
+        self.read_ok()
+        self.assertEqual(self.log_bytes(), log_after)
+        self.assert_each_source_once()
+
+    def test_done_when_a_rewritten_inbox_gives_no_second_record_and_a_new_line_gives_its_record_once(self):
+        # Done when: the `before` Inbox read once, then rewritten without GONE's lines (`after`, with
+        # the lower `seq.json`), gives no second record for any line that the log already names, and a
+        # new line (NEW_MESSAGE's reaction) gives its record once, also over a further read.
+        log_before = self.first_read()
+        named = set(self.sources())
+        self.put("after")
+        self.put_seq("after")
+        self.append_new()
+        self.read_ok()
+        added = self.new_records(log_before)
+        self.assertFalse([r for r in added if r.get("source") in named], added)
+        self.assertEqual([r["source"] for r in added if r["type"] == "interaction"],
+                         ["inbox:%s#%d" % (NEW_MESSAGE, NEW_SETTLED_SEQ)])
+        log_after = self.log_bytes()
+        self.read_ok()
+        self.assertEqual(self.log_bytes(), log_after)
+        self.assert_each_source_once()
+
+
+class CutShortReadTest(InboxReadBase):
+    """Slice S8 of context-inbox: a read cut short writes no record twice.
+
+    A read that wrote its records and stopped before it wrote the cursor is made by putting back the
+    inbox-cursor.json of the read before it. The Inbox is S5's: after a first read of the base fixture
+    (cursor 14), the card of TALLY with its sent answer (seq 15 to 19) and the unmatched answered card
+    (seq 20 to 23) are appended, so the second read writes a `status` `sent`, an `answer` and a `status`
+    fault, each with an `inbox:` source that names its line's id and seq.
+    """
+
+    append = AnswerTest.append
+    ask = AnswerTest.ask
+    append_unmatched = UnmatchedCardTest.append_unmatched
+
+    def cursor_path(self):
+        return os.path.join(self.run_dir, "inbox-cursor.json")
+
+    def test_read_cut_short_writes_no_record_twice(self):
+        # Scenario "A read cut short writes no record twice": after the cut, the reader runs again;
+        # no second record is written for any line, the fault of the unmatched card included.
+        self.link(LINKED)
+        self.ask(TALLY)
+        self.read_ok()
+        with open(self.cursor_path(), "rb") as f:
+            cursor_before = f.read()
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        self.append_unmatched()
+        cut = self.read()
+        self.assertEqual(cut.returncode, 1, cut.stdout + cut.stderr)
+        log_cut = self.log_bytes()
+        kinds = sorted((r["type"], r["body"].get("state", "")) for r in self.records()
+                       if str(r.get("source", "")).startswith("inbox:%s/" % CARD_MESSAGE)
+                       or str(r.get("source", "")).startswith("inbox:%s/" % UNMATCHED_MESSAGE))
+        self.assertEqual(kinds, [("answer", ""), ("status", "fault"), ("status", "sent")])
+        with open(self.cursor_path(), "wb") as f:
+            f.write(cursor_before)
+        self.read()
+        again = [json.loads(x) for x in self.log_bytes()[len(log_cut):].decode("utf-8").splitlines()]
+        self.assertEqual([(r["type"], r["body"].get("state"), r.get("source")) for r in again], [])
+        self.assertEqual(self.log_bytes(), log_cut)
+
+
+class BudgetTest(InboxReadBase):
+    """Slice S8 of context-inbox: a read stops at its budget.
+
+    The Inbox is S6's: the base fixture's settled reaction (seq 13) and, in thread LINKED, a sent
+    comment on message text, a comment on a file of an attachment, a comment on a file of a guided
+    review, a review verdict and an attachment verdict (seq 15 to 24): six new lines that each give
+    one interaction.
+    """
+
+    append = CommentAnnotationVerdictTest.append
+
+    def read_with(self, *extra):
+        return subprocess.run([sys.executable, INBOX, "read", "--run", self.run_dir, "--data-dir", self.data]
+                              + list(extra), capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def test_read_stops_at_its_budget(self):
+        # Scenario "A read stops at its budget": with `--budget 0` the read exits 0 and every line of
+        # the log parses; a later read with no budget writes the record of each new line once.
+        self.link(LINKED)
+        self.append("comment", "attachment", "guide", "review-verdict", "attachment-verdict")
+        cut = self.read_with("--budget", "0")
+        self.assertEqual(cut.returncode, 0, cut.stdout + cut.stderr)
+        for number, line in enumerate(self.log_bytes().decode("utf-8").splitlines(), 1):
+            with self.subTest(line=number):
+                json.loads(line)
+        self.read_ok()
+        interactions = self.interactions()
+        self.assertEqual(sorted(r["body"]["kind"] for r in interactions),
+                         ["annotation", "annotation", "comment", "reaction", "verdict", "verdict"])
+        for ident in (LINKED, COMMENT_ID, ATTACH_ID, GUIDE_ID, REVIEW_REPLY, VERDICT_REPLY):
+            with self.subTest(source=ident):
+                self.assertEqual(len([r for r in interactions if "inbox:%s" % ident in r["source"]]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
