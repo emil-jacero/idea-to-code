@@ -49,16 +49,16 @@ This skill is for Claude Code only. In agy, stop with one line as your answer: t
 
 ## Start a worker
 
-1. Name the session `<project>/<run or session>`: `<project>` is the folder name of the primary checkout, and the second part is the name of the run, or a short kebab-case name of the work. The name holds no space.
+1. Name the session with a run name: a short title of the work, at most 3 words and 24 characters, as `ledger.py name` counts them. The name may hold a space.
 2. `start_worker.py` stands for the full path of the file beside this SKILL.md, in the folder of this skill. Start a worker session only through `start_worker.py`, from the primary checkout:
 
 ```sh
-python3 start_worker.py --name "<project>/<run or session>" --model "<model>" --effort "<effort>" --brief "<brief path>" --folder "<primary checkout>" --starter "<name of your own session>"
+python3 start_worker.py --name "<run name>" --model "<model>" --effort "<effort>" --brief "<brief path>" --folder "<primary checkout>" --starter "<name of your own session>"
 ```
 
 Take the name of your own session from the harness tool that lists the sessions: it names your own session.
 
-3. Take the model and the effort that the owner names, and for none the model and the effort of your own session. With `--print` the script prints the start line and starts no session. Exit 2 means a refusal: the name has the wrong form, `--folder` is not a folder, or `claude` is missing. Read the message of the script, fix only what it names, and run again.
+3. Take the model and the effort that the owner names, and for none the model and the effort of your own session. With `--print` the script prints the start line and starts no session. Exit 2 means a refusal: the name is not a run name (the script prints the limit), `--folder` is not a folder, or `claude` is missing. Read the message of the script, fix only what it names, and run again.
 4. Each time you start a worker session, name the count of live worker sessions of the project in your answer, with the one you started. Hold no cap of your own on the count.
 5. Say the name of the session and that its thread of that name shows in the Inbox.
 6. The script prints the id of the session and `claude attach <id>`, and writes the session file beside the brief. Exit 3 means `claude` started but printed no id: run `claude agents` to find the session. Exit 4 means the session started and the id was printed, but the session file was not written: keep the id from the output. Exit 1 means `claude` itself failed. Any other status than 0, 1, 2, 3 and 4 is the status of `claude`. After exit 1 or such a status, read the message and do not look for a session that may not have started.

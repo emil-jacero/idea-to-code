@@ -24,6 +24,6 @@ The build starts at the plan gate, before the Testing optimization change (#64).
 
 ## 4. A worker takes a short name
 
-- [ ] 4.1 Change `maintainer/test_start_worker.py` for the chief-of-staff scenarios The print flag, The flag of Remote Control does not take the prompt, The name has the wrong form and A short title, with the name `Feat example` in place of the old form
-- [ ] 4.2 In `skills/chief-of-staff/start_worker.py`, check the name with `../ledger/ledger.py name` without `--new`, and exit 2 with its line when it refuses. Verify with the tests of 4.1
-- [ ] 4.3 In `skills/chief-of-staff/SKILL.md` and `skills/worker/SKILL.md`, the name of a worker is a run name, and the start line shows `--name "<run name>"`. Verify by reading them against the chief-of-staff scenario A worker starts
+- [x] 4.1 Change `maintainer/test_start_worker.py` for the chief-of-staff scenarios The print flag, The flag of Remote Control does not take the prompt, The name has the wrong form and A short title, with the name `Feat example` in place of the old form
+- [x] 4.2 In `skills/chief-of-staff/start_worker.py`, check the name with `../ledger/ledger.py name` without `--new`, and exit 2 with its line when it refuses. Verify with the tests of 4.1
+- [x] 4.3 In `skills/chief-of-staff/SKILL.md` and `skills/worker/SKILL.md`, the name of a worker is a run name, and the start line shows `--name "<run name>"`. Verify by reading them against the chief-of-staff scenario A worker starts
