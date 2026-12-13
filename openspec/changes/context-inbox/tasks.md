@@ -44,10 +44,10 @@
 
 ## 8. S8: A deleted thread is not read twice
 
-- [ ] 8.1 Add a fixture pair: an Inbox, and the same Inbox rewritten without one thread's lines, with a lower `seq.json`.
-- [ ] 8.2 Add tests for the scenarios "A smaller file is read from the start", "A seq file below the cursor is read from the start", "A read cut short writes no record twice" and "A read stops at its budget".
-- [ ] 8.3 Add the file-size and floor check to the reader, the read from the start, and the skip, on every read, of lines that a record's source already names.
-- [ ] 8.4 Add `--budget`: past it, read no further line, write the cursor for the lines consumed, and exit 0.
+- [x] 8.1 Add a fixture pair: an Inbox, and the same Inbox rewritten without one thread's lines, with a lower `seq.json`.
+- [x] 8.2 Add tests for the scenarios "A smaller file is read from the start", "A seq file below the cursor is read from the start", "A read cut short writes no record twice" and "A read stops at its budget".
+- [x] 8.3 Add the file-size and floor check to the reader, the read from the start, and the skip, on every read, of lines that a record's source already names.
+- [x] 8.4 Add `--budget`: past it, read no further line, write the cursor for the lines consumed, and exit 0.
 
 ## 9. S9: No Inbox, no thread and wrong calls
 

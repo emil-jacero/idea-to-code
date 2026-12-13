@@ -39,6 +39,12 @@ know is ignored. On a format break it writes no record, leaves the cursor as it 
 `seq`, the kind and the field on standard error, and exits 1; the lines of linked threads up to the
 break line are still copied raw.
 
+A file smaller than at the last read, or a `seq.json` below the cursor, makes the read start from the
+first line again. On every read a line whose `seq` and id a record of the log already names in its
+source gives no second record, so a read that stopped before it wrote the cursor writes nothing twice.
+`--budget <seconds>`: once it is spent the reader reads no further line, writes the cursor for the
+lines consumed and exits 0; each record it wrote is whole.
+
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
 Exit 0 done, 1 a format break or an unmatched answered card, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
 """
@@ -47,6 +53,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
@@ -274,6 +281,18 @@ def read(args):
     if not threads:
         print("cursor %d" % cursor)
         return 0
+    started = time.monotonic()
+    spent = False
+    loaded = [read_lines(folder) for folder in projects_of(data, primary_root())]
+    # A file smaller than at the last read, or a `seq.json` below the cursor, tells of a rewrite
+    # (a deleted thread): read from the start, and let the log's sources keep each line to one record.
+    seq_file = load_json(os.path.join(data, "inbox", "seq.json"), {})
+    floor = seq_file.get("seq") if isinstance(seq_file.get("seq"), int) else None
+    before = previous.get("sizes") if isinstance(previous.get("sizes"), dict) else {}
+    shrunk = any(isinstance(before.get(key), int) and size < before[key]
+                 for _, found in loaded for key, size in found.items())
+    if shrunk or (floor is not None and floor < cursor):
+        cursor = 0
     newest, sizes = cursor, {}
     pending = []
     broke = None
@@ -299,10 +318,12 @@ def read(args):
     thread_of = {}
     raw_by_thread = {}
     was_settled = {}
-    for folder in projects_of(data, primary_root()):
-        lines, found = read_lines(folder)
+    for lines, found in loaded:
         sizes.update(found)
         for seq, raw, parsed, name in lines:
+            if args.budget is not None and time.monotonic() - started >= args.budget:
+                spent = True
+                break
             fresh = seq > cursor
             if fresh and broke is None:
                 field = format_break(parsed, name)
@@ -378,7 +399,13 @@ def read(args):
         return 1
     written = []
     faulted = []
+    named = {(r.get("source"), r.get("type"), (r.get("body") or {}).get("kind") or (r.get("body") or {}).get("state"))
+             for r in records if isinstance(r.get("source"), str) and r["source"].startswith("inbox:")}
     for item in pending:
+        if (item[1], *{"sent": ("status", "sent"), "answer": ("answer", None), "fault": ("status", "fault"),
+                       "artifact": ("artifact", "attachment")}.get(
+                           item[0], ("interaction", item[3].get("kind") if isinstance(item[3], dict) else "reaction"))) in named:
+            continue
         if item[0] == "interaction":
             _, source, annotation, body = item
             if annotation is not None and removed.get(annotation):
@@ -415,7 +442,6 @@ def read(args):
                                    by="owner", source=source)
         written.append("%s interaction reaction" % made["id"])
 
-    seq_file = load_json(os.path.join(data, "inbox", "seq.json"), {})
     version = load_json(os.path.join(data, "inbox", "inbox.json"), {}).get("version")
     write_atomic(cursor_path, json.dumps(
         {"seq": newest, "seq_floor": seq_file.get("seq"), "sizes": sizes, "version": version},
@@ -434,10 +460,8 @@ def run_cli(argv):
     one = sub.add_parser("read")
     one.add_argument("--run", required=True)
     one.add_argument("--data-dir")
-    one.add_argument("--budget", type=float)
+    one.add_argument("--budget", type=float, help="seconds after which no further line is read")
     args = parser.parse_args(argv)
-    if args.budget is not None:
-        raise NotImplementedError("--budget")
     try:
         return read(args)
     except context_core.Refused as error:
