@@ -12,8 +12,14 @@ settled and delivered. It prints one line `<id> <type> <kind>` for each record i
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
 
+Before it writes a record it checks each new line: a `v` other than 1, a kind that its file does not
+hold, or a known record without a field the reader relies on is a format break. A field it does not
+know is ignored. On a format break it writes no record, leaves the cursor as it was, prints the
+`seq`, the kind and the field on standard error, and exits 1; the lines of linked threads up to the
+break line are still copied raw.
+
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
-Exit 0 done, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+Exit 0 done, 1 a format break, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
 """
 import argparse
 import json
@@ -26,6 +32,12 @@ import context_core  # noqa: E402
 
 CURSOR = "inbox-cursor.json"
 FILES = ("messages.jsonl", "questions.jsonl", "annotations.jsonl")
+KIND_OF_FILE = {"messages.jsonl": "message", "questions.jsonl": "question",
+                "annotations.jsonl": "annotation"}
+# The fields of the line and of its record that the reader relies on, by kind.
+RELIES_ON = {"message": (("id",), ("record", "thread_id")),
+             "question": (("id",), ("record", "message_id"), ("record", "key"), ("record", "prompt")),
+             "annotation": (("id",), ("record", "thread_id"))}
 
 
 def primary_root():
@@ -76,7 +88,7 @@ def linked_threads(records):
 
 
 def read_lines(folder):
-    """Every line of the three files of a project as (seq, raw bytes, parsed), and each file's size."""
+    """Every line of the three files of a project as (seq, raw bytes, parsed, file name), and each file's size."""
     lines, sizes = [], {}
     for name in FILES:
         path = os.path.join(folder, name)
@@ -94,9 +106,24 @@ def read_lines(folder):
             except ValueError:
                 continue
             if isinstance(parsed, dict) and isinstance(parsed.get("seq"), int):
-                lines.append((parsed["seq"], raw, parsed))
+                lines.append((parsed["seq"], raw, parsed, name))
     lines.sort(key=lambda item: item[0])
     return lines, sizes
+
+
+def format_break(parsed, name):
+    """The field that makes a line a format break, or None: `v`, `kind`, or a field it relies on."""
+    if parsed.get("v") != 1:
+        return "v"
+    if parsed.get("kind") != KIND_OF_FILE[name]:
+        return "kind"
+    for path in RELIES_ON[parsed["kind"]]:
+        here = parsed
+        for step in path:
+            here = here.get(step) if isinstance(here, dict) else None
+        if here is None or here == "":
+            return path[-1]
+    return None
 
 
 def settled(record):
@@ -129,44 +156,62 @@ def read(args):
     cursor = previous.get("seq", 0) if isinstance(previous.get("seq"), int) else 0
 
     threads = linked_threads(context_core.read(run)[0])
-    newest, sizes = cursor, {}
-    written = []
-    if threads:
-        known_sources = {r.get("source") for r in context_core.read(run)[0]}
-        raw_by_thread = {}
-        was_settled = {}
-        for folder in projects_of(data, primary_root()):
-            lines, found = read_lines(folder)
-            sizes.update(found)
-            for seq, raw, parsed in lines:
-                record = parsed.get("record") if isinstance(parsed.get("record"), dict) else {}
-                thread = record.get("thread_id")
-                label = settled(record) if parsed.get("kind") == "message" else None
-                fresh = seq > cursor
-                newest = max(newest, seq)
-                if thread in threads:
-                    if fresh:
-                        raw_by_thread.setdefault(thread, []).append(raw)
-                    ident = parsed.get("id")
-                    if label is not None and not was_settled.get(ident) and fresh:
-                        source = "inbox:%s#%d" % (ident, seq)
-                        if source not in known_sources:
-                            made = context_core.append(
-                                run, "interaction",
-                                {"kind": "reaction", "of": thread, "reaction": label},
-                                by="owner", source=source)
-                            written.append("%s interaction reaction" % made["id"])
-                    if parsed.get("kind") == "message":
-                        was_settled[ident] = label is not None
-        if raw_by_thread:
-            folder = os.path.join(run, "inbox")
-            os.makedirs(folder, exist_ok=True)
-            for thread, raws in raw_by_thread.items():
-                with open(os.path.join(folder, thread + ".jsonl"), "ab") as f:
-                    f.write(b"".join(raw + b"\n" for raw in raws))
-    else:
+    if not threads:
         print("cursor %d" % cursor)
         return 0
+    newest, sizes = cursor, {}
+    pending = []
+    broke = None
+    known_sources = {r.get("source") for r in context_core.read(run)[0]}
+    raw_by_thread = {}
+    was_settled = {}
+    for folder in projects_of(data, primary_root()):
+        lines, found = read_lines(folder)
+        sizes.update(found)
+        for seq, raw, parsed, name in lines:
+            fresh = seq > cursor
+            if fresh and broke is None:
+                field = format_break(parsed, name)
+                if field is not None:
+                    broke = (seq, parsed.get("kind"), field, name)
+            elif fresh:
+                continue
+            record = parsed.get("record") if isinstance(parsed.get("record"), dict) else {}
+            thread = record.get("thread_id")
+            label = settled(record) if parsed.get("kind") == "message" else None
+            newest = max(newest, seq)
+            if thread in threads:
+                if fresh:
+                    raw_by_thread.setdefault(thread, []).append(raw)
+                ident = parsed.get("id")
+                if broke is None and label is not None and not was_settled.get(ident) and fresh:
+                    source = "inbox:%s#%d" % (ident, seq)
+                    if source not in known_sources:
+                        pending.append((source, thread, label))
+                if parsed.get("kind") == "message":
+                    was_settled[ident] = label is not None
+    if raw_by_thread:
+        folder = os.path.join(run, "inbox")
+        os.makedirs(folder, exist_ok=True)
+        for thread, raws in raw_by_thread.items():
+            path = os.path.join(folder, thread + ".jsonl")
+            try:
+                with open(path, "rb") as f:
+                    have = set(f.read().split(b"\n"))
+            except OSError:
+                have = set()
+            with open(path, "ab") as f:
+                f.write(b"".join(raw + b"\n" for raw in raws if raw not in have))
+    if broke is not None:
+        print("format break in %s: seq %d, kind %s, field %s" % (broke[3], broke[0], broke[1], broke[2]),
+              file=sys.stderr)
+        return 1
+    written = []
+    for source, thread, label in pending:
+        made = context_core.append(run, "interaction",
+                                   {"kind": "reaction", "of": thread, "reaction": label},
+                                   by="owner", source=source)
+        written.append("%s interaction reaction" % made["id"])
 
     seq_file = load_json(os.path.join(data, "inbox", "seq.json"), {})
     version = load_json(os.path.join(data, "inbox", "inbox.json"), {}).get("version")
