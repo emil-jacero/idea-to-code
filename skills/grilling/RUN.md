@@ -4,7 +4,7 @@ A **run** is one piece of work on its way through the three step commands: idea,
 
 ## The name
 
-`<name>` is the kebab form of the run name, a short title of at most 3 words and 24 characters, that `ledger.py name` prints. The Idea phase takes the run name as its first act and checks it with `ledger.py name --new`. The change takes the run name, so build and verify find the run folder under it. Only a part of a cut run takes a name of its own, and the write stage then gives its run folder that name (The rename at the write stage).
+`<name>` is the kebab form of the run name, a short title of at most 3 words and 24 characters, that `ledger.py name` prints. The Idea phase takes the run name as its first act and checks it with `ledger.py name --new`. With the Inbox switch on, the Idea phase creates the thread with that name before it makes the run folder. The change takes the run name, so build and verify find the run folder under it. Only a part of a cut run takes a name of its own, and the write stage then gives its run folder that name (The rename at the write stage).
 
 ## Find the run folder
 

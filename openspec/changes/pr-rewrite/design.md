@@ -75,7 +75,7 @@ Settled at Program design.
 
 - Command: `ledger.py block --run <run folder> [--after-pr <number>]`.
 - Result: two lines on exit 0. The first is `> [!NOTE]`. The second is `> **Thread:** <thread name>`, or `> **Run:** <name>` when `run.yaml` holds no thread, followed by ` · **Part:** <n> of <total>` for a part, and `, after #<number>` for a part after the first.
-- Errors: exit 1 and nothing printed for a part after the first with no `--after-pr`. Exit 2 when the folder holds no `run.yaml`.
+- Errors: exit 1 and nothing printed for a part after the first with no `--after-pr`, and for a run with no thread and no name. Exit 2 when the folder holds no `run.yaml`.
 - Order: the pr skill runs it before it writes a body, at the draft and at Ship. For a part, the session first finds the pull request of the change before it with `gh pr list --head <after>`.
 - Hidden: how the record is read.
 

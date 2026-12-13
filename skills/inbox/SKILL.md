@@ -27,7 +27,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.
 - Setup is no run and has no thread: its questions stay in the chat.
-- The name question of the Idea phase, asked when the owner gives no name or one over the limit, goes to the chat, because no thread exists yet. The question that asks again after the Inbox refuses the thread name as taken goes to the chat too.
+- The name question of the Idea phase, asked when the owner gives no name or one over the limit, goes to the chat, because it comes before the thread (a thread that the owner started stays as it is until the answer renames it) and before the run folder. The question that asks again after the Inbox refuses the thread name as taken goes to the chat too.
 
 ## The question block
 
@@ -42,7 +42,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 ## The thread
 
 - The thread of a run carries the run name, a short title of at most 3 words and 24 characters, with no project part. The run folder takes the kebab form of the run name (`ledger.py name`), and the Board card takes the title.
-- The Idea phase starts the thread with that name and a Board card with a link to it, then records the thread with `ledger.py thread`, as Start the run of its skill says. A later session that creates or joins the thread of a run records it the same way, and again when it learns the thread id.
+- The Idea phase starts the thread with that name and a Board card with a link to it before it makes the run folder, then records the thread with `ledger.py thread` once the folder exists, as Start the run of its skill says. A later session that creates or joins the thread of a run records it the same way, and again when it learns the thread id.
 - When the owner started the thread, the thread keeps the owner's name when it passes `ledger.py name`. A name that fails the check is a title to shorten: ask the name question of the Idea phase, and rename the thread with `rename_thread` to the answer.
 - When the name does not hold (the thread that the owner started still has no name after the first reply), the session renames it with `rename_thread` to the run name.
 
