@@ -7,5 +7,14 @@
     "result": "approve",
     "comments": [],
     "datetime": "2026-12-12T22:19:37Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["fix-round", "report", "open-finding"],
+    "reason": "Verify needed five fix rounds before its sixth pass passed with no finding. The build report names a disputed test at S1 and the stop at S11 on a design flaw, and the leads of the verify reports stay open.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-13T13:24:58Z"
   }
 }
