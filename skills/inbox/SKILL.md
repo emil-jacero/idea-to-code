@@ -27,6 +27,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.
 - Setup is no run and has no thread: its questions stay in the chat.
+- The name question of the Idea phase, asked when the owner gives no name or one over the limit, goes to the chat, because no thread exists yet. The question that asks again after the Inbox refuses the thread name as taken goes to the chat too.
 
 ## The question block
 

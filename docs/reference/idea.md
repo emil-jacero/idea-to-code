@@ -39,7 +39,7 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
 | Who acts | The agent. |
 | Checks | The fresh-base check; the name check. |
 | Comes out | A started run: the run folder, with the event `started` in its `run.yaml`. |
-| Stops for the owner | When the run is in work: one question, go on or stop. When the name is taken: one question. |
+| Stops for the owner | When the run is in work: one question, go on or stop. When the name is taken: one question. When the owner gives no name, or one over the limit, the name question goes to the chat, because no thread exists yet; it comes again in the chat when Plannotator refuses the thread name as taken. |
 
 1. The idea command routes its input: an idea or a topic goes to the facts and the grill, a design
    question to the design-question step ([Stage 2](#stage-2-facts)), a run name resumes the run, a

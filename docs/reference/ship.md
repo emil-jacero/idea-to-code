@@ -51,7 +51,7 @@ The stages follow; the overview lists all phases
 | Runs | Always |
 | Goes in | A passed verify, the archive commit, the working branch and its draft pull request. |
 | Who acts | The agent. |
-| Checks | `pr` checks the word cap, no bare `@`, and the breaking footer on a `!` title. |
+| Checks | `pr` checks the word cap, no bare `@`, the breaking footer on a `!` title, and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. |
 | Comes out | The pushed working branch, the draft marked ready for review, and its link in the owner's hands. |
 | Stops for the owner | None; a push of anything not built through the flow needs the owner's ask. |
 

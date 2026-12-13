@@ -78,7 +78,7 @@ With `--new`, `name` SHALL also refuse a kebab form that a local or remote branc
 - **THEN** the tool exits 2 and writes nothing
 
 ### Requirement: The tool prints the box of a pull request
-`block --run <run folder>`, with an optional `--after-pr <number>`, SHALL print the note box of the pull request of the run: `> [!NOTE]`, then one line that names the thread from the block `thread`, or the run from `name` when `run.yaml` holds no thread, followed by the part from the block `part` when there is one. `--after-pr` SHALL give the number in `after #<number>`. A part after the first with no `--after-pr` SHALL exit 1 and print nothing.
+`block --run <run folder>`, with an optional `--after-pr <number>`, SHALL print the note box of the pull request of the run: `> [!NOTE]`, then one line that names the thread from the block `thread`, or the run from `name` when `run.yaml` holds no thread, followed by the part from the block `part` when there is one. `--after-pr` SHALL give the number in `after #<number>`. A part after the first with no `--after-pr`, or a run with no thread and no name, SHALL exit 1 and print nothing.
 
 #### Scenario: A run with a thread
 - **WHEN** a session runs `block` on a run whose `run.yaml` holds the thread `PR Rewrite` and no part
@@ -95,3 +95,7 @@ With `--new`, `name` SHALL also refuse a kebab form that a local or remote branc
 #### Scenario: A part with no number before it
 - **WHEN** a session runs `block` without `--after-pr` on a run whose part is 4 of 6
 - **THEN** the tool exits 1 and prints nothing
+
+#### Scenario: No name for the box
+- **WHEN** a session runs `block` on a run whose `run.yaml` holds no thread and no `name`
+- **THEN** the tool exits 1, prints nothing and names the run file in its refusal
