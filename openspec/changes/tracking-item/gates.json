@@ -3,7 +3,7 @@
     "outcome": "reviewed",
     "source": "criteria",
     "criteria": ["assumption", "contract"],
-    "reason": "The change adds the config key workspace.tracker and the command /idea-to-code:tracking, both public contracts, and it rests on choices of the agent that no owner answer settled, such as the five and then six slices and the move of the item text into the tracking skill.",
+    "reason": "The change adds the config key workspace.tracker and the command /idea-to-code:tracking, both public contracts, and it rests on choices of the agent that no owner answer settled, such as the five and then six slices and the move of the item text into the tracking skill. A refine after the Build change merged copied each modified requirement of the migration spec again from its version 5 text, a choice of the agent, and the owner reviewed it a third time.",
     "result": "approve",
     "comments": [
       {
@@ -11,6 +11,6 @@
         "change": "The new skill /idea-to-code:tracking with its list, its filter in a repo, the merged line that is not ticked and the pick that starts the next step; the item text moved to skills/tracking/ITEM.md; a sixth slice. The build is parked until the Build change merges."
       }
     ],
-    "datetime": "2026-12-12T14:06:16Z"
+    "datetime": "2026-12-13T14:25:04Z"
   }
 }
