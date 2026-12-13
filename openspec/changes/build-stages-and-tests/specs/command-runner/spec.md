@@ -16,7 +16,7 @@ The kit SHALL hold one command runner, `runner.py` in the folder of the slice-bu
 - **THEN** the command of `repo.commands.test` runs with `-k` and `upload` added as two arguments
 
 ### Requirement: The runner tells its own refusal from a failure of the command
-When the runner cannot run what it is asked, it SHALL run nothing, exit 125 and print one line on stderr that starts with `runner:` and says why. It SHALL refuse a key that `i2c.yaml` does not name, a slice that has no block in the design of the change, a call that misses an option it needs, and a find in a repo with no `repo.commands.test_scope`.
+When the runner cannot run what it is asked, it SHALL run nothing, exit 125 and print one line on stderr that starts with `runner:` and says why. It SHALL refuse a key that `i2c.yaml` does not name, a slice with no block, a call that misses an option, a find with no `repo.commands.test_scope`, an empty test list, `--tests` with `--add`, a `test_scope` option on another key or a word after `--` on it, and, in a call that reads them, a change name that is a path and a base that starts with `-`.
 
 #### Scenario: A key that the config file does not name
 - **WHEN** `i2c.yaml` names no `repo.commands.slice_check`, and `runner.py run slice_check` runs
@@ -33,6 +33,10 @@ When the runner cannot run what it is asked, it SHALL run nothing, exit 125 and 
 #### Scenario: Find in a repo with no test list
 - **WHEN** `i2c.yaml` holds no `repo.commands.test_scope`, and `runner.py find` runs
 - **THEN** the runner runs nothing, exits 125, and names `repo.commands.test_scope` on its line
+
+#### Scenario: An input that the runner does not take
+- **WHEN** the runner gets an empty test list in a repo with `repo.commands.test_scope`, `--tests` with `--add`, an option of `test_scope` on another key, a word after `--` on `test_scope`, or, in a call that reads them (`list`, `find`, `numbers`, and `run test_scope` with no `--tests`), a change name that is a path such as `../upload` or a base that starts with `-` such as `--output=x`
+- **THEN** the runner runs no command and no git command that reads that input, exits 125, and prints one line on stderr that starts with `runner:` and says why
 
 ### Requirement: The runner logs each run in the run folder
 With `--run <run folder>`, the runner SHALL append to `commands.jsonl` in that folder one JSON object per line for each command that it runs: the time in UTC, the key, the words run, the stage, slice and part given, the commit with a mark for a changed tree, the exit code, the seconds, and the count of tests of a test list. Without `--run`, it SHALL write no log and SHALL print the seconds on one line on stderr that starts with `runner:`.

@@ -58,6 +58,11 @@ The contract (the writer of the text follows it):
   inside a line, or inside a code span at the start of a line, is no block quote.
 - Each edge of the form is shown on both sides with planted texts built from SAMPLE, a small
   example of the test's own; the eight files show the side with no fault.
+- No criterion of the kit (fix round after verify): under `## Criteria of a critical behaviour`
+  of an example, and of the template, no line `- <name>: <sentence>` has a name that is one of
+  the four criteria of the kit, in the spelling of the ledger tool (`money`, `lost-data`,
+  `security`, `public-contract`) or with a space, case ignored. A name of the repo's own that
+  holds such a word, and a sentence that mentions one, are no fault.
 
 Slice S12 adds the requirement The Idea phase proposes an edit when a change brings something new
 (its scenarios A change that adds a queue, Two gaps in one change and A repo with no document), the
@@ -84,6 +89,16 @@ document wait until the plan?". Its contract:
 - In skills/idea/WRITE.md, a numbered step that names `captures/` (the step of the captures) names
   the test strategy document, or `repo.test_strategy`, and a sentence of the file names the plan
   commit with that document. No test reads a step by its number.
+- A mark by one of the four criteria of the kit is no gap (fix round after verify): one unit of
+  the section `## The gaps of the test strategy document` of LEVELS.md names a criterion, names
+  the four of the kit (as the four, or each by its name) and leaves them out of the gaps (none
+  of, other than, except, no gap, and the like).
+- A critical mark that waits for a new criterion (fix round after verify): a unit of LEVELS.md
+  names a critical mark, its criterion, a wait (waits, until) and the write stage or the plan
+  commit, with the accepted edit or its capture. In WRITE.md, the step of the captures adds each
+  mark that waited for a criterion with `ledger.py critical add`, and each sentence of that step
+  that adds a critical mark puts the add after the write (after the write, once written) and
+  nowhere before it.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
@@ -385,6 +400,31 @@ def row_faults(text):
             if len(row) != len(KINDS_COLUMNS)]
 
 
+# The four criteria that the kit holds (idea-phase: A behaviour is critical by one of four
+# criteria), each in the spelling of `ledger.py critical add` and in the spelling with a space. The
+# template lists under `## Criteria of a critical behaviour` only the repo's own criteria, so no
+# line there names one of the four.
+KIT_CRITERIA = ("money", "lost-data", "lost data", "security", "public-contract",
+                "public contract")
+
+
+def criterion_names(text):
+    """The name of each line `- <name>: <sentence>` under `## Criteria of a critical behaviour`."""
+    return [found.group(1).strip() for found in
+            re.finditer(r"(?m)^- ([^:\n]+):\s", section(text, SECTIONS[3]))]
+
+
+def kit_criterion_faults(text):
+    """Each line of the criteria of text whose name is a criterion of the kit, case ignored."""
+    return ["the criterion `%s` of the kit is listed as one of the repo's own" % name
+            for name in criterion_names(text) if name.lower() in KIT_CRITERIA]
+
+
+def planted_criterion(line):
+    """SAMPLE with line added at the end of its section `## Criteria of a critical behaviour`."""
+    return SAMPLE + line + "\n"
+
+
 def markdown_links(text):
     return [match.group(0) for match in MARKDOWN_LINK.finditer(code_masked(text))]
 
@@ -480,6 +520,30 @@ class EightExamplesInTheFormOfTheTemplate(ExampleCase):
             "an empty cell for a cost that is left out": SAMPLE.replace("| seconds |", "|  |"),
             "a `\\|` in a code span of a cell": SAMPLE.replace("`tests/unit/`", "`a \\| b`"),
         })
+
+    def test_no_example_lists_a_criterion_of_the_kit_as_its_own(self):
+        # The template: "Write one line, `- <name>: <one sentence>`, for each criterion that is
+        # the repo's own"; the four of the kit stand in its prose. The edge on both sides: each
+        # kit criterion in its kit spelling and with a space is a fault; a name of the repo's own,
+        # and a sentence that only mentions money or security, are none.
+        # Scenario: Eight examples in the form of the template
+        # Fails when: a worked example lists `money`, `lost-data`, `security` or `public-contract`, in that spelling or with a space, as a line under `## Criteria of a critical behaviour`, which holds only the repo's own criteria
+        faulty = {criterion: planted_criterion("- %s: a fault that the kit already marks."
+                                               % criterion) for criterion in KIT_CRITERIA}
+        faulty["Public contract, with a capital"] = planted_criterion(
+            "- Public contract: the exit codes that scripts depend on.")
+        self.assertForm(kit_criterion_faults, faulty, {
+            "a criterion of the repo's own": SAMPLE,
+            "a name that holds the word data": planted_criterion(
+                "- data leaves the machine: a command that sends a token to a remote service."),
+            "a name that starts with security": planted_criterion(
+                "- security review: a change that a reviewer of the team must approve."),
+            "a sentence that mentions money and security": planted_criterion(
+                "- availability: a payment page that stops loses money and no security holds."),
+        })
+        with self.subTest(template="examples/test-strategy.md"):
+            self.assertEqual(kit_criterion_faults(read(TEMPLATE)), [],
+                             "the faults of examples/test-strategy.md")
 
     def test_no_example_holds_a_markdown_link(self):
         # Scenario: Eight examples in the form of the template
@@ -859,6 +923,29 @@ AT_ONCE = r"\bat once\b|\bright away\b|\bimmediately\b|\bduring the grill\b"
 WRITES_INTO = r"\bwrit(e|es|ten|ing)\b|\bedits? (the|that|this|its) document\b|\badds?\b"
 NO_DOCUMENT = (r"\b(?:no|without(?: an?)?)\s+(?:`repo\.test_strategy`"
                r"|(?:test strategy |such )?document\b)|`repo\.test_strategy` is (absent|missing)")
+GAPS_HEADING = "The gaps of the test strategy document"
+# The four criteria of the kit, named together or as the four.
+FOUR = r"\bfour\b"
+KIT_NAMES = (r"\bmoney\b", r"\blost[- ]data\b", r"\bsecurity\b", r"\bpublic[- ]contract\b")
+# A rule that leaves the four out of the gaps.
+LEFT_OUT = (r"\bnone of\b|\bnot one of\b|\bother than\b|\boutside (the|those|these) four\b"
+            r"|\bexcept\b|\bbesides\b|\bbeyond\b|\bno gaps?\b|\bnot (a )?gaps?\b|\bnever (a )?gaps?\b"
+            r"|\bopens? no question\b|\basks? (the owner )?nothing\b")
+# A critical mark that waits for the criterion of an accepted edit (the scenario A critical mark
+# that waits for a new criterion), and the call of the ledger tool that adds it.
+CRITICAL_MARK = r"\bcritical marks?\b"
+WAITS = r"\bwait(s|ed|ing)?\b|\buntil\b"
+CRITICAL_ADD = r"\bledger\.py critical add\b"
+# The order of the add and the write of the capture, in one clause of a sentence.
+AFTER_WRITE = (r"\bafter\b[^.;]*\b(write|writes|written|writing|wrote)\b"
+               r"|\b(once|when)\b[^.;]*\b(written|wrote)\b")
+BEFORE_WRITE = r"\bbefore\b[^.;]*\b(write|writes|written|writing|wrote)\b"
+
+
+def names_the_kit_criteria(unit):
+    """The unit names the four criteria of the kit: as the four, or each by its name."""
+    return (re.search(FOUR, unit, re.I) is not None
+            or all(re.search(name, unit, re.I) for name in KIT_NAMES))
 
 
 def rule_units_of(text):
@@ -1009,6 +1096,21 @@ class TwoGapsInOneChange(GapCase):
         self.assertAtArchitecture("asks on a criterion that the document does not hold",
                                   lambda unit: asks_on_a_gap(unit) and holds(unit, CRITERION))
 
+    def test_a_mark_by_one_of_the_four_criteria_of_the_kit_is_no_gap(self):
+        # The requirement asks only when a critical mark needs what the document does not hold.
+        # The four criteria of the kit need no line of the document: a repo whose document follows
+        # the template lists none of them, so a mark by `money` is no gap. The other side, a
+        # criterion of the project that the document does not list, still opens a question
+        # (test_a_new_criterion_that_the_document_does_not_hold_opens_a_question).
+        # Scenario: Two gaps in one change
+        # Fails when: the gaps of the test strategy document count any critical mark whose criterion `## Criteria of a critical behaviour` does not list, so a mark by money, lost data, security or a public contract becomes a question to the owner in a repo whose document follows the template
+        gaps = section(self.levels(), GAPS_HEADING)
+        self.assertTrue(gaps.strip(), "skills/idea/LEVELS.md has no `## %s`" % GAPS_HEADING)
+        found = [unit for unit in rule_units_of(gaps)
+                 if holds(unit, CRITERION, LEFT_OUT) and names_the_kit_criteria(unit)]
+        self.assertTrue(found, "no rule of `## %s` in skills/idea/LEVELS.md leaves a mark by one "
+                               "of the four criteria of the kit out of the gaps" % GAPS_HEADING)
+
     def test_the_questions_on_all_the_gaps_stand_in_one_message(self):
         # Scenario: Two gaps in one change
         # Fails when: the question on the new outside system and the question on the new criterion reach the owner in two messages, one for each gap
@@ -1028,6 +1130,55 @@ class TwoGapsInOneChange(GapCase):
                              "questions on the gaps in one message with Plannotator off too")
         self.assertEqual(after, [], "rules of skills/idea/LEVELS.md that send the questions on the "
                                     "gaps one after the other")
+
+
+class ACriticalMarkThatWaitsForANewCriterion(GapCase):
+    """The scenario A critical mark that waits for a new criterion (fix round after verify): a
+    critical mark needs a criterion that the document does not list, and the owner accepts the edit
+    that adds it. The mark waits until the write stage has written the edit into the document, and
+    the write stage then adds it with `ledger.py critical add`. Each test is a guard: LEVELS.md and
+    WRITE.md held the rule before the scenario was written."""
+
+    def captures_step(self):
+        """The numbered steps of skills/idea/WRITE.md that name `captures/`, as one text."""
+        steps = [step for step in numbered_steps(self.write_stage()) if "`captures/`" in step]
+        self.assertTrue(steps, "no numbered step of skills/idea/WRITE.md names `captures/`")
+        return "\n".join(steps)
+
+    def test_guard_a_mark_by_the_criterion_of_an_accepted_edit_waits_for_the_write_stage(self):
+        # A guard of the scenario A critical mark that waits for a new criterion.
+        # Scenario: A critical mark that waits for a new criterion
+        # Fails when: the levels let the session add a critical mark by the criterion of an accepted edit during the grill, before the write stage has written that edit into the test strategy document, as no rule says that such a mark waits for the write stage
+        self.assertInLevels("makes a critical mark by the criterion of an accepted edit wait for "
+                            "the write stage",
+                            lambda unit: holds(unit, CRITICAL_MARK, CRITERION, WAITS, LATER_WRITE)
+                            and re.search(ACCEPTED + "|" + CAPTURE, unit, re.I))
+
+    def test_guard_the_step_of_the_captures_adds_each_waiting_mark_with_critical_add(self):
+        # A guard of the scenario A critical mark that waits for a new criterion.
+        # Scenario: A critical mark that waits for a new criterion
+        # Fails when: the step of the write stage that empties `captures/` writes the capture of an accepted criterion into the test strategy document and never adds the critical mark that waited for it with `ledger.py critical add`, so the mark is lost
+        found = [unit for unit in rule_units_of(self.captures_step())
+                 if holds(unit, CRITICAL_ADD, CRITICAL_MARK, WAITS, CRITERION)]
+        self.assertTrue(found, "the step of the captures of skills/idea/WRITE.md adds no critical "
+                               "mark that waited for a criterion with `ledger.py critical add`")
+
+    def test_guard_the_waiting_mark_is_added_after_the_write_of_its_criterion(self):
+        # A guard of the scenario A critical mark that waits for a new criterion. `ledger.py
+        # critical add` takes a criterion of the project only from the document in the checkout,
+        # so the order is the point of the wait. A sentence is the unit here: the whole step also
+        # names the section After a write of another skill.
+        # Scenario: A critical mark that waits for a new criterion
+        # Fails when: the write stage adds the critical mark that waited for a new criterion before it writes the capture of that criterion into the test strategy document, so `ledger.py critical add` refuses a criterion that the document of the checkout does not list yet
+        adds = [sentence for sentence in rule_sentences(self.captures_step())
+                if holds(sentence, CRITICAL_ADD, CRITICAL_MARK)]
+        self.assertTrue(adds, "no sentence of the step of the captures of skills/idea/WRITE.md "
+                              "adds a critical mark with `ledger.py critical add`")
+        self.assertEqual([sentence for sentence in adds
+                          if not re.search(AFTER_WRITE, sentence, re.I)
+                          or re.search(BEFORE_WRITE, sentence, re.I)], [],
+                         "sentences of skills/idea/WRITE.md that add a waiting critical mark and "
+                         "do not put the add after the write of its capture")
 
 
 class ARepoWithNoDocumentAtArchitectureDesign(GapCase):

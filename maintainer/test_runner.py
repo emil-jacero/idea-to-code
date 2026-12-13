@@ -34,6 +34,40 @@ comes from a `Tests-For` trailer. The contract that these tests read:
   stdout names no other slice and no other commit of the branch.
 - Find runs the tests in a scratch checkout of each code commit, never in the checkout itself,
   and removes it after: the folder that `run_tests.py` ran in is gone when find exits.
+- A given test that does not exist at a code commit does not fail there: find names the first
+  code commit at which a given test fails while it exists (fix round after verify). At a commit
+  where none of the given tests exists, find runs no command with no path.
+- With `--run`, find appends one line to `commands.jsonl` for each run of the test list command,
+  in the form of the log of `run`: the key `test_scope`, the exit code of that run, the count of
+  the given tests and `"whole_suite": false`. Its commit is the short hash of the code commit of
+  the scratch checkout that the command ran in.
+
+With no `repo.commands.test_scope`, `run test_scope` runs `repo.commands.test` also for a small
+change with no `design.md` and in a repo whose `i2c.yaml` names no `repo.commands.test_files`:
+`configure` and `start` take `test_files=None` for such a repo.
+
+The scenario An input that the runner does not take (fix round after verify, the parts of S1, S3,
+S7 and S8): an empty test list in a repo with `repo.commands.test_scope`, `--tests` with `--add`,
+an option of `run test_scope` (`--tests`, `--add`, `--change`, `--base`) on another key, a word
+after `--` on `test_scope`, a change name that is a path, and a base that starts with `-` in each
+command that takes `--base` (`list`, `run test_scope`, `find`, `numbers`). Each test is a guard.
+The contract that these tests read:
+
+- The refusal is exit 125, one line on stderr that starts with `runner:` and names the input (the
+  option, the change, the base, `--` as a word of its own, or the empty list), nothing on stdout,
+  and no file written or changed under the temporary folder: no record of a probe, which is the
+  mark of a command that ran, no line of the log, and no file of git.
+- A test gives the base as `--base=<value>`, since argparse reads a separate word that starts with
+  `-` as an option. The base `--output=x` is one that git reads as its option `--output`, which
+  writes the file `x..HEAD` at the root of the repo: that file is the mark of a git command that
+  read the base.
+- A change name that is a path (`../upload`, `..`, `.`, `nested/upload`, an absolute path) reaches
+  a design outside the folder of the change, which the test plants there with `May affect:
+  tests/test_planted.py` in its block of S2.
+- The refusal of a change name that is a path and of a base that starts with `-` holds in every
+  repo, also in one with no `repo.commands.test_scope`, where `run test_scope` runs the whole
+  suite and needs no test list. An empty test list is refused only in a repo with
+  `repo.commands.test_scope`; with none, the whole suite runs.
 
 For S8 (`runner.py numbers --run <run folder> --base <branch>`), the scratch repo holds tests
 commits of S1 and S2 whose test files carry the two lines of a test, and the run folder holds a
@@ -52,6 +86,9 @@ read:
   the new tests at the red check (`test_scope` with no slice), is neither.
 - The fixture lines of the scratch tests are built from SCENARIO_MARK and FAILS_WHEN_MARK, so no
   line of this file reads as one more test of S8 in the numbers of this build.
+- A scenario or fails-when line counts at the head of a comment or a docstring in any comment
+  form: after `#`, after `//`, and after the `\"\"\"` that opens a docstring, one line or two. A mark
+  inside a string of the code counts for nothing.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and
 a `Fails when:` line.
@@ -97,6 +134,10 @@ if record != "-":
 time.sleep(pause)
 sys.exit(code)
 """
+
+# The test-file patterns that `configure` writes as `repo.commands.test_files`, unless a test
+# gives None for a repo that names none.
+TEST_FILES = ("tests/test_*.py",)
 
 CONFIG = """\
 version: 5
@@ -155,10 +196,12 @@ class RunnerCase(unittest.TestCase):
         return " ".join([shlex.quote(sys.executable), "probe.py", shlex.quote(target),
                          str(code), str(pause)])
 
-    def configure(self, **commands):
-        """Write `i2c.yaml` with these keys of `repo.commands`, and commit the whole repo."""
+    def configure(self, test_files=TEST_FILES, **commands):
+        """Write `i2c.yaml` with these keys of `repo.commands`, and commit the whole repo.
+        `test_files` gives the patterns of `repo.commands.test_files`; None leaves the key out."""
         lines = ["    %s: %s" % (key, json.dumps(command)) for key, command in commands.items()]
-        lines.append('    test_files: ["tests/test_*.py"]')
+        if test_files is not None:
+            lines.append("    test_files: %s" % json.dumps(list(test_files)))
         (self.repo / "i2c.yaml").write_text(CONFIG.format(commands="\n".join(lines)),
                                             encoding="utf-8")
         self.git("add", "-A")
@@ -646,15 +689,16 @@ class SliceCase(RunnerCase):
             block["each"] = each
         return block
 
-    def start(self, test_scope=None, base_tests=()):
+    def start(self, test_scope=None, base_tests=(), test_files=TEST_FILES):
         """Write `i2c.yaml` and commit the base on `main`, then start the branch `upload`.
         `test_scope` is the block of `repo.commands.test_scope`: the probe `scope` when None,
         and no key when False. Each path of `base_tests` goes into a tests commit of S1 on the
-        base, before the working branch starts."""
+        base, before the working branch starts. `test_files` goes to `configure`: None writes
+        no `repo.commands.test_files`."""
         commands = {"check": self.probe("check"), "test": self.probe("test")}
         if test_scope is not False:
             commands["test_scope"] = test_scope or self.scope()
-        self.configure(**commands)
+        self.configure(test_files=test_files, **commands)
         self.git("branch", "-M", BASE)
         if base_tests:
             self.commit_tests("S1", *base_tests)
@@ -729,6 +773,28 @@ class SliceCase(RunnerCase):
         self.assertEqual(len(lines), 1, self.where(done))
         self.assertTrue(lines[0].startswith("runner:"), self.where(done))
         self.assertIn(named, lines[0], self.where(done))
+
+    def changed_since(self, before):
+        """The paths under the temporary folder that were written, changed or removed since
+        `before`, a snapshot of `files`."""
+        after = self.files()
+        return sorted(path for path in set(before) | set(after)
+                      if before.get(path, b"<none>") != after.get(path, b"<none>"))
+
+    def assertTookNothing(self, before, done, says):
+        """The runner refused an input that it does not take. No file under the temporary folder
+        was written or changed since `before`: no record of a probe (the mark of a command that
+        ran), no line of the log, and no file that git writes for an option. Then exit 125, one
+        line on stderr that starts with `runner:` and matches the pattern `says`, and nothing on
+        stdout."""
+        self.assertEqual(self.changed_since(before), [],
+                         "the refused call wrote or changed these files\n%s" % self.where(done))
+        self.assertEqual(done.returncode, REFUSAL, self.where(done))
+        lines = self.stderr_lines(done)
+        self.assertEqual(len(lines), 1, self.where(done))
+        self.assertTrue(lines[0].startswith("runner:"), self.where(done))
+        self.assertRegex(lines[0], says, self.where(done))
+        self.assertEqual(done.stdout, "", self.where(done))
 
 
 # ---------------------------------------------------------------------------
@@ -922,6 +988,217 @@ class ACallThatMissesAnOption(SliceCase):
 
 
 # ---------------------------------------------------------------------------
+# The runner tells its own refusal from a failure of the command: an input that the runner does
+# not take (fix round after verify, the parts of S1 and S3)
+# ---------------------------------------------------------------------------
+
+# A base that git reads as its option `--output`: `git log --output=x..HEAD` writes its log to the
+# file `x..HEAD` at the root of the repo, so that file is the mark of a git command that read the
+# base. A test gives it as `--base=--output=x`: argparse reads a separate word that starts with
+# `-` as an option of its own.
+OPTION_BASE = "--output=x"
+# A design outside the folder of the change, put at each place that a change name that is a path
+# reaches from `openspec/changes/`: its block of S2 names a test that no design of the change
+# names, so a list or a run that read it shows that path.
+PLANTED = "tests/test_planted.py"
+PLANTED_DESIGN = DESIGN.replace("May affect: tests/test_store.py", "May affect: " + PLANTED)
+# The `runner:` line of an empty test list says that the list is empty.
+EMPTY_LIST = re.compile(r"\bempty\b|\bno tests?\b", re.I)
+
+
+def token(word):
+    """A pattern that finds `word` on a line as a word of its own: a space, a quote, a backquote
+    or the edge of the line on each side, or a comma, a colon or a full stop after it."""
+    return r"(?:^|[\s`'\"])" + re.escape(word) + r"(?=$|[\s`'\",:;.])"
+
+
+class AnInputThatTheRunnerDoesNotTake(SliceCase):
+    """The scenario An input that the runner does not take: each input is refused, and the call
+    writes no file. The probes of `check`, `test` and `test_scope` leave a record when they run,
+    the run folder gains a line when a command runs with `--run`, and git leaves the file
+    `x..HEAD` when it reads the base `--output=x`.
+
+    Each test here is a guard: the runner refused these inputs before the scenario was written.
+    The other side of each edge stands in another test: a test list of one test runs
+    (test_an_added_path_with_a_command_reaches_the_command_unchanged), `--tests` alone and `--add`
+    alone run (AFileNameWithASpace, AFileNameWithACommandInIt), `--run`, `--stage`, `--slice` and
+    `--part` on `run check` run (ARunInARunOfTheFlow), a word after `--` on `run test` reaches the
+    command (ExtraWordsReachTheCommand), and the change name `upload` and the base `main` are taken
+    in each test of the list. The tests below add the two sides that no other test holds: an empty
+    list in a repo with no `repo.commands.test_scope`, and a base with a `-` inside its name. A
+    change name that is a path and a base that starts with `-` are refused also in a repo with no
+    `repo.commands.test_scope`, where `run test_scope` needs no test list."""
+
+    def plant_designs(self):
+        """PLANTED_DESIGN at each place outside the folder of the change that a change name that
+        is a path reaches; returns those names."""
+        outside = self.tmp / "outside"
+        places = {"../upload": self.repo / "openspec" / "upload",
+                  "..": self.repo / "openspec",
+                  ".": self.repo / "openspec" / "changes",
+                  "nested/upload": self.repo / "openspec" / "changes" / "nested" / "upload",
+                  str(outside): outside}
+        for folder in places.values():
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "design.md").write_text(PLANTED_DESIGN, encoding="utf-8")
+        return list(places)
+
+    def test_guard_an_empty_test_list_runs_neither_its_command_nor_the_whole_suite(self):
+        # A guard of the scenario An input that the runner does not take. The test list of S1 is
+        # empty: no tests commit, `May affect: none` and no `--add`.
+        # Scenario: An input that the runner does not take
+        # Fails when: in a repo with `repo.commands.test_scope`, `run test_scope` of a slice whose test list is empty runs the command of the test list with no path, or the whole suite of `repo.commands.test`, or logs a line, in place of exit 125 with one `runner:` line that says the list is empty
+        self.start()
+        before = self.files()
+        done = self.run_scope("S1", "--run", str(self.run_dir))
+        self.assertTookNothing(before, done, EMPTY_LIST)
+
+    def test_guard_an_empty_test_list_with_no_test_scope_runs_the_whole_suite(self):
+        # A guard of the other side of the edge: the refusal of an empty list holds only in a repo
+        # with `repo.commands.test_scope`. With none, the list is not used, and the whole suite
+        # runs as the scenario A repo with no test list says.
+        # Scenario: An input that the runner does not take
+        # Fails when: in a repo with no `repo.commands.test_scope`, `run test_scope` of a slice whose test list is empty exits 125, as if the refusal of an empty list held in every repo, and does not run the command of `repo.commands.test` once with no path
+        self.start(test_scope=False)
+        done = self.run_scope("S1")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual([record["words"] for record in self.ran("test")], [[]],
+                         self.where(done))
+
+    def test_guard_tests_with_add_runs_nothing(self):
+        # A guard of the scenario An input that the runner does not take.
+        # Scenario: An input that the runner does not take
+        # Fails when: `run test_scope --tests <path> --add <path>` runs the command of the test list on the exact list, on the added path or on both, or logs a line, in place of exit 125 with one `runner:` line that names `--tests` and `--add`
+        self.start()
+        before = self.files()
+        done = self.runner("run", "test_scope", "--tests", "tests/test_store.py",
+                           "--add", "tests/test_quota.py", "--run", str(self.run_dir))
+        self.assertTookNothing(before, done, r"--tests\b.*--add\b|--add\b.*--tests\b")
+
+    def test_guard_an_option_of_test_scope_on_another_key_runs_nothing(self):
+        # A guard of the scenario An input that the runner does not take. The options of
+        # `run test_scope` on the interface sheet: `--tests`, `--add`, `--change` and `--base`.
+        # Scenario: An input that the runner does not take
+        # Fails when: `run check` or `run test` given `--tests`, `--add`, `--change` or `--base`, an option of `run test_scope`, runs its command and drops the option, or logs a line, in place of exit 125 with one `runner:` line that names the option
+        self.start()
+        for key in ("check", "test"):
+            for option, value in (("--tests", "tests/test_store.py"),
+                                  ("--add", "tests/test_store.py"),
+                                  ("--change", CHANGE), ("--base", BASE)):
+                with self.subTest(key=key, option=option):
+                    before = self.files()
+                    done = self.runner("run", key, option, value, "--run", str(self.run_dir))
+                    self.assertTookNothing(before, done, re.escape(option) + r"\b")
+
+    def test_guard_a_word_after_the_double_dash_on_test_scope_runs_nothing(self):
+        # A guard of the scenario An input that the runner does not take, in both forms of
+        # `run test_scope`.
+        # Scenario: An input that the runner does not take
+        # Fails when: `run test_scope` with a word after `--`, in the form `--tests` or in the form of a slice, runs the command of the test list and drops the word or adds it to the list, or logs a line, in place of exit 125 with one `runner:` line that names `--`
+        self.start()
+        for form in (("--tests", "tests/test_store.py"),
+                     ("--change", CHANGE, "--slice", "S2", "--base", BASE)):
+            with self.subTest(form=form[0]):
+                before = self.files()
+                done = self.runner("run", "test_scope", *form, "--run", str(self.run_dir),
+                                   "--", "-k", "upload")
+                self.assertTookNothing(before, done, token("--"))
+
+    def test_guard_list_with_a_change_name_that_is_a_path_reads_no_design_outside_its_folder(
+            self):
+        # A guard of the scenario An input that the runner does not take.
+        # Scenario: An input that the runner does not take
+        # Fails when: `list` with a change name that is a path, such as `../upload`, `..`, `.`, `nested/upload` or an absolute path, reads the design that the path reaches outside the folder of its change and prints its `May affect` path, in place of exit 125 with one `runner:` line that names the change
+        names = self.plant_designs()
+        self.start()
+        for name in names:
+            with self.subTest(change=name):
+                before = self.files()
+                done = self.runner("list", "--change", name, "--slice", "S2", "--base", BASE)
+                self.assertTookNothing(before, done, token(name))
+
+    def test_guard_run_test_scope_with_a_change_name_that_is_a_path_runs_nothing(self):
+        # A guard of the scenario An input that the runner does not take.
+        # Scenario: An input that the runner does not take
+        # Fails when: `run test_scope` with a change name that is a path runs the command of the test list on the `May affect` path of a design outside the folder of its change, or logs a line, in place of exit 125 with one `runner:` line that names the change
+        names = self.plant_designs()
+        self.start()
+        for name in names:
+            with self.subTest(change=name):
+                before = self.files()
+                done = self.runner("run", "test_scope", "--change", name, "--slice", "S2",
+                                   "--base", BASE, "--run", str(self.run_dir))
+                self.assertTookNothing(before, done, token(name))
+
+    def test_guard_list_with_a_base_that_starts_with_a_dash_writes_no_file_and_prints_nothing(
+            self):
+        # A guard of the scenario An input that the runner does not take.
+        # Scenario: An input that the runner does not take
+        # Fails when: `list` with a base that starts with `-`, such as `--output=x`, hands it to git, which reads it as an option and writes the file `x..HEAD`, and prints a list, in place of exit 125 with one `runner:` line that names the base
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py")
+        before = self.files()
+        done = self.runner("list", "--change", CHANGE, "--slice", "S2", "--base=" + OPTION_BASE)
+        self.assertTookNothing(before, done, token(OPTION_BASE))
+
+    def test_guard_run_test_scope_with_a_base_that_starts_with_a_dash_runs_nothing(self):
+        # A guard of the scenario An input that the runner does not take.
+        # Scenario: An input that the runner does not take
+        # Fails when: `run test_scope` of a slice with a base that starts with `-` hands it to git as an option or runs the command of the test list, or logs a line, in place of exit 125 with one `runner:` line that names the base
+        self.start()
+        self.commit_tests("S1", "tests/test_upload.py")
+        before = self.files()
+        done = self.runner("run", "test_scope", "--change", CHANGE, "--slice", "S2",
+                           "--base=" + OPTION_BASE, "--run", str(self.run_dir))
+        self.assertTookNothing(before, done, token(OPTION_BASE))
+
+    def test_guard_a_repo_with_no_test_scope_refuses_a_change_path_and_a_dash_base_too(self):
+        # A guard of the scenario in the other form of the repo. With no
+        # `repo.commands.test_scope`, `run test_scope` runs the whole suite and needs no test
+        # list, yet the requirement names these two refusals with no condition on the repo.
+        # Scenario: An input that the runner does not take
+        # Fails when: in a repo with no `repo.commands.test_scope`, `run test_scope` with a change name that is a path or a base that starts with `-` runs the whole suite of `repo.commands.test`, or logs a line, in place of exit 125 with one `runner:` line that names the input
+        names = self.plant_designs()
+        self.start(test_scope=False)
+        for change, base in [(name, BASE) for name in names] + [(CHANGE, OPTION_BASE)]:
+            with self.subTest(change=change, base=base):
+                before = self.files()
+                done = self.runner("run", "test_scope", "--change", change, "--slice", "S2",
+                                   "--base=" + base, "--run", str(self.run_dir))
+                self.assertTookNothing(before, done, token(change if base == BASE else base))
+
+    def test_guard_a_base_with_a_dash_inside_its_name_is_taken_by_each_command(self):
+        # A guard of the other side of the edge: a base that holds a `-` but does not start with
+        # one is a branch. Each command reads the branch `release-1`: list and run find the tests
+        # commit after it, find runs the test list at the code commit after it (the probe passes,
+        # so no commit fails), and numbers prints the row of its slice.
+        # Scenario: An input that the runner does not take
+        # Fails when: the runner refuses a base whose `-` stands inside its name, such as the branch `release-1`, in `list`, `run test_scope`, `find` or `numbers`, as if every base that holds a `-` were an option of git
+        self.start()
+        self.git("branch", "release-1", BASE)
+        self.commit_tests("S1", "tests/test_upload.py")
+        self.code_commit(1, "src/upload.py")
+        base = ("--base", "release-1")
+        with self.subTest(command="list"):
+            done = self.runner("list", "--change", CHANGE, "--slice", "S1", *base)
+            self.assertEqual(self.listed(done), ["tests/test_upload.py  tests commit"])
+        with self.subTest(command="run test_scope"):
+            done = self.runner("run", "test_scope", "--change", CHANGE, "--slice", "S1", *base)
+            self.assertEqual(done.returncode, 0, self.where(done))
+            self.assertEqual([record["words"] for record in self.ran("scope")],
+                             [["tests/test_upload.py"]], self.where(done))
+        with self.subTest(command="find"):
+            runs = len(self.ran("scope"))
+            done = self.runner("find", *base, "--test", "tests/test_upload.py")
+            self.assertEqual(done.returncode, 1, self.where(done))
+            self.assertEqual(len(self.ran("scope")), runs + 1, self.where(done))
+        with self.subTest(command="numbers"):
+            done = self.runner("numbers", "--run", str(self.run_dir), *base)
+            self.assertEqual(done.returncode, 0, self.where(done))
+            self.assertRegex(done.stdout, r"(?m)^\|\s*`?S1`?\s*\|", self.where(done))
+
+
+# ---------------------------------------------------------------------------
 # The runner runs the test list of a slice
 # ---------------------------------------------------------------------------
 
@@ -999,19 +1276,44 @@ class EachTestAsItsFolder(SliceCase):
 
 
 class ARepoWithNoTestList(SliceCase):
+    """With no `repo.commands.test_scope`, `run test_scope` runs the whole suite in every form of
+    the repo: also a small change with no `design.md` (the slice-build skill builds each section
+    of its `tasks.md` as a slice), and a repo whose `i2c.yaml` names no `repo.commands.test_files`
+    once a tests commit exists. Neither form needs the test list, so neither is refused."""
 
-    def no_test_list(self):
-        self.start(test_scope=False)
+    def no_test_list(self, design=True, test_files=TEST_FILES):
+        """No `repo.commands.test_scope`, and a tests commit of S1. With `design` false the change
+        holds no `design.md`; `test_files` goes to `start`."""
+        if not design:
+            (self.change / "design.md").unlink()
+        self.start(test_scope=False, test_files=test_files)
         self.commit_tests("S1", "tests/test_upload.py")
+
+    def assertWholeSuiteRanOnce(self, done):
+        """The runner exits 0, and the command of `repo.commands.test` ran once with no path."""
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual([record["words"] for record in self.ran("test")], [[]],
+                         self.where(done))
+
+    def test_a_small_change_with_no_design_runs_the_test_command(self):
+        # Scenario: A repo with no test list
+        # Fails when: with no `repo.commands.test_scope`, `run test_scope` for a slice of a small change with no `design.md` refuses with 125 for a slice with no block, and does not run the command of `repo.commands.test` with a log line that says the whole suite ran
+        self.no_test_list(design=False)
+        done = self.run_scope("S1", "--run", str(self.run_dir), "--stage", "Code", "--part", "g")
+        self.assertWholeSuiteRanOnce(done)
+        self.assertIs(self.only_line(done).get("whole_suite"), True, self.log_lines())
+
+    def test_a_repo_with_no_test_files_runs_the_test_command_after_a_tests_commit(self):
+        # Scenario: A repo with no test list
+        # Fails when: with no `repo.commands.test_scope` and no `repo.commands.test_files`, `run test_scope` after a tests commit refuses with 125 for the missing patterns, and does not run the command of `repo.commands.test`
+        self.no_test_list(test_files=None)
+        self.assertWholeSuiteRanOnce(self.run_scope("S1"))
 
     def test_the_test_command_runs_once_with_no_path_added(self):
         # Scenario: A repo with no test list
         # Fails when: with no `repo.commands.test_scope`, `run test_scope` does not run the command of `repo.commands.test` once, or adds a path of the list to it
         self.no_test_list()
-        done = self.run_scope("S1")
-        self.assertEqual(done.returncode, 0, self.where(done))
-        self.assertEqual([record["words"] for record in self.ran("test")], [[]],
-                         self.where(done))
+        self.assertWholeSuiteRanOnce(self.run_scope("S1"))
 
     def test_the_line_of_the_log_says_that_the_whole_suite_ran(self):
         # Scenario: A repo with no test list
@@ -1210,9 +1512,14 @@ sys.exit(0 if code.is_file() and "KEEP = True" in code.read_text(encoding="utf-8
 STEADY_TEST = "import sys\nsys.exit(0)\n"  # a test that passes at every commit
 KEPT = "KEEP = True\n"
 BROKEN = "KEEP = False\n"
+# A test that a tests commit of S2 adds: it passes where `src/names.py` holds `KEEP = True`. Run
+# at a commit where the file of the test does not exist yet, `run_tests.py` fails, as a real test
+# runner fails on a path that it cannot find.
+NAMES_TEST = UPLOAD_TEST.replace('"upload.py"', '"names.py"')
 
 UPLOAD = "tests/test_upload.py"
 STEADY = "tests/test_steady.py"
+NAMES = "tests/test_names.py"
 FIND_RECORD = "find"
 
 # The titles of the code commits: none names a slice.
@@ -1351,10 +1658,57 @@ class TheSecondSliceBrokeATest(FindCase):
         # Fails when: find runs only the first path after `--test`, so a test given second that fails at the code commit of S2 is never run
         self.assertNamesCommit(self.find(STEADY, UPLOAD), self.s2)
 
-    def test_find_with_a_run_folder_names_the_same_commit(self):
-        # Scenario: The second slice broke a test
-        # Fails when: find refuses the option `--run <run folder>` of the interface sheet, or names another commit when the option is given
-        self.assertNamesCommit(self.find(UPLOAD, extra=("--run", str(self.run_dir))), self.s2)
+    def find_in_flow(self):
+        """Find on the test that S2 breaks, with `--run <run folder>`: it runs the test list
+        command at the code commit of S1 (exit 0) and of S2 (exit 1), then stops. Returns the
+        run and the lines of the log, each as a JSON object."""
+        done = self.find(UPLOAD, extra=("--run", str(self.run_dir)))
+        self.assertNamesCommit(done, self.s2)
+        lines = []
+        for text in self.log_lines():
+            try:
+                lines.append(json.loads(text))
+            except json.JSONDecodeError as error:
+                self.fail("a line of the log of find is no JSON object (%s):\n%s" % (error, text))
+        return done, lines
+
+    def test_find_with_a_run_folder_logs_one_line_for_each_run_of_the_test_list(self):
+        # The requirement The runner logs each run in the run folder: with `--run`, one line
+        # for each command that the runner runs. Find runs the test list command once at each
+        # code commit up to the one that fails.
+        # Scenario: A run in a run of the flow
+        # Fails when: find with `--run <run folder>` names another commit than the code commit of S2, or appends no line to `commands.jsonl` for a run of the test list command at a code commit, as it only checks that the run folder exists
+        done, lines = self.find_in_flow()
+        self.assertEqual(len(self.runs()), 2, "find ran the test list command %d times, not at "
+                                              "the code commits of S1 and S2\n%s"
+                         % (len(self.runs()), self.where(done)))
+        self.assertEqual(len(lines), len(self.runs()), self.where(done))
+
+    def test_each_line_of_find_holds_the_key_test_scope_its_exit_and_its_count_of_tests(self):
+        # Scenario: A run in a run of the flow
+        # Fails when: a line that find logs lacks a key of the interface sheet, names a key other than `test_scope`, or does not give the exit code of its own run (0 at S1, then 1 at S2), the count 1 of its tests, the seconds and `"whole_suite": false`
+        done, lines = self.find_in_flow()
+        self.assertEqual(len(lines), 2, self.where(done))
+        for line in lines:
+            self.assertEqual(sorted(LOG_KEYS - set(line)), [], line)
+            self.assertSeconds(line.get("seconds"))
+        self.assertEqual([tuple(line.get(key) for key in ("key", "exit", "tests", "whole_suite"))
+                          for line in lines],
+                         [("test_scope", 0, 1, False), ("test_scope", 1, 1, False)], lines)
+
+    def test_each_line_of_find_names_the_code_commit_that_its_tests_ran_at(self):
+        # Assumption: the commit of a line is that of the checkout the command ran in, as for
+        # `run`; find runs it in a scratch checkout of each code commit.
+        # Scenario: A run in a run of the flow
+        # Fails when: the commit of a line that find logs is the HEAD of the checkout, or any commit other than the code commit of the scratch checkout that this run of the test list ran in
+        done, lines = self.find_in_flow()
+        commits = [line.get("commit") for line in lines]
+        self.assertEqual(len(commits), 2, self.where(done))
+        for commit, full in zip(commits, (self.s1, self.s2)):
+            self.assertTrue(isinstance(commit, str) and 7 <= len(commit) < 40
+                            and full.startswith(commit),
+                            "the commit %r of a line of find is no short hash of the code commit "
+                            "%s that it ran at\n%s" % (commit, full, self.where(done)))
 
 
 class ACodeCommitThatTicksNoBox(FindCase):
@@ -1418,6 +1772,72 @@ class NoCommitFails(FindCase):
         self.add_code(1, CODE_TITLES[1], {"src/upload.py": KEPT})
         done = self.find(UPLOAD)
         self.assertEqual(done.returncode, 1, self.where(done))
+
+
+class ATestThatALaterTestsCommitAdded(FindCase):
+    """Find runs the given tests at each code commit where they exist: a commit where a given test
+    does not exist yet is no commit where it fails. The expected value: find names the first code
+    commit at which a given test fails while it exists. The test `tests/test_names.py` of S2 does
+    not exist at the code commit of S1."""
+
+    def late_test(self, breaks=True):
+        """S1 adds `tests/test_upload.py` and makes it pass; the tests commit of S2 adds
+        `tests/test_names.py` and the code commit of S2 makes it pass; the code commit of S3
+        breaks it, unless `breaks` is false."""
+        self.start_find()
+        self.add_tests("S1", "test(upload): cover the upload", {UPLOAD: UPLOAD_TEST})
+        self.s1 = self.add_code(1, CODE_TITLES[1], {"src/upload.py": KEPT})
+        self.add_tests("S2", "test(upload): cover the names", {NAMES: NAMES_TEST})
+        self.s2 = self.add_code(2, CODE_TITLES[2], {"src/names.py": KEPT})
+        self.add_tests("S3", "test(upload): cover the quota", {"tests/test_limits.py": STEADY_TEST})
+        self.s3 = self.add_code(3, CODE_TITLES[3], {"src/names.py": BROKEN if breaks else KEPT,
+                                                    "src/quota.py": CODE_BODY})
+
+    def test_find_names_the_code_commit_of_s3_that_broke_a_test_that_s2_added(self):
+        # The edge of the rule: the test exists at the code commit that breaks it and does not
+        # exist at the code commit of S1 before it.
+        # Scenario: The second slice broke a test
+        # Fails when: find counts the code commit of S1, where the test that the tests commit of S2 added does not exist yet, as the commit where it fails, and names S1 in place of the code commit of S3 and the slice S3
+        self.late_test()
+        done = self.find(NAMES)
+        self.assertNamesCommit(done, self.s3)
+        self.assertSlice(done, "S3")
+
+    def test_find_exits_1_when_a_test_that_s2_added_passes_wherever_it_exists(self):
+        # Scenario: No commit fails
+        # Fails when: find exits 0 and names a code commit before the tests commit that added the given test, although the test passes at each code commit where it exists
+        self.late_test(breaks=False)
+        done = self.find(NAMES)
+        self.assertEqual(done.returncode, 1, self.where(done))
+
+    def test_guard_find_runs_no_command_with_no_test_where_no_given_test_exists(self):
+        # A guard: it passes before the fix, and keeps a fix from running the command of the test
+        # list with no path at a commit where none of the given tests exists.
+        # Scenario: No commit fails
+        # Fails when: at a code commit where none of the given tests exists, find runs the command of the test list with no path at all, which runs the whole suite of a runner such as pytest
+        self.late_test(breaks=False)
+        done = self.find(NAMES)
+        self.assertEqual([run["words"] for run in self.runs() if not run["words"]], [],
+                         self.where(done))
+
+    def test_guard_a_given_test_that_fails_where_another_does_not_exist_yet_names_that_commit(
+            self):
+        # A guard: it passes before the fix, and keeps a fix from skipping a whole commit where
+        # one of the given tests does not exist yet. `tests/test_upload.py` stands on the base
+        # and passes there; the code commit of S1 breaks it, before the tests commit of S2 adds
+        # `tests/test_names.py`.
+        # Scenario: The second slice broke a test
+        # Fails when: find skips a code commit because one given test does not exist there, so the code commit of S1, where the other given test exists and fails, is not named
+        self.write(UPLOAD, UPLOAD_TEST)
+        self.write("src/upload.py", KEPT)
+        self.start_find()
+        self.add_tests("S1", "test(upload): cover the upload", {STEADY: STEADY_TEST})
+        broke = self.add_code(1, CODE_TITLES[1], {"src/upload.py": BROKEN})
+        self.add_tests("S2", "test(upload): cover the names", {NAMES: NAMES_TEST})
+        self.add_code(2, CODE_TITLES[2], {"src/names.py": KEPT})
+        done = self.find(NAMES, UPLOAD)
+        self.assertNamesCommit(done, broke)
+        self.assertSlice(done, "S1")
 
 
 class TheCheckoutIsLeftAsItWas(FindCase):
@@ -1530,6 +1950,19 @@ class AFindThatMissesAnOption(FindCase):
                 self.assertEqual(self.runs(), [], self.where(done))
 
 
+class AFindWithABaseThatStartsWithADash(FindCase):
+
+    def test_guard_find_with_a_base_that_starts_with_a_dash_runs_nothing(self):
+        # A guard of the scenario An input that the runner does not take, in find: OPTION_BASE.
+        # Scenario: An input that the runner does not take
+        # Fails when: `find` with a base that starts with `-`, such as `--output=x`, hands it to git, which writes the file `x..HEAD`, or runs the test list command at a commit, or logs a line, in place of exit 125 with one `runner:` line that names the base
+        self.build()
+        before = self.files()
+        done = self.runner("find", "--base=" + OPTION_BASE, "--test", UPLOAD,
+                           "--run", str(self.run_dir))
+        self.assertTookNothing(before, done, token(OPTION_BASE))
+
+
 # ---------------------------------------------------------------------------
 # The runner passes each test of the list as one argument (critical: security), in find
 # ---------------------------------------------------------------------------
@@ -1592,6 +2025,46 @@ S2_TESTS = (scratch_test("a_name_is_kept", "A name is kept",
 # S1 of the scenario A slice whose tests name no scenario: two tests with no scenario line.
 S1_NO_SCENARIO = (scratch_test("an_upload_of_a_file", None, "an upload stores no file")
                   + scratch_test("an_upload_of_a_long_name", None, "a name of 256 bytes is stored"))
+
+
+# The two lines stand "in a comment or in the docstring" (test-rules: Each test names its scenario
+# and what makes it fail), in any comment form (the decision "In what form does a test name its
+# scenario and its Fails when line?"). S1 in two more forms, each with 2 distinct scenario lines
+# and 2 fails-when lines.
+def docstring_test(name, scenario, fails_when, one_line):
+    """A test whose docstring opens with the scenario line: a one-line docstring with a comment of
+    the fails-when line under it, or a docstring of the two lines."""
+    lines = ["def test_%s():" % name]
+    if one_line:
+        lines += ['    """%s %s"""' % (SCENARIO_MARK, scenario),
+                  "    # %s %s" % (FAILS_WHEN_MARK, fails_when)]
+    else:
+        lines += ['    """%s %s' % (SCENARIO_MARK, scenario),
+                  '    %s %s"""' % (FAILS_WHEN_MARK, fails_when)]
+    return "\n".join(lines + ["    pass"]) + "\n\n"
+
+
+def slash_test(name, scenario, fails_when):
+    """A test of a language whose comments start with `//`, such as JavaScript or Go."""
+    return "\n".join(['test("%s", () => {' % name,
+                      "  // %s %s" % (SCENARIO_MARK, scenario),
+                      "  // %s %s" % (FAILS_WHEN_MARK, fails_when),
+                      "});"]) + "\n\n"
+
+
+S1_DOCSTRINGS = (docstring_test("a_file_is_uploaded", "A file is uploaded",
+                                "an upload stores no file", one_line=True)
+                 + docstring_test("a_name_that_is_too_long", "A name is too long",
+                                  "a name of 256 bytes is stored", one_line=False))
+S1_SLASHES = (slash_test("a file is uploaded", "A file is uploaded", "an upload stores no file")
+              + slash_test("a name that is too long", "A name is too long",
+                           "a name of 256 bytes is stored"))
+# The other side: one test with its two lines in comments, whose code holds both marks inside a
+# string, not at the head of a comment or a docstring; 1 scenario and 1 fails-when line.
+S1_MARKS_IN_CODE = scratch_test("the_marks_of_a_fixture", "A file is uploaded",
+                                "an upload stores no file").replace(
+    "    pass\n", '    lines = ["%s a line of a fixture", "%s a line of a fixture"]\n'
+    % (SCENARIO_MARK, FAILS_WHEN_MARK))
 
 
 def log_line(minute, key, stage, seconds, slice_name=None, part=None, tests=None, code=0):
@@ -1668,10 +2141,11 @@ class NumbersCase(SliceCase):
         self.git("commit", "-q", "-m", "test(upload): cover slice %s" % slice_name,
                  "--trailer", "Tests-For: " + slice_name)
 
-    def two_slices(self, s1=None, base=None):
+    def two_slices(self, s1=None, base=None, s1_file="tests/test_upload.py"):
         """The tests commits of S1 (with their correction) and of S2, each slice closed by its
-        code commit. `s1` replaces the tests of S1 and its correction. `base` is a file (path ->
-        text) of a tests commit of S1 on the base branch, before the working branch starts."""
+        code commit. `s1` replaces the tests of S1 and its correction, in the file `s1_file`.
+        `base` is a file (path -> text) of a tests commit of S1 on the base branch, before the
+        working branch starts."""
         self.configure(check=self.probe("check"), test=self.probe("test"),
                        test_scope=self.scope())
         self.git("branch", "-M", BASE)
@@ -1682,7 +2156,7 @@ class NumbersCase(SliceCase):
             self.add_tests("S1", {"tests/test_upload.py": S1_FIRST})
             self.add_tests("S1", {"tests/test_upload.py": S1_CORRECTION}, append=True)
         else:
-            self.add_tests("S1", {"tests/test_upload.py": s1})
+            self.add_tests("S1", {s1_file: s1})
         self.code_commit(1, "src/upload.py")
         self.add_tests("S2", {"tests/test_names.py": S2_TESTS})
         self.code_commit(2, "src/names.py")
@@ -1797,6 +2271,31 @@ class TwoSlicesAndThreeRunsOfTheWholeSuite(NumbersCase):
         slices, _ = self.printed()
         self.assertEqual(self.slice_rows(slices)["S1"][:2], ([2.0], [3.0]))
 
+    def counts_of_s1(self, text, path="tests/test_upload.py"):
+        """The counts of scenarios and tests of the row of S1, with `text` as its tests."""
+        self.two_slices(s1=text, s1_file=path)
+        slices, _ = self.printed()
+        rows = self.slice_rows(slices)
+        self.assertIn("S1", rows, "the slice table holds no row of S1")
+        return rows["S1"][:2]
+
+    def test_a_scenario_line_that_opens_a_docstring_counts(self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: `numbers` counts a scenario line only after an optional `#`, so a docstring that opens with it, one line or two, gives the slice fewer scenarios than its tests name
+        self.assertEqual(self.counts_of_s1(S1_DOCSTRINGS), ([2.0], [2.0]))
+
+    def test_the_two_lines_in_slash_comments_count(self):
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: `numbers` reads no scenario line and no fails-when line in a `//` comment, so the tests of a JavaScript or Go file count 0 scenarios and 0 tests
+        self.assertEqual(self.counts_of_s1(S1_SLASHES, "tests/upload.test.js"), ([2.0], [2.0]))
+
+    def test_guard_a_mark_inside_a_string_of_the_code_counts_for_nothing(self):
+        # A guard of the other side: it passes before the fix, and keeps a fix from counting a
+        # mark that stands anywhere in a line.
+        # Scenario: Two slices and three runs of the whole suite
+        # Fails when: `numbers` counts a scenario or fails-when mark that stands inside a string of the code of a test, not at the head of a comment or a docstring, as one more scenario or test
+        self.assertEqual(self.counts_of_s1(S1_MARKS_IN_CODE), ([1.0], [1.0]))
+
 
 class ASliceWhoseTestsNameNoScenario(NumbersCase):
 
@@ -1823,6 +2322,19 @@ class ANumbersCallThatMissesAnOption(NumbersCase):
                 done = self.numbers(*args)
                 self.assertRefused(done, missing)
                 self.assertEqual(done.stdout, "", self.where(done))
+
+
+class ANumbersCallWithABaseThatStartsWithADash(NumbersCase):
+
+    def test_guard_numbers_with_a_base_that_starts_with_a_dash_prints_no_table(self):
+        # A guard of the scenario An input that the runner does not take, in numbers: OPTION_BASE.
+        # Scenario: An input that the runner does not take
+        # Fails when: `numbers` with a base that starts with `-`, such as `--output=x`, hands it to git, which writes the file `x..HEAD`, and prints the two tables, in place of exit 125 with one `runner:` line that names the base
+        self.two_slices()
+        self.write_log(SCENARIO_LOG)
+        before = self.files()
+        done = self.numbers("--run", str(self.run_dir), "--base=" + OPTION_BASE)
+        self.assertTookNothing(before, done, token(OPTION_BASE))
 
 
 if __name__ == "__main__":

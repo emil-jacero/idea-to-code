@@ -31,6 +31,21 @@ The contract (the writer of the skill text follows it):
   (`the record`, not a record line of a base failure). The report is `build-report.md` or the
   build report. The test writer brief is the section `## Test writer` of
   skills/slice-build/BRIEFS.md, and its report the list under its line "Report:".
+- Three rules stand where the session reads them at their moment, not only in a section that
+  skills/slice-build/SKILL.md names at the report (fix round after verify). The rule that adds
+  each item to the record after each part, and the rule that passes each added test with
+  `--add`, stand in `## Per slice` of SKILL.md or in a section that a sentence of `## Per slice`
+  names. The rule that reads the record on a resume stands in step 6 of `## Before the first
+  slice` (the read of the tests commits, where a resume starts) or in a section that a sentence
+  of step 6 names. A sentence names a section by a link to a file of the skill followed by
+  `, <heading>`, by a link with the anchor of the heading, or, for a section of SKILL.md, by its
+  anchor alone or its heading in parentheses; a link to a file with no heading names no section.
+  So a pointer in SKILL.md, such as `([CHECKS.md](CHECKS.md), The build record)`, carries the
+  rules of that section; the body of SKILL.md has room for little more.
+- The section `## Code writer` of skills/slice-build/BRIEFS.md gives the runner line of the slice
+  with `--add` for each added test, in the brief itself: the code writer reads no other file of
+  the skill. The red check runs the new tests with `--tests`, the exact list, which takes no
+  `--add`: no code span of a build file gives `runner.py run test_scope` both.
 
 Each test names its scenario and the wrong behaviour that makes it fail, in its two lines.
 """
@@ -43,6 +58,7 @@ from maintainer.test_pick_up import section
 from maintainer.test_test_rules import (
     BRIEFS,
     SESSION_FILES,
+    SLICE_BUILD,
     SLICE_BUILD_DIR,
     block_after,
     find_items,
@@ -118,12 +134,72 @@ def build_sentences():
             for sentence in sentences(body(read(path)))]
 
 
+def anchor(heading):
+    """The anchor that GitHub gives a Markdown heading."""
+    return re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", heading.strip().lower()))
+
+
+def sections_of(text):
+    """Each `## ` and `### ` section of text, as (its heading, its text up to the next heading of
+    its level or above)."""
+    found = []
+    marks = list(re.finditer(r"(?m)^(#{2,3}) (.+?)\s*$", text))
+    for at, mark in enumerate(marks):
+        level = len(mark.group(1))
+        end = next((later.start() for later in marks[at + 1:] if len(later.group(1)) <= level),
+                   len(text))
+        found.append((mark.group(2), text[mark.end():end]))
+    return found
+
+
+def named_sections(place):
+    """The text of each section of a build file that a sentence of `place` names: a link to the
+    file followed by `, <heading>`, a link with the anchor of the heading, or, for a section of
+    SKILL.md, its anchor alone or its heading in parentheses."""
+    found = []
+    for path in build_files():
+        name = re.escape(path.name)
+        for heading, text in sections_of(body(read(path))):
+            ways = [r"\]\(%s\),\s+%s\b" % (name, re.escape(heading)),
+                    r"\]\(%s#%s\)" % (name, re.escape(anchor(heading)))]
+            if path.name == SLICE_BUILD.name:
+                ways += [r"\]\(#%s\)" % re.escape(anchor(heading)),
+                         r"\(%s\)" % re.escape(heading)]
+            if any(re.search(way, place) for way in ways):
+                found.append(text)
+    return found
+
+
+def place_items(place, *own):
+    """The items of `place` and of each section that it names that hold every pattern."""
+    texts = [place] + named_sections(place)
+    return [mine for text in texts for mine, _ in find_items(text, own)]
+
+
+def per_slice():
+    return section(body(read(SLICE_BUILD)), "Per slice")
+
+
+def resume_step():
+    """Step 6 of `## Before the first slice` of SKILL.md, the read of the tests commits where a
+    resume starts, or ''."""
+    before = section(body(read(SLICE_BUILD)), "Before the first slice")
+    found = re.search(r"(?ms)^6\. (.*?)(?=^\d+\. |^Done when|\Z)", before)
+    return found.group(1) if found else ""
+
+
 class BuildTextCase(unittest.TestCase):
 
     def assertRule(self, what, *own):
         self.assertTrue(build_items(*own),
                         "no item of the slice-build skill (%s) %s; patterns: %s"
                         % (", ".join(path.name for path in build_files()), what, own))
+
+    def assertInPlace(self, place, where, what, *own):
+        self.assertTrue(place.strip(), "skills/slice-build/SKILL.md has no %s" % where)
+        self.assertTrue(place_items(place, *own),
+                        "no item of %s of skills/slice-build/SKILL.md, nor of a section that it "
+                        "names, %s; patterns: %s" % (where, what, own))
 
 
 # ---------------------------------------------------------------------------
@@ -147,9 +223,12 @@ class ABuildThatStopsAtS3AndResumes(BuildTextCase):
         self.assertRule("adds each stop to the record of the build", RECORD, STOP, WRITE)
 
     def test_a_build_that_resumes_reads_the_record(self):
+        # The fix round after verify: the rule stood only in CHECKS.md, The build record, which
+        # SKILL.md names only at the report, so a resume never met it.
         # Scenario: A build that stops at S3 and resumes
-        # Fails when: a build that resumes starts with no read of `build-record.md`, so the items that the earlier run wrote there are lost
-        self.assertRule("reads the record of the build on a resume", RECORD, RESUME, READ)
+        # Fails when: a build that resumes starts with no read of `build-record.md`, as neither step 6 of Before the first slice, where a resume starts, nor a section that it names says to read it, so the items that the earlier run wrote there are lost
+        self.assertInPlace(resume_step(), "step 6 of Before the first slice",
+                           "reads the record of the build", RECORD, READ)
 
     def test_the_report_of_a_resumed_build_holds_the_items_of_the_earlier_run(self):
         # Scenario: A build that stops at S3 and resumes
@@ -178,10 +257,14 @@ class TheRecordAfterAPart(BuildTextCase):
                         HEADINGS, REPORT)
 
     def test_the_session_adds_each_item_to_the_record_after_each_part_of_a_slice(self):
+        # The fix round after verify: the rule must stand in Per slice, or in a section that Per
+        # slice names, and not only in CHECKS.md, The build record, which SKILL.md names only at
+        # the report.
         # Scenario: The record after a part
-        # Fails when: the session writes the record only at the end of the build or at the end of a slice, and not after each part, so a red check of S2 that failed once is missing from it
-        self.assertRule("adds each item to the record after each part of a slice", RECORD,
-                        EACH_PART, WRITE)
+        # Fails when: the session writes the record only at the end of the build or at the end of a slice, and not after each part, or the rule stands only in a section that SKILL.md names at the report, so a red check of S2 that failed once is missing from it
+        self.assertInPlace(per_slice(), "`## Per slice`",
+                           "adds each item to the record after each part of a slice", RECORD,
+                           EACH_PART, WRITE)
 
     def test_guard_the_report_names_each_failed_check_with_its_slice_and_its_round(self):
         # Scenario: The record after a part
@@ -234,11 +317,38 @@ class ATestOfTheStoreThatTheSliceMayBreak(BuildTextCase):
                                "test list` for the existing tests that the slice may break")
 
     def test_each_run_of_the_test_list_of_the_slice_passes_each_added_test_with_add(self):
+        # The fix round after verify: the runner line of the code commit (g) gives no `--add`,
+        # and the rule stands only in CHECKS.md, The build record, which SKILL.md names only at
+        # the report.
         # Scenario: A test of the store that the slice may break
-        # Fails when: the runs of the test list of S3 after its test writer leave out `--add tests/test_store.py`, so the test that the report named runs at no part of the slice
-        self.assertRule("passes each test that the test writer's report adds to the runner line "
-                        "of the slice with `--add`", ADD_OPTION,
-                        ADDED_SECTION + r"|\btest writer\b", SLICE_RUNS)
+        # Fails when: the runs of the test list of S3 after its test writer leave out `--add tests/test_store.py`, as neither Per slice nor a section that it names passes the added tests with `--add`, so the test that the report named runs at no part of the slice
+        self.assertInPlace(per_slice(), "`## Per slice`",
+                           "passes each test that the test writer's report adds to the runner "
+                           "line of the slice with `--add`", ADD_OPTION,
+                           ADDED_SECTION + r"|\btest writer\b|\badded tests?\b", SLICE_RUNS)
+
+    def test_the_code_writer_brief_gives_the_runner_line_with_the_added_tests(self):
+        # Scenario: A test of the store that the slice may break
+        # Fails when: the code writer brief gives the runner line of the slice with no `--add` of the tests that the test writer added, so the code writer reports a pass on a test list that lacks `tests/test_store.py`
+        brief = section(read(BRIEFS), "Code writer")
+        self.assertTrue(brief.strip(), "skills/slice-build/BRIEFS.md has no `## Code writer`")
+        found = find_items(brief, (ADD_OPTION, r"runner\.py run test_scope\b|\brunner line\b"))
+        self.assertTrue(found, "no item of `## Code writer` of skills/slice-build/BRIEFS.md gives "
+                               "the runner line of the slice with `--add` for an added test")
+
+    def test_guard_the_run_of_the_new_tests_with_tests_takes_no_add(self):
+        # A guard of the other side: `--tests` is the exact list, and the runner refuses it with
+        # `--add`. It passes before the fix, and keeps a fix from adding `--add` to every runner
+        # line.
+        # Scenario: A test of the store that the slice may break
+        # Fails when: a code span of a build file gives `runner.py run test_scope` both `--tests` and `--add`, so the red check of the new tests is refused with 125 and runs nothing
+        bad = []
+        for path in build_files():
+            for span in re.findall(r"`([^`\n]*runner\.py\s+run\s+test_scope\b[^`\n]*)`",
+                                   body(read(path))):
+                if re.search(r"--tests(?![\w-])", span) and re.search(ADD_OPTION, span):
+                    bad.append("%s: %s" % (path.name, span))
+        self.assertEqual(bad, [], "runner lines that give `--tests` and `--add`")
 
     def test_the_record_names_each_added_test_under_its_slice(self):
         # Scenario: A test of the store that the slice may break

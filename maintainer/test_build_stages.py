@@ -55,6 +55,18 @@ The contract (the writer of the skill text follows it):
   `runner.py run <key>` with `--run`. Step 9 of skills/idea/WRITE.md names
   `runner.py run slice_check` with `--run`. These runs name no stage: `--stage` takes only the
   six stages of Build.
+- The commit skill runs inside a build, which has a run folder and a stage, and outside one,
+  which has neither (fix round after verify): one paragraph of skills/commit/SKILL.md gives
+  `runner.py run check` both `--run` and `--stage`, and each sentence of it that gives `--run` or
+  `--stage` holds a condition (where, when, if, in a build, only).
+- A check script of the repo gets its arguments after `--` (fix round after verify): in (a), (c)
+  and (f) of skills/slice-build/SKILL.md, in step 9 of skills/idea/WRITE.md and in the item of
+  the slice check script in step 4 of skills/verify/SKILL.md, the runner line of the script gives
+  words after `--` (`-- <word>` in one code span), or one sentence of the place holds `` `--` ``
+  (or "after --") with `--help` or "arguments". For the three parts, such a sentence in the
+  section `### The runner line` of skills/slice-build/SKILL.md that names a check script counts
+  too. No runner line of `test` or `check` in skills/slice-build/SKILL.md, FIX-ROUND.md, the
+  verify skill or the commit skill gives words after `--`.
 - Slice S7 (slice-build, requirement A failed whole suite after the last slice adds a fix
   slice): the rule stands in skills/slice-build/FAILURES.md, in the top-level bullets of
   `## Trouble` that name `runner.py find`, read together with their nested lines (the find
@@ -82,6 +94,7 @@ from pathlib import Path
 
 from maintainer.test_idea_skill import blocks, body, first_sentence_pos, has_sentence, sentences
 from maintainer.test_pick_up import section
+from maintainer.test_test_rules import find_items
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
@@ -116,6 +129,13 @@ RUN_THE_WHOLE_SUITE = re.compile(
     r"|\brun\s+the\s+whole suite\b|\bwhole suite\s+runs?\b", re.I)
 NEGATION = re.compile(r"\b(?:not|no|never)\b", re.I)
 SLICE_OPTIONS = ("--change", "--slice", "--base")
+# A condition on the run folder or the stage of a check run of the commit skill.
+CONDITION = r"\bwhere\b|\bwhen\b|\bif\b|\b(inside|in|during) a build\b|\bonly\b"
+# Words after `--` in a runner line: `runner.py run <key> ... -- <word>`, in one code span.
+WORDS_AFTER_DASHES = r"runner\.py\s+run\s+%s\b[^`\n]*\s--\s+[^\s`]"
+# A sentence that tells to pass the arguments of a check script after `--`.
+ARGUMENTS_AFTER_DASHES = (r"`--`|\bafter --(?![\w-])", r"--help\b|\barguments?\b")
+CHECK_SCRIPT = r"\bcheck scripts?\b|slice_check|test_check"
 
 
 def read(path):
@@ -490,6 +510,11 @@ class TheBuildRunsEachCommandThroughTheRunner(TextCase):
 
 
 class TheCommitSkillRunsTheCheckCommand(TextCase):
+    """The requirement Every skill runs a command of the config file through the runner: with
+    `--run` and the stage where the run of the flow has a run folder. The build loads the commit
+    skill at the code commits (stage Code), the docs commit (Whole suite and docs) and the report
+    commit (Report and hand-off); the commit skill also runs outside a build, where no run folder
+    and no stage exist."""
 
     def test_the_commit_skill_runs_the_check_command_with_runner_run_check(self):
         # Scenario: The commit skill runs the check command
@@ -498,6 +523,25 @@ class TheCommitSkillRunsTheCheckCommand(TextCase):
         self.assertTrue(text, "skills/commit/SKILL.md is missing")
         self.assertTrue(runner_runs(body(text), "check"),
                         "skills/commit/SKILL.md names no `runner.py run check`")
+
+    def test_the_check_run_of_the_commit_skill_gives_the_stage_with_the_run_folder(self):
+        # Scenario: The commit skill runs the check command
+        # Fails when: the paragraph of `runner.py run check` in the commit skill gives `--run <run folder>` and no `--stage`, so the check at each code, docs or report commit of a build logs the stage null
+        found = find_items(body(read(COMMIT)), (r"runner\.py\s+run\s+check\b",
+                                                r"--run(?![\w-])", r"--stage(?![\w-])"))
+        self.assertTrue(found, "no paragraph of skills/commit/SKILL.md gives `runner.py run check` "
+                               "both `--run` and `--stage`")
+
+    def test_guard_the_run_folder_and_the_stage_of_the_commit_skill_hang_on_a_condition(self):
+        # A guard of the other side: the commit skill also runs outside a build, with no run and
+        # no stage. It passes before the fix.
+        # Scenario: The commit skill runs the check command
+        # Fails when: a sentence of the commit skill gives `--run` or `--stage` to every check run, with no where, when or if, so a commit outside a build passes a run folder or a stage that does not exist
+        bad = [sentence for sentence in sentences(body(read(COMMIT)))
+               if re.search(r"--(run|stage)(?![\w-])", sentence)
+               and not re.search(CONDITION, sentence, re.I)]
+        self.assertEqual(bad, [], "sentences of skills/commit/SKILL.md that give `--run` or "
+                                  "`--stage` with no condition")
 
 
 def verify_item(key):
@@ -552,6 +596,94 @@ class TheVerifyAndIdeaSkillsRunTheirCommandsThroughTheRunner(TextCase):
         self.assertTrue(any(gives(sentence, "--run") for _, sentence in found),
                         "the run of `slice_check` in step 9 of skills/idea/WRITE.md gives no "
                         "`--run`")
+
+
+# ---------------------------------------------------------------------------
+# command-runner: Every skill runs a command of the config file through the runner, and
+# project-config: The commands and the gates stand in the config file. A check script of the repo
+# gets its arguments after `--` (fix round after verify).
+# ---------------------------------------------------------------------------
+
+
+def gives_arguments(text, key, general=""):
+    """True when a sentence of text gives the runner line of `key` words after `--`, or tells to
+    pass the arguments of the script after `--`; or when a sentence of `general` (a section that
+    holds the rule for every check script) tells so and names a check script."""
+    for sentence in sentences(text):
+        if (re.search(WORDS_AFTER_DASHES % re.escape(key), sentence)
+                or all(re.search(p, sentence, re.I) for p in ARGUMENTS_AFTER_DASHES)):
+            return True
+    return any(all(re.search(p, sentence, re.I) for p in ARGUMENTS_AFTER_DASHES + (CHECK_SCRIPT,))
+               for sentence in sentences(general))
+
+
+class ACheckScriptGetsItsArgumentsAfterTheDashes(TextCase):
+    """Before this change each place ran a check script of the repo "as its `--help` says"; the
+    runner line that took its place gives no words after `--`, so a script that needs the change,
+    the slice or the lock commit gets none. Each place gives the runner line `-- <the arguments>`,
+    or one sentence of it tells to pass the arguments after `--` (as the `--help` of the script
+    names them). For the parts of skills/slice-build/SKILL.md, a rule for every check script in
+    its section `### The runner line` counts too."""
+
+    def runner_line_section(self):
+        found = re.search(r"(?ms)^### The runner line\s*\n(.*?)(?=^#{1,3} |\Z)", self.skill())
+        return found.group(1) if found else ""
+
+    def assertPart(self, letter, key):
+        text = part(self.skill(), letter)
+        self.assertTrue(text.strip(), "skills/slice-build/SKILL.md has no part (%s)" % letter)
+        self.assertTrue(gives_arguments(text, key, self.runner_line_section()),
+                        "the runner line of `%s` in part (%s) of skills/slice-build/SKILL.md gives "
+                        "the script no arguments after `--`, and no sentence there or in `### The "
+                        "runner line` tells to pass them" % (key, letter))
+
+    def test_the_gate_gives_the_slice_check_script_its_arguments_after_the_dashes(self):
+        # Scenario: The build runs the whole suite
+        # Fails when: the gate (a) runs `runner.py run slice_check` with no word after `--` and no sentence that passes the arguments of the script there, so a slice check script that needs the change or the slice gets nothing
+        self.assertPart("a", "slice_check")
+
+    def test_the_red_check_gives_the_test_check_script_its_arguments_after_the_dashes(self):
+        # Scenario: The build runs the whole suite
+        # Fails when: the red check (c) runs `runner.py run test_check` with no word after `--` and no sentence that passes the arguments of the script there, so a test check script that needs the slice gets nothing
+        self.assertPart("c", "test_check")
+
+    def test_the_test_lock_gives_the_test_check_script_its_arguments_after_the_dashes(self):
+        # Scenario: The build runs the whole suite
+        # Fails when: the test lock (f) runs `runner.py run test_check` with no word after `--` and no sentence that passes the arguments of the script there, so a test check script that needs the lock commit gets nothing
+        self.assertPart("f", "test_check")
+
+    def test_the_write_stage_gives_the_slice_check_script_its_arguments_after_the_dashes(self):
+        # Scenario: Done when of S4
+        # Fails when: step 9 of the write stage of the Idea phase runs `runner.py run slice_check` with no word after `--` and no sentence that passes the arguments of the script, so the slice check script of the repo checks no change
+        nine = step(read(WRITE), 9)
+        self.assertTrue(nine.strip(), "skills/idea/WRITE.md has no step 9")
+        self.assertTrue(gives_arguments(nine, "slice_check"),
+                        "step 9 of skills/idea/WRITE.md gives the slice check script no arguments "
+                        "after `--`")
+
+    def test_verify_gives_the_slice_check_script_its_arguments_after_the_dashes(self):
+        # Scenario: Done when of S4
+        # Fails when: the item of `repo.commands.slice_check` in step 4 of the verify skill runs `runner.py run slice_check` with no word after `--` and no sentence that passes the arguments of the script, so the script checks no change at verify
+        item = verify_item("slice_check")
+        self.assertTrue(item.strip(), "step 4 of skills/verify/SKILL.md has no item of "
+                                      "`repo.commands.slice_check`")
+        self.assertTrue(gives_arguments(item, "slice_check"),
+                        "the item of the slice check script in step 4 of skills/verify/SKILL.md "
+                        "gives it no arguments after `--`")
+
+    def test_guard_the_test_and_the_check_command_get_no_words_after_the_dashes(self):
+        # A guard of the other side: the test command and the check command run as written
+        # (CHECKS.md, The commands run as written), so the whole suite stays whole. It passes
+        # before the fix.
+        # Scenario: The build runs the whole suite
+        # Fails when: a runner line of `test` or `check` in the build, the fix round, verify or the commit skill gives words after `--`, so the whole suite or the check command no longer runs as written
+        bad = []
+        for path in (SLICE_BUILD, FIX_ROUND, VERIFY, COMMIT):
+            for span in re.findall(r"`([^`\n]*runner\.py\s+run\s+(?:test|check)\b[^`\n]*)`",
+                                   body(read(path))):
+                if re.search(r"\s--(\s|$)", span):
+                    bad.append("%s: %s" % (path.name, span))
+        self.assertEqual(bad, [], "runner lines of `test` or `check` that give words after `--`")
 
 
 # ---------------------------------------------------------------------------

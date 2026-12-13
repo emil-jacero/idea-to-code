@@ -84,6 +84,10 @@ At Architecture design, when a seam row or a critical mark needs what the docume
 - **WHEN** a change brings a new outside system and a new criterion
 - **THEN** both questions stand in one message
 
+#### Scenario: A critical mark that waits for a new criterion
+- **WHEN** a critical mark needs a criterion that the document does not list, and the owner accepts the edit that adds the criterion
+- **THEN** the mark waits until the write stage has written the edit into the document, and the write stage then adds the mark with `ledger.py critical add`
+
 #### Scenario: A repo with no document
 - **WHEN** a change brings a new outside system in a repo with no `repo.test_strategy`
 - **THEN** the session asks no question on a document
