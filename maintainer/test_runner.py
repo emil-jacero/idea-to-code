@@ -15,12 +15,6 @@ of design.md, The command runner: `run <key> [--run <run folder>] [--stage <stag
 <S>] [--part <a-g>] [-- <word>...]`, the keys of a line of `commands.jsonl`, the `-dirty` mark
 of the commit, and exit 125 with one line on stderr that starts with `runner:`.
 
-The class TheBuildRunsItsFirstCommandsThroughTheRunner reads step 8 of Before the first slice
-in skills/slice-build/SKILL.md (the seam The text of the skills): the build runs the test
-command and the check command there through the runner, with `--run` and the stage `Set-up`
-(task 1.3). The class VerifyRunsTheTestCommand reads step 4 of skills/verify/SKILL.md in the
-same way (task 3.1, the project-config scenario Verify runs the test command).
-
 For S7 (`runner.py find --base <branch> --test <path>... [--run <run folder>]`), the scratch
 repo's `repo.commands.test_scope` runs `run_tests.py`, committed on the base: it appends the
 words it got and the folder it ran in to the record `find`, outside the repo, runs each path it
@@ -128,8 +122,6 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from maintainer.test_idea_skill import SLICE_BUILD, SKILLS, read, sentences
-from maintainer.test_pick_up import section
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUNNER = REPO_ROOT / "skills" / "slice-build" / "runner.py"
@@ -572,47 +564,6 @@ class DoneWhenOfS1(RunnerCase):
         self.assertEqual(done.returncode, 4, self.where(done))
         self.assertEqual(len(self.ran("check")), 1, self.where(done))
         self.assertEqual(self.only_line(done).get("key"), "check", self.where(done))
-
-
-# ---------------------------------------------------------------------------
-# The build runs the test command and the check command before the first slice through the
-# runner (task 1.3): step 8 of Before the first slice in skills/slice-build/SKILL.md
-# ---------------------------------------------------------------------------
-
-RUNNER_NAMED = r"runner\.py|\b(the|command) runner\b"
-
-
-def step_8():
-    """The text of step 8 of `## Before the first slice` of the slice-build skill, or ''."""
-    before = section(read(SLICE_BUILD), "Before the first slice")
-    found = re.search(r"(?ms)^8\. (.*?)(?=^\d+\. |^Done when|\Z)", before)
-    return found.group(1) if found else ""
-
-
-class TheBuildRunsItsFirstCommandsThroughTheRunner(unittest.TestCase):
-
-    def step(self):
-        text = step_8()
-        self.assertTrue(text.strip(), "step 8 of Before the first slice in "
-                                      "skills/slice-build/SKILL.md is missing")
-        return text
-
-    def test_step_8_runs_the_test_command_and_the_check_command_through_the_runner(self):
-        # Scenario: The build runs the whole suite
-        # Fails when: step 8 of Before the first slice runs the test command or the check command by hand, not through the runner
-        text = self.step()
-        self.assertRegex(text, re.compile(RUNNER_NAMED, re.I),
-                         "step 8 of Before the first slice does not name the runner")
-        self.assertRegex(text, re.compile(r"\btest command\b|\brun test\b", re.I))
-        self.assertRegex(text, re.compile(r"\bcheck command\b|\brun check\b", re.I))
-
-    def test_step_8_gives_the_runner_the_run_folder_and_the_stage_set_up(self):
-        # Scenario: The build runs the whole suite
-        # Fails when: step 8 of Before the first slice runs the runner without `--run`, or without the stage `Set-up`
-        text = self.step()
-        self.assertIn("--run", text, "step 8 of Before the first slice gives no `--run`")
-        self.assertRegex(text, r"--stage\s+`?\"?Set-up|\bstage\b.*\bSet-up\b|\bSet-up\b.*\bstage\b",
-                         "step 8 of Before the first slice names no stage `Set-up`")
 
 
 # ---------------------------------------------------------------------------
@@ -1549,45 +1500,6 @@ class DoneWhenOfS3(SliceCase):
         self.assertArguments("scope", done,
                              [self.CRAFTED, "tests/test_store.py", "tests/test_upload.py"])
         self.assertNoPwned()
-
-
-# ---------------------------------------------------------------------------
-# The commands and the gates stand in the config file (modified): verify runs the test command
-# through the runner, in step 4 of skills/verify/SKILL.md
-# ---------------------------------------------------------------------------
-
-VERIFY = SKILLS / "verify" / "SKILL.md"
-NAMES_TEST_COMMAND = re.compile(r"\btest command\b|`repo\.commands\.test`|\brun test\b(?!_)",
-                                re.I)
-
-
-def verify_test_command_item():
-    """The item of step 4 of skills/verify/SKILL.md whose first sentence names the test
-    command, or ''."""
-    found = re.search(r"(?ms)^4\. (.*?)(?=^\d+\. |\Z)", read(VERIFY))
-    if not found:
-        return ""
-    for item in re.split(r"(?m)^\s+- ", found.group(1))[1:]:
-        first = sentences(item)
-        if first and NAMES_TEST_COMMAND.search(first[0]):
-            return item
-    return ""
-
-
-class VerifyRunsTheTestCommand(unittest.TestCase):
-
-    def test_verify_runs_the_test_command_once_through_the_runner(self):
-        # Scenario: Verify runs the test command
-        # Fails when: the item of step 4 of the verify skill that runs the test command runs it by hand, with no runner named, or not once
-        item = verify_test_command_item()
-        self.assertTrue(item.strip(), "step 4 of skills/verify/SKILL.md holds no item that runs "
-                                      "the test command")
-        self.assertRegex(item, re.compile(RUNNER_NAMED, re.I),
-                         "the item of the test command in step 4 of skills/verify/SKILL.md "
-                         "does not name the runner")
-        self.assertRegex(item, r"\bonce\b",
-                         "the item of the test command in step 4 of skills/verify/SKILL.md "
-                         "does not run it once")
 
 
 # ---------------------------------------------------------------------------

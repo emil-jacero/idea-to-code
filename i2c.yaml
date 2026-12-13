@@ -19,7 +19,7 @@ repo:
   # The commands of the repo
   commands:
     check: "python3 -I -B maintainer/check_tree.py"
-    test: "python3 -m unittest"
+    test: "python3 maintainer/run_tests.py"
     test_files:
       - "maintainer/test_*.py"
 

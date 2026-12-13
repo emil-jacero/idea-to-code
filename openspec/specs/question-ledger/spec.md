@@ -81,22 +81,6 @@ Each entry of the ledger that is a question put to the owner SHALL hold a backgr
 - **WHEN** the check of the ledger runs on a ledger whose settled entries hold no background
 - **THEN** the check passes
 
-### Requirement: The ledger starts in the run folder of the grill
-The ledger of a run SHALL start at `<run folder>/questions.yaml`, with its hash file `questions.yaml.sha256` beside it. The write stage of the Idea phase SHALL move both into the change folder, as `questions.yaml` and `questions.yaml.sha256`, before it checks the change folder.
-
-#### Scenario: The first question of the grill
-- **WHEN** the grill of the Idea phase puts its first question to the owner
-- **THEN** `<run folder>/questions.yaml` holds the entry of that question, written before the question was shown
-
-#### Scenario: The write stage moves the ledger
-- **WHEN** the write stage has written the change folder
-- **THEN** `openspec/changes/<change>/questions.yaml` holds every entry of the ledger, and `questions.yaml.sha256` stands beside it
-- **AND** the run folder holds no `questions.yaml`
-
-#### Scenario: No skill names the old path
-- **WHEN** the tree check runs on the plugin
-- **THEN** no file under `skills/` holds the string `openspec/explore/`
-
 ### Requirement: The write stage reads the decisions from the ledger in any session
 The write stage of the Idea phase SHALL take the record of decisions from the ledger file, in the session of the grill or in another one. With no name in its input and none in the conversation, it SHALL use the only run folder that holds a ledger. With several such run folders it SHALL ask the owner which one.
 
@@ -247,3 +231,15 @@ The Idea phase SHALL name, for each question that it asks and each choice that i
 #### Scenario: A seam entry from before
 - **WHEN** a run resumes whose ledger holds a settled seam entry with the scope `slices`
 - **THEN** the session keeps that entry with its scope, and settles that seam no second time
+
+### Requirement: The ledger of a run starts in the run folder of the grill
+The ledger of a run SHALL start at `<run folder>/questions.yaml`, with its hash file `questions.yaml.sha256` beside it. The write stage of the Idea phase SHALL move both into the change folder, as `questions.yaml` and `questions.yaml.sha256`, before it checks the change folder.
+
+#### Scenario: The first question of the grill
+- **WHEN** the grill of the Idea phase puts its first question to the owner
+- **THEN** `<run folder>/questions.yaml` holds the entry of that question, written before the question was shown
+
+#### Scenario: The write stage moves the ledger
+- **WHEN** the write stage has written the change folder
+- **THEN** `openspec/changes/<change>/questions.yaml` holds every entry of the ledger, and `questions.yaml.sha256` stands beside it
+- **AND** the run folder holds no `questions.yaml`

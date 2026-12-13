@@ -17,7 +17,7 @@ The contract (the writer of the rule follows it):
   `skills/setup/migrate_config.py` and the migration guide `skills/setup/MIGRATE.md` are left
   out. So are the kit's own `i2c.yaml` and the folder `openspec/`.
 - A key of the old form has the one meaning of the kit, the pattern `OLD_KEY` of
-  maintainer/test_setup_choices.py: a key of the blocks `parts` and `agents`,
+  this file: a key of the blocks `parts` and `agents`,
   `workspace.plannotator` or `workspace.review_tool`, and a key of `gates`, `commands` or
   `rules` with no `repo.` in front. A file name is no key (`examples/project-rules.md`,
   `optional-parts.md`, `gates.json`). Words of prose with no dotted name are no key.
@@ -43,10 +43,20 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from maintainer.test_setup_choices import OLD_KEY
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
+
+# A key of the old form of i2c.yaml: a key of the blocks `parts` and `agents`, the old key of
+# the workspace block, and a key of `gates`, `commands` or `rules` that does not stand under
+# `repo.` (design.md, Each key stands with its subject). A file name is no key, so a word
+# before the extension of a file, as in `examples/project-rules.md`, is not one
+# (project-config: The kit names only keys of the current form). Nor is `commands.jsonl`, the
+# log of the runner in the run folder (command-runner: The runner logs each run in the run
+# folder).
+NOT_A_FILE = r"(?!(?:md|jsonl?|ya?ml|py|html|txt)\b)"
+OLD_KEY = re.compile(r"\b(parts|agents)\." + NOT_A_FILE + r"[a-z_]"
+                     r"|\bworkspace\.(plannotator|review_tool)"
+                     r"|(?<![\w.])(gates|commands|rules)\." + NOT_A_FILE + r"[a-z_]")
 
 SETUP_DOC = "docs/reference/setup.md"
 SKILL_FILE = "skills/setup/CONFIG.md"
@@ -225,36 +235,6 @@ class TestWhatIsNoKey(KitCopyCase):
 
     def test_guard_the_workspace_block_is_no_old_block(self):
         self.assertNoFailAt(SETUP_DOC, "A workspace file holds the `workspace` block.")
-
-
-class TestTheKitAsItIs(unittest.TestCase):
-    """Done when: the tree check passes on the kit as it is. The files that the rule leaves
-    out keep their keys of the old form."""
-
-    def test_guard_the_tree_check_passes_on_the_kit_as_it_is(self):
-        res = run_tree_check()
-        self.assertEqual(res.returncode, 0, "\n".join(fail_lines(res.stdout)))
-
-    def test_guard_the_keys_of_the_openspec_config_in_the_example_pass(self):
-        text = (REPO_ROOT / OPENSPEC_EXAMPLE).read_text(encoding="utf-8")
-        for key in ("`rules.specs`", "`rules.design`"):
-            self.assertIn(key, text, "%s no longer names %s" % (OPENSPEC_EXAMPLE, key))
-        res = run_tree_check()
-        pattern = place(OPENSPEC_EXAMPLE)
-        self.assertEqual([line for line in fail_lines(res.stdout) if pattern.search(line)], [])
-
-    def test_guard_the_kits_own_config_file_passes_the_tree_check(self):
-        res = run_tree_check()
-        pattern = place("i2c.yaml")
-        self.assertEqual([line for line in fail_lines(res.stdout) if pattern.search(line)], [])
-
-    def test_guard_the_folder_of_openspec_keeps_its_old_keys(self):
-        named = [path for path in sorted((REPO_ROOT / "openspec").rglob("*.md"))
-                 if OLD_KEY.search(path.read_text(encoding="utf-8"))]
-        self.assertTrue(named, "no file under openspec/ names a key of the old form")
-        res = run_tree_check()
-        pattern = re.compile(r"(?<![\w./-])openspec/")
-        self.assertEqual([line for line in fail_lines(res.stdout) if pattern.search(line)], [])
 
 
 if __name__ == "__main__":

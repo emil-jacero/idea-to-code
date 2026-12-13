@@ -92,11 +92,11 @@
 <text class="d-label" x="72" y="307">in the store</text>
 
 <text class="d-cond" x="52" y="346">WITH TRACKER ISSUES</text>
-<text class="d-label" x="52" y="381">Does it touch several repos?</text>
+<text class="d-label" x="52" y="381">Is it part of an open item?</text>
 
 <text class="d-cond" x="72" y="417">YES</text>
-<text class="d-label" x="72" y="435">One tracker issue ties</text>
-<text class="d-label" x="72" y="453">one change per repo</text>
+<text class="d-label" x="72" y="435">It joins that item,</text>
+<text class="d-label" x="72" y="453">the owner names or picks</text>
 
 <text class="d-label" x="52" y="497">All no: <tspan class="d-text">one change in one repo</tspan></text>
 </svg>

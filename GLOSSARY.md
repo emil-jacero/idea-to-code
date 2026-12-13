@@ -73,8 +73,12 @@ An immediate child folder of a workspace that is a git repo. It has its own `i2c
 _Avoid_: Sub-repo, member repo
 
 **Run of the workspace**:
-A run for work that spans several child repos and is no enhancement. It grills only what spans the repos, writes no change folder and no file of a repo, and ends with the repos in merge order and one idea line for each.
+A run for work that spans several child repos and is no enhancement. It grills only what spans the repos, writes no change folder and no file of a repo, and ends with the repos in merge order and one idea line for each. It writes a tracking item when the workspace names a tracker.
 _Avoid_: Workspace change, cross-repo run
+
+**Tracking item**:
+One issue on the git host that names the repos of one piece of work in merge order. A run of the workspace writes it, and `/idea-to-code:tracking` lists and picks it.
+_Avoid_: Epic, umbrella issue
 
 **OpenSpec store**:
 A repo that holds the OpenSpec changes of an enhancement of several repos, named by its id in `workspace.openspec_store` (or `repo.openspec_store` in a repo). The session names it as the place of the work.

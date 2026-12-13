@@ -53,6 +53,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - Each background side step gets a card that the session makes when the side step starts and closes when it reports.
 - A side step whose finding needs a decision of the owner puts its card in In review, with a "You:" line.
 - Work that runs in parallel stays read-only: research and runnable checks.
+- One Board initiative per tracking item, named by the title of the item. The run of the workspace makes the initiative after it writes the item.
+- The card of a repo run whose idea names the tracking item (its `Part of` line) names that initiative.
 
 ## Who writes
 
@@ -73,7 +75,7 @@ With the switch `on` these messages go to the thread of the run, and with it `of
 ### The checklist of a build
 
 With the switch `on`, the checklist of the run holds one step per slice of the build, named `Build: S<n>`.
-- A step is `todo` until its slice starts, `doing` from the first tests commit of the slice, and `done` at its code commit.
+- A step is `todo` until its slice starts, `doing` from the first tests commit of the slice (from the start of a slice of text only, which has none), and `done` at its code commit.
 - The note of a step `done` holds the hash of the code commit.
 - A fix slice that the build adds gets its own step, and the total of the progress line grows by one.
 - When the slice steps and the other steps of the checklist pass twelve, one step `Build` takes the place of the slice steps, `doing` during the build and `done` after the last code commit.

@@ -53,7 +53,7 @@ REPO_KEYS = ["specs", "glossary", "adr_folder", "openspec_store", "tracker", "si
 # The switches that a repo file must state, under `repo`.
 REPO_SWITCHES = ["specs", "side_steps"]
 # The keys of the block `workspace`.
-WORKSPACE_KEYS = ["openspec_store"]
+WORKSPACE_KEYS = ["openspec_store", "tracker"]
 # The keys that name a path inside the repo.
 REPO_PATHS = ["glossary", "adr_folder", "test_strategy"]
 # The switches of the topics of Program design, under `repo.program_design`; each is optional.
@@ -133,9 +133,9 @@ RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
 # file still works. A file below the first is behind; a file below the second must migrate.
 # Versions 2 and 3 change no key, version 4 adds the optional key `workspace.openspec_store`, and
 # version 5 adds the optional keys `repo.commands.test_scope`, `repo.property_tool`,
-# `repo.test_strategy` and `repo.program_design`: a file of an older version still works and
-# gets a line of news.
-CURRENT_VERSION = 5
+# `repo.test_strategy` and `repo.program_design`, and version 6 adds the optional key
+# `workspace.tracker`: a file of an older version still works and gets a line of news.
+CURRENT_VERSION = 6
 OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"
@@ -193,6 +193,9 @@ def key_lines():
     keys.append(("repo.rules.own", MAPPING, False, "any key is accepted"))
     keys.append(("workspace", MAPPING, False, "only in a workspace file"))
     keys.append(("workspace.openspec_store", TEXT, False, "the id of the OpenSpec store of the workspace"))
+    keys.append(("workspace.tracker.kind", "one of " + ", ".join(TRACKER_KINDS), False,
+                 "required with workspace.tracker"))
+    keys.append(("workspace.tracker.place", TEXT, False, "required with workspace.tracker"))
     return keys
 
 
@@ -409,7 +412,7 @@ class Checker:
         if "openspec_store" in repo:
             self.value(file, "repo.openspec_store", TEXT, repo["openspec_store"])
         if "tracker" in repo:
-            self.tracker(file, repo["tracker"])
+            self.tracker(file, repo["tracker"], "repo")
         self.gates(file, repo.get("gates"), "gates" in repo)
         if "commands" in repo:
             self.commands(file, repo["commands"])
@@ -420,20 +423,20 @@ class Checker:
         if "rules" in repo:
             self.rules(file, repo["rules"])
 
-    def tracker(self, file, tracker):
-        if not self.mapping(file, "repo.tracker", tracker):
+    def tracker(self, file, tracker, block):
+        if not self.mapping(file, block + ".tracker", tracker):
             return
         for key in tracker:
             if key not in ("kind", "place"):
-                self.unknown(file, "repo.tracker.%s" % key, ["kind", "place"])
+                self.unknown(file, block + ".tracker.%s" % key, ["kind", "place"])
         if "kind" not in tracker:
-            self.fail(file, "repo.tracker.kind", "is required; accepts %s" % ", ".join(TRACKER_KINDS))
+            self.fail(file, block + ".tracker.kind", "is required; accepts %s" % ", ".join(TRACKER_KINDS))
         elif tracker["kind"] not in TRACKER_KINDS or not isinstance(tracker["kind"], str):
-            self.fail(file, "repo.tracker.kind", "accepts %s" % ", ".join(TRACKER_KINDS))
+            self.fail(file, block + ".tracker.kind", "accepts %s" % ", ".join(TRACKER_KINDS))
         if "place" not in tracker:
-            self.fail(file, "repo.tracker.place", "is required; accepts one text value (a YAML string)")
+            self.fail(file, block + ".tracker.place", "is required; accepts one text value (a YAML string)")
         else:
-            self.value(file, "repo.tracker.place", TEXT, tracker["place"])
+            self.value(file, block + ".tracker.place", TEXT, tracker["place"])
 
     def gates(self, file, gates, present):
         if present and not self.mapping(file, "repo.gates", gates):
@@ -542,11 +545,14 @@ class Checker:
                 self.fail(file, item_dotted + ".before", "accepts %s" % before_words)
 
     def workspace_block(self, file, workspace):
-        """The block `workspace` of the file at the root: it holds the key `openspec_store`."""
+        """The block `workspace` of the file at the root: it holds the keys `openspec_store`
+        and `tracker`."""
         if not self.mapping(file, "workspace", workspace):
             return
         for key, value in workspace.items():
-            if key in WORKSPACE_KEYS:
+            if key == "tracker":
+                self.tracker(file, value, "workspace")
+            elif key in WORKSPACE_KEYS:
                 self.value(file, "workspace.%s" % key, TEXT, value)
             else:
                 self.unknown(file, "workspace.%s" % key, WORKSPACE_KEYS)

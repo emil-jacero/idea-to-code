@@ -27,6 +27,7 @@ REQUIREMENTS = REPO_ROOT / "maintainer" / "requirements-site.txt"
 # design.md, "The Pages workflow".
 SITE_URL = "https://emil-jacero.github.io/idea-to-code/"
 BUILD_COMMAND = "maintainer/build_site.py"
+UNIT_TESTS = "python3 maintainer/run_tests.py"
 REQUIREMENTS_REL = "maintainer/requirements-site.txt"
 OUT = "_site"
 GROUP = "pages"
@@ -188,7 +189,7 @@ class APullRequestThatBreaksTheSite(unittest.TestCase):
     def test_ci_builds_the_site_after_the_unit_tests_into_a_temp_folder(self):
         ci = CIWorkflow(self)
         build = ci.need(BUILD_COMMAND, "runs %s" % BUILD_COMMAND)
-        tests = ci.need("python3 -m unittest", "runs the unit tests")
+        tests = ci.need(UNIT_TESTS, "runs the unit tests")
         self.assertGreater(build, tests, "the build does not come after the unit tests")
         self.assertRegex(ci.run(ci.steps[build]), r"--out\s+\S*(RUNNER_TEMP|/tmp|mktemp)")
 
@@ -226,7 +227,7 @@ class APythonPackageWithoutAHash(unittest.TestCase):
         run = ci.run(ci.steps[install])
         self.assertIn("--require-hashes", run)
         self.assertIn("-r %s" % REQUIREMENTS_REL, run)
-        self.assertLess(install, ci.need("python3 -m unittest", "runs the unit tests"))
+        self.assertLess(install, ci.need(UNIT_TESTS, "runs the unit tests"))
         self.assertLess(install, ci.need(BUILD_COMMAND, "runs the build"))
 
     def test_pages_installs_with_hash_checking_from_the_requirements_file(self):

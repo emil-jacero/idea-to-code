@@ -1,0 +1,6 @@
+version: 6
+global:
+  plannotator: on
+workspace:
+  tracker:
+    kind: issues

@@ -45,9 +45,10 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
    question to the design-question step ([Stage 2](#stage-2-facts)), a run name resumes the run, a
    change name is a refine, and no input picks the run
    ([The idea command](#the-idea-command)).
-2. Optional: With tracker issues ([A tracker issue for several
-   repos](optional-parts.md#a-tracker-issue-for-several-repos)), the agent first lists the open
-   ones. With many repos ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)),
+2. Optional: With tracking items ([A tracker issue for several
+   repos](optional-parts.md#a-tracker-issue-for-several-repos)), the agent lists no open item at
+   this step: the user invokes `/idea-to-code:tracking` to list the open items and pick one
+   ([The list and the pick](optional-parts.md#the-list-and-the-pick)). With many repos ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)),
    the session first names the repo it works in. A session that starts in a workspace (a folder
    whose `i2c.yaml` holds the block `workspace`) reads
    [`skills/grilling/WORKSPACE.md`](../../skills/grilling/WORKSPACE.md) first, names the place of
@@ -58,7 +59,11 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
    enhancement becomes one *run of the workspace*. When the place is unclear, the session asks one
    question that names the candidate repos. A run of the workspace grills only what spans the
    repos (the intent, the repos, their order and what passes between them), writes no change folder
-   and no file of a repo, and ends with the repos in merge order and one idea line for each. Its
+   and no file of a repo, and ends with the repos in merge order and one idea line for each. When the
+   workspace names a tracker (`workspace.tracker`), the run shows the owner the list of repos in
+   merge order and, after the owner approves it, writes one tracking item into the place of the
+   tracker; each idea line then ends with `Part of <item URL>` ([Writing the
+   item](optional-parts.md#writing-the-item)). Its
    run folder is `$HOME/.i2c/runs/<project>/<name>/`, where `<project>` is the workspace path with each `/` turned into `-`, with `run.yaml` and the ledger, and its
    thread is named `<workspace>/<name>`; the folder stands outside the workspace, and the ledger
    stays in it, because the run writes no change. The repos then run one at a time, in that order.
@@ -229,15 +234,17 @@ is only one track (one change in one repo), so the agent skips the question.
 
 > [!NOTE]
 > **Optional:** An enhancement store ([An enhancement
-> store](optional-parts.md#an-enhancement-store)) adds questions 1 and 2 here, and tracker issues
+> store](optional-parts.md#an-enhancement-store)) adds questions 1 and 2 here, and tracking items
 > ([A tracker issue for several repos](optional-parts.md#a-tracker-issue-for-several-repos)) add
 > question 3. A project asks only the questions of the parts it has, in this order:
 >
 > 1. Does the work deliver a line of a live entry? Yes: it goes through that entry ([An enhancement
 >    store](optional-parts.md#an-enhancement-store)).
 > 2. Is it a major feature? Yes: it becomes an enhancement in the store (same part).
-> 3. Does it touch several repos? Yes: one tracker issue ties one change per repo ([A tracker issue
->    for several repos](optional-parts.md#a-tracker-issue-for-several-repos)).
+> 3. Is the work part of an open tracking item? Yes: the change joins that item, and the owner names
+>    it or invokes `/idea-to-code:tracking` to pick one ([A tracker issue for several
+>    repos](optional-parts.md#a-tracker-issue-for-several-repos)). The question offers no new item: the
+>    run of the workspace writes it.
 >
 > All no: one change in one repo.
 
@@ -355,7 +362,10 @@ The *gap check* holds each critical behaviour, and each answer of the owner that
 code must hold, against the rows: does a seam catch it? Each behaviour that no row catches is a
 gap, and each gap is one entry of the ledger. The agent closes a gap with a new row, with a new
 scenario, or with the words that no test proves the behaviour, and gives the reason for those
-words. A row of that kind says `Not proven by a test` and the reason.
+words. A row of that kind says `Not proven by a test` and the reason. The row also marks a slice of text
+only: a slice that changes only text, and whose behaviour no test proves, names only such rows on
+its `Seam` line, with no other field and no kind line, and the build builds it with no tests
+commit. A slice that changes code names the row that its tests go through.
 
 ### The gaps of the test strategy document
 
