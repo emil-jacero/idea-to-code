@@ -111,3 +111,22 @@ Check command: python3 -I -B maintainer/check_tree.py, passed
 ### Answers
 
 - Answer: lock | f66853b4f4d1f2b39b482f22a7f203619eb0dc78 | keep | maintainer/test_autonomy_rule.py, maintainer/test_build_progress.py, maintainer/test_build_record.py, maintainer/test_build_stages.py, maintainer/test_check_config.py, maintainer/test_check_page.py, maintainer/test_chief_of_staff_skill.py, maintainer/test_commit_release_switch.py, maintainer/test_config_doc.py, maintainer/test_cross_repo_store.py, maintainer/test_departures.py, maintainer/test_design_flaw.py, maintainer/test_diagrams.py, maintainer/test_docs_pass.py, maintainer/test_evidence_briefs.py, maintainer/test_evidence_field.py, maintainer/test_glossary.py, maintainer/test_idea_skill.py, maintainer/test_inbox_skill.py, maintainer/test_install_docs.py, maintainer/test_keep_answer.py, maintainer/test_ledger.py, maintainer/test_ledger_skill.py, maintainer/test_library_check.py, maintainer/test_library_check_skill.py, maintainer/test_migrate_guide.py, maintainer/test_models_table.py, maintainer/test_no_old_key.py, maintainer/test_note_check.py, maintainer/test_openspec_config_example.py, maintainer/test_owner_gate_inbox.py, maintainer/test_owner_gate_skill.py, maintainer/test_phase_documents.py, maintainer/test_phase_wording.py, maintainer/test_pick_up.py, maintainer/test_readme.py, maintainer/test_reference_docs.py, maintainer/test_reference_set.py, maintainer/test_reference_tree.py, maintainer/test_repo_block.py, maintainer/test_runner.py, maintainer/test_setup_choices.py, maintainer/test_setup_stop.py, maintainer/test_setup_trim.py, maintainer/test_setup_version.py, maintainer/test_setup_workspace.py, maintainer/test_slice_ticks.py, maintainer/test_stage_maps.py, maintainer/test_test_rules.py, maintainer/test_test_strategy.py, maintainer/test_trial_record.py, maintainer/test_unknowns.py, maintainer/test_verify_clean_context.py, maintainer/test_worker_skill.py, maintainer/test_workflow_html.py, maintainer/test_workspace_routing.py, maintainer/test_writer_context.py, maintainer/test_writing_review.py | 2026-12-13T17:52Z
+
+## Fix round
+
+Base: main. The verify report of the second pass held 1 finding.
+
+- 1, `docs/reference/verify.md` (the note on the test lock at verify) said only a `Tests-For` commit may touch a test file, but the lock also accepts `Text-Only: S<n>`: Fix. The owner answered Fix it, then verify again. Done in `25de823`, with the same stale statement in the glossary list of `README.md`.
+
+Commits of the round:
+
+- `25de823` docs(verify): name the text-only trailer in the test lock
+
+Questions put to the owner: whether to fix this finding now or go to the result gate; the answer took the recommendation.
+
+Leads: from the second pass, `skills/slice-build/runner.py` reads no `Text-Only` trailer (`runner.py find` can name the wrong slice for a text-only commit); `NO-SPECS.md` leaves open whether a text-only slice runs `runner.py run test_scope`; `run_tests.py` with no test file exits 0; a one-item loop in check 9; `skills/slice-build/SKILL.md` is about 34 bytes under the cap of `agy`; the merge commit `ca5a1b9` has git's default title; `openspec/verify.md` is still the template.
+
+Test command: `python3 maintainer/run_tests.py`, 34 passed, 0 failed, 0 errored.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+Check command: python3 -I -B maintainer/check_tree.py, passed
