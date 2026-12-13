@@ -329,9 +329,10 @@ The test list has three sources, and `runner.py list` prints each test with its 
 
 The runner passes each test to the command as one argument, with no shell, so a path that holds
 a space or a `;` stays one argument. Where `repo.commands.test_scope.each` is `folder`, it passes
-the folder of each test instead. When the whole suite fails in Whole suite and docs,
-`runner.py find` names the first code commit where a failing test fails, and so the slice that
-broke it. It runs only in a repo with a `repo.commands.test_scope`.
+the folder of each test instead. When the whole suite fails in Whole suite and docs before the
+docs writer starts, `runner.py find` names the first code commit where a failing test fails, and
+so the slice that broke it. A failure after the docs commit goes to a fresh docs writer, and
+`find` does not run. It runs only in a repo with a `repo.commands.test_scope`.
 
 `runner.py numbers` prints the numbers of the build report from the log of the run folder and the
 tests commits: for each slice, its scenarios, its tests and the seconds of its test list, and the
