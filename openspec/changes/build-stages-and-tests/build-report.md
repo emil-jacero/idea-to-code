@@ -251,3 +251,52 @@ One more, from the session's review of the fix: `SCENARIO_LINE` keeps the closin
 Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py through `runner.py run check`, passed at the fix commit
+
+## Fix round
+
+Base: main. The second verify pass found 4 findings: one case of unasked work, which was also an OpenSpec warning, and three stale doc sentences. The fix round of that verify run was used, so the open findings went to the owner. The owner kept the unasked guard and ordered a new round, followed by a verify pass scoped to its commits.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| F1: `runner.py` passes a test path that starts with `-` as `./<path>`; nothing asked for it, and the requirement on passing each test as one argument said "the same one argument" | Owner | Kept by the owner's answer: the requirement now says a path that starts with `-` reaches the command as `./<path>`, with the scenario "A file name that starts with a dash"; 6 guard tests |
+| D1: `docs/reference/build.md`, `find` runs whenever the whole suite fails in Whole suite and docs | Fix | Fixed: only before the docs writer starts; a failure after the docs commit goes to a fresh docs writer |
+| D2: `docs/reference/README.md`, every question goes one per message | Fix | Fixed: the gap questions of the test strategy document are the one exception, with a link to their section |
+| D3: `skills/CREDITS.md`, the grilling entry names one exception only | Fix | Fixed: it names the gap questions too |
+
+### Questions to the owner
+
+- Does the runner keep rewriting a test path that starts with a dash? Answer: keep it, with a sentence, a scenario and a guard test in the runner's spec.
+- How does the next round run? Answer: a new fix round for all four findings, then a verify pass scoped to the fix commits.
+
+No answer changed what the ledger settled: the critical mark on passing each test as one argument stands, and the rewrite keeps a path from being read as an option.
+
+### Commits
+
+- `1aceac7` test(slice-build): guard the rewrite of a test path with a dash. It carries the spec edit. 6 guard tests, each failing under a break that removes the rewrite, and one more under a break that over-applies it.
+- `702b18b` docs(reference): name the gap-question exception and when find runs. After it, the whole suite passed (2,741 tests, 689 s).
+
+### Checks
+
+- Red check by hand: every new test is a guard; the tree held only the test file and the spec; the runner module passed, 119 tests.
+- Test lock by hand against `1aceac7`: no test file differs.
+- The code writer searched the whole repo for the same stale sentences and found no other false one.
+
+### Assumptions of the writers
+
+- The guard tests give a path that starts with `-` as `--tests=<path>`, `--add=<path>` or `--test=<path>`, because a separate word that starts with `-` is read as an option.
+- The May affect line of a slice block is one more way a path reaches the command, and it is guarded too.
+- Only the statements that cover every question get the gap-question exception; a text that describes the grill itself stays as it is.
+
+### Leads
+
+- `each: folder` rewrites a folder that starts with `-` in the same way; no requirement names it and no test covers it.
+- `--tests` and `find --test` cannot take several paths when one of them starts with `-`, because the option parser reads that word as an option; only one such path fits, as `--tests=<path>`.
+- The leads of the earlier rounds and the 12 leads of the second verify pass stand.
+
+### Rules and check
+
+Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py through `runner.py run check`, passed at the fix commit
