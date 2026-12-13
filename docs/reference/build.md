@@ -128,8 +128,8 @@ The session sets up once, before the first slice
 A slice of text only skips this stage: when every row that its `Seam` line names says
 `Not proven by a test` in the seam map, the build builds it by the path of a repo without specs
 ([A repo without specs](optional-parts.md#a-repo-without-specs)), with no tests commit and no
-`Tests-For` trailer, and its checklist step `Build: S<n>` starts with the slice. Every other slice
-is built tests first.
+`Tests-For` trailer, one commit that carries the trailer `Text-Only: S<n>`, and its checklist step
+`Build: S<n>` starts with the slice. Every other slice is built tests first.
 
 One `slice-build` run builds every slice in order, never in parallel. A slice runs seven parts,
 (a) to (g): this stage holds parts (a) to (d), and the stage Code holds parts (e) to (g). Each part

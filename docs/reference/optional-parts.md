@@ -209,9 +209,10 @@ automatically (the full rules are in
 
 A slice of text only takes the same path in any repo, also one that has a specs artifact: when
 every row that its `Seam` line names says `Not proven by a test` in the seam map, that slice skips
-the four parts below, has no tests commit and no `Tests-For` trailer, and the other slices of the
-change are built tests first. Its step `Build: S<n>` of Plannotator starts with the slice, not at a
-tests commit.
+the four parts below, has no tests commit and no `Tests-For` trailer, closes with one commit that
+carries the trailer `Text-Only: S<n>` (the test lock at verify accepts it), and the other slices of
+the change are built tests first. Its step `Build: S<n>` of Plannotator starts with the slice, not
+at a tests commit.
 
 Each slice skips four parts (the test writer, the red check, the tests commit and the test-lock
 check) and runs the gate, the code writer and one closing commit:

@@ -6,9 +6,10 @@ Each `maintainer/test_*.py` file runs as `python3 -m unittest <module>` in a pro
 own, at most N at once (N defaults to the number of CPUs). A pattern is a part of a file name;
 a file runs when its name holds any pattern, and every file runs when there is none.
 
-Output: one line for each file with its result, its time and its name; under a file that
-failed or errored, its output; a last line that counts the files that passed, failed and
-errored. Exit 0: every file passed. Exit 1: a file failed or errored. Exit 2: a wrong call
+Output: one line for each file with its result, its time and its name (failed: a test ran and
+failed; errored: the file did not run its tests, because its import raised or the loader
+crashed); under a file that failed or errored, its output; a last line that counts the files that
+passed, failed and errored. Exit 0: every file passed. Exit 1: a file failed or errored. Exit 2: a wrong call
 (an option that does not exist, a `--jobs` value that is no whole number above zero, or a
 pattern that matches no file).
 """
@@ -25,9 +26,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = ROOT / "maintainer"
 
-# unittest prints this line when it ran: a file that crashes the loader (an error on import)
-# prints a bare traceback without it.
+# unittest prints this line when it ran: a file that crashes the loader prints a bare traceback
+# without it.
 RAN = re.compile(r"^Ran \d+ tests? in ", re.MULTILINE)
+# A file whose import raises (ImportError, ModuleNotFoundError) does not crash the loader:
+# unittest swaps in one failed test of this class and prints `Ran 1 test`.
+IMPORT_FAILED = re.compile(r"unittest\.loader\._FailedTest")
 
 
 def whole_number_above_zero(text: str) -> int:
@@ -63,7 +67,7 @@ def run_file(path: Path):
     seconds = time.monotonic() - start
     if done.returncode == 0:
         result = "passed"
-    elif RAN.search(done.stdout):
+    elif RAN.search(done.stdout) and not IMPORT_FAILED.search(done.stdout):
         result = "failed"
     else:
         result = "errored"

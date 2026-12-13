@@ -1,7 +1,7 @@
 # Maintainer scripts
 
-Two scripts check this repo and write nothing. A third, `build_site.py`, builds the public site
-and writes only into the folder you give it. Run them from the repo root.
+Two scripts check this repo and write nothing. `build_site.py` builds the public site and writes
+only into the folder you give it. `run_tests.py` runs the test files. Run them from the repo root.
 
 - `check_tree.py` checks the plugin tree. It runs ten checks, each one for a tool, a link or a
   leak guard that relies on it, and it checks no wording: no fixed phrase, no retired string,

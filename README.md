@@ -385,9 +385,10 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 
 **Edit the flow.** Change the document of `docs/reference/` that holds the rule. Each rule has one
 home: other sections link to it. Never write an em-dash or an en-dash.
-The scripts `maintainer/check_tree.py` and `maintainer/check_page.py` check the repo and the page. `python3 maintainer/run_tests.py` runs the suite. The tree check reads
-the files that git would commit, and it keeps only checks that a tool, a link or a leak guard
-relies on; it checks no wording.
+The scripts `maintainer/check_tree.py` and `maintainer/check_page.py` check the repo and the
+page. `python3 maintainer/run_tests.py` runs the suite. The tree check reads the files that git
+would commit, and it keeps only checks that a tool, a link or a leak guard relies on; it checks no
+wording.
 
 **Edit the page.** `workflow.html` walks through one change: a first screen, one screen per
 phase, and a closing screen that links to the setup and to `docs/reference/`. It is not a copy
