@@ -1,7 +1,7 @@
 ## 1. A path in a message
 
-- [ ] 1.1 Add tests at the command line of `context-artifacts scan` on a scratch git repo for the scenarios "A tracked path in a message", "A text with no mention", "No run folder" and "No repo", in `maintainer/test_context_artifacts.py`, with the helper that builds the scratch repo
-- [ ] 1.2 Write `skills/context/context-artifacts.py` with `scan`: read the text, find paths, stamp `exists`, `mtime` and `is_dir`, append one `artifact` record through the core, print its line, and exit 0 or 2
+- [x] 1.1 Add tests at the command line of `context-artifacts scan` on a scratch git repo for the scenarios "A tracked path in a message", "A text with no mention", "No run folder" and "No repo", in `maintainer/test_context_artifacts.py`, with the helper that builds the scratch repo
+- [x] 1.2 Write `skills/context/context-artifacts.py` with `scan`: read the text, find paths, stamp `exists`, `mtime` and `is_dir`, append one `artifact` record through the core, print its line, and exit 0 or 2
 
 ## 2. Commits
 
