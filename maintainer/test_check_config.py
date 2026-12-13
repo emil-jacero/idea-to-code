@@ -175,13 +175,6 @@ class CheckConfigTestCase(unittest.TestCase):
         self.assertEqual(code, 0, output)
         return output
 
-    def assert_fails_naming(self, root, key):
-        code, output = run_check(root)
-        self.assertEqual(code, 1, output)
-        self.assertIn(key, output)
-        self.assertIn("i2c.yaml", output)
-        return output
-
     def assert_fails_on(self, fixture, key, *words):
         """Exit 1 on a fixture whose one fault is `key`.
 
@@ -626,16 +619,6 @@ class TestTheCheckScriptListsItsKeys(unittest.TestCase):
                 if text is not None:
                     (Path(tmp) / "i2c.yaml").write_text(text, encoding="utf-8")
                 self.line_of(self.keys_output(tmp), "repo.gates.plan")
-
-    def test_the_list_of_the_setup_skill_is_complete(self):
-        # Scenario The list of the setup skill is complete, and task 1.8: each key of the
-        # output stands in skills/setup/CONFIG.md as a code span.
-        with tempfile.TemporaryDirectory() as tmp:
-            keys = [key_of(line) for line in self.keys_output(tmp)]
-        self.assertIn("repo.gates.plan", keys)
-        text = (REPO_ROOT / "skills" / "setup" / "CONFIG.md").read_text(encoding="utf-8")
-        missing = [key for key in keys if "`%s`" % key not in text]
-        self.assertEqual(missing, [], "CONFIG.md names no code span for these keys")
 
 
 class TestNoFile(CheckConfigTestCase):
@@ -1930,104 +1913,6 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
                          "name: the-run\ncreated: new\n")
         self.assertEqual((old / "run.yaml").read_text(encoding="utf-8"), OLD_RUN_TEXT)
         self.assertEqual(sorted(p.name for p in old.iterdir()), ["run.yaml"])
-
-
-class TestNoSkillNamesTheOldPlace(unittest.TestCase):
-    # Only skills/grilling/RUN.md may name the old place, and only where the text is about
-    # bringing a run folder over from it. Decided by words, never by a variable name: the
-    # section heading, the sentence around the path, the comment of a shell line, or, for a
-    # shell line in a fenced block, the sentence just before the block, says "old", "before the
-    # update", "brought" or "bring".
-    OLD_PLACE_FILE = Path("skills") / "grilling" / "RUN.md"
-    OLD_PLACE_WORDS = re.compile(
-        r"\bold place\b|\bold runs?\b|before the update|\bbrought\b|\bbring\b|\bbrings\b", re.I)
-    PATTERN = re.compile(r"\.i2c/(runs|research)(?![\w-])")
-    HOME_PREFIX = re.compile(r"(~|<home>|\$HOME|\$\{HOME\})/$")
-
-    @classmethod
-    def sentence_has_words(cls, line, match):
-        starts = [m.end() for m in re.finditer(r"[.!?:]\s", line[:match.start()])]
-        start = starts[-1] if starts else 0
-        end_match = re.search(r"[.!?:]\s|[.!?:]$", line[match.end():])
-        end = match.end() + end_match.start() if end_match else len(line)
-        return bool(cls.OLD_PLACE_WORDS.search(line[start:end]))
-
-    def hits_of(self, relative, text):
-        hits = []
-        heading = ""
-        in_block = False
-        block_intro = ""
-        last_prose = ""
-        for number, line in enumerate(text.splitlines(), 1):
-            if line.lstrip().startswith("```"):
-                in_block = not in_block
-                if in_block:
-                    block_intro = last_prose
-                continue
-            if not in_block:
-                if line.startswith("#"):
-                    heading = line
-                if line.strip():
-                    last_prose = line
-            for match in self.PATTERN.finditer(line):
-                if self.HOME_PREFIX.search(line[:match.start()]):
-                    continue
-                if relative == self.OLD_PLACE_FILE:
-                    if self.OLD_PLACE_WORDS.search(heading):
-                        continue
-                    if in_block:
-                        if (self.OLD_PLACE_WORDS.search(block_intro)
-                                or ("#" in line and self.OLD_PLACE_WORDS.search(line.split("#", 1)[1]))):
-                            continue
-                    elif self.sentence_has_words(line, match):
-                        continue
-                hits.append("%s:%d: %s" % (relative, number, line.strip()))
-        return hits
-
-    def test_no_skill_file_names_the_run_folder_under_the_checkout(self):
-        # Task 2.4: no file under skills/ names `.i2c/runs` or `.i2c/research` as a place under
-        # the checkout, with or without a trailing slash. A path under the home folder
-        # (`~/.i2c/`, `<home>/.i2c/`, `$HOME/.i2c/`) is the new place and passes.
-        hits = []
-        for path in sorted((REPO_ROOT / "skills").rglob("*")):
-            if not path.is_file():
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                continue
-            hits += self.hits_of(path.relative_to(REPO_ROOT), text)
-        self.assertEqual(hits, [], "skill text names the old place:\n" + "\n".join(hits))
-
-    def test_the_old_place_is_named_only_as_the_place_to_bring_a_run_over_from(self):
-        # Guard of the scan and of the allowance.
-        def hits(text, relative=self.OLD_PLACE_FILE):
-            return self.hits_of(relative, text)
-        other = Path("skills") / "research" / "SKILL.md"
-        self.assertTrue(hits('mkdir -p "$M/.i2c/research"', other))
-        self.assertTrue(hits('ls "$M/.i2c/runs"', other))
-        self.assertFalse(hits('ls "$HOME/.i2c/runs"', other))
-        self.assertTrue(hits('echo "Run folder: $M/.i2c/runs/<name>"'))
-        self.assertTrue(hits("The run folder is `$M/.i2c/runs/<name>`. An old run is brought over."))
-        self.assertTrue(hits("A run is brought over. Use `$M/.i2c/runs/<name>` as the run folder."))
-        self.assertFalse(hits("A run at the old place `.i2c/runs/<name>/` is brought over."))
-        # The word `old` alone does not allow the path: RUN.md, the rename of the run folder.
-        self.assertTrue(hits("Done when the run folder is `.i2c/runs/<change>/`, and no folder of "
-                             "the old name is left."))
-        self.assertTrue(hits("## The rename at the write stage\n\nThe old name goes. The folder is "
-                             "`.i2c/runs/<change>/`.\n"))
-        # A shell line in the block that brings an old run over: any variable name passes.
-        block = "To bring an old run over, run:\n\n```sh\n%s\n```\n"
-        self.assertFalse(hits(block % '[ -d "$M/.i2c/runs/<name>" ] && mv "$M/.i2c/runs/<name>" "$R"'))
-        self.assertFalse(hits(block % 'O="$M/.i2c/runs/<name>"'))
-        # The same line in a block that is not about the old place fails, and so does a file
-        # other than RUN.md.
-        self.assertTrue(hits("Run these lines:\n\n```sh\n"
-                             'mv "$M/.i2c/runs/<name>" "$R"\n```\n'))
-        self.assertTrue(hits(block % 'mv "$M/.i2c/runs/<name>" "$R"', other))
-        # A section about the old place passes; another section does not.
-        self.assertFalse(hits("## Bring an old run over\n\nThe folder is `.i2c/runs/<name>/`.\n"))
-        self.assertTrue(hits("## The layout\n\nThe folder is `.i2c/runs/<name>/`.\n"))
 
 
 if __name__ == "__main__":

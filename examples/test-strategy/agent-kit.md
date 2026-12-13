@@ -4,8 +4,8 @@
 
 | Kind | Runs against | Where | Catches | Misses | Costs |
 | --- | --- | --- | --- | --- | --- |
-| Script unit tests | Python or shell scripts, with fixture files | `maintainer/test_*.py`, run by `python3 -m unittest` | Logic errors and bad input handling in the scripts | Whether an agent runs the script at all | No model call and no network; the whole suite takes minutes |
-| Structure tests of the Markdown | Skill and guide files as text | `maintainer/test_skill_links.py`, `maintainer/check_page.py` and `maintainer/check_tree.py` | Broken links, missing sections, word caps and forbidden words | Meaning, and whether an agent follows the text | No model call; cheap and repeatable |
+| Script unit tests | Python or shell scripts, with fixture files | `maintainer/test_*.py`, run by `python3 maintainer/run_tests.py` | Logic errors and bad input handling in the scripts | Whether an agent runs the script at all | No model call and no network; the whole suite takes minutes |
+| Structure tests of the Markdown | Skill and guide files as text | `maintainer/test_skill_links.py`, `maintainer/check_page.py` and `maintainer/check_tree.py` | Leaks, broken links and anchors, manifests, layout, step-command front matter, the version, the old config key, and the strict `agy` validation; the tree check checks no wording and the suite holds no word test | Wording, meaning, and whether an agent follows the text | No model call; cheap and repeatable |
 | Plugin validation | The plugin manifest and its files | `claude plugin validate --strict .` in CI | A manifest or a plugin layout that Claude Code rejects | Whether a skill does its task | Not settled |
 | Link check | Links in Markdown and HTML | lychee; its offline option checks local files only | Dead links | A live link to a wrong page | Needs the network unless offline; rate limits apply |
 | Prose lint | Prose in Markdown | Vale, with rule files | Style and wording rules, applied by section | Correct facts and useful advice | Rule files to write and keep |

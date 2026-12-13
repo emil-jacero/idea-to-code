@@ -73,7 +73,7 @@ The stages follow, and the overview lists the stages of every phase
 > [!NOTE]
 > At verify, the test lock checks the whole working branch (`<default branch>..HEAD`), with or
 > without check scripts: no commit without a valid `Tests-For` trailer (slice name or `verify`)
-> may touch a test file, and no uncommitted test-file change may sit in the tree
+> or a `Text-Only: S<n>` trailer (the one commit of a text-only slice) may touch a test file, and no uncommitted test-file change may sit in the tree
 > ([`CHECKS.md`, Test lock at verify](../../skills/slice-build/CHECKS.md#test-lock-at-verify)).
 > Because the flow never amends, an offending commit stays in history and only the owner's answer
 > (keep or restore, recorded with its full hash in `build-report.md`) clears it for later passes.

@@ -19,6 +19,8 @@ The columns are Part, Its tests go through, Catches, Misses and Outside systems.
 
 A behaviour that no test proves is a row that says so: write `Not proven by a test` in the cell Its tests go through, and give in Misses the reason why no test proves it, as its ledger entry gives it.
 
+A row that says `Not proven by a test` also marks a slice of text only: the `Seam:` line of a slice that changes only text, and whose behaviour no test proves, names only such rows, and the slice has no other field and no kind line for it. The `Seam:` line of a slice that changes code, or that a test proves, names the row that its tests go through.
+
 ## Interface sheet
 
 The interface sheet is the result of the topics interfaces and errors of Program design. Write one block for each row of the seam map that is an interface, under the name of the row.

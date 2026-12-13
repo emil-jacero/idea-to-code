@@ -75,7 +75,7 @@ With the switch `on` these messages go to the thread of the run, and with it `of
 ### The checklist of a build
 
 With the switch `on`, the checklist of the run holds one step per slice of the build, named `Build: S<n>`.
-- A step is `todo` until its slice starts, `doing` from the first tests commit of the slice, and `done` at its code commit.
+- A step is `todo` until its slice starts, `doing` from the first tests commit of the slice (from the start of a slice of text only, which has none), and `done` at its code commit.
 - The note of a step `done` holds the hash of the code commit.
 - A fix slice that the build adds gets its own step, and the total of the progress line grows by one.
 - When the slice steps and the other steps of the checklist pass twelve, one step `Build` takes the place of the slice steps, `doing` during the build and `done` after the last code commit.
