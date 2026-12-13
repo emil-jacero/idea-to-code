@@ -34,6 +34,13 @@ calls file, its mode and the one `owner/repo#N` it answers for), so a test reads
 and how long `gh` ran. The stub answers as `gh ... --json state` does, with the state in upper case; the record
 holds it in lower case, the words the type file `artifact` allows. A stamp is read through the replay of the
 core, the public reading of a log, as the tests of the Inbox reader do.
+Slice S6 (Path rules and normalization): the false-hit rules for paths and the normal forms of a path. The
+scratch repo of these tests tracks `docs/guide.md`, `skills/build/SKILL.md`, `maintainer/test_record.py` and
+`2026/notes.md`, so `docs`, `skills`, `maintainer` and `2026` are top folders of the repo and a text that
+the rules must drop would pass the top-folder rule of S1. A placeholder sign is tested inside a word whose part
+before the sign is a real path of the repo (`docs/guide*.md`), so a matcher that splits a word at the sign finds
+`docs/guide`. The home folder of a test is its scratch HOME, which holds `notes/plan.md`; the repo lies outside it.
+An absolute path is tested only when the temporary folder lies under a root that the spec allows.
 """
 import json
 import os
@@ -1027,6 +1034,242 @@ class SecondStampTest(StateBase):
         self.assertEqual(done.stdout, "")
         self.assertEqual(self.records(), before)
         self.assertEqual(self.calls(), [], "the stub gh was called")
+
+
+PATH_FILES = {
+    "docs/guide.md": "# Guide\n\nMade-up text.\n",
+    "README.md": "# Scratch\n",
+    "skills/build/SKILL.md": "# Build\n",
+    "maintainer/test_record.py": "# made up\n",
+    "2026/notes.md": "# Notes of a year\n",
+}
+ALLOWED_ROOTS = ("home", "var", "tmp", "etc", "usr", "opt")
+
+
+class PathRuleBase(ScanBase):
+    """A scratch repo with PATH_FILES and a scratch HOME that holds `notes/plan.md`."""
+
+    FILES = PATH_FILES
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-paths")
+        make_repo(self.repo, self.home, files=self.FILES)
+        os.makedirs(os.path.join(self.home, "notes"))
+        with open(os.path.join(self.home, "notes", "plan.md"), "w", encoding="utf-8") as f:
+            f.write("# Plan\n")
+
+    def paths(self):
+        return [r for r in self.artifacts() if r["body"].get("kind") == "path"]
+
+    def need_allowed_root(self):
+        top = self.repo.lstrip(os.sep).split(os.sep)[0]
+        if top not in ALLOWED_ROOTS:
+            self.skipTest("the temporary folder lies under /%s, a root the spec does not allow" % top)
+
+    def assert_no_record(self, text):
+        before = len(self.records())
+        done = self.scan_ok(text)
+        self.assertEqual(done.stdout, "", text)
+        self.assertEqual(len(self.records()), before, self.artifacts())
+
+    def assert_stamped_file(self, body):
+        self.assertIs(body["exists"], True)
+        self.assertIs(body["is_dir"], False)
+        self.assertIsInstance(body.get("mtime"), str)
+        self.assertTrue(body["mtime"])
+
+
+class PlaceholderGlobDateTest(PathRuleBase):
+    def test_placeholder_glob_date_and_dots_write_no_record(self):
+        """Fails when: any of the four false hits of the spec, or a folder or stem cut out of one, is recorded."""
+        # Scenario: A placeholder, a glob and a date.
+        done = self.scan_ok("Look at skills/<name>/SKILL.md, maintainer/test_*.py, 2026/12/12 and a/b...c.md now.\n")
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.records(), [])
+
+    def test_each_placeholder_sign_writes_no_record_of_the_word_or_its_part_before_the_sign(self):
+        """Fails when: a word with a placeholder sign is recorded, or cut at the sign into the path `docs/guide`."""
+        # Scenario: A placeholder, a glob and a date (each sign of the rule: < > * { } $ | ...).
+        for word in ("docs/guide<n>.md", "docs/guide*.md", "docs/guide{1,2}.md", "docs/guide$N.md",
+                     "docs/guide|notes.md", "docs/guide...md"):
+            with self.subTest(word=word):
+                self.assert_no_record("Please read %s before you go on.\n" % word)
+
+    def test_date_shape_writes_no_record_though_its_top_folder_is_in_the_repo(self):
+        """Fails when: a date passes because the repo has a top folder `2026`."""
+        # Scenario: A placeholder, a glob and a date (the date rule apart from the top-folder rule).
+        self.assert_no_record("The plan was made on 2026/12/12 and kept.\n")
+
+
+class GlobStemTest(PathRuleBase):
+    def test_glob_stem_writes_no_record(self):
+        """Fails when: a stem that ends in `_` is recorded because its top folder is in the repo."""
+        # Scenario: A glob stem.
+        self.assert_no_record("Every file named maintainer/test_ is a test.\n")
+
+    def test_stem_that_ends_in_a_dash_writes_no_record(self):
+        """Fails when: a trailing `-` is cut off as punctuation and `docs/guide` is recorded."""
+        # Scenario: A glob stem (a last stem that ends in `-`).
+        self.assert_no_record("Each page docs/guide- belongs to the set.\n")
+
+
+class SlicePrefixTest(PathRuleBase):
+    TEXT = "The diff of S2/skills/build/SKILL.md reads well.\n"
+
+    def test_slice_prefix_is_removed_from_the_normalized_location(self):
+        """Fails when: the `S2/` prefix stays in the normal form, or the path is dropped."""
+        # Scenario: A slice prefix.
+        self.scan_ok(self.TEXT)
+        found = self.paths()
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "skills/build/SKILL.md")
+        self.assertEqual(body["author"], "owner")
+        self.assert_stamped_file(body)
+
+    def test_slice_prefix_line_names_the_path_without_it(self):
+        """Fails when: the printed line keeps the `S2/` prefix."""
+        # Scenario: A slice prefix (the printed line).
+        done = self.scan_ok(self.TEXT)
+        self.assertRegex(done.stdout, r"^%s artifact path skills/build/SKILL\.md\n$" % ID)
+
+    def test_slice_prefix_of_two_digits_is_removed(self):
+        """Fails when: only a one-digit slice number is taken as a prefix."""
+        # Scenario: A slice prefix (S<n> with n of two digits).
+        self.scan_ok("The diff of S12/docs/guide.md reads well.\n")
+        self.assertEqual([r["body"]["normalized"] for r in self.paths()], ["docs/guide.md"])
+
+
+class AbsoluteFragmentTest(PathRuleBase):
+    FILES = dict(PATH_FILES, **{"foo/bar/baz.md": "# made up\n"})
+
+    def test_absolute_fragment_writes_no_record_beside_a_path_under_an_allowed_root(self):
+        """Fails when: `/foo/bar/baz.md` is recorded (also as the repo file foo/bar/baz.md), or every absolute
+        path is dropped."""
+        # Scenario: An absolute fragment. The absolute path of a repo file beside it shows that only the
+        # fragment is dropped.
+        self.need_allowed_root()
+        self.scan_ok("The route /foo/bar/baz.md is not %s at all.\n" % os.path.join(self.repo, "docs", "guide.md"))
+        found = self.paths()
+        self.assertEqual([r["body"]["normalized"] for r in found], ["docs/guide.md"], self.artifacts())
+        self.assertNotIn("/foo/bar/baz.md", [r["body"]["location"] for r in self.artifacts()])
+        self.assertNotIn("foo/bar/baz.md", [r["body"]["normalized"] for r in self.artifacts()])
+
+
+class AbsoluteInRepoTest(PathRuleBase):
+    def test_absolute_path_inside_the_repo_is_normalized_to_its_repo_path(self):
+        """Fails when: an absolute path inside the repo is dropped or kept absolute in the normal form."""
+        # Scenario: An absolute path inside the repo.
+        self.need_allowed_root()
+        absolute = os.path.join(self.repo, "docs", "guide.md")
+        self.scan_ok("Please read %s before you go on.\n" % absolute)
+        found = self.paths()
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "docs/guide.md")
+        self.assertEqual(body["location"], absolute)
+        self.assert_stamped_file(body)
+
+    def test_absolute_path_inside_the_repo_prints_its_repo_path(self):
+        """Fails when: the printed line names the absolute path instead of the repo path."""
+        # Scenario: An absolute path inside the repo (the printed line).
+        self.need_allowed_root()
+        done = self.scan_ok("Please read %s before you go on.\n" % os.path.join(self.repo, "docs", "guide.md"))
+        self.assertRegex(done.stdout, r"^%s artifact path docs/guide\.md\n$" % ID)
+
+
+class HomePathTest(PathRuleBase):
+    TEXT = "My own plan is in ~/notes/plan.md for now.\n"
+
+    def test_tilde_path_is_normalized_under_home_with_its_stamps(self):
+        """Fails when: a tilde path is dropped, or its normal form is not `<home>/notes/plan.md`."""
+        # Scenario: A path under the home folder.
+        self.scan_ok(self.TEXT)
+        found = self.paths()
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "<home>/notes/plan.md")
+        self.assertEqual(body["location"], "~/notes/plan.md")
+        self.assert_stamped_file(body)
+
+    def test_tilde_path_prints_its_home_form(self):
+        """Fails when: the printed line names the tilde form or the scratch home folder."""
+        # Scenario: A path under the home folder (the printed line).
+        done = self.scan_ok(self.TEXT)
+        self.assertRegex(done.stdout, r"^%s artifact path <home>/notes/plan\.md\n$" % ID)
+        self.assertNotIn(self.home, done.stdout)
+
+
+class GonePathTest(PathRuleBase):
+    def test_path_that_is_gone_is_recorded_with_exists_false_and_no_mtime(self):
+        """Fails when: an absent path is dropped, stamped as present, or given a `mtime`."""
+        # Scenario: A path that is gone.
+        self.scan_ok("It used to live in docs/moved.md last week.\n")
+        found = self.paths()
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "docs/moved.md")
+        self.assertIs(body["exists"], False)
+        self.assertNotIn("mtime", body)
+
+    def test_gone_path_in_absolute_and_tilde_forms_is_still_recorded(self):
+        """Fails when: an absent absolute or tilde path is dropped because it cannot be resolved."""
+        # Scenario: A path that is gone (in the normal forms of this slice).
+        self.need_allowed_root()
+        absolute = os.path.join(self.repo, "docs", "moved.md")
+        self.scan_ok("It used to live in %s and in ~/notes/gone.md last week.\n" % absolute)
+        found = {r["body"]["normalized"]: r["body"] for r in self.paths()}
+        self.assertEqual(sorted(found), ["<home>/notes/gone.md", "docs/moved.md"], self.artifacts())
+        for body in found.values():
+            self.assertIs(body["exists"], False)
+            self.assertNotIn("mtime", body)
+
+
+class FolderTest(PathRuleBase):
+    TEXT = "Every page in docs/ is made up.\n"
+
+    def test_folder_is_recorded_with_is_dir_true(self):
+        """Fails when: a word that ends in `/` is dropped, or a folder is stamped `is_dir` false."""
+        # Scenario: A folder.
+        self.scan_ok(self.TEXT)
+        found = self.paths()
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertIn(body["normalized"], ("docs", "docs/"))
+        self.assertIs(body["is_dir"], True)
+        self.assertIs(body["exists"], True)
+        self.assertIsInstance(body.get("mtime"), str)
+
+    def test_folder_prints_its_line(self):
+        """Fails when: a folder is recorded but no line is printed for it."""
+        # Scenario: A folder (the printed line).
+        done = self.scan_ok(self.TEXT)
+        self.assertRegex(done.stdout, r"^%s artifact path docs/?\n$" % ID)
+
+
+class PathRulesDoneWhenTest(PathRuleBase):
+    def test_false_hits_write_nothing_and_the_four_forms_are_recorded_with_their_stamps(self):
+        """Fails when: a false hit adds a record, or one of the four normal forms or its stamps is wrong."""
+        # Done when: the placeholder, glob, date, stem and fragment texts write no record, and an absolute
+        # path inside the repo, a path under the home folder, an absent path and a folder are recorded in
+        # their normal forms with their stamps.
+        self.need_allowed_root()
+        text = ("Skip skills/<name>/SKILL.md, maintainer/test_*.py, 2026/12/12, a/b...c.md, maintainer/test_ "
+                "and /foo/bar/baz.md.\nKeep %s, ~/notes/plan.md, docs/moved.md and docs/ in mind.\n"
+                % os.path.join(self.repo, "docs", "guide.md"))
+        done = self.scan_ok(text)
+        self.assertEqual(len(done.stdout.splitlines()), 4, done.stdout)
+        found = {r["body"]["normalized"].rstrip("/"): r["body"] for r in self.artifacts()}
+        self.assertEqual(sorted(found), ["<home>/notes/plan.md", "docs", "docs/guide.md", "docs/moved.md"],
+                         self.artifacts())
+        self.assertTrue(all(b["kind"] == "path" for b in found.values()))
+        self.assert_stamped_file(found["docs/guide.md"])
+        self.assert_stamped_file(found["<home>/notes/plan.md"])
+        self.assertIs(found["docs/moved.md"]["exists"], False)
+        self.assertNotIn("mtime", found["docs/moved.md"])
+        self.assertIs(found["docs"]["is_dir"], True)
+        self.assertIs(found["docs"]["exists"], True)
 
 
 if __name__ == "__main__":
