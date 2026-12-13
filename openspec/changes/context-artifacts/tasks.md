@@ -5,7 +5,7 @@
 
 ## 2. Commits
 
-- [ ] 2.1 Add tests at the command line for the scenarios "A short hash of a known commit", "A hex word that is no commit", "A commit link of GitHub" and "No GitHub remote"
+- [ ] 2.1 Add tests at the command line for the scenarios "A short hash of a known commit", "A hex word that is no commit", "A commit link of GitHub" and "A commit with no GitHub remote"
 - [ ] 2.2 Add the commit matcher: accept a hash only when `git cat-file` finds it, resolve it to the full hash, read the slug from the `origin` remote, take a GitHub commit link as it stands, and with no GitHub remote record the full hash with `repo` null
 
 ## 3. URLs and claude.ai links
@@ -15,7 +15,7 @@
 
 ## 4. Pull requests and issues
 
-- [ ] 4.1 Add tests at the command line for the scenarios "A reference with a repo", "A PR word with no repo", "A bare number is skipped", "A GitHub pull request link" and "An example reference"
+- [ ] 4.1 Add tests at the command line for the scenarios "A reference with a repo", "A PR word with no repo", "A bare number is skipped", "A GitHub pull request link", "An example reference" and "A PR word with no GitHub remote"
 - [ ] 4.2 Add the matcher for `owner/repo#N`, for the words `PR`, `pull request`, `pull` and `issue` before `#N`, and for GitHub pull request and issue links, all as kind `pr_or_issue`, with `repo_assumed` and `maybe_example`, and `#N` with `repo` null when the checkout has no GitHub remote
 
 ## 5. The state of a pull request or issue

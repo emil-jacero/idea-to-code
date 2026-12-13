@@ -109,7 +109,7 @@ Done when: `scan` on a text that names a tracked file of a scratch repo writes o
 Evidence: ../context-core/evidence/09-proto-artifact-mentions/README.md (the record form, the normal forms and the stamps at capture)
 
 ### S2: Commits
-Delivers: A short hash of a known commit; A hex word that is no commit; A commit link of GitHub; No GitHub remote
+Delivers: A short hash of a known commit; A hex word that is no commit; A commit link of GitHub; A commit with no GitHub remote
 Seam: The artifact extractor
 May affect: none
 Depends on: S1
@@ -125,7 +125,7 @@ Done when: a text with a URL, a claude.ai link with a query and a localhost URL 
 Evidence: ../context-core/evidence/09-proto-artifact-mentions/README.md (rules 8 and 9: mask URLs, flag examples)
 
 ### S4: Pull requests and issues
-Delivers: A reference with a repo; A PR word with no repo; A bare number is skipped; A GitHub pull request link; An example reference
+Delivers: A reference with a repo; A PR word with no repo; A bare number is skipped; A GitHub pull request link; An example reference; A PR word with no GitHub remote
 Seam: The artifact extractor
 May affect: none
 Depends on: S3

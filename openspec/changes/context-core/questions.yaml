@@ -3367,3 +3367,49 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q97"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T20:28:31Z"
+    question: "How should the scenario 'No GitHub remote' of context-artifacts be split between slices S2 and S4?"
+    background: "S2 (Commits) delivers 'No GitHub remote', whose THEN wants a commit record and a pr_or_issue record for PR #7, both with repo null. The PR #N matcher is built in S4 (task 4.2), and S2 depends only on S1, so S2 needs code a later slice delivers."
+    options:
+      a: "Split the scenario into a commit half in S2 and a PR half in S4, keeping the requirement text"
+      b: "Move the whole scenario to S4"
+      c: "Keep it in S2 and let S2 build the PR matcher for the no-remote case"
+    pros:
+      a: "each slice tests what its tasks build, as tasks 2.2 and 4.2 already split it"
+      b: "no change of the spec text"
+      c: "no plan edit"
+    cons:
+      a: "one spec edit and two slice blocks change"
+      b: "the no-remote commit code of S2 goes untested until S4"
+      c: "S2 does part of the work of S4 and tasks 2.2 and 4.2 overlap"
+    recommended: "a"
+    reason: "the split matches the tasks and keeps the tests of each slice on its own code"
+    stakes: "the slice plan of change 3"
+    stopped: "the build of change 3 stops at S2 until the plan is fixed"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "the scenario is split, the build resumes at S2 with its other tests kept"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: the split matches the tasks and keeps the tests of each slice on its own code"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T20:33:09Z"
+    thoughts: "The owner also chose a small plan commit with one Inbox approval over a full refine for this fix."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

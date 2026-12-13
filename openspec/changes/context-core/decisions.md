@@ -858,6 +858,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | --- | --- | --- |
 | How is the design cut into changes, and in what order? | Six changes in order: (1) core, record command and prints; (2) Inbox reader, interactions and attachment artifacts; (3) artifact extractor for message bodies and transcripts; (4) capture hooks, proposer, transcript net, phase-end batch and the config key; (5) leads, search and outputs; (6) the reconcile change: converter, every skill moved to the new commands, the old ledger removed. Changes 1 to 5 are built beside the old ledger; change 6 runs after Ship | agent |
 | How does this run write several changes? | This run writes the design once (a design document for the whole system) and one change folder for each of the six changes, each on its own branch stacked on the one before; one plan gate covers all six; the ledger moves into the folder of change 1, and the others name it | agent |
+| How should the scenario 'No GitHub remote' of context-artifacts be split between slices S2 and S4? | Split the scenario into a commit half in S2 and a PR half in S4, keeping the requirement text | owner |
 
 ### How is the design cut into changes, and in what order?
 
@@ -880,3 +881,16 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - This run writes only change 1; each later change gets a refine run from this ledger when its turn comes: The later changes are not written while the design is fresh, and their plans are not reviewed with the whole
+
+---
+
+### How should the scenario 'No GitHub remote' of context-artifacts be split between slices S2 and S4?
+
+> Split the scenario into a commit half in S2 and a PR half in S4, keeping the requirement text
+
+**Why:** recommendation: the split matches the tasks and keeps the tests of each slice on its own code
+
+**Not chosen:**
+
+- Move the whole scenario to S4: the no-remote commit code of S2 goes untested until S4
+- Keep it in S2 and let S2 build the PR matcher for the no-remote case: S2 does part of the work of S4 and tasks 2.2 and 4.2 overlap

@@ -120,9 +120,13 @@ The extractor SHALL stamp the `state` of a pull request or issue (`open`, `close
 
 When the checkout has no GitHub remote, the extractor SHALL still record a known commit and a `PR #N` reference, with `repo` null and no stamp: a commit with the full hash as its normalized location, and a reference as `#N`.
 
-#### Scenario: No GitHub remote
-- **WHEN** the scratch repo has no remote and a text names a short hash of one of its commits and `PR #7`
-- **THEN** the log holds a `commit` record whose normalized location is the full hash and a `pr_or_issue` record whose normalized location is `#7`, both with `repo` null and no `state`
+#### Scenario: A commit with no GitHub remote
+- **WHEN** the scratch repo has no remote and a text names a short hash of one of its commits
+- **THEN** the log holds a `commit` record whose normalized location is the full hash, with `repo` null and no `state`
+
+#### Scenario: A PR word with no GitHub remote
+- **WHEN** the scratch repo has no remote and a text names `PR #7`
+- **THEN** the log holds a `pr_or_issue` record whose normalized location is `#7`, with `repo` null and no `state`
 
 ### Requirement: A path that is a false hit is not recorded
 
