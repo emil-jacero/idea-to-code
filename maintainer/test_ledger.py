@@ -5756,5 +5756,48 @@ class TestThreadCommand(LedgerCase):
         self.assertEqual(list(self.run_dir.iterdir()), [])
 
 
+class TestBlockCommand(LedgerCase):
+    """Slice S2 of pr-rewrite: `block`, its thread and run lines (seam: the PR box)."""
+
+    RUN_YAML = TestThreadCommand.RUN_YAML
+    NO_THREAD_YAML = RUN_YAML.replace("name: pr-rewrite", "name: upload-retries")
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def start(self):
+        self.run_yaml.write_text(self.RUN_YAML)
+
+    def thread(self, name, id):
+        return self.tool("thread", "--run", str(self.run_dir), "--name", name, "--id", id)
+
+    def block(self):
+        return self.tool("block", "--run", str(self.run_dir))
+
+    def test_a_run_with_a_thread_prints_the_box_with_the_thread(self):
+        # Scenario: A run with a thread; Done when (thread line)
+        self.start()
+        self.assertEqual(self.thread("PR Rewrite", "msg_01")[0], 0)
+        code, out = self.block()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), ["> [!NOTE]", "> **Thread:** PR Rewrite"])
+
+    def test_a_run_with_no_thread_prints_the_box_with_the_run_name(self):
+        # Scenario: No thread; Done when (run line)
+        self.run_yaml.write_text(self.NO_THREAD_YAML)
+        code, out = self.block()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), ["> [!NOTE]", "> **Run:** upload-retries"])
+
+    def test_no_run_file_exits_2_and_writes_nothing(self):
+        # Scenario: No run file
+        code, out = self.block()
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("invalid choice", out)  # exit 2 must come from the missing run.yaml
+        self.assertIn("run.yaml", out)
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+
 if __name__ == "__main__":
     unittest.main()
