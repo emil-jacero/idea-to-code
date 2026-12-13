@@ -20,9 +20,9 @@
 
 ## 5. The state of a pull request or issue
 
-- [ ] 5.1 Add the stub `gh` fixture under `maintainer/fixtures/context/artifacts/` and tests at the command line, with `CONTEXT_GH` naming it, for the scenarios "The stub reports a state", "The stub fails", "No gh command", "A gh call past its time limit", "A scan with no stamp", "The stamp of a pending mention" and "A second stamp writes nothing"
-- [ ] 5.2 Add the state stamp: run the command named by `CONTEXT_GH` (default `gh`) with no shell and a time limit of 5 seconds, read `state` from its JSON, and write `unknown` on any failure or past the limit
-- [ ] 5.3 Add `scan --no-stamp`, which records `pending` and runs no `gh`, and the subcommand `stamp`, which appends one later record for each pending place, naming it in `about`
+- [x] 5.1 Add the stub `gh` fixture under `maintainer/fixtures/context/artifacts/` and tests at the command line, with `CONTEXT_GH` naming it, for the scenarios "The stub reports a state", "The stub fails", "No gh command", "A gh call past its time limit", "A scan with no stamp", "The stamp of a pending mention" and "A second stamp writes nothing"
+- [x] 5.2 Add the state stamp: run the command named by `CONTEXT_GH` (default `gh`) with no shell and a time limit of 5 seconds, read `state` from its JSON, and write `unknown` on any failure or past the limit
+- [x] 5.3 Add `scan --no-stamp`, which records `pending` and runs no `gh`, and the subcommand `stamp`, which appends one later record for each pending place, naming it in `about`
 
 ## 6. Path rules and normalization
 

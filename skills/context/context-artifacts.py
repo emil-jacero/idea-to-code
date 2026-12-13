@@ -23,6 +23,18 @@ recorded twice. It finds four kinds:
   GitHub commit link. `normalized` is `owner/repo@<full hash>`, the slug read from the `origin` remote; with
   no GitHub remote it is the full hash and `repo` is left out. A hex word that is no commit writes nothing.
 
+A mention with a repo is stamped with its `state`: `open`, `closed` or `merged`, read from
+`gh pr view <N> --repo <owner/repo> --json state`, or `gh issue view` when that fails. The command is the one
+named by CONTEXT_GH (default `gh`), run with no shell and a limit of 5 seconds; a failure, a missing command
+or a call past the limit gives `unknown`, and the exit stays 0. `--no-stamp` runs no `gh` and writes `pending`.
+A mention with no repo has no state.
+
+    context-artifacts stamp --run <run folder>
+
+`stamp` makes one `gh` call for each place whose newest record holds `pending` and appends one later record
+of that place that names the pending record in `about`, with the state or `unknown`; it prints
+`<id> artifact pr_or_issue <normalized>` for each. With no pending place it writes and prints nothing.
+
 A record holds no text of the message. It prints one line `<id> artifact <kind> <normalized>` for each record
 it writes; a text with no mention prints nothing.
 
@@ -30,8 +42,10 @@ it writes; a text with no mention prints nothing.
 Exit 0 done, 2 a wrong call: no run folder, or no git checkout at `--repo`.
 """
 import argparse
+import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -51,6 +65,7 @@ _PULL_LINK = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/
 _REPO_REF = re.compile(r"(?<![\w/.#@~-])([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]*[A-Za-z0-9_])#(\d+)(?![\w-])")
 _PR_WORD = re.compile(r"(?<![\w#/-])(?:pull\s+request|pull|issue|PR)\s*#(\d+)(?![\w-])", re.IGNORECASE)
 _HEX_WORD = re.compile(r"(?<![\w/.~#@-])[0-9a-f]{7,40}(?![\w/-])(?!\.\w)")
+GH_TIME_LIMIT = 5
 _GITHUB_REMOTE = re.compile(r"^(?:https?://(?:[^@/]+@)?|ssh://git@|git@)github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$")
 
 
@@ -188,9 +203,39 @@ def stamps(top, path):
     return body
 
 
+def gh_state(repo, number):
+    """The state of a pull request or issue, `open`, `closed` or `merged`, from the command named by
+    CONTEXT_GH (default `gh`), run with no shell and a time limit; `unknown` on any failure.
+
+    `pr view` is asked first; when it fails, `issue view` with the same arguments, because gh resolves
+    an issue number there. A call past the time limit is stopped and ends the asking."""
+    try:
+        command = shlex.split(os.environ.get("CONTEXT_GH") or "gh")
+    except ValueError:
+        return "unknown"
+    if not command:
+        return "unknown"
+    for noun in ("pr", "issue"):
+        argv = command + [noun, "view", str(number), "--repo", repo, "--json", "state"]
+        try:
+            done = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                  timeout=GH_TIME_LIMIT)
+        except subprocess.TimeoutExpired:
+            return "unknown"
+        except (OSError, ValueError):
+            return "unknown"
+        if done.returncode != 0:
+            continue
+        try:
+            word = json.loads(done.stdout).get("state")
+        except (ValueError, AttributeError):
+            return "unknown"
+        word = word.lower() if isinstance(word, str) else ""
+        return word if word in ("open", "closed", "merged") else "unknown"
+    return "unknown"
+
+
 def scan(args):
-    if args.no_stamp:
-        raise NotImplementedError("scan --no-stamp")
     if not os.path.isdir(args.run):
         return context_core.wrong("no run folder: %s" % args.run)
     top = checkout_of(args.repo or os.getcwd())
@@ -200,6 +245,10 @@ def scan(args):
     tops = {name.split("/")[0] for name in tracked if "/" in name}
     prs, masked = pr_bodies(sys.stdin.read(), top)
     commits, urls, text = commit_bodies(masked, top)
+    for body in prs:
+        if body.get("repo"):
+            number = body["normalized"].rpartition("#")[2]
+            body["state"] = "pending" if args.no_stamp else gh_state(body["repo"], number)
     for body in prs + commits + urls:
         body["author"] = args.author
         made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
@@ -214,7 +263,22 @@ def scan(args):
 
 
 def stamp(args):
-    raise NotImplementedError("stamp")
+    if not os.path.isdir(args.run):
+        return context_core.wrong("no run folder: %s" % args.run)
+    newest = {}
+    for record in context_core.read(args.run)[0]:
+        body = context_core.body_of(record)
+        if record.get("type") == "artifact" and body.get("kind") == "pr_or_issue" and body.get("repo"):
+            newest[body.get("normalized")] = record
+    for record in newest.values():
+        body = dict(context_core.body_of(record))
+        if body.get("state") != "pending":
+            continue
+        body["state"] = gh_state(body["repo"], body["normalized"].rpartition("#")[2])
+        made = context_core.append(args.run, "artifact", body, by="tool", source=record.get("source"),
+                                   about=[record["id"]])
+        print("%s artifact pr_or_issue %s" % (made["id"], body["normalized"]))
+    return 0
 
 
 def run_cli(argv):
