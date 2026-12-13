@@ -330,7 +330,7 @@ No answer changed what the ledger settled.
 
 - No test changed or was added, so no red check ran.
 - Test lock by hand against `1aceac7`, the newest tests commit: no test file differs.
-- The third verify pass named three phrases to search for: "one per message", "its own message" and "per round". The session searched the whole repo for "one per message", "its own message", "one question per message", "one question at a time" and "one lettered question", left out "per round", and gave the code writer the list of false places it found. The fourth pass found two more imprecise sentences among the hits of "per round". Two hits describe the grill at Product design and stay true: `workflow.html:199` and `docs/reference/idea.md:159`.
+- The third verify pass named three phrases to search for: "one per message", "its own message" and "per round". The session searched the whole repo for "one per message", "its own message", "one question per message", "one question at a time" and "one lettered question", left out "per round", and gave the code writer the list of false places it found. Two hits describe the grill at Product design and stay true: `workflow.html:199` and `docs/reference/idea.md:159`.
 
 ### Assumptions of the writers
 
@@ -356,7 +356,7 @@ Base: main. The fourth verify pass, scoped by the owner's order to the commits o
 
 | Finding | Route | Outcome |
 | --- | --- | --- |
-| D1: `README.md:13`, "only the gap questions go together in one message", false with Plannotator on, where every question of a round shares one Inbox message | Owner: fix as a pointer | Fixed: the sentence links to "How the agent asks a question" in `docs/reference/README.md` and states no grouping |
+| D1: `README.md:13`, "only the questions on the gaps of the test strategy document go together in one message", false with Plannotator on, where every question of a round shares one Inbox message | Owner: fix as a pointer | Fixed: the sentence links to "How the agent asks a question" in `docs/reference/README.md` and states no grouping |
 | D2: `workflow.html:213`, "the one exception" leaves out the Inbox mode | Owner: fix as a pointer | Fixed: the paragraph links to the same section and states no grouping |
 | D3: this report, the third round named five search phrases as verify's, where verify named "one per message", "its own message" and "per round" | Fix | Corrected by the session in this commit, with the phrase the session left out |
 | `README.md:261`, the row of the Idea command, restated the rule | Owner: fix as a pointer | Fixed: the bracket is the same link |
@@ -386,6 +386,37 @@ No answer changed what the ledger settled.
 
 - The question rule is still written in the skills that apply it (`skills/grilling/SKILL.md`, `skills/idea/LEVELS.md`, `skills/inbox/SKILL.md`) and in `skills/CREDITS.md`, `docs/reference/idea.md` and `docs/reference/README.md`. The planned docs-system change, with its table of text files and its style guide, is the place to give each rule one home.
 - The leads of the earlier rounds and verify passes stand.
+
+### Rules and check
+
+Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py through `runner.py run check`, passed at the fix commit
+
+## Fix round
+
+Base: main. The fifth verify pass, scoped by the owner's order to the commits of the fourth fix round, found 2 findings. The owner ordered this round and a verify pass scoped to its commits, and no round after it.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1: `skills/CREDITS.md:77`, "The flow puts one lettered question per message to the owner, apart from the gap questions of the test strategy document, which go together in one message." | Owner: fix as a pointer | Fixed: the sentence names `docs/reference/README.md`, the section How the agent asks a question, and states no grouping |
+| D2: this report, the third round's Checks named a cause for the misses of the fourth pass | Fix | Corrected by the session in this commit: the sentence is deleted |
+| Lead: this report, the fourth round quoted `README.md:13` in other words | Fix | Corrected by the session in this commit: the quote holds the words of the line |
+
+### Questions to the owner
+
+- How are the two findings of the fifth pass handled? Answer: a fifth fix round in which the CREDITS line becomes a pointer, the session deletes its sentence and this section holds only facts, then a verify pass scoped to its commits. The owner's note: no more rounds after this one.
+
+### Commits
+
+- `0130ede` docs(credits): point the question rule to its one home. Before it, on the same files, the whole suite passed (2,741 tests, 760 s).
+
+### Checks
+
+- No test changed or was added, so no red check ran.
+- Test lock by hand against `1aceac7`: no test file differs.
 
 ### Rules and check
 
