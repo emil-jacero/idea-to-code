@@ -163,6 +163,6 @@ Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo
 |---|---|---|
 | `workspace` | a block of the keys below; it may be empty | no skill |
 | `workspace.openspec_store` | text, the id of the OpenSpec store of the workspace; delete the key and the workspace names no store | `idea-to-code:domain-modeling`, the sort of an idea in `skills/grilling/WORKSPACE.md` (loaded by the idea, build and verify commands), and the question of `idea-to-code:setup` on `repo.openspec_store` in a repo below |
-| `workspace.tracker` | the block of the two keys below; delete the block and the workspace names no tracker | no skill yet |
-| `workspace.tracker.kind` | `issues`; required with `workspace.tracker` | no skill yet |
-| `workspace.tracker.place` | text, the place of the issues of the workspace, such as `example-org/.github`; required with `workspace.tracker` | no skill yet |
+| `workspace.tracker` | the block of the two keys below; delete the block and the workspace names no tracker | `idea-to-code:setup` |
+| `workspace.tracker.kind` | `issues`; required with `workspace.tracker` | `idea-to-code:setup` |
+| `workspace.tracker.place` | text, the place of the issues of the workspace, such as `example-org/.github`; required with `workspace.tracker` | `idea-to-code:setup` |

@@ -18,9 +18,9 @@
 
 ## 3. Setup asks for the tracker of a workspace
 
-- [ ] 3.1 Add tests for the scenarios The questions of a workspace, A workspace with a tracker, The child repos name one tracker, No tracker and A repo below a workspace with a tracker, on the text of the setup skill.
-- [ ] 3.2 Add the fourth question of The path of a workspace in `skills/setup/SKILL.md`, with its recommendation and the key it writes.
-- [ ] 3.3 Let the question on `repo.tracker` recommend the place of `workspace.tracker` in a repo below a workspace.
+- [x] 3.1 Add tests for the scenarios The questions of a workspace, A workspace with a tracker, The child repos name one tracker, No tracker and A repo below a workspace with a tracker, on the text of the setup skill.
+- [x] 3.2 Add the fourth question of The path of a workspace in `skills/setup/SKILL.md`, with its recommendation and the key it writes.
+- [x] 3.3 Let the question on `repo.tracker` recommend the place of `workspace.tracker` in a repo below a workspace.
 
 ## 4. A repo run joins a tracking item
 
