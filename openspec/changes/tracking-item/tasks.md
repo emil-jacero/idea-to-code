@@ -24,10 +24,10 @@
 
 ## 4. A repo run joins a tracking item
 
-- [ ] 4.1 Add tests for the scenarios The repo names a tracker, The proposal of a change of an item, The draft of a change of an item and An edit of one line, on the text of `ITEM.md`, `skills/idea/SKILL.md` and `skills/pr/SKILL.md`.
-- [ ] 4.2 Add the section Join an item to `ITEM.md`.
-- [ ] 4.3 Let the track question of `skills/idea/SKILL.md` ask, with `repo.tracker`, whether the work is part of an open item, and give the proposal of a change of an item its `Part of` line.
-- [ ] 4.4 Let `skills/pr/SKILL.md` end the body of a change of an item with its `Part of` line before a squash footer, and add the link to the item at the draft.
+- [x] 4.1 Add tests for the scenarios The repo names a tracker, The proposal of a change of an item, The draft of a change of an item and An edit of one line, on the text of `ITEM.md`, `skills/idea/SKILL.md` and `skills/pr/SKILL.md`.
+- [x] 4.2 Add the section Join an item to `ITEM.md`.
+- [x] 4.3 Let the track question of `skills/idea/SKILL.md` ask, with `repo.tracker`, whether the work is part of an open item, and give the proposal of a change of an item its `Part of` line.
+- [x] 4.4 Let `skills/pr/SKILL.md` end the body of a change of an item with its `Part of` line before a squash footer, and add the link to the item at the draft.
 
 ## 5. The tick, the close and the Board initiative
 

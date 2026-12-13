@@ -36,3 +36,23 @@ gh issue create --repo <place> --title "<title>" --body-file <file>
 ```
 
 3. Keep the URL that the command prints: it is the item URL, and each idea line of the work ends with `Part of <item URL>`.
+
+## Join an item
+
+A change of a repo that is part of an open item joins it. Read the body of the item before each edit.
+
+1. The change names the item. Its proposal ends the Why section with the line `Part of <item URL>` as its last line, and the body of its pull request ends with the same line, before a squash footer.
+2. At the draft, read the body of the item first:
+
+```sh
+gh issue view <item> --json body
+```
+
+3. At the draft, add the change name and the link of the pull request to the line of the repo of the change in `## Repos, in merge order`, so that the line ends ` · change <name> · <pull request link>`.
+4. Write the body to a file outside the repo, then write it back:
+
+```sh
+gh issue edit <item> --body-file <file>
+```
+
+The body that you write back differs from the body that you read in the one line of the repo and in no other line.
