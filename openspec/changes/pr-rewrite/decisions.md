@@ -42,6 +42,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Does the change take the run name? | The change takes the run name, unless the run is cut into several changes | owner |
 | What does Slice mean in the block at the top of the PR? | The place of the PR in a run cut into several changes | owner |
 | What form does the block at the top of the PR take? | A GitHub note box | owner |
+| Does the PR of this change carry a breaking mark? | Not breaking | owner |
 
 ### Where should a pull request of a run show which run and thread it belongs to?
 
@@ -168,6 +169,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
+### Does the PR of this change carry a breaking mark?
+
+> Not breaking
+
+**Why:** recommendation: The script and its only caller change together, and old threads keep their names.
+
+**Not chosen:**
+
+- Breaking: A breaking release for a change that every caller in the kit follows at once
+
+---
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -182,12 +195,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Where does a run record its thread and its part, so that a later session can write the PR block? | In run.yaml, written by ledger.py | agent |
 | Where does the check of a proposed name live? | A command of ledger.py | agent |
 | What does the block say when the run has no thread, because Plannotator is off? | The block names the run | agent |
-| Test seam of the skill texts: where do the tests of the new rules in the skill texts go? | No word test: verify reads the texts, and the text slices build after #64 merges | owner |
 | Test seam of the name check: where do its tests go? | The command ledger.py name, run as a process on a temp repo | agent |
 | Test seam of the run record: where do its tests go? | The commands ledger.py thread and ledger.py part, and the run.yaml they write | agent |
 | Test seam of the PR box: where do its tests go? | The command ledger.py block and the text it prints | agent |
 | Test seam of the worker name: where do its tests go? | start_worker.py with --print, as maintainer/test_start_worker.py runs it | agent |
 | Test seam of the skill texts | Not proven by a test: verify reads the texts | agent |
+| Test seam of the skill texts: where do the tests of the new rules in the skill texts go? | No word test: verify reads the texts, and the build starts now | owner |
 
 ### Does the naming standard reach the worker sessions that the chief of staff starts?
 
@@ -239,18 +252,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Test seam of the skill texts: where do the tests of the new rules in the skill texts go?
-
-> No word test: verify reads the texts, and the text slices build after #64 merges
-
-**Why:** recommendation: You approved the move away from word tests in Testing optimization; tests written now would be deleted by it. The code parts (the name check, the run record, the worker name) get real tests at the ledger.py and start_worker.py commands either way.
-
-**Not chosen:**
-
-- Word tests now, under today's rule: Misses: whether an agent follows the words; and #64 deletes these tests again
-
----
-
 ### Test seam of the name check: where do its tests go?
 
 > The command ledger.py name, run as a process on a temp repo
@@ -292,6 +293,21 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 > Not proven by a test: verify reads the texts
 
 **Why:** The owner chose no word tests for the skill texts; verify's read and the tree check cover them.
+
+**Kept:** The skill texts still get no word test; only the start of the build moved.
+
+---
+
+### Test seam of the skill texts: where do the tests of the new rules in the skill texts go?
+
+> No word test: verify reads the texts, and the build starts now
+
+**Why:** If we finish faster here any other PRs will just have to analyse and fix the conflicts
+
+**Not chosen:**
+
+- No word test: verify reads the texts, and the text slices build after #64 merges: The change waits for #64
+- Word tests now, under today's rule: #64 deletes these tests again
 
 ## Program design
 
@@ -391,6 +407,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 > Four slices: the name and the thread record in the Idea phase; the PR box and the thread's PR list; the change name and the part record; the worker name
 
 **Why:** Each slice pairs a command with the skill text that calls it, so each delivers scenarios end to end; slice 1 crosses the command, run.yaml and the Idea skill, so it is the tracer bullet.
+
+**Kept:** Each slice pairs a command with its text and has command tests, so the cut holds when the build starts now.
 
 **Not chosen:**
 

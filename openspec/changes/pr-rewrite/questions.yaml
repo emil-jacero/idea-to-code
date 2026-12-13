@@ -782,7 +782,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q2"
     replaces: null
     asked: "2026-12-13T15:00:09Z"
@@ -1052,6 +1052,10 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    kept:
+      - after: "q36"
+        why: "The skill texts still get no word test; only the start of the build moved."
+        at: "2026-12-13T15:33:17Z"
     observed: null
   - id: "q25"
     type: "decision"
@@ -1296,7 +1300,7 @@ entries:
     phase: "idea"
     scope: "flow"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q17"
     replaces: null
     asked: "2026-12-13T15:06:08Z"
@@ -1321,6 +1325,7 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: "If #64 is held for long, this change waits with it, although its command slices could ship alone."
+    second_look: "q36"
     observed: null
   - id: "q34"
     type: "decision"
@@ -1352,4 +1357,143 @@ entries:
     evidence: null
     leads_to: "none"
     doubt: null
+    kept:
+      - after: "q37"
+        why: "Each slice pairs a command with its text and has command tests, so the cut holds when the build starts now."
+        at: "2026-12-13T15:33:17Z"
     observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-13T15:14:04Z"
+    question: "Does the PR of this change carry a breaking mark?"
+    background: "A breaking mark tells release-please that something users rely on broke. This change refuses old worker names like idea-to-code/feat-example in the start script, and changes how threads are named. The chief of staff skill changes in the same release, and no other repo calls the start script."
+    options:
+      a: "Not breaking"
+      b: "Breaking"
+    pros:
+      a: "A plain feature release; nothing for a user to migrate"
+      b: "The release notes say that old worker names are refused"
+    cons:
+      a: "A user who starts workers by hand with old names gets a refusal with no breaking note"
+      b: "A breaking release for a change that every caller in the kit follows at once"
+    recommended: "a"
+    reason: "The script and its only caller change together, and old threads keep their names."
+    stakes: "The PR title and the release notes"
+    stopped: null
+    holds_up: "The draft PR title"
+    predicted_answer: "a"
+    predicted_outcome: "The draft title has no breaking mark"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The script and its only caller change together, and old threads keep their names."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:31:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZFCM5G6F167PG79R0GNP4"
+      key: "q-76d942fe"
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: "q17"
+    asked: "2026-12-13T15:33:11Z"
+    question: "Test seam of the skill texts: where do the tests of the new rules in the skill texts go?"
+    background: null
+    options:
+      a: "No word test: verify reads the texts, and the text slices build after #64 merges"
+      b: "Word tests now, under today's rule"
+      c: "No word test: verify reads the texts, and the build starts now"
+    pros:
+      a: "No test that #64 deletes later"
+      b: "Catches a lost sentence in a later edit"
+      c: "The change ships before the other open PRs, with no word test"
+    cons:
+      a: "The change waits for #64"
+      b: "#64 deletes these tests again"
+      c: "Other PRs resolve the conflicts with this one"
+    recommended: "c"
+    reason: "At the plan gate the owner chose to build now; each slice has tests of its command, so the build needs no word test before #64."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "The build starts at the plan gate, with command tests only"
+    answer:
+      choice: "c"
+      text: null
+      why: "If we finish faster here any other PRs will just have to analyse and fix the conflicts"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:33:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q17"
+    replaces: "q33"
+    asked: "2026-12-13T15:33:11Z"
+    question: "When does the build of this change start?"
+    background: null
+    options:
+      a: "After #64 merges, for all slices"
+      b: "Code slices now, text slices after #64"
+      c: "Now, at the plan gate"
+    pros:
+      a: "Follows the order of the approved testing plan"
+      b: "Code ships first"
+      c: "The change ships soonest"
+    cons:
+      a: "The change waits for #64"
+      b: "The build would stop in the middle and park"
+      c: "Other PRs resolve the conflicts"
+    recommended: "c"
+    reason: "The owner answered approve and build at the plan gate, and other PRs resolve the conflicts."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "The build starts in this session"
+    answer:
+      choice: "c"
+      text: null
+      why: "If we finish faster here any other PRs will just have to analyse and fix the conflicts"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:33:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

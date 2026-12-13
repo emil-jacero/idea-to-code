@@ -10,7 +10,7 @@ The owner keeps many pull requests open at once, and no pull request says which 
 - The change takes the run name. Only a run cut into several changes gives each change a name of its own, and each change records its part.
 - The run records its thread and its part in `run.yaml`, so a later session can write the box. `ledger.py` gains the commands `name`, `thread`, `part` and `block`.
 - The chief of staff names each worker session by the same standard, and its start script checks the name through `ledger.py name`.
-- **BREAKING** for the chief of staff: the start script refuses the old `<project>/<run>` names that are longer than the limit, such as `idea-to-code/feat-example`.
+- The start script refuses an old `<project>/<run>` name that is longer than the limit, such as `idea-to-code/feat-example`. The chief of staff skill changes in the same release, so the change is not breaking.
 
 Out of scope:
 
@@ -46,5 +46,5 @@ Out of scope:
 
 - Code: `skills/ledger/ledger.py`, `skills/chief-of-staff/start_worker.py` and their tests.
 - Skill texts: `skills/idea/SKILL.md`, `skills/idea/WRITE.md`, `skills/inbox/SKILL.md`, `skills/pr/SKILL.md`, `skills/grilling/RUN.md`, `skills/ledger/SKILL.md`, `skills/chief-of-staff/SKILL.md`, `skills/worker/SKILL.md`.
-- The build starts after the Testing optimization change (#64) merges. The skill texts get no word tests: verify reads them.
+- The build starts at the plan gate, before the Testing optimization change (#64); later PRs resolve conflicts with this one. The skill texts get no word tests: verify reads them.
 - No library, and no key of `i2c.yaml`.

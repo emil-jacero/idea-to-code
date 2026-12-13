@@ -1,6 +1,6 @@
 # Tasks
 
-The build starts after the Testing optimization change (#64) merges. Load the `writing-for-agents` skill for each task that edits a file under `skills/`. The skill texts get no word tests: verify reads them against the specs. Tests run with `python3 -m unittest`, and the tree check with `python3 -I -B maintainer/check_tree.py`; the whole suite takes several minutes, so run it in the background with a log. The ledger tool and the start script use the standard library and PyYAML only. No text of the kit names a project of the owner.
+The build starts at the plan gate, before the Testing optimization change (#64). Each slice has tests of its command, and no slice adds a word test. Load the `writing-for-agents` skill for each task that edits a file under `skills/`. The skill texts get no word tests: verify reads them against the specs. Tests run with `python3 -m unittest`, and the tree check with `python3 -I -B maintainer/check_tree.py`; the whole suite takes several minutes, so run it in the background with a log. The ledger tool and the start script use the standard library and PyYAML only. No text of the kit names a project of the owner.
 
 ## 1. A run takes a short name and records its thread
 

@@ -32,7 +32,7 @@ See `decisions.md`.
 
 ## Risks / Trade-offs
 
-- [The build waits for #64, which deletes the word tests] → The skill texts get no word tests here: verify reads them. If #64 is held for long, the owner can let this change build first, with the word tests that the build asks for today.
+- [The build runs before #64, which changes how text slices build] → Each slice has tests of its command, so no slice needs a word test; the skill texts are read by verify. #64 and the other open PRs resolve their conflicts with this change.
 - [The `name` command cannot see the names of open Inbox threads] → The Inbox refuses a taken name with `thread_name_taken` when the thread is created. The session then asks the name question again.
 - [A session that rewrites a body at Ship may drop the box] → The pr skill takes the box from `ledger.py block` at the draft and at Ship, and the Done when check of the body looks for it.
 - [Run names of 3 words can say less about a change than today's change names] → The box and the change folder carry the detail. The owner chose short names.

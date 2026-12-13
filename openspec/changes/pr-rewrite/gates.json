@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption"],
+    "reason": "The plan rests on choices of the agent that no answer of the owner settles: the box with no thread, the name check in the start script, the kebab fold and the taken names.",
+    "result": "approve",
+    "comments": [
+      {
+        "comment": "Approve and build: if we finish faster here, any other PRs will just have to analyse and fix the conflicts.",
+        "change": "tasks.md, design.md and proposal.md: the build starts at the plan gate, before #64; the ledger replaces the two build-order decisions."
+      },
+      {
+        "comment": "Not breaking.",
+        "change": "proposal.md: the bullet on old worker names no longer says breaking."
+      }
+    ],
+    "datetime": "2026-12-13T15:33:25Z"
+  }
+}
