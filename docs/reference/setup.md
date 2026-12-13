@@ -307,7 +307,7 @@ The kit skills are `slice-build` and the skills it loads (`tdd`, `grilling`, `co
 `diagnosing-bugs`, `codebase-design`, `owner-gate`, `code-review`, `domain-modeling`, `pr`,
 `prototype`, `research`). `improve-codebase-architecture` is installed from upstream if wanted.
 
-The plugin `idea-to-code` holds fifteen method skills, three step commands and the setup command
+The plugin `idea-to-code` holds sixteen method skills, three step commands and the setup command
 ([The kit](#the-kit), [The kit in every repo](optional-parts.md#the-kit-in-every-repo)). In the
 plugin, a skill's full name starts with the plugin's name, for example `idea-to-code:commit`. These
 documents use the short names. With the plugin, a short skill name in prose means the plugin's

@@ -10,11 +10,11 @@
 
 ## 2. A run of the workspace writes a tracking item
 
-- [ ] 2.1 Add tests for the scenarios A new item of two repos and The text of the item, on the text of `skills/tracking/ITEM.md`.
-- [ ] 2.2 Add tests for the scenarios A workspace with a tracker, No approval of the list and A workspace with no tracker, on the text of `skills/grilling/WORKSPACE.md` and `examples/workspace-guide.md`.
-- [ ] 2.3 Make the skill folder `skills/tracking/`: `SKILL.md` with its name and a description that says the user invokes it to find and pick an open tracking item, and `ITEM.md` with its sections The item and Write an item. Add `tracking` to the skill list of `maintainer/check_tree.py`, and a row for `idea-to-code:tracking` to the table of method skills in `README.md`, which then counts sixteen.
-- [ ] 2.4 Let A run of the workspace in `WORKSPACE.md` write the item by `ITEM.md` after the owner approves the list, and end each idea line with `Part of`; keep the ending of today with no `workspace.tracker`.
-- [ ] 2.5 Name the tracking item in the third place of the work in `examples/workspace-guide.md`, and its hash in the record of version 6.
+- [x] 2.1 Add tests for the scenarios A new item of two repos and The text of the item, on the text of `skills/tracking/ITEM.md`.
+- [x] 2.2 Add tests for the scenarios A workspace with a tracker, No approval of the list and A workspace with no tracker, on the text of `skills/grilling/WORKSPACE.md` and `examples/workspace-guide.md`.
+- [x] 2.3 Make the skill folder `skills/tracking/`: `SKILL.md` with its name and a description that says the user invokes it to find and pick an open tracking item, and `ITEM.md` with its sections The item and Write an item. Add `tracking` to the skill list of `maintainer/check_tree.py`, and a row for `idea-to-code:tracking` to the table of method skills in `README.md`, which then counts sixteen.
+- [x] 2.4 Let A run of the workspace in `WORKSPACE.md` write the item by `ITEM.md` after the owner approves the list, and end each idea line with `Part of`; keep the ending of today with no `workspace.tracker`.
+- [x] 2.5 Name the tracking item in the third place of the work in `examples/workspace-guide.md`, and its hash in the record of version 6.
 
 ## 3. Setup asks for the tracker of a workspace
 

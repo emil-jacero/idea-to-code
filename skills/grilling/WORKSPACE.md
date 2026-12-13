@@ -29,6 +29,9 @@ A run of the workspace has its own run folder, ledger and thread (`RUN.md` holds
 
 The run ends with the repos in merge order and one idea line for each. Each line starts the Idea phase of one change in its repo, with the idea for that repo.
 
+With `workspace.tracker` in the workspace file, the run writes one tracking item. The run shows the owner the list of repos in merge order, and the item goes to the place of the tracker. The run writes the item by Write an item of the `ITEM.md` of the `idea-to-code:tracking` skill only after the owner approves the list, and it writes no item before that. Then each idea line ends with the item: `<repo>: <idea> · Part of <item URL>`.
+With no `workspace.tracker`, the run writes no item, and it ends as above: the idea lines go to the owner in the thread of the run.
+
 The repos run one at a time, in that order. The session names the first line as the next run. It starts no run of a second repo before the change of the first has ended.
 
 ## What a run writes into a workspace
