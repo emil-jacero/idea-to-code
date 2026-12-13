@@ -20,6 +20,13 @@ Slice S3 (URLs and claude.ai links): a plain URL with a trailing slash, a URL wh
 file of the scratch repo, a claude.ai artifact link with a query, and URLs of `localhost`, `127.0.0.1`
 and `example.`. The scratch repo of these tests also tracks `skills/build/SKILL.md`, so a path matcher
 that reads inside a URL would find a real file.
+
+Slice S4 (Pull requests and issues): `acme/tools#42`, `PR #7` and the other words before `#N`, a bare
+`#45` and a count, GitHub pull request and issue links, the example `owner/repo#123`, and `PR #7` in a
+scratch repo with no remote and with an `origin` that is not on GitHub. The scratch repo of these tests
+has the `origin` https://github.com/acme/scratch.git. These scans stamp (no `--no-stamp`), so the stub
+`gh` that exits 1 is the one they may call; the state itself is slice S5 and is asserted only where the
+spec says a record has no `state`.
 """
 import json
 import os
@@ -501,6 +508,241 @@ class UrlDoneWhenTest(UrlBase):
             ("url", PATH_URL),
         ], found)
         self.assertEqual(self.of_kind("path"), [])
+        self.assertEqual(len(done.stdout.splitlines()), 3, done.stdout)
+
+
+PR_WORD_TEXT = "That is fixed in PR #7, so go on.\n"
+
+
+class PrBase(ScanBase):
+    """A scratch repo with the `origin` ORIGIN (None: no remote)."""
+
+    ORIGIN = SCRATCH_ORIGIN
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-prs")
+        make_repo(self.repo, self.home, origin=self.ORIGIN)
+
+    def of_kind(self, kind):
+        return [r for r in self.artifacts() if r["body"].get("kind") == kind]
+
+    def one_pr(self):
+        found = self.of_kind("pr_or_issue")
+        self.assertEqual(len(found), 1, self.artifacts())
+        return found[0]
+
+
+class RepoReferenceTest(PrBase):
+    TEXT = "The rest is tracked in acme/tools#42 for now.\n"
+
+    def test_reference_with_a_repo_is_recorded_as_pr_or_issue_in_its_own_form(self):
+        """Fails when: `owner/repo#N` writes no record, or not of kind `pr_or_issue` with the normal form `owner/repo#N`."""
+        # Scenario: A reference with a repo.
+        self.scan_ok(self.TEXT)
+        record = self.one_pr()
+        body = record["body"]
+        self.assertEqual(body["normalized"], "acme/tools#42")
+        self.assertEqual(body["location"], "acme/tools#42")
+        self.assertEqual(body["author"], "owner")
+        self.assertEqual(record["source"], "inbox:msg-1")
+
+    def test_reference_with_a_repo_writes_only_its_pr_or_issue_record(self):
+        """Fails when: `acme/tools#42` also gives a path or another record beside its `pr_or_issue` one."""
+        # Scenario: A reference with a repo (one record).
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual([r["body"]["kind"] for r in found], ["pr_or_issue"], found)
+
+    def test_reference_with_a_repo_names_that_repo_and_is_neither_assumed_nor_an_example(self):
+        """Fails when: a reference that names its repo is marked `repo_assumed` or `maybe_example`, or `repo` is not that repo."""
+        # Scenario: A reference with a repo (`repo_assumed` only with no repo; `maybe_example` only for owner/repo#123).
+        self.scan_ok(self.TEXT)
+        body = self.one_pr()["body"]
+        self.assertEqual(body.get("repo"), "acme/tools", body)
+        self.assertFalse(body.get("repo_assumed"), body)
+        self.assertFalse(body.get("maybe_example"), body)
+
+    def test_reference_with_a_repo_prints_its_line(self):
+        """Fails when: the printed line of a reference is missing or not in the form `owner/repo#N`."""
+        # Scenario: A reference with a repo (the output line of the interface sheet).
+        done = self.scan_ok(self.TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact pr_or_issue acme/tools#42$" % ID)
+
+
+class PrWordTest(PrBase):
+    def test_pr_word_takes_the_repo_of_the_checkout_and_is_marked_repo_assumed(self):
+        """Fails when: `PR #7` writes no record, keeps no repo, or takes the checkout's repo without `repo_assumed`."""
+        # Scenario: A PR word with no repo.
+        self.scan_ok(PR_WORD_TEXT)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "acme/scratch#7")
+        self.assertIs(body.get("repo_assumed"), True, body)
+        self.assertEqual(body["author"], "owner")
+
+    def test_pr_word_names_the_repo_of_the_checkout(self):
+        """Fails when: the record of `PR #7` does not hold the slug of the checkout's `origin` as `repo`."""
+        # Scenario: A PR word with no repo (the `repo` field of the interface sheet).
+        self.scan_ok(PR_WORD_TEXT)
+        self.assertEqual(self.one_pr()["body"].get("repo"), SCRATCH_SLUG)
+
+    def test_pr_word_prints_its_line(self):
+        """Fails when: the printed line of `PR #7` is missing or does not name `acme/scratch#7`."""
+        # Scenario: A PR word with no repo (the output line of the interface sheet).
+        done = self.scan_ok(PR_WORD_TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact pr_or_issue acme/scratch#7$" % ID)
+
+    def test_pull_request_pull_and_issue_words_count_as_well(self):
+        """Fails when: only the word `PR` is matched, and `pull request #N`, `pull #N` or `issue #N` is dropped."""
+        # Requirement: Pull requests and issues share one kind (`#N` after `PR`, `pull request`, `pull` or `issue`).
+        self.scan_ok("See pull request #12, then pull #13, and issue #14 is still open.\n")
+        found = self.of_kind("pr_or_issue")
+        self.assertEqual(sorted(r["body"]["normalized"] for r in found),
+                         ["acme/scratch#12", "acme/scratch#13", "acme/scratch#14"], self.artifacts())
+        for record in found:
+            self.assertIs(record["body"].get("repo_assumed"), True, record["body"])
+
+
+class BareNumberTest(PrBase):
+    def test_bare_number_and_a_count_write_no_record(self):
+        """Fails when: a `#45` with no PR word, or a count such as `3 of 10`, is recorded."""
+        # Scenario: A bare number is skipped.
+        done = self.scan("Please see #45 again; 3 of 10 done.\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.records(), [])
+
+    def test_bare_number_beside_a_pr_word_adds_no_record(self):
+        """Fails when: the matcher of `PR #N` also takes a bare `#45` in the same text, or misses the `PR #7`."""
+        # Scenario: A bare number is skipped, beside a PR word: only the PR word is recorded.
+        self.scan_ok("Please see #45 again; 3 of 10 done, and PR #7 holds the rest.\n")
+        found = self.artifacts()
+        self.assertEqual([r["body"]["normalized"] for r in found], ["acme/scratch#7"], found)
+
+
+class PullLinkTest(PrBase):
+    LINK = "https://github.com/acme/tools/pull/42"
+
+    def test_pull_request_link_is_recorded_as_pr_or_issue_of_the_linked_repo(self):
+        """Fails when: a GitHub pull request link is not kind `pr_or_issue` with the normal form `owner/repo#N`."""
+        # Scenario: A GitHub pull request link.
+        self.scan_ok("The change is at %s for review.\n" % self.LINK)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "acme/tools#42")
+        self.assertEqual(body["location"], self.LINK)
+        self.assertEqual(body.get("repo"), "acme/tools")
+
+    def test_pull_request_link_writes_no_url_record(self):
+        """Fails when: a GitHub pull request link is recorded as a `url` as well, or instead."""
+        # Scenario: A GitHub pull request link (no record of kind url).
+        self.scan_ok("The change is at %s for review.\n" % self.LINK)
+        found = self.artifacts()
+        self.assertEqual([r["body"]["kind"] for r in found], ["pr_or_issue"], found)
+
+    def test_issue_link_is_recorded_as_pr_or_issue_and_not_as_url(self):
+        """Fails when: a GitHub issue link is kept as a `url`, or not in the normal form `owner/repo#N`."""
+        # Requirement: Pull requests and issues share one kind ("a GitHub pull request or issue link").
+        self.scan_ok("The report is https://github.com/acme/tools/issues/43 today.\n")
+        found = self.artifacts()
+        self.assertEqual([(r["body"]["kind"], r["body"]["normalized"]) for r in found],
+                         [("pr_or_issue", "acme/tools#43")], found)
+
+
+class ExampleReferenceTest(PrBase):
+    def test_example_reference_is_recorded_marked_maybe_example(self):
+        """Fails when: `owner/repo#123` is dropped instead of kept, or is kept without the `maybe_example` mark."""
+        # Scenario: An example reference.
+        self.scan_ok("Write it as owner/repo#123 in the text.\n")
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "owner/repo#123")
+        self.assertIs(body.get("maybe_example"), True, body)
+
+
+class NoRemotePrWordTest(PrBase):
+    """`PR #7` in a scratch repo with no remote at all."""
+
+    ORIGIN = None
+
+    def setUp(self):
+        super().setUp()
+        done = subprocess.run(["git", "remote"], cwd=self.repo, env=clean_env(self.home),
+                              capture_output=True, text=True, check=True)
+        self.assertEqual(done.stdout.strip(), "")
+
+    def test_pr_word_with_no_github_remote_is_recorded_as_hash_n(self):
+        """Fails when: with no remote `PR #7` is dropped, or gets a made-up `owner/repo` in its normal form."""
+        # Scenario: A PR word with no GitHub remote.
+        self.scan_ok(PR_WORD_TEXT)
+        self.assertEqual(self.one_pr()["body"]["normalized"], "#7")
+
+    def test_pr_word_with_no_github_remote_has_repo_null(self):
+        """Fails when: with no remote the record of `PR #7` names a repo instead of leaving `repo` null."""
+        # Scenario: A PR word with no GitHub remote (`repo` null; absent or JSON null both count as null).
+        self.scan_ok(PR_WORD_TEXT)
+        body = self.one_pr()["body"]
+        self.assertIsNone(body.get("repo"), body)
+
+    def test_pr_word_with_no_github_remote_has_no_state(self):
+        """Fails when: with no remote the record of `PR #7` carries a `state` such as unknown or pending."""
+        # Scenario: A PR word with no GitHub remote (no `state`; absent or JSON null both count as none).
+        self.scan_ok(PR_WORD_TEXT)
+        body = self.one_pr()["body"]
+        self.assertIsNone(body.get("state"), body)
+
+    def test_pr_word_with_no_github_remote_calls_no_gh(self):
+        """Fails when: with no remote the scan still runs the `gh` command to stamp `PR #7`."""
+        # Scenario: A PR word with no GitHub remote ("no stamp": the command named by CONTEXT_GH is not run).
+        calls = os.path.join(self.base, "gh-calls.txt")
+        with open(self.gh, "w", encoding="utf-8") as f:
+            f.write('#!/bin/sh\necho "$*" >> "%s"\nexit 1\n' % calls)
+        self.scan_ok(PR_WORD_TEXT)
+        self.one_pr()
+        self.assertFalse(os.path.exists(calls), "the stub gh was called")
+
+    def test_pr_word_with_no_github_remote_prints_hash_n(self):
+        """Fails when: with no remote the printed line of `PR #7` is missing or does not end in `#7`."""
+        # Scenario: A PR word with no GitHub remote (the output line of the interface sheet).
+        done = self.scan_ok(PR_WORD_TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact pr_or_issue #7$" % ID)
+
+
+class NonGitHubRemotePrWordTest(PrBase):
+    """`PR #7` in a scratch repo whose `origin` is not on GitHub."""
+
+    ORIGIN = "https://git.acme.test/acme/scratch.git"
+
+    def test_pr_word_with_a_non_github_origin_is_recorded_as_hash_n_with_repo_null(self):
+        """Fails when: the repo of `PR #7` is read from an origin that is not on GitHub."""
+        # Requirement: A commit or a reference with no GitHub remote is still recorded ("no GitHub remote").
+        self.scan_ok(PR_WORD_TEXT)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "#7")
+        self.assertIsNone(body.get("repo"), body)
+        self.assertIsNone(body.get("state"), body)
+
+
+class PrDoneWhenTest(PrBase):
+    TEXT = ("Track it in acme/tools#42; PR #7 holds the fix, the other half is "
+            "https://github.com/acme/tools/pull/51, and see #45 for the old note.\n")
+
+    def test_reference_pr_word_and_pull_link_give_one_record_each_and_bare_number_none(self):
+        """Fails when: one of the three is missing, not `pr_or_issue` in the form `owner/repo#N`, or `#45` adds a record."""
+        # Done when: `acme/tools#42`, `PR #7` and a pull request link each give one record of kind
+        # pr_or_issue in the form owner/repo#N, and `see #45` gives none.
+        done = self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        kinds = sorted((r["body"]["kind"], r["body"]["normalized"]) for r in found)
+        self.assertEqual(kinds, [
+            ("pr_or_issue", "acme/scratch#7"),
+            ("pr_or_issue", "acme/tools#42"),
+            ("pr_or_issue", "acme/tools#51"),
+        ], found)
         self.assertEqual(len(done.stdout.splitlines()), 3, done.stdout)
 
 
