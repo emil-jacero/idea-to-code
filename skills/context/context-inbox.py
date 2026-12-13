@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """context-inbox: read the Plannotator Inbox of a run's linked threads into its log.
 
-    context-inbox read --run <run folder> [--data-dir <folder>]
+    context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 
-`read` finds the Plannotator project whose `project.json` names the root of the primary checkout
-(the git folder of the current directory), keeps the lines of the threads that the run linked with
-an `event` of kind `thread`, copies each new raw line of those threads to `inbox/<thread id>.jsonl`
-in the run folder, and writes an `interaction` record of kind `reaction` for each reaction that was
-settled and delivered. It also matches each card of a linked thread (a question line of the Inbox) to
+`read` finds the Plannotator project whose `project.json` names the root of the primary checkout, found
+as the run folder is found (RUN.md of the `idea-to-code:grilling` skill: the folder that `core.worktree`
+of the shared git folder names, else the folder that holds the shared `.git` folder, else the top of the
+checkout), keeps the lines of the threads that the run linked with an `event` of kind `thread`, copies
+each new raw line of those threads to `inbox/<thread id>.jsonl` in the run folder (a question line goes
+to the thread of its message), and writes an `interaction` record of kind `reaction`, with the message that holds the reaction in `of`, for each
+reaction that was settled and delivered. It also matches each card of a linked thread (a question line of the Inbox) to
 an open question of the run by the normalized first line (`context_core.first_line_key`), and writes
 a `status` `sent` that names the question, with `<message id>/<key>` in `ref`, once for each card.
 When the card's answer was sent (`sent_reply_id` set, not skipped), it also writes one `answer` by
@@ -16,12 +18,13 @@ and `quote`, and `inbox:<message id>/<key>#<seq>` as source. A saved pick or a s
 For a thread it links, it also writes an `interaction` for each annotation line that was sent and not
 removed (a `comment` on message text with the selected words in `words`, or an `annotation` of a file of an
 attachment or of a guided review, with the file and lines in `of`), once for each annotation id, and a
-`verdict` for each review or attachment verdict on a reply of the owner. A draft, a removed comment and a
+`verdict` for each target of a reply of the owner (its review, and each attachment it judges), once
+for each target. A draft, a removed comment and a
 reaction that was undone or never settled give none.
 For each attachment of a message of a linked thread it writes one `artifact` of kind `attachment`, with
 `author` `owner` or `agent`, the path as `location` and `normalized` (the home folder is written
-`<home>/`), and `name`, `size`, `media_type` and `sha256` (Plannotator's `sent_sha256`) of the attachment,
-and no content of the file. A later snapshot of the same message writes no second artifact for an
+`<home>/`), and `name`, `subkind` (the attachment's own kind), `size`, `media_type` and `sha256` (Plannotator's
+`sent_sha256`) of the attachment, and no content of the file. A later snapshot of the same message writes no second artifact for an
 attachment that the log already names (`inbox:<message id>/<attachment id>#<seq>` as source).
 It prints one line `<id> <type> <kind>` for each record it writes, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
@@ -34,12 +37,19 @@ question was settled writes one `interaction` of kind `late-answer` that names t
 `of`, the pick in `pick` and the note in `text`, and no `answer`. When the pick differs from the answer that
 settled the question, or the question holds no answer, it also writes a `status` `fault` with part `inbox`
 that names the settled answer (when there is one) and the late answer, lists both on standard error and
-exits 1; the cursor moves past the line, so the fault is written once.
+exits 1; the cursor moves past the line, so the fault is written once. A card whose answer the reader
+wrote from the Inbox is no late answer, also on a later line of that card.
 
 A card whose answer was sent and whose first line matches no question of the run, open or settled,
 is a fault: the reader writes a `status` `fault` with part `inbox` and the card's id `<message id>/<key>`
 in `card`, lists the card on standard error and exits 1. The records before it stay and the cursor
-moves past its line, so the fault is written once.
+moves past its line, so the fault is written once for the card, not again for a later line of it.
+
+A line that ends with a line break and is not a JSON object with a whole-number `seq` is malformed: the
+reader writes one `status` `fault` with part `inbox` that names the file and the sha256 of the line,
+lists both on standard error, skips the line, reads on and exits 1; the same line gets no second fault.
+A last line with no line break may still be written: it is read once it is whole, and skipped before
+with no fault.
 
 Before it writes a record it checks each new line: a `v` other than 1, a kind that its file does not
 hold, or a known record without a field the reader relies on is a format break. A field it does not
@@ -48,17 +58,21 @@ know is ignored. On a format break it writes no record, leaves the cursor as it 
 break line are still copied raw.
 
 A file smaller than at the last read, or a `seq.json` below the cursor, makes the read start from the
-first line again. On every read a line whose `seq` and id a record of the log already names in its
-source gives no second record, so a read that stopped before it wrote the cursor writes nothing twice.
+first line again. On every read one key for each Plannotator record and target (a reaction, a card's
+status, answer, late answer or fault, a verdict on the review or on one attachment, an attachment, a
+malformed line) is checked against the sources of the log, so a later line of the same record, and a
+read that stopped before it wrote the cursor, write nothing twice.
 `--budget <seconds>`: once it is spent the reader reads no further line, writes the cursor for the
 lines consumed and exits 0; each record it wrote is whole.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
-Exit 0 done, 1 a format break, an unmatched answered card or a late answer that differs, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+Exit 0 done, 1 a format break, a malformed line, an unmatched answered card or a late answer that differs, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
 No data folder by default (no `--data-dir`) is not a wrong call: with a linked thread the reader writes one
-`status` `off` with part `inbox` per run and exits 0; with no linked thread it writes nothing.
+`status` `off` with part `inbox` per run, prints `cursor <seq>` (the `seq` of `inbox-cursor.json`, or 0) and
+exits 0; with no linked thread it writes nothing.
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -72,6 +86,8 @@ CURSOR = "inbox-cursor.json"
 FILES = ("messages.jsonl", "questions.jsonl", "annotations.jsonl")
 KIND_OF_FILE = {"messages.jsonl": "message", "questions.jsonl": "question",
                 "annotations.jsonl": "annotation"}
+# Who writes each type of record the reader makes.
+BY = {"interaction": "owner", "answer": "owner", "artifact": "tool", "status": "tool"}
 # The fields of the line and of its record that the reader relies on, by kind.
 RELIES_ON = {"message": (("id",), ("record", "thread_id")),
              "question": (("id",), ("record", "message_id"), ("record", "key"), ("record", "prompt")),
@@ -79,12 +95,22 @@ RELIES_ON = {"message": (("id",), ("record", "thread_id")),
 
 
 def primary_root():
-    """The root of the primary checkout of the current folder, or the folder itself."""
+    """The root of the primary checkout, found as the run folder is found (RUN.md of the `idea-to-code:grilling` skill):
+    the folder that `core.worktree` of the shared git folder names, else the folder that holds the
+    shared `.git` folder, else the top of the checkout, else the working folder."""
     done = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
                           capture_output=True, text=True)
-    if done.returncode == 0 and done.stdout.strip():
-        return os.path.dirname(done.stdout.strip().rstrip("/"))
-    return os.getcwd()
+    common = done.stdout.strip().rstrip("/") if done.returncode == 0 else ""
+    if not common:
+        return os.getcwd()
+    named = subprocess.run(["git", "config", "--file", os.path.join(common, "config"), "core.worktree"],
+                           capture_output=True, text=True)
+    if named.returncode == 0 and named.stdout.strip():
+        return os.path.realpath(os.path.join(common, named.stdout.strip()))
+    if os.path.basename(common) == ".git":
+        return os.path.dirname(common)
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    return top.stdout.strip() if top.returncode == 0 and top.stdout.strip() else os.getcwd()
 
 
 def load_json(path, default):
@@ -126,8 +152,13 @@ def linked_threads(records):
 
 
 def read_lines(folder):
-    """Every line of the three files of a project as (seq, raw bytes, parsed, file name), and each file's size."""
-    lines, sizes = [], {}
+    """The lines of the three files of a project, each file's size and its malformed lines.
+
+    The lines are (seq, raw bytes, parsed, file name) in `seq` order. A malformed line is a line that ends
+    with a line break and is not a JSON object with a whole-number `seq`: (file name, sha256 of the line).
+    A last line with no line break may still be written, so it is read when it is whole and skipped
+    otherwise, with no fault."""
+    lines, sizes, malformed = [], {}, []
     for name in FILES:
         path = os.path.join(folder, name)
         try:
@@ -136,17 +167,21 @@ def read_lines(folder):
         except OSError:
             continue
         sizes[os.path.join(os.path.basename(folder), name)] = len(data)
-        for raw in data.split(b"\n"):
+        pieces = data.split(b"\n")
+        for number, raw in enumerate(pieces):
             if not raw.strip():
                 continue
             try:
                 parsed = json.loads(raw)
             except ValueError:
-                continue
-            if isinstance(parsed, dict) and isinstance(parsed.get("seq"), int):
+                parsed = None
+            if isinstance(parsed, dict) and isinstance(parsed.get("seq"), int) \
+                    and not isinstance(parsed["seq"], bool):
                 lines.append((parsed["seq"], raw, parsed, name))
+            elif number < len(pieces) - 1:
+                malformed.append((name, hashlib.sha256(raw).hexdigest()))
     lines.sort(key=lambda item: item[0])
-    return lines, sizes
+    return lines, sizes, malformed
 
 
 def format_break(parsed, name):
@@ -263,8 +298,8 @@ def attachment_bodies(record):
                 or not isinstance(item.get("id"), str):
             continue
         body = {"kind": "attachment", "author": author, "location": item["path"], "normalized": item["path"]}
-        for key, field in (("name", "name"), ("size", "size"), ("media_type", "media_type"),
-                           ("sent_sha256", "sha256")):
+        for key, field in (("name", "name"), ("kind", "subkind"), ("size", "size"),
+                           ("media_type", "media_type"), ("sent_sha256", "sha256")):
             value = item.get(key)
             if isinstance(value, bool) or not isinstance(value, (str, int)):
                 continue
@@ -272,6 +307,15 @@ def attachment_bodies(record):
                 body[field] = value
         found.append((item["id"], author, body))
     return found
+
+
+def dedupe_key(type_, source, body):
+    """The one key of a record of the reader: its type, its kind or state, the Plannotator record it
+    comes from (the source without its `#<seq>`) and the target that one record holds more than once
+    (the label of a reaction, the `of` of a verdict). A later line of the same record gives the same key."""
+    kind = body.get("kind") or body.get("state")
+    target = body.get("of") if kind == "verdict" else body.get("reaction") if kind == "reaction" else None
+    return (type_, kind, source.split("#")[0], target)
 
 
 def read(args):
@@ -287,20 +331,20 @@ def read(args):
     previous = load_json(cursor_path, {})
     cursor = previous.get("seq", 0) if isinstance(previous.get("seq"), int) else 0
 
-    threads = linked_threads(context_core.read(run)[0])
+    records = context_core.read(run)[0]
+    threads = linked_threads(records)
     if not threads:
         print("cursor %d" % cursor)
         return 0
     if not os.path.isdir(data):
-        # No Plannotator data folder (not a wrong call): one `off` note per run, then exit 0.
-        records = context_core.read(run)[0]
+        # No Plannotator data folder (not a wrong call): one `off` note per run, then the cursor, exit 0.
         if not any(r.get("type") == "status" and (r.get("body") or {}).get("part") == "inbox"
                    and (r.get("body") or {}).get("state") == "off" for r in records):
             made = context_core.append(run, "status", {"state": "off", "part": "inbox"}, by="tool")
             print("%s status off" % made["id"])
+        print("cursor %d" % cursor)
         return 0
     started = time.monotonic()
-    spent = False
     loaded = [read_lines(folder) for folder in projects_of(data, primary_root())]
     # A file smaller than at the last read, or a `seq.json` below the cursor, tells of a rewrite
     # (a deleted thread): read from the start, and let the log's sources keep each line to one record.
@@ -308,14 +352,12 @@ def read(args):
     floor = seq_file.get("seq") if isinstance(seq_file.get("seq"), int) else None
     before = previous.get("sizes") if isinstance(previous.get("sizes"), dict) else {}
     shrunk = any(isinstance(before.get(key), int) and size < before[key]
-                 for _, found in loaded for key, size in found.items())
+                 for _, found, _ in loaded for key, size in found.items())
     if shrunk or (floor is not None and floor < cursor):
         cursor = 0
     newest, sizes = cursor, {}
     pending = []
     broke = None
-    records = context_core.read(run)[0]
-    known_sources = {r.get("source") for r in records}
     by_id = {r["id"]: r for r in records if isinstance(r.get("id"), str)}
     open_by_line = {}
     for ident in context_core.replay(records).open_questions:
@@ -332,25 +374,26 @@ def read(args):
         if r.get("type") == "answer":
             for about in r.get("about") or []:
                 chat_answers[about] = r
-    late_done = {(r.get("body") or {}).get("of") for r in records
-                 if r.get("type") == "interaction" and (r.get("body") or {}).get("kind") == "late-answer"}
-    sent_refs = {(about, (r.get("body") or {}).get("ref"))
-                 for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
-                 for about in r.get("about") or []}
-    answered = set()
-    seen_attachments = {src.split("#")[0] for src in known_sources if isinstance(src, str)}
-    written_pairs = {(r.get("source"), (r.get("body") or {}).get("kind")) for r in records
-                     if r.get("type") == "interaction"}
-    was_sent = {}
+    # The one dedupe: a key for each record of the log that an earlier read wrote, and for each
+    # record this read queues, so a later line of a Plannotator record writes nothing twice.
+    done = {dedupe_key(r["type"], r["source"], r.get("body") or {}) for r in records
+            if isinstance(r.get("source"), str) and r["source"].startswith("inbox:")
+            and isinstance(r.get("type"), str)}
+
+    def queue(type_, source, body, about=(), annotation=None, late=None):
+        key = dedupe_key(type_, source, body)
+        if key not in done:
+            done.add(key)
+            pending.append({"type": type_, "source": source, "body": body, "about": list(about),
+                            "annotation": annotation, "late": late})
+
     removed = {}
     thread_of = {}
     raw_by_thread = {}
-    was_settled = {}
-    for lines, found in loaded:
+    for lines, found, malformed in loaded:
         sizes.update(found)
         for seq, raw, parsed, name in lines:
             if args.budget is not None and time.monotonic() - started >= args.budget:
-                spent = True
                 break
             fresh = seq > cursor
             if fresh and broke is None:
@@ -360,60 +403,50 @@ def read(args):
             elif fresh:
                 continue
             record = parsed.get("record") if isinstance(parsed.get("record"), dict) else {}
-            thread = record.get("thread_id")
-            label = settled(record) if parsed.get("kind") == "message" else None
-            newest = max(newest, seq)
+            ident = parsed.get("id")
             if parsed.get("kind") == "message":
-                thread_of[parsed.get("id")] = thread
-            if parsed.get("kind") == "question" and fresh and broke is None \
-                    and thread_of.get(record.get("message_id")) in threads:
+                thread_of[ident] = record.get("thread_id")
+            # A question line has no `thread_id`: it belongs to the thread of its message.
+            thread = thread_of.get(record.get("message_id")) if parsed.get("kind") == "question" \
+                else record.get("thread_id")
+            newest = max(newest, seq)
+            source = "inbox:%s#%d" % (ident, seq)
+            writable = fresh and broke is None
+            if parsed.get("kind") == "question" and writable and thread in threads:
                 match = open_by_line.get(context_core.first_line_key(record.get("prompt", "")))
-                if match is not None and (match, parsed.get("id")) not in sent_refs:
-                    sent_refs.add((match, parsed.get("id")))
-                    pending.append(("sent", "inbox:%s#%d" % (parsed.get("id"), seq), match, parsed.get("id")))
-                body = sent_answer(record)
-                if match is not None and body is not None and match not in answered:
-                    answered.add(match)
-                    pending.append(("answer", "inbox:%s#%d" % (parsed.get("id"), seq), match, body))
                 line = context_core.first_line_key(record.get("prompt", ""))
-                if body is not None and match is None and line not in known_lines:
-                    pending.append(("fault", "inbox:%s#%d" % (parsed.get("id"), seq), None, parsed.get("id")))
-                elif body is not None and match is None and parsed.get("id") not in late_done \
-                        and "inbox:%s#%d" % (parsed.get("id"), seq) not in known_sources:
-                    late_done.add(parsed.get("id"))
-                    pending.append(("late", "inbox:%s#%d" % (parsed.get("id"), seq), known_lines[line],
-                                    (parsed.get("id"), body)))
+                body = sent_answer(record)
+                if match is not None:
+                    queue("status", source, {"state": "sent", "ref": ident}, about=[match])
+                    if body is not None and ("answer", "question", match, None) not in done:
+                        done.add(("answer", "question", match, None))
+                        queue("answer", source, body, about=[match])
+                elif body is not None and line not in known_lines:
+                    queue("status", source, {"state": "fault", "part": "inbox", "card": ident})
+                elif body is not None and ("answer", None, "inbox:" + ident, None) not in done:
+                    # The card's question was settled, and not by this card's own answer: a late answer.
+                    pick = body.get("choice") or body.get("other")
+                    late = {"kind": "late-answer", "of": ident, "pick": pick}
+                    if body.get("why"):
+                        late["text"] = body["why"]
+                    queue("interaction", source, late, about=[known_lines[line]],
+                          late=(known_lines[line], ident, pick))
             if thread in threads:
                 if fresh:
                     raw_by_thread.setdefault(thread, []).append(raw)
-                ident = parsed.get("id")
-                if broke is None and label is not None and not was_settled.get(ident) and fresh:
-                    source = "inbox:%s#%d" % (ident, seq)
-                    if source not in known_sources:
-                        pending.append(("reaction", source, thread, label))
-                if parsed.get("kind") == "message":
-                    was_settled[ident] = label is not None
-                    if fresh and broke is None:
-                        for attached, _, body in attachment_bodies(record):
-                            stem = "inbox:%s/%s" % (ident, attached)
-                            if stem not in seen_attachments:
-                                seen_attachments.add(stem)
-                                pending.append(("artifact", "%s#%d" % (stem, seq), None, body))
-                        for body in verdict_bodies(record):
-                            source = "inbox:%s#%d" % (ident, seq)
-                            if (source, "verdict") not in written_pairs:
-                                written_pairs.add((source, "verdict"))
-                                pending.append(("interaction", source, None, body))
+                label = settled(record) if parsed.get("kind") == "message" else None
+                if writable and label is not None:
+                    queue("interaction", source, {"kind": "reaction", "of": ident, "reaction": label})
+                if parsed.get("kind") == "message" and writable:
+                    for attached, _, body in attachment_bodies(record):
+                        queue("artifact", "inbox:%s/%s#%d" % (ident, attached, seq), body)
+                    for body in verdict_bodies(record):
+                        queue("interaction", source, body)
                 if parsed.get("kind") == "annotation":
                     removed[ident] = bool(record.get("removed_at"))
                     body = annotation_body(record)
-                    if body is not None and fresh and broke is None and not was_sent.get(ident):
-                        source = "inbox:%s#%d" % (ident, seq)
-                        if (source, body["kind"]) not in written_pairs:
-                            written_pairs.add((source, body["kind"]))
-                            pending.append(("interaction", source, ident, body))
-                    if record.get("sent_reply_id"):
-                        was_sent[ident] = True
+                    if body is not None and writable:
+                        queue("interaction", source, body, annotation=ident)
     if raw_by_thread:
         folder = os.path.join(run, "inbox")
         os.makedirs(folder, exist_ok=True)
@@ -430,42 +463,25 @@ def read(args):
         print("format break in %s: seq %d, kind %s, field %s" % (broke[3], broke[0], broke[1], broke[2]),
               file=sys.stderr)
         return 1
+    for _, _, malformed in loaded:
+        for name, digest in malformed:
+            queue("status", "inbox:%s/%s" % (name, digest),
+                  {"state": "fault", "part": "inbox",
+                   "why": "malformed line in %s, sha256 %s" % (name, digest)})
     written = []
     faulted = []
-    named = {(r.get("source"), r.get("type"), (r.get("body") or {}).get("kind") or (r.get("body") or {}).get("state"))
-             for r in records if isinstance(r.get("source"), str) and r["source"].startswith("inbox:")}
     for item in pending:
-        if (item[1], *{"sent": ("status", "sent"), "answer": ("answer", None), "fault": ("status", "fault"),
-                       "late": ("interaction", "late-answer"), "artifact": ("artifact", "attachment")}.get(
-                           item[0], ("interaction", item[3].get("kind") if isinstance(item[3], dict) else "reaction"))) in named:
+        if item["annotation"] is not None and removed.get(item["annotation"]):
             continue
-        if item[0] == "interaction":
-            _, source, annotation, body = item
-            if annotation is not None and removed.get(annotation):
-                continue
-            made = context_core.append(run, "interaction", body, by="owner", source=source)
-            written.append("%s interaction %s" % (made["id"], body["kind"]))
-            continue
-        if item[0] == "artifact":
-            _, source, _, body = item
-            made = context_core.append(run, "artifact", body, by="tool", source=source)
-            written.append("%s artifact attachment" % made["id"])
-            continue
-        if item[0] == "fault":
-            _, source, _, card = item
-            made = context_core.append(run, "status", {"state": "fault", "part": "inbox", "card": card},
-                                       by="tool", source=source)
-            written.append("%s status fault" % made["id"])
-            faulted.append("answered card matches no question of the run: %s" % card)
-            continue
-        if item[0] == "late":
-            _, source, question, (card, body) = item
-            pick = body.get("choice") or body.get("other")
-            late = {"kind": "late-answer", "of": card, "pick": pick}
-            if body.get("why"):
-                late["text"] = body["why"]
-            made = context_core.append(run, "interaction", late, by="owner", source=source, about=[question])
-            written.append("%s interaction late-answer" % made["id"])
+        made = context_core.append(run, item["type"], item["body"], by=BY[item["type"]],
+                                   source=item["source"], about=item["about"])
+        written.append(" ".join(part for part in (made["id"], item["type"],
+                                                  item["body"].get("kind") or item["body"].get("state")) if part))
+        if item["body"].get("part") == "inbox":
+            faulted.append(item["body"].get("why") or
+                           "answered card matches no question of the run: %s" % item["body"]["card"])
+        if item["late"] is not None:
+            question, card, pick = item["late"]
             settled_answer = chat_answers.get(question)
             settled_pick = ((settled_answer or {}).get("body") or {}).get("choice") \
                 or ((settled_answer or {}).get("body") or {}).get("other")
@@ -477,26 +493,10 @@ def read(args):
                         made["id"], card, pick, settled_answer["id"], settled_pick)
                 fault = context_core.append(
                     run, "status", {"state": "fault", "part": "inbox", "card": card, "why": why},
-                    by="tool", source=source, about=[question] + ([settled_answer["id"]] if settled_answer else []))
+                    by="tool", source=item["source"],
+                    about=[question] + ([settled_answer["id"]] if settled_answer else []))
                 written.append("%s status fault" % fault["id"])
                 faulted.append(why)
-            continue
-        if item[0] == "answer":
-            _, source, question, body = item
-            made = context_core.append(run, "answer", body, by="owner", source=source, about=[question])
-            written.append("%s answer" % made["id"])
-            continue
-        if item[0] == "sent":
-            _, source, question, ref = item
-            made = context_core.append(run, "status", {"state": "sent", "ref": ref},
-                                       by="tool", source=source, about=[question])
-            written.append("%s status sent" % made["id"])
-            continue
-        _, source, thread, label = item
-        made = context_core.append(run, "interaction",
-                                   {"kind": "reaction", "of": thread, "reaction": label},
-                                   by="owner", source=source)
-        written.append("%s interaction reaction" % made["id"])
 
     version = load_json(os.path.join(data, "inbox", "inbox.json"), {}).get("version")
     write_atomic(cursor_path, json.dumps(

@@ -221,7 +221,7 @@ Each run has one folder, as today: `<home>/.i2c/runs/<project>/<run>/`, found by
 | `log.jsonl` | Every record of the run, one per line, append only | The core, for every command |
 | `log.lock` | Nothing; an exclusive lock on it guards each append | The core |
 | `inbox-cursor.json` | The last Plannotator `seq` that the reader consumed, the floor of Plannotator's `seq.json`, the size of each file it read, and the Plannotator version | `context-inbox` |
-| `inbox/<thread id>.jsonl` | The raw thread: every Plannotator line (message, question, annotation, steps) that belongs to a linked thread, copied as it was read, in `seq` order, append only. Kept for the future Analyse and Learn skill; no command of these six changes reads it back | `context-inbox` |
+| `inbox/<thread id>.jsonl` | The raw thread: every Plannotator line (message, question, annotation, steps) that belongs to a linked thread (a question line belongs to the thread of its message), copied as it was read, in `seq` order, append only. Kept for the future Analyse and Learn skill; no command of these six changes reads it back | `context-inbox` |
 
 The other folders and files of a run folder stay as they are: `evidence/` (which the write stage
 still moves into the change folder), `scratch/`, `captures/`,
@@ -329,7 +329,7 @@ check, a torn last line, two writers at once.
 
 **What it does.** It is the one command an agent calls to write. One subcommand, `add`, writes a
 record of any type: the options of the type come from its type file, so a new type needs no new
-code here. `answer` settles a question with the checks an answer needs. `check` checks the log, and
+code here, as long as its fields use the field types the core knows (`artifact` brought `integer`). `answer` settles a question with the checks an answer needs. `check` checks the log, and
 the change folder against the log.
 
 `check` takes over three commands of the ledger: `settled` (no open question, no second look and no
@@ -362,12 +362,14 @@ whole Inbox. No wrapper around the Inbox tools is needed, and none is written.
 
 The reader:
 
-1. finds the Plannotator project whose `project.json` names the root of the primary checkout;
+1. finds the Plannotator project whose `project.json` names the root of the primary checkout, found as
+   the run folder is found (`core.worktree` of the shared git folder, else the folder that holds the
+   shared `.git` folder, else the top of the checkout);
 2. reads every line of its `messages.jsonl`, `questions.jsonl` and `annotations.jsonl`, and keeps
    the lines of threads that the run linked with an `event` of kind `thread`;
    it appends each kept line, raw and unchanged, to the run's `inbox/<thread id>.jsonl` (the raw
-   thread, kept for a later Analyse and Learn skill), also when the line yields no record, and also
-   a line that the format check then stops on;
+   thread, kept for a later Analyse and Learn skill; a question line goes to the thread of its message),
+   also when the line yields no record, and also a line that the format check then stops on;
 3. checks each line: `v` must be 1, the kind must be known, and each field the reader relies on must
    be there. Fields it does not know are ignored, as Plannotator promises in its source;
 4. takes the lines with a `seq` above the cursor, in `seq` order, and compares each with the line
@@ -380,11 +382,11 @@ The reader:
 | An answer sent on a card whose question the run settled already (in the chat, or by a drop or a replace) | `interaction` `late-answer` that names the question; and, when its pick differs from the answer that settled it, a `status` fault that names both |
 | An answer sent on a card of the phase-end batch | `confirm` on its proposal (change 4) |
 | An answer sent on a card of the leads list | `status` on its lead (change 5) |
-| A reaction settled and delivered (`ack.settled_seq` set, `not_sent` unset) | `interaction` `reaction` |
+| A reaction settled and delivered (`ack.settled_seq` set, `not_sent` unset) | `interaction` `reaction`, with the message that holds it in `of` |
 | A comment on message text, sent and not removed | `interaction` `comment`, with the selected words in `words` |
 | A comment on a file of an attachment or a guided review, sent and not removed | `interaction` `annotation` |
-| A review verdict on a reply, or a verdict on an attachment | `interaction` `verdict` |
-| An attachment on a message, from the agent or the owner | `artifact` `attachment`, from its structured fields: path, name, kind, size, media type, sent hash |
+| A review verdict on a reply, or a verdict on an attachment | `interaction` `verdict`, once for each target |
+| An attachment on a message, from the agent or the owner | `artifact` `attachment`, from its structured fields: path, name, kind (in `subkind`), size, media type, sent hash |
 
 5. writes the new cursor.
 
@@ -405,22 +407,32 @@ dropped or replaced it) is a late answer: the reader records it as an `interacti
 question, or the question has no answer, the reader also writes a `status` fault with `part: inbox`
 that names both, and exits 1, so the owner is told. Only an answered card that matches no question,
 no proposal and no lead of the run at all is the fault of a card that matches nothing. After either
-fault the cursor moves past the faulting line, so each fault is recorded once.
+fault the cursor moves past the faulting line, so each fault is recorded once, also when Plannotator
+writes a later line of the same card.
+
+**A malformed line.** A line that ends with a line break and is not JSON, or has no whole-number
+`seq`, is skipped. The reader writes one `status` fault with `part: inbox` that names the file and the
+sha256 of the line, lists both on standard error, reads on, and exits 1; the same line gets no second
+fault. A last line with no line break may still be written, so it is skipped with no fault and read
+once it is whole.
 
 **A changed format.** A line with another `v`, a kind the reader does not know in a file it reads,
 or a known record without a field the reader relies on is a format break. The reader then writes no
 record, keeps the cursor, and exits 1 with the `seq`, the kind and the field. It never guesses.
 
-**A read cut short.** The reader skips every line whose `seq` and id a record of the log already
-names in its source. So a read that a hook stops at its time limit writes no record twice when the
-next read goes over the same lines.
+**A read cut short.** The reader keeps one key for each Plannotator record and target (a reaction, a
+card's status, answer, late answer or fault, a verdict on the review or on one attachment, an
+attachment, a malformed line) and checks it against the sources of the log. So a later line of the
+same record writes nothing twice, and a read that a hook stops at its time limit writes no record
+twice when the next read goes over the same lines.
 
 **A deleted thread.** Plannotator rewrites its files without the lines of a deleted thread. When a
 file is smaller than at the last read, or `seq.json` is below the cursor, the reader reads from the
-start again and skips every line whose `seq` and id a record already names in its source.
+start again and writes no record whose key the log already holds.
 
 **No Inbox.** With no Plannotator data folder, the reader writes once per run a `status` with
-`part: inbox` and `state: off`, and exits 0. With the switch `global.plannotator` off, the run links
+`part: inbox` and `state: off`, prints the line `cursor <seq>` (the `seq` of `inbox-cursor.json`, or 0)
+after it, and exits 0. With the switch `global.plannotator` off, the run links
 no thread, so the reader finds nothing to read.
 
 **Side effects.** None. Reading the files settles nothing in Plannotator: no "Sent" mark is cleared
@@ -808,7 +820,8 @@ The commands call it; no skill does.
   The rule is general: it follows any `about` link, sets on a record only a state that its type file
   lists, keeps a record waiting while its type file names a type it waits for and no record of that
   type names it, and lets a later record of the same type that names an earlier one update it. A new
-  type is a new file, with no change of the core. See The type files below.
+  type is a new file, with no change of the core, as long as its fields use the field types the core
+  knows (`artifact` brought `integer`). See The type files below.
 - `context_core.types() -> {name: TypeSpec}`: the loaded type files.
 - `context_core.run_of_session(project_runs, session) -> run folder or None`: the run whose newest
   event names the session; when several do, the one whose event has the newest `at`.
@@ -946,6 +959,14 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 - Each new message body of a linked thread goes to the artifact extractor with no stamp: a pull
   request or issue is recorded with `state: pending`, and the stamp runs later. (Change 3 adds this
   handoff; the reader of change 2 records only the attachments of a message.)
+- Exit 1 also for a malformed line: a line that ends with a line break and is not JSON or has no
+  whole-number `seq`. One `status` fault with `part: inbox` names the file and the sha256 of the line,
+  the line is skipped and the read goes on; the same line gets no second fault. A last line with no
+  line break is skipped with no fault.
+- Project: the root of the primary checkout, found as the run folder is found (`RUN.md` of the
+  `idea-to-code:grilling` skill).
+- Dedupe: one key per Plannotator record and target, checked against the sources of the log, so that
+  a later line of the same record writes nothing twice.
 - Exit 2: no run folder; a `--data-dir` that does not exist.
 
 It hides Plannotator's file layout and line form, the project key, the cursor, the snapshot
