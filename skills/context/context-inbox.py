@@ -47,6 +47,8 @@ lines consumed and exits 0; each record it wrote is whole.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
 Exit 0 done, 1 a format break or an unmatched answered card, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+No data folder by default (no `--data-dir`) is not a wrong call: with a linked thread the reader writes one
+`status` `off` with part `inbox` per run and exits 0; with no linked thread it writes nothing.
 """
 import argparse
 import json
@@ -268,10 +270,10 @@ def read(args):
     run = args.run
     if not os.path.isdir(run):
         return context_core.wrong("run folder %s does not exist" % run)
+    if args.data_dir and not os.path.isdir(args.data_dir):
+        return context_core.wrong("data folder %s does not exist" % args.data_dir)
     data = args.data_dir or os.environ.get("PLANNOTATOR_DATA_DIR") \
         or os.path.join(os.path.expanduser("~"), ".plannotator")
-    if not os.path.isdir(data):
-        return context_core.wrong("data folder %s does not exist" % data)
 
     cursor_path = os.path.join(run, CURSOR)
     previous = load_json(cursor_path, {})
@@ -280,6 +282,14 @@ def read(args):
     threads = linked_threads(context_core.read(run)[0])
     if not threads:
         print("cursor %d" % cursor)
+        return 0
+    if not os.path.isdir(data):
+        # No Plannotator data folder (not a wrong call): one `off` note per run, then exit 0.
+        records = context_core.read(run)[0]
+        if not any(r.get("type") == "status" and (r.get("body") or {}).get("part") == "inbox"
+                   and (r.get("body") or {}).get("state") == "off" for r in records):
+            made = context_core.append(run, "status", {"state": "off", "part": "inbox"}, by="tool")
+            print("%s status off" % made["id"])
         return 0
     started = time.monotonic()
     spent = False

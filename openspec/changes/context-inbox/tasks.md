@@ -51,8 +51,8 @@
 
 ## 9. S9: No Inbox, no thread and wrong calls
 
-- [ ] 9.1 Add tests for the scenarios "A read before a thread is linked writes nothing", "No data folder writes one off note", "A data-dir that does not exist exits 2" and "A missing run folder exits 2".
-- [ ] 9.2 Add to the reader the read with no linked thread, the `status` `off` once per run, and the exit 2 cases.
+- [x] 9.1 Add tests for the scenarios "A read before a thread is linked writes nothing", "No data folder writes one off note", "A data-dir that does not exist exits 2" and "A missing run folder exits 2".
+- [x] 9.2 Add to the reader the read with no linked thread, the `status` `off` once per run, and the exit 2 cases.
 
 ## 10. S10: A real Inbox is read
 
