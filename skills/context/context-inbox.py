@@ -18,6 +18,11 @@ It prints one line `<id> <type> <kind>` for each record it writes, then
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
 
+A card whose answer was sent and whose first line matches no question of the run, open or settled,
+is a fault: the reader writes a `status` `fault` with part `inbox` and the card's id `<message id>/<key>`
+in `card`, lists the card on standard error and exits 1. The records before it stay and the cursor
+moves past its line, so the fault is written once.
+
 Before it writes a record it checks each new line: a `v` other than 1, a kind that its file does not
 hold, or a known record without a field the reader relies on is a format break. A field it does not
 know is ignored. On a format break it writes no record, leaves the cursor as it was, prints the
@@ -25,7 +30,7 @@ know is ignored. On a format break it writes no record, leaves the cursor as it 
 break line are still copied raw.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
-Exit 0 done, 1 a format break, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+Exit 0 done, 1 a format break or an unmatched answered card, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
 """
 import argparse
 import json
@@ -199,6 +204,8 @@ def read(args):
         ask = (by_id.get(ident, {}).get("body") or {}).get("ask")
         if ask is not None:
             open_by_line.setdefault(context_core.first_line_key(ask), ident)
+    known_lines = {context_core.first_line_key(ask) for r in records if r.get("type") == "question"
+                   for ask in [(r.get("body") or {}).get("ask")] if isinstance(ask, str)}
     sent_refs = {(about, (r.get("body") or {}).get("ref"))
                  for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
                  for about in r.get("about") or []}
@@ -233,6 +240,9 @@ def read(args):
                 if match is not None and body is not None and match not in answered:
                     answered.add(match)
                     pending.append(("answer", "inbox:%s#%d" % (parsed.get("id"), seq), match, body))
+                if body is not None and match is None \
+                        and context_core.first_line_key(record.get("prompt", "")) not in known_lines:
+                    pending.append(("fault", "inbox:%s#%d" % (parsed.get("id"), seq), None, parsed.get("id")))
             if thread in threads:
                 if fresh:
                     raw_by_thread.setdefault(thread, []).append(raw)
@@ -260,7 +270,15 @@ def read(args):
               file=sys.stderr)
         return 1
     written = []
+    faulted = []
     for item in pending:
+        if item[0] == "fault":
+            _, source, _, card = item
+            made = context_core.append(run, "status", {"state": "fault", "part": "inbox", "card": card},
+                                       by="tool", source=source)
+            written.append("%s status fault" % made["id"])
+            faulted.append(card)
+            continue
         if item[0] == "answer":
             _, source, question, body = item
             made = context_core.append(run, "answer", body, by="owner", source=source, about=[question])
@@ -286,7 +304,9 @@ def read(args):
     for line in written:
         print(line)
     print("cursor %d" % newest)
-    return 0
+    for card in faulted:
+        print("answered card matches no question of the run: %s" % card, file=sys.stderr)
+    return 1 if faulted else 0
 
 
 def run_cli(argv):

@@ -25,9 +25,9 @@
 
 ## 5. S5: An unmatched answered card is a fault
 
-- [ ] 5.1 Add a fixture with an answered card that matches no question of the run, after a reaction and a matched answer.
-- [ ] 5.2 Add tests for the scenarios "An unmatched answered card writes a fault and exits 1", "Records before the unmatched card stay" and "A fault is recorded once".
-- [ ] 5.3 Add the fault to the reader: the `status` fault with part `inbox`, the card on standard error, exit 1, and the cursor moved past the line of the card.
+- [x] 5.1 Add a fixture with an answered card that matches no question of the run, after a reaction and a matched answer.
+- [x] 5.2 Add tests for the scenarios "An unmatched answered card writes a fault and exits 1", "Records before the unmatched card stay" and "A fault is recorded once".
+- [x] 5.3 Add the fault to the reader: the `status` fault with part `inbox`, the card on standard error, exit 1, and the cursor moved past the line of the card.
 
 ## 6. S6: Comments, annotations and verdicts become interaction records
 
