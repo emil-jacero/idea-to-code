@@ -412,5 +412,99 @@ class TestTheThreadOfARunOfTheWorkspace(RoutingCase):
         self.assertParagraphInEither(r"<workspace>", r"folder name")
 
 
+# ---------------------------------------------------------------------------
+# workspace-routing: A run of the workspace writes a tracking item when the workspace names a
+# tracker (change tracking-item, slice S2)
+#
+# The expected values come from the delta spec workspace-routing of the change tracking-item and
+# from the block "The routing from a workspace" of its interface sheet: with `workspace.tracker`,
+# the list of repos to the owner, the item written by Write an item of `ITEM.md` only after the
+# owner approves the list, and idea lines of the form `<repo>: <idea> · Part of <item URL>`; with
+# no `workspace.tracker`, the ending of today. The test of the ending of today with the repos in
+# merge order is test_the_run_ends_with_one_idea_line_for_each_repo_in_merge_order above.
+# ---------------------------------------------------------------------------
+
+GUIDE_REL = "examples/workspace-guide.md"
+GUIDE = REPO_ROOT / GUIDE_REL
+TRACKER_KEY = r"`workspace\.tracker`"
+ITEM = r"tracking item|\bthe item\b|\ban item\b|\bone item\b"
+NO_TRACKER = (r"\b(no|without)\b `workspace\.tracker`|`workspace\.tracker`(`)? is (absent|missing|not"
+              r" set)|names no `workspace\.tracker`|names no tracker")
+NO_ITEM = (r"\bno (tracking )?item\b|writes? no (tracking )?item|(not|never) (write|writes) (a|an|any)"
+           r" (tracking )?item")
+
+
+class TestAWorkspaceWithATracker(RoutingCase):
+    """Scenario: A workspace with a tracker."""
+
+    def test_with_the_tracker_the_run_writes_one_tracking_item(self):
+        # A paragraph: the key, the list to the owner and the write may stand in several
+        # sentences of one paragraph.
+        # Fails when: no paragraph of WORKSPACE.md names `workspace.tracker` and the write of one
+        # tracking item.
+        self.assertParagraph(TRACKER_KEY, r"\bone tracking item\b", r"\bwrit")
+
+    def test_the_item_goes_to_the_place_of_the_tracker(self):
+        # Fails when: no sentence names the item and the place of the tracker.
+        self.assertRule(ITEM, r"\bplace\b", r"\btracker\b")
+
+    def test_the_item_is_written_by_write_an_item_of_item_md(self):
+        # Interface sheet: the item written by Write an item of `ITEM.md`.
+        # Fails when: no sentence of WORKSPACE.md names `ITEM.md` and the write of an item.
+        self.assertRule(r"ITEM\.md", r"write an item|\bwrit", ITEM + r"|tracking")
+
+    def test_the_run_shows_the_owner_the_list_of_repos_in_merge_order(self):
+        # Fails when: no sentence says the owner gets the list of repos in merge order.
+        self.assertRule(r"\bowner\b", r"\blist\b", r"merge order",
+                        r"\bshow|\bpresent|\bputs?\b|\bgives?\b|\bsends?\b|\basks?\b")
+
+    def test_each_idea_line_ends_with_part_of_the_item(self):
+        # Fails when: no sentence says that each idea line ends with `Part of` and the item.
+        self.assertRule(r"idea lines?", r"\bends?\b|\blast\b", r"Part of")
+
+    def test_the_idea_line_has_the_form_with_part_of_the_item_url(self):
+        # Interface sheet: idea lines of the form `<repo>: <idea> · Part of <item URL>`.
+        # Fails when: WORKSPACE.md gives no idea line that ends with `Part of <item URL>`.
+        self.assertTrue(re.search(r"<repo>: <idea>[^\n`]*Part of <item URL>", self.ws),
+                        "%s gives no idea line `<repo>: <idea> · Part of <item URL>`"
+                        % WORKSPACE_REL)
+
+
+class TestNoApprovalOfTheList(RoutingCase):
+    """Scenario: No approval of the list. The session writes no tracking item before the owner
+    approves the list of repos."""
+
+    def test_the_item_is_written_only_after_the_owner_approves_the_list(self):
+        # Fails when: no sentence ties the write of the item to the owner's approval of the list,
+        # with only after, once, until or not before.
+        self.assertRule(ITEM, r"\bowner\b", r"approv", r"\blist\b",
+                        r"\bonly (after|when|once)\b|\buntil\b|\bnot before\b|\bnever before\b"
+                        r"|\bno (tracking )?item before\b")
+
+
+class TestAWorkspaceWithNoTracker(RoutingCase):
+    """Scenario: A workspace with no tracker. The run ends with the idea lines in the thread and
+    writes no item."""
+
+    def test_with_no_tracker_the_run_writes_no_item(self):
+        # Fails when: no sentence says that with no `workspace.tracker` the run writes no item.
+        self.assertRule(NO_TRACKER, NO_ITEM)
+
+    def test_with_no_tracker_the_run_ends_with_the_idea_lines_in_the_thread(self):
+        # Fails when: no paragraph names no `workspace.tracker`, the idea lines and the thread.
+        self.assertParagraph(NO_TRACKER, r"idea lines?", r"\bthread\b")
+
+
+class TestTheWorkspaceGuideNamesTheTrackingItem(RoutingCase):
+    """Task 2.5 and the interface sheet: the third place of the work in
+    examples/workspace-guide.md names the tracking item."""
+
+    def test_the_third_place_names_the_tracking_item(self):
+        # Fails when: no sentence of the guide names the run of the workspace and the tracking
+        # item.
+        self.assertRule(r"run of the workspace", r"tracking item", text=read_or_empty(GUIDE),
+                        where=GUIDE_REL)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -16,9 +16,10 @@ The contract (the writer of the skill follows it):
 - Each of skills/grilling, owner-gate, worker, idea, build and verify (SKILL.md) holds
   one sentence that names `idea-to-code:inbox`; skills/grilling/RUN.md holds one in its section
   on the rename of the run folder (the `## ` heading that holds `rename`).
-- The count phrase: `fifteen method skills, three step commands and the setup command`
+- The count phrase: `sixteen method skills, three step commands and the setup command`
   (merge-explore-propose S2: the step commands are idea, build and verify;
-  idea-seams-and-program-design S4 adds the method skill library-check).
+  idea-seams-and-program-design S4 adds the method skill library-check; tracking-item S2 adds
+  the method skill tracking).
 - merge-explore-propose S3: the inbox skill names neither explore nor propose. The Idea phase
   starts the thread and the card, and the write stage renames them. The hand-over names what
   follows. A run at `run` ends when the draft pull request is marked ready for review, and the
@@ -378,7 +379,8 @@ class NoOldGlobalKeyCase(unittest.TestCase):
 
 
 class CountPhraseCase(unittest.TestCase):
-    NEW = "fifteen method skills, three step commands and the setup command"
+    # tracking-item S2 adds the method skill tracking (task 2.3).
+    NEW = "sixteen method skills, three step commands and the setup command"
 
     def test_count_phrase_holds_the_inbox_skill(self):
         for rel in ("README.md", "docs/reference/setup.md", "maintainer/check_tree.py"):

@@ -378,12 +378,15 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
     def test_the_record_of_version_4_holds_the_hash_of_the_workspace_guide(self):
         # Task 3.2 of the change workspace: setup writes the sections of
         # examples/workspace-guide.md into the guide of a workspace, so the record of version 4
-        # holds the hash of that file.
+        # holds a hash of that file. The change tracking-item changes the guide at version 6
+        # (task 2.5), so the hash of version 4 is the one of the guide of that version, and the
+        # hash of the file as it is now is the one of the record of the current version (the
+        # record test above).
         path = REPO_ROOT / WORKSPACE_GUIDE_REL
         self.assertTrue(path.is_file(), "%s does not exist" % WORKSPACE_GUIDE_REL)
         _, hashes_4 = read_record(4)
-        self.assertEqual(hashes_4.get(WORKSPACE_GUIDE_REL), sha256(path.read_bytes()),
-                         "the record of version 4 does not hold the hash of %s"
+        self.assertRegex(hashes_4.get(WORKSPACE_GUIDE_REL) or "", r"\A[0-9a-f]{64}\Z",
+                         "the record of version 4 does not hold a hash of %s"
                          % WORKSPACE_GUIDE_REL)
 
     def test_a_key_is_added_and_the_version_stays(self):
