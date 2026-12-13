@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The debt tool of the Idea to Code flow: one log of open debt entries for each project.
+"""The debt tool of the Idea to Code flow: one log of open debt entries for each project, and an
+archive of the closed ones.
 
 `debt.py [--root <folder>] path` prints the path of the log of the project.
 
@@ -7,15 +8,29 @@
 --where <path>:<line>[-<line>] --why <one sentence> --commit <hash> [--change <name>]
 [--pass <n>] [--check <check>] [--finding <id>]` writes one open entry and prints its id, `D<n>`.
 
+`debt.py [--root <folder>] list [--type <type>] [--change <name>] [--archive]` prints one line per
+entry, `<id>  <type>  <where>  <text>`, sorted by id; with `--archive` the closed entries, each
+line `<id>  <type>  <where>  <state>  <text>`.
+
+`debt.py [--root <folder>] close <id> --as <fixed|dropped> --why <one sentence>` moves the entry
+from the log to `debt.archive.yaml` beside it and prints its id and state.
+
 The log is `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is the path of the primary
 checkout of the repo with each `/` turned into `-`, so every worktree of a repo writes one log.
 The tool writes nothing inside the repo.
 
-Exit codes: 0 done; 1 a write that failed, with one line on stderr that starts with `debt:`;
-2 a refusal, with one line on stderr that starts with `debt:` and nothing written.
+Each write holds a lock (a lock file in the debt folder) and writes each file whole through a
+temporary file and a rename. A close writes the archive first, then the log; an id that stands in
+both files counts as closed, `list` leaves it out, and the next write removes it from the log.
+
+Exit codes: 0 done; 1 a write that failed, with one line on stderr that starts with `debt:`, each
+file whole (a failed write of the archive leaves both files as they were; a failed write of the log
+after the archive leaves an id in both files, which counts as closed); 2 a refusal, with one line
+on stderr that starts with `debt:` and nothing written.
 """
 
 import argparse
+import contextlib
 import os
 import re
 import subprocess
@@ -26,10 +41,17 @@ from pathlib import Path
 
 import yaml
 
+try:
+    import fcntl
+except ImportError:  # not a POSIX platform
+    fcntl = None
+
 TYPES = ("security", "code", "test", "docs")
 PLACE = re.compile(r"^[^:\s][^:]*:\d+(-\d+)?$")
 ARCHIVE_NAME = "debt.archive.yaml"
 LOG_NAME = "debt.yaml"
+LOCK_NAME = "debt.lock"
+STATES = ("fixed", "dropped")
 
 
 class Refusal(Exception):
@@ -50,6 +72,14 @@ def build_parser():
     parser.add_argument("--root", help="the repo, when not the repo of the current folder")
     sub = parser.add_subparsers(dest="command", parser_class=Parser)
     sub.add_parser("path", help="print the path of the log")
+    lst = sub.add_parser("list", help="print the open entries, one per line")
+    lst.add_argument("--type", dest="kind", help="only this type")
+    lst.add_argument("--change", help="only the entries found by this change")
+    lst.add_argument("--archive", action="store_true", help="the closed entries")
+    close = sub.add_parser("close", help="move an open entry to the archive")
+    close.add_argument("id")
+    close.add_argument("--as", dest="state", required=True, help="|".join(STATES))
+    close.add_argument("--why", required=True, help="one sentence")
     add = sub.add_parser("add", help="write one open entry and print its id")
     add.add_argument("--type", dest="kind", required=True, help="|".join(TYPES))
     add.add_argument("--text", required=True, help="one line")
@@ -123,6 +153,40 @@ def write_whole(path, entries):
         raise Failure("cannot write %s: %s" % (path, err))
 
 
+@contextlib.contextmanager
+def locked(folder):
+    """Hold the lock of the debt folder: a lock file beside the log, outside the repo."""
+    handle = None
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        handle = os.open(str(folder / LOCK_NAME), os.O_RDWR | os.O_CREAT, 0o644)
+        if fcntl:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+    except OSError as err:
+        if handle is not None:
+            os.close(handle)
+        raise Failure("cannot lock %s: %s" % (folder, err))
+    try:
+        yield
+    finally:
+        os.close(handle)
+
+
+def read_both(folder):
+    """The open entries and the archive; an id in both files counts as closed."""
+    entries = read_entries(folder / LOG_NAME)
+    archive = read_entries(folder / ARCHIVE_NAME)
+    closed = {entry.get("id") for entry in archive if isinstance(entry, dict)}
+    kept = [entry for entry in entries
+            if not (isinstance(entry, dict) and entry.get("id") in closed)]
+    return kept, archive
+
+
+def entry_number(entry):
+    match = re.fullmatch(r"D(\d+)", str(entry.get("id", ""))) if isinstance(entry, dict) else None
+    return int(match.group(1)) if match else 0
+
+
 def next_id(*lists):
     numbers = [0]
     for entries in lists:
@@ -148,32 +212,85 @@ def add_entry(root, kind, text, where, why, commit, change=None, pass_number=Non
     if not commit.strip():
         raise Refusal("no commit")
     folder = log_folder(root)
-    log = folder / LOG_NAME
-    entries = read_entries(log)
-    archive = read_entries(folder / ARCHIVE_NAME)
-    for entry in entries:
-        if isinstance(entry, dict) and entry.get("state") == "open" \
-                and entry.get("where") == where and entry.get("text") == text:
-            raise Refusal("an open entry %s holds this place and text" % entry.get("id"))
-    entry_id = next_id(entries, archive)
-    entries.append({
-        "id": entry_id, "type": kind, "state": "open", "text": text, "where": where, "why": why,
-        "found": {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                  "commit": commit, "change": change, "pass": pass_number, "check": check,
-                  "finding": finding},
-        "closed": {},
-    })
-    write_whole(log, entries)
+    with locked(folder):
+        entries, archive = read_both(folder)
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("state") == "open" \
+                    and entry.get("where") == where and entry.get("text") == text:
+                raise Refusal("an open entry %s holds this place and text" % entry.get("id"))
+        entry_id = next_id(entries, archive)
+        entries.append({
+            "id": entry_id, "type": kind, "state": "open", "text": text, "where": where,
+            "why": why,
+            "found": {"at": now(), "commit": commit, "change": change, "pass": pass_number,
+                      "check": check, "finding": finding},
+            "closed": {},
+        })
+        write_whole(folder / LOG_NAME, entries)
     return entry_id
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def close_entry(root, entry_id, state, why):
+    """Move an open entry from the log to the archive: the archive first, then the log."""
+    if state not in STATES:
+        raise Refusal("an unknown state %r, one of %s" % (state, ", ".join(STATES)))
+    if not why.strip():
+        raise Refusal("an empty why")
+    folder = log_folder(root)
+    if not folder.is_dir():
+        raise Refusal("%s is not an open entry" % entry_id)
+    with locked(folder):
+        entries, archive = read_both(folder)
+        found = [entry for entry in entries
+                 if isinstance(entry, dict) and entry.get("id") == entry_id]
+        if not found:
+            raise Refusal("%s is not an open entry" % entry_id)
+        entry = dict(found[0], state=state, closed={"at": now(), "why": why})
+        write_whole(folder / ARCHIVE_NAME, archive + [entry])
+        write_whole(folder / LOG_NAME, [item for item in entries if item is not found[0]])
+
+
+def list_entries(root, kind=None, change=None, archive=False):
+    """The lines of `list`, sorted by id."""
+    if kind is not None and kind not in TYPES:
+        raise Refusal("an unknown type %r, one of %s" % (kind, ", ".join(TYPES)))
+    folder = log_folder(root)
+    entries, closed = read_both(folder)
+    chosen = closed if archive else entries
+    lines = []
+    for entry in sorted((item for item in chosen if isinstance(item, dict)), key=entry_number):
+        found = entry.get("found") or {}
+        if kind is not None and entry.get("type") != kind:
+            continue
+        if change is not None and found.get("change") != change:
+            continue
+        cells = [entry.get("id"), entry.get("type"), entry.get("where")]
+        if archive:
+            cells.append(entry.get("state"))
+        cells.append(" ".join(str(entry.get("text")).split()))
+        lines.append("  ".join(str(cell) for cell in cells))
+    return lines
 
 
 def run(argv):
     args = build_parser().parse_args(argv)
     if not args.command:
-        raise Refusal("no command: path or add")
+        raise Refusal("no command: path, add, list or close")
     root = args.root or os.getcwd()
     if args.command == "path":
         print(log_folder(root) / LOG_NAME)
+        return 0
+    if args.command == "list":
+        for line in list_entries(root, args.kind, args.change, args.archive):
+            print(line)
+        return 0
+    if args.command == "close":
+        close_entry(root, args.id, args.state, args.why)
+        print(args.id, args.state)
         return 0
     print(add_entry(root, args.kind, args.text, args.where, args.why, args.commit, args.change,
                     args.pass_number, args.check, args.finding))

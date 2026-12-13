@@ -12,8 +12,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 2. The debt log in full
 
-- [ ] 2.1 Add tests at the command line of `debt.py` for the scenarios Two worktrees of one repo, The path of the log, An entry with no commit, An entry with no why, An unknown type, The same debt twice, An entry is fixed, An id that is not open, The next id after a close, A write that fails, Two writes at once, A close stopped between the two files, The open entries of one type, The entries of one change and The closed entries.
-- [ ] 2.2 Add `list` and `close` to `debt.py`, the refusals with exit 2, the lock, the whole-file write and the move to `debt.archive.yaml`; the tests of 2.1 pass.
+- [x] 2.1 Add tests at the command line of `debt.py` for the scenarios Two worktrees of one repo, The path of the log, An entry with no commit, An entry with no why, An unknown type, The same debt twice, An entry is fixed, An id that is not open, The next id after a close, A write that fails, Two writes at once, A close stopped between the two files, The open entries of one type, The entries of one change and The closed entries.
+- [x] 2.2 Add `list` and `close` to `debt.py`, the refusals with exit 2, the lock, the whole-file write and the move to `debt.archive.yaml`; the tests of 2.1 pass.
 
 ## 3. The finding records in full and the count rule
 
