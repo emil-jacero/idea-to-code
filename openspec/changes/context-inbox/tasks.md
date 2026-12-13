@@ -56,7 +56,7 @@
 
 ## 10. S10: A real Inbox is read
 
-- [ ] 10.1 Add a test for the scenario "A real Inbox in a scratch data folder is read": it writes a message and a reaction through Plannotator into a scratch data folder, and is skipped where Plannotator is not installed.
+- [x] 10.1 Add a test for the scenario "A real Inbox in a scratch data folder is read": it writes a message and a reaction through Plannotator into a scratch data folder, and is skipped where Plannotator is not installed.
 
 ## 11. S11: A card answered after its question was settled
 
