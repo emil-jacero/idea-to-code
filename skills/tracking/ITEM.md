@@ -56,3 +56,33 @@ gh issue edit <item> --body-file <file>
 ```
 
 The body that you write back differs from the body that you read in the one line of the repo and in no other line.
+
+## Tick and close
+
+Tick a line only when the owner asks for it or says yes to your offer. A merge with no ask ticks nothing, and the agent asks nothing on its own. The owner may tick a line and close the item by hand.
+
+1. Read the state of the pull request of the line:
+
+```sh
+gh pr view <link> --json state
+```
+
+2. On the state `MERGED` only, tick the line. On any other state, such as a pull request that is still open, tick nothing and say that the pull request is not merged.
+3. Read the body of the item before its edit:
+
+```sh
+gh issue view <item> --json body
+```
+
+4. Change the line of the repo so that it starts with `- [x]`. Change that one line and no other line.
+5. Write the body to a file outside the repo, then write it back:
+
+```sh
+gh issue edit <item> --body-file <file>
+```
+
+6. After the last line is ticked, close the item. The close stands after the edit:
+
+```sh
+gh issue close <item>
+```

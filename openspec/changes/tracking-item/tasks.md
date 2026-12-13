@@ -31,9 +31,9 @@
 
 ## 5. The tick, the close and the Board initiative
 
-- [ ] 5.1 Add tests for the scenarios The owner asks for a tick of a merged pull request, The pull request is still open, The last line, No ask, A run of the workspace writes an item and A repo run of the item, on the text of `ITEM.md` and `skills/inbox/SKILL.md`.
-- [ ] 5.2 Add the section Tick and close to `ITEM.md`.
-- [ ] 5.3 Add the initiative of an item to The Board of `skills/inbox/SKILL.md`.
+- [x] 5.1 Add tests for the scenarios The owner asks for a tick of a merged pull request, The pull request is still open, The last line, No ask, A run of the workspace writes an item and A repo run of the item, on the text of `ITEM.md` and `skills/inbox/SKILL.md`.
+- [x] 5.2 Add the section Tick and close to `ITEM.md`.
+- [x] 5.3 Add the initiative of an item to The Board of `skills/inbox/SKILL.md`.
 
 ## 6. The tracking skill lists the open items and starts the next step
 
