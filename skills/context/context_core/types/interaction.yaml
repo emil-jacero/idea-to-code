@@ -1,0 +1,21 @@
+name: interaction
+version: 1
+about: []
+fields:
+  kind:
+    type: string
+    required: true
+    allowed: [reaction, comment, annotation, verdict]
+  of:
+    type: string
+    required: true
+  text:
+    type: string
+  words:
+    type: string
+  reaction:
+    type: string
+  verdict:
+    type: string
+    allowed: [approved, changes_requested]
+states: []

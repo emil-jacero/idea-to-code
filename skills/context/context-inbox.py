@@ -1,7 +1,197 @@
 #!/usr/bin/env python3
 """context-inbox: read the Plannotator Inbox of a run's linked threads into its log.
 
-Compile-only stub of slice S1 of the change context-inbox; the code writer replaces it.
-"""
+    context-inbox read --run <run folder> [--data-dir <folder>]
 
-raise NotImplementedError("context-inbox read")
+`read` finds the Plannotator project whose `project.json` names the root of the primary checkout
+(the git folder of the current directory), keeps the lines of the threads that the run linked with
+an `event` of kind `thread`, copies each new raw line of those threads to `inbox/<thread id>.jsonl`
+in the run folder, and writes an `interaction` record of kind `reaction` for each reaction that was
+settled and delivered. It prints one line `<id> <type> <kind>` for each record it writes, then
+`cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
+of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
+linked thread gets no write at all, so a thread linked later is read from the start.
+
+`--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
+Exit 0 done, 2 a wrong call: no run folder, or a `--data-dir` that does not exist.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import context_core  # noqa: E402
+
+CURSOR = "inbox-cursor.json"
+FILES = ("messages.jsonl", "questions.jsonl", "annotations.jsonl")
+
+
+def primary_root():
+    """The root of the primary checkout of the current folder, or the folder itself."""
+    done = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                          capture_output=True, text=True)
+    if done.returncode == 0 and done.stdout.strip():
+        return os.path.dirname(done.stdout.strip().rstrip("/"))
+    return os.getcwd()
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def projects_of(data, root):
+    """The folders of the Plannotator projects whose root is `root`."""
+    base = os.path.join(data, "inbox", "projects")
+    want = os.path.realpath(root)
+    found = []
+    if not os.path.isdir(base):
+        return found
+    for name in sorted(os.listdir(base)):
+        try:
+            with open(os.path.join(base, name, "project.json"), encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    record = json.loads(line).get("record") or {}
+                    named = record.get("root")
+                    if isinstance(named, str) and os.path.realpath(named) == want:
+                        found.append(os.path.join(base, name))
+                        break
+        except (OSError, ValueError, AttributeError):
+            continue
+    return found
+
+
+def linked_threads(records):
+    return {r["body"]["thread"] for r in records
+            if r.get("type") == "event" and isinstance(r.get("body"), dict)
+            and r["body"].get("kind") == "thread" and r["body"].get("thread")}
+
+
+def read_lines(folder):
+    """Every line of the three files of a project as (seq, raw bytes, parsed), and each file's size."""
+    lines, sizes = [], {}
+    for name in FILES:
+        path = os.path.join(folder, name)
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            continue
+        sizes[os.path.join(os.path.basename(folder), name)] = len(data)
+        for raw in data.split(b"\n"):
+            if not raw.strip():
+                continue
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(parsed, dict) and isinstance(parsed.get("seq"), int):
+                lines.append((parsed["seq"], raw, parsed))
+    lines.sort(key=lambda item: item[0])
+    return lines, sizes
+
+
+def settled(record):
+    """The label of a reaction that is settled and delivered, else None."""
+    ack = record.get("ack")
+    if not isinstance(ack, dict) or ack.get("settled_seq") is None or ack.get("not_sent"):
+        return None
+    label = ack.get("label")
+    return label if isinstance(label, str) and label else None
+
+
+def write_atomic(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def read(args):
+    run = args.run
+    if not os.path.isdir(run):
+        return context_core.wrong("run folder %s does not exist" % run)
+    data = args.data_dir or os.environ.get("PLANNOTATOR_DATA_DIR") \
+        or os.path.join(os.path.expanduser("~"), ".plannotator")
+    if not os.path.isdir(data):
+        return context_core.wrong("data folder %s does not exist" % data)
+
+    cursor_path = os.path.join(run, CURSOR)
+    previous = load_json(cursor_path, {})
+    cursor = previous.get("seq", 0) if isinstance(previous.get("seq"), int) else 0
+
+    threads = linked_threads(context_core.read(run)[0])
+    newest, sizes = cursor, {}
+    written = []
+    if threads:
+        known_sources = {r.get("source") for r in context_core.read(run)[0]}
+        raw_by_thread = {}
+        was_settled = {}
+        for folder in projects_of(data, primary_root()):
+            lines, found = read_lines(folder)
+            sizes.update(found)
+            for seq, raw, parsed in lines:
+                record = parsed.get("record") if isinstance(parsed.get("record"), dict) else {}
+                thread = record.get("thread_id")
+                label = settled(record) if parsed.get("kind") == "message" else None
+                fresh = seq > cursor
+                newest = max(newest, seq)
+                if thread in threads:
+                    if fresh:
+                        raw_by_thread.setdefault(thread, []).append(raw)
+                    ident = parsed.get("id")
+                    if label is not None and not was_settled.get(ident) and fresh:
+                        source = "inbox:%s#%d" % (ident, seq)
+                        if source not in known_sources:
+                            made = context_core.append(
+                                run, "interaction",
+                                {"kind": "reaction", "of": thread, "reaction": label},
+                                by="owner", source=source)
+                            written.append("%s interaction reaction" % made["id"])
+                    if parsed.get("kind") == "message":
+                        was_settled[ident] = label is not None
+        if raw_by_thread:
+            folder = os.path.join(run, "inbox")
+            os.makedirs(folder, exist_ok=True)
+            for thread, raws in raw_by_thread.items():
+                with open(os.path.join(folder, thread + ".jsonl"), "ab") as f:
+                    f.write(b"".join(raw + b"\n" for raw in raws))
+    else:
+        print("cursor %d" % cursor)
+        return 0
+
+    seq_file = load_json(os.path.join(data, "inbox", "seq.json"), {})
+    version = load_json(os.path.join(data, "inbox", "inbox.json"), {}).get("version")
+    write_atomic(cursor_path, json.dumps(
+        {"seq": newest, "seq_floor": seq_file.get("seq"), "sizes": sizes, "version": version},
+        indent=2) + "\n")
+    for line in written:
+        print(line)
+    print("cursor %d" % newest)
+    return 0
+
+
+def run_cli(argv):
+    parser = argparse.ArgumentParser(prog="context-inbox")
+    sub = parser.add_subparsers(dest="command", required=True)
+    one = sub.add_parser("read")
+    one.add_argument("--run", required=True)
+    one.add_argument("--data-dir")
+    args = parser.parse_args(argv)
+    try:
+        return read(args)
+    except context_core.Refused as error:
+        print(error, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(run_cli(sys.argv[1:]))
