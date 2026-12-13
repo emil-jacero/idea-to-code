@@ -9,6 +9,12 @@ network.
 
 Slice S1 (A path in a message): `scan` on a text that names a tracked file of the scratch repo,
 on a text with no mention, with a missing run folder and with a `--repo` that is no git repo.
+
+Slice S2 (Commits): a short hash of a commit of the scratch repo, hex words that no commit has, and
+a GitHub commit link of another repo. The scratch repo of these tests has two commits and the
+`origin` https://github.com/acme/scratch.git, so its slug is `acme/scratch`. The same short hash in a
+scratch repo with no remote, and with an `origin` that is not on GitHub, is recorded as the full hash
+with `repo` null.
 """
 import json
 import os
@@ -166,6 +172,174 @@ class WrongPlaceTest(ScanBase):
         done = self.scan(self.TEXT, repo=plain)
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertEqual(self.records(), [])
+
+
+SCRATCH_ORIGIN = "https://github.com/acme/scratch.git"
+SCRATCH_SLUG = "acme/scratch"
+OTHER_HASH = "0123456789abcdef0123456789abcdef01234567"  # made up; no commit of the scratch repo
+
+
+class CommitBase(ScanBase):
+    """A scratch repo with the `origin` ORIGIN and two commits; `self.first` is the full hash of the older."""
+
+    ORIGIN = SCRATCH_ORIGIN
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-with-origin")
+        make_repo(self.repo, self.home, origin=self.ORIGIN)
+        with open(os.path.join(self.repo, "docs", "notes.md"), "w", encoding="utf-8") as f:
+            f.write("# Notes\n")
+        self.git("add", "-A")
+        self.git("-c", "user.name=Scratch", "-c", "user.email=scratch.test", "-c", "commit.gpgsign=false",
+                 "commit", "-q", "-m", "second")
+        self.first = self.git("rev-parse", "HEAD~1").stdout.strip()
+        self.assertRegex(self.first, r"^[0-9a-f]{40}$")
+
+    def git(self, *args, check=True):
+        return subprocess.run(["git", *args], cwd=self.repo, env=clean_env(self.home), check=check,
+                              capture_output=True, text=True)
+
+    def of_kind(self, kind):
+        return [r for r in self.artifacts() if r["body"].get("kind") == kind]
+
+    def assert_unknown(self, *words):
+        for word in words:
+            known = self.git("cat-file", "-e", word + "^{commit}", check=False)
+            if known.returncode == 0:
+                self.skipTest("the scratch repo happens to know a commit %s" % word)
+
+
+class ShortHashTest(CommitBase):
+    def test_short_hash_of_a_known_commit_is_recorded_as_slug_at_full_hash(self):
+        # Scenario: A short hash of a known commit. Done when: the repo, an at sign and the full hash.
+        short = self.first[:9]
+        self.scan_ok("The fix landed in %s, so read it first.\n" % short)
+        found = self.of_kind("commit")
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "%s@%s" % (SCRATCH_SLUG, self.first))
+        self.assertEqual(body["location"], short)
+        self.assertIs(body["exists"], True)
+        self.assertEqual(body["author"], "owner")
+        self.assertEqual(found[0]["source"], "inbox:msg-1")
+
+    def test_short_hash_of_a_known_commit_names_the_repo_of_the_checkout(self):
+        # Scenario: A short hash of a known commit (the `repo` field of the interface sheet).
+        self.scan_ok("The fix landed in %s, so read it first.\n" % self.first[:9])
+        found = self.of_kind("commit")
+        self.assertEqual(len(found), 1, self.artifacts())
+        self.assertEqual(found[0]["body"].get("repo"), SCRATCH_SLUG)
+
+    def test_short_hash_of_a_known_commit_prints_its_line(self):
+        # Scenario: A short hash of a known commit (the output line of the interface sheet).
+        done = self.scan_ok("The fix landed in %s, so read it first.\n" % self.first[:9])
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact commit %s@%s$" % (ID, SCRATCH_SLUG, self.first))
+
+
+class HexWordTest(CommitBase):
+    WORDS = ("deadbeef1", "facade12")
+
+    def test_hex_words_that_are_no_commit_write_no_record(self):
+        # Scenario: A hex word that is no commit. Done when: a hex word that no commit has writes no record.
+        self.assert_unknown(*self.WORDS)
+        done = self.scan("The words deadbeef1 and facade12 look like hashes.\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.records(), [])
+
+    def test_hex_words_beside_a_known_commit_add_no_record(self):
+        # Scenario: A hex word that is no commit, beside a known one: only the known one is recorded.
+        self.assert_unknown(*self.WORDS)
+        short = self.first[:9]
+        self.scan_ok("The words deadbeef1 and facade12 look like hashes; %s is one.\n" % short)
+        found = self.artifacts()
+        self.assertEqual(len(found), 1, found)
+        self.assertEqual(found[0]["body"]["kind"], "commit")
+        self.assertEqual(found[0]["body"]["normalized"], "%s@%s" % (SCRATCH_SLUG, self.first))
+
+
+class CommitLinkTest(CommitBase):
+    LINK = "https://github.com/acme/other/commit/" + OTHER_HASH
+
+    def test_commit_link_of_github_is_recorded_as_a_commit_of_the_linked_repo(self):
+        # Scenario: A commit link of GitHub, for a repo other than the scratch repo.
+        self.scan_ok("The same fix is upstream at %s now.\n" % self.LINK)
+        found = self.of_kind("commit")
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], "acme/other@" + OTHER_HASH)
+        self.assertEqual(body.get("repo"), "acme/other")
+
+    def test_commit_link_of_github_writes_no_url_record(self):
+        # Scenario: A commit link of GitHub: one commit record and no record of kind url.
+        self.scan_ok("The same fix is upstream at %s now.\n" % self.LINK)
+        self.assertEqual(len(self.of_kind("commit")), 1, self.artifacts())
+        self.assertEqual(self.of_kind("url"), [])
+
+
+class NoRemoteCommitTest(CommitBase):
+    """The same two commits in a scratch repo with no remote at all."""
+
+    ORIGIN = None
+    TEXT = "The fix landed in %s, so read it first.\n"
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.git("remote").stdout.strip(), "")
+
+    def test_commit_with_no_github_remote_is_recorded_as_its_full_hash(self):
+        """Fails when: with no remote the commit is dropped, keeps the short hash, or gets a made-up slug."""
+        # Scenario: A commit with no GitHub remote.
+        short = self.first[:9]
+        self.scan_ok(self.TEXT % short)
+        found = self.of_kind("commit")
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], self.first)
+        self.assertEqual(body["location"], short)
+
+    def test_commit_with_no_github_remote_has_repo_null(self):
+        """Fails when: with no remote the commit record names a repo instead of leaving `repo` null."""
+        # Scenario: A commit with no GitHub remote (`repo` null; absent or JSON null both count as null).
+        self.scan_ok(self.TEXT % self.first[:9])
+        found = self.of_kind("commit")
+        self.assertEqual(len(found), 1, self.artifacts())
+        self.assertIsNone(found[0]["body"].get("repo"), found[0]["body"])
+
+    def test_commit_with_no_github_remote_has_no_state(self):
+        """Fails when: with no remote the commit record carries a `state` stamp such as pending or unknown."""
+        # Scenario: A commit with no GitHub remote (no `state`; absent or JSON null both count as none).
+        self.scan_ok(self.TEXT % self.first[:9])
+        found = self.of_kind("commit")
+        self.assertEqual(len(found), 1, self.artifacts())
+        self.assertIsNone(found[0]["body"].get("state"), found[0]["body"])
+
+    def test_commit_with_no_github_remote_prints_its_full_hash(self):
+        """Fails when: with no remote the printed line is missing or does not end in the bare full hash."""
+        # Scenario: A commit with no GitHub remote (the output line of the interface sheet).
+        done = self.scan_ok(self.TEXT % self.first[:9])
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact commit %s$" % (ID, self.first))
+
+
+class NonGitHubRemoteCommitTest(CommitBase):
+    """The same two commits in a scratch repo whose `origin` is not on GitHub."""
+
+    ORIGIN = "https://git.acme.test/acme/scratch.git"
+
+    def test_commit_with_a_non_github_origin_is_recorded_as_its_full_hash_with_repo_null(self):
+        """Fails when: the slug is read from an origin that is not on GitHub, so a non-GitHub host gets `owner/repo@`."""
+        # Requirement: A commit or a reference with no GitHub remote is still recorded ("no GitHub remote").
+        self.scan_ok("The fix landed in %s, so read it first.\n" % self.first[:9])
+        found = self.of_kind("commit")
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["normalized"], self.first)
+        self.assertIsNone(body.get("repo"), body)
 
 
 if __name__ == "__main__":
