@@ -31,9 +31,9 @@
 
 ## 6. S6: Comments, annotations and verdicts become interaction records
 
-- [ ] 6.1 Add fixtures: annotation lines for a message target, an attachment target and a guide target; a removed one and an unsent one; a review verdict; an attachment verdict; an undone reaction.
-- [ ] 6.2 Add tests for the scenarios "A sent comment on message text becomes a comment", "A sent comment on a file of an attachment becomes an annotation", "A comment on a file of a guided review becomes an annotation", "A review verdict on a reply becomes a verdict", "A verdict on an attachment becomes a verdict", "A removed or unsent comment is not recorded" and "A reaction that was undone is not recorded".
-- [ ] 6.3 Add the comment, annotation and verdict mappings to the reader.
+- [x] 6.1 Add fixtures: annotation lines for a message target, an attachment target and a guide target; a removed one and an unsent one; a review verdict; an attachment verdict; an undone reaction.
+- [x] 6.2 Add tests for the scenarios "A sent comment on message text becomes a comment", "A sent comment on a file of an attachment becomes an annotation", "A comment on a file of a guided review becomes an annotation", "A review verdict on a reply becomes a verdict", "A verdict on an attachment becomes a verdict", "A removed or unsent comment is not recorded" and "A reaction that was undone is not recorded".
+- [x] 6.3 Add the comment, annotation and verdict mappings to the reader.
 
 ## 7. S7: An attachment becomes an artifact record
 

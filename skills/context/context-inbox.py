@@ -13,6 +13,11 @@ a `status` `sent` that names the question, with `<message id>/<key>` in `ref`, o
 When the card's answer was sent (`sent_reply_id` set, not skipped), it also writes one `answer` by
 `owner` for the question: the pick in `choice` or the owner's own words in `other`, the note as `why`
 and `quote`, and `inbox:<message id>/<key>#<seq>` as source. A saved pick or a skipped card writes none.
+For a thread it links, it also writes an `interaction` for each annotation line that was sent and not
+removed (a `comment` on message text with the selected words in `words`, or an `annotation` of a file of an
+attachment or of a guided review, with the file and lines in `of`), once for each annotation id, and a
+`verdict` for each review or attachment verdict on a reply of the owner. A draft, a removed comment and a
+reaction that was undone or never settled give none.
 It prints one line `<id> <type> <kind>` for each record it writes, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
@@ -169,6 +174,53 @@ def sent_answer(record):
     return body
 
 
+def annotation_body(record):
+    """The body of the interaction of a sent, not removed annotation line, else None.
+
+    The target is chosen by the optional field that is set: a guide (the file and lines in `of`), an
+    attachment (the attachment and the path), else a comment on message text (the message, the selected
+    words in `words`). A live-site comment and a draft or removed comment give None."""
+    if not record.get("sent_reply_id") or record.get("removed_at"):
+        return None
+    note = record.get("annotation") if isinstance(record.get("annotation"), dict) else {}
+    text = note.get("text")
+    body = {}
+    guide = record.get("guide")
+    if isinstance(guide, dict):
+        name = guide.get("file") or note.get("filePath")
+        first, last = guide.get("line_start"), guide.get("line_end")
+        if not name:
+            return None
+        body = {"kind": "annotation", "of": "%s:%s-%s" % (name, first, last) if first is not None else name}
+    elif record.get("attachment_id"):
+        body = {"kind": "annotation", "of": "%s:%s" % (record["attachment_id"], record.get("path") or "")}
+    elif isinstance(record.get("message"), dict) and record.get("message_id"):
+        body = {"kind": "comment", "of": record["message_id"]}
+        words = note.get("originalText")
+        if isinstance(words, str) and words:
+            body["words"] = words
+    else:
+        return None
+    if isinstance(text, str) and text:
+        body["text"] = text
+    return body
+
+
+def verdict_bodies(record):
+    """The bodies of the verdict interactions of a reply of the owner: a review and an attachment verdict."""
+    author = record.get("author")
+    if not isinstance(author, dict) or author.get("kind") != "person":
+        return []
+    found = []
+    review, attached = record.get("review_verdict"), record.get("attachment_verdict")
+    if isinstance(review, dict) and review.get("verdict") in ("approved", "changes_requested") and review.get("of"):
+        found.append({"kind": "verdict", "of": review["of"], "verdict": review["verdict"]})
+    if isinstance(attached, dict) and attached.get("verdict") in ("approved", "changes_requested") \
+            and attached.get("attachment_id"):
+        found.append({"kind": "verdict", "of": attached["attachment_id"], "verdict": attached["verdict"]})
+    return found
+
+
 def write_atomic(path, text):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -210,6 +262,10 @@ def read(args):
                  for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
                  for about in r.get("about") or []}
     answered = set()
+    written_pairs = {(r.get("source"), (r.get("body") or {}).get("kind")) for r in records
+                     if r.get("type") == "interaction"}
+    was_sent = {}
+    removed = {}
     thread_of = {}
     raw_by_thread = {}
     was_settled = {}
@@ -253,6 +309,22 @@ def read(args):
                         pending.append(("reaction", source, thread, label))
                 if parsed.get("kind") == "message":
                     was_settled[ident] = label is not None
+                    if fresh and broke is None:
+                        for body in verdict_bodies(record):
+                            source = "inbox:%s#%d" % (ident, seq)
+                            if (source, "verdict") not in written_pairs:
+                                written_pairs.add((source, "verdict"))
+                                pending.append(("interaction", source, None, body))
+                if parsed.get("kind") == "annotation":
+                    removed[ident] = bool(record.get("removed_at"))
+                    body = annotation_body(record)
+                    if body is not None and fresh and broke is None and not was_sent.get(ident):
+                        source = "inbox:%s#%d" % (ident, seq)
+                        if (source, body["kind"]) not in written_pairs:
+                            written_pairs.add((source, body["kind"]))
+                            pending.append(("interaction", source, ident, body))
+                    if record.get("sent_reply_id"):
+                        was_sent[ident] = True
     if raw_by_thread:
         folder = os.path.join(run, "inbox")
         os.makedirs(folder, exist_ok=True)
@@ -272,6 +344,13 @@ def read(args):
     written = []
     faulted = []
     for item in pending:
+        if item[0] == "interaction":
+            _, source, annotation, body = item
+            if annotation is not None and removed.get(annotation):
+                continue
+            made = context_core.append(run, "interaction", body, by="owner", source=source)
+            written.append("%s interaction %s" % (made["id"], body["kind"]))
+            continue
         if item[0] == "fault":
             _, source, _, card = item
             made = context_core.append(run, "status", {"state": "fault", "part": "inbox", "card": card},
