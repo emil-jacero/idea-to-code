@@ -56,7 +56,7 @@ claims:
     claim: "The planned context system (draft PRs #56 to #61, not merged) records the thread of a run as an event of kind thread with the thread id, which would give a later session the thread"
     mark: true
     source: "origin/context-core:docs/design/context-system.md:178"
-    read_at: "84e30c5"
+    read_at: "968c955"
   - id: "c12"
     claim: "GitHub renders a quote that starts with [!NOTE] as a note box with an icon, in the Markdown of the repo"
     mark: true
