@@ -1,0 +1,11 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": ["assumption", "contract"],
+    "reason": "The plan rests on choices of the agent, among them the stage names of verify and the skip of a main spec with a delta in the retired-name check. It adds four keys of i2c.yaml and the form of the debt log, which are public contracts.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-13T15:59:00Z"
+  }
+}
