@@ -359,7 +359,7 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 - The *owner* is the person who runs the flow and answers its questions.
 - An *owner gate* is a stop where the owner reviews the work when its criteria trigger: the plan
   gate after the Idea phase, and the result gate after a passed verify.
-- The *test lock* is the check at verify that only a tests commit changes a test file: no other
+- The *test lock* is the check at verify that only a tests commit (or the one commit of a text-only slice) changes a test file: no other
   commit on the branch, and no uncommitted change, adds, changes, deletes or renames one.
 - A *profile* is one project's answers to the questions in `profiles/TEMPLATE.md`, a plan for
   building the flow into that project.
