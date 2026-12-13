@@ -21,6 +21,14 @@ on the pass; a note is printed at the end of the report.
 
 `findings.py report --change <name> --pass <n>` prints the report of the pass in Markdown.
 
+`findings.py docs --change <name> --base <branch>` runs the docs checks by machine. It reads, writes
+no file and takes no lock. It prints one line per hit, `<path>:<line>: retired name <name>` or
+`<path>:<line>: link to removed <target>`, and exits 1 with a hit, 0 with none. The retired names
+and the removed docs come from the `## Docs` section of the design of the change and from the docs
+that the diff from the merge base deletes; the living docs are the tracked text files of the repo
+but the archive of changes, the ADR folder (`repo.adr_folder`), `CHANGELOG.md`, the change folder
+and each top-level spec that a delta of the change names.
+
 The checks that `--check` takes are the twenty of CHECKS below.
 
 The file is `openspec/changes/<name>/findings.yaml`. Every command takes `--root <folder>` for a
@@ -29,7 +37,7 @@ repo other than the one of the current folder.
 Each write of the file holds a lock and reads the file under it, so records written at once are
 all kept.
 
-Exit codes: 0 done; 1 a write that failed; 2 a refusal. Each failure and refusal is one line on
+Exit codes: 0 done; 1 a write that failed, or `docs` with a hit; 2 a refusal. Each failure and refusal is one line on
 stderr that starts with `findings:`, with nothing written.
 """
 
@@ -104,6 +112,9 @@ def build_parser():
     report = sub.add_parser("report", help="print the report of a pass")
     report.add_argument("--change", required=True)
     report.add_argument("--pass", dest="pass_number", required=True, type=int)
+    docs = sub.add_parser("docs", help="the docs checks by machine: print each hit")
+    docs.add_argument("--change", required=True)
+    docs.add_argument("--base", required=True, help="the default branch")
     return parser
 
 
@@ -342,10 +353,176 @@ def report(root, change, number):
             print("- %s" % note)
 
 
+LINK = re.compile(r"\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]*)[^)]*\)")
+FENCE = re.compile(r"^\s*(```|~~~)")
+SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+CODE_SPAN = re.compile(r"`([^`]+)`")
+ITEM = re.compile(r"^\s*[-*+]\s+(.*\S)\s*$")
+
+
+def docs_lists(root, change):
+    """The items of `### Retired` and `### Removed` under `## Docs` of the design."""
+    design = root / "openspec" / "changes" / change / "design.md"
+    if not design.is_file():
+        raise Refusal("the change %s holds no design" % change)
+    try:
+        lines = design.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as err:
+        raise Refusal("cannot read the design: %s" % err)
+    lists, in_docs, current, found = {}, False, None, False
+    for line in lines:
+        if line.startswith("## "):
+            in_docs = line.rstrip() == "## Docs"
+            found = found or in_docs
+            current = None
+        elif in_docs and line.startswith("### "):
+            title = line[4:].strip()
+            current = title if title in ("Retired", "Removed") else None
+        elif in_docs and current:
+            item = ITEM.match(line)
+            if item:
+                lists.setdefault(current, []).append(item.group(1))
+    if not found:
+        raise Refusal("the design of %s holds no ## Docs section" % change)
+    return lists.get("Retired", []), lists.get("Removed", [])
+
+
+def item_texts(item):
+    """The text of each code span of an item; with no span, its whole text. `none` gives none."""
+    spans = [s.strip() for s in CODE_SPAN.findall(item) if s.strip()]
+    return [t for t in (spans or [item.strip()]) if t and t != "none"]
+
+
+def adr_folder(root):
+    """`repo.adr_folder` of i2c.yaml, without a slash at either end; None when it is absent."""
+    try:
+        data = yaml.safe_load((root / "i2c.yaml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    for key in ("repo", "adr_folder"):
+        data = data.get(key) if isinstance(data, dict) else None
+    return data.strip("/") if isinstance(data, str) and data.strip("/") else None
+
+
+def split_paths(out):
+    return [p.decode("utf-8", "surrogateescape") for p in out.split(b"\0") if p]
+
+
+def tracked(root):
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True)
+    if out.returncode != 0:
+        raise Refusal("git ls-files failed: %s" % out.stderr.decode(errors="replace").strip())
+    return split_paths(out.stdout)
+
+
+def deleted_docs(root, base):
+    """The files that the diff from the merge base to HEAD deletes; a rename counts as a delete
+    of the old path."""
+    merge_base = git(root, "merge-base", base, "HEAD")
+    out = subprocess.run(["git", "diff", "--diff-filter=D", "--no-renames", "--name-only", "-z",
+                          "%s..HEAD" % merge_base], cwd=root, capture_output=True)
+    if out.returncode != 0:
+        raise Refusal("git diff failed: %s" % out.stderr.decode(errors="replace").strip())
+    return set(split_paths(out.stdout))
+
+
+def read_text_file(path):
+    """The lines of a file that reads as UTF-8 and holds no NUL byte; None for any other."""
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        data = path.read_bytes()
+        if b"\0" in data:
+            return None
+        return data.decode("utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def resolve(source, target):
+    """The path and the fragment that a link target reaches from its file; None for a link to
+    another site or outside the repo."""
+    target = target.strip()
+    if target.startswith("<") and target.endswith(">"):
+        target = target[1:-1]
+    if not target or SCHEME.match(target) or target.startswith("//"):
+        return None
+    path, _, fragment = target.partition("#")
+    if not path:
+        return source, fragment
+    path = path.partition("?")[0]
+    if path.startswith("/"):
+        joined = path.lstrip("/")
+    else:
+        joined = os.path.join(os.path.dirname(source), path)
+    joined = os.path.normpath(joined).replace(os.sep, "/")
+    if joined == ".." or joined.startswith("../"):
+        return None
+    return joined, fragment
+
+
+def docs_checks(root, change, base):
+    """The hits of the docs checks by machine, one line each. Reads only."""
+    retired_items, removed_items = docs_lists(root, change)
+    names = [t for item in retired_items for t in item_texts(item)]
+    removed_docs, removed_sections = set(), set()
+    for item in removed_items:
+        for text in item_texts(item):
+            path, mark, heading = text.partition("#")
+            if mark and heading:
+                removed_sections.add((path, heading))
+            else:
+                removed_docs.add(path)
+    removed_docs |= deleted_docs(root, base)
+    skipped = ["openspec/changes/archive/", "openspec/changes/%s/" % change]
+    adr = adr_folder(root)
+    if adr:
+        skipped.append(adr + "/")
+    deltas = root / "openspec" / "changes" / change / "specs"
+    named = set()
+    if deltas.is_dir():
+        named = {"openspec/specs/%s/spec.md" % d.name for d in deltas.iterdir()
+                 if (d / "spec.md").is_file()}
+    patterns = [re.compile(r"(?<![^\W_])%s(?![^\W_])" % re.escape(n)) for n in names]
+    hits = []
+    for rel in tracked(root):
+        if rel == "CHANGELOG.md" or rel in named or any(rel.startswith(s) for s in skipped):
+            continue
+        lines = read_text_file(root / rel)
+        if lines is None:
+            continue
+        fenced = False
+        for number, line in enumerate(lines, 1):
+            for name, pattern in zip(names, patterns):
+                hit = "%s:%d: retired name %s" % (rel, number, name)
+                if pattern.search(line) and hit not in hits:
+                    hits.append(hit)
+            if FENCE.match(line):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
+            for match in LINK.finditer(line):
+                reached = resolve(rel, match.group(1))
+                if not reached:
+                    continue
+                path, fragment = reached
+                if path in removed_docs:
+                    target = path
+                elif (path, fragment) in removed_sections:
+                    target = "%s#%s" % (path, fragment)
+                else:
+                    continue
+                hit = "%s:%d: link to removed %s" % (rel, number, target)
+                if hit not in hits:
+                    hits.append(hit)
+    return hits
+
+
 def run(argv):
     args = build_parser().parse_args(argv)
     if not args.command:
-        raise Refusal("no command: pass, add, done or report")
+        raise Refusal("no command: pass, add, done, report or docs")
     root = repo_root(args.root)
     if args.command == "pass":
         start_pass(root, args.change, args.base, args.rules)
@@ -353,6 +530,11 @@ def run(argv):
         add_record(root, args)
     elif args.command == "done":
         mark_done(root, args)
+    elif args.command == "docs":
+        hits = docs_checks(root, args.change, args.base)
+        for hit in hits:
+            print(hit)
+        return 1 if hits else 0
     else:
         report(root, args.change, args.pass_number)
     return 0

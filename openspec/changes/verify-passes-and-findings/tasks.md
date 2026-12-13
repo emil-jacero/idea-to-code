@@ -22,8 +22,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 4. The docs checks by machine
 
-- [ ] 4.1 Add tests at the command line of `findings.py docs`, on a temporary repo with a change folder, for the scenarios A retired name in a living doc, A link to a removed doc, A retired name in a record, A retired name in a main spec with a delta, A design with no Docs section and A file that is no text.
-- [ ] 4.2 Add `docs` to `findings.py`, as its block of the interface sheet says; the tests of 4.1 pass.
+- [x] 4.1 Add tests at the command line of `findings.py docs`, on a temporary repo with a change folder, for the scenarios A retired name in a living doc, A link to a removed doc, A retired name in a record, A retired name in a main spec with a delta, A design with no Docs section and A file that is no text.
+- [x] 4.2 Add `docs` to `findings.py`, as its block of the interface sheet says; the tests of 4.1 pass.
 
 ## 5. The keys of verify, version 7 and setup's three questions
 
