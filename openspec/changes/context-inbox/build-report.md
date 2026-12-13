@@ -336,3 +336,53 @@ Two, in one Inbox message (the second sent again with a corrected Recommended li
 - The spec does not say which bytes the sha256 of a malformed line covers; the test accepts the line with or without its line break.
 - Only `messages.jsonl` holds a malformed-line test; `questions.jsonl` and `annotations.jsonl` take the same path.
 - The build report's leads still stand: the tie rule (an open question wins) and a question settled by a replace have no test.
+
+## Fix round
+
+The round after the second verify pass. Base: context-core (the branch is stacked on change 1).
+
+Project rules: i2c.yaml repo.rules, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and before the fix commit of the round
+
+The second verify pass closed the 11 findings of the first. The test command (2496 tests), the check command, the test lock and the code review passed, and each of the 72 scenarios had a test. Three findings of the docs check and one of the OpenSpec comparison stayed open. One fix round runs per verify pass, so the owner answered three questions, and this round is the one their answers start.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| W1. In one read, a second card with the same first line lost its sent answer, with no late answer and no fault | Owner, then Test first | The owner chose a fix. New scenario "Two cards of one first line answered before one read". Fixed in `785eae8`: a card's sent answer settles its question for the rest of the read, and a later card of that read is a late answer, compared with the answer just queued. The special answer key is gone, so `dedupe_key` is the one dedupe |
+| Docs 1. Four sentences said a format break writes nothing, or left the raw copy out of what the reader writes | Fix | `proposal.md` and `design.md` fixed in `bc7da21`; `docs/design/context-system.md` (Reads and writes) fixed in `785eae8` |
+| Docs 2. Step 4 of The reader in `docs/design/context-system.md` still described a snapshot comparison | Fix | Fixed in `785eae8`: it describes the one dedupe key, and the "It hides" sentences of the doc and of `design.md` name the dedupe key |
+| Docs 3. The Docs section of `design.md` said that no doc changes | Fix | Fixed in `bc7da21`: `### Changed` names `docs/design/context-system.md` |
+| Lead. The resume print showed a `status` from the Inbox as `status status` | Owner, then Test first | The owner chose a fix. The requirement names the state, with the new scenario "A status from the Inbox shows its state". Fixed in `785eae8`: `- status sent`, and `- status fault: <why>` |
+| Lead. Two format-break scenarios said "nothing is written", though the raw line is still copied | Owner, then Fix | The owner chose a fix. Fixed in `bc7da21`: "no record is written" |
+| Lead. The proposal's command line left out `--budget` | Owner, then Fix | The owner chose a fix. Fixed in `bc7da21` |
+| Lead. With `--budget`, the stop ended the loop of one project only, so the cursor could move past unread lines when two projects name one root | Owner, then Test first | The owner chose a fix. New scenario "A budget stops the read across every project of the root" and the design's Budget bullet. Fixed in `785eae8`: the lines of every project of the root are read in one `seq` order |
+| Suggestion. `docs/design/context-system.md:638` said "since the session's last event" | Fix | Fixed in `785eae8`: the run's newest event |
+
+### Questions to the owner
+
+Three, in one Inbox message:
+
+- "Fix the 4 findings in a second fix round?" Answer: "Yes: a second fix round, test first for W1, then Verify 3" (the recommendation).
+- "Which leads should round 2 also fix?" Answer: all four: the state in the resume print, the "no record is written" wording, `--budget` in the proposal, and the budget across every project of the root.
+- "Scope of Verify 3?" Answer: "Scoped to the commits of round 2" (the recommendation).
+
+### Commits
+
+- `bc7da21` test(context): cover the findings of the second verify of the reader (Tests-For: verify). It carries the spec edits: the context-inbox and context-print specs, `design.md` and `proposal.md`.
+- `785eae8` fix(context): close the findings of the second verify of the reader
+
+### Checks
+
+- Red check by hand: the four context modules ran 294 tests with 4 failures, each on an assertion and none on an error, all of them new tests. The guard test (two cards over two reads) passed; it guards behaviour that the tests of S11 cover already, so it has no break check of its own.
+- The budget test drives the budget through a stand-in clock in the reader's own file, so it does not depend on the speed of the machine.
+- Test lock against `bc7da21`: no test file or fixture differs.
+- Full suite after the code: 2501 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Leads
+
+- The leads of the first fix round still stand: the `card` field of `status.yaml`, the `core.worktree` branch with no test, the bytes of the sha256 of a malformed line, a malformed-line test only for `messages.jsonl`, and no test of the tie rule or of a question settled by a replace.
+- A malformed line yields a fault in the run whatever thread it stands in, and after the budget is spent; the requirement is unconditional.
