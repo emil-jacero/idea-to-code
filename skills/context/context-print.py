@@ -9,7 +9,7 @@
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
 was sent, and the decisions with their why and a mark on each second look. It then lists what the
 Inbox brought: the records whose source kind is `inbox` that stand after the newest `event` (an answer
-with its question, an interaction by its kind), and the last `seq` of `inbox-cursor.json`; with no
+with its question, an interaction by its kind, a status by its state and, for a fault, its why), and the last `seq` of `inbox-cursor.json`; with no
 cursor file it says that the Inbox was not read.
 
 autonomy prints `<value> (<source>)`: the newest autonomy event of the run, then the workspace
@@ -122,8 +122,8 @@ def _inbox_line(r, by_id):
         ask = _first_line(body_of(asked).get("ask", "")) if asked else "(unknown question)"
         given = _one_line(b.get("choice") or b.get("other") or b.get("text"))
         return "- answer to %s: %s" % (ask, given)
-    kind = b.get("kind") or r.get("type")
-    detail = _one_line(b.get("reaction") or b.get("text") or b.get("note"))
+    kind = b.get("kind") or b.get("state") or r.get("type")
+    detail = _one_line(b.get("reaction") or b.get("text") or b.get("note") or b.get("why"))
     return "- %s %s%s" % (r.get("type"), kind, ": %s" % detail if detail else "")
 
 

@@ -372,8 +372,9 @@ The reader:
    also when the line yields no record, and also a line that the format check then stops on;
 3. checks each line: `v` must be 1, the kind must be known, and each field the reader relies on must
    be there. Fields it does not know are ignored, as Plannotator promises in its source;
-4. takes the lines with a `seq` above the cursor, in `seq` order, and compares each with the line
-   before it for the same id, so that a change of state becomes one record:
+4. takes the lines with a `seq` above the cursor, in one `seq` order across every project that names the
+   root, and gives each Plannotator record and target one key that it checks against the sources of the
+   log, so that a change of state becomes one record:
 
 | Plannotator change | Record |
 | --- | --- |
@@ -438,8 +439,8 @@ no thread, so the reader finds nothing to read.
 **Side effects.** None. Reading the files settles nothing in Plannotator: no "Sent" mark is cleared
 and no wake is lost, which a read of `read_thread` as a session would do.
 
-**Reads and writes.** Reads Plannotator's files and the run's log and cursor; appends records and
-rewrites `inbox-cursor.json`.
+**Reads and writes.** Reads Plannotator's files and the run's log and cursor; appends records, appends
+each new raw line of a linked thread to `inbox/<thread id>.jsonl`, and rewrites `inbox-cursor.json`.
 
 **When it runs.** From the capture hooks on each prompt and at the end of each turn, and whenever
 the agent calls it (in agy, after each Inbox reply).
@@ -635,7 +636,7 @@ the log.
 
 | Print | Holds | Reader |
 | --- | --- | --- |
-| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the open leads; what the Inbox brought since the session's last event (the answers, with their question, and the interactions, by kind), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
+| `resume` | The idea; the last event, with its note; the autonomy; the linked threads; the open questions, with where each was sent; the decisions that wait for a second look; the decisions with their why; the proposals that wait; the open leads; what the Inbox brought after the run's newest event (the answers, with their question, the interactions by kind, and the statuses by their state, a fault with its why), the last Inbox `seq` read, or the line `The Inbox was not read.` when the run has no `inbox-cursor.json` | A session that starts or resumes a step |
 | `decisions` | `decisions.md`, in the sections of today: Least confident, Changed in the build, Product design, Architecture design, Program design, Slices and tests, with the block `### Critical behaviours` at the end of Product design; with the table columns Decision, Decided and By, and a `**Kept:**` line on a decision that a status `kept` names | The write stage, the plan gate, the writer briefs, Verify's decisions check and Ship's final review |
 | `cards` | One Inbox message body with a question block for each open question not yet sent, in the form of the `idea-to-code:inbox` skill; or the lettered chat form with `--chat` | The session, to ask |
 | `batch` | One card per waiting proposal of the phase, for the phase-end batch | The owner |
@@ -941,7 +942,9 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 ```
 
 - `--budget`: the time the read may take. Past it, the reader reads no further line, writes the
-  cursor for the lines it consumed, and exits 0; the next read goes on from there. The hooks pass it.
+  cursor for the lines it consumed, and exits 0; the next read goes on from there. The lines of every
+  project that names the root are read in one `seq` order, so a read that the budget stops leaves no
+  unread line below the cursor. The hooks pass it.
 
 - `--data-dir`: Plannotator's data folder; default `PLANNOTATOR_DATA_DIR`, else
   `<home>/.plannotator`.
@@ -969,8 +972,8 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
   a later line of the same record writes nothing twice.
 - Exit 2: no run folder; a `--data-dir` that does not exist.
 
-It hides Plannotator's file layout and line form, the project key, the cursor, the snapshot
-comparison, the card match, the recovery after a deleted thread and the dedupe.
+It hides Plannotator's file layout and line form, the project key, the cursor, the one key of each
+record, the card match, the recovery after a deleted thread and the dedupe.
 
 ### Capture hooks: context-capture
 
