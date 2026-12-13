@@ -5,6 +5,7 @@ words of the idea. The fixture log is maintainer/fixtures/context/resume-one-ide
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -173,6 +174,86 @@ class ResumeFullTest(unittest.TestCase):
             found = out.find(word, position)
             self.assertNotEqual(found, -1, "%r missing, or out of order, in:\n%s" % (word, out))
             position = found + len(word)
+
+
+INBOX_RUN = os.path.join(ROOT, "maintainer", "fixtures", "context", "resume-inbox")
+
+
+class ResumeInboxTest(unittest.TestCase):
+    """Slice S12 of context-inbox: the part of `resume` that the Inbox brought.
+
+    The fixture run folder resume-inbox holds a log and an `inbox-cursor.json` whose `seq` is 41.
+    Before the newest `event` (a `stopped`), the Inbox brought an answer to "Which battery powers
+    the trap?" and a reaction "Thanks". After it, the Inbox brought an answer "A steel clamp" to
+    "Which camera mounts on the fence post?" and a reaction "Looks good", and the chat brought an
+    answer to "Which colour is the trap case?". Every question is settled, so no other part of
+    `resume` names one. The spec fixes no layout: a test finds a record by a word of it and reads
+    the line that holds it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.run_dir = os.path.join(self.tmp.name, "my-run")
+
+    def env(self):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        env["HOME"] = self.tmp.name
+        return env
+
+    def resume(self):
+        done = subprocess.run([sys.executable, PRINT, "resume", "--run", self.run_dir],
+                              capture_output=True, text=True, env=self.env(), cwd=self.tmp.name)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def inbox_run(self):
+        shutil.copytree(INBOX_RUN, self.run_dir)
+        return self.resume()
+
+    def line_with(self, out, word):
+        lines = [ln for ln in out.splitlines() if word in ln]
+        self.assertTrue(lines, "no line holds %r in:\n%s" % (word, out))
+        return lines[0]
+
+    def test_the_inbox_answer_is_listed_with_its_question(self):
+        out = self.inbox_run()
+        line = self.line_with(out, "Which camera mounts on the fence post?")
+        self.assertIn("A steel clamp", line)
+        self.assertIn("answer", line.lower())
+
+    def test_the_inbox_reaction_is_listed(self):
+        out = self.inbox_run()
+        line = self.line_with(out, "Looks good")
+        self.assertIn("reaction", line)
+
+    def test_the_last_seq_of_the_cursor_file_is_shown(self):
+        out = self.inbox_run()
+        lines = [ln for ln in out.splitlines() if "seq" in ln.lower() and re.search(r"\b41\b", ln)]
+        self.assertTrue(lines, "no line shows the seq 41 in:\n%s" % out)
+
+    def test_only_what_the_inbox_brought_after_the_newest_event_is_listed(self):
+        out = self.inbox_run()
+        self.line_with(out, "Which camera mounts on the fence post?")
+        self.line_with(out, "Looks good")
+        self.assertNotIn("Which battery powers the trap?", out)
+        self.assertNotIn("Thanks", out)
+
+    def test_an_answer_from_the_chat_after_the_newest_event_is_not_listed(self):
+        out = self.inbox_run()
+        self.line_with(out, "Which camera mounts on the fence post?")
+        self.assertNotIn("Which colour is the trap case?", out)
+
+    def test_a_run_with_a_cursor_file_does_not_say_the_inbox_was_not_read(self):
+        out = self.inbox_run()
+        self.assertIn("Looks good", out)
+        self.assertNotIn("inbox was not read", out.lower())
+
+    def test_the_inbox_was_not_read_when_the_run_holds_no_cursor_file(self):
+        os.makedirs(self.run_dir)
+        shutil.copy(FIXTURE, os.path.join(self.run_dir, "log.jsonl"))
+        out = self.resume()
+        self.assertIn(IDEA, out)
+        self.assertIn("inbox was not read", out.lower())
 
 
 REPO_TEXT = "version: 1\nglobal:\n  plannotator: on\n%srepo:\n  specs: on\n  side_steps: on\n  gates:\n    plan: on\n    result: on\n"
