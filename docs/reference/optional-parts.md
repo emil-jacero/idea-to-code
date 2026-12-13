@@ -237,6 +237,26 @@ run, and the other four parts are skipped.](../../diagrams/slice-without-specs.s
 > **Open:** A small change in a repo without specs has no Done when line, although this build
 > relies on it. Until this is decided, the profile says how the project builds such a change.
 
+## Switches for the topics of Program design
+
+**When a project needs it.** A repo whose written rules already settle a topic of Program design,
+or whose owner does not want to answer its points: for example a repo with a fixed layout and fixed
+names, or one that leaves its error handling to the agent.
+
+**Where it joins the path.** The stage Program design of the Idea phase
+([Stage 5: Program design](idea.md#stage-5-program-design)). The keys `repo.program_design.interfaces`,
+`repo.program_design.libraries`, `repo.program_design.errors` and
+`repo.program_design.layout_and_names` of `i2c.yaml` each take `on` or `off`.
+
+**Without it.** Each topic is `on`, as it is when its key is absent: the agent asks the owner each
+point of a topic that has two real options and no written rule settles it.
+
+A topic that is `off` is decided by the agent alone. It records each point of the topic as a choice
+of its own and asks nothing, and the result of the topic still stands in the plan. A decision of the
+five kinds of the owner (scope, a public contract, a breaking change, a security trade-off, a new
+dependency) still goes to the owner, and a library that is new to the repo still comes to the owner
+with its library sheet ([The four topics](idea.md#the-four-topics-of-program-design)).
+
 ## Owner gates
 
 **When a project needs it.** The owner wants to review the plan before the build, or the verified

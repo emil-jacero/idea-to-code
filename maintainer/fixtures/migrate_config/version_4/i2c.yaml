@@ -1,0 +1,23 @@
+version: 4
+
+global:
+  plannotator: on
+  autonomy: step
+  models:
+    large: opus
+
+repo:
+  specs: on
+  glossary: "GLOSSARY.md"
+  adr_folder: "adr/"
+  openspec_store: "platform-enhancements"
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+  commands:
+    check: "make check"
+    test: "make test"
+    test_files: ["tests/**/*.py"]
+  rules:
+    merge: "The owner merges after a review."

@@ -11,7 +11,7 @@ The setup skill SHALL hold a migration program that a session runs as a command 
 
 #### Scenario: A file from before the version
 - **WHEN** the program runs on a repo whose `i2c.yaml` holds the blocks `parts` and `gates`, and the migration needs no value
-- **THEN** the file holds the current version, `version: 4`, the block `global` and the block `repo`
+- **THEN** the file holds the current version, `version: 5`, the block `global` and the block `repo`
 - **AND** the check script passes on it
 
 #### Scenario: No config file
@@ -101,7 +101,7 @@ The step to version 1 SHALL move each key of the six blocks of the old form unde
 
 #### Scenario: A workspace file
 - **WHEN** the old file holds only `workspace.plannotator: on`
-- **THEN** the new file holds the current version, `version: 4`, as its first line, `global.plannotator: on` and a block `workspace` with no key
+- **THEN** the new file holds the current version, `version: 5`, as its first line, `global.plannotator: on` and a block `workspace` with no key
 
 #### Scenario: A workspace file with an agents block
 - **WHEN** the old file holds `workspace.plannotator: on` and `agents.autonomy: run`, and no block of a repo
@@ -226,6 +226,10 @@ The setup skill SHALL hold a migration guide with one section for each version. 
 - **THEN** it says to run the program with `--kind workspace --dry-run` in a folder that setup names a workspace, to show the owner the whole list, to ask one yes, and only then to run it with `--yes`
 - **AND** it says to ask the owner whether to keep an `openspec/` folder that the program refuses
 
+#### Scenario: The section of version 5
+- **WHEN** the migration guide is read
+- **THEN** its section of version 5 holds each of the six parts, names the four new optional keys, says that a file of version 1, 2, 3 or 4 still works, and says that the program needs no value for the step
+
 ### Requirement: The version stands in four places that agree
 The current version SHALL stand in the check script, as the last step of the migration program, as the last section of the migration guide and in the example config file. The tree check of the kit SHALL fail when two of them differ.
 
@@ -263,12 +267,16 @@ For each step of the migration program, the kit SHALL hold an old example file a
 - **WHEN** the tests of the kit run
 - **THEN** one test runs the program on an example file of version 3, and sees a pass of the check script and an unchanged file after a second run
 
+#### Scenario: The step to version 5
+- **WHEN** the tests of the kit run
+- **THEN** one test runs the program on an example file of version 4, and sees a pass of the check script and an unchanged file after a second run
+
 ### Requirement: The second step changes only the line of the version
 Version 2 changes no key of `i2c.yaml`: it exists because the example OpenSpec config that setup copies into a repo changed. The step to version 2 SHALL change no key and no value, and SHALL need no value. On a file of version 1, the program SHALL write the current version on the line of the version, and SHALL keep each other byte of the file, each comment included. A file of version 1 SHALL still work: on such a file the check script SHALL exit 0 and print its line of news.
 
 #### Scenario: A file of version 1
 - **WHEN** the program runs on a file of version 1
-- **THEN** the file holds the current version, `version: 4`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
+- **THEN** the file holds the current version, `version: 5`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
 
 #### Scenario: A file of version 1 with comments
 - **WHEN** the program runs on a file of version 1 that holds a comment on the line of a key and a comment line between two blocks
@@ -276,7 +284,7 @@ Version 2 changes no key of `i2c.yaml`: it exists because the example OpenSpec c
 
 #### Scenario: A trial run on a file of version 1
 - **WHEN** the program runs with `--dry-run` on a file of version 1
-- **THEN** the output says that the file would be at version 4, and the bytes of the file are unchanged
+- **THEN** the output says that the file would be at version 5, and the bytes of the file are unchanged
 
 #### Scenario: A file of version 1 before its migration
 - **WHEN** the check script runs on a file of version 1 that holds each required key
@@ -287,7 +295,7 @@ Version 3 exists because the example OpenSpec config that setup copies into a re
 
 #### Scenario: A file of version 2
 - **WHEN** the program runs on a file of version 2
-- **THEN** the file holds the current version, `version: 4`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
+- **THEN** the file holds the current version, `version: 5`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
 
 #### Scenario: A file of version 2 with comments
 - **WHEN** the program runs on a file of version 2 that holds a comment on the line of a key and a comment line between two blocks
@@ -295,7 +303,7 @@ Version 3 exists because the example OpenSpec config that setup copies into a re
 
 #### Scenario: A trial run on a file of version 2
 - **WHEN** the program runs with `--dry-run` on a file of version 2
-- **THEN** the output says that the file would be at version 4, and the bytes of the file are unchanged
+- **THEN** the output says that the file would be at version 5, and the bytes of the file are unchanged
 
 #### Scenario: A file of version 2 before its migration
 - **WHEN** the check script runs on a file of version 2 that holds each required key
@@ -306,11 +314,11 @@ Version 4 exists because the block `workspace` gained the optional key `openspec
 
 #### Scenario: A file of version 3
 - **WHEN** the program runs on a repo file of version 3
-- **THEN** the file holds `version: 4`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
+- **THEN** the file holds the current version, `version: 5`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
 
 #### Scenario: A workspace file of version 3
 - **WHEN** the program runs on a workspace file of version 3 that holds `workspace: {}`
-- **THEN** the file holds `version: 4` and `workspace: {}`, and each other byte is unchanged
+- **THEN** the file holds the current version, `version: 5`, and `workspace: {}`, and each other byte is unchanged
 
 #### Scenario: A file of version 3 with comments
 - **WHEN** the program runs on a file of version 3 that holds a comment on the line of a key and a comment line between two blocks
@@ -325,7 +333,7 @@ The migration program SHALL take `--kind workspace` and `--kind repo`. With `--k
 
 #### Scenario: A repo file in a workspace
 - **WHEN** the program runs with `--kind workspace --yes` on a folder whose file holds `global.plannotator: on` and a block `repo` with gates, commands and rules
-- **THEN** the file holds `version: 4`, `global.plannotator: on` and the block `workspace`, and the output names each value of the block `repo` as removed
+- **THEN** the file holds the current version, `version: 5`, `global.plannotator: on` and the block `workspace`, and the output names each value of the block `repo` as removed
 
 #### Scenario: A file from before the version in a workspace
 - **WHEN** the program runs with `--kind workspace --yes` on a file that holds the blocks `parts`, `gates` and `rules` and `agents.autonomy: run`
@@ -385,3 +393,26 @@ With `--kind repo`, the program SHALL list the two sections that setup writes in
 #### Scenario: A folder set up as a workspace by mistake
 - **WHEN** the program runs with `--kind repo --yes` on a folder whose `AGENTS.md` holds the section `## Workspace` that setup wrote, and a section of the owner's own
 - **THEN** the section `## Workspace` is gone, the owner's section stays, and the file `i2c.yaml` is a repo file
+
+### Requirement: The fifth step changes only the line of the version
+Version 5 exists because the block `repo` gained four optional keys: `commands.test_scope`, `property_tool`, `test_strategy` and `program_design`. The step to version 5 SHALL change no key and no value, and SHALL need no value. On a file of version 4, the program SHALL change only the number on the line of the version, and SHALL keep each other byte, each comment and line end included. A file of version 1 to 4 SHALL still work: the check script SHALL exit 0 on it with its line of news.
+
+#### Scenario: A repo file of version 4
+- **WHEN** the program runs on a repo file of version 4
+- **THEN** the file holds the current version, `version: 5`, the program exits 0, and the check script passes on the file with no line that starts with `news:`
+
+#### Scenario: A workspace file of version 4
+- **WHEN** the program runs on a workspace file of version 4 that holds `workspace.openspec_store`
+- **THEN** the file holds the current version, `version: 5`, and the same `workspace.openspec_store`, and each other byte is unchanged
+
+#### Scenario: A file of version 4 with comments and line ends of its own
+- **WHEN** the program runs on a file of version 4 that holds a comment on the line of a key, a comment line between two blocks and Windows line ends
+- **THEN** the new file differs from the old one only in the digit on the line of the version
+
+#### Scenario: A second run
+- **WHEN** the program runs again on the file that it migrated to version 5
+- **THEN** it says that the file is current, exits 0 and changes no byte
+
+#### Scenario: A file of version 4 before its migration
+- **WHEN** the check script runs on a file of version 4 that holds each required key
+- **THEN** it exits 0 and prints one line that starts with `news:` and names `/idea-to-code:setup`

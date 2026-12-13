@@ -45,7 +45,7 @@ BYS = ("owner", "delegated", "agent", "rule")
 # in the answer. A key that the form does not know goes last, in its own order.
 TOP_ORDER = ("idea", "idea_history", "claims", "critical", "entries")
 CLAIM_ORDER = ("id", "claim", "mark", "source", "read_at")
-CRITICAL_ORDER = ("behaviour", "criterion", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at")
+CRITICAL_ORDER = ("behaviour", "criterion", "criterion_from", "why", "by", "at", "dropped_by", "dropped_why", "dropped_at")
 ENTRY_ORDER = (
     "id", "type", "phase", "scope", "kind", "status", "opened_by", "replaces", "asked",
     "question", "background", "options", "pros", "cons", "recommended", "reason", "stakes", "stopped",
@@ -293,6 +293,31 @@ def mark_words(args):
     return " ".join((args.behaviour or "").split()), (args.why or "").strip()
 
 
+CRITERIA_HEADING = "## Criteria of a critical behaviour"
+
+
+def project_criteria():
+    """The criteria that the test strategy document of this repo lists, with the path as `repo.test_strategy` writes it.
+
+    The repo is the git repo of the folder that the tool runs in. No repo, no `i2c.yaml`, no key, or a key that names a missing file gives no criteria."""
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+        config = yaml.safe_load((Path(top) / "i2c.yaml").read_text(encoding="utf-8"))
+        path = config["repo"]["test_strategy"]
+        text = (Path(top) / path).read_text(encoding="utf-8")
+    except (OSError, subprocess.SubprocessError, yaml.YAMLError, KeyError, TypeError, ValueError):
+        return [], None
+    names, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.rstrip() == CRITERIA_HEADING
+        elif inside and line.startswith("- ") and ":" in line:
+            name = line[2:].split(":", 1)[0].strip()
+            if name and name not in names:
+                names.append(name)
+    return names, str(path)
+
+
 def cmd_critical_add(args):
     """Add a mark: a behaviour that is critical by one criterion, with its why; the list is created if it is missing."""
     refuse_archive(args.run)
@@ -301,18 +326,29 @@ def cmd_critical_add(args):
         raise Refusal("critical add needs --behaviour: the name of a requirement of the change")
     if not why:
         raise Refusal("critical add needs --why: one sentence on why the behaviour is critical")
+    criterion = " ".join((args.criterion or "").split())
+    criterion_from = None
+    if criterion not in CRITERIA:
+        project, source = project_criteria()
+        if criterion not in project:
+            raise Refusal("critical add: %r is not a criterion here; the accepted criteria are %s"
+                          % (criterion, ", ".join(CRITERIA + tuple(project))))
+        criterion_from = source
     with Locked(args.run):
         data = load(args.run)
         marks = list(data.get("critical") or [])
         if any(standing(m) and m.get("behaviour") == behaviour for m in marks):
             raise Refusal("the behaviour %r already holds a mark that stands" % behaviour)
-        marks.append({
-            "behaviour": behaviour, "criterion": args.criterion, "why": why, "by": args.by,
+        mark = {
+            "behaviour": behaviour, "criterion": criterion, "why": why, "by": args.by,
             "at": now(), "dropped_by": None, "dropped_why": None, "dropped_at": None,
-        })
+        }
+        if criterion_from:
+            mark["criterion_from"] = criterion_from
+        marks.append(mark)
         data["critical"] = marks
         write_ledger(args.run, data)
-    print("marked %s as critical by %s" % (behaviour, args.criterion))
+    print("marked %s as critical by %s" % (behaviour, criterion))
     return 0
 
 
@@ -1116,8 +1152,8 @@ def cmd_check(args):
         else:
             label = "mark %d" % place
             failures.append("critical: mark %d holds no behaviour" % place)
-        if mark.get("criterion") not in CRITERIA:
-            failures.append("critical: %s holds the criterion %r, which is not one of %s"
+        if mark.get("criterion") not in CRITERIA and not mark.get("criterion_from"):
+            failures.append("critical: %s holds the criterion %r, which is not one of %s and names no criterion_from"
                             % (label, mark.get("criterion"), ", ".join(CRITERIA)))
         if mark.get("by") not in MARK_BYS:
             failures.append("critical: %s is by %r, which is not one of %s"
@@ -1922,7 +1958,7 @@ def build_parser():
         "an empty why or a behaviour that holds a mark already")
     run_option(sub)
     sub.add_argument("--behaviour", required=True, help="the name of a requirement of the change")
-    sub.add_argument("--criterion", required=True, choices=CRITERIA, help="why the behaviour is critical")
+    sub.add_argument("--criterion", required=True, help="why the behaviour is critical: one of the four, or a criterion of the test strategy document")
     sub.add_argument("--why", required=True, help="one sentence on why the behaviour meets the criterion")
     sub.add_argument("--by", choices=MARK_BYS, default="agent", help="who marks the behaviour; agent when left out")
     sub.set_defaults(func=cmd_critical_add)

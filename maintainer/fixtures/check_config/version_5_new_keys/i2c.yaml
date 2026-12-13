@@ -1,0 +1,23 @@
+version: 5
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+  commands:
+    test: "python3 -m pytest"
+    test_scope:
+      command: [python3, -m, pytest, -q]
+      each: folder
+  property_tool: hypothesis
+  test_strategy: "docs/test-strategy.md"
+  program_design:
+    interfaces: on
+    libraries: off
+    errors: on
+    layout_and_names: off

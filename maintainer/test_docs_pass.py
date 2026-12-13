@@ -187,9 +187,15 @@ def section_of_step(text, n):
 
 
 class ReferenceDocsCase(RuleCase):
-    def test_the_build_reference_names_the_docs_pass_in_report_and_hand_off(self):
-        stage = section(read(BUILD_DOC), r"Report and hand-off")
-        self.assertRule(stage, "stage Report and hand-off of docs/reference/build.md", r"docs pass|docs writer", r"docs commit")
+    def test_the_build_reference_names_the_docs_pass_in_whole_suite_and_docs(self):
+        # The docs pass stays as it is, inside the stage Whole suite and docs (design.md of
+        # build-stages-and-tests, Non-Goals; decision "What happens to the docs pass of the build
+        # in this change?").
+        # Scenario: Each phase document holds its stages in order
+        # Fails when: the stage Whole suite and docs of build.md is missing, or names no docs pass and no docs commit
+        stage = section(read(BUILD_DOC), r"^Stage \d+: Whole suite and docs\s*$")
+        self.assertRule(stage, "stage Whole suite and docs of docs/reference/build.md",
+                        r"docs pass|docs writer", r"docs commit")
 
     def test_the_verify_reference_names_the_docs_check_in_review(self):
         stage = section(read(VERIFY_DOC), r"^Stage 3: Review|Review")

@@ -1,6 +1,6 @@
 # The migration guide
 
-A migration takes a repo from the version that its `i2c.yaml` holds to the current version. The program `migrate_config.py` in this folder moves each key that is the same in every repo. This guide holds the rest: what needs a question to the owner, and what needs a judgement. Setup loads it when a file is from before the version or behind the current version. It has one section for each version, `## Version <n>`, in order. Read the section of each version above the version of the file, up to the current version: a file of version 1 reads the sections of versions 2 and 3, and a file of version 2 reads the section of version 3 only. A file with no version is a file from before the version: read from the section of version 1.
+A migration takes a repo from the version that its `i2c.yaml` holds to the current version. The program `migrate_config.py` in this folder moves each key that is the same in every repo. This guide holds the rest: what needs a question to the owner, and what needs a judgement. Setup loads it when a file is from before the version or behind the current version. It has one section for each version, `## Version <n>`, in order. Read the section of each version above the version of the file, up to the current version: a file of version 1 reads the sections of versions 2 to the current version, and a file of the version before the current one reads the last section only. A file with no version is a file from before the version: read from the section of version 1.
 
 ## Run the program
 
@@ -213,4 +213,33 @@ A folder that setup names a repo but whose `i2c.yaml` is a workspace file is the
 
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - In a workspace, the cleanup ran with the one yes of the owner, or the owner kept `openspec/`, and a second run with `--kind workspace` lists nothing.
+- A second run of the program says that the file is current.
+
+## Version 5
+
+### Why version 5 exists
+
+The block `repo` of the `i2c.yaml` of a repo gained four optional keys: `repo.commands.test_scope` (the command that runs the tests of a slice, as a list of words, with `each`, which is `path` or `folder`), `repo.property_tool` (the name of the property-based test tool, as text), `repo.test_strategy` (the path of the test strategy document, from the root of the repo) and `repo.program_design` (a switch for each topic of Program design: `interfaces`, `libraries`, `errors` and `layout_and_names`). Version 5 changes no key and no value of a file that exists.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1, 2, 3 or 4 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 5
+
+- It writes `version: 5` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it. A file gets none of the four keys: the owner adds one when the repo has the part.
+- A file from before the version goes through the steps to versions 1, 2, 3 and 4 first, and ends at `version: 5`.
+
+### What the session asks the owner in version 5
+
+No value.
+
+### What the session changes in the other files in version 5
+
+The session changes no other file for the step to version 5.
+
+### When the migration of version 5 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - A second run of the program says that the file is current.
