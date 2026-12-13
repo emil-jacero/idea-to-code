@@ -29,7 +29,7 @@ A tracking item is one issue in the place of the tracker on the git host, and ne
 Write an item only after the owner approves the list of repos in merge order.
 
 1. Write the body in the form of The item to a file outside the repo.
-2. The place is the tracker of the work: `workspace.tracker` in a workspace, `repo.tracker` in a repo. Run:
+2. The place is the tracker of the workspace, `workspace.tracker`. Run:
 
 ```sh
 gh issue create --repo <place> --title "<title>" --body-file <file>

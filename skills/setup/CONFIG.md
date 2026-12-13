@@ -13,7 +13,7 @@
 
 ## `version`
 
-A whole number of 1 or more. The current version is 5. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
+A whole number of 1 or more. The current version is 6. Setup writes it as the first line of the file. Each change of the plugin that changes what setup writes into a repo raises it by one.
 
 ## `global`
 
@@ -41,9 +41,9 @@ The choices of one repo. A key that names a place or a command is the switch of 
 | `repo.glossary` | path of the glossary file, inside the repo | `idea-to-code:domain-modeling` |
 | `repo.adr_folder` | path of the folder of the decision records, inside the repo | `idea-to-code:domain-modeling`, `idea-to-code:code-review`, `idea-to-code:tdd`, `idea-to-code:diagnosing-bugs`, `idea-to-code:slice-build`, `idea-to-code:idea`, `idea-to-code:verify` |
 | `repo.openspec_store` | text, the id of the OpenSpec store | `idea-to-code:idea` |
-| `repo.tracker` | the block of the two keys below | `idea-to-code:idea`, `idea-to-code:tracking` |
-| `repo.tracker.kind` | `issues`; required with `repo.tracker` | `idea-to-code:idea`, `idea-to-code:tracking` |
-| `repo.tracker.place` | text; required with `repo.tracker` | `idea-to-code:idea`, `idea-to-code:tracking` |
+| `repo.tracker` | the block of the two keys below | `idea-to-code:idea`, `idea-to-code:setup`, `idea-to-code:tracking` |
+| `repo.tracker.kind` | `issues`; required with `repo.tracker` | `idea-to-code:idea`, `idea-to-code:setup`, `idea-to-code:tracking` |
+| `repo.tracker.place` | text; required with `repo.tracker` | `idea-to-code:idea`, `idea-to-code:setup`, `idea-to-code:tracking` |
 | `repo.side_steps` | `on` or `off`, required | `idea-to-code:idea`, `idea-to-code:grilling`, `idea-to-code:library-check` |
 | `repo.property_tool` | text, the name of the property-based test tool; a present key means that the repo has one | `idea-to-code:slice-build` |
 | `repo.test_strategy` | path of the test strategy document, inside the repo | `idea-to-code:slice-build`, `idea-to-code:idea` |

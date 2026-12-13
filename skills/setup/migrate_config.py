@@ -132,6 +132,22 @@ GUIDE_LINES = [
 # The template of the two sections that setup writes into the guide of a workspace. The plugin
 # root, which holds `examples/`, is two folders above this file's folder.
 GUIDE_TEMPLATE = Path(__file__).resolve().parent.parent.parent / "examples" / "workspace-guide.md"
+# Lines of the template of version 5 that the template of today words otherwise: the third bullet
+# of the places of the work and the sentence on shared terms and decisions, as setup wrote them.
+VERSION_5_GUIDE_LINES = (
+    ("- Work of several repos that is no enhancement becomes one run of the workspace, which ends "
+     "with the repos in merge order and one idea line for each. When `workspace.tracker` in "
+     "`i2c.yaml` names a tracker, the run of the workspace also writes one tracking item there, "
+     "after you approve the list of repos, and each idea line ends with `Part of` and the item.",
+     "- Work of several repos that is no enhancement becomes one run of the workspace, which ends "
+     "with the repos in merge order and one idea line for each."),
+    ("The workspace stores no term and no decision. A decision that binds several repos goes to "
+     "the OpenSpec store of the workspace, to a tracking item, or nowhere when it needs no "
+     "record. A term that several repos use goes to the glossary of each repo that uses it.",
+     "The workspace stores no term and no decision. A decision that binds several repos goes to "
+     "the OpenSpec store of the workspace, to a tracking issue, or nowhere when it needs no "
+     "record. A term that several repos use goes to the glossary of each repo that uses it."),
+)
 TABLE_LINE = re.compile(r"^\s*\|.*\|\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 HEADING = re.compile(r"^#{1,2} ")
@@ -979,14 +995,20 @@ class Cleanup:
         return self.items
 
     def template_sections(self):
-        """The sections of examples/workspace-guide.md: (heading, fixed lines)."""
+        """The sections of examples/workspace-guide.md: (heading, fixed lines), then the same
+        sections in the form of version 5 when a fixed line differs there."""
         try:
             with open(str(GUIDE_TEMPLATE), encoding="utf-8") as stream:
                 lines = stream.read().splitlines()
         except (OSError, UnicodeDecodeError) as error:
             raise Unmigratable("%s cannot be read: %s" % (GUIDE_TEMPLATE, error))
-        return [(heading, fixed_lines(lines[start + 1:end]))
-                for heading, start, end in split_sections(lines)]
+        sections = [(heading, fixed_lines(lines[start + 1:end]))
+                    for heading, start, end in split_sections(lines)]
+        older = dict(VERSION_5_GUIDE_LINES)
+        for heading, fixed in list(sections):
+            if any(line in older for line in fixed):
+                sections.append((heading, [older.get(line, line) for line in fixed]))
+        return sections
 
     def find_sections(self):
         """Fill the list with the sections that setup wrote into a workspace guide."""

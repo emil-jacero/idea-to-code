@@ -15,4 +15,4 @@ When the place of the work is unclear, ask the owner one question that names the
 
 ## Shared terms and decisions
 
-The workspace stores no term and no decision. A decision that binds several repos goes to the OpenSpec store of the workspace, to a tracking issue, or nowhere when it needs no record. A term that several repos use goes to the glossary of each repo that uses it.
+The workspace stores no term and no decision. A decision that binds several repos goes to the OpenSpec store of the workspace, to a tracking item, or nowhere when it needs no record. A term that several repos use goes to the glossary of each repo that uses it.

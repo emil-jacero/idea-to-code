@@ -53,8 +53,8 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - Each background side step gets a card that the session makes when the side step starts and closes when it reports.
 - A side step whose finding needs a decision of the owner puts its card in In review, with a "You:" line.
 - Work that runs in parallel stays read-only: research and runnable checks.
-- One Board initiative per item, named by the title of the item. The run of the workspace makes the initiative after it writes the item.
-- The card of a repo run whose idea names the item (its `Part of` line) names that initiative.
+- One Board initiative per tracking item, named by the title of the item. The run of the workspace makes the initiative after it writes the item.
+- The card of a repo run whose idea names the tracking item (its `Part of` line) names that initiative.
 
 ## Who writes
 

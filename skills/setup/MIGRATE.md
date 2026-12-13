@@ -87,7 +87,7 @@ The OpenSpec config that setup copied into `openspec/config.yaml` goes stale, be
 - In the same block, `Apply pushes nothing` became `The build pushes nothing`.
 - In `rules.design`, the rule on the `## Slices` section now says `exactly five fields`, not four, and names the field `May affect:` between `Seam:` and `Depends on:`. It is the paths of the existing test files that the slice may break, or `none`. Release 0.8.0 added it.
 
-Show the owner each line that differs from the example and is not a line of the project's own, and ask before you change one. A line that the project wrote for itself stays. On a yes, change that line to the words of the example. On a no, leave it.
+Show the owner each line that differs from the example and is not a line of the project's own, and ask before you change one. A line that the project wrote for itself stays. On a yes, change each such line to the words of the example. On a no, leave it.
 
 Change no other file of the repo in this migration.
 
@@ -207,7 +207,7 @@ The cleanup of a workspace set up as a repo. An earlier setup treated a folder t
 4. After the yes, run the program with `--kind workspace --yes`. The program removes exactly the list: `.claude/settings.json`, the line `@AGENTS.md`, the section `## Text rules` and every other line and file stay.
 5. When the program refuses `openspec/` with exit 1 because it holds a change or a spec, ask the owner whether to keep it as the store of the work of the workspace, with `--keep-openspec`, or to stop. On a keep, run steps 1 to 4 again with `--keep-openspec` added. On a stop, change nothing. A later run with `--kind workspace` needs `--keep-openspec` again: without it the program lists `openspec/` or refuses it once more.
 
-A folder that setup names a repo but whose `i2c.yaml` is a workspace file is the mirror: run the program with `--kind repo --dry-run`, show the owner what it prints, ask one yes, and run it with `--kind repo --yes`. The program turns the file into a repo file with the switches of a repo at the defaults of `examples/i2c.yaml`, and `workspace.openspec_store` becomes `repo.openspec_store`. Its list holds the two sections of the workspace guide that setup wrote into `AGENTS.md` and `CLAUDE.md`, as `examples/workspace-guide.md` gives them, with the rows of the table of repos not compared. A section of the same heading that lacks a line of the example file is the owner's, and stays. The program removes no other file, so a call without `--yes` writes nothing when the list is not empty, and exits 3.
+A folder that setup names a repo but whose `i2c.yaml` is a workspace file is the mirror: run the program with `--kind repo --dry-run`, show the owner what it prints, ask one yes, and run it with `--kind repo --yes`. The program turns the file into a repo file with the switches of a repo at the defaults of `examples/i2c.yaml`, and `workspace.openspec_store` becomes `repo.openspec_store`. Its list holds the two sections of the workspace guide that setup wrote into `AGENTS.md` and `CLAUDE.md`, as `examples/workspace-guide.md` gives them, or as its version 5 gave them, with the rows of the table of repos not compared. A section of the same heading that lacks a line of the example file is the owner's, and stays. The program removes no other file, so a call without `--yes` writes nothing when the list is not empty, and exits 3.
 
 ### When the migration of version 4 is done
 
@@ -267,11 +267,12 @@ No value.
 
 ### What the session changes in the other files in version 6
 
-In a workspace, the section `## Workspace` that setup copied into `AGENTS.md` holds the old form of one line. Compare it with `examples/workspace-guide.md`:
+In a workspace, the sections `## Workspace` and `## Shared terms and decisions` that setup copied into `AGENTS.md` hold the old form of one line each. Compare it with `examples/workspace-guide.md`:
 
 - In the list of the three places of the work, the third bullet, on work of several repos that is no enhancement: it ended after the repos in merge order and one idea line for each. It now adds that when `workspace.tracker` in `i2c.yaml` names a tracker, the run of the workspace also writes one tracking item there, after the owner approves the list of repos, and that each idea line ends with `Part of` and the item.
+- In the section `## Shared terms and decisions`, the sentence on where a decision that binds several repos goes: it named a tracking issue. It now names a tracking item.
 
-Show the owner the line if it differs from the example and is not a line of the project's own, and ask before you change it. A line that the project wrote for itself stays. On a yes, change that line to the words of the example. On a no, leave it. A repo that is no workspace has no such section.
+Show the owner each line if it differs from the example and is not a line of the project's own, and ask before you change it. A line that the project wrote for itself stays. On a yes, change each such line to the words of the example. On a no, leave it. A repo that is no workspace has no such section.
 
 Change no other file of the repo in this migration.
 

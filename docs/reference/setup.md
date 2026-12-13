@@ -95,7 +95,7 @@ Setup writes no block `repo`, no `openspec/` folder, no generated OpenSpec skill
 or verify line in a workspace. At its end it names each child repo that holds no `i2c.yaml` and the
 command to run there, `/idea-to-code:setup`. A repo below a workspace that names a store gets that
 store as the recommended answer of its own question on `repo.openspec_store`, and the answer goes
-into the repo's own file, so that a lone clone knows its store. A rule that must hold in a child
+into the repo's own file, so that a lone clone knows its store. Its question on `repo.tracker` likewise recommends the `workspace.tracker` of the workspace. A rule that must hold in a child
 repo stands in the skills and in the config files, not only in the workspace guide, because a child
 repo in `agy` never reads a guide above its git root.
 
