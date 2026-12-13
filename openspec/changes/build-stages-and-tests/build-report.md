@@ -225,7 +225,7 @@ No answer changed what the ledger settled, so the round wrote no ledger entry. T
 ### Commits
 
 - `ecae1d2` test(slice-build): cover the findings of the first verify pass. It carries the two spec edits. 21 tests red for the right reason, 0 errors; 23 guard tests, each failing under a one-line break.
-- `f58f6e2` fix(slice-build): correct the runner and docs after the first verify. After it, the whole suite passed (2,735 tests, 730 s).
+- `f58f6e2` fix(slice-build): correct the runner and docs after the first verify. Before it, on the same files, the whole suite passed (2,735 tests, 730 s).
 
 ### Checks
 
@@ -275,7 +275,7 @@ No answer changed what the ledger settled: the critical mark on passing each tes
 ### Commits
 
 - `1aceac7` test(slice-build): guard the rewrite of a test path with a dash. It carries the spec edit. 6 guard tests: 5 fail under a break that removes the rewrite, and the sixth, which keeps a path with a `-` inside it unchanged, fails under a break that over-applies it.
-- `702b18b` docs(reference): name the gap-question exception and when find runs. After it, the whole suite passed (2,741 tests, 689 s).
+- `702b18b` docs(reference): name the gap-question exception and when find runs. Before it, on the same files, the whole suite passed (2,741 tests, 689 s).
 
 ### Checks
 
@@ -324,13 +324,13 @@ No answer changed what the ledger settled.
 
 ### Commits
 
-- `8e892f1` docs(readme): name the gap-question exception in the question rule. It carries the spec edit, as the round has no tests commit. After it, the whole suite passed (2,741 tests, 752 s).
+- `8e892f1` docs(readme): name the gap-question exception in the question rule. It carries the spec edit, as the round has no tests commit. Before it, on the same files, the whole suite passed (2,741 tests, 752 s).
 
 ### Checks
 
 - No test changed or was added, so no red check ran.
 - Test lock by hand against `1aceac7`, the newest tests commit: no test file differs.
-- The session ran the search that verify named ("one per message", "its own message", "one question per message", "one question at a time", "one lettered question") over the whole repo and gave the code writer the exact list of false places. Two hits describe the grill at Product design and stay true: `workflow.html:199` and `docs/reference/idea.md:159`.
+- The third verify pass named three phrases to search for: "one per message", "its own message" and "per round". The session searched the whole repo for "one per message", "its own message", "one question per message", "one question at a time" and "one lettered question", left out "per round", and gave the code writer the list of false places it found. The fourth pass found two more imprecise sentences among the hits of "per round". Two hits describe the grill at Product design and stay true: `workflow.html:199` and `docs/reference/idea.md:159`.
 
 ### Assumptions of the writers
 
@@ -340,6 +340,51 @@ No answer changed what the ledger settled.
 
 - The two descriptions of the grill that stay as they are (`workflow.html:199`, `docs/reference/idea.md:159`) may still read as the rule of the whole grill.
 - `docs/reference/build.md` and the runner's docstring do not mention the `./` before a path that starts with `-`.
+- The leads of the earlier rounds and verify passes stand.
+
+### Rules and check
+
+Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py through `runner.py run check`, passed at the fix commit
+
+## Fix round
+
+Base: main. The fourth verify pass, scoped by the owner's order to the commits of the third fix round, found 3 findings: two summary sentences on the question form that the third round had made imprecise, and one false line of this report. The fix round of that verify run was used, so the findings went to the owner. The owner ordered a new round in which the summary lines point to the one home of the rule instead of restating it, followed by a verify pass scoped to its commits.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1: `README.md:13`, "only the gap questions go together in one message", false with Plannotator on, where every question of a round shares one Inbox message | Owner: fix as a pointer | Fixed: the sentence links to "How the agent asks a question" in `docs/reference/README.md` and states no grouping |
+| D2: `workflow.html:213`, "the one exception" leaves out the Inbox mode | Owner: fix as a pointer | Fixed: the paragraph links to the same section and states no grouping |
+| D3: this report, the third round named five search phrases as verify's, where verify named "one per message", "its own message" and "per round" | Fix | Corrected by the session in this commit, with the phrase the session left out |
+| `README.md:261`, the row of the Idea command, restated the rule | Owner: fix as a pointer | Fixed: the bracket is the same link |
+| Lead: this report said "After it, the whole suite passed" for each fix commit, though the suite ran on the same files just before the commit | Fix | Corrected by the session in this commit: "Before it, on the same files"; the docs commit keeps "After it", because that suite ran after it |
+
+### Questions to the owner
+
+- How are the three findings of the fourth pass handled? Answer: a fourth fix round in which the three summary lines point to the one home instead of restating the rule, the session corrects its report lines, and a verify pass scoped to its commits follows.
+
+No answer changed what the ledger settled.
+
+### Commits
+
+- `588b608` docs(overview): link the question rule to its one home. Before it, on the same files, the whole suite passed (2,741 tests, 749 s).
+
+### Checks
+
+- No test changed or was added, so no red check ran.
+- Test lock by hand against `1aceac7`, the newest tests commit: no test file differs.
+- The link target, the heading "How the agent asks a question" of `docs/reference/README.md`, exists.
+
+### Assumptions of the writers
+
+- The link text is "how it asks" in the README and "how the agent asks a question" on the page.
+
+### Leads
+
+- The question rule is still written in the skills that apply it (`skills/grilling/SKILL.md`, `skills/idea/LEVELS.md`, `skills/inbox/SKILL.md`) and in `skills/CREDITS.md`, `docs/reference/idea.md` and `docs/reference/README.md`. The planned docs-system change, with its table of text files and its style guide, is the place to give each rule one home.
 - The leads of the earlier rounds and verify passes stand.
 
 ### Rules and check
