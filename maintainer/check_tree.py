@@ -61,8 +61,11 @@ rules, and nine more checks:
      comments count; `rules.specs` and `rules.design` of examples/openspec-config.yaml are keys of
      the OpenSpec config
 
-Without `--tree` the script reads the repo root, the parent of `maintainer/`.
-With `--tree DIR` it reads another copy of the tree. The `maintainer/` folder,
+Without `--tree` the script reads the files that
+`git ls-files --cached --others --exclude-standard` lists from the repo root, the parent of
+`maintainer/`: the files git would commit, and no file that git ignores. The checks that look
+for a folder use that same list, and `agy` validates a temporary copy of it.
+With `--tree DIR` it reads every file of another copy of the tree. The `maintainer/` folder,
 the `.git` folder and `.agents/skills/` (written by `openspec init` and
 `openspec update`) are never part of the tree that is read.
 
@@ -85,6 +88,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tokenize
 from pathlib import Path
 from urllib.parse import unquote
@@ -1007,19 +1011,44 @@ class Doc:
         return result
 
 
+def git_files(root):
+    """The files that git would commit in `root`: tracked, or untracked and not ignored.
+
+    Returns (paths relative to `root`, a problem or None)."""
+    try:
+        done = subprocess.run(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+            cwd=root, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return [], "`git ls-files` did not run: %s" % error
+    if done.returncode != 0:
+        return [], "`git ls-files` exits %d: %s" % (done.returncode, done.stderr.strip()[:200])
+    return [Path(rel) for rel in done.stdout.split("\0") if rel], None
+
+
 def build_tree(tree_dir):
-    """Return ({path in the tree: Doc}, [problems], the skills folder)."""
-    base = tree_dir if tree_dir is not None else ROOT
-    files, problems = {}, []
-    for path in sorted(base.rglob("*")):
-        rel = path.relative_to(base)
+    """Return ({path in the tree: Doc}, [problems]).
+
+    With no folder: the files of the git list at the repo root. With a folder: every file of it."""
+    problems = []
+    if tree_dir is None:
+        base = ROOT
+        rels, problem = git_files(base)
+        if problem:
+            problems.append(problem)
+    else:
+        base = tree_dir
+        rels = [path.relative_to(base) for path in sorted(base.rglob("*"))]
+    files = {}
+    for rel in sorted(rels):
         if rel.parts[0] in (".git", "maintainer") or "__pycache__" in rel.parts:
             continue
         if rel.parts[:2] == (".agents", "skills"):
             continue
+        path = base / rel
         if path.is_file():
             files[rel.as_posix()] = path
-    return {rel: Doc(rel, path) for rel, path in files.items()}, problems, base / "skills"
+    return {rel: Doc(rel, path) for rel, path in files.items()}, problems
 
 
 def variants(phrase):
@@ -1081,10 +1110,9 @@ def group_of(rel):
 
 
 class Run:
-    def __init__(self, tree, problems, skills_dir):
+    def __init__(self, tree, problems):
         self.tree = tree
         self.problems = problems
-        self.skills_dir = skills_dir
         self.fails = []
         self.skip = None
 
@@ -1511,10 +1539,10 @@ def check_9(run):
         if "commands" in parts[1:-1]:
             run.fail(rel, 0, "the public tree holds a `commands/` folder")
     for folder in ("commands",):
-        if run.skills_dir.parent.joinpath(folder).exists():
+        if any(rel.startswith(folder + "/") for rel in names):
             run.fail(folder + "/", 0, "the public tree holds a `%s/` folder" % folder)
-    found = sorted(path.name for path in run.skills_dir.iterdir() if path.is_dir()) \
-        if run.skills_dir.is_dir() else []
+    found = sorted({rel.split("/")[1] for rel in names
+                    if rel.startswith("skills/") and rel.count("/") >= 2})
     wanted = sorted(SKILLS + COMMANDS + [SETUP])
     if found != wanted:
         extra = sorted(set(found) - set(wanted))
@@ -1535,12 +1563,9 @@ def check_10(run):
                     command, ["SKILL.md"]):
                 run.fail(other, 0,
                          "the folder of a step command holds a file other than `SKILL.md`")
-        on_disk = run.skills_dir / command
-        if on_disk.is_dir():
-            for path in sorted(on_disk.iterdir()):
-                if path.is_dir():
-                    run.fail(folder + path.name + "/", 0,
-                             "the folder of a step command holds a folder")
+        for name in sorted({other[len(folder):].split("/")[0] for other in run.tree
+                            if other.startswith(folder) and "/" in other[len(folder):]}):
+            run.fail(folder + name + "/", 0, "the folder of a step command holds a folder")
         doc = run.need(rel)
         if doc is None:
             continue
@@ -1734,10 +1759,15 @@ def check_d(run):
         else:
             run.skip = "agy is not on the PATH"
         return
-    base = run.skills_dir.parent
+    # `agy` validates a temporary copy of the files of the tree, so it sees no ignored file.
     try:
-        done = subprocess.run([agy, "plugin", "validate", str(base), "--strict", "--json"],
-                              capture_output=True, text=True, timeout=120)
+        with tempfile.TemporaryDirectory() as copy:
+            for rel, doc in run.tree.items():
+                target = Path(copy) / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(doc.path, target)
+            done = subprocess.run([agy, "plugin", "validate", copy, "--strict", "--json"],
+                                  capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as error:
         run.fail(None, 0, "`agy plugin validate` did not run: %s" % error)
         return
@@ -2386,12 +2416,12 @@ def main(argv):
         print("usage: python3 -I -B maintainer/check_tree.py [--tree DIR]")
         return 2
     PRIVATE_PATTERNS, PRIVATE_ALLOW, info = load_private()
-    tree, problems, skills_dir = build_tree(tree_dir)
+    tree, problems = build_tree(tree_dir)
     print("# tree: %s, %d files" % (tree_dir or "the repo root", len(tree)))
     print(info)
     failed = total = 0
     for name, function in CHECKS:
-        run = Run(tree, problems, skills_dir)
+        run = Run(tree, problems)
         function(run)
         title = function.__doc__.strip().splitlines()[0].rstrip(".")
         if run.skip and not run.fails:

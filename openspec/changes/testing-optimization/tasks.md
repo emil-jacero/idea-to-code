@@ -4,8 +4,8 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 1. The tree check reads only files git would commit
 
-- [ ] 1.1 Add tests in a new `maintainer/test_tree_check_files.py` for the tree-check scenarios An ignored file is not read, An untracked file is read and A copied folder is walked: they run `maintainer/check_tree.py` as a command on a temporary git repo and on a copied folder. Extend the tests of `maintainer/test_reference_docs.py` where a run on the real repo needs the new list.
-- [ ] 1.2 In `maintainer/check_tree.py`, make the file list of a run with no `--tree` the output of `git ls-files --cached --others --exclude-standard`, run with the repo root as the working folder, less `maintainer/` and `.agents/skills/`. Keep the walk for `--tree`. Let the layout check, the step-command check and the strict validation of Antigravity use the same list, and run `agy plugin validate --strict` on a temporary copy of that list. Verify with the tests of 1.1.
+- [x] 1.1 Add tests in a new `maintainer/test_tree_check_files.py` for the tree-check scenarios An ignored file is not read, An untracked file is read and A copied folder is walked: they run `maintainer/check_tree.py` as a command on a temporary git repo and on a copied folder. Extend the tests of `maintainer/test_reference_docs.py` where a run on the real repo needs the new list.
+- [x] 1.2 In `maintainer/check_tree.py`, make the file list of a run with no `--tree` the output of `git ls-files --cached --others --exclude-standard`, run with the repo root as the working folder, less `maintainer/` and `.agents/skills/`. Keep the walk for `--tree`. Let the layout check, the step-command check and the strict validation of Antigravity use the same list, and run `agy plugin validate --strict` on a temporary copy of that list. Verify with the tests of 1.1.
 
 ## 2. The test files run in parallel
 
