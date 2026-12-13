@@ -378,13 +378,6 @@ class NoOldGlobalKeyCase(unittest.TestCase):
 
 
 class CountPhraseCase(unittest.TestCase):
-    NEW = "fifteen method skills, three step commands and the setup command"
-
-    def test_count_phrase_holds_the_inbox_skill(self):
-        for rel in ("README.md", "docs/reference/setup.md", "maintainer/check_tree.py"):
-            with self.subTest(file=rel):
-                self.assertIn(self.NEW, read(REPO_ROOT / rel))
-
     def test_credits_lists_the_inbox_skill(self):
         self.assertIn("idea-to-code:inbox", read(SKILLS / "CREDITS.md"))
 

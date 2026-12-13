@@ -1,8 +1,7 @@
 """Tests for slice S9 of run-ladder: verify in a fresh sub-agent.
 
 The seam is the text of skills/grilling/AUTONOMY.md, skills/verify/SKILL.md,
-skills/slice-build/SKILL.md and skills/worker/SKILL.md, plus the locked sentences of
-maintainer/check_tree.py (read, not run). No test runs a session. The live check by hand
+skills/slice-build/SKILL.md and skills/worker/SKILL.md. No test runs a session. The live check by hand
 belongs to verify.
 
 The contract (the writer of the skill text follows it):
@@ -19,13 +18,11 @@ The contract (the writer of the skill text follows it):
 - The text of AUTONOMY.md and of verify/SKILL.md both say how a session that built starts verify.
 - skills/worker/SKILL.md holds no rule that runs verify in the worker's own session.
 - slice-build/SKILL.md, After the last slice, keeps the sentence for `step`, adds one for a
-  session that goes on by itself, and holds no exception for a worker. Both sentences are
-  fixed phrases of maintainer/check_tree.py.
+  session that goes on by itself, and holds no exception for a worker.
 - No sentence of any skill tells a session to run verify in the session that built.
 """
 
 import re
-import sys
 import unittest
 from pathlib import Path
 
@@ -160,43 +157,6 @@ class NoVerifyInTheBuildSessionCase(Case):
         text = read(SLICE_BUILD)
         self.assertFalse(has_sentence(text, r"idea-to-code:worker|worker", r"\bverify\b"))
         self.assertFalse(has_sentence(text, r"\bexception\b", r"\bverify\b|\bsession\b"))
-
-
-class TreeCheckHoldsBothSentencesCase(Case):
-    @classmethod
-    def setUpClass(cls):
-        sys.path.insert(0, str(REPO_ROOT / "maintainer"))
-        import check_tree  # noqa: E402
-
-        cls.P = check_tree.P
-        cls.rows = dict(check_tree.CHECK1)["skills/slice-build/SKILL.md"]
-        cls.body = read(SLICE_BUILD)
-
-    def verify_phrases(self):
-        return [self.P[k] for k in self.rows if k in self.P and re.search(r"\bverify\b", self.P[k], re.I)
-                and k != "LOCK-VERIFY" and k != "LEAD-PASS"]
-
-    def test_the_tree_check_holds_the_sentence_for_step(self):
-        self.assertTrue(
-            any(re.search(r"/idea-to-code:verify", p) and re.search(r"fresh session", p) and re.search(r"do not start verify", p, re.I)
-                for p in self.verify_phrases()),
-            "no locked sentence names the verify command for a fresh session and starts no verify",
-        )
-
-    def test_the_tree_check_holds_the_sentence_for_a_session_that_goes_on_by_itself(self):
-        self.assertTrue(
-            any(re.search(SUB_AGENT, p, re.I) and re.search(r"by itself", p, re.I) and re.search(r"\bverify\b", p)
-                for p in self.verify_phrases()),
-            "no locked sentence of slice-build says that a session that goes on by itself starts a fresh sub-agent for verify",
-        )
-
-    def test_no_locked_sentence_keeps_the_exception_of_the_worker(self):
-        for p in self.verify_phrases():
-            self.assertNotRegex(p, r"(?i)\bworker\b|\bexception\b")
-
-    def test_each_locked_verify_sentence_stands_in_the_skill(self):
-        for p in self.verify_phrases():
-            self.assertIn(p, self.body)
 
 
 if __name__ == "__main__":

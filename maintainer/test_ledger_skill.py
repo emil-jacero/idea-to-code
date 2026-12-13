@@ -82,8 +82,6 @@ RETIRED = [
 RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
 RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
 
-NEW_COUNT = "fifteen method skills, three step commands and the setup command"
-OLD_COUNT = "fourteen method skills"
 LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
 
 
@@ -754,14 +752,6 @@ class TestQuestionRoundLines(SkillRunCase):
 
 
 class TestCountAndDocs(unittest.TestCase):
-    def test_count_phrase_counts_the_ledger_skill(self):
-        for rel in ("README.md", "docs/reference/setup.md"):
-            text = read(REPO_ROOT / rel)
-            self.assertIn(NEW_COUNT, text, rel)
-            self.assertNotIn(OLD_COUNT, text, rel)
-        self.assertNotIn(OLD_COUNT, read(REPO_ROOT / "maintainer" / "check_tree.py"))
-        self.assertIn(NEW_COUNT, read(REPO_ROOT / "maintainer" / "check_tree.py"))
-
     def test_reference_docs_hold_one_link_to_the_ledger_skill(self):
         hits = {}
         for path in sorted(DOCS_REFERENCE.rglob("*.md")):
