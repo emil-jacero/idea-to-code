@@ -5799,5 +5799,180 @@ class TestBlockCommand(LedgerCase):
         self.assertEqual(list(self.run_dir.iterdir()), [])
 
 
+class TestPartCommand(LedgerCase):
+    """Slice S3 of pr-rewrite: `part` (seam: the run record)."""
+
+    RUN_YAML = TestThreadCommand.RUN_YAML
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def start(self):
+        self.run_yaml.write_text(self.RUN_YAML)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def part(self, number, of, after=None):
+        args = ["part", "--run", str(self.run_dir), "--number", str(number), "--of", str(of)]
+        if after is not None:
+            args += ["--after", after]
+        return self.tool(*args)
+
+    def assert_refused(self, code, out):
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("invalid choice", out)  # exit 1 must come from the check, not argparse
+        self.assertEqual(self.run_yaml.read_text(), self.RUN_YAML)
+
+    def test_the_part_is_recorded_before_the_events(self):
+        # Scenarios: The part is recorded; Done when (part into run.yaml, events unchanged)
+        self.start()
+        before = yaml.safe_load(self.RUN_YAML)
+        code, out = self.part(4, 6, "context-artifacts")
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["part"], {"number": 4, "of": 6, "after": "context-artifacts"})
+        keys = list(data)
+        self.assertLess(keys.index("part"), keys.index("events"))
+        self.assertEqual(data["events"], norm(before["events"]))
+        self.assertEqual(data["name"], "pr-rewrite")
+        self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
+        events_text = self.RUN_YAML[self.RUN_YAML.index("events:"):]
+        self.assertIn(events_text, self.run_yaml.read_text())
+
+    def test_a_first_part_needs_no_after_and_records_null(self):
+        # Interface sheet: `after` is null when not given
+        self.start()
+        code, out = self.part(1, 6)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["part"], {"number": 1, "of": 6, "after": None})
+
+    def test_a_second_call_replaces_the_block(self):
+        # Requirement: a second call replaces its block
+        self.start()
+        self.assertEqual(self.part(3, 6, "context-leads")[0], 0)
+        code, out = self.part(4, 6, "context-artifacts")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["part"], {"number": 4, "of": 6, "after": "context-artifacts"})
+        self.assertEqual(self.run_yaml.read_text().count("part:"), 1)
+        self.assertEqual(len(self.data()["events"]), 2)
+
+    def test_the_part_leaves_the_thread_as_it_was(self):
+        # Requirement: each call keeps every other key
+        self.start()
+        self.assertEqual(self.tool("thread", "--run", str(self.run_dir), "--name", "PR Rewrite",
+                                   "--id", "msg_01")[0], 0)
+        self.assertEqual(self.part(4, 6, "context-artifacts")[0], 0)
+        data = self.data()
+        self.assertEqual(data["thread"], {"name": "PR Rewrite", "id": "msg_01"})
+        self.assertEqual(data["part"]["number"], 4)
+
+    def test_a_part_out_of_range_is_refused(self):
+        # Scenario: A part out of range
+        self.start()
+        self.assert_refused(*self.part(7, 6, "context-leads"))
+
+    def test_a_later_part_with_no_part_before_it_is_refused(self):
+        # Scenario: A later part with no part before it
+        self.start()
+        self.assert_refused(*self.part(2, 6))
+
+    def test_a_total_below_two_is_refused(self):
+        # Scenario: A total below two
+        self.start()
+        self.assert_refused(*self.part(1, 1))
+
+    def test_a_number_below_one_is_refused(self):
+        # Interface sheet: a number below 1 is refused
+        self.start()
+        self.assert_refused(*self.part(0, 6, "context-leads"))
+
+    def test_a_refused_call_keeps_the_block_before_it(self):
+        # Requirement: a call that exits 1 writes nothing
+        self.start()
+        self.assertEqual(self.part(4, 6, "context-artifacts")[0], 0)
+        written = self.run_yaml.read_text()
+        code, out = self.part(7, 6, "context-leads")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("invalid choice", out)
+        self.assertEqual(self.run_yaml.read_text(), written)
+
+    def test_no_run_file_exits_2_and_writes_nothing(self):
+        # Scenario: No run file
+        code, out = self.part(4, 6, "context-artifacts")
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("invalid choice", out)  # exit 2 must come from the missing run.yaml
+        self.assertIn("run.yaml", out)
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+
+class TestBlockCommandOfAPart(LedgerCase):
+    """Slice S3 of pr-rewrite: `block`, its part line and `--after-pr` (seam: the PR box)."""
+
+    RUN_YAML = TestThreadCommand.RUN_YAML
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def start(self, thread="Ledger/Capture system", number=4, after="context-artifacts"):
+        self.run_yaml.write_text(self.RUN_YAML)
+        if thread is not None:
+            self.assertEqual(self.tool("thread", "--run", str(self.run_dir), "--name", thread)[0], 0)
+        args = ["part", "--run", str(self.run_dir), "--number", str(number), "--of", "6"]
+        if after is not None:
+            args += ["--after", after]
+        code, out = self.tool(*args)
+        self.assertEqual(code, 0, out)
+
+    def block(self, after_pr=None):
+        args = ["block", "--run", str(self.run_dir)]
+        if after_pr is not None:
+            args += ["--after-pr", str(after_pr)]
+        return self.tool(*args)
+
+    def test_a_part_names_the_pull_request_before_it(self):
+        # Scenario: A part; Done when (Part: 4 of 6, after #58)
+        self.start()
+        code, out = self.block(58)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), [
+            "> [!NOTE]",
+            "> **Thread:** Ledger/Capture system \u00b7 **Part:** 4 of 6, after #58",
+        ])
+
+    def test_the_first_part_has_no_after(self):
+        # Scenario: The first part (pull-request)
+        self.start(number=1, after=None)
+        code, out = self.block()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), [
+            "> [!NOTE]",
+            "> **Thread:** Ledger/Capture system \u00b7 **Part:** 1 of 6",
+        ])
+
+    def test_a_part_of_a_run_with_no_thread_names_the_run(self):
+        # Requirement: the run line takes the part line too
+        self.start(thread=None)
+        code, out = self.block(58)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), [
+            "> [!NOTE]",
+            "> **Run:** pr-rewrite \u00b7 **Part:** 4 of 6, after #58",
+        ])
+
+    def test_a_part_with_no_number_before_it_prints_nothing(self):
+        # Scenario: A part with no number before it
+        self.start()
+        result = subprocess.run(
+            [sys.executable, str(LEDGER), "block", "--run", str(self.run_dir)],
+            capture_output=True, text=True, cwd=self.tmp, env=self.env(),
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("unrecognized", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main()
