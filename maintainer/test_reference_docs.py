@@ -177,40 +177,6 @@ class TestReferenceFaultsFailCheckTree(unittest.TestCase):
             "no FAIL line names all of %r; FAIL lines:\n%s" % (parts, "\n".join(fails)),
         )
 
-    def test_overview_without_a_stage_fails(self):
-        """Scenario: An overview that leaves out a stage fails check_tree.py."""
-        copy = TreeCopy(self)
-        path = copy.ensure_overview()
-        lines = path.read_text(encoding="utf-8").splitlines()
-        start = next(i for i, line in enumerate(lines) if line.strip() == STAGES_HEADING)
-        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
-                   len(lines))
-        kept = [line for i, line in enumerate(lines)
-                if not (start < i < end and "Tests first" in line)]
-        self.assertLess(len(kept), len(lines), "the overview list never names `Tests first`")
-        path.write_text("\n".join(kept) + "\n", encoding="utf-8")
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "docs/reference/README.md", "Tests first")
-
-    def test_details_element_in_a_reference_document_fails(self):
-        """Scenario: A details element in a reference document fails check_tree.py."""
-        copy = TreeCopy(self)
-        copy.ensure_overview()
-        line = copy.append(REFERENCE / "setup.md", "Setting up a project",
-                           ["<details>", "<summary>More</summary>", "", "Hidden text.", "",
-                            "</details>"])
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "docs/reference/setup.md:%d" % line)
-
-    def test_blockquote_that_is_no_alert_fails(self):
-        """Scenario: A blockquote that is no alert fails check_tree.py."""
-        copy = TreeCopy(self)
-        copy.ensure_overview()
-        line = copy.append(REFERENCE / "other-roads.md", "Other roads",
-                           ["> **Note:** text"])
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "docs/reference/other-roads.md:%d" % line)
-
     def test_link_to_a_missing_skill_file_fails(self):
         """Scenario: A link to a missing skill file fails check_tree.py."""
         copy = TreeCopy(self)

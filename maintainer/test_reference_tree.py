@@ -1,7 +1,9 @@
 """Tests for the tree rules on the reference documents, after WORKFLOW.md is gone.
 
 The tests run maintainer/check_tree.py on the real repo, and with `--tree` on copies of
-the repo with one planted fault each. A few tests read the real repo for the Done when
+the repo with one planted fault each of a check that the tree check keeps: a reference
+document that is missing, a link target that no reference document links to, and a link into
+the main branch that does not resolve. A few tests read the real repo for the Done when
 line of the slice: no file outside `openspec/` names the old file, and the links of
 `profiles/TEMPLATE.md` into this repo's main branch name a reference document and a
 heading in it.
@@ -10,7 +12,6 @@ heading in it.
 import json
 import os
 import re
-import subprocess
 import unittest
 from pathlib import Path
 
@@ -30,40 +31,13 @@ EIGHT_DOCUMENTS = (
     "README.md", "idea.md", "build.md", "verify.md", "ship.md",
     "other-roads.md", "optional-parts.md", "setup.md",
 )
-RETIRED_DOCUMENTS = ("explore.md", "propose.md", "pull-request-and-archive.md")
 
-# The sentence of setup.md before merge-explore-propose, which names four step commands.
-FOUR_STEP_COMMANDS = (
-    "The four step commands and the setup command ship in the plugin: "
-    "`/idea-to-code:explore`, `/idea-to-code:propose`, `/idea-to-code:build`, "
-    "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. "
-    "A step command is always written in full, because Claude Code has a command of its "
-    "own named `verify`."
-)
 
 # The files that may still name the old file, by task 6.5: the anchor map, and the tests
 # that plant a fault. Files under `openspec/` and `.git/` are not read.
 MAY_NAME_OLD = {"maintainer/designs/workflow-md-anchors.md", "CHANGELOG.md"}
 MAY_NAME_OLD_PATTERN = re.compile(r"maintainer/test_[^/]+\.py$")
 
-# The sentence that names the three step commands and the setup command, word for word (one
-# fixed phrase; the change project-config-and-setup added the setup command to it, and the
-# change merge-explore-propose merged explore and propose into idea).
-THREE_STEP_COMMANDS = (
-    "The three step commands and the setup command ship in the plugin: "
-    "`/idea-to-code:idea`, `/idea-to-code:build`, "
-    "`/idea-to-code:verify` and `/idea-to-code:setup`. A repo carries no command file. "
-    "A step command is always written in full, because Claude Code has a command of its "
-    "own named `verify`."
-)
-
-# The sentence on routing commands, word for word (the fixed phrase of optional-parts.md).
-ROUTING_COMMANDS = (
-    "A project with many repos may keep routing commands of its own: such a command "
-    "picks the repo, and then starts the plugin's step command there. Where only a "
-    "person can start a step command, the routing command names it, and the owner "
-    "types it."
-)
 
 # The three link targets that the reference documents must link to.
 LINK_TARGETS = ("examples/project-rules.md", "examples/verify.md", "profiles/TEMPLATE.md")
@@ -81,20 +55,6 @@ def parse_fail(line: str) -> tuple[str, str]:
     if not match:
         return "", line
     return match.group(1), match.group(2)
-
-
-def squeezed(text: str) -> str:
-    return " ".join(text.split())
-
-
-def remove_squeezed(text: str, sentence: str) -> str:
-    """Remove a sentence that may wrap over lines; the rest of the text keeps its lines."""
-    words = sentence.split()
-    pattern = r"\s+".join(re.escape(word) for word in words)
-    new, count = re.subn(pattern, "", text, count=1)
-    if count != 1:
-        raise AssertionError("the sentence %r is not in the text" % sentence[:60])
-    return new
 
 
 def github_slug(heading: str) -> str:
@@ -161,119 +121,9 @@ class TestTheFullSet(FaultCase):
                 res = run_check_tree(copy.root)
                 self.assertFailAt(res, "docs/reference/%s:" % name)
 
-    def test_document_of_a_retired_phase_fails(self):
-        """Scenario: A document of a retired phase fails check_tree.py; and the Done when
-        of S5: a copy that holds `propose.md` fails."""
-        for name in RETIRED_DOCUMENTS:
-            with self.subTest(document=name):
-                copy = TreeCopy(self)
-                path = copy.path(REFERENCE / name)
-                # A planted file only where the tree has none: the real document of the
-                # old flow, while it stands, is in the form of its phase.
-                if not path.exists():
-                    path.write_text("# A retired phase\n\nSome text.\n", encoding="utf-8")
-                res = run_check_tree(copy.root)
-                self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-                rel = "docs/reference/%s" % name
-                fails = fail_lines(res.stdout)
-                self.assertTrue(any(rel in line for line in fails),
-                                "no FAIL line names %s; FAIL lines:\n%s"
-                                % (rel, "\n".join(fails)))
-
-    def test_workflow_md_at_the_root_fails(self):
-        """Scenario: A WORKFLOW.md at the root fails check_tree.py."""
-        copy = TreeCopy(self)
-        copy.path(OLD_NAME).write_text("# The flow\n\nSome text.\n", encoding="utf-8")
-        res = run_check_tree(copy.root)
-        # Line 0 marks a failure of the whole file, not of a line in it (as for a missing
-        # file); a check that reads the planted file's text cannot pass this test.
-        self.assertFailAt(res, OLD_NAME + ":0")
-
-    def test_readme_that_names_workflow_md_fails(self):
-        """Scenario: A file that names WORKFLOW.md fails check_tree.py."""
-        copy = TreeCopy(self)
-        line = copy.append("README.md", "README", ["Read WORKFLOW.md for the rules."])
-        res = run_check_tree(copy.root)
-        self.assertFailAt(res, "README.md:%d" % line)
-
-    def test_change_folder_may_name_workflow_md(self):
-        """Guard. Scenario: A change folder may name WORKFLOW.md."""
-        copy = TreeCopy(self)
-        rel = "openspec/changes/sample-change/proposal.md"
-        copy.append(rel, "Proposal", ["The change removes `WORKFLOW.md`."])
-        res = run_check_tree(copy.root)
-        self.assertNoFailAt(res, rel)
-        self.assertNoFailAt(res, "openspec/")
-
-    def test_changelog_may_name_workflow_md(self):
-        """Guard. Scenario: The changelog may name WORKFLOW.md."""
-        copy = TreeCopy(self)
-        copy.path("CHANGELOG.md").write_text(
-            "# Changelog\n\n* replace WORKFLOW.md with the reference documents\n",
-            encoding="utf-8")
-        res = run_check_tree(copy.root)
-        self.assertNoFailAt(res, "CHANGELOG.md")
-
 
 class TestFixedPhrasesAndLinkTargets(FaultCase):
     """Requirement: Tree checker reads the reference documents."""
-
-    def test_setup_without_the_three_step_commands_sentence_fails(self):
-        """Guard (built by S2). Scenario: A reference document without its fixed phrase
-        fails check_tree.py."""
-        copy = TreeCopy(self)
-        path = copy.path(REFERENCE / "setup.md")
-        path.write_text(remove_squeezed(path.read_text("utf-8"), THREE_STEP_COMMANDS), "utf-8")
-        res = run_check_tree(copy.root)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = [parse_fail(line) for line in fail_lines(res.stdout)]
-        # The phrase is named by its name in the checker (CMD-NAMES) or by its first words.
-        self.assertTrue(
-            any(place.startswith("docs/reference/setup.md:")
-                and ("CMD-NAMES" in text
-                     or "The three step commands and the setup command ship in the plugin" in text)
-                for place, text in fails),
-            "no FAIL line at docs/reference/setup.md names the phrase; FAIL lines:\n%s"
-            % "\n".join(fail_lines(res.stdout)),
-        )
-
-    def test_setup_that_names_four_step_commands_fails(self):
-        """Guard (built by S2). Scenario: A setup document that still names four step
-        commands fails check_tree.py."""
-        copy = TreeCopy(self)
-        path = copy.path(REFERENCE / "setup.md")
-        text = path.read_text("utf-8")
-        words = THREE_STEP_COMMANDS.split()
-        pattern = r"\s+".join(re.escape(word) for word in words)
-        new, count = re.subn(pattern, lambda _: FOUR_STEP_COMMANDS, text, count=1)
-        self.assertEqual(count, 1, "setup.md does not hold the sentence of the commands")
-        path.write_text(new, "utf-8")
-        res = run_check_tree(copy.root)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = [parse_fail(line) for line in fail_lines(res.stdout)]
-        self.assertTrue(
-            any(place.startswith("docs/reference/setup.md:")
-                and ("CMD-NAMES" in text or "step commands" in text)
-                for place, text in fails),
-            "no FAIL line at docs/reference/setup.md names the phrase; FAIL lines:\n%s"
-            % "\n".join(fail_lines(res.stdout)),
-        )
-
-    def test_optional_parts_without_the_routing_sentence_fails(self):
-        """Done when: check_tree.py holds the rule on the fixed phrases (ROUTING)."""
-        copy = TreeCopy(self)
-        path = copy.path(REFERENCE / "optional-parts.md")
-        path.write_text(remove_squeezed(path.read_text("utf-8"), ROUTING_COMMANDS), "utf-8")
-        res = run_check_tree(copy.root)
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = [parse_fail(line) for line in fail_lines(res.stdout)]
-        self.assertTrue(
-            any(place.startswith("docs/reference/optional-parts.md:")
-                and ("ROUTING" in text or "routing commands of its own" in text)
-                for place, text in fails),
-            "no FAIL line at docs/reference/optional-parts.md names the phrase; FAIL lines:\n%s"
-            % "\n".join(fail_lines(res.stdout)),
-        )
 
     def test_no_link_to_a_link_target_fails(self):
         """Scenario: No link to the profile template fails check_tree.py; and the Done when
@@ -404,35 +254,6 @@ class TestRealRepo(unittest.TestCase):
         self.assertEqual(wrong, [], "\n".join(wrong))
         res = run_check_tree()
         self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-
-
-class TestShipDocument(FaultCase):
-    """Requirement: The Ship phase document says what Ship does."""
-
-    SHIP = REFERENCE / "ship.md"
-
-    def test_ship_document_that_opens_a_pull_request_fails(self):
-        """Scenario: A Ship document that opens a pull request fails check_tree.py."""
-        for sentence in ("Ship opens the pull request.", "Ship opens a pull request."):
-            with self.subTest(sentence=sentence):
-                copy = TreeCopy(self)
-                line = copy.append(self.SHIP, "Phase 4: Ship", [sentence])
-                res = run_check_tree(copy.root)
-                self.assertFailAt(res, "docs/reference/ship.md:%d" % line)
-
-    def test_ship_document_without_the_ready_mark_fails(self):
-        """Scenario: A Ship document without the ready mark fails check_tree.py."""
-        copy = TreeCopy(self)
-        path = copy.path(self.SHIP)
-        if path.exists():
-            text = re.sub(r"ready\s+for\s+review", "ready", path.read_text("utf-8"))
-        else:
-            text = ("# Phase 4: Ship\n\nShip archives the change, pushes the branch and "
-                    "marks the draft pull request ready.\n")
-        path.write_text(text, "utf-8")
-        self.assertNotIn("ready for review", " ".join(text.split()))
-        res = run_check_tree(copy.root)
-        self.assertFailAt(res, "docs/reference/ship.md", "ready for review")
 
 
 if __name__ == "__main__":

@@ -7,10 +7,6 @@ the rules under `repo.rules`.
 """
 
 import re
-import shutil
-import subprocess
-import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -19,16 +15,8 @@ import yaml
 from maintainer.test_inbox_skill import has_sentence
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 EXAMPLE = REPO_ROOT / "examples" / "i2c.yaml"
 CONFIG_DOC = REPO_ROOT / "skills" / "setup" / "CONFIG.md"
-
-# The old lookup sentence of the four skills that read a rule, word for word from the
-# Project rules part before this change.
-OLD_LOOKUP = (
-    "A section is a heading of that exact name in the repo guide (`AGENTS.md`, else "
-    "`CLAUDE.md`), or in the file that the guide names on its `Rules file:` line."
-)
 
 
 def key_paths(block, prefix=""):
@@ -126,34 +114,6 @@ class TestTheExampleShowsNoSwitchThatSaysNone(unittest.TestCase):
         self.assertTrue(has_sentence(header, r"\bdelete\b", r"no such part"),
                         "the comments of examples/i2c.yaml do not say that a deleted switch key "
                         "means no such part")
-
-
-class TestOldLookupFailsTheTreeCheck(unittest.TestCase):
-    """Slice S2, Done when: a scratch copy of the tree with the old lookup in one skill
-    fails the tree check, and the failure names that skill."""
-
-    def test_old_lookup_in_the_commit_skill_fails(self):
-        # Guard: RETIRED in check_tree.py catches the old sentence, so this test can pass
-        # before the skills change.
-        with tempfile.TemporaryDirectory() as tmp:
-            tree = Path(tmp) / "tree"
-            shutil.copytree(REPO_ROOT, tree,
-                            ignore=shutil.ignore_patterns(".git", "__pycache__", ".i2c"))
-            skill = tree / "skills" / "commit" / "SKILL.md"
-            lines = skill.read_text(encoding="utf-8").split("\n")
-            heading = lines.index("## Project rules")
-            lines.insert(heading + 1, "\n" + OLD_LOOKUP)
-            skill.write_text("\n".join(lines), encoding="utf-8")
-            res = subprocess.run(
-                [sys.executable, "-I", "-B", str(CHECK_TREE), "--tree", str(tree)],
-                cwd=REPO_ROOT, capture_output=True, text=True, check=False,
-            )
-        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
-        hits = [line for line in res.stdout.splitlines()
-                if line.startswith("FAIL  check 4")
-                and "skills/commit/SKILL.md" in line
-                and "the file that the guide names on its `Rules file:` line" in line]
-        self.assertTrue(hits, res.stdout)
 
 
 if __name__ == "__main__":

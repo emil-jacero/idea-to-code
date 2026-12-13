@@ -1,8 +1,8 @@
 """Tests for the form of a phase document under docs/reference/.
 
-The tests run maintainer/check_tree.py on the real repo, and with `--tree` on copies of
-the repo where one phase document is a minimal document in the form, with one planted
-fault. The form (design.md, "The form of a phase document"): stage headings
+The tests read the phase documents of the real repo, and run maintainer/check_tree.py on it.
+The tree check no longer checks the form of a phase document (change testing-optimization,
+"The tree check fails on no wording"), so no test plants a fault of the form. The form (design.md, "The form of a phase document"): stage headings
 `## Stage <n>: <name>` in the order of the stage table, a frame table with six rows in
 order, a numbered list in each stage, and a `Runs` row that starts with `Always` or
 `Only when`. The stages Product design, Architecture design,
@@ -17,12 +17,10 @@ target, and a link to the list of the overview.
 Slice S4 of build-stages-and-tests: build.md holds the six stages Intake, Set-up, Tests first,
 Code, Whole suite and docs, Report and hand-off, each `Runs` row starts with `Always`, and
 Trouble is a section `## Trouble` after the section of Report and hand-off, with no stage frame
-and no item in the stage list. A copy whose build.md holds `## Stage 5: Trouble` fails
-check_tree.py. Fix round of Verify is the only stage that runs only when.
+and no item in the stage list. Fix round of Verify is the only stage that runs only when.
 
 Slice S9 of build-stages-and-tests removes the requirement "The stage Slices and tests marks the
-missing test strategy": no Open note of idea.md holds the words `test strategy`, check_tree.py
-asks for none, and the minimal idea.md of a copy holds none. The stage Architecture design of
+missing test strategy": no Open note of idea.md holds the words `test strategy`. The stage Architecture design of
 idea.md names the test strategy document, what the seam map takes from it (its kinds of test and
 its stand-ins) and the edit of it that the Idea phase proposes (spec, "The reference of the Idea
 phase names the test strategy document"). The words are read in the text of the stage with each
@@ -34,13 +32,11 @@ import re
 import subprocess
 import sys
 import unittest
-from pathlib import Path
 
 from maintainer.test_reference_docs import (
     PHASES,
     REFERENCE,
     REPO_ROOT,
-    TreeCopy,
     fail_lines,
     run_check_tree,
 )
@@ -61,7 +57,6 @@ CONDITIONAL = {("Verify", "Fix round")}
 # is a section of the reference of the build and no stage").
 BUILD_STAGES = ["Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
                 "Report and hand-off"]
-OLD_BUILD_STAGES = ["Intake", "Set-up", "Tests first", "Code", "Trouble", "Report and hand-off"]
 TROUBLE_HEADING = re.compile(r"^## Trouble\s*$")
 
 # The words of the Open note on the missing test strategy, which the change build-stages-and-tests
@@ -93,11 +88,6 @@ DOCUMENTS = {
     "Ship": "ship.md",
 }
 
-# What the Ship document says (spec, "The Ship phase document says what Ship does"): the
-# opening text of a minimal ship.md, so that a fixture in the form breaks no rule of it.
-SHIP_TEXT = ("Ship archives the change first, then pushes the branch, then marks the draft "
-             "pull request ready for review. Ship opens no pull request: the draft was "
-             "opened after the plan gate. No step command starts Ship.")
 
 STAGE_HEADING = re.compile(r"^## Stage (\d+): (.+?)\s*$")
 
@@ -112,42 +102,6 @@ STAGE_TEXT = re.compile(r"^Stage \d+: \S")
 
 def stages_of(phase):
     return dict(PHASES)[phase]
-
-
-def phase_number(phase):
-    return [name for name, _ in PHASES].index(phase) + 1
-
-
-def stage_section(phase, number, stage, *, runs=None, rows=FRAME_ROWS, steps=True,
-                  open_note=None, words=None):
-    """The lines of one stage section in the form of a phase document.
-
-    `open_note`: None for no note (the form holds none since the change build-stages-and-tests),
-    or the text of a note after `**Open:** `. `words`: None for a line that holds the words of
-    the stage in STAGE_WORDS (none for a stage with no words), False for no such line, or the
-    lines that stand in its place.
-    """
-    if runs is None:
-        runs = ("Only when the stage is needed" if (phase, stage) in CONDITIONAL
-                else "Always")
-    if words is None:
-        word = STAGE_WORDS.get((phase, stage))
-        words = ["The stage works with the %s of the change." % word] if word else False
-    values = {"Runs": runs, "Goes in": "The input.", "Who acts": "The agent.",
-              "Checks": "None.", "Comes out": "The output.", "Stops for the owner": "None"}
-    lines = ["## Stage %d: %s" % (number, stage), "", "| | |", "| --- | --- |"]
-    lines += ["| %s | %s |" % (row, values[row]) for row in rows]
-    lines.append("")
-    if steps:
-        lines += ["1. The agent does the first thing.", "2. The agent does the next thing."]
-    else:
-        lines += ["The agent does the work of the stage."]
-    lines.append("")
-    if words:
-        lines += list(words) + [""]
-    if open_note:
-        lines += ["> [!NOTE]", "> **Open:** %s" % open_note, ""]
-    return lines
 
 
 def flat(text):
@@ -168,54 +122,6 @@ def idea_stage_text(text, stage):
 def stage_anchor(number, stage):
     """The target of a link to the heading `## Stage <n>: <name>` of the same document."""
     return "#" + github_slug("Stage %d: %s" % (number, stage))
-
-
-def stage_link(number, stage):
-    """The link of one item of the stage list."""
-    return "[Stage %d: %s](%s)" % (number, stage, stage_anchor(number, stage))
-
-
-def stage_links(phase):
-    """The links of the stage list of a phase, one per stage, in order."""
-    return [stage_link(number, stage) for number, stage in enumerate(stages_of(phase), 1)]
-
-
-def stage_list(links):
-    """The lines of a stage list: a numbered list with one link per item."""
-    return ["%d. %s" % (place, link) for place, link in enumerate(links, 1)] + [""]
-
-
-def overview_link():
-    """The lines of a paragraph that links to the list of the overview."""
-    return ["The stages are in [the list of the overview](%s)." % OVERVIEW_LIST, ""]
-
-
-def phase_head(phase, *, links=None, overview=True):
-    """The lines between the opening text and the first stage section: the link to the
-    list of the overview, and the stage list (`links`: its links, in order)."""
-    lines = overview_link() if overview else []
-    return lines + stage_list(stage_links(phase) if links is None else links)
-
-
-def phase_document(phase, sections=None, *, head=None, stages=None):
-    """A minimal phase document in the form. `sections` maps a stage to its section lines;
-    `head` holds the lines before the first stage section, in place of `phase_head`;
-    `stages` holds the stage sections in order, in place of the stages of the phase (its
-    stage list then follows them)."""
-    sections = sections or {}
-    opening = SHIP_TEXT if phase == "Ship" else "What the phase is for."
-    lines = ["# Phase %d: %s" % (phase_number(phase), phase), "", opening, ""]
-    if stages is None:
-        stages = stages_of(phase)
-        lines += phase_head(phase) if head is None else head
-        for number, stage in enumerate(stages, 1):
-            lines += sections.get(stage) or stage_section(phase, number, stage)
-    else:
-        links = [stage_link(number, stage) for number, stage in enumerate(stages, 1)]
-        lines += phase_head(phase, links=links) if head is None else head
-        for number, stage in enumerate(stages, 1):
-            lines += stage_section(phase, number, stage)
-    return "\n".join(lines) + "\n"
 
 
 def sections_of(text):
@@ -303,355 +209,6 @@ def open_note_blocks(lines):
         else:
             note = None
     return notes
-
-
-class PhaseDocCopy(TreeCopy):
-    def write_phase(self, phase, text):
-        path = self.path(REFERENCE / DOCUMENTS[phase])
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-
-
-class TestPhaseDocumentFaultsFailCheckTree(unittest.TestCase):
-    """Copies of the repo tree with one phase document that breaks the form."""
-
-    def fails_in(self, res, phase):
-        rel = (REFERENCE / DOCUMENTS[phase]).as_posix()
-        place = re.compile(r"\] %s:\d+ " % re.escape(rel))
-        return [line for line in fail_lines(res.stdout) if place.search(line)]
-
-    def assertCleanFixture(self, copy, phase):
-        """The fixture in the form, before the fault, gives no failure in its file."""
-        copy.ensure_overview()
-        copy.write_phase(phase, phase_document(phase))
-        res = run_check_tree(copy.root)
-        self.assertEqual(self.fails_in(res, phase), [],
-                         "the clean fixture of `%s` fails:\n%s" % (phase, res.stdout))
-
-    def assertFailNames(self, res, phase, *alternatives):
-        """A FAIL line in the phase document names every part of one alternative."""
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = self.fails_in(res, phase)
-        self.assertTrue(
-            any(all(part in line for part in parts) for line in fails
-                for parts in alternatives),
-            "no FAIL line in `%s` names all of one of %r; FAIL lines:\n%s"
-            % (DOCUMENTS[phase], alternatives, "\n".join(fail_lines(res.stdout))),
-        )
-
-    def test_stage_out_of_order_fails(self):
-        """Scenario: A stage out of order fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Build")
-        stages = stages_of("Build")
-        tests_first = stages.index("Tests first") + 1
-        code = stages.index("Code") + 1
-        swapped = {
-            "Tests first": stage_section("Build", code, "Code"),
-            "Code": stage_section("Build", tests_first, "Tests first"),
-        }
-        copy.write_phase("Build", phase_document("Build", swapped))
-        text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
-        self.assertLess(text.index("## Stage %d: Code" % code),
-                        text.index("## Stage %d: Tests first" % tests_first))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Build", ("Tests first",), ("Code",))
-
-    def test_trouble_written_as_a_stage_fails(self):
-        """Scenario: Trouble written as a stage fails check_tree.py (and the Done when line of
-        S4 of build-stages-and-tests).
-
-        The copy's build.md is a minimal document in the old form: Trouble is stage 5, with a
-        `Runs` row that starts with `Only when`, as the stage was written before the change.
-        """
-        # Scenario: Trouble written as a stage fails check_tree.py
-        # Fails when: check_tree.py passes a build.md whose stage 5 is `## Stage 5: Trouble`, or fails it with no FAIL line in build.md that names Trouble
-        copy = PhaseDocCopy(self)
-        copy.ensure_overview()
-        links = [stage_link(number, stage) for number, stage in enumerate(OLD_BUILD_STAGES, 1)]
-        lines = ["# Phase 2: Build", "", "What the phase is for.", ""]
-        lines += phase_head("Build", links=links)
-        for number, stage in enumerate(OLD_BUILD_STAGES, 1):
-            runs = "Only when a part fails" if stage == "Trouble" else "Always"
-            lines += stage_section("Build", number, stage, runs=runs)
-        copy.write_phase("Build", "\n".join(lines) + "\n")
-        text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
-        self.assertEqual(len(re.findall(r"^## Stage 5: Trouble$", text, re.M)), 1)
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Build", ("Trouble",))
-        # The same copy in the form of the six stages gives no failure in build.md, so the
-        # failure comes from Trouble written as a stage.
-        self.assertCleanFixture(copy, "Build")
-
-    def test_stage_without_a_frame_row_fails(self):
-        """Scenario: A stage without a frame row fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Verify")
-        number = stages_of("Verify").index("Review") + 1
-        rows = tuple(row for row in FRAME_ROWS if row != "Stops for the owner")
-        copy.write_phase("Verify", phase_document(
-            "Verify", {"Review": stage_section("Verify", number, "Review", rows=rows)}))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Verify", ("Review", "Stops for the owner"))
-
-    def test_stage_without_a_numbered_step_fails(self):
-        """Scenario: A stage without a numbered step fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        number = stages_of("Idea").index("Facts") + 1
-        copy.write_phase("Idea", phase_document(
-            "Idea", {"Facts": stage_section("Idea", number, "Facts", steps=False)}))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", ("Facts",))
-
-    def test_conditional_stage_marked_as_always_fails(self):
-        """Scenario: A conditional stage marked as always fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Verify")
-        number = stages_of("Verify").index("Fix round") + 1
-        copy.write_phase("Verify", phase_document(
-            "Verify", {"Fix round": stage_section("Verify", number, "Fix round",
-                                                  runs="Always")}))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Verify", ("Fix round",))
-
-    def test_a_slices_and_tests_stage_without_the_open_note_passes(self):
-        """Done when of S9 of build-stages-and-tests: no Open note on the test strategy in
-        idea.md, and its rule goes from check_tree.py (the removed requirement "The stage Slices
-        and tests marks the missing test strategy")."""
-        # Scenario: Done when of S9, no Open note in idea.md (the removed requirement The stage Slices and tests marks the missing test strategy)
-        # Fails when: check_tree.py still fails an idea.md whose stage Slices and tests holds no `**Open:**` note on the test strategy document
-        copy = PhaseDocCopy(self)
-        copy.ensure_overview()
-        copy.write_phase("Idea", phase_document("Idea"))
-        text = copy.path(REFERENCE / "idea.md").read_text(encoding="utf-8")
-        self.assertNotIn("**Open:**", text)
-        res = run_check_tree(copy.root)
-        self.assertNoFailIn(res, "Idea")
-
-    # The words of the stages of idea.md (spec of idea-seams-and-program-design, "The
-    # reference of the Idea phase tells the test work of each level").
-
-    def write_idea_stage(self, copy, stage, **form):
-        """Write a minimal idea.md to the copy whose stage `stage` takes the `form` of
-        `stage_section`; return the text of that stage."""
-        number = stages_of("Idea").index(stage) + 1
-        copy.write_phase("Idea", phase_document(
-            "Idea", {stage: stage_section("Idea", number, stage, **form)}))
-        text = copy.path(REFERENCE / "idea.md").read_text(encoding="utf-8")
-        return idea_stage_text(text, stage)
-
-    def assertNoFailIn(self, res, phase):
-        self.assertEqual(self.fails_in(res, phase), [],
-                         "check_tree.py fails in `%s`:\n%s" % (DOCUMENTS[phase], res.stdout))
-
-    def assertStageWithoutWordsFails(self, stage):
-        """A copy whose stage `stage` of idea.md does not hold its words fails, and the
-        FAIL line names idea.md and the stage."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        text = self.write_idea_stage(copy, stage, words=False)
-        self.assertNotIn(STAGE_WORDS[("Idea", stage)], flat(text))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", (stage,))
-
-    def test_architecture_design_stage_without_the_seam_map_fails(self):
-        """Scenario: A stage Architecture design without the seam map fails check_tree.py."""
-        self.assertStageWithoutWordsFails("Architecture design")
-
-    def test_program_design_stage_without_the_interface_sheet_fails(self):
-        """Scenario: A stage Program design without the interface sheet fails check_tree.py."""
-        self.assertStageWithoutWordsFails("Program design")
-
-    def test_product_design_and_slices_and_tests_without_their_words_fail(self):
-        """Requirement: The reference of the Idea phase tells the test work of each level
-        (`critical behaviour` in Product design, `seam map` in Slices and tests)."""
-        for stage in ("Product design", "Slices and tests"):
-            with self.subTest(stage=stage):
-                self.assertStageWithoutWordsFails(stage)
-
-    def test_words_with_a_capital_letter_count(self):
-        """Scenario: Words with a capital letter count.
-
-        The stage Architecture design holds `Seam map`, and `seam map` in no other form:
-        no FAIL line in idea.md. The same copy with no words in that stage fails, so the
-        pass comes from the words with a capital letter.
-        """
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        text = self.write_idea_stage(copy, "Architecture design",
-                                     words=["Seam map: the stage writes it for the change."])
-        self.assertIn("Seam map", text)
-        self.assertNotIn("seam map", text)
-        self.assertNotIn("SEAM MAP", text)
-        res = run_check_tree(copy.root)
-        self.assertNoFailIn(res, "Idea")
-        self.assertStageWithoutWordsFails("Architecture design")
-
-    def test_words_over_a_line_break_count(self):
-        """Interface sheet, "The tree check on a copy of the repo": the words are found also
-        where a line of the document breaks between them.
-
-        The stage Program design holds `interface` at the end of one line and `sheet` at
-        the start of the next: no FAIL line in idea.md. The same copy with no words in that
-        stage fails.
-        """
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        text = self.write_idea_stage(copy, "Program design",
-                                     words=["The stage writes the interface",
-                                            "sheet of the change."])
-        self.assertNotIn("interface sheet", text)
-        self.assertIn("interface sheet", flat(text))
-        res = run_check_tree(copy.root)
-        self.assertNoFailIn(res, "Idea")
-        self.assertStageWithoutWordsFails("Program design")
-
-    def test_idea_with_a_retired_stage_fails(self):
-        """Scenario: Each phase document holds its stages in order (idea.md holds no stage
-        `Test design` and no stage `Side work`)."""
-        for retired in RETIRED_IDEA_STAGES:
-            with self.subTest(stage=retired):
-                copy = PhaseDocCopy(self)
-                self.assertCleanFixture(copy, "Idea")
-                stages = list(stages_of("Idea"))
-                stages.insert(stages.index("Slices and tests"), retired)
-                copy.write_phase("Idea", phase_document("Idea", stages=stages))
-                text = copy.path(REFERENCE / "idea.md").read_text(encoding="utf-8")
-                self.assertEqual(
-                    len(re.findall(r"^## Stage \d+: %s$" % retired, text, re.M)), 1)
-                res = run_check_tree(copy.root)
-                self.assertFailNames(res, "Idea", (retired,))
-
-    def test_stage_of_idea_marked_only_when_fails(self):
-        """Requirement: A stage says when it runs (every stage of idea.md starts with
-        `Always`; the old stage Side work ran only when, and no stage of Idea does now)."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        number = stages_of("Idea").index("Architecture design") + 1
-        copy.write_phase("Idea", phase_document(
-            "Idea", {"Architecture design": stage_section(
-                "Idea", number, "Architecture design",
-                runs="Only when an open assumption needs a side step")}))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", ("Architecture design", "Always"))
-
-    def test_idea_with_a_second_intake_fails(self):
-        """Scenario: Each phase document holds its stages in order (idea.md holds no second
-        `Intake`, as the old propose stages would bring)."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        stages = list(stages_of("Idea"))
-        stages.insert(stages.index("Write"), "Intake")
-        copy.write_phase("Idea", phase_document("Idea", stages=stages))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", ("Intake",))
-
-    def test_phase_document_without_a_stage_list_fails(self):
-        """Scenario: A phase document without a stage list fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Build")
-        copy.write_phase("Build", phase_document("Build", head=overview_link()))
-        text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
-        self.assertEqual(stage_lists(text), [])
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Build", ("stage list",))
-
-    def test_stage_list_after_the_first_stage_section_fails(self):
-        """Scenario: A phase document without a stage list fails check_tree.py (the list
-        stands in the first stage section, not before it)."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Build")
-        intake = (stage_section("Build", 1, "Intake") + ["The stages of the phase:", ""]
-                  + stage_list(stage_links("Build")))
-        copy.write_phase("Build", phase_document("Build", {"Intake": intake},
-                                                 head=overview_link()))
-        text = copy.path(REFERENCE / "build.md").read_text(encoding="utf-8")
-        self.assertLess(text.index("## Stage 1: Intake"), text.index("1. [Stage 1: Intake]"))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Build", ("stage list",))
-
-    def test_stage_list_that_leaves_out_a_stage_fails(self):
-        """Scenario: A stage list that leaves out a stage fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Verify")
-        links = [link for link in stage_links("Verify") if "Fix round" not in link]
-        self.assertEqual(len(links), 5)
-        copy.write_phase("Verify", phase_document(
-            "Verify", head=phase_head("Verify", links=links)))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Verify", ("Fix round",))
-
-    def test_stage_list_out_of_order_fails(self):
-        """Scenario: A stage list out of order fails check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        links = stage_links("Idea")
-        facts = stages_of("Idea").index("Facts")
-        product = stages_of("Idea").index("Product design")
-        links[facts], links[product] = links[product], links[facts]
-        copy.write_phase("Idea", phase_document(
-            "Idea", head=phase_head("Idea", links=links)))
-        text = copy.path(REFERENCE / "idea.md").read_text(encoding="utf-8")
-        self.assertLess(text.index("[Stage 3: Product design]"),
-                        text.index("[Stage 2: Facts]"))
-        self.assertLess(text.index("## Stage 2: Facts"),
-                        text.index("## Stage 3: Product design"))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", ("stage list",))
-
-    def test_stage_list_link_with_another_text_fails(self):
-        """Requirement: Phase documents list their stages (each link has the text
-        `Stage <n>: <name>`)."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Idea")
-        links = stage_links("Idea")
-        number = stages_of("Idea").index("Facts") + 1
-        links[number - 1] = "[Facts](%s)" % stage_anchor(number, "Facts")
-        copy.write_phase("Idea", phase_document(
-            "Idea", head=phase_head("Idea", links=links)))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Idea", ("stage list",), ("Facts",))
-
-    def test_stage_list_link_to_another_heading_fails(self):
-        """Requirement: Phase documents list their stages (each link has the heading of
-        its stage section as its target)."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Verify")
-        links = stage_links("Verify")
-        review = stages_of("Verify").index("Review") + 1
-        checks = stages_of("Verify").index("Repo checks") + 1
-        links[review - 1] = "[Stage %d: Review](%s)" % (
-            review, stage_anchor(checks, "Repo checks"))
-        copy.write_phase("Verify", phase_document(
-            "Verify", head=phase_head("Verify", links=links)))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Verify", ("stage list",), ("Review",))
-
-    def test_phase_document_without_the_link_to_the_overview_list_fails(self):
-        """Scenario: A phase document without the link to the overview list fails
-        check_tree.py."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Ship")
-        copy.write_phase("Ship", phase_document(
-            "Ship", head=phase_head("Ship", overview=False)))
-        text = copy.path(REFERENCE / "ship.md").read_text(encoding="utf-8")
-        self.assertNotIn(OVERVIEW_LIST, text)
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Ship", (OVERVIEW_LIST,))
-
-    def test_link_to_the_overview_list_after_the_first_stage_section_fails(self):
-        """Scenario: A phase document without the link to the overview list fails
-        check_tree.py (the link stands in the first stage section, not before it)."""
-        copy = PhaseDocCopy(self)
-        self.assertCleanFixture(copy, "Ship")
-        archive = stage_section("Ship", 1, "Archive") + overview_link()
-        copy.write_phase("Ship", phase_document(
-            "Ship", {"Archive": archive}, head=phase_head("Ship", overview=False)))
-        text = copy.path(REFERENCE / "ship.md").read_text(encoding="utf-8")
-        self.assertLess(text.index("## Stage 1: Archive"), text.index(OVERVIEW_LIST))
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "Ship", (OVERVIEW_LIST,))
 
 
 class PhaseDocumentOnRealRepo:

@@ -1,7 +1,7 @@
 """Tests for the rule that the four parts of the flow are called phases.
 
-The tests run maintainer/check_tree.py on copies of the repo with one planted fault each,
-and read the files of the real repo that the rule covers: README.md, profiles/TEMPLATE.md,
+The tree check no longer checks this rule (change testing-optimization, "The tree check fails
+on no wording"). The tests run maintainer/check_tree.py on the real repo, and read the files of the real repo that the rule covers: README.md, profiles/TEMPLATE.md,
 workflow.html, the documents under docs/reference/ and the files under diagrams/.
 """
 
@@ -11,8 +11,6 @@ import unittest
 from maintainer.test_reference_docs import (
     REFERENCE,
     REPO_ROOT,
-    TreeCopy,
-    fail_lines,
     run_check_tree,
 )
 
@@ -36,53 +34,6 @@ def svg_title_and_desc(path):
     text = path.read_text(encoding="utf-8")
     parts = re.findall(r"<(title|desc)\b[^>]*>(.*?)</\1>", text, re.S)
     return " ".join(body for _, body in parts)
-
-
-class TestWordingFaultsFailCheckTree(unittest.TestCase):
-    """Copies of the repo tree that call a phase a step fail check_tree.py."""
-
-    def assertFailNames(self, res, *parts):
-        self.assertNotEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        fails = fail_lines(res.stdout)
-        self.assertTrue(
-            any(all(part in line for part in parts) for line in fails),
-            "no FAIL line names all of %r; FAIL lines:\n%s" % (parts, "\n".join(fails)),
-        )
-
-    def test_document_that_calls_a_phase_a_step_fails(self):
-        """Scenario: A document that calls a phase a step fails check_tree.py."""
-        copy = TreeCopy(self)
-        path = copy.path(REFERENCE / "build.md")
-        lines = path.read_text(encoding="utf-8").splitlines()
-        self.assertTrue(lines and lines[0].startswith("# "), "build.md opens with no title")
-        lines[0] = "# Step 3: Build"
-        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "docs/reference/build.md:1")
-
-    def test_page_that_tells_of_five_steps_fails(self):
-        """Scenario: A page that tells of five steps fails check_tree.py."""
-        copy = TreeCopy(self)
-        path = copy.path("workflow.html")
-        lines = path.read_text(encoding="utf-8").splitlines()
-        index = next(i for i, line in enumerate(lines) if line.strip() == "</main>")
-        lines.insert(index, "<p>The flow has five steps.</p>")
-        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        res = run_check_tree(copy.root)
-        self.assertFailNames(res, "workflow.html:%d" % (index + 1))
-
-    def test_document_that_tells_of_four_steps_fails(self):
-        """Requirement: The four parts are called phases (`four steps` and `four-step`
-        fail check_tree.py)."""
-        for words in ("The flow has four steps.", "The four-step flow ends at main."):
-            with self.subTest(words=words):
-                copy = TreeCopy(self)
-                path = copy.path(REFERENCE / "README.md")
-                lines = path.read_text(encoding="utf-8").splitlines()
-                lines.append(words)
-                path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-                res = run_check_tree(copy.root)
-                self.assertFailNames(res, "docs/reference/README.md:%d" % len(lines))
 
 
 class TestRealRepoNamesThePhases(unittest.TestCase):

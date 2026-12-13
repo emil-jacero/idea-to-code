@@ -26,10 +26,8 @@ The contract (the writer of the skill follows it):
 """
 
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -182,20 +180,6 @@ class TestTreeCheck(unittest.TestCase):
         res = run_tree_check(REPO_ROOT)
         self.assertEqual(res.returncode, 0, res.stdout)
 
-    def test_a_gate_with_no_guided_review_phrase_fails_the_tree_check(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tree = Path(tmp) / "tree"
-            shutil.copytree(REPO_ROOT, tree,
-                            ignore=shutil.ignore_patterns(".git", "__pycache__", ".i2c"))
-            path = tree / "skills" / "owner-gate" / "SKILL.md"
-            text = path.read_text(encoding="utf-8")
-            text = re.sub(r"guided review", "reviewed page", text, flags=re.I)
-            path.write_text(text, encoding="utf-8")
-            res = run_tree_check(tree)
-        self.assertEqual(res.returncode, 1, res.stdout)
-        hits = [line for line in res.stdout.splitlines()
-                if line.startswith("FAIL") and "skills/owner-gate/SKILL.md" in line]
-        self.assertTrue(hits, res.stdout)
 
 
 if __name__ == "__main__":

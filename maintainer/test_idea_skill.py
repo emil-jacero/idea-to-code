@@ -1163,19 +1163,6 @@ def fail_lines(output):
     return {line for line in output.splitlines() if line.startswith("FAIL")}
 
 
-def scrub(path, phrase, other="words that are no fixed phrase"):
-    """Replace each copy of a phrase in a file, in any letter case and line wrap."""
-    if not path.is_file():
-        return
-    pattern = r"\s+".join(re.escape(word) for word in phrase.split(" "))
-    path.write_text(re.sub(pattern, other, path.read_text(encoding="utf-8"), flags=re.I),
-                    encoding="utf-8")
-
-
-def append(path, line):
-    path.write_text(path.read_text(encoding="utf-8") + "\n" + line + "\n", encoding="utf-8")
-
-
 def plant_folder(tree, name):
     """Plant a step command folder of an old name, when the copy holds none."""
     folder = tree / "skills" / name
@@ -1200,9 +1187,8 @@ class TheTreeCheck(unittest.TestCase):
 
 
 class TheTreeCheckOnAPlantedFault(unittest.TestCase):
-    """Scenario No old command is left, and the start and the switches of the idea skill, as the
-    tree check reads them: each planted fault gives a FAIL line that the clean copy does not
-    give."""
+    """Scenario No old command is left, as the kept check of the skill folders reads it: each
+    planted fault gives a FAIL line that the clean copy does not give."""
 
     clean = None
 
@@ -1223,18 +1209,6 @@ class TheTreeCheckOnAPlantedFault(unittest.TestCase):
         self.assertTrue([line for line in new if words in line],
                         "no new FAIL line holds %r; new FAIL lines:\n%s" % (words, "\n".join(new)))
 
-    def test_a_skill_that_names_the_explore_command_fails(self):
-        self.assertNewFailure(
-            lambda tree: append(tree / "skills" / "tdd" / "SKILL.md",
-                                "Start with `/idea-to-code:explore`."),
-            "skills/tdd/SKILL.md")
-
-    def test_a_skill_that_names_the_propose_command_fails(self):
-        self.assertNewFailure(
-            lambda tree: append(tree / "skills" / "grilling" / "SEAM.md",
-                                "Then run `/idea-to-code:propose`."),
-            "skills/grilling/SEAM.md")
-
     def test_a_folder_skills_explore_fails(self):
         self.assertNewFailure(lambda tree: plant_folder(tree, "explore"), "explore")
 
@@ -1244,37 +1218,6 @@ class TheTreeCheckOnAPlantedFault(unittest.TestCase):
     def test_a_tree_without_skills_idea_fails(self):
         self.assertNewFailure(
             lambda tree: shutil.rmtree(tree / "skills" / "idea", ignore_errors=True), "idea")
-
-    def test_guard_a_skill_that_names_the_old_path_fails(self):
-        # Guard of the scenario No skill names the old path: check 4 already retires the string.
-        self.assertNewFailure(
-            lambda tree: append(tree / "skills" / "tdd" / "SKILL.md",
-                                "The ledger lives in `openspec/explore/`."),
-            "skills/tdd/SKILL.md")
-
-    def test_idea_without_the_stop_that_names_setup_fails(self):
-        # Scenario: Idea in a repo with no config file.
-        self.assertNewFailure(
-            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", STOP_SETUP),
-            "skills/idea/SKILL.md")
-
-    def test_idea_without_the_pointer_at_convert_md_fails(self):
-        # Scenario: Idea finds a rules file.
-        self.assertNewFailure(
-            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", CONVERT_POINTER),
-            "skills/idea/SKILL.md")
-
-    def test_idea_without_the_key_of_the_openspec_store_fails(self):
-        # config-form S8, scenario: The repo names no store.
-        self.assertNewFailure(
-            lambda tree: scrub(tree / "skills" / "idea" / "SKILL.md", STORE_KEY),
-            "skills/idea/SKILL.md")
-
-    def test_the_write_stage_without_the_key_of_the_slice_check_script_fails(self):
-        # config-form S8, scenario: A check script is named.
-        self.assertNewFailure(
-            lambda tree: scrub(tree / "skills" / "idea" / "WRITE.md", SLICE_CHECK_KEY),
-            "skills/idea/WRITE.md")
 
 
 # ---------------------------------------------------------------------------
