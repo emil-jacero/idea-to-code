@@ -23,5 +23,17 @@
       }
     ],
     "datetime": "2026-12-12T12:03:50Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed three fix rounds, the build report holds them, and the last verify report still lists leads that were not acted on. The owner approved the guided review of the branch.",
+    "result": "approve",
+    "datetime": "2026-12-13T09:17:53Z"
   }
 }
