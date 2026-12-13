@@ -20,7 +20,7 @@ claims:
     read_at: "3f2a9c1"            # the commit of the checkout at the read
 critical:                       # the behaviours of the change that are critical; absent in a ledger from before
   - behaviour: "Who may read a stored file"   # the name of a requirement of the change
-    criterion: security         # money | lost-data | security | public-contract
+    criterion: security         # money | lost-data | security | public-contract, or a criterion of the project, then with criterion_from: <path of the test strategy document>
     why: "A wrong check shows a private file to a stranger."
     by: agent                   # agent | owner
     at: 2026-11-27T09:50:00Z
@@ -155,6 +155,6 @@ When an entry that replaces another entry is settled with another answer than th
 
 ## After the plan
 
-The build writes to the ledger in two cases: `claim update` at the claim check of Before the first slice, and an answer of the owner in the build or the fix round that changes what an entry settled. In the second case the owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
+The build writes to the ledger in three cases: `claim update` at the claim check of Before the first slice, a departure of a writer from a choice of the agent (`replace` with `--by agent`), and an answer of the owner in the build or the fix round that changes what an entry settled. In the last case the owner picks another option than the entry holds, or overrules a choice of yours. An answer that makes you edit the spec, the design or the tasks of the change is the sign: read the ledger then, at `openspec/changes/<change>/questions.yaml`. A change with no ledger gets none.
 
 Run `replace`, as Nothing is deleted says, with `--phase build` or `--phase verify`, the question as you asked it, its options, your recommendation, and the owner's answer. Both predictions stay `null`, because neither was written before the answer. Put what the earlier entry rested on, and what proved it wrong, in `--thoughts`. An entry that replaces a decision takes the parent of that entry when no `--opened-by` is given. The commit that carries the edit of the change's files carries the ledger and `decisions.md` too, which the tool prints again at the write. Every other answer of the build and of the fix round stays in `build-report.md`.

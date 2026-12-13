@@ -34,6 +34,4 @@
 ## Criteria of a critical behaviour
 
 - destructive operation: a plan that destroys or replaces a stateful resource, such as a rename that makes a database replace itself.
-- security: a resource open to the public, such as a storage bucket with public read.
-- public contract: a chart value or a CRD change that breaks the users of the chart.
 - availability: a change that removes all replicas of a service at once.

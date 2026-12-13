@@ -34,5 +34,4 @@
 
 ## Criteria of a critical behaviour
 
-- public contract: a change to the result of a public function that breaks callers, such as a changed return type or a changed default, needs a major release.
 - destructive operation: a helper that deletes or overwrites a directory tree that the caller names, where a bad path removes files of the user.

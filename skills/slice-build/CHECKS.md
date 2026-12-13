@@ -77,7 +77,7 @@ In a small change (no `design.md`, or no `## Slices` section in it), read the se
 
 ## Red check
 
-Run the new or corrected tests with `runner.py run test_scope --tests <paths of the tests>`, and read the result of each. Their tests commit does not exist yet, so the test list of the slice cannot hold them; the whole suite is the test command (`repo.commands.test` in `i2c.yaml`), which this check does not run. When a stub ends the test run at the first test, run each new test alone and keep the output of each.
+Run the new or corrected tests with `runner.py run test_scope --tests <paths of the tests>`, and read the result of each. Their tests commit does not exist yet, so the test list of the slice cannot hold them; the whole suite is the test command (`repo.commands.test` in `i2c.yaml`), which this check runs only in a repo with no `repo.commands.test_scope`, where the same line runs it. When a stub ends the test run at the first test, run each new test alone and keep the output of each.
 
 - Right reason: an assertion on the scenario's behaviour, or a stub's "not implemented" error.
 - Wrong reason: a build or syntax error, a missing import or symbol, a missing fixture.

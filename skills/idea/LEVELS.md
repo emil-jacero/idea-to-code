@@ -67,7 +67,9 @@ The session settles the seams at Architecture design, after the parts of the cha
 
 ## The gaps of the test strategy document
 
-At Architecture design, after the seams are settled and the critical marks are placed, the session holds the seam rows and the marks against the test strategy document that `repo.test_strategy` names. A gap is what the document does not hold and the change needs: a new outside system (a part that sends to a message queue that `## Outside systems` does not name), a new kind of test (a seam row that needs one that `## Kinds of test` does not list), or a new criterion (a critical mark whose criterion `## Criteria of a critical behaviour` does not list).
+At Architecture design, after the seams are settled and the critical marks are placed, the session holds the seam rows and the marks against the test strategy document that `repo.test_strategy` names. A gap is what the document does not hold and the change needs: a new outside system (a part that sends to a message queue that `## Outside systems` does not name), a new kind of test (a seam row that needs one that `## Kinds of test` does not list), or a new criterion (a critical mark whose criterion is a criterion of the project that `## Criteria of a critical behaviour` does not list).
+
+- The four criteria of the kit (`money`, `lost-data`, `security`, `public-contract`) are never a gap: a mark by one of them asks no question, and the document need not list it.
 
 - Ask the owner one question per gap, each with the edit that the session proposes: the row or the line that would fill the gap, written out in the question.
 - Put the questions on all the gaps of the change in one message, in the Inbox with Plannotator on and in the chat with it off. This is the exception to the one question per message of the `idea-to-code:grilling` skill. Send the questions on the gaps together, and keep each gap its own question inside that message.

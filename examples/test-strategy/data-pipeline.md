@@ -32,8 +32,6 @@
 
 ## Criteria of a critical behaviour
 
-- money: a join that repeats rows and double-counts revenue in a finance model.
 - destructive operation: a rebuild or a delete that the next run cannot undo.
-- public contract: removing or retyping a column that a consumer reads is a breaking change.
 - availability: a load that stops, so that a dashboard shows stale numbers.
 - privacy: personal data reaches a shared table.

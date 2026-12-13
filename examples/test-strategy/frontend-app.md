@@ -9,7 +9,7 @@
 | Component | One component, in a real browser | `npx playwright test --project=components`, with story files and the `mount` fixture | The behaviour of one component, queried by user-facing roles and text | Page wiring and the real network | Medium |
 | Integration with a mocked network | A page or a large part of the app, with the network mocked | MSW in the test, or `page.route()` with `route.fulfill()` in Playwright | Data handling, and loading and error states | The contract with the real backend | Medium; stubs persist unless reset |
 | End-to-end | The full app in a real browser | Playwright or Cypress | Whole-flow failures | Edge cases | Slowest and most prone to flakiness; sharding in CI and trace files on retry reduce the cost |
-| Visual regression | Page screenshots | `toHaveScreenshot` in Playwright, with baseline images stored beside the test file | A screenshot that differs from the stored one: it compares each screenshot with a stored one | Not settled | Flaky across host operating systems, fonts and hardware, so run it in one fixed environment |
+| Visual regression | Page screenshots | `toHaveScreenshot` in Playwright, with baseline images stored beside the test file | A screenshot that differs from the stored one: it compares each screenshot with a stored one | Not settled | Rendering varies with the host operating system, its version, its settings and its hardware, so run it in one fixed environment |
 | Accessibility check | The rendered DOM | axe-core in the tests, or the Storybook a11y addon | About 57% of accessibility issues; a person checks the rest, and incomplete results need manual review | The rest of the issues, which a person checks | Cheap to add to existing tests; not settled |
 
 ## Outside systems

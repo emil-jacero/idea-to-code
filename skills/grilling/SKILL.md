@@ -5,7 +5,7 @@ description: Grill the owner, one lettered question per message. Use when the us
 
 # Grilling
 
-One home for how you ask the owner. A grill stress-tests a plan, a decision or an idea until you and the owner share one picture of it. The background rule and the question template hold for every question a command or skill puts to the owner, whether it comes from a grill or not. One exception: a quiz or exercise question in a lesson of a teaching skill tests the learner, so it keeps that skill's own form, with no recommendation. A request for an input that is missing, such as the idea or what to build, is not a decision: ask it in one plain sentence.
+One home for how you ask the owner. A grill stress-tests a plan, a decision or an idea until you and the owner share one picture of it. The background rule and the question template hold for every question a command or skill puts to the owner, whether it comes from a grill or not. Two exceptions: a quiz or exercise question in a lesson of a teaching skill tests the learner, so it keeps that skill's own form, with no recommendation; and the questions on the gaps of the test strategy document, which the `idea-to-code:idea` command sends together in one message (`LEVELS.md`, The gaps of the test strategy document). A request for an input that is missing, such as the idea or what to build, is not a decision: ask it in one plain sentence.
 
 ## The tree
 
@@ -36,7 +36,7 @@ With `global.plannotator` on, the `idea-to-code:inbox` skill says where the ques
 
 Write the question as a message in the chat, in the form below. A question dialog of the harness (in Claude Code the `AskUserQuestion` tool, in agy `ask_question`) shows a short label for each option and no background, so it cannot hold this form: put no question to the owner through it.
 
-One question per message, never a batch. Two to four options, lettered. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
+One question per message, never a batch, apart from the gap questions above. Two to four options, lettered. Each option has three bullets: what it means with a concrete example, a `Pro:` and a `Con:`. The owner answers by letter, or in words.
 
 An offer to write files (a "capture" offer) and a pick among review findings are grill questions too, with lettered options. Offer review findings as classes of fixes, each described in words, never by an id.
 

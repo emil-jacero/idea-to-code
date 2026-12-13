@@ -34,5 +34,4 @@
 ## Criteria of a critical behaviour
 
 - destructive operation: a command or flag that deletes or overwrites files of the user, such as a clean command or a force flag.
-- public contract: the exit codes that scripts depend on.
 - data leaves the machine: a command that sends local file content or a token to a remote service.

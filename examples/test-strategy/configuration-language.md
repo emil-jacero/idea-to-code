@@ -28,7 +28,6 @@
 
 ## Criteria of a critical behaviour
 
-- public contract: the generated files are the contract with the consumer, and a field rename changes every object that uses it.
 - availability: a schema change that the consumer cannot accept stops a rollout.
 - destructive operation: a change of a resource name makes the consumer delete the old object and create a new one.
 - safe default: a default value that changes every generated file.

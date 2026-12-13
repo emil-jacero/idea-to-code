@@ -322,7 +322,7 @@ twice in Whole suite and docs.
 
 The test list has three sources, and `runner.py list` prints each test with its source:
 
-- `tests commit`: a test file that a tests commit of the slice added or changed;
+- `tests commit`: a test file that a tests commit since the base added or changed;
 - `may affect`: a path of the `May affect` line of the slice block in `design.md`;
 - `added`: a file that the test writer names under `Added to the test list`, which the session
   passes with `--add`.

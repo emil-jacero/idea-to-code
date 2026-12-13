@@ -20,8 +20,10 @@ with no `repo.commands.test_scope` runs `repo.commands.test`, the whole suite, a
 the log says `whole_suite: true`.
 
 `runner.py find --base <branch> --test <path>... [--run <run folder>]` walks the commits of
-`<branch>..HEAD`, oldest first, and runs the test list command with the given tests at each code
-commit, in a scratch checkout of that commit that it removes after. A code commit has no
+`<branch>..HEAD`, oldest first, and runs the test list command with the given tests that exist
+there at each code commit, in a scratch checkout of that commit that it removes after; at a commit
+where none exists it runs nothing. With `--run` it appends one line to the log for each run, with
+the key `test_scope`. A code commit has no
 `Tests-For` trailer and changes a file outside `openspec/`. It prints the first code commit where
 the command fails as `<hash>  <title>  <slice>`, the slice being the value of the nearest
 `Tests-For` trailer before that commit, and exits 0; with no such commit it exits 1. The output of
@@ -277,8 +279,8 @@ def tests_of_commits(root, change, base):
     return sorted(files)
 
 
-def test_list(root, args):
-    """The test list of a slice as a dict `path -> source`."""
+def check_list_options(args):
+    """Refuse a missing option, a change name that is a path and a base that starts with `-`."""
     missing = [option for option, value in (("--change", args.change),
                                             ("--slice", args.slice_name),
                                             ("--base", args.base)) if not value]
@@ -288,6 +290,11 @@ def test_list(root, args):
         raise Refusal("%s is no name of a change" % args.change)
     if args.base.startswith("-"):
         raise Refusal("%s is no name of a branch" % args.base)
+
+
+def test_list(root, args):
+    """The test list of a slice as a dict `path -> source`."""
+    check_list_options(args)
     block = design_block(root, args.change, args.slice_name)
     found = {}
     for source, paths in (("added", args.add), ("may affect", may_affect(block)),
@@ -353,14 +360,21 @@ def execute(args, root, key, command, shell, tests, whole_suite):
     if log is None:
         print("runner: %ss" % seconds, file=sys.stderr)
         return code
+    append_log(log, at, key, command if shell else shlex.join(command), args, commit_mark(root),
+               code, seconds, tests, whole_suite)
+    return code
+
+
+def append_log(log, at, key, command, args, commit, code, seconds, tests, whole_suite):
+    """Append the line of one run of a command to the log of the run folder."""
     line = {
         "at": at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "key": key,
-        "command": command if shell else shlex.join(command),
-        "stage": args.stage,
-        "slice": args.slice_name,
-        "part": args.part,
-        "commit": commit_mark(root),
+        "command": command,
+        "stage": getattr(args, "stage", None),
+        "slice": getattr(args, "slice_name", None),
+        "part": getattr(args, "part", None),
+        "commit": commit,
         "exit": code,
         "seconds": seconds,
         "tests": tests,
@@ -368,7 +382,6 @@ def execute(args, root, key, command, shell, tests, whole_suite):
     }
     with log.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(line) + "\n")
-    return code
 
 
 def cmd_run(args, root, words):
@@ -387,13 +400,16 @@ def cmd_run(args, root, words):
 def cmd_run_scope(args, root, words):
     if words:
         raise Refusal("run test_scope takes no word after --")
+    if args.tests and args.add:
+        raise Refusal("--tests is the exact list: it takes no --add")
+    scope = read_scope(root)
     if args.tests:
-        if args.add:
-            raise Refusal("--tests is the exact list: it takes no --add")
         tests = list(dict.fromkeys(args.tests))
+    elif scope is None:
+        check_list_options(args)
+        tests = []
     else:
         tests = sorted(test_list(root, args))
-    scope = read_scope(root)
     if scope is None:
         return execute(args, root, "test_scope", read_command(root, "test"), True, None, True)
     if not tests:
@@ -425,17 +441,36 @@ def code_commits(root, base):
     return out
 
 
-def fails_at(root, commit, argv):
-    """Whether the test list command fails at the commit, run from a scratch checkout of it. The
-    checkout, its folder and its worktree entry are gone after, also on an error."""
+def exists_at(root, commit, path):
+    """Whether the path exists at the commit."""
+    return subprocess.run(["git", "cat-file", "-e", "%s:%s" % (commit, path)], cwd=root,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def fails_at(root, commit, command, each, tests, log=None):
+    """Whether the test list command fails at the commit, run from a scratch checkout of it with
+    the tests that exist at the commit; at a commit where none exists it runs nothing and does not
+    fail. With a log, one line for each run. The checkout, its folder and its worktree entry are
+    gone after, also on an error."""
+    tests = [path for path in tests if exists_at(root, commit, path)]
+    if not tests:
+        return False
+    argv = scope_argv(command, each, tests)
     scratch = Path(tempfile.mkdtemp(prefix="runner-find-"))
     checkout = scratch / "checkout"
     try:
         git(root, "worktree", "add", "--detach", str(checkout), commit)
+        at = datetime.now(timezone.utc)
+        started = time.monotonic()
         try:
             done = subprocess.run(argv, cwd=checkout, stdout=sys.stderr)
         except OSError as err:
             raise Refusal("cannot run the command of repo.commands.test_scope: %s" % err)
+        if log is not None:
+            code = done.returncode if done.returncode >= 0 else 128 - done.returncode
+            append_log(log, at, "test_scope", shlex.join(argv), None,
+                       commit_mark(checkout), code, round(time.monotonic() - started, 1),
+                       len(tests), False)
         return done.returncode != 0
     finally:
         git(root, "worktree", "remove", "--force", str(checkout), check=False)
@@ -453,20 +488,23 @@ def cmd_find(args, root):
     if scope is None:
         raise Refusal("find needs repo.commands.test_scope: the repo names none, and find never "
                       "runs the whole suite")
-    if args.run_folder and not Path(args.run_folder).is_dir():
-        raise Refusal("the run folder %s does not exist" % args.run_folder)
+    log = None
+    if args.run_folder:
+        if not Path(args.run_folder).is_dir():
+            raise Refusal("the run folder %s does not exist" % args.run_folder)
+        log = Path(args.run_folder) / LOG_NAME
     command, each = scope
-    argv = scope_argv(command, each, list(dict.fromkeys(args.test)))
+    tests = list(dict.fromkeys(args.test))
     for commit, title, slice_name, is_code in code_commits(root, args.base):
-        if is_code and fails_at(root, commit, argv):
+        if is_code and fails_at(root, commit, command, each, tests, log):
             sys.stdout.buffer.write(os.fsencode("%s  %s  %s\n" % (commit, title, slice_name)))
             sys.stdout.buffer.flush()
             return 0
     return 1
 
 
-SCENARIO_LINE = re.compile(r"^\+\s*(?:#\s*)?Scenario:\s*(.*?)\s*$")
-FAILS_WHEN_LINE = re.compile(r"^\+\s*(?:#\s*)?Fails when:\s*(.*?)\s*$")
+SCENARIO_LINE = re.compile(r"^\+\s*(?:(?:#|//)\s*|\"\"\"\s*)?Scenario:\s*(.*?)\s*$")
+FAILS_WHEN_LINE = re.compile(r"^\+\s*(?:(?:#|//)\s*|\"\"\"\s*)?Fails when:\s*(.*?)\s*$")
 
 
 def tests_added(root, base):

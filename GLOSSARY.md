@@ -45,7 +45,7 @@ The table of a plan that says, for each part of a change, through which interfac
 _Avoid_: Test plan, test matrix
 
 **Test list**:
-The tests that one slice runs: the tests of its own tests commits, the paths of its `May affect` line, and each test that its test writer adds. The command runner builds it and runs it with the command of `repo.commands.test_scope`.
+The tests that one slice runs: the tests of the tests commits since the base, the paths of its `May affect` line, and each test that its test writer adds. The command runner builds it and runs it with the command of `repo.commands.test_scope`.
 _Avoid_: Test set, affected tests
 
 **Command runner**:

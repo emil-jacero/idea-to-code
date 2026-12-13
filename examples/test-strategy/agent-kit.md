@@ -31,5 +31,4 @@
 ## Criteria of a critical behaviour
 
 - destructive operation: a script that deletes files, or a line of a guide that tells an agent to force push.
-- public contract: the plugin manifest and the skill names that Claude Code reads, since a rename breaks users.
 - privacy: a leak of private words or of an address into the public text.
