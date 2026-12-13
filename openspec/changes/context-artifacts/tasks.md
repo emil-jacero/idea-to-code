@@ -5,8 +5,8 @@
 
 ## 2. Commits
 
-- [ ] 2.1 Add tests at the command line for the scenarios "A short hash of a known commit", "A hex word that is no commit", "A commit link of GitHub" and "A commit with no GitHub remote"
-- [ ] 2.2 Add the commit matcher: accept a hash only when `git cat-file` finds it, resolve it to the full hash, read the slug from the `origin` remote, take a GitHub commit link as it stands, and with no GitHub remote record the full hash with `repo` null
+- [x] 2.1 Add tests at the command line for the scenarios "A short hash of a known commit", "A hex word that is no commit", "A commit link of GitHub" and "A commit with no GitHub remote"
+- [x] 2.2 Add the commit matcher: accept a hash only when `git cat-file` finds it, resolve it to the full hash, read the slug from the `origin` remote, take a GitHub commit link as it stands, and with no GitHub remote record the full hash with `repo` null
 
 ## 3. URLs and claude.ai links
 

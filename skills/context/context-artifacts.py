@@ -4,12 +4,18 @@
     context-artifacts scan --run <run folder> --source <kind>:<ref> --author owner|agent|tool
                            [--repo <folder>]
 
-`scan` reads the text on standard input, finds each path that names a place in the checkout (a word with a
-slash that ends in a known extension or starts with a top folder of the checkout), and appends one
-`artifact` record of kind `path` through the core for each place and source. The record holds the place as
-written (`location`), its form relative to the checkout (`normalized`), the `author`, and the stamps taken
-at the scan: `exists`, `is_dir` and `mtime`. It holds no text of the message. It prints one line
-`<id> artifact <kind> <normalized>` for each record it writes; a text with no mention prints nothing.
+`scan` reads the text on standard input and appends one `artifact` record through the core for each mention
+and source. It finds two kinds:
+
+- `path`: a word with a slash that ends in a known extension or starts with a top folder of the checkout.
+  The record holds the place as written (`location`), its form relative to the checkout (`normalized`), the
+  `author`, and the stamps taken at the scan: `exists`, `is_dir` and `mtime`.
+- commit: a hex word of 7 to 40 characters that `git cat-file` finds as a commit of the checkout, or a
+  GitHub commit link. `normalized` is `owner/repo@<full hash>`, the slug read from the `origin` remote; with
+  no GitHub remote it is the full hash and `repo` is left out. A hex word that is no commit writes nothing.
+
+A record holds no text of the message. It prints one line `<id> artifact <kind> <normalized>` for each record
+it writes; a text with no mention prints nothing.
 
 `--repo` is the checkout in which the paths are resolved; default the current folder's checkout.
 Exit 0 done, 2 a wrong call: no run folder, or no git checkout at `--repo`.
@@ -27,6 +33,9 @@ import context_core  # noqa: E402
 KNOWN_EXTENSIONS = ("md", "py", "yaml", "yml", "json", "jsonl", "txt", "sh", "toml", "html", "css", "js", "ts")
 _WORD = re.compile(r"[A-Za-z0-9_./~-]+")
 _TRAILING = ".,;:!?)-"
+_COMMIT_LINK = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/commit/([0-9a-f]{7,40})(?![0-9A-Za-z])")
+_HEX_WORD = re.compile(r"(?<![\w/.~#@-])[0-9a-f]{7,40}(?![\w/-])(?!\.\w)")
+_GITHUB_REMOTE = re.compile(r"^(?:https?://(?:[^@/]+@)?|ssh://git@|git@)github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$")
 
 
 def git_lines(repo, *args):
@@ -60,6 +69,42 @@ def path_mentions(text, tops):
     return found
 
 
+def repo_slug(top):
+    """The `owner/repo` of the `origin` remote of the checkout when it is on GitHub, else None."""
+    lines = git_lines(top, "remote", "get-url", "origin")
+    found = _GITHUB_REMOTE.match(lines[0].strip()) if lines else None
+    return found.group(1) if found else None
+
+
+def commit_bodies(text, top):
+    """The commit-kind record bodies of `text` and the text with each commit link masked; none repeats."""
+    bodies = []
+    seen = set()
+
+    def add(location, normalized, body):
+        if location not in seen:
+            seen.add(location)
+            bodies.append(dict(body, kind="commit", location=location, normalized=normalized))
+
+    for found in _COMMIT_LINK.finditer(text):
+        slug, full = found.groups()
+        add(found.group(0), "%s@%s" % (slug, full), {"repo": slug})
+    masked = _COMMIT_LINK.sub(" ", text)
+    slug = repo_slug(top)
+    for word in _HEX_WORD.findall(masked):
+        if git_lines(top, "cat-file", "-e", word + "^{commit}") is None:
+            continue
+        lines = git_lines(top, "rev-parse", "--verify", "--quiet", word + "^{commit}")
+        if not lines:
+            continue
+        full = lines[0]
+        body = {"exists": True}
+        if slug:
+            body["repo"] = slug
+        add(word, "%s@%s" % (slug, full) if slug else full, body)
+    return bodies, masked
+
+
 def stamps(top, path):
     """The `exists`, `is_dir` and `mtime` of a repo-relative path, taken now."""
     full = os.path.join(top, path)
@@ -78,7 +123,12 @@ def scan(args):
         return context_core.wrong("no git checkout at %s" % (args.repo or os.getcwd()))
     tracked = git_lines(top, "ls-files") or []
     tops = {name.split("/")[0] for name in tracked if "/" in name}
-    for location in path_mentions(sys.stdin.read(), tops):
+    commits, text = commit_bodies(sys.stdin.read(), top)
+    for body in commits:
+        body["author"] = args.author
+        made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
+        print("%s artifact commit %s" % (made["id"], body["normalized"]))
+    for location in path_mentions(text, tops):
         normalized = os.path.normpath(location)
         body = {"kind": "path", "location": location, "normalized": normalized, "author": args.author}
         body.update(stamps(top, normalized))
