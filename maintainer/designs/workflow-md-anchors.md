@@ -55,9 +55,9 @@ the map.
 | `#from-draft-to-delivered` | From draft to delivered | `optional-parts.md#from-draft-to-delivered` |
 | `#corrections` | Corrections | `optional-parts.md#corrections` |
 | `#a-tracker-issue-for-several-repos` | A tracker issue for several repos | `optional-parts.md#a-tracker-issue-for-several-repos` |
-| `#opening-the-issue` | Opening the issue | `optional-parts.md#opening-the-issue` |
+| `#opening-the-issue` | Opening the issue | `optional-parts.md#writing-the-item` |
 | `#while-the-changes-run` | While the changes run | `optional-parts.md#while-the-changes-run` |
-| `#closing-the-issue` | Closing the issue | `optional-parts.md#closing-the-issue` |
+| `#closing-the-issue` | Closing the issue | `optional-parts.md#tick-and-close` |
 | `#many-repos-in-one-workspace` | Many repos in one workspace | `optional-parts.md#many-repos-in-one-workspace` |
 | `#the-kit-in-every-repo` | The kit in every repo | `optional-parts.md#the-kit-in-every-repo` |
 | `#release-rules-tied-to-commit-types` | Release rules tied to commit types | `optional-parts.md#release-rules-tied-to-commit-types` |

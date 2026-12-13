@@ -1,4 +1,4 @@
-version: 5
+version: 6
 
 # Example `i2c.yaml` for a repo that runs the idea-to-code flow. It stands at the root of the
 # repo, and a commit carries it.
@@ -122,9 +122,12 @@ repo:
 
 # Only in the i2c.yaml of the folder that holds the main checkout of a repo, such as a workspace:
 # the file holds `version`, `global` and the block `workspace`, and no `repo`. Each key of its
-# `global` wins over the same key of the repo below. The block `workspace` holds one key, `openspec_store`.
-# version: 5
+# `global` wins over the same key of the repo below. The block `workspace` holds two keys, `openspec_store` and `tracker`.
+# version: 6
 # global:
 #   plannotator: on
 # workspace:
 #   openspec_store: "<id of the OpenSpec store>"
+#   tracker:
+#     kind: issues
+#     place: "<owner/repo of the issues>"

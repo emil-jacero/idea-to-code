@@ -1,0 +1,7 @@
+version: 6
+global:
+  plannotator: on
+workspace:
+  tracker:
+    kind: files
+    place: "example-org/.github"

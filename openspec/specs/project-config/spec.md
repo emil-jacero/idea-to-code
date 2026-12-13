@@ -237,7 +237,7 @@ When the check script runs on a repo, it SHALL also check the workspace file, an
 - **THEN** the check script fails, names that file and names `/idea-to-code:setup`
 
 ### Requirement: A key that names a place or a command is the switch of its part
-Where a key names a file, a folder, a command or a store, the key SHALL be the switch of its part: a present key means that the repo has the part, and an absent key means that it has none. This holds for `repo.glossary`, `repo.adr_folder`, `repo.openspec_store`, `repo.tracker`, `repo.commands.slice_check`, `repo.commands.test_check` and `repo.rules.release.releases`. The file SHALL hold no second key that turns such a part on or off.
+Where a key names a file, a folder, a command or a store, the key SHALL be the switch of its part: a present key means that the repo has the part, and an absent key means that it has none. This holds for `repo.glossary`, `repo.adr_folder`, `repo.openspec_store`, `repo.tracker`, `workspace.tracker`, `repo.commands.slice_check`, `repo.commands.test_check` and `repo.rules.release.releases`. The file SHALL hold no second key that turns such a part on or off.
 
 #### Scenario: The repo names no store
 - **WHEN** `i2c.yaml` holds no `repo.openspec_store` and the grill of the Idea phase reaches its track question
@@ -246,6 +246,10 @@ Where a key names a file, a folder, a command or a store, the key SHALL be the s
 #### Scenario: The repo names a store
 - **WHEN** `i2c.yaml` holds `repo.openspec_store` with an id, and the grill of the Idea phase reaches its track question
 - **THEN** the grill asks one track question for the store, and names the store by that id
+
+#### Scenario: The repo names a tracker
+- **WHEN** `i2c.yaml` holds `repo.tracker`, and the grill of the Idea phase reaches its track question
+- **THEN** the grill asks whether the work is part of an open tracking item in that place, and offers no new item
 
 #### Scenario: A check script is named
 - **WHEN** `i2c.yaml` holds `repo.commands.slice_check` with a command
@@ -355,8 +359,8 @@ The reference document of setup SHALL say that the form of `i2c.yaml` is not fin
 - **WHEN** `docs/reference/setup.md` is read
 - **THEN** it holds a sentence that says that a new version may stop the step commands until setup has run
 
-### Requirement: The block workspace names the OpenSpec store
-The block `workspace` SHALL hold one optional key, `openspec_store`: the id of the OpenSpec store of the enhancements of the workspace, as text. A present key SHALL name the store, and an absent key SHALL mean that the workspace has none. The block SHALL hold no other key: no glossary, no decision folder and no key of a repo. The check script SHALL fail and name a value of another kind and any other key.
+### Requirement: The block workspace names the OpenSpec store and the tracker
+The block `workspace` SHALL hold two optional keys: `openspec_store`, the id of the OpenSpec store of the workspace, as text, and `tracker`, which holds `kind` and `place` as `repo.tracker` does. A present key SHALL name its place, and an absent key SHALL mean that the workspace has none. The block SHALL hold no other key. The check script SHALL fail and name a value of another kind and any other key.
 
 #### Scenario: A workspace with a store
 - **WHEN** a workspace file holds `workspace.openspec_store: platform-enhancements`
@@ -373,6 +377,18 @@ The block `workspace` SHALL hold one optional key, `openspec_store`: the id of t
 #### Scenario: A store that is no text
 - **WHEN** a workspace file holds `workspace.openspec_store: [a, b]`
 - **THEN** the check script fails, and names the key and that it accepts text
+
+#### Scenario: A workspace with a tracker
+- **WHEN** a workspace file holds `workspace.tracker` with `kind: issues` and `place: example-org/.github`
+- **THEN** the check script passes on it
+
+#### Scenario: A workspace tracker of another kind
+- **WHEN** a workspace file holds `workspace.tracker.kind: files`
+- **THEN** the check script fails, and names `workspace.tracker.kind` and the value `issues`
+
+#### Scenario: A workspace tracker with no place
+- **WHEN** a workspace file holds `workspace.tracker.kind: issues` and no `workspace.tracker.place`
+- **THEN** the check script fails and names `workspace.tracker.place`
 
 ### Requirement: A cross-repo decision below a workspace names the store of the workspace
 In a repo whose workspace file names `workspace.openspec_store`, and whose `i2c.yaml` holds no `repo.rules.decision_records.cross_repo_decisions`, the domain-modeling skill SHALL name a decision that binds several repos to the owner as an open next step to record in that store, by its id. It SHALL write nothing into the store and nothing into the workspace. A repo's own rule on cross-repo decisions SHALL win. With no workspace file, or no store in it, the default of the skill SHALL stay.

@@ -1,6 +1,6 @@
 # Other roads
 
-Three kinds of work change the path. Tracks that need an enhancement store or a tracker issue are
+Three kinds of work change the path. Tracks that need an enhancement store or a tracking item are
 in [`optional-parts.md`](optional-parts.md).
 
 ## A small change

@@ -9,10 +9,10 @@ Work goes to one of three places:
 
 - An enhancement, a major feature of several repos, goes to the OpenSpec store that `workspace.openspec_store` in `i2c.yaml` names.
 - One change in one repo goes to that repo, which runs the flow with its own `i2c.yaml`.
-- Work of several repos that is no enhancement becomes one run of the workspace, which ends with the repos in merge order and one idea line for each.
+- Work of several repos that is no enhancement becomes one run of the workspace, which ends with the repos in merge order and one idea line for each. When `workspace.tracker` in `i2c.yaml` names a tracker, the run of the workspace also writes one tracking item there, after you approve the list of repos, and each idea line ends with `Part of` and the item.
 
 When the place of the work is unclear, ask the owner one question that names the candidate places.
 
 ## Shared terms and decisions
 
-The workspace stores no term and no decision. A decision that binds several repos goes to the OpenSpec store of the workspace, to a tracking issue, or nowhere when it needs no record. A term that several repos use goes to the glossary of each repo that uses it.
+The workspace stores no term and no decision. A decision that binds several repos goes to the OpenSpec store of the workspace, to a tracking item, or nowhere when it needs no record. A term that several repos use goes to the glossary of each repo that uses it.
