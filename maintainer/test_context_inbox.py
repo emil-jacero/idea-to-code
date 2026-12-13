@@ -246,6 +246,145 @@ class RawThreadTest(InboxReadBase):
                 self.assertNotIn(line, data, name)
 
 
+FORMAT = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "format")
+FORMAT_MESSAGE = "msg_01HXTESTFORMAT000000000"
+BREAK_SEQ = 17
+
+
+class FormatBreakTest(InboxReadBase):
+    """Slice S2 of context-inbox: the reader stops on an unknown format.
+
+    Each folder under maintainer/fixtures/context/inbox/format holds lines that a test appends to
+    the files of the same name in the project of the checkout. Every case first adds, in thread
+    LINKED, a new message FORMAT_MESSAGE (seq 15) with a settled reaction `Nice` (seq 16), so a
+    reader that wrote records before it reached the break would write one. The break is at seq 17:
+    `version-2` a message line of `v` 2, `unknown-kind` a line of kind `poll` in messages.jsonl,
+    `no-prompt` a question line with no `prompt`. `extra-field` holds lines 15 and 16 with a field
+    no fixture knew, at the line and in the record.
+    """
+
+    def append_case(self, case):
+        folder = os.path.join(FORMAT, case)
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY)
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), "rb") as f:
+                lines = f.read()
+            with open(os.path.join(project, name), "ab") as f:
+                f.write(lines)
+
+    def break_line(self, case, name):
+        with open(os.path.join(FORMAT, case, name), "rb") as f:
+            return [x for x in f.read().split(b"\n") if x][-1]
+
+    def cursor_bytes(self):
+        path = os.path.join(self.run_dir, "inbox-cursor.json")
+        if not os.path.exists(path):
+            return None
+        with open(path, "rb") as f:
+            return f.read()
+
+    def read_then_break(self, case):
+        """A good first read, then the case's lines, then a second read. Returns the second read
+        and the log and cursor bytes from before it."""
+        self.link(LINKED)
+        self.read_ok()
+        log_before, cursor_before = self.log_bytes(), self.cursor_bytes()
+        self.assertIsNotNone(cursor_before)
+        self.append_case(case)
+        return self.read(), log_before, cursor_before
+
+    def assert_names(self, text, word):
+        self.assertRegex(text, r"(?<![\w.-])%s(?![\w-])" % word.replace(".", r"\."))
+
+    def test_line_of_version_2_stops_the_read(self):
+        # Scenario "A line of version 2 stops the read": exit 1, the seq, the kind and the field
+        # `v` on standard error, no new record, inbox-cursor.json as before.
+        done, log_before, cursor_before = self.read_then_break("version-2")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assert_names(done.stderr, str(BREAK_SEQ))
+        self.assert_names(done.stderr, "message")
+        self.assert_names(done.stderr, "v")
+        self.assertEqual(self.log_bytes(), log_before)
+        self.assertEqual(self.cursor_bytes(), cursor_before)
+
+    def test_line_of_version_2_on_a_first_read_writes_no_record_and_no_cursor(self):
+        # Scenario "A line of version 2 stops the read", on a first read: the settled reaction of
+        # seq 13 and the one of seq 16 come before the break, and still no record is written and
+        # no cursor file appears (the cursor stays as it was: none).
+        self.link(LINKED)
+        self.append_case("version-2")
+        log_before = self.log_bytes()
+        done = self.read()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), log_before)
+        self.assertEqual(self.interactions(), [])
+        self.assertIsNone(self.cursor_bytes())
+
+    def test_unknown_kind_in_a_file_it_reads_stops_the_read(self):
+        # Scenario "An unknown kind in a file it reads stops the read": exit 1, standard error
+        # names the seq, the kind `poll` and the file messages.jsonl, and nothing is written.
+        done, log_before, cursor_before = self.read_then_break("unknown-kind")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assert_names(done.stderr, str(BREAK_SEQ))
+        self.assert_names(done.stderr, "poll")
+        self.assertIn("messages.jsonl", done.stderr)
+        self.assertEqual(self.log_bytes(), log_before)
+        self.assertEqual(self.cursor_bytes(), cursor_before)
+
+    def test_known_record_without_a_field_the_reader_relies_on_stops_the_read(self):
+        # Scenario "A known record without a field the reader relies on stops the read": a question
+        # line with no `prompt`; exit 1, standard error names the seq, the kind `question` and the
+        # field `prompt`, and nothing is written.
+        done, log_before, cursor_before = self.read_then_break("no-prompt")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assert_names(done.stderr, str(BREAK_SEQ))
+        self.assert_names(done.stderr, "question")
+        self.assert_names(done.stderr, "prompt")
+        self.assertEqual(self.log_bytes(), log_before)
+        self.assertEqual(self.cursor_bytes(), cursor_before)
+
+    def test_field_the_reader_does_not_know_is_ignored(self):
+        # Scenario "A field the reader does not know is ignored" (guard: the reader of S1 already
+        # reads such a line): the settled reaction of seq 16 carries an unknown field and is read
+        # as usual, beside the one of seq 13.
+        self.link(LINKED)
+        self.append_case("extra-field")
+        done = self.read_ok()
+        sources = [r["source"] for r in self.interactions()]
+        self.assertEqual(sources, ["inbox:%s#%d" % (LINKED, SETTLED_SEQ),
+                                   "inbox:%s#%d" % (FORMAT_MESSAGE, 16)])
+        self.assertEqual(self.interactions()[1]["body"]["reaction"], "Nice")
+        self.assertEqual(done.stdout.splitlines()[-1], "cursor 16")
+
+    def test_line_that_stops_the_read_is_still_copied(self):
+        # Scenario "A line that stops the read is still copied": inbox/<thread id>.jsonl holds the
+        # line of v 2, and the log gains no record.
+        done, log_before, _cursor = self.read_then_break("version-2")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        with open(os.path.join(self.run_dir, "inbox", LINKED + ".jsonl"), "rb") as f:
+            raw = f.read().split(b"\n")
+        self.assertIn(self.break_line("version-2", "messages.jsonl"), raw)
+        self.assertEqual(self.log_bytes(), log_before)
+
+    def test_done_when_each_break_gives_exit_1_its_seq_kind_and_field_no_record_and_the_same_cursor(self):
+        # Done when: a line of `v` 2, an unknown kind and a question missing `prompt` each give
+        # exit 1, the seq, kind and field on standard error, no new record and an unchanged
+        # cursor. The changed field of an unknown kind is `kind` (interface sheet: "the line's
+        # seq, kind and the missing or changed field").
+        cases = (("version-2", "message", "v"), ("unknown-kind", "poll", "kind"),
+                 ("no-prompt", "question", "prompt"))
+        for case, kind, field in cases:
+            with self.subTest(case=case):
+                self.setUp()
+                done, log_before, cursor_before = self.read_then_break(case)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assert_names(done.stderr, str(BREAK_SEQ))
+                self.assert_names(done.stderr, kind)
+                self.assert_names(done.stderr, field)
+                self.assertEqual(self.log_bytes(), log_before)
+                self.assertEqual(self.cursor_bytes(), cursor_before)
+
+
 class InteractionTypeTest(unittest.TestCase):
     """The type file `interaction`, through `context-record add` on a scratch run folder."""
 
