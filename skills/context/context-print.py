@@ -7,7 +7,10 @@
     context-print cards --run <run folder> [--chat]
 
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
-was sent, and the decisions with their why and a mark on each second look.
+was sent, and the decisions with their why and a mark on each second look. It then lists what the
+Inbox brought: the records whose source kind is `inbox` that stand after the newest `event` (an answer
+with its question, an interaction by its kind), and the last `seq` of `inbox-cursor.json`; with no
+cursor file it says that the Inbox was not read.
 
 autonomy prints `<value> (<source>)`: the newest autonomy event of the run, then the workspace
 i2c.yaml above the primary checkout of the repo (it counts only with the block `workspace`), then the
@@ -31,6 +34,7 @@ Writes nothing to the log. Exit 0 done, 1 a refused print, 2 a wrong call or a m
 import contextlib
 import hashlib
 import io
+import json
 import os
 import sys
 
@@ -106,7 +110,42 @@ def resume(run):
             mark = " [second look]" if r.get("id") in state.second_looks else ""
             print("- %s: %s, because %s%s" % (_first_line(b.get("ask", "")), b.get("pick", ""),
                                              b.get("reason", ""), mark))
+    _print_inbox(run, records, by_id)
     return 0
+
+
+def _inbox_line(r, by_id):
+    """One line for a record that the Inbox brought."""
+    b = body_of(r)
+    if r.get("type") == "answer":
+        asked = by_id.get((r.get("about") or [None])[0])
+        ask = _first_line(body_of(asked).get("ask", "")) if asked else "(unknown question)"
+        given = _one_line(b.get("choice") or b.get("other") or b.get("text"))
+        return "- answer to %s: %s" % (ask, given)
+    kind = b.get("kind") or r.get("type")
+    detail = _one_line(b.get("reaction") or b.get("text") or b.get("note"))
+    return "- %s %s%s" % (r.get("type"), kind, ": %s" % detail if detail else "")
+
+
+def _print_inbox(run, records, by_id):
+    """What the Inbox brought after the newest event, and the last seq of the cursor file."""
+    cursor_path = os.path.join(run, "inbox-cursor.json")
+    if not os.path.isfile(cursor_path):
+        print("The Inbox was not read.")
+        return
+    newest = max((n for n, r in enumerate(records) if r.get("type") == "event"), default=-1)
+    brought = [r for r in records[newest + 1:] if str(r.get("source", "")).partition(":")[0] == "inbox"]
+    print("Inbox brought:")
+    for r in brought:
+        print(_inbox_line(r, by_id))
+    if not brought:
+        print("- nothing after the last event")
+    try:
+        with open(cursor_path, encoding="utf-8") as handle:
+            seq = json.load(handle).get("seq")
+    except (OSError, ValueError, AttributeError):
+        seq = None
+    print("Inbox seq: %s" % (seq if isinstance(seq, int) else "unknown"))
 
 
 AUTONOMY_VALUES = ("step", "run", "chief")

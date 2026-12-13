@@ -67,5 +67,5 @@
 
 ## 12. S12: The resume print shows what the Inbox brought
 
-- [ ] 12.1 Add tests in `maintainer/test_context_print.py` for the scenarios "The Inbox brought an answer and a reaction" and "The Inbox was not read", with a fixture run folder that holds a log and an `inbox-cursor.json`.
-- [ ] 12.2 Add to `resume` the records of source kind `inbox` written after the run's newest event, and the last `seq` of the cursor file.
+- [x] 12.1 Add tests in `maintainer/test_context_print.py` for the scenarios "The Inbox brought an answer and a reaction" and "The Inbox was not read", with a fixture run folder that holds a log and an `inbox-cursor.json`.
+- [x] 12.2 Add to `resume` the records of source kind `inbox` written after the run's newest event, and the last `seq` of the cursor file.
