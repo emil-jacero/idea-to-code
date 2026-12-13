@@ -280,3 +280,59 @@ No test lock failed, and no check command failed before a commit.
 - Stop 1 (workflow run 1): the first code writer of S1 disputed one test (see Disputed tests). The session set the code aside in a tagged stash, a fresh Opus test writer ruled, the session committed the correction `9a5265c` and brought the stash back. Run 2 resumed at the S1 code writer.
 - Stop 2 (workflow run 2): the red check of S9 failed twice, with three tests green before any S9 code. The session ruled them "delivered early by S1" (see Guard and early tests), and committed the S9 tests `a8825d1` itself. Run 3 resumed at the S9 code writer.
 - Stop 3 (workflow run 3): the red check of S10 failed twice, since no test can be red. The session ran S10 by hand as a tests-only slice. It put `raise NotImplementedError` at the top of `read` for one run, and the real-Inbox test failed on its exit-code assertion. It restored the file with `git checkout`. It then committed the tests (`76da23a`, Tests-For: S10) and a closing commit (`be15867`) that holds `tasks.md` alone. The real-Inbox test runs Plannotator in its test sandbox with a scratch home and data folder, and the owner's Inbox was never touched. Run 4 ran S11 and S12 to the end.
+
+## Fix round
+
+The round after the first verify pass. Base: context-core (the branch is stacked on change 1).
+
+Project rules: i2c.yaml repo.rules, AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and before the fix commit of the round
+
+The first verify pass gave 11 findings and a list of leads. The test command (2476 tests), the check command, the test lock and the code review passed, each of the 55 scenarios had a test, and 36 of 36 tasks were done. The findings came from reading the code against the spec and from a probe of the verifier on scratch copies of the fixtures.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| W1 (and docs 4). No question line reached the raw thread: a card's record has no `thread_id` | Test first | Fixed in `46c7b80`: a question line takes the thread of its message. New sentence and scenario "A card and its answer are copied raw" |
+| W2. A reaction named the thread, not the message, in `of` | Test first | Fixed in `46c7b80`: `of` holds the id of the message that holds the `ack`. New scenario "A reaction on a reply names the reply". The test `DeletedThreadTest.test_smaller_file_is_read_from_the_start` now expects the reply, as the new scenario says |
+| W3. A later line of a card answered in the Inbox wrote a false `late-answer` | Test first | Fixed in `46c7b80`: a card whose answer the reader wrote from the Inbox is no late answer. New sentence and scenario "A new line of a card answered in the Inbox is no late answer" |
+| W4. A verdict was written again for a later line of the same reply, and a reply with two verdicts gave one | Test first | Fixed in `46c7b80`: one verdict per target. New requirement "A verdict is written once for each target" with two scenarios |
+| W5. The fault of an unmatched card was written again on each new line of the card | Test first | Fixed in `46c7b80`: one fault per card. New scenario "A new line of an unmatched card gives no second fault" |
+| W7. A read with no data folder printed no `cursor` line | Test first | Fixed in `46c7b80`: the off path prints `cursor <seq>` after the off line. New scenario "A read with no data folder prints its cursor line" |
+| 5, W6 and docs 1, 2. The field type `integer` in the core and its option in `context-record add`, which no line asked for; three sentences said a new type needs no code | Owner, then Fix | The owner kept it. New delta specs `specs/context-log/spec.md` ("A field of a type file may be a whole number") and `specs/context-record/spec.md` ("add writes a whole-number option as a number"), each with guard tests and break checks. `design.md` now says that `artifact` brings `integer`, and `docs/design/context-system.md` (lines 331 and 811) is corrected in `46c7b80` |
+| Docs 3. `proposal.md` named only `context-print.py` as changed and said no existing file changes | Fix | Fixed in `b345d8a`: Impact names the changed files of change 1 and the claim update in change 1's ledger |
+| Suggestion. The attachment's own kind was not recorded, although the requirement names it | Test first | Fixed in `46c7b80`: it goes into `subkind`. New scenario "The kind of an attachment is kept" |
+| Suggestion. The usage line of the reader left out `--budget` | Fix | Fixed in `46c7b80` |
+| Lead. About a dozen overlapping dedupe sets in `read()`, where W3 to W5 came from | Owner, then Fix | The owner chose a fix. Fixed in `46c7b80`: one key per Plannotator record and target (type, kind or state, source without its `#seq`, target), seeded from the sources of the log. The design's interface sheet names it |
+| Lead. The project root was the parent of `--git-common-dir`, so a checkout with its git folder elsewhere found the wrong root | Owner, then Test first | The owner chose a fix. The project is found as the run folder is found (RUN.md). New sentence and scenarios "A linked worktree finds the project of its primary checkout" (a guard) and "A checkout with its git folder elsewhere finds its own root". Fixed in `46c7b80` |
+| Lead. The dead variable `spent` | Owner, then Fix | The owner chose a fix. Removed in `46c7b80` |
+| Lead. A malformed line was skipped with no message | Owner, then Test first | The owner chose a fix, with a spec change. New requirement "A malformed line that is not the last line is a fault" with three scenarios (the torn last line is a guard). Fixed in `46c7b80`: one `status` fault with `part` `inbox` names the file and the sha256 of the line, the line is skipped, the read goes on and exits 1 |
+
+### Questions to the owner
+
+Two, in one Inbox message (the second sent again with a corrected Recommended line):
+
+- "Keep the new `integer` field kind?" Answer: "Keep it: add it to this change's delta spec and correct the three sentences" (the recommendation).
+- "Which leads should the fix round also fix?" Answer: the one dedupe in `read()`, the project root as RUN.md finds it, the dead variable `spent`, and the fault for a malformed line that is not the last line. The `card` field of `status.yaml` was not chosen, and stays a lead.
+
+### Commits
+
+- `b345d8a` test(context): cover the findings of the first verify of the reader (Tests-For: verify). It carries the spec edits: the context-inbox spec, the new delta specs of context-log and context-record, `design.md` and `proposal.md`.
+- `46c7b80` fix(context): close the findings of the first verify of the reader
+
+### Checks
+
+- Red check by hand: the four context modules ran 289 tests with 15 failures, each on an assertion and none on an error. The 15 are the 14 new tests and the changed reaction test. The 6 guard tests passed, and each but the torn-line guard has a break check (a torn last line has no fault path to break before the fix).
+- Test lock against `b345d8a`: no test file or fixture differs.
+- Full suite after the code: 2496 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Leads
+
+- The fault and late-answer `status` carries a field `card` that `status.yaml` does not list, so `context-record add status --card` exits 2 (the owner left it).
+- The `core.worktree` branch of the project rule has no test: it needs a linked worktree of a submodule.
+- The spec does not say which bytes the sha256 of a malformed line covers; the test accepts the line with or without its line break.
+- Only `messages.jsonl` holds a malformed-line test; `questions.jsonl` and `annotations.jsonl` take the same path.
+- The build report's leads still stand: the tie rule (an open question wins) and a question settled by a replace have no test.
