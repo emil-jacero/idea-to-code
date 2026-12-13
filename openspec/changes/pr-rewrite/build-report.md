@@ -73,3 +73,41 @@ None. The disputed tests of S1 set the code aside once, as the rule for disputed
 
 - Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 - Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed) before each code commit and before the docs commit
+
+## Fix round
+
+Base: main. The first verify pass reported 5 findings and 8 leads.
+
+### Findings
+
+1. `ledger.py block` refuses a run with no thread and no name, which nothing asked for. Route: Owner. The owner chose to keep it and write it into the spec: the box requirement of the ledger-tool delta now names the refusal, with the scenario No name for the box. Closed.
+2. The Idea skill asks the name question again when the Inbox refuses a thread name as taken, which only a risk line asked for. Route: Owner. The owner chose to keep it and write it into the spec: the run-name requirement of the idea-phase delta now names it, with the scenario The thread name is taken. Closed.
+3. `skills/inbox/SKILL.md` sends every question of a run to its thread, but the name question comes before the thread. Route: Fix. The section on where a run talks now sends the name question, and the question asked again on a taken name, to the chat.
+4. `docs/reference/idea.md`, the Intake row Stops for the owner, did not name the name question. Route: Fix. It now names it, and the question asked again on a taken name.
+5. `docs/reference/ship.md`, the Checks row, did not name the check of the box. Route: Fix. It now says that `pr` checks that the body of a run's pull request starts with the box of `ledger.py block`.
+
+### Commits
+
+- `530b47b` fix(inbox): send the name question to the chat and keep two rules. It also carries the two spec edits of the owner's answers.
+
+### Questions to the owner
+
+- Should the box command keep its refusal for a run record with no names? Answer: keep it and write it into the spec.
+- Should the Idea phase ask the name question again when Plannotator refuses the thread name as taken? Answer: keep it and write it into the spec.
+
+### Leads
+
+- `ask --via inbox` defaults its thread to the base name of the run folder, not to `thread.name` of `run.yaml`, so a question sent that way would open a second thread in kebab form.
+- `name --title "Archive" --new` is refused, because the folder `openspec/changes/archive` counts as an active change.
+- `kebab` drops a character that does not fold to ASCII instead of turning it into a dash: a title with a long dash between two words loses the dash, and the two words run together.
+- `start_worker.py` passes the name as the word after `--title`, so a name that starts with `-` gets the usage error of argparse, not a limit line.
+- The build report's `Project rules:` line names `repo.rules.commit`, which `i2c.yaml` does not hold. The commit skill ran on its defaults.
+- "Run name" is a new domain term with no entry in `GLOSSARY.md`. The owner chose no glossary entry for this change.
+- `cmd_thread` and `cmd_part` each check for `run.yaml`, and `write_block` checks again (a possible Duplicated Code smell).
+- Each caller of `write_block` builds one block twice, as YAML text and as a dict.
+
+### Lines
+
+- Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules (no repo.rules.commit: the defaults of the commit skill)
+- Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed)
+- The whole suite passed before the fix commit: 2774 tests, 8 skipped.
