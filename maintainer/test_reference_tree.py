@@ -1,19 +1,14 @@
 """Tests for the tree rules on the reference documents, after WORKFLOW.md is gone.
 
-The tests run maintainer/check_tree.py on the real repo, and with `--tree` on copies of
-the repo with one planted fault each of a check that the tree check keeps: a reference
+The tests run maintainer/check_tree.py with `--tree` on copies of the repo with one planted
+fault each of a check that the tree check keeps: a reference
 document that is missing, a link target that no reference document links to, and a link into
-the main branch that does not resolve. A few tests read the real repo for the Done when
-line of the slice: no file outside `openspec/` names the old file, and the links of
-`profiles/TEMPLATE.md` into this repo's main branch name a reference document and a
-heading in it.
+the main branch that does not resolve.
 """
 
 import json
-import os
 import re
 import unittest
-from pathlib import Path
 
 from maintainer.test_reference_docs import (
     REFERENCE,
@@ -22,21 +17,6 @@ from maintainer.test_reference_docs import (
     fail_lines,
     run_check_tree,
 )
-
-OLD_NAME = "WORKFLOW.md"
-
-# The eight documents of the requirement "Eight reference documents under docs/reference"
-# (merge-explore-propose), and the documents of the retired phases.
-EIGHT_DOCUMENTS = (
-    "README.md", "idea.md", "build.md", "verify.md", "ship.md",
-    "other-roads.md", "optional-parts.md", "setup.md",
-)
-
-
-# The files that may still name the old file, by task 6.5: the anchor map, and the tests
-# that plant a fault. Files under `openspec/` and `.git/` are not read.
-MAY_NAME_OLD = {"maintainer/designs/workflow-md-anchors.md", "CHANGELOG.md"}
-MAY_NAME_OLD_PATTERN = re.compile(r"maintainer/test_[^/]+\.py$")
 
 
 # The three link targets that the reference documents must link to.
@@ -55,30 +35,6 @@ def parse_fail(line: str) -> tuple[str, str]:
     if not match:
         return "", line
     return match.group(1), match.group(2)
-
-
-def github_slug(heading: str) -> str:
-    """The anchor that GitHub gives a Markdown heading."""
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
-    text = text.replace("`", "").replace("*", "").strip().lower()
-    text = re.sub(r"[^a-z0-9_\- ]", "", text)
-    return text.replace(" ", "-")
-
-
-def heading_anchors(path: Path) -> set[str]:
-    found, seen, fenced = set(), {}, False
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if re.match(r"\s*(```|~~~)", line):
-            fenced = not fenced
-            continue
-        match = re.match(r" {0,3}#{1,6}\s+(.*?)\s*#*\s*$", line)
-        if fenced or not match:
-            continue
-        base = github_slug(match.group(1))
-        count = seen.get(base, 0)
-        seen[base] = count + 1
-        found.add(base if count == 0 else "%s-%d" % (base, count))
-    return found
 
 
 class FaultCase(unittest.TestCase):
@@ -187,73 +143,6 @@ class TestLinksIntoMain(FaultCase):
         res = run_check_tree(copy.root)
         for number in (line, line + 1):
             self.assertNoFailAt(res, "profiles/TEMPLATE.md:%d" % number)
-
-
-class TestRealRepo(unittest.TestCase):
-    """The real repo after WORKFLOW.md is gone."""
-
-    def test_repo_holds_the_eight_documents_and_no_workflow_md(self):
-        """Scenario: The repo holds the eight documents and no WORKFLOW.md; and the Done
-        when of S5: the tree check passes with eight reference documents."""
-        missing = [name for name in EIGHT_DOCUMENTS
-                   if not (REPO_ROOT / REFERENCE / name).is_file()]
-        self.assertEqual(missing, [], "docs/reference/ lacks %s" % missing)
-        present = sorted(path.name for path in (REPO_ROOT / REFERENCE).glob("*.md"))
-        self.assertEqual(present, sorted(EIGHT_DOCUMENTS),
-                         "docs/reference/ holds other documents than the eight")
-        self.assertFalse((REPO_ROOT / OLD_NAME).exists(), "WORKFLOW.md still exists")
-        res = run_check_tree()
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("0 failed, 0 failures", res.stdout)
-
-    def test_test_workflow_md_is_gone(self):
-        """Done when: maintainer/test_workflow_md.py is gone."""
-        self.assertFalse((REPO_ROOT / "maintainer" / "test_workflow_md.py").exists())
-
-    def test_no_file_outside_openspec_names_workflow_md(self):
-        """Done when: no file outside openspec/ names WORKFLOW.md (README.md, profiles/,
-        examples/ and maintainer/ point at the reference documents)."""
-        hits = []
-        for folder, dirs, files in os.walk(REPO_ROOT):
-            rel_folder = Path(folder).relative_to(REPO_ROOT)
-            if rel_folder == Path("."):
-                dirs[:] = [d for d in dirs if d not in (".git", "openspec")]
-            dirs[:] = [d for d in dirs if d != "__pycache__"]
-            for name in files:
-                rel = (rel_folder / name).as_posix()
-                if rel in MAY_NAME_OLD or MAY_NAME_OLD_PATTERN.match(rel):
-                    continue
-                try:
-                    text = (REPO_ROOT / rel).read_text(encoding="utf-8")
-                except (UnicodeDecodeError, OSError):
-                    continue
-                for number, line in enumerate(text.splitlines(), 1):
-                    if OLD_NAME in line:
-                        hits.append("%s:%d" % (rel, number))
-        self.assertEqual(hits, [], "files outside openspec/ name WORKFLOW.md:\n%s"
-                         % "\n".join(hits))
-
-    def test_template_links_into_the_reference_documents(self):
-        """Scenario: The template links into the reference documents."""
-        base = main_branch_base()
-        text = (REPO_ROOT / "profiles" / "TEMPLATE.md").read_text(encoding="utf-8")
-        links = re.findall(r"\]\((%s[^)\s]*)\)" % re.escape(base), text)
-        self.assertTrue(links, "profiles/TEMPLATE.md has no link into this repo's main branch")
-        wrong, cache = [], {}
-        for url in links:
-            path, _, anchor = url[len(base):].partition("#")
-            if not (path.startswith("docs/reference/")
-                    and path[len("docs/reference/"):] in EIGHT_DOCUMENTS):
-                wrong.append("%s: not a reference document" % url)
-                continue
-            if anchor:
-                if path not in cache:
-                    cache[path] = heading_anchors(REPO_ROOT / path)
-                if anchor not in cache[path]:
-                    wrong.append("%s: no such heading" % url)
-        self.assertEqual(wrong, [], "\n".join(wrong))
-        res = run_check_tree()
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
 
 
 if __name__ == "__main__":

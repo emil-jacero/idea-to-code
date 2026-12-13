@@ -6,14 +6,13 @@ OpenSpec skills the flow never loads, scenario A fresh repo; The delete leaves o
 and the guard line, scenario Other repos stay as they are) and project-config (The check
 script warns of an unused OpenSpec skill, scenario An update brought apply back).
 
-The setup tests read the text of skills/setup/SKILL.md. The check-script tests run
-skills/setup/check_config.py as a command on a repo built in a temporary folder.
+The tests run skills/setup/check_config.py as a command on a repo built in a temporary folder.
+The tests of the text of skills/setup/SKILL.md are gone (plugin-release: The suite holds no word
+test).
 A test whose name starts with `test_guard_` holds before the change by design.
 """
 
-import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +21,6 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SETUP_SKILL = REPO_ROOT / "skills" / "setup" / "SKILL.md"
 CHECK_CONFIG = REPO_ROOT / "skills" / "setup" / "check_config.py"
 FIXTURES = REPO_ROOT / "maintainer" / "fixtures" / "check_config"
 
@@ -44,100 +42,7 @@ KEPT = [
     "openspec-archive-change",
     "openspec-sync-specs",
 ]
-# The twelve workflows of the custom profile, the global list that setup leaves as it is.
-GLOBAL_WORKFLOWS = {
-    "propose", "explore", "new", "continue", "apply", "update",
-    "verify", "archive", "sync", "ff", "bulk-archive", "onboard",
-}
-BUILD_LINE = ("A request in words to build, apply or implement an OpenSpec change, or to "
-              "work through its tasks, loads `idea-to-code:build` and never "
-              "`openspec-apply-change`.")
 SETUP_COMMAND = "/idea-to-code:setup"
-
-
-def between(text, start, end):
-    return text.split(start, 1)[1].split(end, 1)[0]
-
-
-def sentences(text):
-    return re.split(r"(?<=[.;])\s+", text)
-
-
-class SetupTextCase(unittest.TestCase):
-    def setUp(self):
-        self.text = SETUP_SKILL.read_text(encoding="utf-8")
-        # The steps run from their heading to the next `## ` heading.
-        self.steps = between(self.text, "## The steps", "\n## ")
-        # A unit is the head of a numbered step or one bullet of it, with its continuation.
-        self.units = re.split(r"\n(?=\d+\. \*\*|   - )", self.steps)
-
-    def delete_unit(self):
-        """The unit of the steps that names each of the seven unused skills."""
-        units = [u for u in self.units if all(name in u for name in DELETED)]
-        self.assertTrue(units, "no step or bullet of setup names each of the seven unused "
-                               "OpenSpec skills: %s" % ", ".join(DELETED))
-        return units[0]
-
-
-class TestSetupDeletesTheUnusedSkills(SetupTextCase):
-    """Scenario A fresh repo: the skill folders of the repo are exactly the five kept ones."""
-
-    def test_setup_deletes_each_of_the_seven_unused_skills(self):
-        unit = self.delete_unit()
-        self.assertRegex(unit, r"(?i)\bdelet")
-
-    def test_the_delete_follows_openspec_init_and_openspec_update(self):
-        unit = self.delete_unit()
-        self.assertIn("openspec init", unit)
-        self.assertIn("openspec update", unit)
-        self.assertGreater(self.text.index(unit), self.text.index("openspec init"),
-                           "the delete comes before the first `openspec init` of setup")
-
-    def test_the_delete_is_in_both_skill_folders_of_the_repo(self):
-        unit = self.delete_unit()
-        self.assertIn(".agents/skills/", unit)
-        self.assertIn(".claude/skills/", unit)
-        self.assertRegex(unit, r"\brepo\b")
-
-    def test_setup_keeps_the_five_other_skills(self):
-        unit = self.delete_unit()
-        keep = " ".join(s for s in sentences(unit) if re.search(r"(?i)\bkeep|\bkept\b", s))
-        for name in KEPT:
-            with self.subTest(skill=name):
-                self.assertIn(name, keep)
-
-    def test_the_end_lists_each_deleted_skill_folder(self):
-        end = self.text.split("## The end", 1)[1]
-        lines = [s for s in sentences(end)
-                 if re.search(r"(?i)\bdelet", s) and re.search(r"(?i)skill", s)]
-        self.assertTrue(lines, "The end lists no deleted OpenSpec skill folder")
-
-    def test_guard_setup_makes_no_commit(self):
-        # Guard (scenario A fresh repo: `git log` holds no new commit).
-        end = self.text.split("## The end", 1)[1]
-        self.assertRegex(end, r"(?i)make no commit|makes no commit|commits? nothing")
-
-
-class TestTheDeleteLeavesOtherReposAndTheGuardLine(SetupTextCase):
-    """Scenario Other repos stay as they are, and the guard line stays as the backup."""
-
-    def test_the_delete_touches_no_global_place(self):
-        unit = self.delete_unit()
-        self.assertNotIn("openspec config set", unit)
-        self.assertNotRegex(unit, r"~/|<home>")
-
-    def test_guard_setup_sets_only_the_twelve_workflows_globally(self):
-        # Guard: setup sets no shorter workflow list in the global OpenSpec config.
-        lists = re.findall(r"openspec config set workflows '(\[[^']*\])'", self.text)
-        self.assertTrue(lists, "setup holds no line that sets the workflows of the profile")
-        for text in lists:
-            with self.subTest(line=text):
-                self.assertEqual(set(json.loads(text)), GLOBAL_WORKFLOWS)
-
-    def test_guard_the_repo_guide_keeps_the_build_line(self):
-        # Guard (scenario A fresh repo: the repo guide holds the guard line of the build).
-        step = between(self.text, "3. **The missing steps.**", "4. **A step that changes")
-        self.assertIn(BUILD_LINE, step)
 
 
 def run_check(root):

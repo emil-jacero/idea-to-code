@@ -41,7 +41,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "skills" / "library-check" / "library_check.py"
 FIXTURES = REPO_ROOT / "maintainer" / "fixtures" / "library-check"
-CHECK_TREE = REPO_ROOT / "maintainer" / "check_tree.py"
 
 GROUPS = ["Real and the one meant", "Maintained", "Safe", "Comes with it", "Used by others"]
 FACTS = {
@@ -512,17 +511,6 @@ class SavedAnswersReplayACheck(LibraryCheckCase):
         self.assertTrue(any("deps.dev" in s.lower() for s in res.facts["unknown_services"]),
                         res.facts["unknown_services"])
         self.assertNoNetwork()
-
-
-class DoneWhen(unittest.TestCase):
-    """Done when: the tree check passes on the repo with the new skill folder."""
-
-    def test_the_tree_check_passes_with_the_skill_folder(self):
-        self.assertTrue((REPO_ROOT / "skills" / "library-check" / "SKILL.md").is_file())
-        self.assertTrue(SCRIPT.is_file())
-        proc = subprocess.run([sys.executable, "-I", "-B", str(CHECK_TREE)], cwd=str(REPO_ROOT),
-                              capture_output=True, text=True, timeout=300)
-        self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-2000:])
 
 
 if __name__ == "__main__":

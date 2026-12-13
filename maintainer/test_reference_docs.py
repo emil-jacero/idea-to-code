@@ -1,7 +1,7 @@
 """Tests for the overview of docs/reference/ and the base rules of the reference documents.
 
-The tests run maintainer/check_tree.py on the real repo, and with `--tree` on copies of
-the repo with one planted fault each.
+The tests run maintainer/check_tree.py with `--tree` on copies of the repo with one planted
+fault each.
 """
 
 import re
@@ -57,18 +57,6 @@ def run_check_tree(tree: Path | None = None) -> subprocess.CompletedProcess[str]
 
 def fail_lines(output: str) -> list[str]:
     return [line for line in output.splitlines() if line.startswith("FAIL")]
-
-
-def overview_section(text: str) -> str:
-    """The text of the section `## The phases and their stages`, up to the next `## ` heading."""
-    lines = text.splitlines()
-    try:
-        start = next(i for i, line in enumerate(lines) if line.strip() == STAGES_HEADING)
-    except StopIteration:
-        raise AssertionError("docs/reference/README.md has no line `%s`" % STAGES_HEADING)
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
-               len(lines))
-    return "\n".join(lines[start:end])
 
 
 def committed_files(root: Path) -> list[str]:
@@ -129,41 +117,6 @@ class TreeCopy:
         first = text.count("\n") + 1
         path.write_text(text + "\n".join(fault) + "\n", encoding="utf-8")
         return first
-
-
-class TestOverviewOnRealRepo(unittest.TestCase):
-    """Scenario: The overview lists the phases and their stages; and the Done when line of S1."""
-
-    def test_overview_lists_four_phases_and_their_stages_in_order(self):
-        """Scenario: The overview lists the phases and their stages (the four phases)."""
-        # Scenario: The overview lists the phases and their stages
-        # Fails when: the list of the overview still names Trouble as stage 5 of Build, or leaves out Whole suite and docs
-        self.assertEqual([phase for phase, _ in PHASES], ["Idea", "Build", "Verify", "Ship"])
-        path = REPO_ROOT / OVERVIEW
-        self.assertTrue(path.is_file(), "docs/reference/README.md is absent")
-        section = overview_section(path.read_text(encoding="utf-8"))
-        pos = 0
-        for phase, stages in PHASES:
-            match = re.compile(r"\b%s\b" % re.escape(phase)).search(section, pos)
-            self.assertIsNotNone(match, "phase `%s` is not in the list in order" % phase)
-            pos = match.end()
-            for stage in stages:
-                match = re.compile(r"\b%s\b" % re.escape(stage)).search(section, pos)
-                self.assertIsNotNone(
-                    match, "stage `%s` of phase `%s` is not in the list in order" % (stage, phase))
-                pos = match.end()
-
-    def test_overview_names_the_three_levels_and_the_rules_of_every_phase(self):
-        path = REPO_ROOT / OVERVIEW
-        self.assertTrue(path.is_file(), "docs/reference/README.md is absent")
-        text = path.read_text(encoding="utf-8").lower()
-        for words in ("phase", "stage", "step", "step command", "ledger", "run folder"):
-            self.assertIn(words, text, "the overview does not name `%s`" % words)
-
-    def test_check_tree_passes_on_the_real_repo(self):
-        res = run_check_tree()
-        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
-        self.assertIn("0 failed, 0 failures", res.stdout)
 
 
 class TestReferenceFaultsFailCheckTree(unittest.TestCase):
@@ -242,51 +195,6 @@ class TestReferenceSizePassesCheckTree(unittest.TestCase):
             self.assertNotIn(number, output, "the output names a word count")
         self.assertIsNone(re.search(r"\d[\d,]* words", output),
                           "the output names a word count:\n" + output)
-
-
-def unwrapped_sentences(text: str) -> list[str]:
-    """The sentences of a Markdown text whose paragraphs wrap over lines.
-
-    The lines of a paragraph are joined first, so a sentence may wrap. A sentence ends at a
-    full stop, a question mark or an exclamation mark.
-    """
-    out = []
-    for para in re.split(r"\n\s*\n", text):
-        joined = " ".join(line.strip() for line in para.splitlines())
-        out += [part for part in re.split(r"(?<=[.!?])\s+", joined) if part]
-    return out
-
-
-def setup_doc_has_sentence(*patterns: str) -> bool:
-    path = REPO_ROOT / REFERENCE / "setup.md"
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    pats = [re.compile(p, re.I) for p in patterns]
-    return any(all(p.search(s) for p in pats) for s in unwrapped_sentences(text))
-
-
-class TestTheReferenceSaysTheFormIsNotFinal(unittest.TestCase):
-    """config-form S9, requirement (project-config): The reference says that the form is not
-    final. A test looks for one sentence of docs/reference/setup.md that holds each pattern
-    of its point, case ignored. The words around the patterns are free."""
-
-    def assertSentence(self, *patterns: str) -> None:
-        self.assertTrue(setup_doc_has_sentence(*patterns),
-                        "no sentence of docs/reference/setup.md holds all of %s" % (patterns,))
-
-    def test_a_new_version_may_stop_the_step_commands_until_setup_has_run(self):
-        # Scenario: The reference document of setup.
-        self.assertSentence(r"\bversion\b", r"\bstops?\b", r"\bstep commands\b", r"\buntil\b",
-                            r"\bsetup\b")
-
-    def test_the_form_of_the_config_file_is_not_final(self):
-        self.assertSentence(r"`i2c\.yaml`", r"\bform\b", r"\bnot final\b")
-
-    def test_setup_can_run_again_at_any_time(self):
-        self.assertSentence(r"\bsetup\b", r"\bagain\b", r"\bany time\b")
-
-    def test_a_run_in_a_current_repo_changes_nothing(self):
-        self.assertSentence(r"\bcurrent\b", r"\brepo\b",
-                            r"\bchanges nothing\b|\bnothing changes\b|\bmakes no change")
 
 
 if __name__ == "__main__":

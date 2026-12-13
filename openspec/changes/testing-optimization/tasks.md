@@ -22,10 +22,10 @@ Load the `writing-for-agents` skill for each task that edits a file under `skill
 
 ## 4. The word tests are deleted
 
-- [ ] 4.1 Move `OLD_KEY` from `maintainer/test_setup_choices.py` into `maintainer/test_no_old_key.py`, and drop the import there.
-- [ ] 4.2 Delete the 25 test files that hold only word tests, as `evidence/03-test-sort/README.md` lists them. Delete the import lines of `test_inbox_skill` helpers from the kept files `test_config_doc.py`, `test_owner_gate_inbox.py`, `test_setup_stop.py`, `test_setup_version.py` and `test_setup_workspace.py`.
-- [ ] 4.3 In each kept file that holds word tests, delete each test that `evidence/03-test-sort/tests.tsv` marks WORD, and the helpers that only those tests used (`evidence/03-test-sort/word_only_helpers.txt`). Delete the borderline tests that the sort settles as word tests: prose inside YAML, SVG labels, tests of whether a file exists, and the runs of the tree check on the real repo. Keep the tests of the ledger skill that run its example lines against `ledger.py`. Delete the tests that add word tests from the Build change.
-- [ ] 4.4 Run the suite with `python3 maintainer/run_tests.py` and the tree check, and read each kept test file once for a test that still searches prose.
+- [x] 4.1 Move `OLD_KEY` from `maintainer/test_setup_choices.py` into `maintainer/test_no_old_key.py`, and drop the import there.
+- [x] 4.2 Delete the 25 test files that hold only word tests, as `evidence/03-test-sort/README.md` lists them. Delete the import lines of `test_inbox_skill` helpers from the kept files `test_config_doc.py`, `test_owner_gate_inbox.py`, `test_setup_stop.py`, `test_setup_version.py` and `test_setup_workspace.py`.
+- [x] 4.3 In each kept file that holds word tests, delete each test that `evidence/03-test-sort/tests.tsv` marks WORD, and the helpers that only those tests used (`evidence/03-test-sort/word_only_helpers.txt`). Delete the borderline tests that the sort settles as word tests: prose inside YAML, SVG labels, tests of whether a file exists, and the runs of the tree check on the real repo. Keep the tests of the ledger skill that run its example lines against `ledger.py`. Delete the tests that add word tests from the Build change.
+- [x] 4.4 Run the suite with `python3 maintainer/run_tests.py` and the tree check, and read each kept test file once for a test that still searches prose.
 
 ## 5. The build rule for text-only slices
 
