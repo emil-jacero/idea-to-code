@@ -21,11 +21,15 @@ The reader MUST check every line it reads from `messages.jsonl`, `questions.json
 
 ### Requirement: The reader keeps the raw thread in the run folder
 
-The reader SHALL append each line of a linked thread that it reads from Plannotator's files to `inbox/<thread id>.jsonl` in the run folder, raw and unchanged, in `seq` order, whether or not the line yields a record. It MUST NOT rewrite or shorten that file, and it MUST NOT copy a line of a thread that the run has not linked. The file is kept for a later Analyse and Learn skill; no command of the context system reads it back.
+The reader SHALL append each line of a linked thread that it reads from Plannotator's files to `inbox/<thread id>.jsonl` in the run folder, raw and unchanged, in `seq` order, whether or not the line yields a record. A question line belongs to the thread of its message. It MUST NOT rewrite or shorten that file, and it MUST NOT copy a line of a thread that the run has not linked. The file is kept for a later Analyse and Learn skill; no command of the context system reads it back.
 
 #### Scenario: Each line of a linked thread is copied raw
 - **WHEN** a read finds three new lines of a linked thread, one of which yields no record
 - **THEN** `inbox/<thread id>.jsonl` gains those three lines, byte for byte, in `seq` order
+
+#### Scenario: A card and its answer are copied raw
+- **WHEN** a linked thread holds a card, and the owner answers it and sends the answer
+- **THEN** `inbox/<thread id>.jsonl` holds each question line of that card too, byte for byte, in `seq` order among the message lines
 
 #### Scenario: A line of an unlinked thread is not copied
 - **WHEN** a read finds a new line of a thread that no `event` of kind `thread` links
@@ -36,11 +40,19 @@ The reader SHALL append each line of a linked thread that it reads from Plannota
 - **THEN** `inbox/<thread id>.jsonl` holds that line, and the log gains no record
 
 ### Requirement: The reader reads only the linked threads of the project of the run
-The reader SHALL find the Plannotator project whose `project.json` names the root of the primary checkout, and SHALL keep only the lines of threads that the run linked with an `event` of kind `thread`. It MUST write nothing for a run that has linked no thread.
+The reader SHALL find the Plannotator project whose `project.json` names the root of the primary checkout, found as the run folder is found: the folder that `core.worktree` of the shared git folder names, else the folder that holds the shared `.git` folder, else the top of the checkout. It SHALL keep only the lines of threads that the run linked with an `event` of kind `thread`. It MUST write nothing for a run that has linked no thread.
 
 #### Scenario: The project is found by its root
 - **WHEN** the data folder holds two projects and only one names the root of the primary checkout
 - **THEN** the reader reads the files of that project and no record comes from the other
+
+#### Scenario: A linked worktree finds the project of its primary checkout
+- **WHEN** the reader runs in a linked worktree, and a project names the root of the primary checkout of that worktree
+- **THEN** the reader reads the files of that project
+
+#### Scenario: A checkout with its git folder elsewhere finds its own root
+- **WHEN** the checkout was made with its git folder outside it, and a project names the top of that checkout
+- **THEN** the reader reads the files of that project
 
 #### Scenario: A line of a thread that no event links is ignored
 - **WHEN** a reaction was settled in a thread that the run did not link
@@ -56,6 +68,10 @@ When a reaction on a message of a linked thread is settled and delivered (`ack.s
 #### Scenario: A settled reaction is recorded
 - **WHEN** a message of a linked thread has an `ack` with `settled_seq` set and a label
 - **THEN** one `interaction` of kind `reaction` is written with that label in `reaction` and the message in `of`, its `source.ref` holds the message id and the `seq` after a `#`, and the output is `<id> interaction reaction` and then `cursor <seq>`
+
+#### Scenario: A reaction on a reply names the reply
+- **WHEN** a reply in a linked thread, not its first message, has an `ack` with `settled_seq` set
+- **THEN** the `interaction` holds the id of that reply in `of`, not the id of the thread
 
 ### Requirement: A reaction that was not delivered is not recorded
 The reader MUST NOT write a record for a reaction that is not settled, or whose `not_sent` is set.
@@ -139,12 +155,20 @@ When a card of a linked thread is answered and its first line matches no questio
 - **WHEN** the reader runs again after the fault of an unmatched card, with no new line
 - **THEN** it writes no second `status` fault, exits 0, and `inbox-cursor.json` holds a `seq` past the line of the card
 
+#### Scenario: A new line of an unmatched card gives no second fault
+- **WHEN** after the fault of an unmatched card, Plannotator writes another line of the same card, and the reader runs again
+- **THEN** no second `status` fault is written for that card, and the exit code is 0
+
 ### Requirement: A card answered after its question was settled is a late answer
-When the owner sends an answer on a card whose question the run settled already (an answer in the chat, a drop or a replace), the reader SHALL write an `interaction` of kind `late-answer` that names the question, with the card in `of`, the pick in `pick` and the note in `text`, and no `answer`.
+When the owner sends an answer on a card whose question the run settled already (an answer in the chat, a drop or a replace), the reader SHALL write an `interaction` of kind `late-answer` that names the question, with the card in `of`, the pick in `pick` and the note in `text`, and no `answer`. A card whose answer the reader wrote from the Inbox is no late answer.
 
 #### Scenario: A late answer with the same pick
 - **WHEN** the owner answered a question in the chat, and later sends the same label on its card
 - **THEN** one `interaction` of kind `late-answer` names the question, no `answer` and no fault are written, and the exit code is 0
+
+#### Scenario: A new line of a card answered in the Inbox is no late answer
+- **WHEN** the reader wrote the `answer` of a card sent in the Inbox, and a later line of that card changes another field
+- **THEN** no `interaction` of kind `late-answer`, no second `answer` and no fault are written, and the exit code is 0
 
 ### Requirement: A late answer that differs is a fault
 When the pick of a late answer differs from the answer that settled the question, or the question holds no answer, the reader SHALL also write a `status` fault with `part` `inbox` that names the settled answer (when there is one) and the late answer, list both on standard error, and exit 1, so that the owner is told. The cursor SHALL move past the line of the card.
@@ -184,12 +208,27 @@ The reader SHALL write an `interaction` record by `owner` for each of these in a
 - **WHEN** an annotation record has `removed_at` set, or has no `sent_reply_id`
 - **THEN** no record is written for it
 
+### Requirement: A verdict is written once for each target
+The reader SHALL write one `verdict` for each target of a reply: its review, and each attachment it judges. It MUST NOT write that verdict again for a later line of the same reply.
+
+#### Scenario: A reply with a review verdict and an attachment verdict gives two verdicts
+- **WHEN** one reply of the owner holds a review verdict and a verdict on an attachment
+- **THEN** two `interaction` records of kind `verdict` are written, one for the review and one with the attachment in `of`
+
+#### Scenario: A later line of a reply writes no second verdict
+- **WHEN** a reply with a verdict was read, and a later line of the same reply changes another field
+- **THEN** no second `verdict` is written for it
+
 ### Requirement: An attachment becomes an artifact record
 The reader SHALL write an `artifact` record of kind `attachment` for each attachment on a message of a linked thread, from the owner or from an agent, with `author` `owner` or `agent`. It SHALL take only the structured fields of the attachment: path, name, kind, size, media type and sent hash. An artifact record MUST hold no content of the file and no text around the message.
 
 #### Scenario: An attachment of an agent is recorded
 - **WHEN** a message by an agent in a linked thread has one attachment
 - **THEN** one `artifact` of kind `attachment` is written with `author` `agent`, the path in `location` and in `normalized` (with the home folder as `<home>/`), and `name`, `size`, `media_type` and `sha256` from the attachment
+
+#### Scenario: The kind of an attachment is kept
+- **WHEN** an attachment names its kind, such as `markdown`
+- **THEN** the `artifact` holds that kind in `subkind`
 
 #### Scenario: An attachment of the owner is recorded
 - **WHEN** a reply of the owner has one attachment
@@ -258,6 +297,10 @@ With no Plannotator data folder, the reader SHALL write one `status` with `part`
 - **WHEN** the reader runs twice with no Plannotator data folder
 - **THEN** the log holds exactly one `status` with part `inbox` and state `off`, and both runs exit 0
 
+#### Scenario: A read with no data folder prints its cursor line
+- **WHEN** a run with a linked thread is read with no Plannotator data folder
+- **THEN** the output is `<id> status off` and then `cursor <seq>`, with the `seq` of `inbox-cursor.json`, or 0 when the run has none, and a second read prints only that `cursor` line
+
 #### Scenario: A data-dir that does not exist exits 2
 - **WHEN** `--data-dir` names a folder that does not exist
 - **THEN** the exit code is 2
@@ -272,3 +315,18 @@ Where Plannotator is installed, the reader SHALL read a real Inbox written in a 
 #### Scenario: A real Inbox in a scratch data folder is read
 - **WHEN** Plannotator writes a message and a reaction to a scratch data folder and the run links that thread
 - **THEN** the reader exits 0 and writes the `interaction` of the reaction
+
+### Requirement: A malformed line that is not the last line is a fault
+A line that ends with a line break and is not JSON, or has no whole-number `seq`, is malformed. The reader SHALL write one `status` fault with `part` `inbox` that names the file and the sha256 of the line, list both on standard error, skip the line, read on, and exit 1. A last line with no line break SHALL be skipped with no fault, since Plannotator may still be writing it. A malformed line MUST get no second fault.
+
+#### Scenario: A malformed line in the middle of a file is a fault
+- **WHEN** `messages.jsonl` holds a line that is not JSON between two good lines of a linked thread
+- **THEN** the records of the good lines are written, one `status` fault with part `inbox` names the file, standard error names the file, and the exit code is 1
+
+#### Scenario: A torn last line is no fault
+- **WHEN** the last line of `messages.jsonl` is cut short and has no line break
+- **THEN** no fault is written, the exit code is 0, and once the line is whole a later read writes its record
+
+#### Scenario: A malformed line gets one fault
+- **WHEN** the reader runs again on the same files after the fault of a malformed line
+- **THEN** no second fault is written, and the exit code is 0

@@ -15,6 +15,7 @@ folder, and the test is skipped where Plannotator is not installed.
 The scratch checkout is a git repo and the working folder of the reader; its run folder stands
 at `<home>/.i2c/runs/<root with / as ->/<run>`, as skills/grilling/RUN.md finds it.
 """
+import hashlib
 import json
 import os
 import re
@@ -1539,7 +1540,8 @@ class DeletedThreadTest(InboxReadBase):
         self.assertEqual([(r["type"], r["source"]) for r in added],
                          [("interaction", "inbox:%s#%d" % (NEW_MESSAGE, NEW_SETTLED_SEQ))])
         self.assertEqual(added[0]["body"]["reaction"], "Nice")
-        self.assertEqual(added[0]["body"]["of"], LINKED)
+        # NEW_MESSAGE is a reply in LINKED, so `of` names it (scenario "A reaction on a reply names the reply").
+        self.assertEqual(added[0]["body"]["of"], NEW_MESSAGE)
         self.assert_each_source_once()
 
     def test_seq_file_below_the_cursor_is_read_from_the_start(self):
@@ -1873,6 +1875,410 @@ class RealInboxTest(unittest.TestCase):
         again = self.read()
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         self.assertEqual(len(self.interactions()), 1)
+
+
+# Fix round after verify pass 1 of context-inbox. Each class names its finding, its slice and the
+# scenario of the spec that its tests take their expected values from.
+
+FIXTURES = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox")
+REACTION = os.path.join(FIXTURES, "reaction")
+REACT_REPLY = "msg_01HXTESTREACTREPLY0000000"
+REACT_REPLY_SEQ = 16
+TWO_VERDICTS_REPLY = "msg_01HXTESTREPLYTWOVERDICTS00"
+MALFORMED = os.path.join(FIXTURES, "malformed")
+MALFORMED_A = "msg_01HXTESTMALFORMEDA00000000"
+MALFORMED_B = "msg_01HXTESTMALFORMEDB00000000"
+NOT_JSON = b"this line is not JSON, made up for the test"
+
+
+class FixRoundBase(InboxReadBase):
+    """Appends a fixture folder to the files of the same name in the project of the checkout, and
+    raises `seq.json` to the newest whole-number seq it adds, as a real Inbox holds a value at or
+    above its newest line."""
+
+    def project_file(self, name):
+        return os.path.join(self.data, "inbox", "projects", MAIN_KEY, name)
+
+    def raise_seq_file(self, seq):
+        path = os.path.join(self.data, "inbox", "seq.json")
+        with open(path, encoding="utf-8") as f:
+            now = json.load(f)["seq"]
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('{"seq":%d}\n' % max(now, seq))
+
+    def append_folder(self, folder):
+        newest = 0
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), "rb") as f:
+                lines = f.read()
+            for raw in lines.split(b"\n"):
+                try:
+                    seq = json.loads(raw)["seq"]
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if isinstance(seq, int):
+                    newest = max(newest, seq)
+            with open(self.project_file(name), "ab") as f:
+                f.write(lines)
+        self.raise_seq_file(newest)
+
+    def faults(self):
+        return [r for r in self.records() if r["type"] == "status" and r["body"].get("state") == "fault"]
+
+
+class RawQuestionLineTest(FixRoundBase):
+    """Finding 1, slice S1: a question line belongs to the thread of its message.
+
+    The run asks TALLY; the Inbox gets S3's `card/same-line` (the card's message, seq 15, and its
+    unanswered question line, seq 16) and S4's `answer/sent-pick` (the owner's reply, seq 18, and the
+    sent question line, seq 19). A question line has no `thread_id`: it belongs to LINKED through its
+    `message_id`.
+    """
+
+    append = AnswerTest.append
+    ask = AnswerTest.ask
+
+    def test_card_and_its_answer_are_copied_raw(self):
+        """Fails when a question line, whose record has no `thread_id`, is left out of the raw thread of its message."""
+        # Scenario "A card and its answer are copied raw": each question line of the card, byte for
+        # byte, in seq order among the message lines of LINKED.
+        self.link(LINKED)
+        self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        self.read_ok()
+        want = list(fixture_lines(MAIN_MESSAGES, LINKED))
+        for folder in (os.path.join(CARD, "same-line"), os.path.join(ANSWER, "sent-pick")):
+            for name in ("messages.jsonl", "questions.jsonl"):
+                with open(os.path.join(folder, name), "rb") as f:
+                    want += [x for x in f.read().split(b"\n") if x]
+        want.sort(key=lambda raw: json.loads(raw)["seq"])
+        with open(os.path.join(self.run_dir, "inbox", LINKED + ".jsonl"), "rb") as f:
+            have = f.read()
+        self.assertEqual([json.loads(x)["seq"] for x in have.split(b"\n") if x], [3, 7, 13, 14, 15, 16, 18, 19])
+        self.assertEqual(have, b"".join(raw + b"\n" for raw in want))
+
+
+class ReactionOnReplyTest(FixRoundBase):
+    """Finding 2, slice S1: a reaction on a reply names the reply.
+
+    `reaction/reply` adds, in thread LINKED, a reply of an agent REACT_REPLY (seq 15) and the same
+    reply with its reaction `Nice` settled (seq 16). The reply is not the first message of the thread,
+    so its id is not the thread id.
+    """
+
+    def test_reaction_on_a_reply_names_the_reply(self):
+        """Fails when the `of` of a reaction on a reply names the thread, not the reply."""
+        # Scenario "A reaction on a reply names the reply".
+        self.link(LINKED)
+        self.append_folder(os.path.join(REACTION, "reply"))
+        self.read_ok()
+        found = [r for r in self.interactions() if r["source"] == "inbox:%s#%d" % (REACT_REPLY, REACT_REPLY_SEQ)]
+        self.assertEqual(len(found), 1, self.interactions())
+        self.assertEqual(found[0]["body"]["reaction"], "Nice")
+        self.assertEqual(found[0]["body"]["of"], REACT_REPLY)
+
+
+class InboxAnswerIsNoLateAnswerTest(FixRoundBase):
+    """Finding 3, slice S11: a card whose answer the reader wrote from the Inbox is no late answer.
+
+    The first read writes TALLY's `answer` from S4's `answer/sent-pick` (seq 19). S4's
+    `answer/sent-again` (seq 20) is a later line of the same card with only `holds_up` changed; by
+    then the question is settled, by the Inbox's own answer.
+    """
+
+    append = AnswerTest.append
+    ask = AnswerTest.ask
+    answers = AnswerTest.answers
+    late_answers = LateAnswerTest.late_answers
+
+    def test_new_line_of_a_card_answered_in_the_inbox_is_no_late_answer(self):
+        """Fails when a later line of a card whose answer the reader wrote from the Inbox writes a `late-answer`."""
+        # Scenario "A new line of a card answered in the Inbox is no late answer": no `late-answer`,
+        # no second `answer`, no fault, exit 0.
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        self.read_ok()
+        self.assertEqual(len(self.answers(question)), 1)
+        self.append(ANSWER, "sent-again")
+        done = self.read()
+        self.assertEqual(self.late_answers(), [])
+        self.assertEqual(len(self.answers(question)), 1, self.answers(question))
+        self.assertEqual(self.faults(), [])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+
+class VerdictOnceTest(FixRoundBase):
+    """Finding 4, slice S6: a verdict is written once for each target.
+
+    As in CommentAnnotationVerdictTest, `interaction/plan` (PLAN_MESSAGE, seq 15) comes first.
+    `interaction/two-verdicts`: one reply of the owner TWO_VERDICTS_REPLY (seq 25) with a review
+    verdict `changes_requested` of PLAN_MESSAGE and an attachment verdict `approved` of ATTACHMENT.
+    `interaction/review-verdict-again`: S6's review-verdict reply REVIEW_REPLY again (seq 26), only
+    `resolved_at` changed.
+    """
+
+    append = CommentAnnotationVerdictTest.append
+    of_kind = CommentAnnotationVerdictTest.of_kind
+
+    def test_reply_with_a_review_verdict_and_an_attachment_verdict_gives_two_verdicts(self):
+        """Fails when the two verdicts of one reply share one dedupe key, so only the first is written."""
+        # Scenario "A reply with a review verdict and an attachment verdict gives two verdicts".
+        self.link(LINKED)
+        self.append("two-verdicts")
+        self.read_ok()
+        verdicts = [r for r in self.of_kind("verdict") if TWO_VERDICTS_REPLY in r["source"]]
+        self.assertEqual(len(verdicts), 2, verdicts)
+        review = [r for r in verdicts if PLAN_MESSAGE in r["body"]["of"]]
+        attached = [r for r in verdicts if ATTACHMENT in r["body"]["of"]]
+        self.assertEqual([r["body"]["verdict"] for r in review], ["changes_requested"])
+        self.assertEqual([r["body"]["verdict"] for r in attached], ["approved"])
+        self.assertEqual({r["by"] for r in verdicts}, {"owner"})
+
+    def test_later_line_of_a_reply_writes_no_second_verdict(self):
+        """Fails when a later line of a reply that was read writes its verdict again under the new seq."""
+        # Scenario "A later line of a reply writes no second verdict", over two reads.
+        self.link(LINKED)
+        self.append("review-verdict")
+        self.read_ok()
+        self.assertEqual(len(self.of_kind("verdict")), 1)
+        self.append_folder(os.path.join(INTERACTION, "review-verdict-again"))
+        self.read_ok()
+        self.assertEqual(len(self.of_kind("verdict")), 1, self.of_kind("verdict"))
+
+    def test_later_line_of_a_reply_in_the_same_read_writes_no_second_verdict(self):
+        """Fails when two lines of one reply that are both new in one read each write a verdict."""
+        # Scenario "A later line of a reply writes no second verdict", within one read.
+        self.link(LINKED)
+        self.append("review-verdict", "review-verdict-again")
+        self.read_ok()
+        self.assertEqual(len(self.of_kind("verdict")), 1, self.of_kind("verdict"))
+
+
+class UnmatchedCardAgainTest(FixRoundBase):
+    """Finding 5, slice S5: a new line of an unmatched card gives no second fault.
+
+    After S5's `unmatched` (the card UNMATCHED_CARD sent at seq 23), `unmatched-again` adds the same
+    card's sent snapshot again (seq 24), only `holds_up` changed.
+    """
+
+    append = AnswerTest.append
+    ask = AnswerTest.ask
+    append_unmatched = UnmatchedCardTest.append_unmatched
+
+    def test_new_line_of_an_unmatched_card_gives_no_second_fault(self):
+        """Fails when the fault of an unmatched card is keyed by its line, so a new line of the same card is faulted again."""
+        # Scenario "A new line of an unmatched card gives no second fault": no second fault, exit 0.
+        self.link(LINKED)
+        self.ask(TALLY)
+        self.append_unmatched()
+        first = self.read()
+        self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
+        self.assertEqual(len(self.faults()), 1, self.faults())
+        self.append_folder(os.path.join(FIXTURES, "unmatched-again"))
+        again = self.read()
+        self.assertEqual(len(self.faults()), 1, self.faults())
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+
+
+class NoDataFolderCursorTest(FixRoundBase):
+    """Finding 6, slice S9: a read with no data folder prints its cursor line.
+
+    "No data folder" is as in NoInboxAndWrongCallTest: no `--data-dir`, no PLANNOTATOR_DATA_DIR and
+    no `.plannotator` in the scratch HOME.
+    """
+
+    read_without_data = NoInboxAndWrongCallTest.read_without_data
+    env_without_data = NoInboxAndWrongCallTest.env_without_data
+    off_notes = NoInboxAndWrongCallTest.off_notes
+
+    def test_read_with_no_data_folder_prints_cursor_0_when_the_run_has_no_cursor_file(self):
+        """Fails when a read with no data folder prints no `cursor` line, or a seq other than 0 for a run with no inbox-cursor.json."""
+        # Scenario "A read with no data folder prints its cursor line": `<id> status off`, then
+        # `cursor 0`; a second read prints only `cursor 0`.
+        self.link(LINKED)
+        first = self.read_without_data()
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        off = self.off_notes()
+        self.assertEqual(len(off), 1, off)
+        self.assertEqual(first.stdout.splitlines(), ["%s status off" % off[0]["id"], "cursor 0"])
+        second = self.read_without_data()
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual(second.stdout, "cursor 0\n")
+
+    def test_read_with_no_data_folder_prints_the_seq_of_the_cursor_file(self):
+        """Fails when a read with no data folder prints no `cursor` line, or not the seq that inbox-cursor.json holds."""
+        # Scenario "A read with no data folder prints its cursor line", with an inbox-cursor.json:
+        # a read of the fixture Inbox leaves the cursor at NEWEST_SEQ; then the data folder is gone.
+        self.link(LINKED)
+        self.read_ok()
+        first = self.read_without_data()
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        off = self.off_notes()
+        self.assertEqual(len(off), 1, off)
+        self.assertEqual(first.stdout.splitlines(), ["%s status off" % off[0]["id"], "cursor %d" % NEWEST_SEQ])
+        second = self.read_without_data()
+        self.assertEqual(second.stdout, "cursor %d\n" % NEWEST_SEQ)
+
+
+class AttachmentKindTest(FixRoundBase):
+    """Finding 7, slice S7: the kind of an attachment is kept.
+
+    S7's `artifact/agent`: one attachment whose own `kind` is `markdown`.
+    """
+
+    append = AttachmentArtifactTest.append
+    artifacts = AttachmentArtifactTest.artifacts
+    one_artifact = AttachmentArtifactTest.one_artifact
+
+    def test_kind_of_an_attachment_is_kept(self):
+        """Fails when the attachment's own `kind` is not written to `subkind` of its artifact."""
+        # Scenario "The kind of an attachment is kept".
+        self.link(LINKED)
+        self.append("agent")
+        self.read_ok()
+        body = self.one_artifact()["body"]
+        self.assertEqual(body["kind"], "attachment")
+        self.assertEqual(body.get("subkind"), "markdown", body)
+
+
+class ProjectRootTest(FixRoundBase):
+    """Finding 8, slice S1: the project root is found as the run folder is found.
+
+    The checkouts are made in the scratch folder: a linked worktree of the scratch repo (its project
+    names the primary checkout, the fixture's `__ROOT__`), and a checkout made with
+    `git init --separate-git-dir`, whose project names the top of that checkout. The reader runs with
+    the checkout as its working folder. Either way the run links LINKED, so the project that is found
+    gives the settled reaction of seq 13, and a wrong root gives no record.
+    """
+
+    def plain_env(self):
+        return {k: v for k, v in self.env().items() if not k.startswith("GIT_")}
+
+    def git(self, cwd, *args):
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
+                       cwd=cwd, check=True, capture_output=True, env=self.plain_env())
+
+    def read_in(self, folder):
+        return subprocess.run([sys.executable, INBOX, "read", "--run", self.run_dir, "--data-dir", self.data],
+                              capture_output=True, text=True, env=self.plain_env(), cwd=folder)
+
+    def name_root(self, root):
+        path = self.project_file("project.json")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text.replace(json.dumps(self.repo)[1:-1], json.dumps(root)[1:-1]))
+
+    def test_linked_worktree_finds_the_project_of_its_primary_checkout_guard(self):
+        """Guard (the root of the primary checkout of a linked worktree is found before this change). Fails when the reader takes the top of the worktree as the root, so it finds no project."""
+        # Scenario "A linked worktree finds the project of its primary checkout".
+        self.git(self.repo, "commit", "-q", "--allow-empty", "-m", "A made-up first commit")
+        worktree = os.path.join(os.path.dirname(self.repo), "worktree")
+        self.git(self.repo, "worktree", "add", "-q", worktree)
+        self.link(LINKED)
+        done = self.read_in(worktree)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual([r["source"] for r in self.interactions()], ["inbox:%s#%d" % (LINKED, SETTLED_SEQ)])
+
+    def test_checkout_with_its_git_folder_elsewhere_finds_its_own_root(self):
+        """Fails when the root is the folder that holds the git folder, so a checkout made with `--separate-git-dir` finds no project."""
+        # Scenario "A checkout with its git folder elsewhere finds its own root".
+        base = os.path.join(os.path.dirname(self.repo), "separate")
+        checkout = os.path.join(base, "checkout")
+        os.makedirs(base)
+        self.git(base, "init", "-q", "--separate-git-dir", os.path.join(base, "gitdir"), checkout)
+        self.name_root(checkout)
+        self.link(LINKED)
+        done = self.read_in(checkout)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual([r["source"] for r in self.interactions()], ["inbox:%s#%d" % (LINKED, SETTLED_SEQ)])
+
+
+class MalformedLineTest(FixRoundBase):
+    """Finding 9, slice S2: a malformed line that is not the last line is a fault.
+
+    `malformed/middle`: in thread LINKED, a reply MALFORMED_A with its reaction `Nice` settled (seq 15),
+    the line NOT_JSON, and a reply MALFORMED_B with its reaction `Thanks` settled (seq 17); every line
+    ends with a line break. `malformed/no-seq`: the same, with a message line whose `seq` is the text
+    "16" in the middle. The torn case cuts `reaction/reply`'s second line (seq 16) in half.
+    """
+
+    def sources(self):
+        return sorted(r["source"] for r in self.interactions())
+
+    def middle_line(self, case):
+        with open(os.path.join(MALFORMED, case, "messages.jsonl"), "rb") as f:
+            return f.read().split(b"\n")[1]
+
+    def assert_fault_names_the_file_and_the_line(self, fault, line):
+        # The spec: the fault names the file and the sha256 of the line. It does not say where in the
+        # record; the test looks in the body and the source, and takes the sha256 of the line with or
+        # without its line break.
+        self.assertEqual(fault["body"]["part"], "inbox")
+        strings = [v for v in scalars({"body": fault["body"], "source": fault.get("source")}) if isinstance(v, str)]
+        self.assertTrue([s for s in strings if "messages.jsonl" in s], fault)
+        digests = (hashlib.sha256(line).hexdigest(), hashlib.sha256(line + b"\n").hexdigest())
+        self.assertTrue([s for s in strings if any(d in s for d in digests)], fault)
+
+    def assert_a_fault_for(self, case):
+        self.link(LINKED)
+        self.append_folder(os.path.join(MALFORMED, case))
+        done = self.read()
+        self.assertEqual(self.sources(), sorted(["inbox:%s#%d" % (LINKED, SETTLED_SEQ),
+                                                 "inbox:%s#15" % MALFORMED_A, "inbox:%s#17" % MALFORMED_B]))
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        self.assert_fault_names_the_file_and_the_line(faults[0], self.middle_line(case))
+        self.assertIn("messages.jsonl", done.stderr)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_line_that_is_not_json_in_the_middle_of_a_file_is_a_fault(self):
+        """Fails when a line that ends with a line break and is not JSON is skipped with no fault, no message and exit 0."""
+        # Scenario "A malformed line in the middle of a file is a fault".
+        self.assert_a_fault_for("middle")
+
+    def test_line_with_no_whole_number_seq_in_the_middle_of_a_file_is_a_fault(self):
+        """Fails when a JSON line whose `seq` is no whole number is skipped with no fault, no message and exit 0."""
+        # Requirement "A malformed line that is not the last line is a fault" (no whole-number `seq`),
+        # with the scenario "A malformed line in the middle of a file is a fault".
+        self.assert_a_fault_for("no-seq")
+
+    def test_torn_last_line_is_no_fault_guard(self):
+        """Guard (the reader before this change skips a last line it cannot parse). Fails when a last line with no line break is faulted, or is not read once it is whole."""
+        # Scenario "A torn last line is no fault".
+        self.link(LINKED)
+        with open(os.path.join(REACTION, "reply", "messages.jsonl"), "rb") as f:
+            whole, settled_line = [x for x in f.read().split(b"\n") if x]
+        half = len(settled_line) // 2
+        with open(self.project_file("messages.jsonl"), "ab") as f:
+            f.write(whole + b"\n" + settled_line[:half])
+        self.raise_seq_file(REACT_REPLY_SEQ)
+        done = self.read()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.faults(), [])
+        self.assertEqual(self.sources(), ["inbox:%s#%d" % (LINKED, SETTLED_SEQ)])
+        with open(self.project_file("messages.jsonl"), "ab") as f:
+            f.write(settled_line[half:] + b"\n")
+        self.read_ok()
+        self.assertEqual(self.faults(), [])
+        self.assertEqual(self.sources(), sorted(["inbox:%s#%d" % (LINKED, SETTLED_SEQ),
+                                                 "inbox:%s#%d" % (REACT_REPLY, REACT_REPLY_SEQ)]))
+
+    def test_malformed_line_gets_one_fault(self):
+        """Fails when a read on the same files faults the same malformed line again, or exits 1 again."""
+        # Scenario "A malformed line gets one fault".
+        self.link(LINKED)
+        self.append_folder(os.path.join(MALFORMED, "middle"))
+        first = self.read()
+        self.assertEqual(len(self.faults()), 1, self.faults())
+        self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
+        again = self.read()
+        self.assertEqual(len(self.faults()), 1, self.faults())
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertNotRegex(again.stdout, r"(?m) status fault$")
 
 
 if __name__ == "__main__":

@@ -43,7 +43,7 @@ Out of scope:
 ## Impact
 
 - New: `skills/context/context-inbox.py`, `skills/context/context_core/types/interaction.yaml` and `artifact.yaml`.
-- Changed: the `resume` print in `skills/context/context-print.py` of change 1.
+- Changed, in change 1's files: the `resume` print in `skills/context/context-print.py`, the field type `integer` in `skills/context/context_core/__init__.py` and its option in `skills/context/context-record.py`, and the type test in `maintainer/test_context_core.py`, which now lets later type files load.
 - New tests `maintainer/test_context_inbox.py` and fixtures under `maintainer/fixtures/context/inbox/`.
-- Reads files of Plannotator's data folder; writes the log and `inbox-cursor.json` of one run folder. No existing file of the repo changes.
+- Reads files of Plannotator's data folder; writes the log, `inbox-cursor.json` and `inbox/<thread id>.jsonl` of one run folder. The first build commit carries a claim update in change 1's ledger, `openspec/changes/context-core/questions.yaml`.
 - No new library.

@@ -1040,3 +1040,27 @@ class CheckTornCharacterTest(S7Base):
         self.assertEqual(len(found), 1, done.stdout)
         self.assertRegex(found[0], r"\b2\b")
         self.assertEqual(self.log_bytes(), before, "check writes nothing")
+
+
+# Fix round after verify pass 1 of context-inbox (finding 10): an option whose field has the type
+# `integer` (spec context-record of that change, "add writes a whole-number option as a number").
+# Both tests are guards: `add` holds the type already.
+class IntegerOptionTest(S3Base):
+    ATTACHMENT = ("add", "artifact", "--kind", "attachment", "--location", "a.md", "--normalized", "a.md")
+
+    def test_a_size_is_written_as_a_number_guard(self):
+        """Guard. Fails when `add` writes the value of an `integer` option as a text, or refuses it."""
+        # Scenario "A size is written as a number".
+        done = self.command(*self.ATTACHMENT, "--size", "2048")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        size = self.records()[-1]["body"]["size"]
+        self.assertEqual(size, 2048)
+        self.assertIs(type(size), int)
+
+    def test_a_size_that_is_not_a_whole_number_is_refused_guard(self):
+        """Guard. Fails when `add` writes a value of an `integer` option that is not a whole number, or exits other than 1."""
+        # Scenario "A size that is not a whole number is refused": exit 1, standard error names `size`.
+        done = self.command(*self.ATTACHMENT, "--size", "big")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertRegex(done.stderr, r"(^|\W)size(\W|$)")
+        self.assertIsNone(self.log_bytes())

@@ -59,6 +59,9 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 - Card match: each card of a linked thread is matched by its normalized first line against every question of the run, open or settled; the open one wins a tie. A card answered after its question was settled is written as an `interaction` of kind `late-answer` that names the question.
 - Exit 1: a format break; the line's `seq`, kind and the missing or changed field on standard error; no record written and the cursor unchanged. Also exit 1 when an answered card of the linked thread matches no question of the run, or is a late answer whose pick differs from the settled answer (or whose question has no answer): the records before it are written, one `status` fault with `part` `inbox` names the card (and the settled answer), the card is listed on standard error, and the cursor moves past its line, so the fault is recorded once.
 - Every read skips a line whose `seq` and id a record of the log already names in its source, so a read that a hook stopped writes no record twice.
+- Exit 1 also for a malformed line: a line that ends with a line break and is not JSON or has no whole-number `seq`. One `status` fault with `part` `inbox` names the file and the sha256 of the line, the line is skipped and the read goes on; the same line gets no second fault. A last line with no line break is skipped with no fault.
+- Project: the root of the primary checkout, found as the run folder is found (`RUN.md` of the `idea-to-code:grilling` skill): the folder that `core.worktree` of the shared git folder names, else the folder that holds the shared `.git` folder, else the top of the checkout.
+- Dedupe: one key per Plannotator record and target (a reaction, a card's status, answer, late answer or fault, a verdict on the review or on one attachment, an attachment, a malformed line), checked against the sources of the log, so that a later line of the same record writes nothing twice.
 - Exit 2: no run folder; a `--data-dir` that does not exist.
 - Files: it reads Plannotator's `messages.jsonl`, `questions.jsonl` and `annotations.jsonl` and the run's `log.jsonl`; it writes the log and `inbox-cursor.json`.
 
@@ -66,7 +69,7 @@ It hides Plannotator's file layout and line form, the project key, the cursor, t
 
 ### The record command
 
-The two new types add no code to `context-record`: each is a type file, and its options come from the file.
+Each new type is a type file, and its options come from the file. The `size` of `artifact` brings one new field type to the core, `integer`: the type check refuses a value that is not a whole number, and `context-record add` writes the option as a number.
 
 ```text
 context-record add interaction --kind reaction|comment|annotation|verdict|late-answer --of <place>

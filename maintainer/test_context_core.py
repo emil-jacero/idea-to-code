@@ -852,5 +852,34 @@ class ShortWriteTest(S2Base):
         self.assertEqual(json.loads(data.decode("utf-8")), record)
 
 
+
+# Fix round after verify pass 1 of context-inbox (finding 10): the field type `integer`, which the
+# `size` of the type file `artifact` brings (spec context-log of that change, "A field of a type file
+# may be a whole number"). Both tests are guards: the core holds the type already.
+ATTACHMENT = {"kind": "attachment", "location": "a.md", "normalized": "a.md"}
+
+
+class IntegerFieldTest(S3Base):
+    def test_a_whole_number_is_accepted_guard(self):
+        """Guard. Fails when the type check refuses a whole number for a field of the type `integer`."""
+        # Scenario "A whole number is accepted": an `artifact` of kind `attachment` with `size` 2048.
+        import context_core
+        record = context_core.append(self.run_dir, "artifact", dict(ATTACHMENT, size=2048), by="agent")
+        self.assertEqual(record["body"]["size"], 2048)
+        with open(os.path.join(self.run_dir, "log.jsonl"), encoding="utf-8") as f:
+            self.assertEqual(json.loads(f.read().splitlines()[-1])["body"]["size"], 2048)
+
+    def test_a_value_that_is_not_a_whole_number_is_refused_guard(self):
+        """Guard. Fails when the type check takes a text, a number with a fraction or true for a field of the type `integer`."""
+        # Scenario "A value that is not a whole number is refused": `size` "2048", 1.5 or true; the
+        # check names the field `size`, and the log stays as it was.
+        before = self.seed()
+        for value in ("2048", 1.5, True):
+            with self.subTest(size=value):
+                message = self.refused("artifact", dict(ATTACHMENT, size=value))
+                self.assertRegex(message, r"(^|\W)size(\W|$)")
+                self.assertEqual(self.log_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
