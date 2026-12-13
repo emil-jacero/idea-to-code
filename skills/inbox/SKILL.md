@@ -66,6 +66,7 @@ With the switch `on` these messages go to the thread of the run, and with it `of
 - One message when a slice closes, with the slice, its commit and the progress line.
 - One message when a side step finishes, with its finding and its folder.
 - A hand-over when a step command ends, which names what follows: the next command, a park (the branch, the draft pull request and `/idea-to-code:build <change>` for any session), or the end of the run.
+- The first message after the session opens the draft pull request of a run passes that pull request in `pulls` of `send_message`, which adds it to the list of pull requests of the thread. A bare mention of the pull request in the text adds nothing. Each draft of a run cut into several changes goes in `pulls` the same way, so the list of the thread holds every part.
 - One message when the run waits for the owner, with what it waits for.
 - One message when the run ends, with the pull request. A run at `run` ends when the draft pull request is marked ready for review, and the card of the run names the pull request at its end.
 

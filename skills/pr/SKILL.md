@@ -37,6 +37,8 @@ Sections holds the rule of each step. Draft and Ship says what each moment adds.
 
 The prose of the body has at most as many words as the `Word cap:` of `## Pull request rules` (default: 250). What does not count is the `Not counted:` of `## Pull request rules` (default: fenced code, URLs, trailer lines and the breaking footer block). Write the body in the `Style:` of `## Pull request rules` (default: short sentences, one idea each, active voice, no hedging). The `Exempt:` of `## Pull request rules` names the bodies that its points do not bind (default: no exempt body). Write only what the diff and the title cannot tell the reviewer: why, when the reason is not visible; where to look first, when the diff is large; the risk; what the reviewer must do (a migration, a dependency bump, a manual check). Add every line a repo rule puts in the body: the `Required lines:` of `## Pull request rules` (default: no required line), and each line that `openspec/config.yaml` asks for in the body. Link the OpenSpec change (after the archive commit, its folder under `openspec/changes/archive/`) instead of restating it. Never write a list of the commits, a "Not in this change" section unless someone asked, a list of tests or gates (name a test only when the reviewer must act on it), a file-by-file walkthrough, a restatement of the title, a summary of what the code plainly does or a generated checklist.
 
+The body of the pull request of a run starts with the note box and nothing above it. Take the box from `python3 ledger.py block --run "<run folder>"`, with `ledger.py` as the `idea-to-code:ledger` skill names it and `<run folder>` the run folder that the step command found. Paste its two lines as they print, and never write the box by hand. Run it before you write the body, at the draft and again at Ship. The words of the box do not count toward the word cap. A pull request outside a run (no run folder) has no box.
+
 Use this template. Every section is optional, except the squash footer under a `!` title:
 
 ```markdown
@@ -73,7 +75,7 @@ The title and the body never carry a session ID, a session link, a "Generated wi
 
 Before each push of an OpenSpec change, load the `idea-to-code:owner-gate` skill and run its push check. Push the working branch only with a lease push (`git push --force-with-lease origin <branch>`), never with `--force` or `-f`. Never push to the default branch. When a hook blocks a command, put it to the owner as one question in the form of the `idea-to-code:grilling` skill. Never work around the hook.
 
-Before you create or update the PR, count the prose words and search the title and body for `@`. **Done when:** the count is at or under the `Word cap:`, no bare `@` is left, every required line is there, and a body under a `!` title ends with its squash footer block.
+Before you create or update the PR, count the prose words and search the title and body for `@`. **Done when:** the body of a run's pull request starts with the output of `ledger.py block` and nothing stands above it, the count (the box left out) is at or under the `Word cap:`, no bare `@` is left, every required line is there, and a body under a `!` title ends with its squash footer block.
 
 ### Summary
 
@@ -108,9 +110,9 @@ Clients rename the field in each request; nothing else changes.
 
 ## Draft and Ship
 
-At the plan gate, the `idea-to-code:owner-gate` skill sends you here: run steps 1 to 4, then create the draft with `gh pr create --draft`. The draft holds only the change folder and the files that the write stage wrote from captures, because its diff is the plan commits. Give the draft the title of the change as it will merge (its type and `!` from the change folder), not the title of the plan commit. Its body gives the why and links the change folder; Risk and Reviewer action wait for Ship. The pull request stays a draft until Ship.
+At the plan gate, the `idea-to-code:owner-gate` skill sends you here: run steps 1 to 4, then create the draft with `gh pr create --draft`. The draft holds only the change folder and the files that the write stage wrote from captures, because its diff is the plan commits. Give the draft the title of the change as it will merge (its type and `!` from the change folder), not the title of the plan commit. Its body starts with the box, then gives the why and links the change folder; Risk and Reviewer action wait for Ship. The pull request stays a draft until Ship.
 
-At Ship, run steps 1 to 4 for the built diff: update the body for the diff of the working branch, check the title against the built change, and run the Done when check again. Then Ship marks the draft ready for review with `gh pr ready`, the last act before Merge. Before the result gate has its outcome, no pull request is marked ready.
+At Ship, run steps 1 to 4 for the built diff: run `ledger.py block` again and keep the box first, update the body for the diff of the working branch, check the title against the built change, and run the Done when check again. Then Ship marks the draft ready for review with `gh pr ready`, the last act before Merge. Before the result gate has its outcome, no pull request is marked ready.
 
 ## Merge
 

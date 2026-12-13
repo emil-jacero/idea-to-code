@@ -1867,6 +1867,26 @@ def cmd_thread(args):
     return 0
 
 
+def cmd_block(args):
+    run = Path(args.run)
+    path = run / RUN_NAME
+    if not path.is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    data = read_run(path)
+    thread = data.get("thread")
+    thread_name = thread.get("name") if isinstance(thread, dict) else None
+    if isinstance(thread_name, str) and thread_name.strip():
+        line = "> **Thread:** %s" % thread_name.strip()
+    else:
+        name = data.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise Refusal("%s holds no thread and no name for the box" % path)
+        line = "> **Run:** %s" % name.strip()
+    print("> [!NOTE]")
+    print(line)
+    return 0
+
+
 def to_text_event(event):
     return {k: to_text(v) for k, v in event.items()} if isinstance(event, dict) else event
 
@@ -2112,6 +2132,10 @@ def build_parser():
     sub.add_argument("--name", required=True, help="the name of the thread")
     sub.add_argument("--id", help="the id of the thread, when it is known")
     sub.set_defaults(func=cmd_thread)
+
+    sub = commands.add_parser("block", help="print the note box that starts the body of the pull request of a run")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.set_defaults(func=cmd_block)
 
     return parser
 

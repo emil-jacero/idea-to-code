@@ -11,10 +11,10 @@ The build starts at the plan gate, before the Testing optimization change (#64).
 
 ## 2. The box at the top of a pull request and the thread's list
 
-- [ ] 2.1 Add tests to `maintainer/test_ledger.py` for the ledger-tool scenarios A run with a thread and No thread
-- [ ] 2.2 Add the command `block` to `skills/ledger/ledger.py`, as the interface sheet gives it. Verify with the tests of 2.1
-- [ ] 2.3 In `skills/pr/SKILL.md`: the body of a run's pull request starts with the output of `ledger.py block`, with nothing above it; the box is not counted against the word cap; Ship keeps it first; the Done when check of the body looks for it. Verify by reading it against the pull-request scenarios The draft of a run with a thread, Plannotator is off, The box comes first, Ship rewrites the body and The word count
-- [ ] 2.4 In `skills/inbox/SKILL.md`, The messages of a run: the first message after the draft opens passes the pull request in `pulls`, and a bare mention does not count. Name the command `block` in `skills/ledger/SKILL.md`. Verify by reading it against the plannotator-inbox scenarios The draft opens and A run cut into several changes
+- [x] 2.1 Add tests to `maintainer/test_ledger.py` for the ledger-tool scenarios A run with a thread and No thread
+- [x] 2.2 Add the command `block` to `skills/ledger/ledger.py`, as the interface sheet gives it. Verify with the tests of 2.1
+- [x] 2.3 In `skills/pr/SKILL.md`: the body of a run's pull request starts with the output of `ledger.py block`, with nothing above it; the box is not counted against the word cap; Ship keeps it first; the Done when check of the body looks for it. Verify by reading it against the pull-request scenarios The draft of a run with a thread, Plannotator is off, The box comes first, Ship rewrites the body and The word count
+- [x] 2.4 In `skills/inbox/SKILL.md`, The messages of a run: the first message after the draft opens passes the pull request in `pulls`, and a bare mention does not count. Name the command `block` in `skills/ledger/SKILL.md`. Verify by reading it against the plannotator-inbox scenarios The draft opens and A run cut into several changes
 
 ## 3. The change takes the run name, and a part names its place
 
