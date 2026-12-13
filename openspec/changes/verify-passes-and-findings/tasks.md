@@ -17,8 +17,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 3. The finding records in full and the count rule
 
-- [ ] 3.1 Add tests at the command line of `findings.py` for the scenarios A finding with no why, A finding with no citation, An unknown check, A lead with no type, A place with no line, A check with no finding, A note of a check, An answered offence, An item outside the change, Two readers record at once, Leads do not count and Findings of the change count.
-- [ ] 3.2 Add `done`, the kinds `outside` and `answered`, the refusals with exit 2, the lock, and the count rule of `pass` with `repo.verify.full_pass_at`; the tests of 3.1 pass.
+- [x] 3.1 Add tests at the command line of `findings.py` for the scenarios A finding with no why, A finding with no citation, An unknown check, A lead with no type, A place with no line, A check with no finding, A note of a check, An answered offence, An item outside the change, Two readers record at once, Leads do not count and Findings of the change count.
+- [x] 3.2 Add `done`, the kinds `outside` and `answered`, the refusals with exit 2, the lock, and the count rule of `pass` with `repo.verify.full_pass_at`; the tests of 3.1 pass.
 
 ## 4. The docs checks by machine
 
