@@ -40,11 +40,10 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The thread
 
-- The thread of a run is named `<project>/<run>`, where `<project>` is the folder name of the main checkout, and the run folder and the Board card take the same run name.
-- The Idea phase starts the thread and a Board card with a link to it.
-- When the owner started the thread, the session names it `<project>/<run>` on its first reply.
-- When the name does not hold, the session renames the thread with `rename_thread`.
-- When the write stage renames the run folder, the session renames the thread and the card with it, so that the three names stay one.
+- The thread of a run carries the run name, a short title of at most 3 words and 24 characters, with no project part. The run folder takes the kebab form of the run name (`ledger.py name`), and the Board card takes the title.
+- The Idea phase starts the thread with that name and a Board card with a link to it, then records the thread with `ledger.py thread`, as Start the run of its skill says. A later session that creates or joins the thread of a run records it the same way, and again when it learns the thread id.
+- When the owner started the thread, the thread keeps the owner's name when it passes `ledger.py name`. A name that fails the check is a title to shorten: ask the name question of the Idea phase, and rename the thread with `rename_thread` to the answer.
+- When the name does not hold (the thread that the owner started still has no name after the first reply), the session renames it with `rename_thread` to the run name.
 
 ## The Board
 

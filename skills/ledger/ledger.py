@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -1771,6 +1772,101 @@ def cmd_autonomy_show(args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# The name of a run and the thread of a run
+
+NAME_WORDS = 3
+NAME_CHARS = 24
+
+
+def kebab(title):
+    """The kebab form of a title: folded to ASCII, lower case, each run of other characters one dash."""
+    folded = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
+
+
+def branch_names(root):
+    """The names of the local and the remote branches of the checkout; none when `root` is no repo."""
+    result = subprocess.run(
+        ["git", "-C", str(root), "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        return set()
+    names = set()
+    for ref in result.stdout.split():
+        if ref.startswith("refs/heads/"):
+            names.add(ref[len("refs/heads/"):])
+        else:
+            names.add(ref[len("refs/remotes/"):].partition("/")[2])
+    return names
+
+
+def place_of_name(root, form):
+    """The place that holds the name `form`, as one phrase, or None when the name is free."""
+    if form in branch_names(root):
+        return "branch %s" % form
+    if (root / "openspec" / "changes" / form).is_dir():
+        return "change folder openspec/changes/%s" % form
+    project = str(primary_checkout(root)).replace("/", "-")
+    run = Path.home() / ".i2c" / "runs" / project / form
+    if run.exists():
+        return "run folder %s" % run
+    return None
+
+
+def cmd_name(args):
+    title = args.title.strip()
+    if len(title.split()) > NAME_WORDS:
+        raise Refusal("%r has more than %d words" % (title, NAME_WORDS))
+    if len(title) > NAME_CHARS:
+        raise Refusal("%r has more than %d characters" % (title, NAME_CHARS))
+    form = kebab(title)
+    if not form:
+        raise Refusal("%r gives no name: it holds no letter or digit" % title)
+    if args.new:
+        place = place_of_name(Path(args.root or "."), form)
+        if place:
+            raise Refusal("%r is taken: %s holds it" % (form, place))
+    print(form)
+    return 0
+
+
+def cmd_thread(args):
+    name = (args.name or "").strip()
+    if not name:
+        raise Refusal("thread needs a name: give --name")
+    run = Path(args.run)
+    path = run / RUN_NAME
+    if not path.is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    block = "thread:\n  name: %s\n  id: %s\n" % (
+        text_value(name), "null" if args.id is None else text_value(args.id))
+    fd = os.open(str(run), os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        old = path.read_bytes().decode("utf-8")
+        old_data = read_run(path)
+        if "thread" in old_data:
+            text, count = re.subn(r"^thread:[^\n]*\n(?:[ \t]+[^\n]*\n)*", lambda _: block, old, count=1, flags=re.M)
+        else:
+            text, count = re.subn(r"^events:", lambda _: block + "events:", old, count=1, flags=re.M)
+        new_data = yaml.safe_load(text) if count else None
+        wanted = {"name": name, "id": args.id}
+        if (not isinstance(new_data, dict) or new_data.get("thread") != wanted
+                or list(new_data)[-1] != "events"
+                or new_data["events"] != old_data["events"]
+                or {k: v for k, v in new_data.items() if k != "thread"}
+                != {k: v for k, v in old_data.items() if k != "thread"}):
+            raise Refusal("%s cannot take the thread in its form; nothing written" % path)
+        write_atomic(path, text)
+        read_run(path)
+    finally:
+        os.close(fd)
+    print("thread %s: %s" % (name, path))
+    return 0
+
+
 def to_text_event(event):
     return {k: to_text(v) for k, v in event.items()} if isinstance(event, dict) else event
 
@@ -2005,6 +2101,18 @@ def build_parser():
     run_option(sub)
     sub.add_argument("--root", help="the root of the checkout; default: the current directory")
     sub.set_defaults(func=cmd_autonomy_show)
+    sub = commands.add_parser("name", help="check a title as the name of a run and print its kebab form")
+    sub.add_argument("--title", required=True, help="the title of the run: at most 3 words and 24 characters")
+    sub.add_argument("--new", action="store_true", help="also refuse a name that a branch, a change folder or a run folder holds")
+    sub.add_argument("--root", help="the checkout; default: the current directory")
+    sub.set_defaults(func=cmd_name)
+
+    sub = commands.add_parser("thread", help="write the thread of the run into run.yaml, before the events")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--name", required=True, help="the name of the thread")
+    sub.add_argument("--id", help="the id of the thread, when it is known")
+    sub.set_defaults(func=cmd_thread)
+
     return parser
 
 
