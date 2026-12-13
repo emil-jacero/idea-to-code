@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.0](https://github.com/emil-jacero/idea-to-code/compare/v0.11.0...v0.12.0) (2026-12-13)
+
+
+### Features
+
+* **build:** build text-only slices with no word tests ([#64](https://github.com/emil-jacero/idea-to-code/issues/64)) ([4c61e4c](https://github.com/emil-jacero/idea-to-code/commit/4c61e4c74a62516ab37ad86746488400d57f9100))
+* **build:** give each slice a test list and time every command ([#62](https://github.com/emil-jacero/idea-to-code/issues/62)) ([84e30c5](https://github.com/emil-jacero/idea-to-code/commit/84e30c5e65c7b182c02271590a784a7c3cf68ee5))
+* **tracking:** track work of several repos in one issue ([#63](https://github.com/emil-jacero/idea-to-code/issues/63)) ([e0a62f2](https://github.com/emil-jacero/idea-to-code/commit/e0a62f25adc719f13cb884a5d48edebca58df665))
+
 ## [0.11.0](https://github.com/emil-jacero/idea-to-code/compare/v0.10.0...v0.11.0) (2026-12-12)
 
 
