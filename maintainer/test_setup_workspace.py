@@ -17,6 +17,13 @@ after verify pass 2 made the rule of the block `workspace` name its exception (l
 the scenario A repo with a workspace file that is set up (lead 2). The fix round after verify
 pass 3 removed that scenario again (O3): such a folder gets the question on its kind too.
 
+Slice S3 of the change tracking-item moved the requirement Setup asks three choices in a
+workspace to Setup asks four choices in a workspace (the fourth on `workspace.tracker`), and
+added the requirement Setup recommends the tracker of the workspace in a repo below, from the
+delta spec setup-command of that change and the block "The setup skill" of its interface sheet.
+The reader column of `workspace.tracker` in skills/setup/CONFIG.md names the question of setup
+in a repo below, as the row of `workspace.openspec_store` does.
+
 The contract (the writer of the skill follows it):
 
 - A rule stands in one sentence, or, where a test says so, in one line (one bullet of a list)
@@ -29,6 +36,9 @@ The contract (the writer of the skill follows it):
   part of a section. One section is `## Workspace`; the other is the section on shared terms
   and decisions, under a heading that the writer picks. Their order is free.
 - A test whose name starts with `test_guard_` holds before the change by design.
+- The question of a workspace on `workspace.tracker` stands in one line (one bullet of the list
+  of the questions), which may hold more than one sentence. The questions of a workspace stand
+  in the section The path of a workspace, and the questions of a repo in the section The steps.
 """
 
 import re
@@ -43,11 +53,17 @@ from maintainer.test_inbox_skill import has_sentence, read, section, sentences
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SETUP_SKILL = REPO_ROOT / "skills" / "setup" / "SKILL.md"
 CHECK_CONFIG = REPO_ROOT / "skills" / "setup" / "check_config.py"
+CONFIG = REPO_ROOT / "skills" / "setup" / "CONFIG.md"
 GUIDE_REL = "examples/workspace-guide.md"
 GUIDE = REPO_ROOT / GUIDE_REL
 
 # The store of the scenarios A workspace with a store and A repo below a workspace with a store.
 STORE = "platform-enhancements"
+
+# The four keys of the questions of a workspace, in the order of the requirement Setup asks
+# four choices in a workspace.
+WORKSPACE_KEYS = ("global.plannotator", "global.autonomy", "workspace.openspec_store",
+                  "workspace.tracker")
 
 # A table row of Markdown, and its separator row.
 TABLE_LINE = re.compile(r"^\s*\|.*\|\s*$")
@@ -61,6 +77,11 @@ def paragraphs(text):
 def has_paragraph(text, *patterns):
     pats = [re.compile(p, re.I | re.S) for p in patterns]
     return any(all(p.search(par) for p in pats) for par in paragraphs(text))
+
+
+def has_line(text, *patterns):
+    pats = [re.compile(p, re.I) for p in patterns]
+    return any(all(p.search(line) for p in pats) for line in text.splitlines())
 
 
 def first_step_at(text):
@@ -263,24 +284,106 @@ class TestSetupAsksTheKindOfARepoWithAWorkspaceFile(SetupSkillCase):
                          "from the question on its kind")
 
 
-class TestSetupAsksThreeChoicesInAWorkspace(SetupSkillCase):
-    """Requirement: Setup asks three choices in a workspace."""
+class TestSetupAsksFourChoicesInAWorkspace(SetupSkillCase):
+    """Requirement: Setup asks four choices in a workspace (it replaced Setup asks three
+    choices in a workspace in the change tracking-item)."""
 
-    def test_a_workspace_asks_the_switch_the_autonomy_and_the_store(self):
-        # Scenario The questions of a workspace: setup asks the three questions. The rule and
-        # its list may stand in one paragraph.
-        self.assertParagraph(r"\bworkspace\b", r"\bthree\b", r"`global\.plannotator`",
-                             r"`global\.autonomy`", r"`workspace\.openspec_store`")
+    def setUp(self):
+        super().setUp()
+        self.path = section(self.text, "The path of a workspace")
+
+    def assertLine(self, *patterns):
+        self.assertTrue(has_line(self.path, *patterns),
+                        "no line of the section The path of a workspace of "
+                        "skills/setup/SKILL.md holds all of %s" % (patterns,))
+
+    def questions_paragraph(self):
+        pats = [re.compile(r"`%s`" % re.escape(key)) for key in WORKSPACE_KEYS]
+        found = [par for par in paragraphs(self.path) if all(p.search(par) for p in pats)]
+        self.assertTrue(found, "no paragraph of the section The path of a workspace names the "
+                        "four keys %s" % (WORKSPACE_KEYS,))
+        return found[0]
+
+    def test_a_workspace_asks_the_switch_the_autonomy_the_store_and_the_tracker(self):
+        # Scenario: The questions of a workspace
+        # Fails when: no paragraph of the path of a workspace says that setup asks four
+        # questions there and names `global.plannotator`, `global.autonomy`,
+        # `workspace.openspec_store` and `workspace.tracker`
+        # The rule and its list may stand in one paragraph.
+        self.assertParagraph(r"\bworkspace\b", r"\bfour\b", r"`global\.plannotator`",
+                             r"`global\.autonomy`", r"`workspace\.openspec_store`",
+                             r"`workspace\.tracker`")
+        self.questions_paragraph()
+
+    def test_no_sentence_of_the_path_of_a_workspace_still_counts_three_questions(self):
+        # Scenario: The questions of a workspace
+        # Fails when: a sentence of the section The path of a workspace still says that a
+        # workspace gets three questions, the count of before the change tracking-item
+        old = [s for s in sentences(self.path)
+               if re.search(r"(?i)\bthree (questions|choices)\b", s)]
+        self.assertEqual(old, [], "a sentence of The path of a workspace still counts three "
+                         "questions:\n%s" % "\n".join(old))
+
+    def test_the_fourth_question_is_the_tracker(self):
+        # Done when of slice S3: the fourth question of a workspace is on the tracker
+        # Fails when: the question on `workspace.tracker` does not come after the questions on
+        # `global.plannotator`, `global.autonomy` and `workspace.openspec_store`, and no
+        # sentence names it the fourth
+        if has_sentence(self.path, r"\bfourth\b", r"`workspace\.tracker`|\btracker\b"):
+            return
+        par = self.questions_paragraph()
+        at = [par.index("`%s`" % key) for key in WORKSPACE_KEYS]
+        self.assertEqual(at, sorted(at), "the four keys of a workspace stand in another order "
+                         "than %s:\n%s" % (WORKSPACE_KEYS, par))
+
+    def test_the_tracker_asks_the_repo_of_the_issues(self):
+        # Scenario: The questions of a workspace
+        # Fails when: no line of the path of a workspace asks `workspace.tracker` as the repo
+        # of the issues on the git host, given as `owner/repo`
+        self.assertLine(r"`workspace\.tracker`", r"\bissues\b",
+                        r"\bowner/repo\b|\bgit host\b")
+
+    def test_none_on_the_tracker_writes_no_key(self):
+        # Scenario: No tracker
+        # Fails when: the line of the question on `workspace.tracker` does not offer none, or
+        # does not say that none writes no key, so the workspace file would hold a
+        # `workspace.tracker` on the answer none
+        self.assertLine(r"`workspace\.tracker`", r"\bnone\b",
+                        r"\bno key\b|\bwrites? no\b|\bno `workspace\.tracker`")
+
+    def test_the_tracker_recommends_the_one_place_of_the_child_repos(self):
+        # Scenario: The child repos name one tracker
+        # Fails when: the line of the question on `workspace.tracker` does not recommend the
+        # place that the `repo.tracker` of the child repos names when they all name one place
+        # (two child repos with `repo.tracker.place: example-org/.github` recommend
+        # `example-org/.github`)
+        self.assertLine(r"`workspace\.tracker`", r"\brecommend", r"`repo\.tracker",
+                        r"\bchild (git )?repos?\b",
+                        r"\ball\b|\bevery\b|\beach\b|\bboth\b",
+                        r"\bone place\b|\bsame place\b|\bone tracker\b|\bsame tracker\b")
+
+    def test_the_tracker_recommends_none_when_the_child_repos_differ(self):
+        # The block "The setup skill" of the interface sheet: else none.
+        # Fails when: the line of the question on `workspace.tracker` does not say that it
+        # recommends none when the child repos do not all name one place
+        self.assertLine(r"`workspace\.tracker`", r"\brecommend",
+                        r"\belse\b|\botherwise\b|\bnot all\b|\bdiffer|\bno one place\b"
+                        r"|\bmore than one place\b",
+                        r"\bnone\b")
 
     def test_the_store_offers_none_and_recommends_a_child_store(self):
         # The requirement: the OpenSpec store offers none and recommends a child folder that is
         # an OpenSpec store when it finds one.
+        # Fails when: no paragraph names `workspace.openspec_store` with none and a recommended
+        # child folder
         self.assertParagraph(r"`workspace\.openspec_store`", r"\bnone\b", r"\brecommend",
                              r"\bchild (folder|repo)\b")
 
     def test_a_workspace_asks_no_choice_of_a_repo(self):
         # Scenario The questions of a workspace: no question on a gate, a command, a rule or a
         # place of a repo.
+        # Fails when: no sentence says that a workspace gets no other question and no choice
+        # of a repo
         self.assertRule(r"\bworkspace\b", r"\bno (other )?(question|choice)",
                         r"\bof a repo\b|\bgate")
 
@@ -311,6 +414,19 @@ class TestSetupWritesOnlyTheFilesOfAWorkspace(SetupSkillCase):
         # Scenario A workspace with a store: i2c.yaml holds
         # `workspace.openspec_store: platform-enhancements`.
         self.assertRule(r"`workspace\.openspec_store", r"\bwrites?\b|\banswer\b")
+
+    def test_the_answer_on_the_tracker_writes_the_tracker_of_the_workspace(self):
+        # Scenario: A workspace with a tracker
+        # Fails when: no sentence of the path of a workspace says that the answer on the
+        # tracker writes `workspace.tracker` with `kind: issues` and the answer as its `place`
+        # (the answer `example-org/.github` writes `place: example-org/.github`)
+        # The run of the check script on such a file is the test
+        # test_a_workspace_with_a_tracker_passes of maintainer/test_check_config.py (slice S1).
+        self.assertRule(r"`workspace\.tracker`", r"\bwrites?\b|\banswer\b",
+                        r"`kind: issues`|`kind`[^.]*`issues`",
+                        r"`place(: [^`]*)?`|`workspace\.tracker\.place`",
+                        text=section(self.text, "The path of a workspace"),
+                        where="the section The path of a workspace of skills/setup/SKILL.md")
 
     def test_the_check_script_passes_on_a_workspace_file_with_a_store(self):
         # Scenario: A workspace with a store
@@ -475,6 +591,55 @@ class TestSetupRecommendsTheStoreOfTheWorkspace(SetupSkillCase):
         # `repo.openspec_store: platform-enhancements`, so that a lone clone knows its store.
         self.assertRule(r"`repo\.openspec_store|\bstore\b",
                         r"\blone clone\b|\bown file\b|\brepo's own\b")
+
+
+class TestSetupRecommendsTheTrackerOfTheWorkspace(SetupSkillCase):
+    """Requirement: Setup recommends the tracker of the workspace in a repo below (change
+    tracking-item). The questions of a repo stand in the section The steps, so the question of a
+    workspace on its own tracker, which names `repo.tracker` of the child repos, does not
+    count."""
+
+    def setUp(self):
+        super().setUp()
+        self.steps = section(self.text, "The steps")
+
+    def test_the_question_on_the_tracker_recommends_the_tracker_of_the_workspace(self):
+        # Scenario: A repo below a workspace with a tracker
+        # Fails when: no sentence of The steps says that in a repo below a workspace file that
+        # names `workspace.tracker`, the question on `repo.tracker` recommends that place (a
+        # workspace file with `workspace.tracker.place: example-org/.github` recommends
+        # `example-org/.github`)
+        self.assertRule(r"`workspace\.tracker(\.place)?`|\btracker of the workspace\b",
+                        r"\brecommend", r"`repo\.tracker`|\bquestion on the tracker\b",
+                        text=self.steps,
+                        where="the section The steps of skills/setup/SKILL.md")
+
+    def test_the_answer_goes_into_the_repos_own_file_as_repo_tracker_of_kind_issues(self):
+        # Scenario: A repo below a workspace with a tracker
+        # Fails when: no sentence of The steps says that the answer goes into the repo's own
+        # file as `repo.tracker` with `kind: issues`, so that a lone clone knows its tracker
+        # (the answer `example-org/.github` writes `repo.tracker` with `kind: issues` and
+        # `place: example-org/.github`)
+        self.assertRule(r"`repo\.tracker`|\btracker\b", r"`kind: issues`|`kind`[^.]*`issues`",
+                        r"\blone clone\b|\bown file\b|\brepo's own\b",
+                        text=self.steps,
+                        where="the section The steps of skills/setup/SKILL.md")
+
+
+class TestTheConfigNamesSetupAsAReaderOfTheTracker(unittest.TestCase):
+    """The reader column of skills/setup/CONFIG.md: setup reads `workspace.tracker` for the
+    question on `repo.tracker` in a repo below, as it reads `workspace.openspec_store`."""
+
+    def test_the_row_of_workspace_tracker_names_setup(self):
+        # Requirement: Setup recommends the tracker of the workspace in a repo below
+        # Fails when: the table row of `workspace.tracker` or `workspace.tracker.place` in
+        # skills/setup/CONFIG.md does not name `idea-to-code:setup` among its readers
+        rows = [line for line in read(CONFIG).splitlines()
+                if re.match(r"^\s*\|\s*`workspace\.tracker(\.place)?`\s*\|", line)]
+        self.assertTrue(rows, "skills/setup/CONFIG.md holds no row of `workspace.tracker`")
+        self.assertTrue(any("idea-to-code:setup" in row for row in rows),
+                        "no row of `workspace.tracker` in skills/setup/CONFIG.md names "
+                        "`idea-to-code:setup`:\n%s" % "\n".join(rows))
 
 
 if __name__ == "__main__":
