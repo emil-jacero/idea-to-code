@@ -33,8 +33,8 @@ A *migration* takes a repo from the version that its `i2c.yaml` holds to the cur
 setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
-the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3 or 4 whose keys
-already have the form of version 5 (the steps to versions 2, 3, 4 and 5 change no key of a file that exists) it changes only the
+the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3, 4 or 5 whose keys
+already have the form of version 6 (the steps to versions 2 to 6 change no key of a file that exists) it changes only the
 number on the line of the version. It exits 0 when the file is current or migrated, 1 when
 it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
 not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
@@ -75,10 +75,12 @@ a *child repo* is an immediate child folder that is a git repo:
 - A git repo with child repos gets one question, workspace or repo, before any write.
 - Any other git repo is a repo, with no question.
 
-In a workspace, setup asks three questions in place of the questions of a repo: Plannotator
-(`global.plannotator`), the autonomy (`global.autonomy`) and the OpenSpec store
+In a workspace, setup asks four questions in place of the questions of a repo: Plannotator
+(`global.plannotator`), the autonomy (`global.autonomy`), the OpenSpec store
 (`workspace.openspec_store`, which offers none and recommends a child folder that is an OpenSpec
-store when it finds one). A workspace gets no gate, command, rule or place of a repo. Setup writes
+store when it finds one) and the tracker (`workspace.tracker`, the repo of the issues as
+`owner/repo`, which offers none and recommends the place that the `repo.tracker` of the child repos
+names when they all name one place, else none; an answer writes `kind: issues` and the `place`). A workspace gets no gate, command, rule or place of a repo. Setup writes
 only these files there, and makes no commit:
 
 - `i2c.yaml` with `version`, `global` and `workspace`, and no `repo`;
@@ -107,7 +109,7 @@ exit 1 unless `--keep-openspec` keeps it. The mirror is `--kind repo`, for a fol
 up as a workspace and that is a repo (setup asks the kind of such a folder, then runs the trial
 run, shows the whole list, asks one yes, and runs with `--yes` only after it): it turns the
 workspace file into a repo file with the switches of a repo at the defaults of `examples/i2c.yaml`
-(and `workspace.openspec_store` becomes `repo.openspec_store`), and lists the two sections of the
+(and `workspace.openspec_store` becomes `repo.openspec_store`, `workspace.tracker` becomes `repo.tracker`), and lists the two sections of the
 workspace guide for removal; a section of the same heading that lacks a line of the example file is
 the owner's and stays.
 
@@ -148,7 +150,9 @@ migration to version 4 changes no key of a file that exists; its only other work
 a folder that an earlier setup set up as the wrong kind
 ([Setting up a workspace](#setting-up-a-workspace)). The migration to version 5 changes no key of a
 file that exists: it adds none of the four keys of version 5, and the owner adds one where the repo
-has the part.
+has the part. The migration to version 6 changes no key of a file that exists either: it adds no
+`workspace.tracker`, and the owner adds one where the workspace has a tracker. With `--kind
+workspace` it moves a `repo.tracker` to `workspace.tracker`, and with `--kind repo` the reverse.
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
 config, an unknown artifact key under `rules`, or a rule that is not plain text (`openspec
@@ -209,8 +213,8 @@ The repo also carries:
   tracker), the owner gates (`repo.gates`), the commands (`repo.commands`) and the rules of the
   project (`repo.rules`: commit, release, pull request, merge, decision records, written
   standards). A file holds exactly one of `repo` and `workspace`. The block `workspace` is for the
-  folder that holds the main checkouts of several repos, and holds one optional key,
-  `workspace.openspec_store`
+  folder that holds the main checkouts of several repos, and holds two optional keys,
+  `workspace.openspec_store` and `workspace.tracker`
   ([Many repos in one workspace](optional-parts.md#many-repos-in-one-workspace)). A key that names
   a place or a command is the switch of its part: a present key means that the repo has the part,
   and an absent key means that it has none. An absent key of any other kind uses the skill

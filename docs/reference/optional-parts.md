@@ -21,11 +21,11 @@ one *entry* (an OpenSpec change).
 **Where it joins the path.** Questions 1 and 2 of [the track
 question](idea.md#the-track-question); the entry line in the proposal ([The change
 folder](idea.md#the-change-folder)) and in the pull request body ([Stage 2: Pull
-request](ship.md#stage-2-pull-request)); and the tracker repo lists and store
-corrections ([Opening the issue](#opening-the-issue), [Closing the issue](#closing-the-issue)).
+request](ship.md#stage-2-pull-request)); and the store corrections
+([Corrections](#corrections)).
 
 **Without it.** The track question drops its first two questions; proposals name no entry line;
-tracker issues have no store correction line and use the project's repo list.
+tracking items use the project's repo list.
 
 The key `repo.openspec_store` of `i2c.yaml` names the store and is the switch of this part: a
 repo with the key has the part, and a repo without it has none.
@@ -69,16 +69,17 @@ carries no new behaviour and cites only merged changes.
 ## A tracker issue for several repos
 
 **When a project needs it.** For cross-repo work that is not a major feature (or all cross-repo
-work when there is no store). Each repo runs an ordinary change, and one *tracker issue* in an
-issue-hosting repo ties them together, so that no repo is forgotten.
+work when there is no store). Each repo runs an ordinary change, and one *tracking item* in an
+issue-hosting repo ties them together, so that no repo is forgotten. A tracking item is one issue
+on the git host that names the repos of one piece of work, in merge order.
 
-**Where it joins the path.** The open tracker listing at the start of the Idea phase
-([Stage 1: Intake of idea](idea.md#stage-1-intake)), question 3 of
-[the track question](idea.md#the-track-question) and the repo list
-([Opening the issue](#opening-the-issue)), `Part of` in the pull request
-([Stage 2: Pull request](ship.md#stage-2-pull-request)), the links, ticks and
-close in the last phase ([While the changes run](#while-the-changes-run),
-[Closing the issue](#closing-the-issue)), and any [store correction](#corrections).
+**Where it joins the path.** The skill `idea-to-code:tracking`, which the user invokes to list the
+open items and pick the next step of one ([The list and the pick](#the-list-and-the-pick)); the
+run of the workspace that writes the item ([Writing the item](#writing-the-item)); question 3 of
+[the track question](idea.md#the-track-question); `Part of` in the proposal and in the pull request
+([Stage 2: Pull request](ship.md#stage-2-pull-request)); the link, the tick and the close in the
+last phase ([While the changes run](#while-the-changes-run), [Tick and close](#tick-and-close));
+and any [store correction](#corrections).
 
 **Without it.** Each repo change stands alone: no repo list, no `Part of` line, no cross-repo tracking.
 
@@ -89,34 +90,98 @@ no.](../../diagrams/track-question.svg)
 *Figure:* The track question with both parts: the questions in their order, and the track that
 each yes leads to.
 
-The key `repo.tracker` of `i2c.yaml` is the switch of this part: it holds the kind, `issues`, and
-the place of the issues. A repo without the key has no tracker issue.
+The key `repo.tracker` of `i2c.yaml` is the switch of this part in a repo: it holds the kind,
+`issues`, and the place of the issues. A repo without the key has no tracking item. In a workspace
+the key is `workspace.tracker`, with the same two keys: the workspace run writes its items into
+that place. A repo below a workspace that names a tracker gets that place as the recommended answer
+of its own setup question on `repo.tracker`.
 
-### Opening the issue
+### The form of an item
 
-At the end of the grill, the agent presents the *repo list* (every affected repo, and every
-unaffected repo with a reason), drawn from the project's or the store's repo list.
+The body of an item has the form below. The ticks and the links are its whole state: the body holds
+no state line.
+
+```
+<what the work is and why, in one to three sentences>
+
+## Repos, in merge order
+
+- [ ] <repo>: <what changes there>
+- [ ] <repo>: <what changes there>
+
+## Not affected
+
+- <repo>: <why the work leaves it alone>
+```
+
+- The body opens with one to three sentences on what the work is and why.
+- `## Repos, in merge order` has one line for each repo that changes, in merge order. A new item
+  writes each line unticked.
+- `## Not affected` has one line for each repo that the work leaves alone, with its reason. The
+  section stays when no repo is left alone, with the word `none`.
+- A public tracker never names a private repo; the text rules of pull requests apply.
+
+The agent writes, joins and ticks an item with `gh`, by the rules in
+[`skills/tracking/ITEM.md`](../../skills/tracking/ITEM.md). No script and no hook writes one, and an
+item is an issue, never a file in a folder.
+
+### The list and the pick
+
+The user invokes `/idea-to-code:tracking`, or asks for the list of open items. No session lists the
+items at the start of a session, and no hook and no first act of a worker names the skill. With no
+tracker in `i2c.yaml`, the skill says that the folder names no tracker and lists nothing.
+
+The skill lists the open issues of the place of the tracker whose body holds the section
+`## Repos, in merge order`. Each item shows its title, its link and its count of ticked lines, such
+as `2 of 5 repos merged`. A line whose pull request is merged and that is not ticked is shown as
+merged, next to its item. In a repo the list holds only the items with a line of that repo.
+
+The user picks one item. A merged line that is not ticked is offered for a tick first. Then the
+skill takes the first line in merge order whose pull request is not merged. When the line names no
+change, it starts `/idea-to-code:idea` in the repo of the line, with the line as the idea and its
+`Part of` line; when the line names a change with an open draft pull request, it starts
+`/idea-to-code:build <change>` in that repo.
+
+### Writing the item
+
+A run of the workspace ([Stage 1: Intake of idea](idea.md#stage-1-intake)) in a workspace with
+`workspace.tracker` ends with one tracking item.
 
 > [!IMPORTANT]
-> **Owner:** The owner approves the repo list. Without that approval, the agent opens no issue.
+> **Owner:** The owner approves the list of repos in merge order. Without that approval, the run
+> writes no item.
 
-On approval, the agent opens one issue with the project's label and no code: an intro
-sentence, one unticked line per repo in merge order, a "Not affected" section, and (with a store)
-a "Store correction" section. A line that names N repos needs N pull request links; a public
-tracker never names a private repo; the text rules of pull requests apply.
+At the end of the grill, the run presents the list: every repo that changes, in merge order, and
+every repo that the work leaves alone, with a reason. On approval, the run writes the item into the
+place of the tracker, and each idea line of the run then ends with `Part of <item URL>`. With no
+`workspace.tracker`, the run writes no item, and the idea lines go to the owner in the thread of the
+run. A repo run never writes a new item: the track question of a repo asks whether the work is part
+of an open item.
+
+The run of the workspace makes one Board initiative for the item, named by its title, and the card
+of a repo run whose idea names the item names that initiative
+([`skills/inbox/SKILL.md`](../../skills/inbox/SKILL.md)).
 
 ### While the changes run
 
-Each repo pull request ends with `Part of <issue URL>`, which closes nothing; a pull request
-without a change carries it in the body only. The issue receives three writes: a link when a pull
-request opens, a tick when it merges, and one close. Each write reads the body first and edits only
-one repo line.
+A change of a repo that is part of an open item joins it. Its proposal ends the Why section with
+`Part of <item URL>` as its last line, and the body of its pull request ends with the same line
+(before a squash footer), which closes nothing; a pull request without a change carries the line in
+the body only. At the draft, the session reads the body of the item and adds the change name and the
+link of the pull request to the line of its repo, so that the line ends
+` · change <name> · <pull request link>`. The body that it writes back differs from the body that it
+read in that one line.
 
-### Closing the issue
+### Tick and close
 
-The session that merges the last pull request closes the issue once every repo line is ticked. If
-the work made a store spec wrong, a [store correction](#corrections) is the final line, started
-after the last code pull request merges; the issue closes once the correction ships.
+The tick and the close come from the owner, not from the session that merges. Tick a line only when
+the owner asks for it or says yes to the agent's offer; a merge with no ask ticks nothing, and the
+agent asks nothing on its own. The owner may tick a line and close the item by hand.
+
+A line is ticked only when its pull request is `MERGED`. The session reads the body of the item
+first and changes the one line. After the last line is ticked, it closes the item. If the work made
+a store spec wrong, a [store correction](#corrections) follows as its own work, started after the
+last code pull request merges, and it is no line of the item.
 
 ## Many repos in one workspace
 
@@ -134,16 +199,17 @@ workspace block and no root command.
 
 The `i2c.yaml` in the folder that holds the main checkout of each repo may hold the `workspace`
 block. That file is a workspace file: it holds `version`, `global` and `workspace`, and no `repo`.
-The `workspace` block holds one optional key, `workspace.openspec_store`: the id of the OpenSpec
-store of the workspace, as text. An empty block is valid, and a workspace that names no store offers
-none. Each key of `global` that the workspace file
+The `workspace` block holds two optional keys. `workspace.openspec_store` is the id of the OpenSpec
+store of the workspace, as text. `workspace.tracker` holds the kind, `issues`, and the place of the
+issues of the workspace ([A tracker issue for several repos](#a-tracker-issue-for-several-repos)). An
+empty block is valid, and a workspace that names no store and no tracker offers none. Each key of `global` that the workspace file
 states wins over the same key of the repo file: a key that it leaves out leaves the value of the
 repo file. For example, `global.plannotator` and `global.autonomy` of the workspace file win at an
 owner gate and for the autonomy of a run. The `i2c.yaml` of each repo stays complete, so a lone
 clone runs the same flow.
 
 A workspace stores no code, no term and no decision. A decision that binds several repos goes to
-the OpenSpec store of the workspace, to a tracking issue, or nowhere when it needs no record. A
+the OpenSpec store of the workspace, to a tracking item, or nowhere when it needs no record. A
 term that several repos use goes to the glossary of each repo that uses it. In a repo below a
 workspace that names a store, a repo with no `repo.rules.decision_records.cross_repo_decisions` of
 its own names that store, by its id, as the place of a cross-repo decision; the repo's own rule
