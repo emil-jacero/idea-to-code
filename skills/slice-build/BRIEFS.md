@@ -79,7 +79,7 @@ Inputs:
 
 Put this paragraph into the brief only where the design of the change holds a seam map and an interface sheet. The paragraph: the names on the sheet are the names of the code; use them for each function, command, option and key that the sheet lists.
 
-In a repo without specs, no tests are written first: you have no tests commit and no new tests to pass. Your inputs also hold the slice block, `<Delivers and Done when of S<n>>`, where the change has one. Why: its Done when line says what must hold when you finish. Your report says how you showed each Done when line holds.
+In a repo without specs, and for a slice of text only (every row of its `Seam` line says `Not proven by a test`), no tests are written first: you have no tests commit and no new tests to pass. Your inputs also hold the slice block, `<Delivers and Done when of S<n>>`, where the change has one. Why: its Done when line says what must hold when you finish. Your report says how you showed each Done when line holds.
 
 Steps:
 

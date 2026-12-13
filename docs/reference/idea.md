@@ -355,7 +355,10 @@ The *gap check* holds each critical behaviour, and each answer of the owner that
 code must hold, against the rows: does a seam catch it? Each behaviour that no row catches is a
 gap, and each gap is one entry of the ledger. The agent closes a gap with a new row, with a new
 scenario, or with the words that no test proves the behaviour, and gives the reason for those
-words. A row of that kind says `Not proven by a test` and the reason.
+words. A row of that kind says `Not proven by a test` and the reason. The row also marks a slice of text
+only: a slice that changes only text, and whose behaviour no test proves, names only such rows on
+its `Seam` line, with no other field and no kind line, and the build builds it with no tests
+commit. A slice that changes code names the row that its tests go through.
 
 ### The gaps of the test strategy document
 
