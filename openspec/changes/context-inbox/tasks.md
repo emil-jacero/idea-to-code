@@ -13,9 +13,9 @@
 
 ## 3. S3: A card is matched to an open question
 
-- [ ] 3.1 Add fixtures: a card whose first line differs from an `ask` in case, emphasis, spacing and closing punctuation.
-- [ ] 3.2 Add tests for the scenarios "A card matches the question with the same first line", "Case, emphasis marks, spacing and closing punctuation are set aside" and "A card seen again gets no second status".
-- [ ] 3.3 Add the normalization and the match to the reader, and the `status` `sent` with `<message id>/<key>` in `ref`.
+- [x] 3.1 Add fixtures: a card whose first line differs from an `ask` in case, emphasis, spacing and closing punctuation.
+- [x] 3.2 Add tests for the scenarios "A card matches the question with the same first line", "Case, emphasis marks, spacing and closing punctuation are set aside" and "A card seen again gets no second status".
+- [x] 3.3 Add the normalization and the match to the reader, and the `status` `sent` with `<message id>/<key>` in `ref`.
 
 ## 4. S4: A sent answer becomes an answer record
 

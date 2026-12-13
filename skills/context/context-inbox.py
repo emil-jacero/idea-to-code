@@ -7,7 +7,10 @@
 (the git folder of the current directory), keeps the lines of the threads that the run linked with
 an `event` of kind `thread`, copies each new raw line of those threads to `inbox/<thread id>.jsonl`
 in the run folder, and writes an `interaction` record of kind `reaction` for each reaction that was
-settled and delivered. It prints one line `<id> <type> <kind>` for each record it writes, then
+settled and delivered. It also matches each card of a linked thread (a question line of the Inbox) to
+an open question of the run by the normalized first line (`context_core.first_line_key`), and writes
+a `status` `sent` that names the question, with `<message id>/<key>` in `ref`, once for each card.
+It prints one line `<id> <type> <kind>` for each record it writes, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
 linked thread gets no write at all, so a thread linked later is read from the start.
@@ -162,7 +165,18 @@ def read(args):
     newest, sizes = cursor, {}
     pending = []
     broke = None
-    known_sources = {r.get("source") for r in context_core.read(run)[0]}
+    records = context_core.read(run)[0]
+    known_sources = {r.get("source") for r in records}
+    by_id = {r["id"]: r for r in records if isinstance(r.get("id"), str)}
+    open_by_line = {}
+    for ident in context_core.replay(records).open_questions:
+        ask = (by_id.get(ident, {}).get("body") or {}).get("ask")
+        if ask is not None:
+            open_by_line.setdefault(context_core.first_line_key(ask), ident)
+    sent_refs = {(about, (r.get("body") or {}).get("ref"))
+                 for r in records if r.get("type") == "status" and (r.get("body") or {}).get("state") == "sent"
+                 for about in r.get("about") or []}
+    thread_of = {}
     raw_by_thread = {}
     was_settled = {}
     for folder in projects_of(data, primary_root()):
@@ -180,6 +194,14 @@ def read(args):
             thread = record.get("thread_id")
             label = settled(record) if parsed.get("kind") == "message" else None
             newest = max(newest, seq)
+            if parsed.get("kind") == "message":
+                thread_of[parsed.get("id")] = thread
+            if parsed.get("kind") == "question" and fresh and broke is None \
+                    and thread_of.get(record.get("message_id")) in threads:
+                match = open_by_line.get(context_core.first_line_key(record.get("prompt", "")))
+                if match is not None and (match, parsed.get("id")) not in sent_refs:
+                    sent_refs.add((match, parsed.get("id")))
+                    pending.append(("sent", "inbox:%s#%d" % (parsed.get("id"), seq), match, parsed.get("id")))
             if thread in threads:
                 if fresh:
                     raw_by_thread.setdefault(thread, []).append(raw)
@@ -187,7 +209,7 @@ def read(args):
                 if broke is None and label is not None and not was_settled.get(ident) and fresh:
                     source = "inbox:%s#%d" % (ident, seq)
                     if source not in known_sources:
-                        pending.append((source, thread, label))
+                        pending.append(("reaction", source, thread, label))
                 if parsed.get("kind") == "message":
                     was_settled[ident] = label is not None
     if raw_by_thread:
@@ -207,7 +229,14 @@ def read(args):
               file=sys.stderr)
         return 1
     written = []
-    for source, thread, label in pending:
+    for item in pending:
+        if item[0] == "sent":
+            _, source, question, ref = item
+            made = context_core.append(run, "status", {"state": "sent", "ref": ref},
+                                       by="tool", source=source, about=[question])
+            written.append("%s status sent" % made["id"])
+            continue
+        _, source, thread, label = item
         made = context_core.append(run, "interaction",
                                    {"kind": "reaction", "of": thread, "reaction": label},
                                    by="owner", source=source)
