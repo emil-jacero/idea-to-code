@@ -274,7 +274,7 @@ No answer changed what the ledger settled: the critical mark on passing each tes
 
 ### Commits
 
-- `1aceac7` test(slice-build): guard the rewrite of a test path with a dash. It carries the spec edit. 6 guard tests, each failing under a break that removes the rewrite, and one more under a break that over-applies it.
+- `1aceac7` test(slice-build): guard the rewrite of a test path with a dash. It carries the spec edit. 6 guard tests: 5 fail under a break that removes the rewrite, and the sixth, which keeps a path with a `-` inside it unchanged, fails under a break that over-applies it.
 - `702b18b` docs(reference): name the gap-question exception and when find runs. After it, the whole suite passed (2,741 tests, 689 s).
 
 ### Checks
@@ -294,6 +294,53 @@ No answer changed what the ledger settled: the critical mark on passing each tes
 - `each: folder` rewrites a folder that starts with `-` in the same way; no requirement names it and no test covers it.
 - `--tests` and `find --test` cannot take several paths when one of them starts with `-`, because the option parser reads that word as an option; only one such path fits, as `--tests=<path>`.
 - The leads of the earlier rounds and the 12 leads of the second verify pass stand.
+
+### Rules and check
+
+Project rules: i2c.yaml rules.commit, rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py through `runner.py run check`, passed at the fix commit
+
+## Fix round
+
+Base: main. The third verify pass, scoped by the owner's order to the commits of the second fix round, found 4 findings: three stale sentences on the question form and one false line of this report. The fix round of that verify run was used, so the findings went to the owner. The owner ordered a new round for the four findings and two leads that the second round's edits caused, followed by a verify pass scoped to its commits.
+
+### Findings, routes and outcomes
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1: `README.md:13`, the Idea phase asks every question one per message | Fix | Fixed: the gap questions of the test strategy document go together in one message |
+| D2: `README.md:261`, the row of the Idea command, the same | Fix | Fixed |
+| D3: `workflow.html:213`, each question comes in its own message | Fix | Fixed: one sentence names the gap questions |
+| D4: this report, the second fix round's commit line counted the guard tests and their breaks wrong | Fix | Corrected by the session in this commit: 5 tests fail under the break that removes the rewrite, and the sixth under the break that over-applies it |
+| Lead: the requirement on passing each test as one argument said "the same one argument" and "`./<path>`" for a path that starts with `-` and holds a space | Owner: fix | Fixed: "the same one argument, apart from the `./` before a path that starts with `-`" |
+| Lead: `docs/reference/README.md` named one exception to the question form, where the grilling skill names two, and its next sentence lost its subject | Owner: fix | Fixed: both exceptions are named, and the next sentence names the question form |
+
+### Questions to the owner
+
+- How are the four findings of the third pass fixed? Answer: a third fix round for the four findings and the two leads, then a verify pass scoped to its commits.
+
+No answer changed what the ledger settled.
+
+### Commits
+
+- `8e892f1` docs(readme): name the gap-question exception in the question rule. It carries the spec edit, as the round has no tests commit. After it, the whole suite passed (2,741 tests, 752 s).
+
+### Checks
+
+- No test changed or was added, so no red check ran.
+- Test lock by hand against `1aceac7`, the newest tests commit: no test file differs.
+- The session ran the search that verify named ("one per message", "its own message", "one question per message", "one question at a time", "one lettered question") over the whole repo and gave the code writer the exact list of false places. Two hits describe the grill at Product design and stay true: `workflow.html:199` and `docs/reference/idea.md:159`.
+
+### Assumptions of the writers
+
+- The Idea phase has no quiz of a teaching skill, so the README lines and the page name only the gap-question exception.
+
+### Leads
+
+- The two descriptions of the grill that stay as they are (`workflow.html:199`, `docs/reference/idea.md:159`) may still read as the rule of the whole grill.
+- `docs/reference/build.md` and the runner's docstring do not mention the `./` before a path that starts with `-`.
+- The leads of the earlier rounds and verify passes stand.
 
 ### Rules and check
 
