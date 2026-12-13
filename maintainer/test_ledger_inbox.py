@@ -896,7 +896,7 @@ class TestInboxTestsInCI(unittest.TestCase):
         # Scenario: CI has no plannotator (guard: the workflow is that way today)
         workflows = base.REPO_ROOT / ".github" / "workflows" / "ci.yml"
         text = workflows.read_text()
-        self.assertIn("python3 -m unittest", text)
+        self.assertIn("python3 maintainer/run_tests.py", text)
         self.assertNotIn("plannotator", text.lower())
         self.assertNotIn("secrets.", text)
 
