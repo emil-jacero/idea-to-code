@@ -111,3 +111,41 @@ Base: main. The first verify pass reported 5 findings and 8 leads.
 - Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules (no repo.rules.commit: the defaults of the commit skill)
 - Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed)
 - The whole suite passed before the fix commit: 2774 tests, 8 skipped.
+
+## Fix round
+
+Base: main. The second verify pass reported 5 findings and 9 leads. The owner's answers started this round, and chose a third pass limited to the commits of this round, with the whole suite and the test lock.
+
+### Findings
+
+1. `skills/ledger/SKILL.md`, the line of `block`, named only one of its two exit-1 cases. Route: Fix, by the owner's answer. It now names the run with no thread and no name too.
+2. The scenario No name for the box had no test. Route: Test first, by the owner's answer. A guard test now covers it: `TestBlockCommand.test_a_run_with_no_thread_and_no_name_exits_1_and_prints_nothing`. It passed at once, because the code already refused. Its break check (a run that holds a name) failed as it should.
+3. The Errors line of the interface sheet The PR box in `design.md` missed the same refusal. Route: Fix, by the owner's answer. It now names it.
+4. After the archive, the main Inbox requirement With Plannotator on a run talks to the owner in the Inbox would still send every question to the thread, against the name question in the chat. Route: Owner. The owner chose a modified block of that requirement in the plannotator-inbox delta. It now sends the name question to the chat, with the scenario The name question. Closed.
+5. The Idea phase made the run folder before the thread, so a name picked again after a taken thread name left the folder with the old name. Route: Owner. The owner chose to create the thread before the run folder. The plannotator-inbox requirement One name for a run's thread, folder and card and the idea-phase scenario The thread name is taken now say so. Start the run in `skills/idea/SKILL.md`, The thread in `skills/inbox/SKILL.md` and `skills/grilling/RUN.md` follow that order.
+
+### Commits
+
+- `4dfa2d7` test(ledger): guard the box refusal of a run with no name. It also carries the two spec edits of the owner's answers.
+- `7c03cf2` fix(idea): create the thread before the run folder
+
+### Questions to the owner
+
+- Which of the findings on the skill line, the missing test, the Errors line and the Inbox spec should a second fix round correct? Answer: all four.
+- What should happen to the run folder when the name question is asked again after a taken thread name? Answer: create the thread before the run folder.
+- How wide should the third verify pass be? Answer: only the new fix commits, with the whole suite and the test lock.
+
+### Guard tests
+
+- `TestBlockCommand.test_a_run_with_no_thread_and_no_name_exits_1_and_prints_nothing` guards the scenario No name for the box.
+
+### Leads
+
+- The seven open leads of the first round stay open: the thread of `ask --via inbox`, a run named `Archive`, characters that do not fold to ASCII, a worker name that starts with `-`, no glossary entry for "run name", and the two smells around `write_block`.
+- Commit `530b47b` carries fixes of a skill, two docs and two spec edits under the scope `inbox`, a judgement call against one commit per logical change. No code can fix it, because the flow never amends.
+
+### Lines
+
+- Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules (no repo.rules.commit: the defaults of the commit skill)
+- Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed)
+- The whole suite passed before the fix commit: 2775 tests, 8 skipped.
