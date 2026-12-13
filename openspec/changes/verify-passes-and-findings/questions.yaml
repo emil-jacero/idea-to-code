@@ -1,0 +1,2942 @@
+idea: "The Verify change of the phases review: later passes scoped to the new commits and full again by a count, one fresh reader per reading check, up to three fix rounds and then the owner, a record for each finding (kind, citation, why, origin, route, outcome), new checks (the owner's decisions, tests by claims and planted bugs, docs, libraries), and a step that looks for code smells and anti-patterns with a log of tech debt."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Guess: in the past builds of this repo, verify passes after the first found one or two findings each, and most findings were stale sentences in docs."
+    mark: false
+    source: "evidence/01-past-verify-passes"
+    read_at: "84e30c5"
+  - id: "c2"
+    claim: "Guess: published catalogues of code smells and anti-patterns go beyond the Fowler list that the code review uses today (design smells, test smells, security anti-patterns), and a reading agent can judge a useful part of them on a diff and its neighbourhood."
+    mark: true
+    source: "evidence/02-code-smells-and-debt-log"
+    read_at: "84e30c5"
+  - id: "c3"
+    claim: "Guess: a technical-debt register, as the literature describes it, records at least the place, the kind, the cost to fix and the cost of leaving the debt."
+    mark: true
+    source: "evidence/05-tech-debt-log"
+    read_at: "84e30c5"
+  - id: "c4"
+    claim: "Guess: the common coverage and mutation tools of the main languages can limit their report to the lines that a diff from a base commit changed, by an option of the tool or by a companion tool."
+    mark: false
+    source: "evidence/03-coverage-and-mutation-tools"
+    read_at: "84e30c5"
+  - id: "c5"
+    claim: "Guess: in Claude Code a sub-agent cannot start a sub-agent of its own, so a verify sub-agent cannot start one fresh reader per check."
+    mark: false
+    source: "evidence/04-nested-sub-agents"
+    read_at: "84e30c5"
+  - id: "c6"
+    claim: "Verify already checks that each test the change adds has a Scenario: line (the Build change added it)."
+    mark: true
+    source: "skills/verify/SKILL.md:40"
+    read_at: "84e30c5"
+  - id: "c7"
+    claim: "Verify already checks that no two tests the change adds share one Fails when: line."
+    mark: true
+    source: "skills/verify/SKILL.md:41"
+    read_at: "84e30c5"
+  - id: "c8"
+    claim: "Verify already compares each library that the diff adds or bumps with the Libraries section of design.md."
+    mark: true
+    source: "skills/verify/SKILL.md:39"
+    read_at: "84e30c5"
+  - id: "c9"
+    claim: "The docs check of verify reads each doc that the diff touched or that names a changed thing; it does not use the four lists of the Docs section."
+    mark: true
+    source: "skills/verify/SKILL.md:38"
+    read_at: "84e30c5"
+  - id: "c10"
+    claim: "The Docs section of design.md holds four lists: New, Changed, Retired and Removed."
+    mark: true
+    source: "skills/idea/SECTIONS.md:50"
+    read_at: "84e30c5"
+  - id: "c11"
+    claim: "Verify runs one fix round per verify run; a finding still open after the second pass goes to the owner."
+    mark: true
+    source: "skills/slice-build/FIX-ROUND.md:27"
+    read_at: "84e30c5"
+  - id: "c12"
+    claim: "At run, one fresh sub-agent runs every check of verify and writes the report; the session runs no check itself."
+    mark: true
+    source: "skills/verify/SKILL.md:54"
+    read_at: "84e30c5"
+  - id: "c13"
+    claim: "The code review matches the diff against a fixed baseline of twelve Fowler smells, each a judgement call, and reads only the diff from the fixed point."
+    mark: true
+    source: "skills/code-review/SKILL.md:40"
+    read_at: "84e30c5"
+  - id: "c14"
+    claim: "A smell that cites no written rule is a lead: it is listed in the report and is not fixed."
+    mark: true
+    source: "skills/slice-build/FIX-ROUND.md:16"
+    read_at: "84e30c5"
+  - id: "c15"
+    claim: "In the fix round the code writer fixes every Fix finding, docs findings included; the docs writer runs only in the build's docs pass (skills/slice-build/SKILL.md:141)."
+    mark: true
+    source: "skills/slice-build/FIX-ROUND.md:20"
+    read_at: "84e30c5"
+  - id: "c16"
+    claim: "The runner takes only the keys check, test, slice_check, test_check and test_scope, and its stages are the six stages of the build."
+    mark: true
+    source: "skills/slice-build/runner.py:65"
+    read_at: "84e30c5"
+  - id: "c17"
+    claim: "The verify report is text to the owner; no structured record of a finding exists, and the fix round appends prose to build-report.md."
+    mark: true
+    source: "skills/verify/SKILL.md:47"
+    read_at: "84e30c5"
+  - id: "c18"
+    claim: "The result gate stays in verify, with the criteria fix-round, report and open-finding."
+    mark: true
+    source: "skills/owner-gate/SKILL.md:15"
+    read_at: "84e30c5"
+  - id: "c19"
+    claim: "A change to a key of i2c.yaml raises the config version, with a migration step, a section of the migration guide and a fixture record."
+    mark: true
+    source: "AGENTS.md:7"
+    read_at: "84e30c5"
+  - id: "c20"
+    claim: "The repo's own i2c.yaml is at version 1 while the plugin is at version 5; the check script prints a news line and exits 0."
+    mark: true
+    source: "skills/setup/check_config.py"
+    read_at: "84e30c5"
+  - id: "c21"
+    claim: "The parked change runbook-road adds a second entry type, finding, to the ledger tool."
+    mark: true
+    source: "openspec/changes/runbook-road/proposal.md:22"
+    read_at: "84e30c5"
+  - id: "c22"
+    claim: "The change modifies the requirements Verify keeps a clean context when a session starts it and The session keeps the fix round and the result gate"
+    mark: true
+    source: "openspec/specs/run-autonomy/spec.md"
+    read_at: "84e30c5"
+  - id: "c23"
+    claim: "The change modifies the requirement Verify checks the docs"
+    mark: true
+    source: "openspec/specs/docs-pass/spec.md"
+    read_at: "84e30c5"
+  - id: "c24"
+    claim: "The change modifies the requirement The commands and the gates stand in the config file"
+    mark: true
+    source: "openspec/specs/project-config/spec.md"
+    read_at: "84e30c5"
+  - id: "c25"
+    claim: "The change modifies the requirement The runner runs a command of the config file by its key"
+    mark: true
+    source: "openspec/specs/command-runner/spec.md"
+    read_at: "84e30c5"
+  - id: "c26"
+    claim: "The change modifies the requirement Each sub-agent of the flow has a size"
+    mark: true
+    source: "openspec/specs/sub-agent-models/spec.md"
+    read_at: "84e30c5"
+  - id: "c27"
+    claim: "The change modifies the requirement The other sub-agents get no evidence"
+    mark: true
+    source: "openspec/specs/evidence-for-writers/spec.md"
+    read_at: "84e30c5"
+  - id: "c28"
+    claim: "The change modifies the requirement Phase documents tell their stages"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md"
+    read_at: "84e30c5"
+  - id: "c29"
+    claim: "The change modifies ten requirements of config-migration whose scenarios name version 6 as the current version, written on the text of the tracking item change: the program, the first step, the guide, the test of each step, the second, third, fourth and fifth steps, the step to version 6, and the kind of a folder"
+    mark: true
+    source: "openspec/specs/config-migration/spec.md"
+    read_at: "84e30c5"
+  - id: "c30"
+    claim: "The change modifies the requirement Setup writes the current version, written on the text of the tracking item change"
+    mark: true
+    source: "openspec/specs/setup-command/spec.md"
+    read_at: "84e30c5"
+critical:
+  - behaviour: "The debt tool writes the whole log or nothing"
+    criterion: "lost-data"
+    why: "The log lives outside every repo, so no history brings back an entry that a broken write loses."
+    by: "agent"
+    at: "2026-12-13T14:58:07Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The debt log is one file per project"
+    criterion: "public-contract"
+    why: "The owner reads the file raw and the later debt skill reads it, so its form is a contract."
+    by: "agent"
+    at: "2026-12-13T14:58:07Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The keys of the lead tools, the examples and the full pass"
+    criterion: "public-contract"
+    why: "Each repo that uses the kit writes these keys into its own i2c.yaml, and the check script refuses a wrong one."
+    by: "agent"
+    at: "2026-12-13T14:58:07Z"
+    dropped_by: "agent"
+    dropped_why: "The mark moves to the requirement The keys of verify, which names the same four keys."
+    dropped_at: "2026-12-13T15:55:23Z"
+  - behaviour: "The keys of verify"
+    criterion: "public-contract"
+    why: "Each repo that uses the kit writes these keys into its own i2c.yaml, and the check script refuses a wrong one."
+    by: "agent"
+    at: "2026-12-13T15:55:24Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:26:36Z"
+    question: "How do the passes after the first one run?"
+    background: "Today the second pass does every check again on the whole diff. In the build of build-apply-lessons that gave seven passes with 5, 4, 3, 1, 1, 1 and 1 findings."
+    options:
+      a: "In full: every check again, on the whole diff"
+      b: "Scoped: the mechanical checks in full; the reading checks read only the commits since the last pass"
+    pros:
+      a: "A fresh full read can find what the last pass missed"
+      b: "It checks what the fix changed, which is the only new risk"
+    cons:
+      a: "A fresh full read always finds one more thing, so the loop does not end"
+      b: "A miss of the first pass outside the fix is not looked for again"
+    recommended: "b"
+    reason: "A fresh full read always finds one more thing, so the loop does not end. A scoped pass checks what the fix changed, which is the only new risk."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A later pass reads only the commits since the last pass"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: a scoped pass checks what the fix changed, which is the only new risk."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:36Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card. The owner's note: I like that the second is scoped. But i also liked that it found more stuff, to a certain point. How do find a balance that allows it to run another full pass?"
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:26:36Z"
+    question: "How many fix rounds may verify run by itself?"
+    background: "Today it runs one. A finding that is still open after the second pass goes to the owner, verify stops, and somebody has to start it again."
+    options:
+      a: "One, then the owner, as today"
+      b: "Up to three, then the owner: after the third round each open finding is a question, and the owner's answer starts the next round"
+      c: "Until a pass is clean, with no cap"
+    pros:
+      a: "The owner sees every second failure"
+      b: "A loop that converges ends by itself; one that does not stops at the cap"
+      c: "No stop for the owner"
+    cons:
+      a: "Verify stops after one round, and nothing says who starts it again"
+      b: "Up to three rounds of cost before the owner sees a stuck finding"
+      c: "A loop that does not converge never ends"
+    recommended: "b"
+    reason: "With scoped passes the findings shrink each round, so three is enough for a loop that converges. The cap stops one that does not."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "Verify runs up to three fix rounds before a question to the owner"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: With scoped passes the findings shrink each round, so three is enough for a loop that converges. The cap stops one that does not."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:36Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:26:36Z"
+    question: "Should a decision that the build changed bring you to the result gate?"
+    background: "The build may replace a choice that the agent made in Idea, and decisions.md then lists it under Changed in the build. Today the gate opens for three reasons: a fix round ran, the build report names a disputed test, a bug or a stop, or a lead is open."
+    options:
+      a: "No: the change is listed, and the gate opens only for today's reasons"
+      b: "For Product and Architecture: a changed decision of those levels opens the gate; a changed Program design choice is only listed"
+      c: "Always: any changed decision opens the gate"
+    pros:
+      a: "No new reason to stop"
+      b: "The owner sees what changes what the change is"
+      c: "The owner sees every change"
+    cons:
+      a: "A changed decision on what the change is passes unseen"
+      b: "One more criterion to judge at the gate"
+      c: "A file moved by the build stops the run for a look"
+    recommended: "b"
+    reason: "Those levels decide what the change is. Where a file lives is a choice the build is allowed to improve without the owner's look."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The result gate opens when a Product or Architecture decision was replaced in the build"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Those levels decide what the change is. Where a file lives is a choice the build is allowed to improve without the owner's look."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:37Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-13T14:26:37Z"
+    question: "When is the pass after a fix round a full one?"
+    background: "Later passes are scoped; this sets the exception. In build-apply-lessons the first three full passes found 12 of 16 findings, and the last four found one each."
+    options:
+      a: "Never: every pass after the first is scoped"
+      b: "By count: full when the last full pass found three or more findings, scoped otherwise"
+      c: "By kind: full while the last pass found a finding about behaviour, scoped when it found only text"
+      d: "Two readers: two readers on the first pass, and how much they agree decides"
+    pros:
+      a: "The shortest loop"
+      b: "One number that the report already holds, and no judgement"
+      c: "Follows what is left to find"
+      d: "Measures what the other rules guess"
+    cons:
+      a: "Loses the full passes that still paid"
+      b: "The threshold of three comes from one build"
+      c: "Needs the kind of each finding, which no record holds today"
+      d: "Two readers of one model share blind spots"
+    recommended: "b"
+    reason: "It needs one number that the report already holds, and no judgement. The threshold of three comes from one build, so it should be a value a repo can change."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A later pass is full when the last full pass found three or more findings; a repo can change the number"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: one number that the report already holds, and no judgement; the threshold is a value a repo can change."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:37Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card. The owner's note: We should upgrade the finding recordings to include Kind and other relevant metadata. It could be helpful in the future. Question: Would a WHY be relevant to include? Why is this a finding."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-13T14:26:37Z"
+    question: "How many readers run the reading checks of a full pass?"
+    background: "The reading checks are the code review, the check for unasked work, the docs check, the ADR review, the decisions check and OpenSpec's comparison. The mechanical checks run once in either case."
+    options:
+      a: "One reader, as today: one fresh sub-agent runs every check and writes one report"
+      b: "One reader per check: a fresh reader for each reading check, side by side, and the session joins their reports"
+    pros:
+      a: "Loads the diff once"
+      b: "Each reader has one question and less text to hold"
+    cons:
+      a: "One reader with six questions and a large text"
+      b: "Costs more per pass, because each reader loads the diff"
+    recommended: "b"
+    reason: "Each reader has one question and less text to hold. Fewer repeat passes are expected, with no measurement."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A full pass starts one fresh reader for each reading check"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Each reader has one question and less text to hold. Fewer repeat passes are expected, with no measurement."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:37Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:26:38Z"
+    question: "How does the flow measure coverage?"
+    background: "The first choice needs no tool. The second needs a coverage command in i2c.yaml, and a repo without one works as the first."
+    options:
+      a: "By claims only: every scenario has a test, and every test names a scenario"
+      b: "By claims, and changed lines as a lead: verify reads the changed lines that no test ran; no threshold"
+      c: "By a percentage: the build fails under a number that the repo sets"
+    pros:
+      a: "No tool"
+      b: "A changed line that no test runs points at a missing scenario or at unasked code"
+      c: "One number"
+    cons:
+      a: "A changed line that no test runs goes unseen"
+      b: "A repo needs a coverage command for the lead"
+      c: "A percentage says nothing about which behaviour is untested"
+    recommended: "b"
+    reason: "A changed line that no test runs points at a missing scenario or at unasked code, and verify knows both kinds of finding already."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "Verify reports the changed lines that no test ran as leads, where the repo names a coverage command"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A changed line that no test runs points at a missing scenario or at unasked code, and verify knows both kinds of finding already."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:38Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:26:38Z"
+    question: "Should verify also plant small bugs by machine, to find cases that no test covers?"
+    background: "A tool plants small bugs in the lines that the change added and runs the tests; each bug that no test notices is a lead, and a reader judges it, because some are noise (6 of 15 in the trial). A repo that names no such tool in i2c.yaml skips the step."
+    options:
+      a: "No"
+      b: "Yes, at verify, as leads: once per change, where the repo names a tool for it"
+      c: "Yes, in every slice of the build"
+    pros:
+      a: "No machine time"
+      b: "Finds missing cases once, where the repo has a tool"
+      c: "Sooner"
+    cons:
+      a: "A missing case that no test starts from stays unseen"
+      b: "Machine time: about 65 minutes for 103 bugs in the trial"
+      c: "That cost in each slice"
+    recommended: "b"
+    reason: "9 of the 15 unnoticed bugs in the trial were a missing case, and a check that starts from an existing test cannot find a missing one."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "Verify runs the repo's planted-bug tool once per change and reports each unnoticed bug as a lead"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: 9 of the 15 unnoticed bugs in the trial were a missing case, and a check that starts from an existing test cannot find a missing one."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:38Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:26:38Z"
+    question: "What tells the docs writer where the docs need work?"
+    background: "Today the docs writer reads the whole diff and judges where the docs need work. Seven verify passes in one build came from that task with no end."
+    options:
+      a: "Nothing: it reads the whole diff and judges, as today"
+      b: "Four lists in the plan: New, Changed, Retired and Removed; a tool finds the places, and the writer's report answers each one"
+      c: "The four lists, and two checks by machine at verify: verify fails when a retired name still stands in a living doc, and when a link points to a removed doc"
+    pros:
+      a: "No new list"
+      b: "A list has an end"
+      c: "The two checks cost nothing to run"
+    cons:
+      a: "A task with no end"
+      b: "Nothing checks the list after the build"
+      c: "Needs a rule for which docs are living docs"
+    recommended: "c"
+    reason: "Seven verify passes came from a task with no end. A list has an end. The two checks cost nothing to run, and this repo's own check already fails on a broken link."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "Verify fails when a retired name stands in a living doc or a link points to a removed doc"
+    answer:
+      choice: "c"
+      text: null
+      why: "recommendation: Seven verify passes came from a task with no end. A list has an end. The two checks cost nothing to run, and this repo's own check already fails on a broken link."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:39Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card. The four lists were built in Idea change B; the two checks at verify are this change."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:26:39Z"
+    question: "Who corrects a docs finding in the fix round?"
+    background: "Today the code writer of the fix round fixes every finding, a stale sentence in a doc included."
+    options:
+      a: "The code writer, as today"
+      b: "A docs writer: a fresh one, with the lists of the plan"
+    pros:
+      a: "One writer per round"
+      b: "A writer whose job is the docs"
+    cons:
+      a: "A code writer's sentence was false once and cost a verify pass"
+      b: "One more writer in a round with docs findings"
+    recommended: "b"
+    reason: "In build-apply-lessons one sentence that a code writer wrote in a fix round was false, and it cost one more verify pass."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A docs finding of verify goes to a fresh docs writer in the fix round"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: In build-apply-lessons one sentence that a code writer wrote in a fix round was false, and it cost one more verify pass."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:26:39Z"
+    thoughts: "Recorded after the fact from the review of the phases; the prediction is the recommendation of the card."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:27:28Z"
+    question: "What happens to something a verify reader finds outside the change?"
+    background: "You said a verify reader may report what it finds outside the change, and that a log of tech debt should hold it. Today verify has no such report: in the build of config-form, 13 open leads were left only in the build report and on a card made by hand. Example: the reader of a new upload function sees a 300-line function in the same file that the change did not touch."
+    options:
+      a: "Only an entry in the debt log: the report of the pass does not mention it"
+      b: "An entry in the debt log, and the report lists it under its own heading; it starts no fix round and does not stop verify from passing"
+      c: "A finding of the change: the fix round fixes it before verify passes"
+    pros:
+      a: "The report stays about the change"
+      b: "You see it at once, and the change is not held up by old code"
+      c: "Old debt is paid while the code is open"
+    cons:
+      a: "You learn of it only when you open the log"
+      b: "A longer report on each pass"
+      c: "A change grows with work nobody planned, and verify may never pass on an old repo"
+    recommended: "b"
+    reason: "You see it when it is found, and the verdict stays about the change. My judgement, not researched; Sonar's docs keep new code and overall code apart in the same way (evidence/05)."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A report outside the change adds a log entry and a line under its own heading of the report, and no fix round starts for it"
+    answer:
+      choice: "b"
+      text: null
+      why: "By outside i meant it may find something that was not part of this change but it is still a finding worth noting down"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:48:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-fd6eac80"
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:28:39Z"
+    question: "How far outside the change may a verify reader look?"
+    background: "Each reading check of verify is a fresh agent that reads the diff and judges one thing, such as the code review or the docs check. Today each reads the diff and what its own check needs, and reports nothing else. Example: the code review reads a 40-line hunk of upload.py; the rest of upload.py it sees only in passing."
+    options:
+      a: "Nowhere: a reader reports only what lies in the changed lines"
+      b: "What it reads anyway: each reader reports what it meets in its own reading, and the smell reader reads each file the diff touches in full"
+      c: "A sweep: as b, and once per change a reader goes through the whole repo"
+    pros:
+      a: "No new cost and no noise"
+      b: "Debt next to the change is caught at little extra cost"
+      c: "The most debt found"
+    cons:
+      a: "Your wish to catch debt nearby is not met"
+      b: "The smell reader loads whole files, which costs tokens on large files"
+      c: "A sweep of the whole repo in every change is slow, and repeats what the last change found"
+    recommended: "b"
+    reason: "Debt next to the change is where the next change will work, and the reader has the file open anyway. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The smell reader's brief names each touched file in full, and no reader sweeps files the change did not touch"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Debt next to the change is where the next change will work, and the reader has the file open anyway. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:48:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-3597d7f9"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:28:39Z"
+    question: "Which lists of code smells and anti-patterns does the new smell check use?"
+    background: "A code smell is a sign in code that often points at a design problem, such as a function that reaches into another object's data. Today the code review checks the diff against 12 smells of Fowler's book Refactoring. The research found two lists that a reader can judge well from a diff: test smells (19 kinds, each judged from one test file) and security weaknesses from the CWE Top 25 (such as a command built from outside input)."
+    options:
+      a: "Fowler's whole list only: the 12 of today and the rest of the book's list, such as Long Function, Global Data and Loops"
+      b: "Fowler's whole list, test smells and security weaknesses"
+      c: "As b, and the design smells of whole classes and modules, such as a broken class hierarchy"
+    pros:
+      a: "One list, one reader, little noise"
+      b: "The two lists that the research found a reader judges best from a diff"
+      c: "The widest net"
+    cons:
+      a: "Weak tests and unsafe input go unseen"
+      b: "More leads for you to read on each change"
+      c: "The research says design smells of modules, such as cycles, need the whole program, so a diff reader guesses"
+    recommended: "b"
+    reason: "The research on code smells found these the lists a reader judges best from a diff and the files it touches; a study of LLM reviewers found precision falls on complex smells."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The smell reader's brief holds three lists: Fowler's smells, test smells and security weaknesses"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The research on code smells found these the lists a reader judges best from a diff and the files it touches; a study of LLM reviewers found precision falls on complex smells."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:49:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-2bb38396"
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:28:39Z"
+    question: "What does a smell in the change itself do?"
+    background: "Today a smell that breaks no written rule of the repo is a lead: verify lists it in the report and never fixes it, and you see it at the result gate. A security weakness is a smell too, but a command built from outside input is rarely something you want shipped."
+    options:
+      a: "A lead, as today: listed and logged, never fixed by verify"
+      b: "A lead, except a security weakness, which is a finding that the fix round fixes"
+      c: "A finding: the fix round fixes every smell"
+    pros:
+      a: "Verify stays about written rules"
+      b: "Unsafe input is fixed before the result gate, and taste stays with you"
+      c: "The cleanest code"
+    cons:
+      a: "An unsafe command can pass verify"
+      b: "The reader's judgement of a security weakness can start a fix round"
+      c: "Every judgement call of a reader becomes a fix round, and verify loops on taste"
+    recommended: "b"
+    reason: "A smell is a judgement call, and verify should not loop on taste, but a security weakness has a published entry to cite, and its cost is high. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A security weakness in the changed lines is a finding with the route Fix; every other smell is a lead"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A smell is a judgement call, and verify should not loop on taste, but a security weakness has a published entry to cite, and its cost is high. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:49:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-d775dde0"
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:28:40Z"
+    question: "Which leads of the change go into the debt log?"
+    background: "The debt log is the new file of tech debt that you asked for. A lead today stays in the report and in the build report, and is lost there unless someone makes a card by hand. Example: the 13 leads of config-form."
+    options:
+      a: "None: the log holds only what lies outside the change"
+      b: "Every lead, when verify finds it; its entry closes when a fix lands or you drop it"
+      c: "Only the leads that you send there at the result gate"
+    pros:
+      a: "A small log"
+      b: "Nothing is lost, and the log shows what each change left behind"
+      c: "Only what you chose to keep"
+    cons:
+      a: "Leads of the change are lost as today"
+      b: "A lead you would drop at once still gets an entry"
+      c: "A lead waits for the gate, and the gate does not open on every change"
+    recommended: "b"
+    reason: "The log is only useful when nothing is lost on the way. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "Every lead of a verify pass adds an entry to the debt log with the state open"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The log is only useful when nothing is lost on the way. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:49:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-1c30c873"
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:28:40Z"
+    question: "Where does the debt log live?"
+    background: "The log must outlive the run that found an entry, and be read by later changes. The research found that a minimal log needs an id, a description, the kind, the place (file and line), the cost to fix, a state (open, accepted, fixed, false positive), a link to a duplicate and the commit that fixed it."
+    options:
+      a: "A file in the repo that a key of i2c.yaml names, written by a tool and carried by the change's commits"
+      b: "A file in your home folder for each project, outside the repo"
+      c: "Cards on the Plannotator Board"
+    pros:
+      a: "Shared with everyone who clones the repo, and kept in its history"
+      b: "No commits for debt entries"
+      c: "You already read the Board"
+    cons:
+      a: "A change's pull request also carries entries about code it did not touch"
+      b: "Lives on one machine, and a fresh clone has no log"
+      c: "No file a tool can read, and a repo with Plannotator off has none"
+    recommended: "a"
+    reason: "The log is a record of the code, so it belongs with the code, like the ledger of a change. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "A repo key names the log file; a repo without the key keeps no log"
+    answer:
+      choice: "other"
+      text: "It exists in the <home>/<project>/tech-debt.yaml"
+      why: "It is supposed to persist outside of the runs in raw form. Some debt may take the form as github issues but the raw form will ALWAYS be in this file.\nThe log should keep track of the status. It should not be complex with followups or anything like that. I also don't want to include it in the repo or as issues unless the I the user says so.\n\nWe can create a new SKILL that the user can invoke outside of the main idea-to-code workflow that analyses the tech-debt and tidies it. And the same skill can be used to sort and pickup debt because the user wants work on it."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:53:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-23aae445"
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-13T14:28:40Z"
+    question: "Does each finding record say why it is a finding?"
+    background: "You asked for finding records with the kind and other facts, and asked whether a why belongs in them. A finding today names what it cites, a rule, a scenario or a task, but not how this place breaks it. Example: cites 'the fix round runs once' in the reference doc; why: the skill now runs up to three rounds."
+    options:
+      a: "Always: one sentence on how this place breaks what it cites"
+      b: "Only for a finding that goes to you"
+      c: "Never: what it cites is the why"
+    pros:
+      a: "The writer who fixes it and a later reader both see the point at once"
+      b: "Where you decide, you get the reason"
+      c: "The shortest record"
+    cons:
+      a: "One sentence more for each finding"
+      b: "The writers of the fix round must find the point themselves"
+      c: "A later look at the records must open the code again"
+    recommended: "a"
+    reason: "A reader that found the finding knows the why at that moment, and it costs one sentence; I advised only for your findings in the review, and I now think always is better. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each finding record holds a non-empty why field"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: A reader that found the finding knows the why at that moment, and it costs one sentence; I advised only for your findings in the review, and I now think always is better. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:52:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-c860f021"
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-13T14:28:40Z"
+    question: "Which files count as living docs for the two docs checks by machine?"
+    background: "You decided that verify fails when a retired name still stands in a living doc, or a link points to a removed doc. The table that sorts the files of a repo into living docs and records comes with the later docs change, so this change needs a rule until then. A record, such as an archived change or the changelog, says what was true on its date and is never corrected."
+    options:
+      a: "Every tracked text file of the repo, except the records: the archive of changes, the ADR folder, the changelog and the change folder itself"
+      b: "Only the docs that the docs check reads today: each doc the diff touched, and each doc that names a changed thing"
+      c: "No rule yet: the two checks wait for the docs change"
+    pros:
+      a: "A retired name anywhere it matters is found"
+      b: "No false hit in an old record"
+      c: "One rule, made once"
+    cons:
+      a: "A record kept somewhere else gives a false finding, which you then answer once"
+      b: "A retired name in a doc the diff did not touch is missed, which is what the check is for"
+      c: "Your decided checks wait a whole change"
+    recommended: "a"
+    reason: "The check is there to find a name in a doc nobody touched; the records of this kit are in known places. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The retired-name check searches every tracked text file outside the archive, the ADR folder, the changelog and the change folder"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The check is there to find a name in a doc nobody touched; the records of this kit are in known places. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:53:45Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWYP1M48NC4BH0RZASF3PV"
+      key: "q-77457f38"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-13T14:30:51Z"
+    question: "On which passes do the two lead tools run: coverage of changed lines and planted bugs?"
+    options:
+      a: "Both once per change, on the first pass, over the whole diff"
+      b: "Planted bugs once; coverage on every pass, over the scope of the pass"
+      c: "Both on every pass, over the scope of the pass"
+    cons:
+      b: "One more run of the whole suite on every pass, for leads that never block"
+      c: "Breaks the owner's once per change for planted bugs, and costs the most"
+    recommended: "a"
+    reason: "Both give leads, which never stop verify; the owner set once per change for the costly one, and the same rule for both is one rule to hold."
+    predicted_answer: null
+    predicted_outcome: "The coverage and planted-bug commands run on the first pass only, with the merge base as the base"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:30:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Lines that a fix round adds are never measured for coverage, so a fix round's untested branch goes unseen."
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:30:51Z"
+    question: "What does the decisions check hold the code to?"
+    options:
+      a: "The owner's answers only"
+      b: "The owner's answers, and each choice of the agent that the code departs from with no entry in the ledger that replaces it"
+    cons:
+      a: "A silent departure from a choice of the agent breaks the Build change's rule and nobody sees it"
+    recommended: "b"
+    reason: "The departure rule is only worth something when a silent departure is caught, and the reader has decisions.md open anyway."
+    predicted_answer: null
+    predicted_outcome: "A finding of the decisions check names an owner answer the code breaks, or a choice of the agent the code departs from with no replacing ledger entry"
+    answer:
+      choice: "b"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:30:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A reader may judge a small, sensible departure from a choice of the agent as a finding, and start a fix round nobody needed."
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-13T14:30:51Z"
+    question: "Does this change run the examples of the docs, where a repo names a command for it?"
+    options:
+      a: "Yes, in this change: a mechanical check on every pass, where the repo names the command"
+      b: "No, it waits for the later docs change"
+    cons:
+      b: "A decided check of verify waits a whole change, and the plan of the four changes puts it here"
+    recommended: "a"
+    reason: "It is a verify check by the decision and by the plan of the four changes, and it needs only a command key."
+    predicted_answer: null
+    predicted_outcome: "Verify runs the repo's command for the examples of its docs as a mechanical check, and skips it where the repo names none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:30:51Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T14:55:14Z"
+    question: "Which folder holds the debt log?"
+    background: "You wrote <home>/<project>/tech-debt.yaml. The kit keeps its files outside the repo under <home>/.i2c/, one folder per kind: runs in <home>/.i2c/runs/<project>/ and research in <home>/.i2c/research/<project>/. <project> is the repo's path with each slash turned into a dash, such as -home-alex-src-shop."
+    options:
+      a: "<home>/.i2c/<project>/tech-debt.yaml, a project folder beside runs and research"
+      b: "<home>/.i2c/debt/<project>/tech-debt.yaml, a debt folder beside runs and research"
+    pros:
+      a: "Closest to your words"
+      b: "Same pattern as runs and research, and one folder lists the logs of every project"
+    cons:
+      a: "Project folders and kind folders mix at one level"
+      b: "One folder deeper than your words"
+    recommended: "b"
+    reason: "It keeps the layout of the kit's home folder one rule: kind, then project. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The debt tool writes <home>/.i2c/debt/<project>/tech-debt.yaml"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: It keeps the layout of the kit's home folder one rule: kind, then project. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:57:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYDECJSW79HQBWCQYFG1CF"
+      key: "q-e776166e"
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T14:55:14Z"
+    question: "Is the debt skill part of this change?"
+    background: "You proposed a skill outside the main flow that tidies the debt log, sorts it, and picks up an entry to work on. This change builds the log and the tool that writes it either way. It already holds about eleven slices."
+    options:
+      a: "Yes, one more slice of this change"
+      b: "Its own small change, after the Ship change"
+    pros:
+      a: "The log has its reader from day one"
+      b: "Designed on the entries that real verify passes wrote, and this change stays smaller"
+    cons:
+      a: "A larger change, and its tidy rules are designed before any real entry exists"
+      b: "Until then you tidy and pick up by asking a session to run the tool"
+    recommended: "b"
+    reason: "Tidy and sort rules are best set on real entries, and the cost of verify grows with the size of a change. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "This change holds no debt skill; a Board card holds it for after the Ship change"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Tidy and sort rules are best set on real entries, and the cost of verify grows with the size of a change. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:57:09Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYDECJSW79HQBWCQYFG1CF"
+      key: "q-7d7aa5e4"
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-13T14:58:29Z"
+    question: "Who starts the readers of verify?"
+    background: "You decided one fresh reader per reading check. Today, at run, the session that built starts one fresh sub-agent that runs all of verify, so the checker has not seen the build. A check showed that a sub-agent here can start one of its own if it waits for the reply; agy is not checked."
+    options:
+      a: "The session: it starts one sub-agent for the mechanical checks and one reader per reading check, and joins their reports"
+      b: "One verify sub-agent, which starts the readers itself"
+      c: "One verify sub-agent, which runs every check itself, one after the other"
+    pros:
+      a: "No sub-agent starts another, so it works the same in both harnesses and at step and run"
+      b: "The session stays as it is today"
+      c: "No sub-agent starts another, as today"
+    cons:
+      a: "The session that built holds the joined report, which it already shows word for word today"
+      b: "Rests on a sub-agent starting sub-agents, unchecked in agy, and lost replies when it does not wait"
+      c: "Not one fresh reader per check, against your answer"
+    recommended: "a"
+    reason: "It keeps your answer of one reader per check with no reliance on nesting, and the text is the same at step and run. Check note 04."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The verify skill tells the session to start the mechanical sub-agent and each reader; no brief starts a sub-agent"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It keeps your answer of one reader per check with no reliance on nesting, and the text is the same at step and run. Check note 04."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:59:13Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYK7MSN9KNZS1NRTWQ0FYF"
+      key: "q-ee870201"
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-13T14:58:30Z"
+    question: "Where do the finding records live?"
+    background: "Each pass will record each finding (kind, what it cites, why, which check, which pass, route, outcome) and the pass itself (full or scoped, the commits it read). The count rule reads them to pick the next pass, and the final review of the Ship change will show them."
+    options:
+      a: "A file in the change folder, findings.yaml, archived with the change"
+      b: "The run folder, outside the repo"
+      c: "Entries in the change's ledger, beside the decisions"
+    pros:
+      a: "Kept with the change and its ledger, so a later look across changes can read them"
+      b: "No commit for a record"
+      c: "One file for every record of the change"
+    cons:
+      a: "The fix round's report commit carries one more file"
+      b: "Lives on one machine, and the archive of the change holds no record of verify"
+      c: "The ledger prints decisions.md, and findings would mix with decisions there"
+    recommended: "a"
+    reason: "The records are about the change, like its ledger and its build report, and you asked for them so they help later. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "openspec/changes/<change>/findings.yaml holds a record of each pass and each finding, and the archive keeps it"
+    answer:
+      choice: "a"
+      text: null
+      why: "But are they also supposed to be recorded in the tech-debt.yaml?"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:00:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYK7MSN9KNZS1NRTWQ0FYF"
+      key: "q-8d0774e5"
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T14:58:30Z"
+    question: "Which tool writes the finding records and the debt log?"
+    background: "Both files are written the way the ledger is: by a tool, one entry at a time, never by hand. The ledger tool is the largest script of the kit, at 2024 lines."
+    options:
+      a: "New commands of the ledger tool"
+      b: "Two small new tools: one for the records of verify, one for the debt log"
+    pros:
+      a: "One tool for every record of the kit"
+      b: "Each tool has one job and its own tests, and the later debt skill gets its own tool"
+    cons:
+      a: "A larger ledger tool, and the later debt skill depends on the ledger tool"
+      b: "Two more scripts to keep"
+    recommended: "b"
+    reason: "The debt log lives outside every change and the ledger lives inside one; one job per tool keeps each small. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "Two new scripts, one for findings.yaml and one for the debt log, each with its own test module"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The debt log lives outside every change and the ledger lives inside one; one job per tool keeps each small. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:00:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYK7MSN9KNZS1NRTWQ0FYF"
+      key: "q-4893881d"
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-13T14:59:04Z"
+    question: "Where does the brief of the smell reader live?"
+    options:
+      a: "In the code-review skill, as a second brief beside the standards brief; verify starts each as its own reader, and a review outside verify runs both"
+      b: "A new skill of its own for smells"
+      c: "One brief in the code review that holds the standards and all three lists"
+    cons:
+      b: "A review outside verify would lose its smells unless it loads a second skill"
+      c: "One reader with the standards and three lists, against one reader per check"
+    recommended: "a"
+    reason: "The code review already owns the smell baseline and runs outside verify; two briefs keep one reader per check in verify and a whole review outside it."
+    predicted_answer: null
+    predicted_outcome: "skills/code-review/SKILL.md holds a standards brief and a smell brief; the smell brief holds Fowler's list, test smells and security weaknesses"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:59:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A code review outside verify grows by three lists and gets slower, which an owner who asks for a quick review may not want."
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-13T14:59:04Z"
+    question: "Which kind of check are the two docs checks by machine and the examples of the docs?"
+    options:
+      a: "Mechanical checks: they run in full on every pass, with an exit code, and a hit is a finding"
+      b: "Parts of the docs reader's brief"
+    cons:
+      b: "A reader may miss a hit that a search never misses, and on a scoped pass it reads only the new commits"
+    recommended: "a"
+    reason: "A search for a name or a link gives a yes or a no, which is what a mechanical check is, and it runs in full on every pass by the owner's rule."
+    predicted_answer: null
+    predicted_outcome: "The retired-name check, the removed-doc link check and the examples command run with the mechanical checks on every pass"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:59:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-13T14:59:05Z"
+    question: "Who judges the output of the coverage and planted-bug tools?"
+    options:
+      a: "One lead reader, on the first pass, that reads the output of both tools with the diff and judges each lead"
+      b: "One reader for each tool"
+      c: "The kit parses each tool's output into leads, with no reader"
+    cons:
+      b: "Two readers for one kind of judgement: is this untested line or unnoticed bug a missing case?"
+      c: "Each tool prints its own form, so the kit would need a parser per tool and still could not judge noise"
+    recommended: "a"
+    reason: "Both outputs ask one question of the same diff, and a reader can read any tool's form, so no parser is needed."
+    predicted_answer: null
+    predicted_outcome: "One reader takes the output of the coverage command and of the planted-bug command, with the diff, and lists each lead it keeps"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:59:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:59:05Z"
+    question: "Which config version does this change take?"
+    options:
+      a: "Version 7, after the tracking item change; the write stage checks again which version main holds"
+      b: "Version 6, before the tracking item change"
+    cons:
+      b: "The tracking item change is ahead and planned on version 6, and would have to move"
+    recommended: "a"
+    reason: "The change that is ahead keeps its number, as the tracking item change did after the Build change."
+    predicted_answer: null
+    predicted_outcome: "The migration program gets a step to version 7, and the write stage confirms that main holds version 6 or names the change that holds it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:59:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q24"
+    replaces: null
+    asked: "2026-12-13T15:01:47Z"
+    question: "Does a finding that you keep after the third fix round go into the debt log?"
+    background: "After the third fix round each open finding is a question to you: fix it again, keep it as it is, or send the change back to Idea. A finding kept as it is stays wrong in the code, so it is debt, but today it would live only in findings.yaml of the archived change."
+    options:
+      a: "Yes: it gets a debt entry that names its finding record"
+      b: "No: it stays only in findings.yaml"
+    pros:
+      a: "Every known defect that ships is in the one place you look for debt"
+      b: "The log holds only what verify left as leads"
+    cons:
+      a: "One more kind of entry in the log"
+      b: "A defect you chose to ship is found only by reading old change folders"
+    recommended: "a"
+    reason: "You kept it knowing it is wrong, which is what debt is; the log is the place you said holds all of it. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The answer keep it as it is adds a debt entry with the state open that names the finding"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You kept it knowing it is wrong, which is what debt is; the log is the place you said holds all of it. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:04:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYS8XR5WFVVWAVNJ9FS388"
+      key: "q-23946328"
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T15:01:48Z"
+    question: "How does the debt log keep the entries that are closed?"
+    background: "You asked for an archive and for a tool that reads and filters the log. An entry closes when a fix lands or you drop it; without an archive the file grows with every closed entry, and you read it raw. Example: after ten changes the log may hold 40 entries, of which 30 are fixed."
+    options:
+      a: "A second file beside the log: closing an entry moves it to tech-debt.archive.yaml in the same call; the log holds only open entries"
+      b: "Closed entries stay in the log until an archive command moves those closed for more than 30 days into the archive file"
+      c: "No archive: closed entries stay in the log, and the tool's filter hides them"
+    pros:
+      a: "The file you read raw holds only open debt, with no step to remember"
+      b: "A recent fix stays in view for a while"
+      c: "One file, simplest tool"
+    cons:
+      a: "Each close writes two files, so the tool must never lose an entry between them"
+      b: "A step that someone must run, or the log grows as in c"
+      c: "The raw file grows with closed entries, and you must filter to read it"
+    recommended: "a"
+    reason: "You read the log raw, so the raw file should hold what is open; a move on close needs no one to remember a step. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The debt tool moves a closed entry to tech-debt.archive.yaml beside the log, and lists both files on request"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You read the log raw, so the raw file should hold what is open; a move on close needs no one to remember a step. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:05:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYS8XR5WFVVWAVNJ9FS388"
+      key: "q-63d09bcb"
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: "q21"
+    asked: "2026-12-13T15:06:32Z"
+    question: "Which folder holds the debt log?"
+    background: "The kit keeps its files outside the repo under <home>/.i2c/, one folder per kind: runs in <home>/.i2c/runs/<project>/ and research in <home>/.i2c/research/<project>/. The owner then named the file debt.yaml."
+    options:
+      a: "<home>/.i2c/<project>/debt.yaml, a project folder beside runs and research"
+      b: "<home>/.i2c/debt/<project>/debt.yaml, a debt folder beside runs and research"
+    pros:
+      a: "Closest to the owner's first words"
+      b: "Same pattern as runs and research, and one folder lists the logs of every project"
+    cons:
+      a: "Project folders and kind folders mix at one level"
+      b: "One folder deeper"
+    recommended: "b"
+    reason: "It keeps the layout of the kit's home folder one rule: kind, then project."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The debt tool writes <home>/.i2c/debt/<project>/debt.yaml"
+    answer:
+      choice: "b"
+      text: null
+      why: "The owner's note of 2026-12-13: The tech-debt.yaml file should be named debt.yaml."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:06:32Z"
+    thoughts: "Only the file name changed; the folder answer of the earlier entry stands."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: "q31"
+    asked: "2026-12-13T15:06:33Z"
+    question: "How does the debt log keep the entries that are closed?"
+    background: "An entry closes when a fix lands or the owner drops it; without an archive the file grows with every closed entry, and the owner reads it raw. The owner then named the log debt.yaml."
+    options:
+      a: "A second file beside the log: closing an entry moves it to debt.archive.yaml in the same call; the log holds only open entries"
+      b: "Closed entries stay in the log until an archive command moves those closed for more than 30 days into the archive file"
+      c: "No archive: closed entries stay in the log, and the tool's filter hides them"
+    pros:
+      a: "The file the owner reads raw holds only open debt, with no step to remember"
+      b: "A recent fix stays in view for a while"
+      c: "One file, simplest tool"
+    cons:
+      a: "Each close writes two files, so the tool must never lose an entry between them"
+      b: "A step that someone must run, or the log grows as in c"
+      c: "The raw file grows with closed entries, and the owner must filter to read it"
+    recommended: "a"
+    reason: "The owner reads the log raw, so the raw file should hold what is open; a move on close needs no one to remember a step."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The debt tool moves a closed entry to debt.archive.yaml beside the log"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's note of 2026-12-13: The tech-debt.yaml file should be named debt.yaml."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:06:33Z"
+    thoughts: "Only the name of the archive file follows the new name of the log; the move on close stands."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T15:06:33Z"
+    question: "Which types of debt does the log know?"
+    background: "You asked for types of debt, and named security and maybe technical. The research found the literature splits debt finer, for example design, defect, documentation, requirement and test debt in code comments, but verify sees only what its readers read. Its readers find four sorts: a smell in code, a weak or missing test, a security weakness, and a stale sentence in a doc outside the change."
+    options:
+      a: "Two types: security and technical"
+      b: "Four types, one for each sort that verify finds: security, code, test and docs"
+      c: "The types of the literature: design, defect, documentation, requirement, test, and security"
+    pros:
+      a: "Simplest, and your words"
+      b: "Each reader knows the type of what it finds, so no entry needs judgement to type it, and you can sort by it"
+      c: "Matches published studies"
+    cons:
+      a: "Everything but security lands in one type, so sorting by type says little"
+      b: "Two types more than you named"
+      c: "Verify cannot see requirement or design debt from a diff, so some types stay empty and others are guesses"
+    recommended: "b"
+    reason: "The types follow where verify finds debt, so they cost no judgement; security stays its own type, as you asked. Research note 05 on the literature's types."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "Each debt entry holds a type field, one of security, code, test or docs, and the tool refuses any other"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: The types follow where verify finds debt, so they cost no judgement; security stays its own type, as you asked. Research note 05 on the literature's types."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:08:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZ2EN4B0XGFP7915966N2Q"
+      key: "q-dc581fbe"
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-13T15:10:44Z"
+    question: "Where do the tests of the part The debt tool go?"
+    options:
+      a: "its command line, with the home folder set to a temporary folder"
+    cons: null
+    recommended: "a"
+    reason: "A part of this kind has one seam in this repo: its command line, with the home folder set to a temporary folder."
+    predicted_answer: null
+    predicted_outcome: "The tests of The debt tool go through its command line, with the home folder set to a temporary folder. Catches: each entry written to debt.yaml, the move to debt.archive.yaml on close, the filters of list, the refusal of an unknown type and of a duplicate, and that a failed write leaves the old files whole. Misses: when verify decides to write an entry, which the skill texts say. Outside systems: the file system, real, in a temporary folder; git, real, in a temporary repo for the project path."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:10:44Z"
+    thoughts: "Catches: each entry written to debt.yaml, the move to debt.archive.yaml on close, the filters of list, the refusal of an unknown type and of a duplicate, and that a failed write leaves the old files whole. Misses: when verify decides to write an entry, which the skill texts say. Outside systems: the file system, real, in a temporary folder; git, real, in a temporary repo for the project path."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q24"
+    replaces: null
+    asked: "2026-12-13T15:10:44Z"
+    question: "Where do the tests of the part The verify record tool go?"
+    options:
+      a: "its command line, on a change folder in a temporary repo"
+    cons: null
+    recommended: "a"
+    reason: "A part of this kind has one seam in this repo: its command line, on a change folder in a temporary repo."
+    predicted_answer: null
+    predicted_outcome: "The tests of The verify record tool go through its command line, on a change folder in a temporary repo. Catches: each record of a pass and of a finding in findings.yaml, the refusal of a finding with no why or no citation, and the answer of the count rule: full, or scoped from a commit. Misses: what a reader finds, and whether its judgement is right. Outside systems: git, real, in a temporary repo."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:10:44Z"
+    thoughts: "Catches: each record of a pass and of a finding in findings.yaml, the refusal of a finding with no why or no citation, and the answer of the count rule: full, or scoped from a commit. Misses: what a reader finds, and whether its judgement is right. Outside systems: git, real, in a temporary repo."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q27"
+    replaces: null
+    asked: "2026-12-13T15:10:45Z"
+    question: "Where do the tests of the part The docs checks by machine go?"
+    options:
+      a: "the command line of the verify record tool, on a temporary repo with a change folder"
+    cons: null
+    recommended: "a"
+    reason: "A part of this kind has one seam in this repo: the command line of the verify record tool, on a temporary repo with a change folder."
+    predicted_answer: null
+    predicted_outcome: "The tests of The docs checks by machine go through the command line of the verify record tool, on a temporary repo with a change folder. Catches: each retired name in a living doc, each link to a removed doc or section, and that the four kinds of record are left out. Misses: a retired thing named in other words, and a stale sentence, which the docs reader judges. Outside systems: git, real, in a temporary repo."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:10:45Z"
+    thoughts: "Catches: each retired name in a living doc, each link to a removed doc or section, and that the four kinds of record are left out. Misses: a retired thing named in other words, and a stale sentence, which the docs reader judges. Outside systems: git, real, in a temporary repo."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q38"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q6"
+    replaces: null
+    asked: "2026-12-13T15:10:45Z"
+    question: "Where do the tests of the part The runner go?"
+    options:
+      a: "its command line, as today, with commands written into a temporary i2c.yaml"
+    cons: null
+    recommended: "a"
+    reason: "A part of this kind has one seam in this repo: its command line, as today, with commands written into a temporary i2c.yaml."
+    predicted_answer: null
+    predicted_outcome: "The tests of The runner go through its command line, as today, with commands written into a temporary i2c.yaml. Catches: each new key run as written, the base added as its last argument, the stages of verify in the log, and the refusal of an unknown key or stage. Misses: what the coverage and planted-bug tools of a repo print. Outside systems: the commands of the repo: small stand-in commands written into the temporary config."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:10:45Z"
+    thoughts: "Catches: each new key run as written, the base added as its last argument, the stages of verify in the log, and the refusal of an unknown key or stage. Misses: what the coverage and planted-bug tools of a repo print. Outside systems: the commands of the repo: small stand-in commands written into the temporary config."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q39"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q29"
+    replaces: null
+    asked: "2026-12-13T15:10:46Z"
+    question: "Where do the tests of the part The config check and the migration go?"
+    options:
+      a: "their command lines, on fixture folders"
+    cons: null
+    recommended: "a"
+    reason: "A part of this kind has one seam in this repo: their command lines, on fixture folders."
+    predicted_answer: null
+    predicted_outcome: "The tests of The config check and the migration go through their command lines, on fixture folders. Catches: each new key accepted with a right value and refused with a wrong one, the step to version 7, and its record under maintainer/fixtures/setup-version/. Misses: what a skill does with the value of a key. Outside systems: the file system, real, in a temporary folder."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:10:46Z"
+    thoughts: "Catches: each new key accepted with a right value and refused with a wrong one, the step to version 7, and its record under maintainer/fixtures/setup-version/. Misses: what a skill does with the value of a key. Outside systems: the file system, real, in a temporary folder."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q40"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q23"
+    replaces: null
+    asked: "2026-12-13T15:10:46Z"
+    question: "Where do the tests of the part The skill texts of verify go?"
+    options:
+      a: "the text tests of maintainer/ that read the skill files"
+    cons: null
+    recommended: "a"
+    reason: "A part of this kind has one seam in this repo: the text tests of maintainer/ that read the skill files."
+    predicted_answer: null
+    predicted_outcome: "The tests of The skill texts of verify go through the text tests of maintainer/ that read the skill files. Catches: each rule of the stages, the readers, the scoped passes, the fix rounds, the debt entries and the result gate, in its one home. Misses: whether an agent follows the rule when it runs. Outside systems: none."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:10:46Z"
+    thoughts: "Catches: each rule of the stages, the readers, the scoped passes, the fix rounds, the debt entries and the result gate, in its one home. Misses: whether an agent follows the rule when it runs. Outside systems: none."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q41"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-13T15:10:47Z"
+    question: "Where do the tests of the part The judgement of the readers go?"
+    options:
+      a: "Not proven by a test"
+    cons: null
+    recommended: "a"
+    reason: "An agent's reading cannot run in a unit test; what it is told is proven as text by the row The skill texts of verify."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds the row with Not proven by a test, and the plan gate shows it"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:10:47Z"
+    thoughts: "Catches: nothing by a test. Misses: whether a reader finds what it should; the verify passes of later changes show it."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q42"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q35"
+    replaces: null
+    asked: "2026-12-13T15:11:36Z"
+    question: "Does this form of a debt entry fit?"
+    background: "Each entry of debt.yaml as the tool would write it: id, type, state, text, where, why, then where it was found, and closed (filled when it moves to the archive). Example: { id: d7, type: code, state: open, text: 'migrate() is 300 lines and mixes parsing with writing', where: 'skills/setup/migrate_config.py:412', why: 'Long Function: a fix to parsing needs a read of the writing code', found: { at: 2026-12-13, change: verify-passes-and-findings, pass: 1, check: smells, finding: f12 }, closed: null }."
+    options:
+      a: "This form"
+      b: "This form, and a size: the cost to fix, small, medium or large"
+      c: "A lighter form: id, type, state, text and where only"
+    pros:
+      a: "Says what, where, why and who found it, with no estimate to guess"
+      b: "The research names the cost to fix as a field of a debt list, and the later skill can sort by it"
+      c: "The shortest entry"
+    cons:
+      a: "No field to sort by cost"
+      b: "A reader guesses the size, and you asked for a log that is not complex"
+      c: "No why, and no way back to the finding and the change that found it"
+    recommended: "a"
+    reason: "Every field is known when the entry is written, so none is a guess; a size can be added when the debt skill needs it. Research note 05."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each entry of debt.yaml holds id, type, state, text, where, why, found and closed, and the tool refuses an entry with an empty field"
+    answer:
+      choice: "a"
+      text: null
+      why: "It should include git commit as well. Because otherwise it would be hard to find the exact same lines again."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:12:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZB8XEYZQ0BQRS9VY99N8Y"
+      key: "q-aecea5ca"
+  - id: "q43"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q39"
+    replaces: null
+    asked: "2026-12-13T15:11:37Z"
+    question: "Which names do the four new keys of i2c.yaml take?"
+    background: "Verify needs four optional keys: the coverage command, the planted-bug command, the command that runs the examples of the docs, and the number of findings that makes the next pass full (3 by your decision). Each repo writes them into its own i2c.yaml, so the names are a contract."
+    options:
+      a: "repo.commands.coverage, repo.commands.planted_bugs, repo.commands.doc_examples and repo.verify.full_pass_at"
+      b: "repo.commands.coverage, repo.commands.mutation, repo.commands.doc_tests and repo.verify.full_pass_after"
+    pros:
+      a: "The words of your decisions and of the docs"
+      b: "The trade terms"
+    cons:
+      a: "Someone who knows mutation testing searches for that word"
+      b: "The docs say planted bugs, and the key would say another word"
+    recommended: "a"
+    reason: "One word for one thing across the docs, the skill and the config. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The check script accepts repo.commands.coverage, repo.commands.planted_bugs, repo.commands.doc_examples and repo.verify.full_pass_at"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZB8XEYZQ0BQRS9VY99N8Y"
+      key: "q-05d2ccef"
+  - id: "q44"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "dropped"
+    opened_by: "q38"
+    replaces: null
+    asked: "2026-12-13T15:11:37Z"
+    question: "How does the coverage or planted-bug command get the commit to compare against?"
+    background: "Both tools need the base commit, so they report only the lines of the change. The runner already adds any extra word as one quoted argument at the end of a command. Most tools take the base as an option value (diff-cover --compare-branch, gremlins --diff); cargo-mutants needs a diff file, so it needs a small script either way."
+    options:
+      a: "The runner adds the base as the last argument: the key gremlins unleash --diff runs gremlins unleash --diff 3f2a9c1"
+      b: "A placeholder that the runner fills: the key gremlins unleash --diff {base} --output out.json"
+    pros:
+      a: "No new rule in the runner, and the base is always one quoted word"
+      b: "The base can stand anywhere in the command"
+    cons:
+      a: "A command that needs the base in the middle needs a small script"
+      b: "A new rule in the runner, which must quote what it puts into a shell line"
+    recommended: "a"
+    reason: "It reuses what the runner does today, and research note 03 found that most tools take the base as the value of their last option."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "runner.py run coverage and run planted_bugs append the base commit as one quoted last argument"
+    answer: null
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZB8XEYZQ0BQRS9VY99N8Y"
+      key: "q-add9e3d5"
+  - id: "q45"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-13T15:12:46Z"
+    question: "Where do the two new tools live?"
+    options:
+      a: "Both in skills/slice-build/, beside runner.py: findings.py and debt.py"
+      b: "findings.py in skills/verify/, debt.py in a new skills/debt/ folder"
+      c: "Both in skills/ledger/, beside ledger.py"
+    cons:
+      b: "Two rules of the tree check change, and a skill folder with no skill"
+      c: "The ledger skill writes the records of a run, and the debt log is of no run"
+    recommended: "a"
+    reason: "slice-build is the reference of build and verify and already holds the runner that verify calls; the debt skill change can move debt.py into its own folder."
+    predicted_answer: null
+    predicted_outcome: "skills/slice-build/ holds findings.py and debt.py, and the tree check needs no new rule"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The later debt skill must move debt.py into its own folder, which changes its path in every verify text that names it."
+    observed: null
+  - id: "q46"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q23"
+    replaces: null
+    asked: "2026-12-13T15:12:47Z"
+    question: "Where do the briefs of the readers stand?"
+    options:
+      a: "A new file skills/slice-build/READERS.md, one section per reader; the code review's two briefs stay in skills/code-review/SKILL.md"
+      b: "In skills/verify/SKILL.md"
+    cons:
+      b: "The folder of a step command holds only SKILL.md, and the verify skill would pass its size limit"
+    recommended: "a"
+    reason: "It mirrors BRIEFS.md for the writers, and keeps the verify skill to its stages."
+    predicted_answer: null
+    predicted_outcome: "skills/slice-build/READERS.md holds the briefs of the unasked-work, docs, decisions, ADR and lead readers, and of the repo's own verify rules"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q47"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q24"
+    replaces: null
+    asked: "2026-12-13T15:12:47Z"
+    question: "What does findings.yaml hold?"
+    options:
+      a: "A list passes (number, full or scoped, from and to commits, time) and a list findings (id, pass, check, kind, cites, why, where, introduced_by, route, outcome, debt entry)"
+      b: "Only the findings, with the pass number on each"
+    cons:
+      b: "A scoped pass needs the to commit of the last pass, and a pass with no finding would leave no trace"
+    recommended: "a"
+    reason: "The count rule and the scope of the next pass both need the record of each pass, also of a clean one."
+    predicted_answer: null
+    predicted_outcome: "findings.yaml holds passes and findings; findings.py next reads the last pass to answer full or scoped"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q48"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-13T15:12:48Z"
+    question: "What does the count rule count?"
+    options:
+      a: "The findings of the change in the last full pass; leads and items outside the change do not count"
+      b: "Everything the last full pass listed"
+    cons:
+      b: "A pass with many leads would force full passes that no finding asked for"
+    recommended: "a"
+    reason: "The rule asks whether much was left to fix, and only a finding of the change is a thing to fix."
+    predicted_answer: null
+    predicted_outcome: "findings.py next answers full when the last full pass holds at least repo.verify.full_pass_at findings with a route other than lead or outside"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A full pass with few findings of the change but many items outside it may still point at a diff that the scoped pass reads too narrowly."
+    observed: null
+  - id: "q49"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-13T15:12:48Z"
+    question: "In which order do the writers of a fix round work when it has docs findings?"
+    options:
+      a: "Test writer, code writer, then docs writer; commits: tests, fix, docs, report"
+      b: "Docs writer first, then the test and code writers"
+    cons:
+      b: "The docs writer would describe code that the code writer then changes"
+    recommended: "a"
+    reason: "As in the build, the docs follow the code they describe."
+    predicted_answer: null
+    predicted_outcome: "A fix round with docs findings makes a docs commit after the fix commit and before the report commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q50"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-13T15:12:49Z"
+    question: "What is the name of the new criterion of the result gate?"
+    options:
+      a: "changed-decision"
+      b: "decision"
+    cons:
+      b: "Says nothing of the change, and every gate is about decisions"
+    recommended: "a"
+    reason: "It names what holds, as fix-round and open-finding do."
+    predicted_answer: null
+    predicted_outcome: "gates.json can hold the criterion changed-decision, which holds when decisions.md lists a Product or Architecture decision under Changed in the build"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q51"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-13T15:12:49Z"
+    question: "What is a text file for the docs checks by machine?"
+    options:
+      a: "A file that git tracks, that reads as UTF-8 and that holds no NUL byte"
+      b: "A file with a known text extension: .md, .txt, .yaml, .html"
+    cons:
+      b: "A list of extensions misses a doc in a form it does not name, such as .rst or .adoc"
+    recommended: "a"
+    reason: "The content says whether a file is text; an extension list ages."
+    predicted_answer: null
+    predicted_outcome: "The retired-name check reads every tracked file that decodes as UTF-8 with no NUL byte, outside the four kinds of record"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q52"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q32"
+    replaces: null
+    asked: "2026-12-13T15:12:50Z"
+    question: "Which project does the debt tool write the log of?"
+    options:
+      a: "The project of the repo, found as RUN.md finds it, so every worktree of the repo writes one log; in a workspace, the repo of the work"
+      b: "The folder that the session started in"
+    cons:
+      b: "Each worktree would get a log of its own, and the debt of one repo would scatter"
+    recommended: "a"
+    reason: "Debt belongs to the repo, not to a worktree; the kit already has the rule that finds the repo's project."
+    predicted_answer: null
+    predicted_outcome: "debt.py add writes <home>/.i2c/debt/<project>/debt.yaml, where <project> is the path of the primary checkout with each slash as a dash"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:12:50Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q53"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q35"
+    replaces: "q42"
+    asked: "2026-12-13T15:14:35Z"
+    question: "Does this form of a debt entry fit?"
+    background: "Each entry of debt.yaml as the tool would write it: id, type, state, text, where, why, then where it was found, and closed (filled when it moves to the archive). The owner added the commit at which the entry was found."
+    options:
+      a: "This form, with the commit at which the entry was found under found: { at, commit, change, pass, check, finding }"
+      b: "This form, and a size: the cost to fix, small, medium or large"
+      c: "A lighter form: id, type, state, text and where only"
+    pros:
+      a: "Says what, where, why and who found it, and the commit finds the same lines again after the code moves"
+      b: "The research names the cost to fix as a field of a debt list"
+      c: "The shortest entry"
+    cons:
+      a: "No field to sort by cost"
+      b: "A reader guesses the size, and the owner asked for a log that is not complex"
+      c: "No why, and no way back to the finding and the change that found it"
+    recommended: "a"
+    reason: "Every field is known when the entry is written, so none is a guess."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each entry of debt.yaml holds id, type, state, text, where, why, found with its commit, and closed"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's note: It should include git commit as well. Because otherwise it would be hard to find the exact same lines again."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:14:35Z"
+    thoughts: "A file and a line drift as the code changes; the commit pins them."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q54"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q39"
+    replaces: null
+    asked: "2026-12-13T15:14:39Z"
+    question: "Which names do the four new keys of i2c.yaml take?"
+    background: "The table above says what each of the four keys does. Each repo writes them into its own i2c.yaml, so the names are a contract. The two sets differ only in the words."
+    options:
+      a: "repo.commands.coverage, repo.commands.planted_bugs, repo.commands.doc_examples and repo.verify.full_pass_at"
+      b: "repo.commands.coverage, repo.commands.mutation, repo.commands.doc_tests and repo.verify.full_pass_after"
+    pros:
+      a: "The words of your decisions and of the docs"
+      b: "The trade terms"
+    cons:
+      a: "Someone who knows mutation testing searches for that word"
+      b: "The docs say planted bugs, and the key would say another word"
+    recommended: "a"
+    reason: "One word for one thing across the docs, the skill and the config. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The check script accepts repo.commands.coverage, repo.commands.planted_bugs, repo.commands.doc_examples and repo.verify.full_pass_at"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: One word for one thing across the docs, the skill and the config. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:28:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZHF8AYRMHZW2BVH8WNS86"
+      key: "q-05d2ccef"
+  - id: "q55"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q38"
+    replaces: null
+    asked: "2026-12-13T15:14:41Z"
+    question: "How does the coverage or planted-bug command get the base commit?"
+    background: "The base commit is the commit where the working branch left main. Both tools need it, so they report only the lines of the change. The table above shows what verify runs for each choice."
+    options:
+      a: "The runner adds the base as the last word of the command"
+      b: "The command holds the word {base}, and the runner puts the base in its place"
+    pros:
+      a: "No new rule in the runner, which already adds extra words this way, quoted"
+      b: "The base can stand anywhere in the command"
+    cons:
+      a: "A tool that wants the base in the middle of its command needs a small script"
+      b: "A new rule in the runner, which must quote what it puts into the command"
+    recommended: "a"
+    reason: "It reuses what the runner does today, and research note 03 found that most tools take the base as the value of their last option."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "runner.py run coverage and run planted_bugs add the base commit as one quoted last word"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It reuses what the runner does today, and research note 03 found that most tools take the base as the value of their last option."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:30:32Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZHF8AYRMHZW2BVH8WNS86"
+      key: "q-d456fe25"
+  - id: "q56"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q54"
+    replaces: null
+    asked: "2026-12-13T15:31:29Z"
+    question: "How does an existing repo get the three new commands?"
+    background: "Version 5 added optional keys the same way, and setup asked nothing for them: the migration only wrote the new version, and a repo added a key when it had the tool (skills/setup/MIGRATE.md, Version 5). A repo of version 6 keeps working either way: the check script prints one line of news. Most coverage and planted-bug tools need a small script to take only the changed lines (research note 03)."
+    options:
+      a: "As in version 5: no question; the migration writes only the version, and the docs say how to add each key"
+      b: "Setup asks: one question for each of the three commands, with none as an answer, recommending a command the repo already shows; a migration from version 6 asks the same three"
+      c: "As b, and where the repo shows none, setup proposes the common tool of the repo's language with the line that installs it, which runs only on your yes"
+    pros:
+      a: "No new question for anyone"
+      b: "Every user meets the three commands once, and none is the easy answer for a repo with no tool"
+      c: "The most help: a repo with no tool gets one proposed"
+    cons:
+      a: "A user learns of the commands only by reading the docs"
+      b: "Three more questions in setup and in the migration"
+      c: "The kit keeps a list of tools per language that ages, and most tools still need a script that setup cannot write well"
+    recommended: "b"
+    reason: "You asked for setup to handle it; a question per command does, and none keeps it cheap for a repo with no tool. A list of tools per language would age fast."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "Setup's list of choices and the section Version 7 of MIGRATE.md each ask the three commands, with none as an answer; setup installs nothing"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: You asked for setup to handle it; a question per command does, and none keeps it cheap for a repo with no tool. A list of tools per language would age fast."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:33:41Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9R0FNSGP3BQZ8EYNVC0T0YR"
+      key: "q-c9a0fcf3"
+  - id: "q57"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q53"
+    replaces: null
+    asked: "2026-12-13T15:31:29Z"
+    question: "Is your answer on the commit a rule of the repo?"
+    background: "You added the commit to a debt entry, because a file and a line alone drift as the code changes. A later change may write another record that names a file and a line. As a rule, it would go into CODING_STANDARDS.md at the root of the repo, a new file, because the list of written standards in i2c.yaml is empty."
+    options:
+      a: "For this change only"
+      b: "As a rule of the repo: A record that names a file and a line also names the commit at which it was written, so the same lines can be found again."
+    pros:
+      a: "No new file"
+      b: "Every later record that names a line carries its commit, and the code review holds new code to it"
+    cons:
+      a: "The next record format may forget it"
+      b: "A new file of written standards in this repo"
+    recommended: "b"
+    reason: "Your reason holds for any record that points at a line, not only for debt. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The plan commit adds CODING_STANDARDS.md with the rule, and i2c.yaml lists it under written standards"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Your reason holds for any record that points at a line, not only for debt. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:34:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9R0FNSGP3BQZ8EYNVC0T0YR"
+      key: "q-ab78ee72"
+  - id: "q58"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q55"
+    replaces: null
+    asked: "2026-12-13T15:31:30Z"
+    question: "Is your answer on the base commit a rule of the repo?"
+    background: "You chose that the runner adds the base as the last word of a command. A later change may add another command that needs a value from the flow. As a rule, it would go into CODING_STANDARDS.md at the root of the repo."
+    options:
+      a: "For this change only"
+      b: "As a rule of the repo: A value that the flow passes to a command of i2c.yaml goes in as the last word, quoted; a command that needs it elsewhere uses a script."
+    pros:
+      a: "Each later change decides for itself"
+      b: "One way for every command, and no placeholder rule in the runner"
+    cons:
+      a: "Two commands of i2c.yaml may end up taking values in two ways"
+      b: "A later tool that wants its value in the middle always needs a script"
+    recommended: "a"
+    reason: "Only two commands need a value today, so a rule would be a guess at later needs. My judgement, not researched."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "No rule is written; a later change asks again if it meets the point"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Only two commands need a value today, so a rule would be a guess at later needs. My judgement, not researched."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:34:21Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9R0FNSGP3BQZ8EYNVC0T0YR"
+      key: "q-25315cab"
+  - id: "q59"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q35"
+    replaces: "q53"
+    asked: "2026-12-13T15:35:06Z"
+    question: "Does this form of a debt entry fit?"
+    background: "Each entry of debt.yaml as the tool would write it: id, type, state, text, where, why, then where it was found, and closed (filled when it moves to the archive). The owner added the commit at which the entry was found, and kept that as a rule of the repo."
+    options:
+      a: "This form, with the commit at which the entry was found under found: { at, commit, change, pass, check, finding }"
+      b: "This form, and a size: the cost to fix, small, medium or large"
+      c: "A lighter form: id, type, state, text and where only"
+    pros:
+      a: "Says what, where, why and who found it, and the commit finds the same lines again after the code moves"
+      b: "The research names the cost to fix as a field of a debt list"
+      c: "The shortest entry"
+    cons:
+      a: "No field to sort by cost"
+      b: "A reader guesses the size, and the owner asked for a log that is not complex"
+      c: "No why, and no way back to the finding and the change that found it"
+    recommended: "a"
+    reason: "Every field is known when the entry is written, so none is a guess."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each entry of debt.yaml holds id, type, state, text, where, why, found with its commit, and closed"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner's note: It should include git commit as well. Because otherwise it would be hard to find the exact same lines again."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:35:06Z"
+    thoughts: "Kept as a rule of the repo on the owner's answer to the offer (captures/record-names-its-commit.md, target CODING_STANDARDS.md)."
+    evidence: null
+    leads_to: "rule"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q60"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q23"
+    replaces: "q40"
+    asked: "2026-12-13T15:35:55Z"
+    question: "Where do the tests of the part The skill texts go?"
+    background: "The build writes the tests of this part at its seam before the code, and then locks them. This repo tests a skill text through the text tests of maintainer/ that read the skill files. Setup's three new questions are skill text too."
+    options:
+      a: "the text tests of maintainer/ that read the skill files"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "A part of this kind has one seam in this repo: the text tests of maintainer/ that read the skill files."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The tests of The skill texts go through the text tests of maintainer/. Catches: each rule of the stages, the readers, the scoped passes, the fix rounds, the debt entries, the result gate and setup's questions, in its one home. Misses: whether an agent follows the rule when it runs. Outside systems: none."
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:35:55Z"
+    thoughts: "Renamed from The skill texts of verify, because setup's questions on the three commands are text of the setup skill."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q61"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T15:36:15Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Eleven slices: S1 a verify pass records itself and its lead becomes a debt entry; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys, config version 7 and setup's three questions; S6 the runner runs the new keys with the base as the last word; S7 the stages and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the fix rounds; S11 the new criterion of the result gate"
+      b: "Four slices by layer: the two tools, the config and the runner, the verify texts, the fix round and the gate"
+    cons:
+      b: "Each slice would deliver several capabilities at once, against the rule of the cut, and a slice by layer delivers no scenario end to end"
+    recommended: "a"
+    reason: "Each slice adds one capability; S1 runs the main path, from the verify text through findings.py and debt.py to the two files."
+    predicted_answer: null
+    predicted_outcome: "design.md holds eleven slice blocks and tasks.md eleven sections; S1 depends on none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:36:15Z"
+    thoughts: "S1 crosses the session's text, the record tool, the debt tool and their files. The runner and the config form a second path that the session reaches through the mechanical checks; they join in S9, the first slice that needs both."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q62"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-13T15:36:16Z"
+    question: "What do the four lists of the Docs section hold?"
+    options:
+      a: "New: the stages, readers and passes of verify, the finding records and the debt log in docs/reference/verify.md; the four keys in docs/reference/setup.md; the terms reader, lead, finding record, debt log, full pass and scoped pass in GLOSSARY.md. Changed: the fix round (search one fix round, once more, second pass, single round), the stages of verify (search Repo checks, Stage 3: Review), the smell baseline of the code review (search smell baseline, Fowler), the criteria of the result gate (search open-finding), the docs check (search docs check), and the two stage maps diagrams/verify-stages.svg and diagrams/fix-round.svg. Retired: Repo checks. Removed: none"
+      b: "No lists: the docs writer reads the whole diff and judges"
+    cons:
+      b: "The owner decided the four lists, because a task with no end gave seven verify passes"
+    recommended: "a"
+    reason: "Each list item names the doc or the words to search, so the docs writer has an end, and the retired-name check has a name to look for."
+    predicted_answer: null
+    predicted_outcome: "The Docs section of design.md holds the four lists, and the retired-name check of verify searches the living docs for Repo checks"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:36:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q63"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q23"
+    replaces: null
+    asked: "2026-12-13T15:38:06Z"
+    question: "Which checks run in the mechanical stage, and which get a reader?"
+    options:
+      a: "Mechanical, run by one fresh sub-agent: the test command, the check command, the slice check, the test lock, the examples of the docs, the two docs checks by machine, the Scenario and Fails when lines, the libraries, the answered past commits. A reader each: the code review, the smell check, unasked work, the docs, the ADRs, the decisions, the repo's own verify rules, OpenSpec's comparison, and on the first pass the leads"
+      b: "Only the commands are mechanical; every check that reads a file gets a reader"
+    cons:
+      b: "A check with a yes or no answer would read only the new commits on a scoped pass, and miss a test or a library that an earlier commit added"
+    recommended: "a"
+    reason: "A check with a yes or no answer needs no judgement, so it runs in full on every pass at little cost, like a command."
+    predicted_answer: null
+    predicted_outcome: "The mechanical sub-agent's brief lists the nine checks with a yes or no answer, and each reading check has a section in READERS.md or the code review"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:38:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q64"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q23"
+    replaces: null
+    asked: "2026-12-13T15:38:06Z"
+    question: "What size does each new sub-agent of verify have?"
+    options:
+      a: "Each reader large, as the code review and the verify sub-agent are today; the mechanical sub-agent medium"
+      b: "Every new sub-agent large"
+      c: "Every reader medium"
+    cons:
+      b: "The mechanical sub-agent runs commands and compares lines, which needs no large model"
+      c: "The readers judge, as the code review does, and judgement is the role of the large size"
+    recommended: "a"
+    reason: "The sizes follow the roles of MODELS.md: judging is large, running and comparing is medium."
+    predicted_answer: null
+    predicted_outcome: "MODELS.md lists the readers of verify as large and the mechanical sub-agent of verify as medium"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:38:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q65"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q63"
+    replaces: null
+    asked: "2026-12-13T15:41:26Z"
+    question: "Which names do the stages of verify take?"
+    options:
+      a: "Intake, Mechanical checks, Reading checks, Report and verdict, Fix round, Result gate and hand-off"
+      b: "Intake, Checks, Readers, Report and verdict, Fix round, Result gate and hand-off"
+    cons:
+      b: "Checks says nothing of which kind, and Readers names the agents, not the work"
+    recommended: "a"
+    reason: "The two names say the two kinds of check that the owner decided: mechanical in full, reading by one reader each."
+    predicted_answer: null
+    predicted_outcome: "The stage table of check_tree.py, docs/reference/verify.md and the verify skill name these six stages; Fix round alone runs Only when"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:41:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q66"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q23"
+    replaces: null
+    asked: "2026-12-13T15:41:26Z"
+    question: "Who writes the finding records of a pass?"
+    options:
+      a: "Each sub-agent writes its own findings with findings.py add, and the tool holds a lock on the file; the session prints the report of the pass with findings.py report and shows it word for word"
+      b: "Each sub-agent replies with its findings, and the session records them"
+    cons:
+      b: "The session that built would retype each finding, and could change a word of it"
+    recommended: "a"
+    reason: "The report then comes from the records alone, so the session changes no word of it, as today."
+    predicted_answer: null
+    predicted_outcome: "Each reader brief ends with the command that records a finding; the session runs no add of its own"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:41:26Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q67"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q47"
+    replaces: null
+    asked: "2026-12-13T15:41:27Z"
+    question: "Which commands does findings.py offer?"
+    options:
+      a: "pass (starts a pass and decides full or scoped by the count rule), add (one record; a lead or an item outside the change also gets a debt entry), set (the route or the outcome of a record), report (the report of a pass in Markdown) and docs (the two docs checks by machine)"
+      b: "add and report only; the session decides full or scoped and writes the debt entries itself"
+    cons:
+      b: "The count rule and the debt entry would be rules of a text that a session can skip, with no test"
+    recommended: "a"
+    reason: "A rule in a tool gets a test; a rule in a text gets only a text test."
+    predicted_answer: null
+    predicted_outcome: "The count rule and the debt entry of each lead are tested at the command line of findings.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:41:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q68"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q59"
+    replaces: null
+    asked: "2026-12-13T15:41:28Z"
+    question: "Which commands and states does debt.py offer?"
+    options:
+      a: "add, list (by type or by change), close (as fixed or dropped, with one sentence why) and path; ids D1, D2 and on, never used twice in a project; states open, fixed and dropped"
+      b: "add and close only"
+    cons:
+      b: "The owner would read the YAML by hand to see what is open of one type"
+    recommended: "a"
+    reason: "Four commands cover write, read and close; the tidy and the sort wait for the debt skill."
+    predicted_answer: null
+    predicted_outcome: "The interface sheet holds the four commands of debt.py with their exit codes"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:41:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q69"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-13T15:41:28Z"
+    question: "Does the retired-name check read a main spec that a delta of the change modifies?"
+    options:
+      a: "No: such a spec is skipped, because the archive rewrites it from the delta"
+      b: "Yes: every main spec is a living doc"
+    cons:
+      b: "Each change that retires a name would fail its own verify until the archive, which runs only after verify passes"
+    recommended: "a"
+    reason: "The archive writes the delta into the spec, so a hit there is no stale text."
+    predicted_answer: null
+    predicted_outcome: "findings.py docs skips the main specs that a delta of the change names, and reads every other main spec"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:41:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q70"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-13T15:41:29Z"
+    question: "Does a lead in the report still hold the criterion open-finding of the result gate?"
+    options:
+      a: "Yes, as today: the owner sees the leads of the change at the gate"
+      b: "No: only an Owner finding holds it, because the debt log keeps each lead"
+    cons:
+      b: "It changes when the gate stops, which no answer of the owner asked for"
+    recommended: "a"
+    reason: "No answer of the owner changed the criteria, apart from the new one on a changed decision."
+    predicted_answer: null
+    predicted_outcome: "The result gate keeps its criterion open-finding word for word"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:41:29Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q71"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q61"
+    asked: "2026-12-13T15:52:43Z"
+    question: "How is the change cut into slices?"
+    background: "The change touches the skill texts, two new tools, the runner and the config. Each slice makes at least one scenario true and leaves the tests green; slice 1 crosses the layers from the session's text to the files on disk. Writing the design moved the decisions reader beside the criterion of the result gate, and gave slice 1 a run of the test command at a stage of verify, so that it crosses the runner too."
+    options:
+      a: "Eleven slices: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys, config version 7 and setup's three questions; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 up to three fix rounds with a docs writer; S11 the decisions reader and the criterion changed-decision"
+      b: "Four slices by layer: the two tools, the config and the runner, the verify texts, the fix round and the gate"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "Each slice adds one capability; S1 runs the main path, from the verify text through the runner, findings.py and debt.py to the two files."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "design.md holds eleven slice blocks and tasks.md eleven sections; S1 depends on none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:52:43Z"
+    thoughts: "The config check and the migration are a path of their own, from setup to the file: no slice of verify needs them before S6, so S5 depends on none."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q72"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q47"
+    replaces: "q67"
+    asked: "2026-12-13T15:52:44Z"
+    question: "Which commands does findings.py offer?"
+    background: "The record tool keeps findings.yaml in the change folder, applies the count rule and runs the two docs checks by machine. Writing the interface sheet showed that the report must list a check that ran with no finding, so each sub-agent marks its check as run."
+    options:
+      a: "pass (starts a pass and decides full or scoped by the count rule), add (one record; a lead or an item outside the change also gets a debt entry), done (marks a check as run, with an optional note), set (the route or the outcome of a record), report (the report of a pass in Markdown) and docs (the two docs checks by machine)"
+      b: "add and report only; the session decides full or scoped and writes the debt entries itself"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "A rule in a tool gets a test; a rule in a text gets only a text test."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The count rule, the debt entry of each lead and a check with no finding are tested at the command line of findings.py"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:52:44Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
