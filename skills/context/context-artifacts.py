@@ -5,7 +5,12 @@
                            [--repo <folder>]
 
 `scan` reads the text on standard input and appends one `artifact` record through the core for each mention
-and source. It finds two kinds:
+and source. A URL is masked before the path and hash matchers run, so a path or a hash inside a URL is not
+recorded twice. It finds four kinds:
+
+- `url`: an http or https link. `normalized` is the link with no trailing slash. A link with `localhost`,
+  `127.0.0.1` or `example.` in it is kept and marked `maybe_example`.
+- `claude_artifact`: a `claude.ai/artifact/` link; `normalized` is the link without its query or fragment.
 
 - `path`: a word with a slash that ends in a known extension or starts with a top folder of the checkout.
   The record holds the place as written (`location`), its form relative to the checkout (`normalized`), the
@@ -26,6 +31,7 @@ import re
 import subprocess
 import sys
 import time
+from urllib.parse import urlsplit, urlunsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
@@ -34,6 +40,9 @@ KNOWN_EXTENSIONS = ("md", "py", "yaml", "yml", "json", "jsonl", "txt", "sh", "to
 _WORD = re.compile(r"[A-Za-z0-9_./~-]+")
 _TRAILING = ".,;:!?)-"
 _COMMIT_LINK = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/commit/([0-9a-f]{7,40})(?![0-9A-Za-z])")
+_URL = re.compile(r"https?://[^\s<>\"'`\]]+")
+_URL_TRAILING = ".,;:!?)}"
+_EXAMPLE_HOSTS = ("localhost", "127.0.0.1", "example.")
 _HEX_WORD = re.compile(r"(?<![\w/.~#@-])[0-9a-f]{7,40}(?![\w/-])(?!\.\w)")
 _GITHUB_REMOTE = re.compile(r"^(?:https?://(?:[^@/]+@)?|ssh://git@|git@)github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$")
 
@@ -76,8 +85,31 @@ def repo_slug(top):
     return found.group(1) if found else None
 
 
+def url_bodies(text):
+    """The url and claude_artifact record bodies of `text` and the text with each URL masked; none repeats."""
+    bodies = []
+    seen = set()
+    for found in _URL.finditer(text):
+        location = found.group(0).rstrip(_URL_TRAILING)
+        if location in seen:
+            continue
+        seen.add(location)
+        parts = urlsplit(location)
+        if parts.hostname == "claude.ai" and parts.path.startswith("/artifact/"):
+            normalized = urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), "", ""))
+            bodies.append({"kind": "claude_artifact", "location": location, "normalized": normalized})
+            continue
+        body = {"kind": "url", "location": location, "normalized": location.rstrip("/")}
+        if any(word in location for word in _EXAMPLE_HOSTS):
+            body["maybe_example"] = True
+        bodies.append(body)
+    return bodies, _URL.sub(" ", text)
+
+
 def commit_bodies(text, top):
-    """The commit-kind record bodies of `text` and the text with each commit link masked; none repeats."""
+    """The commit-kind record bodies of `text`, with each commit link masked; none repeats.
+
+    The URLs of the rest of the text are masked before the hex words are read; they are returned apart."""
     bodies = []
     seen = set()
 
@@ -89,7 +121,7 @@ def commit_bodies(text, top):
     for found in _COMMIT_LINK.finditer(text):
         slug, full = found.groups()
         add(found.group(0), "%s@%s" % (slug, full), {"repo": slug})
-    masked = _COMMIT_LINK.sub(" ", text)
+    urls, masked = url_bodies(_COMMIT_LINK.sub(" ", text))
     slug = repo_slug(top)
     for word in _HEX_WORD.findall(masked):
         if git_lines(top, "cat-file", "-e", word + "^{commit}") is None:
@@ -102,7 +134,7 @@ def commit_bodies(text, top):
         if slug:
             body["repo"] = slug
         add(word, "%s@%s" % (slug, full) if slug else full, body)
-    return bodies, masked
+    return bodies, urls, masked
 
 
 def stamps(top, path):
@@ -123,11 +155,11 @@ def scan(args):
         return context_core.wrong("no git checkout at %s" % (args.repo or os.getcwd()))
     tracked = git_lines(top, "ls-files") or []
     tops = {name.split("/")[0] for name in tracked if "/" in name}
-    commits, text = commit_bodies(sys.stdin.read(), top)
-    for body in commits:
+    commits, urls, text = commit_bodies(sys.stdin.read(), top)
+    for body in commits + urls:
         body["author"] = args.author
         made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
-        print("%s artifact commit %s" % (made["id"], body["normalized"]))
+        print("%s artifact %s %s" % (made["id"], body["kind"], body["normalized"]))
     for location in path_mentions(text, tops):
         normalized = os.path.normpath(location)
         body = {"kind": "path", "location": location, "normalized": normalized, "author": args.author}

@@ -10,8 +10,8 @@
 
 ## 3. URLs and claude.ai links
 
-- [ ] 3.1 Add tests at the command line for the scenarios "A plain URL", "A path inside a URL is not a path", "A claude.ai artifact link" and "An example URL"
-- [ ] 3.2 Add the URL matcher: mask each URL before the other matchers run, drop the trailing slash, drop the query of a claude.ai link, and mark `localhost`, `127.0.0.1` and `example.` as `maybe_example`
+- [x] 3.1 Add tests at the command line for the scenarios "A plain URL", "A path inside a URL is not a path", "A claude.ai artifact link" and "An example URL"
+- [x] 3.2 Add the URL matcher: mask each URL before the other matchers run, drop the trailing slash, drop the query of a claude.ai link, and mark `localhost`, `127.0.0.1` and `example.` as `maybe_example`
 
 ## 4. Pull requests and issues
 
