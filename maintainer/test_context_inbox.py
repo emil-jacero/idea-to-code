@@ -817,7 +817,187 @@ class UnmatchedCardTest(InboxReadBase):
         self.assertEqual(len(self.faults()), 1, self.faults())
 
 
-INTERACTION = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "interaction")
+LATE = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "late")
+LATE_MESSAGE = "msg_01HXTESTLATE0000000000000"
+LATE_CARD = "%s/%s" % (LATE_MESSAGE, SAME_KEY)
+CHAT_PICK = "In the core"
+CHAT_WHY = "The core already holds the log."
+SAME_NOTE = "Same as I said in the chat."
+OTHER_PICK = "In the reader"
+OTHER_NOTE = "The reader owns it now."
+DROP_ASK = "Which hook runs the reader?"
+DROP_MESSAGE = "msg_01HXTESTLATEDROP000000000"
+DROP_CARD = "%s/%s" % (DROP_MESSAGE, "which-hook-runs-the-reader")
+DROP_PICK = "The stop hook"
+LATE_SEQ = 18
+
+
+class LateAnswerTest(InboxReadBase):
+    """Slice S11 of context-inbox: a card answered after its question was settled.
+
+    Each folder under maintainer/fixtures/context/inbox/late is whole by itself and adds, in thread
+    LINKED, an agent message with one card (seq 15), the card unanswered (seq 16), the owner's reply
+    (seq 17) and the card's answer sent (seq 18, the last line):
+    `same-pick`: the card TALLY (LATE_CARD, choices `In the core` and `In the reader`) sent with
+    CHAT_PICK and the note SAME_NOTE;
+    `other-pick`: the same card sent with OTHER_PICK and the note OTHER_NOTE;
+    `dropped`: the card DROP_ASK (DROP_CARD, choices `The stop hook` and `The start hook`) sent with
+    DROP_PICK and no note.
+    Before the read the run settles the question in the chat (`context-record answer` by owner with
+    CHAT_PICK) or drops it (a `status` `dropped`, as `context-record add status` writes it), so the
+    card's answer comes after its question was settled. The card is named by Plannotator's question
+    id `<message id>/<key>`, as the `ref` of a `status` `sent` and the fault of S5 name a card.
+    """
+
+    append = AnswerTest.append
+    ask = AnswerTest.ask
+    answers = AnswerTest.answers
+    faults = UnmatchedCardTest.faults
+    cursor_seq = UnmatchedCardTest.cursor_seq
+
+    def record(self, *args):
+        done = subprocess.run([sys.executable, RECORD, *args, "--run", self.run_dir], capture_output=True,
+                              text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def settled_in_chat(self):
+        """The run asks TALLY and the owner answers it in the chat with CHAT_PICK. Returns the
+        question id and the chat answer's id."""
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        answer = self.record("answer", question, "--by", "owner", "--choice", CHAT_PICK, "--why", CHAT_WHY,
+                             "--quote", CHAT_WHY)
+        return question, answer
+
+    def dropped(self):
+        """The run asks DROP_ASK and drops it. Returns the question id."""
+        self.link(LINKED)
+        question = self.ask(DROP_ASK, choices=("The stop hook", "The start hook"))
+        self.record("add", "status", "--state", "dropped", "--about", question)
+        return question
+
+    def late_answers(self):
+        return [r for r in self.interactions() if r["body"].get("kind") == "late-answer"]
+
+    def named_in(self, record):
+        """Every string a record holds in its `about` and its body, where it can name another record,
+        a card or a pick."""
+        return [v for v in scalars({"about": record.get("about"), "body": record.get("body")})
+                if isinstance(v, str)]
+
+    def assert_late_answer(self, record, question, card, pick):
+        # The spec: an `interaction` of kind `late-answer` that names the question, with the card in
+        # `of` and the pick in `pick`; by the owner, whose act in the Inbox it is.
+        self.assertEqual(record["body"]["kind"], "late-answer")
+        self.assertEqual(record["about"], [question])
+        self.assertEqual(record["body"]["of"], card)
+        self.assertEqual(record["body"]["pick"], pick)
+        self.assertEqual(record["by"], "owner")
+        self.assertTrue(record["source"].startswith("inbox:"), record["source"])
+        self.assertIn(card, record["source"])
+
+    def test_late_answer_with_the_same_pick(self):
+        # Scenario "A late answer with the same pick": one `interaction` of kind `late-answer` names
+        # the question, with the card in `of`, the pick in `pick` and the note in `text`; no `answer`
+        # and no fault are written by the read, and the exit code is 0. The output has its line
+        # `<id> interaction late-answer` (interface sheet: one line per record written).
+        question, chat = self.settled_in_chat()
+        self.append(LATE, "same-pick")
+        done = self.read()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        late = self.late_answers()
+        self.assertEqual(len(late), 1, late)
+        self.assert_late_answer(late[0], question, LATE_CARD, CHAT_PICK)
+        self.assertEqual(late[0]["body"]["text"], SAME_NOTE)
+        self.assertEqual([r["id"] for r in self.answers()], [chat])
+        self.assertEqual(self.faults(), [])
+        self.assertIn("%s interaction late-answer" % late[0]["id"], done.stdout.splitlines())
+
+    def test_late_answer_with_another_pick(self):
+        # Scenario "A late answer with another pick": one `interaction` `late-answer` and one `status`
+        # fault with part `inbox` that names the chat answer and the late answer; standard error names
+        # both picks; exit 1. The spec does not say how a status names them: the chat answer by its id
+        # or its pick, the late answer by its id, its pick or its card (the interface sheet: the fault
+        # names the card and the settled answer).
+        question, chat = self.settled_in_chat()
+        self.append(LATE, "other-pick")
+        done = self.read()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        late = self.late_answers()
+        self.assertEqual(len(late), 1, late)
+        self.assert_late_answer(late[0], question, LATE_CARD, OTHER_PICK)
+        self.assertEqual(late[0]["body"]["text"], OTHER_NOTE)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        self.assertEqual(faults[0]["body"]["part"], "inbox")
+        named = self.named_in(faults[0])
+        self.assertTrue([v for v in named if chat in v or CHAT_PICK in v], faults[0])
+        self.assertTrue([v for v in named if late[0]["id"] in v or OTHER_PICK in v or LATE_CARD in v], faults[0])
+        self.assertIn(CHAT_PICK, done.stderr)
+        self.assertIn(OTHER_PICK, done.stderr)
+        self.assertEqual([r["id"] for r in self.answers()], [chat])
+
+    def test_late_answer_with_another_pick_is_faulted_once_and_the_cursor_moves_past_its_line(self):
+        # Scenario "A late answer with another pick", with its requirement: the cursor moves past the
+        # line of the card, so a second read with no new line exits 0 and writes no second
+        # `late-answer` and no second fault.
+        self.settled_in_chat()
+        self.append(LATE, "other-pick")
+        first = self.read()
+        self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
+        self.assertEqual(len(self.late_answers()), 1, self.late_answers())
+        self.assertGreaterEqual(self.cursor_seq(), LATE_SEQ)
+        again = self.read()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(len(self.late_answers()), 1, self.late_answers())
+        self.assertEqual(len(self.faults()), 1, self.faults())
+
+    def test_late_answer_on_a_dropped_question(self):
+        # Scenario "A late answer on a dropped question": one `interaction` `late-answer` and one
+        # `status` fault are written, and the exit code is 1. The question holds no answer, so the
+        # fault names the late answer only, and standard error lists it (requirement "A late answer
+        # that differs is a fault").
+        question = self.dropped()
+        self.append(LATE, "dropped")
+        done = self.read()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        late = self.late_answers()
+        self.assertEqual(len(late), 1, late)
+        self.assert_late_answer(late[0], question, DROP_CARD, DROP_PICK)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        self.assertEqual(faults[0]["body"]["part"], "inbox")
+        named = self.named_in(faults[0])
+        self.assertTrue([v for v in named if late[0]["id"] in v or DROP_PICK in v or DROP_CARD in v], faults[0])
+        self.assertTrue(DROP_PICK in done.stderr or DROP_CARD in done.stderr, done.stderr)
+        self.assertEqual(self.answers(), [])
+
+    def test_done_when_a_card_answered_after_the_chat_gives_one_late_answer_and_another_pick_a_fault(self):
+        # Done when: a fixture card answered after its question was settled in the chat gives one
+        # `interaction` of kind `late-answer`, and with another pick also one `status` fault naming
+        # both answers and exit 1.
+        question, chat = self.settled_in_chat()
+        self.append(LATE, "same-pick")
+        same = self.read()
+        self.assertEqual(same.returncode, 0, same.stdout + same.stderr)
+        self.assertEqual([r["about"] for r in self.late_answers()], [[question]])
+        self.assertEqual(self.faults(), [])
+        self.setUp()  # a fresh scratch run and data folder for the other pick
+        question, chat = self.settled_in_chat()
+        self.append(LATE, "other-pick")
+        other = self.read()
+        self.assertEqual(other.returncode, 1, other.stdout + other.stderr)
+        late = self.late_answers()
+        self.assertEqual([r["about"] for r in late], [[question]])
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, faults)
+        named = self.named_in(faults[0])
+        self.assertTrue([v for v in named if chat in v or CHAT_PICK in v], faults[0])
+        self.assertTrue([v for v in named if late[0]["id"] in v or OTHER_PICK in v or LATE_CARD in v], faults[0])
+
+
+INTERACTION =os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "interaction")
 PLAN_MESSAGE = "msg_01HXTESTPLANMSG0000000000"
 COMMENT_ID = "ann_01HXTESTCOMMENT00000000000"
 COMMENT_TEXT = "Count them twice, to be safe."
