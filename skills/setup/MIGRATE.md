@@ -243,3 +243,33 @@ The session changes no other file for the step to version 5.
 
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - A second run of the program says that the file is current.
+
+## Version 6
+
+### Why version 6 exists
+
+The block `workspace` of the `i2c.yaml` of a workspace gained one optional key: `workspace.tracker`, with the keys `kind` (`issues`) and `place` (text, the place of the issues), as `repo.tracker` has them. Version 6 changes no key and no value of a file that exists.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1 to 5 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 6
+
+- It writes `version: 6` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it. A file gets no `workspace.tracker`: the owner adds it when the workspace has a tracker.
+- With `--kind workspace`, a `repo.tracker` becomes `workspace.tracker`, and with `--kind repo`, a `workspace.tracker` becomes `repo.tracker`; each is printed as a move.
+- A file from before the version goes through the steps to versions 1, 2, 3, 4 and 5 first, and ends at `version: 6`.
+
+### What the session asks the owner in version 6
+
+No value.
+
+### What the session changes in the other files in version 6
+
+The session changes no other file for the step to version 6.
+
+### When the migration of version 6 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- A second run of the program says that the file is current.

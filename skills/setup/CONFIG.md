@@ -157,9 +157,12 @@ Read by `idea-to-code:domain-modeling`. The skills that read the folder of the d
 
 ## `workspace`
 
-Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. A workspace file holds `version`, `global` and `workspace`, and no `repo`. The block `workspace` holds one optional key, `openspec_store`. The check script reads that file only when it holds the block `workspace`: it checks its `version` and its `global` block, and names that file in a finding on it, also when its root is a linked worktree in another folder.
+Only in the `i2c.yaml` in the folder that holds the primary checkout of the repo, such as a workspace. A workspace file holds `version`, `global` and `workspace`, and no `repo`. The block `workspace` holds two optional keys, `openspec_store` and `tracker`. The check script reads that file only when it holds the block `workspace`: it checks its `version` and its `global` block, and names that file in a finding on it, also when its root is a linked worktree in another folder.
 
 | Key | Value | Read by |
 |---|---|---|
 | `workspace` | a block of the keys below; it may be empty | no skill |
 | `workspace.openspec_store` | text, the id of the OpenSpec store of the workspace; delete the key and the workspace names no store | `idea-to-code:domain-modeling`, the sort of an idea in `skills/grilling/WORKSPACE.md` (loaded by the idea, build and verify commands), and the question of `idea-to-code:setup` on `repo.openspec_store` in a repo below |
+| `workspace.tracker` | the block of the two keys below; delete the block and the workspace names no tracker | no skill yet |
+| `workspace.tracker.kind` | `issues`; required with `workspace.tracker` | no skill yet |
+| `workspace.tracker.place` | text, the place of the issues of the workspace, such as `example-org/.github`; required with `workspace.tracker` | no skill yet |
