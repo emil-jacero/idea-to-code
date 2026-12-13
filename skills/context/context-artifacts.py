@@ -189,6 +189,8 @@ def stamps(top, path):
 
 
 def scan(args):
+    if args.no_stamp:
+        raise NotImplementedError("scan --no-stamp")
     if not os.path.isdir(args.run):
         return context_core.wrong("no run folder: %s" % args.run)
     top = checkout_of(args.repo or os.getcwd())
@@ -211,6 +213,10 @@ def scan(args):
     return 0
 
 
+def stamp(args):
+    raise NotImplementedError("stamp")
+
+
 def run_cli(argv):
     parser = argparse.ArgumentParser(prog="context-artifacts")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -219,9 +225,12 @@ def run_cli(argv):
     one.add_argument("--source", required=True)
     one.add_argument("--author", required=True, choices=["owner", "agent", "tool"])
     one.add_argument("--repo")
+    one.add_argument("--no-stamp", action="store_true")
+    two = sub.add_parser("stamp")
+    two.add_argument("--run", required=True)
     args = parser.parse_args(argv)
     try:
-        return scan(args)
+        return stamp(args) if args.command == "stamp" else scan(args)
     except context_core.Refused as error:
         print(error, file=sys.stderr)
         return 1

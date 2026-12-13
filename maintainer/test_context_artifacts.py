@@ -27,13 +27,22 @@ scratch repo with no remote and with an `origin` that is not on GitHub. The scra
 has the `origin` https://github.com/acme/scratch.git. These scans stamp (no `--no-stamp`), so the stub
 `gh` that exits 1 is the one they may call; the state itself is slice S5 and is asserted only where the
 spec says a record has no `state`.
+
+Slice S5 (The state of a pull request or issue): CONTEXT_GH names the stub `gh` of
+maintainer/fixtures/context/artifacts/gh, copied into the scratch folder, as several words (the stub, its
+calls file, its mode and the one `owner/repo#N` it answers for), so a test reads from the calls file whether
+and how long `gh` ran. The stub answers as `gh ... --json state` does, with the state in upper case; the record
+holds it in lower case, the words the type file `artifact` allows. A stamp is read through the replay of the
+core, the public reading of a log, as the tests of the Inbox reader do.
 """
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -744,6 +753,280 @@ class PrDoneWhenTest(PrBase):
             ("pr_or_issue", "acme/tools#51"),
         ], found)
         self.assertEqual(len(done.stdout.splitlines()), 3, done.stdout)
+
+
+GH_STUB = os.path.join(ROOT, "maintainer", "fixtures", "context", "artifacts", "gh")
+REF_TEXT = "The rest is tracked in acme/tools#42 for now.\n"
+REF_CALL = ["pr", "view", "42", "--repo", "acme/tools", "--json", "state"]
+
+
+class StateBase(PrBase):
+    """CONTEXT_GH names a copy of the stub `gh` as words: the stub, its calls file, its mode and its target."""
+
+    def setUp(self):
+        super().setUp()
+        self.stub = os.path.join(self.base, "bin", "gh-stub")
+        shutil.copyfile(GH_STUB, self.stub)
+        os.chmod(self.stub, stat.S_IRWXU)
+        self.calls_file = os.path.join(self.base, "gh-calls.jsonl")
+        self.use_gh("fail", "acme/tools#42")
+
+    def use_gh(self, mode, target):
+        self.gh_command = " ".join([self.stub, self.calls_file, mode, target])
+
+    def env(self):
+        env = super().env()
+        env["CONTEXT_GH"] = self.gh_command
+        return env
+
+    def scan_no_stamp(self, text):
+        argv = [sys.executable, SCRIPT, "scan", "--run", self.run_dir, "--source", "inbox:msg-1",
+                "--author", "owner", "--repo", self.repo, "--no-stamp"]
+        return subprocess.run(argv, input=text, capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def stamp(self):
+        argv = [sys.executable, SCRIPT, "stamp", "--run", self.run_dir]
+        return subprocess.run(argv, capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def calls(self):
+        """The calls the stub saw, as the argv of each start line."""
+        if not os.path.exists(self.calls_file):
+            return []
+        with open(self.calls_file, encoding="utf-8") as f:
+            lines = [json.loads(x) for x in f.read().splitlines()]
+        return [x["argv"] for x in lines if x["event"] == "start"]
+
+    def replayed(self):
+        sys.path.insert(0, os.path.join(ROOT, "skills", "context"))
+        import context_core
+        return context_core.replay(context_core.read(self.run_dir)[0])
+
+
+class StubReportsStateTest(StateBase):
+    def test_stub_that_prints_a_merged_state_stamps_the_record_merged(self):
+        """Fails when: a scan writes the reference without a `state`, or not the lower-case state that gh printed."""
+        # Scenario: The stub reports a state.
+        self.use_gh("merged", "acme/tools#42")
+        self.scan_ok(REF_TEXT)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "acme/tools#42")
+        self.assertEqual(body.get("state"), "merged", body)
+
+    def test_stub_that_prints_an_open_state_stamps_the_record_open(self):
+        """Fails when: the state is fixed to one word instead of read from the JSON that gh printed."""
+        # Scenario: The stub reports a state (another state word).
+        self.use_gh("open", "acme/tools#42")
+        self.scan_ok(REF_TEXT)
+        self.assertEqual(self.one_pr()["body"].get("state"), "open", self.one_pr()["body"])
+
+    def test_state_is_read_through_pr_view_of_the_number_and_repo(self):
+        """Fails when: the gh call is not `pr view <N> --repo <owner/repo> --json state` for the mention."""
+        # Scenario: The stub reports a state (the call of the interface sheet, the stub as the outside tool).
+        self.use_gh("merged", "acme/tools#42")
+        self.scan_ok(REF_TEXT)
+        self.assertEqual(self.calls()[:1], [REF_CALL])
+
+    def test_issue_view_gives_the_state_when_pr_view_fails(self):
+        """Fails when: a number that is an issue gets `unknown`, because `issue view` is not tried after `pr view` fails."""
+        # Scenario: The stub reports a state (interface sheet: `issue view` with the same arguments when `pr view` fails).
+        self.use_gh("issue-closed", "acme/tools#43")
+        self.scan_ok("The report is acme/tools#43 today.\n")
+        self.assertEqual(self.one_pr()["body"].get("state"), "closed", self.one_pr()["body"])
+
+    def test_pr_word_is_stamped_through_the_repo_of_the_checkout(self):
+        """Fails when: a `PR #N` with the repo of the checkout is not stamped, or is asked of gh without that repo."""
+        # Scenario: The stub reports a state (a reference whose repo is assumed from the checkout).
+        self.use_gh("merged", "acme/scratch#7")
+        self.scan_ok(PR_WORD_TEXT)
+        self.assertEqual(self.one_pr()["body"].get("state"), "merged", self.one_pr()["body"])
+
+
+class StubFailsTest(StateBase):
+    def test_stub_that_exits_1_gives_state_unknown_and_exit_0(self):
+        """Fails when: a failing gh drops the record, leaves it with no `state`, or makes the scan exit non-zero."""
+        # Scenario: The stub fails.
+        self.use_gh("fail", "acme/tools#42")
+        done = self.scan(REF_TEXT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "acme/tools#42")
+        self.assertEqual(body.get("state"), "unknown", body)
+
+    def test_stub_that_prints_no_state_gives_state_unknown(self):
+        """Fails when: a gh that exits 0 with no `state` in its JSON leaves the record with no state or an empty one."""
+        # Requirement: The state of a pull request or issue is stamped through gh ("prints no state").
+        self.use_gh("no-state", "acme/tools#42")
+        done = self.scan(REF_TEXT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.one_pr()["body"].get("state"), "unknown", self.one_pr()["body"])
+
+    def test_stub_that_prints_no_json_gives_state_unknown(self):
+        """Fails when: output that is no JSON makes the scan fail or writes a state that is not `unknown`."""
+        # Requirement: The state of a pull request or issue is stamped through gh ("prints no state").
+        self.use_gh("not-json", "acme/tools#42")
+        done = self.scan(REF_TEXT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.one_pr()["body"].get("state"), "unknown", self.one_pr()["body"])
+
+
+class NoGhCommandTest(StateBase):
+    def test_missing_command_gives_state_unknown_and_exit_0(self):
+        """Fails when: a CONTEXT_GH that names no command crashes the scan, drops the record or leaves no state."""
+        # Scenario: No gh command.
+        self.gh_command = os.path.join(self.base, "bin", "no-such-gh")
+        self.assertFalse(os.path.exists(self.gh_command))
+        done = self.scan(REF_TEXT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "acme/tools#42")
+        self.assertEqual(body.get("state"), "unknown", body)
+
+
+class SlowGhTest(StateBase):
+    def test_gh_call_past_its_time_limit_is_stopped_and_gives_state_unknown(self):
+        """Fails when: a gh call is waited for past 5 seconds, cut sooner than 5 seconds, or leaves a state not `unknown`."""
+        # Scenario: A gh call past its time limit. The stub sleeps 10 seconds on each call; a call that is
+        # stopped leaves no `end` line. A second call (`issue view`) after the first may add one more limit.
+        self.use_gh("slow", "acme/tools#42")
+        began = time.monotonic()
+        done = self.scan(REF_TEXT)
+        took = time.monotonic() - began
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.one_pr()["body"].get("state"), "unknown", self.one_pr()["body"])
+        self.assertTrue(self.calls(), "the stub gh was not called")
+        with open(self.calls_file, encoding="utf-8") as f:
+            events = [json.loads(x)["event"] for x in f.read().splitlines()]
+        self.assertNotIn("end", events, "a gh call ran to its end past the limit")
+        self.assertGreaterEqual(took, 4.5, "the call was stopped before 5 seconds")
+        self.assertLess(took, 12, "the scan waited past the limit")
+
+
+class NoStampScanTest(StateBase):
+    def test_scan_with_no_stamp_records_pending_and_calls_no_gh(self):
+        """Fails when: `scan --no-stamp` runs gh, or records the reference with a state other than `pending`."""
+        # Scenario: A scan with no stamp.
+        self.use_gh("merged", "acme/tools#42")
+        done = self.scan_no_stamp(REF_TEXT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "acme/tools#42")
+        self.assertEqual(body.get("state"), "pending", body)
+        self.assertEqual(self.calls(), [], "the stub gh was called")
+
+
+class PendingStampTest(StateBase):
+    def setUp(self):
+        super().setUp()
+        self.use_gh("merged", "acme/tools#42")
+        done = self.scan_no_stamp(REF_TEXT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.pending = self.one_pr()
+        self.assertEqual(self.pending["body"].get("state"), "pending", self.pending["body"])
+
+    def later(self):
+        found = [r for r in self.of_kind("pr_or_issue") if r["id"] != self.pending["id"]]
+        self.assertEqual(len(found), 1, self.artifacts())
+        return found[0]
+
+    def test_stamp_appends_one_later_record_with_the_state_that_names_the_pending_one(self):
+        """Fails when: `stamp` writes no record, more than one, or one of another place, state or with no link to the pending one."""
+        # Scenario: The stamp of a pending mention.
+        done = self.stamp()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        later = self.later()
+        self.assertEqual(later["type"], "artifact")
+        self.assertEqual(later["body"]["kind"], "pr_or_issue")
+        self.assertEqual(later["body"]["normalized"], "acme/tools#42")
+        self.assertEqual(later["body"].get("state"), "merged", later["body"])
+        self.assertIn(self.pending["id"], later["about"])
+        records = self.records()
+        self.assertLess(records.index(self.pending), [r["id"] for r in records].index(later["id"]))
+
+    def test_stamp_leaves_the_replayed_state_of_the_place_merged(self):
+        """Fails when: the later record does not chain to the pending one, so the replay keeps the place `pending`."""
+        # Scenario: The stamp of a pending mention ("the replayed state of the place is merged").
+        done = self.stamp()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        state = self.replayed()
+        self.assertEqual(getattr(state, "artifact_states", {}).get(self.pending["id"]), "merged")
+
+    def test_stamp_calls_gh_once_for_the_pending_place(self):
+        """Fails when: `stamp` asks gh of another place, or asks more than once for one place that `pr view` answers."""
+        # Scenario: The stamp of a pending mention (one gh call under the time limit).
+        done = self.stamp()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.calls(), [REF_CALL])
+
+    def test_stamp_prints_the_line_of_the_record_it_writes(self):
+        """Fails when: `stamp` prints nothing, or a line that does not name the later record."""
+        # Scenario: The stamp of a pending mention (the output line of the interface sheet).
+        done = self.stamp()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact pr_or_issue acme/tools#42$" % ID)
+        self.assertEqual(printed[0].split(" ")[0], self.later()["id"])
+
+    def test_stamp_with_a_failing_gh_settles_the_pending_place_as_unknown(self):
+        """Fails when: a failing gh at `stamp` writes no later record, so the place stays pending, or exits non-zero."""
+        # Requirement: A scan in a waiting hook never runs gh ("holds the state, or `unknown`").
+        self.use_gh("fail", "acme/tools#42")
+        done = self.stamp()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        later = self.later()
+        self.assertEqual(later["body"].get("state"), "unknown", later["body"])
+        self.assertIn(self.pending["id"], later["about"])
+
+
+class TwoPendingStampTest(StateBase):
+    def test_stamp_settles_each_pending_place_with_its_own_record(self):
+        """Fails when: `stamp` settles only the first pending place, or links a later record to the wrong pending one."""
+        # Requirement: A scan in a waiting hook never runs gh ("for each place of the run whose newest record holds pending").
+        self.use_gh("fail", "acme/tools#42")
+        done = self.scan_no_stamp("Track acme/tools#42 and acme/tools#43 for now.\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        pending = {r["body"]["normalized"]: r["id"] for r in self.of_kind("pr_or_issue")}
+        self.assertEqual(sorted(pending), ["acme/tools#42", "acme/tools#43"], self.artifacts())
+        done = self.stamp()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        later = [r for r in self.of_kind("pr_or_issue") if r["id"] not in pending.values()]
+        self.assertEqual(sorted((r["body"]["normalized"], r["body"].get("state")) for r in later),
+                         [("acme/tools#42", "unknown"), ("acme/tools#43", "unknown")], self.artifacts())
+        for record in later:
+            self.assertIn(pending[record["body"]["normalized"]], record["about"])
+
+
+class SecondStampTest(StateBase):
+    def test_second_stamp_calls_no_gh_writes_nothing_and_exits_0(self):
+        """Fails when: a settled place is stamped again, so a second `stamp` runs gh or appends a record."""
+        # Scenario: A second stamp writes nothing.
+        self.use_gh("merged", "acme/tools#42")
+        done = self.scan_no_stamp(REF_TEXT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        first = self.stamp()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(len(self.of_kind("pr_or_issue")), 2, self.artifacts())
+        before = self.records()
+        os.remove(self.calls_file)
+        again = self.stamp()
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertEqual(again.stdout, "")
+        self.assertEqual(self.records(), before)
+        self.assertEqual(self.calls(), [], "the stub gh was called")
+
+    def test_stamp_with_no_pending_record_writes_nothing(self):
+        """Fails when: `stamp` re-stamps a reference whose own scan already holds its state."""
+        # Scenario: A second stamp writes nothing (a log whose references were stamped at the scan).
+        self.use_gh("merged", "acme/tools#42")
+        self.scan_ok(REF_TEXT)
+        before = self.records()
+        if os.path.exists(self.calls_file):
+            os.remove(self.calls_file)
+        done = self.stamp()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.records(), before)
+        self.assertEqual(self.calls(), [], "the stub gh was called")
 
 
 if __name__ == "__main__":
