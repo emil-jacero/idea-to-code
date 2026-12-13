@@ -352,7 +352,8 @@ class S4TypesTest(S3Base):
     def test_the_ten_type_files_load(self):
         import context_core
         loaded = context_core.types()
-        self.assertEqual(set(loaded), TEN_TYPES)
+        # The first release holds these ten; later changes add type files, so more may load.
+        self.assertLessEqual(TEN_TYPES, set(loaded))
         for name, spec in loaded.items():
             self.assertEqual(spec["name"], name)
             self.assertIsInstance(spec["version"], int)
