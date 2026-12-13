@@ -10,7 +10,7 @@ fifteen method skills, three step commands and the setup command ship as one plu
 
 **Core rules.**
 
-- **The owner decides.** The Idea phase asks its questions in the chat one per message, or in one Inbox message per round with Plannotator on, and writes no change until its grill ends. The owner
+- **The owner decides.** The Idea phase asks its questions in the chat one per message, or in one Inbox message per round with Plannotator on (only the questions on the gaps of the test strategy document go together in one message), and writes no change until its grill ends. The owner
   reviews the plan gate after the Idea phase and the result gate after verify when their criteria trigger
   (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
@@ -258,7 +258,7 @@ a command of its own named `verify`.
 
 | Command | Argument | What it does |
 | --- | --- | --- |
-| `/idea-to-code:idea` | `[idea or run name]` | Looks up the facts, asks the owner its questions (one per message in the chat, one Inbox message per round with Plannotator on), then writes the change folder in the same session and ends with the plan gate. |
+| `/idea-to-code:idea` | `[idea or run name]` | Looks up the facts, asks the owner its questions (one per message in the chat, one Inbox message per round with Plannotator on; the gap questions of the test strategy document go together in one message), then writes the change folder in the same session and ends with the plan gate. |
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
 | `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
 | `/idea-to-code:setup` | `[choice]` | Sets up the repo and writes the choices of the project to `i2c.yaml`. On a repo that is set up, it changes one choice. It is no phase of a run, and it makes no commit. |

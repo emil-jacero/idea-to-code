@@ -156,8 +156,8 @@ the merge rule lets it.
 ## How the agent asks a question
 
 Every question to the owner uses the *question form*: one question per message in chat, or, with Plannotator on, one Inbox
-message per round ([inbox skill](../../skills/inbox/SKILL.md)). The one exception is the questions on the gaps of the test strategy
-document, which go together in one message, in the chat too ([The gaps of the test strategy document](idea.md#the-gaps-of-the-test-strategy-document)). It holds a numbered heading, plain-English background (naming decisions in words, never by
+message per round ([inbox skill](../../skills/inbox/SKILL.md)). Two exceptions: a quiz or exercise question of a teaching skill keeps that skill's own form, and the questions on the gaps of the test strategy
+document go together in one message, in the chat too ([The gaps of the test strategy document](idea.md#the-gaps-of-the-test-strategy-document)). The question form holds a numbered heading, plain-English background (naming decisions in words, never by
 id), two to four lettered options with concrete examples and pros/cons, a sourced recommendation,
 and a `Next:` prompt. Offers to write files and picks among findings use it too; a
 missing input is asked in one plain sentence.

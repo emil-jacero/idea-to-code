@@ -92,7 +92,7 @@ With `--run <run folder>`, the runner SHALL append to `commands.jsonl` in that f
 - **THEN** the runner runs the command of `repo.commands.test`, and the line of the log says that the whole suite ran
 
 ### Requirement: The runner passes each test of the list as one argument
-The runner SHALL pass each path of a test list to the command as one argument, with no shell, whatever the path holds. A path that holds a space, a quote, a semicolon, a `$` or a backquote SHALL reach the command as the same one argument, and SHALL run no other command. A path that starts with `-` SHALL reach it as `./<path>`, one argument that the command cannot read as an option.
+The runner SHALL pass each path of a test list to the command as one argument, with no shell, whatever the path holds. A path that holds a space, a quote, a semicolon, a `$` or a backquote SHALL reach the command as the same one argument, apart from the `./` before a path that starts with `-`, and SHALL run no other command. A path that starts with `-` SHALL reach it as `./<path>`, one argument that the command cannot read as an option.
 
 #### Scenario: A file name with a semicolon
 - **WHEN** the test list holds the path `tests/a; touch pwned.py`
