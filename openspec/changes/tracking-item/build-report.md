@@ -95,3 +95,26 @@ Docs pass:
 Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules (no repo.rules.commit, so the commit defaults hold)
 
 Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed) before each code commit and the docs commit.
+
+## Fix round
+
+Base: main. Verify pass 1 reported 7 findings and 10 leads; the test command, the check command and the test lock passed.
+
+| Finding | Route | Outcome |
+| --- | --- | --- |
+| D1. `README.md` said setup asks three questions in a workspace | Fix | Now four, with the tracker |
+| D2. `diagrams/track-question.svg` showed the old question 3 | Fix | Question 3 reads "Is it part of an open item?" and leads to joining that item |
+| D3. `skills/setup/CONFIG.md` named too few readers of `workspace.tracker` and `repo.tracker` | Fix | The tracking skill and the run of the workspace are named |
+| D4. `skills/setup/MIGRATE.md`, version 6, said no other file changes, but the workspace guide changed | Fix | The part names the changed line of `## Workspace` and asks the owner before it changes it |
+| D5. `profiles/TEMPLATE.md` asked for a label of tracker issues | Fix | Asks which place hosts the tracking items |
+| U1. `skills/tracking/ITEM.md` kept `## Not affected` with the word `none`, unasked | Fix | Removed there and in `docs/reference/optional-parts.md` |
+| U2. `skills/idea/SKILL.md` wrote the `Part of` line in a code span, unasked | Fix | Written as a plain line |
+
+- No Test first, Owner or Past commit finding; no question to the owner in this round.
+- Commit: `aa92623` fix(tracking): correct stale tracker text found by verify.
+- Test lock against `5400746`: no test file changed. Full suite before the commit: OK (skipped 8). Check command: 19 checks, 0 failed.
+- Leads for the owner (no rule cited): L1 the pick of a line whose change has no open draft; L2 "item" in two inbox bullets; L3 the skill also runs when the user asks for the list; L4 `setdefault` drops the other block's tracker without a line; L5 the step classes and the move blocks repeat one shape; L6 no glossary entry for Tracking item; L7 `WORKSPACE.md` does not point at the Board initiative; L8 the rule that a public tracker names no private repo lives only in the docs; L9 two long docstring lines of `migrate_config.py`; L10 `openspec/verify.md` still holds template comments, from before this change.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules (no repo.rules.commit, so the commit defaults hold)
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed (19 checks, 0 failed).
