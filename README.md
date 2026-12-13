@@ -359,7 +359,7 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 - The *owner* is the person who runs the flow and answers its questions.
 - An *owner gate* is a stop where the owner reviews the work when its criteria trigger: the plan
   gate after the Idea phase, and the result gate after a passed verify.
-- The *test lock* is the check at verify that only a tests commit changes a test file: no other
+- The *test lock* is the check at verify that only a tests commit (or the one commit of a text-only slice) changes a test file: no other
   commit on the branch, and no uncommitted change, adds, changes, deletes or renames one.
 - A *profile* is one project's answers to the questions in `profiles/TEMPLATE.md`, a plan for
   building the flow into that project.
@@ -385,8 +385,10 @@ the flow from the first question to verify, end to end, on 2026-11-24. No real c
 
 **Edit the flow.** Change the document of `docs/reference/` that holds the rule. Each rule has one
 home: other sections link to it. Never write an em-dash or an en-dash.
-The scripts `maintainer/check_tree.py` and `maintainer/check_page.py`, plus `python3 -m unittest`,
-check the repo and the page.
+The scripts `maintainer/check_tree.py` and `maintainer/check_page.py` check the repo and the
+page. `python3 maintainer/run_tests.py` runs the suite. The tree check reads the files that git
+would commit, and it keeps only checks that a tool, a link or a leak guard relies on; it checks no
+wording.
 
 **Edit the page.** `workflow.html` walks through one change: a first screen, one screen per
 phase, and a closing screen that links to the setup and to `docs/reference/`. It is not a copy

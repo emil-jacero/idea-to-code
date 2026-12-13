@@ -1,16 +1,17 @@
-"""Tests for slice S8 of decision-log-tool: the skill text that names the ledger tool.
+"""Tests for slice S8 of decision-log-tool: the example lines of the ledger skill, run on the ledger tool.
 
-The seam is the command line and the text of the skills. One test class runs each example
-command line of skills/ledger/SKILL.md in order on a temp run folder and a temp git repo; the
-other classes read the text of the other skills and the docs. No test runs `plannotator`.
+The seam is the command line of `ledger.py`. One test class runs each example command line of
+skills/ledger/SKILL.md in order on a temp run folder and a temp git repo, and the other classes
+assert on the files and the output that the tool gives. No test runs `plannotator`. The tests
+that searched the text of the skills and the docs are gone (plugin-release: The suite holds no
+word test).
 
 The contract of the example lines (the writer of skills/ledger/SKILL.md follows it):
 
 - An example line stands in a fenced block whose info string is `sh`. The test takes each line
   of such a block that starts with `python3 ledger.py ` (a line may continue with a trailing
   backslash). `ledger.py` names the script beside the SKILL.md that holds the line; the test
-  maps that token to skills/ledger/ledger.py. No hook, server or harness placeholder
-  (CLAUDE_PLUGIN_ROOT or `${...}`) stands anywhere in SKILL.md.
+  maps that token to skills/ledger/ledger.py.
 - Two placeholders of the run are allowed in an example line, and the test fills them:
   `<run folder>` (a temp folder that exists and holds no ledger) and `<source file>` (a file
   that the temp git repo tracks and has committed). Any other `<...>` in an example line fails.
@@ -28,25 +29,6 @@ The contract of the example lines (the writer of skills/ledger/SKILL.md follows 
 - The example events include `idea` `stopped` with a note that holds the words `plan gate`
   (merge-explore-propose S1). No example line names `explore` or `propose` as `--step` or
   `--phase`: the tool refuses them on a new write.
-
-The retired lines (the exact text that no file under skills/ may hold, case ignored):
-
-- the sentence part `write a `"` inside a value as`
-- `with a yaml parser that the machine has`
-- `yaml.safe_load(open(sys.argv[1]))`
-- `write each text value in double quotes`
-- a hand append of an event: `append the event `started` to `run.yaml``, and the same with
-  `ended`, `stopped`, or `last` in place of the event name (regex in RETIRED_EVENT)
-- in the grilling folder only: `date -u +%y-%m-%dt%h:%m:%sz`
-
-The five files that write the ledger (grilling SKILL.md, idea SKILL.md and WRITE.md, build,
-verify; merge-explore-propose S2 merged explore and propose into the idea skill) and the two
-reference files LEDGER.md and RUN.md each name `ledger.py` or `idea-to-code:ledger`. The write
-stage (idea WRITE.md) names `questions.yaml.sha256`. The idea skill (SKILL.md) names the `ask`
-command. The count phrase is `fifteen method skills, three step commands and the setup
-command` (idea-seams-and-program-design S4 adds library-check); docs/reference/ holds one
-link to skills/ledger/SKILL.md, in docs/reference/README.md, in the form
-`](../../skills/ledger/SKILL.md`.
 
 Assumptions: see the report of the test writer; the one that matters here is that the text may
 write the run command with `ledger.py` relative to the skill folder, as `python3 ledger.py`.
@@ -68,23 +50,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 LEDGER_SKILL = SKILLS / "ledger" / "SKILL.md"
 LEDGER_PY = SKILLS / "ledger" / "ledger.py"
-DOCS_REFERENCE = REPO_ROOT / "docs" / "reference"
 
-ALLOWED_PLACEHOLDERS = ("<run folder>", "<source file>")
 EXPECT_ONE = "# expect exit 1"
-
-RETIRED = [
-    'write a `"` inside a value as',
-    "with a yaml parser that the machine has",
-    "yaml.safe_load(open(sys.argv[1]))",
-    "write each text value in double quotes",
-]
-RETIRED_EVENT = re.compile(r"append the (last |one more )?event( `\w+`)? to `run\.yaml`", re.I)
-RETIRED_DATE = "date -u +%y-%m-%dt%h:%m:%sz"
-
-NEW_COUNT = "fifteen method skills, three step commands and the setup command"
-OLD_COUNT = "fourteen method skills"
-LINK_RE = re.compile(r"\]\((?:\.\./)+skills/ledger/SKILL\.md")
 
 
 def read(path):
@@ -215,39 +182,10 @@ class TestExampleLines(SkillRunCase):
         """Done when: the example lines all exit 0 (or 1 where marked), in order."""
         self.run_all()
 
-    def test_example_lines_cover_the_core_commands(self):
-        commands = [command_of(l) for l, _ in self.lines()]
-        for needed in ("init", "claim add", "claim update", "claims check", "ask", "answer",
-                       "choice", "check", "event", "settled", "critical add"):
-            self.assertIn(needed, commands)
-        self.assertEqual(commands[0], "init")
-
-    def test_example_lines_use_only_the_allowed_placeholders(self):
-        for line, _ in example_lines(skill_text()):
-            rest = line
-            for ok in ALLOWED_PLACEHOLDERS:
-                rest = rest.replace(ok, "")
-            self.assertNotRegex(rest, r"<[^>]*>", line)
-
-    def test_skill_needs_no_hook_server_or_harness_placeholder(self):
-        text = skill_text()
-        self.assertNotIn("PLUGIN_ROOT", text)
-        self.assertNotIn("${", text)
-        self.assertIn("ledger.py", text)
-
-    def test_skill_states_exit_codes_and_the_rule_of_no_hand_edit(self):
-        text = skill_text().lower()
-        for code in ("0", "1", "2"):
-            self.assertRegex(text, rf"exit(s| code)?[^\n]*\b{code}\b")
-        self.assertRegex(text, r"(never|not|no one)[^.\n]*(by hand|with an editor|edit)")
-        self.assertIn("why", text)
-
 
 class TestLedgerScenarios(SkillRunCase):
     def test_the_grill_asks_a_question_through_ask(self):
-        """Scenario: The grill asks a question. The idea skill runs ask; the line writes first."""
-        self.assertTrue((SKILLS / "idea" / "SKILL.md").is_file(), "skills/idea/SKILL.md does not exist")
-        self.assertRegex(read(SKILLS / "idea" / "SKILL.md"), r"ledger\.py ask|`ask`")
+        """Scenario: The grill asks a question. The example line of ask writes the first entry."""
         self.run_all()
         entries = self.ledger()["entries"]
         self.assertTrue(entries)
@@ -266,9 +204,6 @@ class TestLedgerScenarios(SkillRunCase):
 
     def test_question_with_no_prediction_is_refused(self):
         """Scenarios: A question with no prediction (both specs)."""
-        text = skill_text()
-        self.assertIn("--predicted-answer", text)
-        self.assertIn("--predicted-outcome", text)
         asks = [l for l, _ in self.lines() if command_of(l) == "ask"]
         self.assertTrue(asks)
         self.run_all(stop_before=lambda l: command_of(l) == "ask")
@@ -290,11 +225,6 @@ class TestLedgerScenarios(SkillRunCase):
         whys = [e["answer"].get("why") for e in self.ledger()["entries"] if e.get("answer")]
         self.assertIn(why, whys)
 
-    def test_skill_tells_the_agent_to_ask_for_the_why_of_another_option(self):
-        """Scenario: The owner picks another option and gives no reason."""
-        text = re.sub(r"\s+", " ", skill_text().lower())
-        self.assertRegex(text, r"ask(s)? (the owner )?for (the|a) why")
-        self.assertIn("--no-note", text)
 
     def test_each_entry_holds_type_decision(self):
         """Scenario: A new entry."""
@@ -410,160 +340,6 @@ class TestLedgerScenarios(SkillRunCase):
             self.assertIn(heading, heads)
 
 
-class TestDecisionsFileInTheText(unittest.TestCase):
-    """Task 4.3 of idea-stages-and-ledger (slice S4): the ledger skill names the command `decisions`
-    and the form in LEDGER.md names the file and its sections."""
-
-    def test_the_ledger_skill_names_the_command_decisions_and_the_file(self):
-        text = skill_text()
-        self.assertIn("`decisions`", text)
-        self.assertIn("decisions.md", text)
-
-    def test_the_form_names_the_decisions_file_and_its_sections(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        self.assertIn("decisions.md", form)
-        for name in ("Least confident", "Changed in the build", "Product design", "Architecture design",
-                     "Program design", "Slices and tests"):
-            self.assertIn(name, form)
-
-
-class TestTheCriticalMarksInTheText(unittest.TestCase):
-    """Task 1.4 of idea-seams-and-program-design (slice S1): the ledger skill, the form in LEDGER.md
-    and examples/questions.yaml describe the list `critical`, the command and the block."""
-
-    CRITERIA = ("money", "lost-data", "security", "public-contract")
-
-    def test_the_form_holds_the_list_critical_after_claims_with_the_four_criteria(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        block = form.split("## The form", 1)[1].split("```yaml", 1)[1].split("```", 1)[0]
-        keys = [l.split(":")[0] for l in block.splitlines() if re.match(r"[a-z_]+:", l)]
-        self.assertIn("critical", keys, "the form of LEDGER.md holds no top key critical")
-        self.assertEqual(keys.index("critical"), keys.index("claims") + 1, keys)
-        for criterion in self.CRITERIA:
-            self.assertIn(criterion, block)
-        self.assertIn("### Critical behaviours", form)
-
-    def test_the_example_ledger_holds_a_list_critical(self):
-        data = yaml.safe_load(read(REPO_ROOT / "examples" / "questions.yaml"))
-        self.assertTrue("critical" in data, "examples/questions.yaml holds no list critical")
-        self.assertEqual(list(data).index("critical"), list(data).index("claims") + 1, list(data))
-        for mark in data["critical"]:
-            self.assertIn(mark["criterion"], self.CRITERIA)
-
-    def test_the_ledger_skill_names_the_command_and_the_block(self):
-        text = skill_text()
-        self.assertTrue("`critical add`" in text, "skills/ledger/SKILL.md does not name `critical add`")
-        self.assertTrue("### Critical behaviours" in text, "skills/ledger/SKILL.md does not name ### Critical behaviours")
-
-
-class TestTheDropAndTheLintOfAMarkInTheText(unittest.TestCase):
-    """Task 8.4 of idea-seams-and-program-design (slice S8): skills/ledger/SKILL.md and
-    skills/grilling/LEDGER.md describe `critical drop`, the option `--by` of a mark and the lint of
-    a mark that names no requirement."""
-
-    def test_the_ledger_skill_names_critical_drop_and_by_owner(self):
-        text = skill_text()
-        self.assertTrue("`critical drop`" in text, "skills/ledger/SKILL.md does not name `critical drop`")
-        self.assertTrue(any("critical" in s and "--by owner" in s for s in sentences(text)),
-                        "no sentence of skills/ledger/SKILL.md names `--by owner` for a mark")
-
-    def test_the_lint_line_of_the_ledger_skill_names_the_mark_and_the_requirement(self):
-        lint = [l for l in skill_text().splitlines() if l.startswith("- `lint")]
-        self.assertEqual(len(lint), 1, "skills/ledger/SKILL.md has no single item of `lint`")
-        self.assertRegex(lint[0], r"(?i)\bmarks?\b")
-        self.assertRegex(lint[0], r"(?i)\brequirement\b")
-
-    def test_ledger_md_names_critical_drop_and_the_owner(self):
-        text = read(SKILLS / "grilling" / "LEDGER.md")
-        self.assertTrue("critical drop" in text, "skills/grilling/LEDGER.md does not name `critical drop`")
-        self.assertTrue(any("critical" in s and "--by owner" in s for s in sentences(text)),
-                        "no sentence of skills/grilling/LEDGER.md names `--by owner` for a mark")
-
-
-EACH_WRITE = re.compile(r"\b(each|every) (command that writes|write)\b", re.IGNORECASE)
-
-
-def sentences(text):
-    """The sentences of a text, its white space made single: a sentence ends at `. ` or at a line end."""
-    flat = re.sub(r"[ \t]+", " ", text)
-    return [s.strip() for s in re.split(r"(?<=\.)\s+|\n", flat) if s.strip()]
-
-
-class TestDecisionsFileFollowsTheLedgerInTheText(unittest.TestCase):
-    """Task 5.3 of idea-stages-and-ledger (slice S5): the ledger skill and the form in LEDGER.md say
-    that each write prints `decisions.md` again, that `check` fails on a file that differs from the
-    print, and that `lint` reads `decisions.md`."""
-
-    def bullet(self, text, command):
-        """The bullet of the command list that opens with the command in backticks."""
-        lines = [l for l in text.splitlines() if re.match(r"- `%s[` ]" % re.escape(command), l)]
-        self.assertEqual(len(lines), 1, "no single bullet of `%s`" % command)
-        return lines[0]
-
-    def assert_print_at_each_write(self, text, where):
-        hits = [s for s in sentences(text) if "decisions.md" in s and EACH_WRITE.search(s)]
-        self.assertTrue(hits, "%s says in no sentence that each write prints decisions.md again" % where)
-
-    def test_the_ledger_skill_says_each_write_prints_the_decisions_file_again(self):
-        self.assert_print_at_each_write(skill_text(), "skills/ledger/SKILL.md")
-
-    def test_the_check_and_lint_bullets_of_the_ledger_skill_name_the_decisions_file(self):
-        text = skill_text()
-        self.assertIn("decisions.md", self.bullet(text, "check"))
-        self.assertIn("decisions.md", self.bullet(text, "lint"))
-
-    def test_the_decisions_section_of_the_form_names_the_print_at_each_write_and_both_checks(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        self.assertIn("## The decisions file", form)
-        section = form.split("## The decisions file", 1)[1].split("\n## ", 1)[0]
-        self.assert_print_at_each_write(section, "the section The decisions file of LEDGER.md")
-        self.assertIn("`check`", section)
-        self.assertIn("`lint`", section)
-
-
-class TestSlicesScopeInTheText(unittest.TestCase):
-    """Task 3.3 of idea-stages-and-ledger (slice S3): the form names the scope `slices` and the
-    field `doubt`."""
-
-    def test_the_scope_line_of_the_form_names_slices_beside_the_four(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        scope_lines = [l for l in form.splitlines() if re.match(r"\s*scope:", l)]
-        self.assertTrue(scope_lines, "the form in skills/grilling/LEDGER.md holds no scope line")
-        for scope in ("product", "architecture", "program-design", "flow", "slices"):
-            self.assertRegex(scope_lines[0], r"(?<![\w-])%s(?![\w-])" % re.escape(scope), scope_lines[0])
-
-    def test_the_scopes_section_holds_slices(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
-        self.assertRegex(section, r"(?m)^- `slices`:")
-
-    def test_the_scope_architecture_names_a_seam_and_program_design_and_slices_do_not(self):
-        # Finding of the docs check after verify of idea-stages-and-ledger: a seam stands under one
-        # scope only. Slice S2 of idea-seams-and-program-design moves it from `slices` to
-        # `architecture`; the scope `slices` may name a seam only as an entry from before.
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        section = form.split("## The scopes", 1)[1].split("\n## ", 1)[0]
-        items = {m.group(1): m.group(2) for m in re.finditer(r"(?m)^- `([\w-]+)`:(.*)$", section)}
-        for scope in ("architecture", "program-design", "slices"):
-            self.assertIn(scope, items, section)
-        self.assertRegex(items["architecture"], r"(?i)\bseams?\b",
-                         "the scope architecture names no seam: " + items["architecture"])
-        self.assertNotRegex(items["program-design"], r"(?i)\bseams?\b",
-                            "the scope program-design still names a seam: " + items["program-design"])
-        if re.search(r"(?i)\bseams?\b", items["slices"]):
-            self.assertRegex(items["slices"], r"(?i)\bfrom before\b|\bresum|\bearlier\b|\bolder\b",
-                             "the scope slices still names a seam as its own: " + items["slices"])
-
-    def test_the_form_holds_the_field_doubt(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        self.assertIsNotNone(re.search(r"(?m)^\s*doubt:", form), "the form in LEDGER.md holds no doubt: line")
-
-    def test_the_ledger_skill_names_the_command_doubt_and_the_scope_slices(self):
-        text = skill_text()
-        self.assertTrue("`doubt`" in text, "skills/ledger/SKILL.md does not name the command `doubt`")
-        self.assertTrue("slices" in text, "skills/ledger/SKILL.md does not name the scope slices")
-
-
 class TestRunYamlScenarios(SkillRunCase):
     def run_yaml(self):
         return yaml.safe_load(read(self.run_dir / "run.yaml"))
@@ -584,96 +360,6 @@ class TestRunYamlScenarios(SkillRunCase):
         steps = [(e["step"], e["event"]) for e in self.run_yaml()["events"]]
         self.assertIn(("idea", "stopped"), steps)
 
-    def test_no_example_line_names_an_old_step_or_phase(self):
-        """Requirement (ledger-tool of merge-explore-propose): explore and propose are refused on a new write."""
-        for line, _ in self.lines():
-            argv = shlex.split(line.replace("<", "_").replace(">", "_"))
-            for option in ("--step", "--phase"):
-                if option in argv:
-                    self.assertNotIn(argv[argv.index(option) + 1], ("explore", "propose"), line)
-
-    def test_the_idea_skill_text_calls_the_event_command(self):
-        for rel in ("SKILL.md", "WRITE.md"):
-            path = SKILLS / "idea" / rel
-            self.assertTrue(path.is_file(), "skills/idea/%s does not exist" % rel)
-            self.assertRegex(read(path), r"ledger\.py event|idea-to-code:ledger", rel)
-        self.assertIn("plan gate", read(SKILLS / "idea" / "WRITE.md").lower())
-
-
-class TestSkillText(unittest.TestCase):
-    FIVE = ("grilling/SKILL.md", "idea/SKILL.md", "idea/WRITE.md", "build/SKILL.md",
-            "verify/SKILL.md")
-    REFERENCES = ("grilling/LEDGER.md", "grilling/RUN.md")
-
-    def test_no_skill_holds_a_retired_line(self):
-        for path in sorted(SKILLS.rglob("*.md")):
-            text = read(path)
-            low = text.lower()
-            rel = path.relative_to(REPO_ROOT)
-            for line in RETIRED:
-                self.assertNotIn(line, low, f"{rel} holds the retired line: {line}")
-            self.assertIsNone(RETIRED_EVENT.search(text), f"{rel} appends an event by hand")
-            if "grilling" in path.parts:
-                self.assertNotIn(RETIRED_DATE, low, f"{rel} takes a time by hand")
-
-    def test_step_commands_and_grilling_name_the_tool(self):
-        for rel in self.FIVE + self.REFERENCES:
-            self.assertTrue((SKILLS / rel).is_file(), "skills/%s does not exist" % rel)
-            text = read(SKILLS / rel)
-            self.assertTrue(
-                "ledger.py" in text or "idea-to-code:ledger" in text,
-                f"skills/{rel} does not name the ledger tool",
-            )
-
-    def test_the_write_stage_moves_the_hash_file_with_the_ledger(self):
-        self.assertTrue((SKILLS / "idea" / "WRITE.md").is_file(), "skills/idea/WRITE.md does not exist")
-        self.assertIn("questions.yaml.sha256", read(SKILLS / "idea" / "WRITE.md"))
-
-
-# Slice S10: the text names the options that write thoughts, evidence, leads_to, the idea and the
-# name of run.yaml. The strings of the S8 workaround, lower case; no file under skills/ holds them.
-WORKAROUND = [
-    "it has no option for them yet",
-    "put what the answer taught you in the `why`",
-    "the `why` of the answer carries it",
-    "into the `--reason` of the entry, or into the `--source`",
-    "write it in the `reason` of the entry, or in the `--source` of the claim",
-    "and set `name` in `run.yaml` to the change name",
-    "and name it in the reason of the entry that cites it",
-]
-S10_OPTIONS = ("--thoughts", "--evidence", "--leads-to")
-
-
-class TestFieldOptionsInTheText(unittest.TestCase):
-    def flat(self, *parts):
-        return re.sub(r"\s+", " ", read(SKILLS.joinpath(*parts)))
-
-    def test_no_file_under_skills_holds_the_workaround_text(self):
-        for path in sorted(SKILLS.rglob("*.md")):
-            low = re.sub(r"\s+", " ", read(path).lower())
-            for text in WORKAROUND:
-                self.assertNotIn(text, low, f"{path.relative_to(REPO_ROOT)} holds: {text}")
-
-    def test_the_ledger_form_names_the_three_options_and_the_idea_command(self):
-        text = self.flat("grilling", "LEDGER.md")
-        for option in S10_OPTIONS:
-            self.assertIn(option, text)
-        self.assertRegex(text, r"ledger\.py idea|run `idea`|`idea` command")
-
-    def test_the_run_file_names_the_evidence_option_and_the_rename_command(self):
-        text = self.flat("grilling", "RUN.md")
-        self.assertIn("--evidence", text)
-        self.assertRegex(text, r"ledger\.py rename|run `rename`|`rename` command")
-        self.assertIn("--name", text)
-
-    def test_the_ledger_skill_names_the_options_and_has_example_lines_of_idea_and_rename(self):
-        text = skill_text()
-        for option in S10_OPTIONS:
-            self.assertIn(option, text)
-        commands = [command_of(line) for line, _ in example_lines(text)]
-        self.assertIn("idea", commands)
-        self.assertIn("rename", commands)
-
 
 class TestAutonomyLines(SkillRunCase):
     """Slice S6 of run-ladder: the ledger skill names `autonomy set` and `autonomy show` with one
@@ -682,9 +368,6 @@ class TestAutonomyLines(SkillRunCase):
     def autonomy_lines(self, word):
         return [l for l, _ in example_lines(skill_text()) if l.startswith("python3 ledger.py autonomy %s " % word)]
 
-    def test_the_skill_has_one_example_line_for_each_command(self):
-        self.assertEqual(len(self.autonomy_lines("set")), 1)
-        self.assertEqual(len(self.autonomy_lines("show")), 1)
 
     def test_the_example_lines_run_in_order_and_show_prints_the_value_that_set_wrote(self):
         self.assertTrue(self.autonomy_lines("set") and self.autonomy_lines("show"), "no autonomy example line")
@@ -706,17 +389,6 @@ class TestQuestionRoundLines(SkillRunCase):
     must put an open entry before `cards`, and `place` on an entry that is open at that point.
     """
 
-    def all_lines(self):
-        return [(l, e) for l, e in example_lines(skill_text())]
-
-    def test_the_example_lines_run_the_round_in_order(self):
-        # Done when: the example lines of the ledger skill run in order (with cards and place)
-        commands = [command_of(l) for l, _ in self.all_lines()]
-        for needed in ("ask", "cards", "place", "pull"):
-            self.assertIn(needed, commands)
-        self.assertLess(commands.index("ask"), commands.index("cards"))
-        self.assertLess(commands.index("cards"), commands.index("place"))
-        self.assertLess(commands.index("place"), commands.index("pull"))
 
     def test_the_cards_line_prints_a_block_and_the_place_line_records_the_entry(self):
         results = self.run_all()
@@ -740,91 +412,6 @@ class TestQuestionRoundLines(SkillRunCase):
         self.assertTrue(entry["background"])
         self.assertEqual(sorted(entry["pros"]), sorted(entry["options"]))
         self.assertEqual(sorted(entry["cons"]), sorted(entry["options"]))
-
-    def test_no_example_line_sends_with_ask_via_inbox(self):
-        for line, _ in self.all_lines():
-            self.assertNotIn("--via inbox", line)
-
-    def test_the_text_names_the_round_and_the_saved_thread(self):
-        text = re.sub(r"\s+", " ", skill_text())
-        for word in ("`cards`", "`place`", "`pull`", "inbox/"):
-            self.assertIn(word, text)
-        low = text.lower()
-        self.assertRegex(low, r"`cards`.*\bsend\b.*`place`.*`pull`")
-
-
-class TestCountAndDocs(unittest.TestCase):
-    def test_count_phrase_counts_the_ledger_skill(self):
-        for rel in ("README.md", "docs/reference/setup.md"):
-            text = read(REPO_ROOT / rel)
-            self.assertIn(NEW_COUNT, text, rel)
-            self.assertNotIn(OLD_COUNT, text, rel)
-        self.assertNotIn(OLD_COUNT, read(REPO_ROOT / "maintainer" / "check_tree.py"))
-        self.assertIn(NEW_COUNT, read(REPO_ROOT / "maintainer" / "check_tree.py"))
-
-    def test_reference_docs_hold_one_link_to_the_ledger_skill(self):
-        hits = {}
-        for path in sorted(DOCS_REFERENCE.rglob("*.md")):
-            n = len(LINK_RE.findall(read(path)))
-            if n:
-                hits[path.name] = n
-        self.assertEqual(hits, {"README.md": 1})
-
-
-KEPT_LIST = re.compile(r"\blist\b|\brecords?\b", re.IGNORECASE)
-EACH_KEEP = re.compile(r"\b(each|every|per)\b[^.]*\bkeep\b|\badds?\b|\bappends?\b|\boldest\b", re.IGNORECASE)
-NEWEST = re.compile(r"\b(newest|latest|last|most recent)\b", re.IGNORECASE)
-WRITER = re.compile(r"\b(written|wrote|writes)\b[^.;)]*`(ask|answer|choice|replace)`", re.IGNORECASE)
-
-
-class TestTheRecordOfAKeepInTheText(unittest.TestCase):
-    """Fix round 2 after verify of idea-stages-and-ledger, finding 2: the text says that `kept` is a
-    list with one record for each keep, and that the `**Kept:**` line holds the reason of the newest
-    keep. Each test looks for the fact with loose patterns, in one sentence."""
-
-    def ledger_bullet(self, command):
-        lines = [l for l in skill_text().splitlines() if re.match(r"- `%s[` ]" % re.escape(command), l)]
-        self.assertEqual(len(lines), 1, "no single bullet of `%s` in skills/ledger/SKILL.md" % command)
-        return lines[0]
-
-    def assert_list_of_keeps(self, text, where):
-        hits = [s for s in sentences(text) if "kept" in s and KEPT_LIST.search(s) and EACH_KEEP.search(s)]
-        self.assertTrue(hits, "%s says in no sentence that `kept` is a list with one record for each keep:\n%s"
-                        % (where, text))
-
-    def test_the_keep_item_of_the_ledger_skill_says_kept_is_a_list_of_one_record_per_keep(self):
-        self.assert_list_of_keeps(self.ledger_bullet("keep"), "the item of `keep` in skills/ledger/SKILL.md")
-
-    def test_the_kept_line_of_the_form_says_kept_is_a_list(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        kept_lines = [l for l in form.splitlines() if re.match(r"\s*kept:", l)]
-        self.assertTrue(kept_lines, "the form in skills/grilling/LEDGER.md holds no kept: line")
-        self.assertRegex(kept_lines[0], r"(?i)\blist\b|\[\]|\brecords?\b|\beach keep\b",
-                         "the kept: line of the form does not say that `kept` is a list")
-
-    def test_the_text_on_keep_in_the_form_says_each_keep_adds_a_record(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        items = [l for l in form.splitlines() if re.match(r"- `keep[` ]", l)]
-        self.assertEqual(len(items), 1, "no single item of `keep` in skills/grilling/LEDGER.md")
-        self.assert_list_of_keeps(items[0], "the item of `keep` in skills/grilling/LEDGER.md")
-
-    def test_the_kept_line_of_the_decisions_file_holds_the_reason_of_the_newest_keep(self):
-        form = read(SKILLS / "grilling" / "LEDGER.md")
-        hits = [s for s in sentences(form) if "**Kept:**" in s and NEWEST.search(s)]
-        self.assertTrue(hits, "no sentence of skills/grilling/LEDGER.md says that the **Kept:** line "
-                              "holds the reason of the newest keep")
-
-
-class TestTheDoubtItemNamesNoWriter(unittest.TestCase):
-    """Fix round 2 after verify of idea-stages-and-ledger, finding 3: a doubt goes on every decision
-    that the agent settled, so the item of `doubt` in skills/ledger/SKILL.md names no command as the
-    writer of the entry."""
-
-    def test_the_doubt_item_names_no_command_as_the_writer_of_the_entry(self):
-        lines = [l for l in skill_text().splitlines() if re.match(r"- `doubt[` ]", l)]
-        self.assertEqual(len(lines), 1, "no single bullet of `doubt` in skills/ledger/SKILL.md")
-        self.assertIsNone(WRITER.search(lines[0]),
-                          "the item of `doubt` still names a command as the writer: %s" % lines[0])
 
 
 if __name__ == "__main__":

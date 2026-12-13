@@ -1,0 +1,1133 @@
+idea: "Cut the kit's test suite (about 1300 tests, 10 to 17 minutes) to what earns its keep, without losing the checks that catch real breaks"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "The suite holds about 1300 tests (owner's count)"
+    mark: false
+    source: "evidence/03-test-sort"
+    read_at: "c0426d8"
+  - id: "c2"
+    claim: "A few test files take most of the run time"
+    mark: true
+    source: "evidence/01-suite-timing"
+    read_at: "c0426d8"
+  - id: "c3"
+    claim: "Most of the run time goes to subprocess calls (python, git, openspec) inside tests"
+    mark: false
+    source: "evidence/01-suite-timing"
+    read_at: "c0426d8"
+  - id: "c4"
+    claim: "A large share of the tests assert wording of skill and doc text, not the behaviour of a script"
+    mark: true
+    source: "evidence/01-suite-timing"
+    read_at: "c0426d8"
+  - id: "c5"
+    claim: "The suite runs in one process, one test at a time, with no parallel runner"
+    mark: true
+    source: ".github/workflows/ci.yml:72"
+    read_at: "c0426d8"
+  - id: "c6"
+    claim: "check_tree.py reads every file under the checkout, untracked files included"
+    mark: true
+    source: "maintainer/check_tree.py:1014"
+    read_at: "ca5a1b9"
+  - id: "c7"
+    claim: "Of the tree check, a, b, c, d and h are tool or link checks; 1-7, e and g check wording; 8, 9, 10 and f mix both; i is borderline"
+    mark: true
+    source: "evidence/02-tree-check-sort"
+    read_at: "c0426d8"
+  - id: "c8"
+    claim: "Twelve SHALLs in the workflow-docs spec require a wording check of the tree check"
+    mark: true
+    source: "evidence/02-tree-check-sort"
+    read_at: "c0426d8"
+  - id: "c9"
+    claim: "Of 2388 tests, 1292 are word tests, 977 run code, 100 check a machine-read file and 19 mix; 25 files are word tests only"
+    mark: true
+    source: "evidence/03-test-sort"
+    read_at: "c0426d8"
+  - id: "c10"
+    claim: "In a clean clone the slowest files are test_phase_documents (222 s, tree check on copies) and test_ledger (171 s, a new ledger.py process per call)"
+    mark: true
+    source: "evidence/01-suite-timing"
+    read_at: "c0426d8"
+  - id: "c11"
+    claim: "The build has a path with no test steps for a repo without specs"
+    mark: true
+    source: "skills/slice-build/NO-SPECS.md:5"
+    read_at: "ca5a1b9"
+  - id: "c12"
+    claim: "The requirement One step command takes an idea to a reviewed change stands as the delta reads it"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:9"
+    read_at: "ca5a1b9"
+  - id: "c13"
+    claim: "The requirement The checklist of a build holds one step per slice stands as the delta reads it"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md"
+    read_at: "c0426d8"
+critical:
+  - behaviour: "The tree check keeps its leak guards"
+    criterion: "security"
+    why: "Check 9 and check a keep private words and local paths out of public files; a wrong split of check 9 would let a leak through."
+    by: "agent"
+    at: "2026-12-12T17:22:53Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T17:05:01Z"
+    question: "Does the suite keep tests that check the wording of skill and doc text?"
+    background: "About 1,231 of 2,388 tests search skill files for sentences that match a few patterns; they test words, not what an agent does."
+    options:
+      a: "No word tests at all"
+      b: "Keep them only as the acceptance test of their slice, deleted at archive"
+    pros:
+      a: "No tests that freeze prose; the suite shrinks by about half"
+      b: "A slice still has a red check while it is built"
+    cons:
+      a: "A text slice of the build needs another red check"
+      b: "They still bend the writing during the build"
+    recommended: "b"
+    reason: "Keeps the build's red check for text slices."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "About half the suite is deleted"
+    answer:
+      choice: "a"
+      text: null
+      why: "Sure we can fix the checks, but as you wrote, They test words, not behavior. I don't see the point in testing words AT ALL"
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:05:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T17:05:16Z"
+    question: "Does the change cover only this repo's suite, or also the flow's rule that makes every slice start with a failing test?"
+    background: "Word tests exist because the build requires a red test before each slice; a slice that only edits skill text can only get a word test. Fixing only this repo leaves that rule, so every agent-kit repo using the flow grows word tests again."
+    options:
+      a: "This repo's suite only"
+      b: "The suite and the flow's rule for text-only slices"
+    pros:
+      a: "Small and quick"
+      b: "The growth stops for every repo, this one included"
+    cons:
+      a: "The next build writes new word tests at once"
+      b: "Touches the build and verify skills, which the Build change (#62) edits too"
+    recommended: "b"
+    reason: "Without the rule change the suite grows back from the next build on."
+    stakes: "The size of the change"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The build skill gets a rule for text-only slices"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Without the rule change the suite grows back from the next build on."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:06:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9NKEY18N0SZBV2VHBBCGP91"
+      key: "q-5b87470d"
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T17:05:16Z"
+    question: "Which of the tree check's own text checks stay?"
+    background: "check_tree.py also checks text: links and file names that exist, the version in four places, config keys of the old form, but also wording such as 'the four parts are called phases'. The first kind breaks a tool or a reader's path when wrong; the second is word checking."
+    options:
+      a: "Keep all of check_tree.py"
+      b: "Keep only checks that a tool or a link relies on; drop the wording checks"
+      c: "Drop every text check, check_tree.py included"
+    pros:
+      a: "No work"
+      b: "Broken links, names and keys are still caught"
+      c: "Nothing tests words at all"
+    cons:
+      a: "Word checks stay, against your rule"
+      b: "Each check must be sorted by hand"
+      c: "A dead link or a wrong key name reaches users"
+    recommended: "b"
+    reason: "A dead link or a wrong key breaks a run; a wording choice does not."
+    stakes: "What still guards the text"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "check_tree.py loses its wording checks"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A dead link or a wrong key breaks a run; a wording choice does not."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:06:17Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9NKEY18N0SZBV2VHBBCGP91"
+      key: "q-62aa4103"
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T17:05:16Z"
+    question: "What checks the behaviour of the skills once word tests are gone?"
+    background: "Today only the verify reader compares the text with the spec. claude plugin eval runs a prompt in a real session and grades what the agent does, but each run is a paid model call."
+    options:
+      a: "The verify reader only"
+      b: "The verify reader now, evals in a later change"
+      c: "Evals for the key behaviours in this change"
+    pros:
+      a: "No new cost"
+      b: "This change stays small; evals get their own design"
+      c: "Behaviour is tested at once"
+    cons:
+      a: "No test runs an agent at all"
+      b: "A gap until the eval change lands"
+      c: "Model cost on every run; a new tool in the flow"
+    recommended: "b"
+    reason: "Evals need their own design (cost, cases, CI); mixing them in slows this change."
+    stakes: "What guards the skills after the cut"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A Board card for an eval change"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Evals need their own design (cost, cases, CI); mixing them in slows this change."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:06:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9NKEY18N0SZBV2VHBBCGP91"
+      key: "q-d886c2f7"
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T17:06:55Z"
+    question: "Which tests count as word tests and are deleted?"
+    options:
+      a: "A test whose assertion searches prose of a Markdown or text file; a test that runs code, or parses a file a tool reads (YAML, JSON, workflow), stays"
+      b: "Every test that reads a text file"
+    cons:
+      b: "Would also delete tests of the config example and the CI workflow, which a tool parses"
+    recommended: "a"
+    reason: "Follows the owner's rule: words go, machine-read contracts stay, as q3 settled for the tree check."
+    predicted_answer: null
+    predicted_outcome: "About 1,200 tests deleted"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:06:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T17:06:55Z"
+    question: "Does the change fix the tree check that reads untracked files?"
+    options:
+      a: "Yes: the check reads only files git tracks"
+      b: "No, a separate fix"
+    cons:
+      b: "The slowest tests stay slow and fail in a checkout with worktrees"
+    recommended: "a"
+    reason: "It is the main cause of the slow suite on the owner's machine."
+    predicted_answer: null
+    predicted_outcome: "A tree check of a few seconds in the main checkout"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:06:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T17:06:55Z"
+    question: "What does the build do for a slice that only changes text, in place of a failing test?"
+    background: "Today each slice starts with a tests commit that must fail. A slice that only edits skill or doc text can only get a word test, which is now ruled out."
+    options:
+      a: "No tests commit: the slice runs the tree check, and verify's reader checks the text against the spec"
+      b: "A fresh reader sub-agent checks the slice's text against its scenarios before the code commit"
+      c: "The slice writes an eval case in place of a test"
+    pros:
+      a: "Simplest; no new step"
+      b: "A semantic check per slice, not only at the end"
+      c: "Tests real behaviour"
+    cons:
+      a: "A wrong rule is found only at verify"
+      b: "One more agent call per text slice"
+      c: "Needs the eval change first; model cost"
+    recommended: "a"
+    reason: "Verify already reads every changed text against the spec; a second reader per slice adds cost for little."
+    stakes: "How the flow guards text slices"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The build skill names a text-only slice and skips its tests commit"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Verify already reads every changed text against the spec; a second reader per slice adds cost for little."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:07:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9NKHXG7H4K3AD65J271AK4W"
+      key: "q-81912b83"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T17:06:55Z"
+    question: "How does this change line up with the Build change that is being built now?"
+    background: "The Build change (#62) edits the build and verify skills and is writing new word tests in its slices right now. This change deletes word tests and edits the same skills."
+    options:
+      a: "Tell the Build run now to stop writing word tests; this change builds after #62 merges"
+      b: "Let #62 finish as planned; this change builds after it and deletes its word tests too"
+      c: "Pause #62 until this change is merged"
+    pros:
+      a: "No new word tests; no conflict in the skills"
+      b: "No disturbance to a running build"
+      c: "The rule is in place before #62 goes on"
+    cons:
+      a: "The Build run's plan changes mid-build"
+      b: "#62 adds more tests that this change then deletes"
+      c: "Holds up the Build change"
+    recommended: "b"
+    reason: "Changing a build mid-flight costs more than deleting its tests later."
+    stakes: "Order of the two changes"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "This change waits for #62 to merge"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Changing a build mid-flight costs more than deleting its tests later."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:08:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9NKHXG7H4K3AD65J271AK4W"
+      key: "q-05996640"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T17:10:49Z"
+    question: "Do the two borderline checks of the tree check stay: e (a harness tool name never stands alone) and i (no file names a config key of the old form)?"
+    options:
+      a: "Keep i, drop e"
+      b: "Drop both"
+      c: "Keep both"
+    cons:
+      b: "An old key name in a skill makes an agent write a key that check_config.py refuses"
+      c: "e checks how prose names a tool, a wording rule"
+    recommended: "a"
+    reason: "i guards the config file that check_config.py reads; e only guards wording."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:10:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T17:14:37Z"
+    question: "How are the borderline tests of the sort settled?"
+    options:
+      a: "Prose inside YAML, SVG labels and file-exists tests are word tests and go; the ledger skill's example lines that run against ledger.py stay; tests that run the tree check on the real repo go, since the check command runs it"
+      b: "Keep every borderline test"
+    cons:
+      b: "Prose in YAML and SVG labels are wording; a file that another file names is already checked by check 8; the real-repo tree check runs as the repo's check command in CI"
+    recommended: "a"
+    reason: "Applies the owner's rule: a test stays only when a tool reads what it checks."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:14:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The example lines of the ledger skill may be read as prose by the owner, who wants no text tested at all."
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T17:15:37Z"
+    question: "Does the change also speed up the code tests that remain?"
+    background: "Even in a clean clone the code tests are slow: test_ledger takes 171 s for 334 tests because each test starts ledger.py as a new process, and files run one after another on a 16-core machine."
+    options:
+      a: "No: cut the word tests and fix the tree check only"
+      b: "Run the test files in parallel with a small runner script"
+      c: "Parallel runner, and call the scripts inside the test process where a test does not need a real process"
+    pros:
+      a: "Smallest change"
+      b: "Wall time drops to about the slowest file; no test changes"
+      c: "Fastest"
+    cons:
+      a: "The suite may still take minutes"
+      b: "A new script in CI and in the test command"
+      c: "Rewrites hundreds of code tests; an in-process call can hide an exit-code or environment bug"
+    recommended: "b"
+    reason: "Most of the gain for little work, and every test keeps calling the real script."
+    stakes: "How long the suite takes after the cut"
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A runner in maintainer/ that the test command and CI call"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: Most of the gain for little work, and every test keeps calling the real script."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:22:20Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9NM1Q80303WKR4G739THMJF"
+      key: "q-9c9ae1b6"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T17:22:52Z"
+    question: "What are the parts of the change?"
+    options:
+      a: "Four parts: the tree check, a test runner, the suite cut, and the build rule for text-only slices (with its spec deltas)"
+      b: "One part per test file"
+    cons:
+      b: "The suite cut is one rule applied to many files, not a part each"
+    recommended: "a"
+    reason: "Each part has its own file set and its own way of being proven."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:22:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T17:22:52Z"
+    question: "Test seam of the tree check: where do its tests go?"
+    options:
+      a: "check_tree.py run as a command, with --tree on a copied tree, and on a temporary git repo that holds an untracked file"
+    cons: null
+    recommended: "a"
+    reason: "The existing tests already run it this way; a temporary git repo is the only way to see tracked against untracked files."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:22:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T17:22:52Z"
+    question: "Test seam of the test runner: where do its tests go?"
+    options:
+      a: "The runner run as a command on a fixture folder of small test files that pass, fail and error"
+    cons: null
+    recommended: "a"
+    reason: "The exit code and the summary are what CI and the build read."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:22:52Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T17:22:53Z"
+    question: "How is the suite cut proven?"
+    options:
+      a: "Not by a new test: the suite passes after the cut, and verify's reader checks that no test left searches prose"
+      b: "A check that fails on any test that reads a Markdown file"
+    cons:
+      b: "Would forbid tests of machine-read Markdown such as tasks.md ticks, and is itself a rule about words"
+    recommended: "a"
+    reason: "Deleting tests adds no behaviour; the owner chose the verify reader as the text guard."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:22:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T17:22:53Z"
+    question: "How is the build rule for text-only slices proven?"
+    options:
+      a: "Not by a test: the tree check and verify's reader, as the owner chose for text slices"
+    cons: null
+    recommended: "a"
+    reason: "The rule is skill text, and the owner ruled out word tests."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:22:53Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-12T17:23:01Z"
+    question: "How does the build of this change treat its own text-only slices, while the installed plugin still has the old rule?"
+    background: "The build of this change runs with the released plugin, whose rule asks a failing test before every slice. This change's slices for the build rule and the spec text change only text, so the old rule would ask for word tests that this same change forbids."
+    options:
+      a: "The plan marks those slices text-only, and the build skips their tests commit as a departure you approve at the plan gate"
+      b: "Follow the old rule, and delete those word tests in the last slice"
+    pros:
+      a: "No word test is ever written"
+      b: "No departure from the released flow"
+    cons:
+      a: "A departure from the released build rule, named in the build report"
+      b: "Writes tests only to delete them"
+    recommended: "a"
+    reason: "Writing tests to delete them is waste, and the departure is the very rule this change brings."
+    stakes: "How this change is built"
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The build report names a departure for each text-only slice"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Writing tests to delete them is waste, and the departure is the very rule this change brings."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T17:24:23Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9NMFAVGHS9CJM403FPXQ91X"
+      key: "q-7e5b0f12"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-12T17:23:37Z"
+    question: "Which files does the tree check read?"
+    options:
+      a: "git ls-files --cached --others --exclude-standard from the repo root; the --tree mode keeps walking the copied folder"
+      b: "Only files git tracks (--cached)"
+      c: "Keep the walk and skip a list of folders"
+    cons:
+      b: "Misses a new file before git add, so the check passes a file it never read"
+      c: "Every new ignored folder must be added by hand"
+    recommended: "a"
+    reason: "Reads what git would commit and nothing git ignores; the tests copy a tree with no git, so --tree keeps the walk."
+    predicted_answer: null
+    predicted_outcome: "825 files read in the main checkout"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:23:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A file that is ignored on purpose but still read by a check today (none known) would stop being checked."
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T17:23:37Z"
+    question: "What is the interface of the test runner?"
+    options:
+      a: "python3 maintainer/run_tests.py [--jobs N] [pattern ...]: runs each matching file as python3 -m unittest <module> in its own process, at most N at once (default: the CPU count); prints one line per file and a summary; exit 0 when all pass, 1 when a file fails or errors, 2 on a wrong call"
+      b: "A unittest TestRunner subclass that runs tests in threads"
+    cons:
+      b: "Tests that change the working folder or the environment would race in one process"
+    recommended: "a"
+    reason: "One process per file keeps each file as isolated as today."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:23:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T17:23:37Z"
+    question: "Which library does the runner use?"
+    options:
+      a: "The standard library only: subprocess and concurrent.futures"
+      b: "pytest with pytest-xdist"
+    cons:
+      b: "A new dependency, and the suite is written for unittest"
+    recommended: "a"
+    reason: "What the language gives comes first; the kit adds no dependency."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-12T17:23:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-12T17:23:38Z"
+    question: "Where is the runner named?"
+    options:
+      a: "repo.commands.test in this repo's i2c.yaml and the test step of .github/workflows/ci.yml"
+    cons: null
+    recommended: "a"
+    reason: "The build and CI read the test command from these two places."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:23:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T17:23:38Z"
+    question: "How does the build know that a slice is text-only?"
+    options:
+      a: "Every row that its Seam line names says Not proven by a test in the seam map; such a slice is built by the path of a repo without specs"
+      b: "A new line Kind: text in the slice block"
+    cons:
+      b: "A new field of the slice block, in the setup-written config rules too, which needs a version step"
+    recommended: "a"
+    reason: "Reuses the seam map and the no-test path that exist; no new field."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:23:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A slice that changes code and also names only rows Not proven by a test would wrongly skip its tests."
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T17:23:38Z"
+    question: "Does the change edit a file that setup writes into a repo?"
+    options:
+      a: "No: the build skills hold the exception; the config example keeps its words tests first, which stay true for slices with a seam"
+      b: "Yes: reword the config example, with a new config version"
+    cons:
+      b: "A migration step and a version record for a wording change, and #62 takes version 5 first"
+    recommended: "a"
+    reason: "The rule lives in the skills that the build loads."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:23:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The config example keeps the words tests first, which a reader may take as true for text-only slices too."
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "question"
+    status: "settled"
+    opened_by: "q14"
+    replaces: "q20"
+    asked: "2026-12-12T17:23:57Z"
+    question: "Which library does the runner use?"
+    background: null
+    options:
+      a: "The standard library only: subprocess and concurrent.futures"
+      b: "pytest with pytest-xdist"
+    pros:
+      a: "No new dependency"
+      b: "A known parallel runner"
+    cons:
+      a: "A small script to keep"
+      b: "A new dependency for a suite written for unittest"
+    recommended: "a"
+    reason: "The order of the topic libraries puts what the language gives first. The earlier entry named a spec that holds no such rule."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: "The standard library covers a process pool."
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:23:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T17:24:40Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Five slices: S1 the tree check reads only files git would commit; S2 the parallel test runner, named in the test command and CI; S3 the tree check drops its wording checks and keeps its tool, link and leak checks; S4 the word tests and their helpers are deleted; S5 the build rule for text-only slices. S4 and S5 are text-only or test-only slices with no tests commit"
+      b: "One slice per part, the word tests first"
+    cons:
+      b: "Deleting the word tests before the tree check is split would delete tests of checks that stay"
+    recommended: "a"
+    reason: "Each part is independent; S1 and S2 first give a fast suite for the later slices, and S3 before S4 keeps the tests of the checks that stay."
+    predicted_answer: null
+    predicted_outcome: "5 slices, 3 with a tests commit"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:24:40Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "S4 deletes hundreds of tests in one slice; a reviewer may want it split by file group."
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: "q5"
+    asked: "2026-12-12T17:31:10Z"
+    question: "Which tests count as word tests and are deleted?"
+    background: null
+    options:
+      a: "A test whose assertion searches prose of a Markdown or text file; a test that runs code, or parses a file a tool reads (YAML, JSON, workflow), stays"
+      b: "Every test that reads a text file"
+    pros:
+      a: "Keeps the tests of machine-read files"
+      b: "A simpler rule"
+    cons:
+      a: "Each test must be sorted"
+      b: "Would also delete tests of the config example and the CI workflow, which a tool parses"
+    recommended: "a"
+    reason: "Follows the owner's rule: words go, machine-read contracts stay, as the answer on the tree check settled."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "About 1,200 tests deleted"
+    answer:
+      choice: "a"
+      text: null
+      why: "Words go, machine-read contracts stay."
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:31:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q18"
+    replaces: null
+    asked: "2026-12-12T17:32:01Z"
+    question: "Does the strict Antigravity check (check d) see ignored files?"
+    options:
+      a: "No: it runs on a temporary copy of the listed files"
+    cons: null
+    recommended: "a"
+    reason: "The check must read what git would commit, as the other checks do."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:01Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T17:32:02Z"
+    question: "Do the wording requirements of the workflow-docs spec stay as rules of the documents?"
+    options:
+      a: "Yes, without the tree check: verify's reader reads the documents against them"
+      b: "No: remove them"
+    cons:
+      b: "The documents lose the rules that say what each one must hold"
+    recommended: "a"
+    reason: "The owner ruled out checking words by machine, not the rules for what the documents say."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The owner may want the wording requirements removed too, since no machine checks them."
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q25"
+    replaces: null
+    asked: "2026-12-12T17:32:03Z"
+    question: "Which tests does the tree-check slice delete?"
+    options:
+      a: "The tests of the dropped checks go with the checks; the word-test slice deletes the rest"
+    cons: null
+    recommended: "a"
+    reason: "A dropped check takes its tests with it, so each slice leaves the suite green."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T17:32:03Z"
+    question: "When does the checklist step of a text-only slice turn to doing?"
+    options:
+      a: "At the slice's first commit, since it has no tests commit"
+    cons: null
+    recommended: "a"
+    reason: "Today the step turns at the first tests commit, which a text-only slice does not have."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T17:32:03Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
