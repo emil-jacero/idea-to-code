@@ -1470,5 +1470,107 @@ class BudgetTest(InboxReadBase):
                 self.assertEqual(len([r for r in interactions if "inbox:%s" % ident in r["source"]]), 1)
 
 
+RECORD_LINE = r"(?m)^%s " % ID
+
+
+class NoInboxAndWrongCallTest(InboxReadBase):
+    """Slice S9 of context-inbox: no Inbox, no thread and wrong calls.
+
+    "No Plannotator data folder" is the default place with nothing there: no `--data-dir`, no
+    PLANNOTATOR_DATA_DIR, and a scratch HOME with no `.plannotator` (interface sheet: `--data-dir`
+    defaults to PLANNOTATOR_DATA_DIR, else `<home>/.plannotator`). A `--data-dir` that names a folder
+    that does not exist is a wrong call (exit 2), not "no data folder".
+    The Inbox with answered cards is S5's: the settled reaction of the base fixture (seq 13), the card
+    of TALLY with its sent answer (seq 15 to 19) and the unmatched answered card (seq 20 to 23).
+    """
+
+    append = AnswerTest.append
+    ask = AnswerTest.ask
+    append_unmatched = UnmatchedCardTest.append_unmatched
+
+    def env_without_data(self):
+        env = self.env()
+        del env["PLANNOTATOR_DATA_DIR"]
+        return env
+
+    def read_without_data(self):
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".plannotator")))
+        return subprocess.run([sys.executable, INBOX, "read", "--run", self.run_dir], capture_output=True,
+                              text=True, env=self.env_without_data(), cwd=self.repo)
+
+    def read_at(self, run, data):
+        return subprocess.run([sys.executable, INBOX, "read", "--run", run, "--data-dir", data],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def off_notes(self):
+        return [r for r in self.records() if r["type"] == "status" and r["body"].get("part") == "inbox"
+                and r["body"].get("state") == "off"]
+
+    def test_read_before_a_thread_is_linked_writes_nothing(self):
+        # Scenario "A read before a thread is linked writes nothing": the run has no `event` of kind
+        # `thread` and the Inbox holds answered cards (a matched sent answer, an unmatched answered card
+        # and a settled reaction). Exit 0, no record and no record line in the output; and, since the
+        # requirement says the reader MUST write nothing for a run that has linked no thread, no raw
+        # line is copied under `inbox/` and no `inbox-cursor.json` is written (a cursor written now
+        # would skip the lines of a thread linked later).
+        self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        self.append_unmatched()
+        before = self.log_bytes()
+        done = self.read()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assertNotRegex(done.stdout, RECORD_LINE)
+        raw = os.path.join(self.run_dir, "inbox")
+        self.assertFalse(os.path.isdir(raw) and os.listdir(raw), raw)
+        self.assertFalse(os.path.exists(os.path.join(self.run_dir, "inbox-cursor.json")))
+
+    def test_no_data_folder_writes_one_off_note(self):
+        # Scenario "No data folder writes one off note": two reads with no Plannotator data folder;
+        # the log holds exactly one `status` with part `inbox` and state `off`, and both exit 0. The
+        # run links a thread, as a read before that writes nothing (interface sheet, Order). The
+        # first read prints the record's line `<id> status off`; the second prints no record line.
+        self.link(LINKED)
+        first = self.read_without_data()
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        second = self.read_without_data()
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        off = self.off_notes()
+        self.assertEqual(len(off), 1, off)
+        self.assertIn("%s status off" % off[0]["id"], first.stdout.splitlines())
+        self.assertNotRegex(second.stdout, RECORD_LINE)
+
+    def test_no_data_folder_and_no_linked_thread_writes_nothing(self):
+        # Requirement "The reader reads only the linked threads of the project of the run": it MUST
+        # write nothing for a run that has linked no thread, so the `off` note waits for a link; and
+        # the interface sheet gives exit 0 for no linked thread and for no data folder.
+        self.ask(TALLY)
+        before = self.log_bytes()
+        done = self.read_without_data()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+        self.assertNotRegex(done.stdout, RECORD_LINE)
+
+    def test_data_dir_that_does_not_exist_exits_2(self):
+        # Scenario "A data-dir that does not exist exits 2". It is a wrong call, not "no data folder",
+        # so it writes no `off` note either.
+        self.link(LINKED)
+        before = self.log_bytes()
+        done = self.read_at(self.run_dir, os.path.join(self.home, "no-such-data-folder"))
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_missing_run_folder_exits_2(self):
+        # Scenario "A missing run folder exits 2": with a real data folder, and with none at all.
+        missing = os.path.join(os.path.dirname(self.run_dir), "no-such-run")
+        with self.subTest(data="fixture data folder"):
+            self.assertEqual(self.read_at(missing, self.data).returncode, 2)
+        with self.subTest(data="no data folder"):
+            done = subprocess.run([sys.executable, INBOX, "read", "--run", missing], capture_output=True,
+                                  text=True, env=self.env_without_data(), cwd=self.repo)
+            self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
