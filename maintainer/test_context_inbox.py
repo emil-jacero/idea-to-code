@@ -15,6 +15,7 @@ at `<home>/.i2c/runs/<root with / as ->/<run>`, as skills/grilling/RUN.md finds 
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -383,6 +384,116 @@ class FormatBreakTest(InboxReadBase):
                 self.assert_names(done.stderr, field)
                 self.assertEqual(self.log_bytes(), log_before)
                 self.assertEqual(self.cursor_bytes(), cursor_before)
+
+
+CARD = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "card")
+CARD_MESSAGE = "msg_01HXTESTCARD0000000000000"
+SAME_KEY = "which-file-holds-the-tally"
+NORMALIZED_KEY = "where-does-the-count-live"
+
+
+class CardMatchTest(InboxReadBase):
+    """Slice S3 of context-inbox: a card is matched to an open question.
+
+    Each folder under maintainer/fixtures/context/inbox/card holds lines that a test appends to the
+    files of the same name in the project of the checkout. `same-line` and `normalized` each add, in
+    thread LINKED, an agent message CARD_MESSAGE (seq 15) and one unanswered card of it (seq 16):
+    `same-line` with the first line `Which file holds the tally?` and the key SAME_KEY,
+    `normalized` with `**Where does the  COUNT live?**` and the key NORMALIZED_KEY. `changed-state`
+    holds a later snapshot of the `normalized` card (seq 17): a new revision with another
+    `holds_up`, still unanswered. Plannotator's question id is `<message id>/<key>`, so the `ref`
+    of the `status` `sent` is that id. The asks come from the scenarios of the spec.
+    """
+
+    def append_case(self, case):
+        folder = os.path.join(CARD, case)
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY)
+        for name in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, name), "rb") as f:
+                lines = f.read()
+            with open(os.path.join(project, name), "ab") as f:
+                f.write(lines)
+
+    def ask(self, text):
+        done = subprocess.run([sys.executable, RECORD, "add", "question", "--ask", text, "--background",
+                               "A made-up background.", "--choice", "In the core", "--choice", "In the reader",
+                               "--run", self.run_dir], capture_output=True, text=True, env=self.env(),
+                              cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def sent(self):
+        return [r for r in self.records() if r["type"] == "status" and r["body"].get("state") == "sent"]
+
+    def test_card_matches_the_question_with_the_same_first_line(self):
+        # Scenario "A card matches the question with the same first line": a status with state
+        # `sent` names that question, its ref is `<message id>/<key>`, and the output has its line
+        # `<id> status sent` (interface sheet: one line per record written).
+        self.link(LINKED)
+        question = self.ask("Which file holds the tally?")
+        self.append_case("same-line")
+        done = self.read_ok()
+        sent = self.sent()
+        self.assertEqual(len(sent), 1, sent)
+        self.assertEqual(sent[0]["about"], [question])
+        self.assertEqual(sent[0]["body"]["ref"], "%s/%s" % (CARD_MESSAGE, SAME_KEY))
+        self.assertIn("%s status sent" % sent[0]["id"], done.stdout.splitlines())
+        self.assertEqual(done.stdout.splitlines()[-1], "cursor 16")
+
+    def test_case_emphasis_spacing_and_closing_punctuation_are_set_aside(self):
+        # Scenario "Case, emphasis marks, spacing and closing punctuation are set aside": the card
+        # line `**Where does the  COUNT live?**` matches the ask `where does the count live`. A
+        # second open question whose first line differs by a word gets no status, so a reader that
+        # names every open question, or the wrong one, fails.
+        self.link(LINKED)
+        question = self.ask("where does the count live")
+        decoy = self.ask("where does the counter live")
+        self.append_case("normalized")
+        self.read_ok()
+        sent = self.sent()
+        self.assertEqual([r["about"] for r in sent], [[question]])
+        self.assertFalse([r for r in self.records() if r["type"] == "status" and decoy in r["about"]])
+
+    def test_card_seen_again_gets_no_second_status(self):
+        # Scenario "A card seen again gets no second status": the question already has a status
+        # `sent` for the card from an earlier read, and the card changes state.
+        self.link(LINKED)
+        question = self.ask("where does the count live")
+        self.append_case("normalized")
+        self.read_ok()
+        self.assertEqual(len(self.sent()), 1)
+        self.append_case("changed-state")
+        again = self.read_ok()
+        sent = self.sent()
+        self.assertEqual(len(sent), 1, sent)
+        self.assertEqual(sent[0]["about"], [question])
+        self.assertNotRegex(again.stdout, r"(?m) status sent$")
+
+    def test_card_seen_again_in_the_same_read_gets_no_second_status(self):
+        # Scenario "A card seen again gets no second status", within one read: the card's first
+        # snapshot and its changed state are both new, and one status `sent` is written.
+        self.link(LINKED)
+        question = self.ask("where does the count live")
+        self.append_case("normalized")
+        self.append_case("changed-state")
+        done = self.read_ok()
+        sent = self.sent()
+        self.assertEqual([r["about"] for r in sent], [[question]])
+        self.assertEqual(len(re.findall(r"(?m) status sent$", done.stdout)), 1)
+
+    def test_done_when_a_card_that_differs_only_in_case_emphasis_spacing_and_punctuation_gives_one_sent(self):
+        # Done when: a fixture thread with a card whose first line differs from the `ask` only in
+        # case, emphasis, spacing and closing punctuation gives one `status` `sent` with
+        # `<message id>/<key>` in `ref`.
+        self.link(LINKED)
+        question = self.ask("where does the count live")
+        self.append_case("normalized")
+        self.read_ok()
+        statuses = [r for r in self.records() if r["type"] == "status"]
+        self.assertEqual(len(statuses), 1, statuses)
+        self.assertEqual(statuses[0]["body"]["state"], "sent")
+        self.assertEqual(statuses[0]["body"]["ref"], "%s/%s" % (CARD_MESSAGE, NORMALIZED_KEY))
+        self.assertEqual(statuses[0]["about"], [question])
 
 
 class InteractionTypeTest(unittest.TestCase):
