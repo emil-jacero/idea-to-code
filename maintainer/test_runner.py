@@ -106,6 +106,12 @@ read:
   form: after `#`, after `//`, and after the `\"\"\"` that opens a docstring, one line or two. A mark
   inside a string of the code counts for nothing.
 
+The class AStageOfVerify is slice S1 of verify-passes-and-findings (command-runner, requirement
+The runner takes the stages of verify): `run test --run <run folder> --stage <stage>` takes each
+of the six stages of verify (Intake, Mechanical checks, Reading checks, Report and verdict, Fix
+round, Result gate and hand-off) and logs it on the line of the run, keeps the six stages of Build,
+and still refuses a stage of neither phase, such as the old `Repo checks`.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and
 a `Fails when:` line.
 """
@@ -2448,6 +2454,75 @@ class ANumbersCallWithABaseThatStartsWithADash(NumbersCase):
         before = self.files()
         done = self.numbers("--run", str(self.run_dir), "--base=" + OPTION_BASE)
         self.assertTookNothing(before, done, token(OPTION_BASE))
+
+
+# ---------------------------------------------------------------------------
+# The runner takes the stages of verify (verify-passes-and-findings, slice S1)
+# ---------------------------------------------------------------------------
+
+# The six stages of verify and the six stages of Build, as `--stage` takes them (design.md of
+# verify-passes-and-findings, interface sheet The runner).
+VERIFY_STAGES = ("Intake", "Mechanical checks", "Reading checks", "Report and verdict",
+                 "Fix round", "Result gate and hand-off")
+BUILD_STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
+                "Report and hand-off")
+# Stages of neither phase: the old stages of verify that the new six replace.
+OLD_VERIFY_STAGES = ("Repo checks", "Review")
+
+
+class AStageOfVerify(RunnerCase):
+    """The requirement The runner takes the stages of verify: `--stage` takes each stage of the
+    build and each stage of verify, and refuses any other stage. The refusal is not tested for its
+    exit code: the interface sheet gives 2, and the requirement The runner tells its own refusal
+    from a failure of the command gives 125."""
+
+    def setUp(self):
+        super().setUp()
+        self.configure(test=self.probe("test"))
+
+    def run_at(self, stage):
+        return self.runner("run", "test", "--run", str(self.run_dir), "--stage", stage)
+
+    def assertEachStageIsLogged(self, stages):
+        """Each stage runs the test command once and adds one line of that stage to the log."""
+        for stage in stages:
+            with self.subTest(stage=stage):
+                before = len(self.log_lines())
+                done = self.run_at(stage)
+                self.assertEqual(done.returncode, 0, self.where(done))
+                lines = self.log_lines()
+                self.assertEqual(len(lines), before + 1, self.where(done))
+                self.assertEqual(json.loads(lines[-1]).get("stage"), stage, lines[-1])
+
+    def test_run_test_at_the_stage_mechanical_checks_logs_that_stage(self):
+        # Scenario: A stage of verify
+        # Fails when: `run test --run <run folder> --stage "Mechanical checks"` is refused, runs no test command, or logs a line whose stage is not `Mechanical checks`
+        done = self.run_at("Mechanical checks")
+        self.assertEqual(done.returncode, 0, self.where(done))
+        self.assertEqual(len(self.ran("test")), 1, self.where(done))
+        self.assertEqual(self.only_line(done).get("stage"), "Mechanical checks")
+
+    def test_each_stage_of_verify_is_taken_and_logged_as_given(self):
+        # Scenario: A stage of verify
+        # Fails when: the runner refuses one of the six stages of verify, Intake, Mechanical checks, Reading checks, Report and verdict, Fix round or Result gate and hand-off, or logs it under another name
+        self.assertEachStageIsLogged(VERIFY_STAGES)
+
+    def test_guard_each_stage_of_the_build_is_still_taken(self):
+        # A guard: the six stages of Build, which the runner took before the change, stay taken.
+        # Scenario: A stage of verify
+        # Fails when: a stage of the build that the runner took before the change, such as Set-up or Whole suite and docs, is refused once the stages of verify are added
+        self.assertEachStageIsLogged(BUILD_STAGES)
+
+    def test_guard_a_stage_of_neither_phase_is_refused_and_runs_nothing(self):
+        # A guard of the other side: the runner refused these stages before the change too.
+        # Scenario: A stage of verify
+        # Fails when: the runner takes a stage that is neither of the build nor of verify, such as the old stage `Repo checks` of verify, and runs the command or logs a line for it
+        for stage in OLD_VERIFY_STAGES:
+            with self.subTest(stage=stage):
+                done = self.run_at(stage)
+                self.assertNotEqual(done.returncode, 0, self.where(done))
+                self.assertEqual(self.ran("test"), [], self.where(done))
+                self.assertEqual(self.log_lines(), [], self.where(done))
 
 
 if __name__ == "__main__":

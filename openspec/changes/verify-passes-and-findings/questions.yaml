@@ -2940,3 +2940,46 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q73"
+    type: "decision"
+    phase: "build"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q29"
+    replaces: null
+    asked: "2026-12-13T16:01:32Z"
+    question: "Slice S5 needs version 6 on main: wait for the tracking item change, or take version 6 here?"
+    background: "This change plans config version 7, after version 6 of the tracking item change (#63), and its config deltas are written on #63's text. Main still holds version 5, and #63 is parked with an approved plan. Slices S1 to S4 touch no config, so they build now either way."
+    options:
+      a: "Wait: the build stops before S5 until #63 has merged; you start #63's build in its own session meanwhile"
+      b: "Take version 6 here: this change takes version 6 and is written on main's text; #63 moves to version 7 when it is built"
+    pros:
+      a: "Keeps the order you approved, and no plan is rewritten"
+      b: "This build never waits"
+    cons:
+      a: "This build waits at S5 for another build and its merge"
+      b: "Both plans get a refine: this one's config deltas are rewritten on main's text, and #63's on version 7"
+    recommended: "a"
+    reason: "S1 to S4 take some hours, which leaves time for #63's build, whose version step is small. Two refines cost more than a wait."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The build closes S1 to S4, then stops before S5 until version 6 stands on main"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: S1 to S4 take some hours, which leaves time for #63's build, whose version step is small. Two refines cost more than a wait."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T16:03:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9R27HJ10CTFF69M8G8J0P1K"
+      key: "q-386813bf"
