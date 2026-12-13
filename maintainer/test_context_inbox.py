@@ -496,6 +496,199 @@ class CardMatchTest(InboxReadBase):
         self.assertEqual(statuses[0]["about"], [question])
 
 
+ANSWER = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "answer")
+TALLY = "Which file holds the tally?"
+CURSOR_ASK = "Who writes the cursor file?"
+SPLIT_ASK = "Where does the split go?"
+NOTE = "The core already holds the log."
+OWN_WORDS = "A new file of its own"
+SENT_SEQ = 19
+
+
+class AnswerTest(InboxReadBase):
+    """Slice S4 of context-inbox: a sent answer becomes an answer record.
+
+    Each folder under maintainer/fixtures/context/inbox/answer holds lines that a test appends to the
+    files of the same name in the project of the checkout, as in CardMatchTest. `saved`, `sent-pick`,
+    `sent-again` and `sent-other` are later snapshots of the card of S3's `card/same-line` fixture
+    (agent message CARD_MESSAGE at seq 15, its unanswered card SAME_KEY at seq 16):
+    `saved` (seq 17) the pick `In the core` with the note NOTE and no `sent_reply_id`;
+    `sent-pick` the owner's reply (seq 18) and the same pick and note sent (seq 19);
+    `sent-again` (seq 20) the sent snapshot again with only `holds_up` changed;
+    `sent-other` the reply (seq 18) and the owner's own words OWN_WORDS sent in `answer.other` (seq 19).
+    `skipped` is whole by itself: one agent message with two cards (TALLY, then CURSOR_ASK), and a
+    reply that skips the first (`answer.skipped`, seq 19) and picks `The reader` on the second with a
+    note (seq 20). `other-label` is whole by itself: a card of SPLIT_ASK recommending `At the file`
+    (seq 15, 16), and a reply that sends `At the line` with no note (seq 17, 18).
+    Plannotator's `answer` holds `selected`, `note`, `other`, `text` and `skipped`.
+    """
+
+    def append(self, folder, case):
+        project = os.path.join(self.data, "inbox", "projects", MAIN_KEY)
+        for name in sorted(os.listdir(os.path.join(folder, case))):
+            with open(os.path.join(folder, case, name), "rb") as f:
+                lines = f.read()
+            with open(os.path.join(project, name), "ab") as f:
+                f.write(lines)
+
+    def ask(self, text, choices=("In the core", "In the reader"), recommended=None):
+        args = [sys.executable, RECORD, "add", "question", "--ask", text, "--background", "A made-up background."]
+        for label in choices:
+            args += ["--choice", label]
+        if recommended is not None:
+            args += ["--recommended", recommended]
+        done = subprocess.run(args + ["--run", self.run_dir], capture_output=True, text=True, env=self.env(),
+                              cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def answers(self, question=None):
+        return [r for r in self.records() if r["type"] == "answer" and (question is None or question in r["about"])]
+
+    def sent(self, question):
+        return [r for r in self.records() if r["type"] == "status" and r["body"].get("state") == "sent"
+                and question in r["about"]]
+
+    def state(self):
+        # The replay of the core, its public reading of a log, tells whether a question is open or needs a why.
+        sys.path.insert(0, os.path.join(ROOT, "skills", "context"))
+        import context_core
+        return context_core.replay(context_core.read(self.run_dir)[0])
+
+    def assert_inbox_source(self, record, key, seq):
+        # `source.ref` holds the message id, the key and the seq after a `#` (spec; the form of S1 and S3).
+        self.assertTrue(record["source"].startswith("inbox:"), record["source"])
+        self.assertIn(CARD_MESSAGE, record["source"])
+        self.assertIn(key, record["source"])
+        self.assertTrue(record["source"].endswith("#%d" % seq), record["source"])
+
+    def test_sent_pick_becomes_an_owner_answer(self):
+        # Scenario "A sent pick becomes an owner answer": an answer by owner names the question, with
+        # the label in `choice`, the note in `why` and `quote`, and a source.ref of the message id,
+        # the key and the seq; the output has its line (interface sheet: one line per record written).
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-pick")
+        done = self.read_ok()
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        answer = answers[0]
+        self.assertEqual(answer["about"], [question])
+        self.assertEqual(answer["by"], "owner")
+        self.assertEqual(answer["body"]["choice"], "In the core")
+        self.assertEqual(answer["body"]["why"], NOTE)
+        self.assertEqual(answer["body"]["quote"], NOTE)
+        self.assertNotIn("other", answer["body"])
+        self.assert_inbox_source(answer, SAME_KEY, SENT_SEQ)
+        self.assertTrue([x for x in done.stdout.splitlines() if re.match(r"%s answer(\s|$)" % answer["id"], x)],
+                        done.stdout)
+
+    def test_sent_answer_in_the_owners_own_words_becomes_an_other_answer(self):
+        # Scenario "A sent answer in the owner's own words becomes an other answer".
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "sent-other")
+        self.read_ok()
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["about"], [question])
+        self.assertEqual(answers[0]["by"], "owner")
+        self.assertEqual(answers[0]["body"]["other"], OWN_WORDS)
+        self.assertNotIn("choice", answers[0]["body"])
+
+    def test_pick_that_is_saved_and_not_sent_is_not_recorded(self):
+        # Scenario "A pick that is saved and not sent is not recorded": after the saved snapshot no
+        # answer and the question still open; the sent snapshot then gives the one answer, from its
+        # own seq, so a reader that maps answers at all is shown to pass the saved one by.
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "saved")
+        self.read_ok()
+        self.assertEqual(self.answers(), [])
+        self.assertIn(question, self.state().open_questions)
+        self.append(ANSWER, "sent-pick")
+        self.read_ok()
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        self.assert_inbox_source(answers[0], SAME_KEY, SENT_SEQ)
+
+    def test_skipped_question_stays_open(self):
+        # Scenario "A skipped question stays open": the reply skips the first card and picks on the
+        # second; the first question gets no answer and stays open, the second gets its answer.
+        self.link(LINKED)
+        skipped = self.ask(TALLY)
+        picked = self.ask(CURSOR_ASK, choices=("The reader", "The hook"))
+        self.append(ANSWER, "skipped")
+        self.read_ok()
+        self.assertEqual(self.answers(skipped), [])
+        self.assertIn(skipped, self.state().open_questions)
+        answers = self.answers(picked)
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["body"]["choice"], "The reader")
+        self.assertEqual(len(self.answers()), 1)
+
+    def test_pick_of_another_label_with_no_note_is_written(self):
+        # Scenario "A pick of another label with no note is written": the answer has no why, the
+        # exit code is 0, and the replay lists the question as needing a why.
+        self.link(LINKED)
+        question = self.ask(SPLIT_ASK, choices=("At the file", "At the line"), recommended="At the file")
+        self.append(ANSWER, "other-label")
+        done = self.read()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["about"], [question])
+        self.assertEqual(answers[0]["by"], "owner")
+        self.assertEqual(answers[0]["body"]["choice"], "At the line")
+        self.assertNotIn("why", answers[0]["body"])
+        self.assertIn(question, self.state().needs_why)
+
+    def test_each_change_of_a_record_is_written_once(self):
+        # Scenario "Each change of a record is written once": three lines of one question
+        # (unanswered, answered and saved, sent) in one read give one status sent and one answer.
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "saved")
+        self.append(ANSWER, "sent-pick")
+        self.read_ok()
+        self.assertEqual(len(self.sent(question)), 1, self.sent(question))
+        self.assertEqual(len(self.answers(question)), 1, self.answers(question))
+
+    def test_each_change_of_a_record_is_written_once_across_reads(self):
+        # Scenario "Each change of a record is written once", one read per snapshot, then a fourth
+        # snapshot that repeats the sent answer and changes only `holds_up`: still one of each.
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        for folder, case in ((CARD, "same-line"), (ANSWER, "saved"), (ANSWER, "sent-pick"), (ANSWER, "sent-again")):
+            self.append(folder, case)
+            self.read_ok()
+        self.assertEqual(len(self.sent(question)), 1, self.sent(question))
+        answers = self.answers(question)
+        self.assertEqual(len(answers), 1, answers)
+        self.assert_inbox_source(answers[0], SAME_KEY, SENT_SEQ)
+
+    def test_done_when_three_snapshots_give_one_sent_and_one_owner_answer_with_the_note(self):
+        # Done when: a fixture question with three snapshots (unanswered, saved, sent) gives one
+        # `status` `sent` and one `answer` by `owner` with the note as `why` and `quote`.
+        self.link(LINKED)
+        question = self.ask(TALLY)
+        self.append(CARD, "same-line")
+        self.append(ANSWER, "saved")
+        self.append(ANSWER, "sent-pick")
+        self.read_ok()
+        self.assertEqual(len(self.sent(question)), 1)
+        answers = self.answers()
+        self.assertEqual(len(answers), 1, answers)
+        self.assertEqual(answers[0]["about"], [question])
+        self.assertEqual(answers[0]["by"], "owner")
+        self.assertEqual(answers[0]["body"]["why"], NOTE)
+        self.assertEqual(answers[0]["body"]["quote"], NOTE)
+
+
 class InteractionTypeTest(unittest.TestCase):
     """The type file `interaction`, through `context-record add` on a scratch run folder."""
 
