@@ -152,7 +152,9 @@ a folder that an earlier setup set up as the wrong kind
 file that exists: it adds none of the four keys of version 5, and the owner adds one where the repo
 has the part. The migration to version 6 changes no key of a file that exists either: it adds no
 `workspace.tracker`, and the owner adds one where the workspace has a tracker. The migration to version 7 changes no key of a file that exists either: it adds none of
-the four keys of verify, and the owner adds one where the repo has the part; the session removes from `openspec/verify.md` the
+the four keys of verify, and the session asks the owner three questions, one for each of the three new commands, with
+none as an answer, and writes a key only for a command that the owner names (it recommends a command that the repo
+already shows); the session removes from `openspec/verify.md` the
 two checks that the older template wrote, the code review and the check for unasked work, because verify runs both with
 readers of their own. With `--kind
 workspace` it moves a `repo.tracker` to `workspace.tracker`, and with `--kind repo` the reverse.

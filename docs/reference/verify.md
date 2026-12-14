@@ -65,8 +65,10 @@ report, and the session prints it with `findings.py report`
 The *debt log* holds each lead, each item outside the change and each finding that the owner chose to keep, so that
 debt that no change fixes is not lost. The record tool adds an entry for each of them with the debt tool
 ([`skills/slice-build/debt.py`](../../skills/slice-build/debt.py)). An entry holds a type (`security`, `code`, `test` or
-`docs`), one line of text, the place, one sentence on why, and where it was found: the time, the commit, and the
-change, the pass, the check and the record. The log of a project is `<home>/.i2c/debt/<project>/debt.yaml`, shared by
+`docs`), one line of text, the place, one sentence on why, and where it was found: the time, the commit, the project (the folder name of the main checkout, which the debt tool takes
+itself), the thread of the run in the Inbox (`thread_id` and `thread_name`, given with `--thread-id` and `--thread-name`
+and empty with no thread), and the change, the pass, the check and the record. The thread stands only in the debt log,
+in no file of the repo. The log of a project is `<home>/.i2c/debt/<project>/debt.yaml`, shared by
 every worktree of the repo, and it writes no file inside the repo. It holds open entries only. `debt.py close` moves an
 entry to `debt.archive.yaml` beside it, as `fixed` or `dropped`, with a reason. `debt.py list` prints the open entries,
 by type or by change, or with `--archive` the closed ones.
@@ -202,7 +204,7 @@ adds, and skips a check that it names and that another reader runs.
 | | |
 | --- | --- |
 | Runs | Always, on every pass |
-| Goes in | The finding records of the pass. |
+| Goes in | The finding records of the pass, and each finding that an earlier pass left open. |
 | Who acts | The session. |
 | Checks | No script check. |
 | Comes out | The report to the owner, and the verdict: passed, or findings for the fix round. |
@@ -211,7 +213,8 @@ adds, and skips a check that it names and that another reader runs.
 1. The session runs `findings.py report` and shows its output to the owner as text, word for word: it changes no word
    and adds none. The report starts with the lines `Verify rules:`, `Base:` and `Pass:`. Then come `## Findings`, with
    a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each
-   finding of an earlier pass that is still open, or `None.`), `## Leads`, `## Outside the change` and `## Answered`,
+   finding of an earlier pass that is still open, with its pass and the full `to` commit of that pass on its line, or
+   `None.`), `## Leads`, `## Outside the change` and `## Answered`,
    and the notes of the checks. The session shows it on every pass, also on a pass of the fix round,
    before starting a fix round or the result gate.
 2. If no finding of the change is open, one of this pass or one of an earlier pass (a record of the kind `finding`
@@ -230,7 +233,7 @@ adds, and skips a check that it names and that another reader runs.
 
 | | |
 | --- | --- |
-| Runs | Only when the report of a pass holds an open finding, under `## Findings` or under `## Open from earlier passes`, or the owner asks for a round at the result gate |
+| Runs | Only when a finding is open ([Stage 4](#stage-4-report-and-verdict)), or the owner asks for a round at the result gate |
 | Goes in | The findings of the report. |
 | Who acts | The agent: the session sorts and commits, fresh writers do the work; the owner answers each question of the round. |
 | Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; the next pass. |
@@ -254,11 +257,13 @@ adds, and skips a check that it names and that another reader runs.
 > - each test-lock offending commit is unanswered: keep the edit, or restore the test;
 > - each past-commit finding is unanswered: keep, or stop;
 > - a finding is still open after the third round;
+> - a code writer listed a bug under Bugs left, after its round;
 > - a question of [The fix round](#the-fix-round) comes up.
 
 ### The fix round
 
-The *fix round* resolves the findings of one pass. The verify session loads
+The *fix round* resolves each open finding of the change: the findings of the pass and those that an earlier pass left
+open. The verify session loads
 `slice-build` ([`skills/slice-build/FIX-ROUND.md`](../../skills/slice-build/FIX-ROUND.md)): fresh
 writers do the work, the session commits, the retry defaults of
 [When a part fails](build.md#when-a-part-fails) apply, and no bug becomes a fix slice. The test writer runs at the size
@@ -320,12 +325,12 @@ delta spec and closes it; changing the spec updates the delta spec and routes to
 ### The rounds
 
 A verify run runs up to three rounds, one after each pass whose report holds an open finding, one of the pass or one
-from an earlier pass. A later verify run counts from one
+from an earlier pass ([Stage 4](#stage-4-report-and-verdict)). A later verify run counts from one
 again, with a `## Fix round` section of its own in `build-report.md`. A round that the owner starts at the result gate
 ([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three.
 
 A bug that a code writer of a round listed under Bugs left goes to the owner as one question after that round, not
-after the third, and verify has not passed before the answer. After the pass that follows the third round, each finding
+after the third; the verdict of the next pass does not wait for the answer. After the pass that follows the third round, each finding
 still open goes to the owner as one question. With Plannotator on, all the questions go in one Inbox message. The
 session starts no fourth round before the answers, and verify has not passed. Each answer is applied in turn:
 

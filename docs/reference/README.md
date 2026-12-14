@@ -86,8 +86,8 @@ profile](setup.md#the-projects-profile)).
    2. Mechanical checks
    3. Reading checks
    4. Report and verdict
-   5. Fix round (only when the report of a pass holds an open finding, or the owner asks for a round at the
-      result gate)
+   5. Fix round (only when a finding is open, as [Stage 4](verify.md#stage-4-report-and-verdict) says, or the owner
+      asks for a round at the result gate)
    6. Result gate and hand-off
 4. Ship: the verified change goes in; the draft pull request comes out marked ready, to be
    squash-merged to main.
