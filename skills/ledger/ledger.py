@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -1771,6 +1772,156 @@ def cmd_autonomy_show(args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# The name of a run and the thread of a run
+
+NAME_WORDS = 3
+NAME_CHARS = 24
+
+
+def kebab(title):
+    """The kebab form of a title: folded to ASCII, lower case, each run of other characters one dash."""
+    folded = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
+
+
+def branch_names(root):
+    """The names of the local and the remote branches of the checkout; none when `root` is no repo."""
+    result = subprocess.run(
+        ["git", "-C", str(root), "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        return set()
+    names = set()
+    for ref in result.stdout.split():
+        if ref.startswith("refs/heads/"):
+            names.add(ref[len("refs/heads/"):])
+        else:
+            names.add(ref[len("refs/remotes/"):].partition("/")[2])
+    return names
+
+
+def place_of_name(root, form):
+    """The place that holds the name `form`, as one phrase, or None when the name is free."""
+    if form in branch_names(root):
+        return "branch %s" % form
+    if (root / "openspec" / "changes" / form).is_dir():
+        return "change folder openspec/changes/%s" % form
+    project = str(primary_checkout(root)).replace("/", "-")
+    run = Path.home() / ".i2c" / "runs" / project / form
+    if run.exists():
+        return "run folder %s" % run
+    return None
+
+
+def cmd_name(args):
+    title = args.title.strip()
+    if len(title.split()) > NAME_WORDS:
+        raise Refusal("%r has more than %d words" % (title, NAME_WORDS))
+    if len(title) > NAME_CHARS:
+        raise Refusal("%r has more than %d characters" % (title, NAME_CHARS))
+    form = kebab(title)
+    if not form:
+        raise Refusal("%r gives no name: it holds no letter or digit" % title)
+    if args.new:
+        place = place_of_name(Path(args.root or "."), form)
+        if place:
+            raise Refusal("%r is taken: %s holds it" % (form, place))
+    print(form)
+    return 0
+
+
+def write_block(run, key, block, wanted):
+    """Write the block of the key into run.yaml before the events, over an earlier one; every other key and event stay."""
+    path = run / RUN_NAME
+    if not path.is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    fd = os.open(str(run), os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        old = path.read_bytes().decode("utf-8")
+        old_data = read_run(path)
+        if key in old_data:
+            text, count = re.subn(r"^%s:[^\n]*\n(?:[ \t]+[^\n]*\n)*" % key, lambda _: block, old, count=1, flags=re.M)
+        else:
+            text, count = re.subn(r"^events:", lambda _: block + "events:", old, count=1, flags=re.M)
+        new_data = yaml.safe_load(text) if count else None
+        if (not isinstance(new_data, dict) or new_data.get(key) != wanted
+                or list(new_data)[-1] != "events"
+                or new_data["events"] != old_data["events"]
+                or {k: v for k, v in new_data.items() if k != key}
+                != {k: v for k, v in old_data.items() if k != key}):
+            raise Refusal("%s cannot take the %s in its form; nothing written" % (path, key))
+        write_atomic(path, text)
+        read_run(path)
+    finally:
+        os.close(fd)
+    return path
+
+
+def cmd_thread(args):
+    name = (args.name or "").strip()
+    if not name:
+        raise Refusal("thread needs a name: give --name")
+    run = Path(args.run)
+    if not (run / RUN_NAME).is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    block = "thread:\n  name: %s\n  id: %s\n" % (
+        text_value(name), "null" if args.id is None else text_value(args.id))
+    path = write_block(run, "thread", block, {"name": name, "id": args.id})
+    print("thread %s: %s" % (name, path))
+    return 0
+
+
+def cmd_part(args):
+    number, total, after = args.number, args.of, args.after
+    if after is not None and not after.strip():
+        after = None
+    if total < 2:
+        raise Refusal("a cut run has at least 2 parts: --of %d" % total)
+    if number < 1 or number > total:
+        raise Refusal("the number of a part is from 1 to %d: --number %d" % (total, number))
+    if number > 1 and after is None:
+        raise Refusal("part %d needs the change before it: give --after" % number)
+    run = Path(args.run)
+    if not (run / RUN_NAME).is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    block = "part:\n  number: %d\n  of: %d\n  after: %s\n" % (
+        number, total, "null" if after is None else text_value(after.strip()))
+    wanted = {"number": number, "of": total, "after": None if after is None else after.strip()}
+    path = write_block(run, "part", block, wanted)
+    print("part %d of %d: %s" % (number, total, path))
+    return 0
+
+
+def cmd_block(args):
+    run = Path(args.run)
+    path = run / RUN_NAME
+    if not path.is_file():
+        raise Missing("no %s in %s" % (RUN_NAME, run))
+    data = read_run(path)
+    thread = data.get("thread")
+    thread_name = thread.get("name") if isinstance(thread, dict) else None
+    if isinstance(thread_name, str) and thread_name.strip():
+        line = "> **Thread:** %s" % thread_name.strip()
+    else:
+        name = data.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise Refusal("%s holds no thread and no name for the box" % path)
+        line = "> **Run:** %s" % name.strip()
+    part = data.get("part")
+    if isinstance(part, dict):
+        line += " \u00b7 **Part:** %s of %s" % (part.get("number"), part.get("of"))
+        if isinstance(part.get("number"), int) and part["number"] > 1:
+            if args.after_pr is None:
+                raise Refusal("part %s needs the pull request before it: give --after-pr" % part["number"])
+            line += ", after #%d" % args.after_pr
+    print("> [!NOTE]")
+    print(line)
+    return 0
+
+
 def to_text_event(event):
     return {k: to_text(v) for k, v in event.items()} if isinstance(event, dict) else event
 
@@ -2005,6 +2156,30 @@ def build_parser():
     run_option(sub)
     sub.add_argument("--root", help="the root of the checkout; default: the current directory")
     sub.set_defaults(func=cmd_autonomy_show)
+    sub = commands.add_parser("name", help="check a title as the name of a run and print its kebab form")
+    sub.add_argument("--title", required=True, help="the title of the run: at most 3 words and 24 characters")
+    sub.add_argument("--new", action="store_true", help="also refuse a name that a branch, a change folder or a run folder holds")
+    sub.add_argument("--root", help="the checkout; default: the current directory")
+    sub.set_defaults(func=cmd_name)
+
+    sub = commands.add_parser("thread", help="write the thread of the run into run.yaml, before the events")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--name", required=True, help="the name of the thread")
+    sub.add_argument("--id", help="the id of the thread, when it is known")
+    sub.set_defaults(func=cmd_thread)
+
+    sub = commands.add_parser("block", help="print the note box that starts the body of the pull request of a run")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--after-pr", type=int, help="the number of the pull request of the part before; needed for a part after the first")
+    sub.set_defaults(func=cmd_block)
+
+    sub = commands.add_parser("part", help="write the part of a cut run into run.yaml, before the events")
+    sub.add_argument("--run", required=True, help="the run folder that holds %s" % RUN_NAME)
+    sub.add_argument("--number", required=True, type=int, help="the number of this change in the cut run, from 1")
+    sub.add_argument("--of", required=True, type=int, help="the total of changes in the cut run, at least 2")
+    sub.add_argument("--after", help="the change before this one; needed for a number above 1")
+    sub.set_defaults(func=cmd_part)
+
     return parser
 
 

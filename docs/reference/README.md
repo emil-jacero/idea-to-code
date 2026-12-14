@@ -251,6 +251,15 @@ replaces an earlier settlement.
   (`ledger.py critical add`; the owner's correction at the plan gate is `critical drop`). The marks
   end the section Product design of `decisions.md`, and the lint lists a mark that names no
   requirement of the change ([Critical behaviours](idea.md#critical-behaviours)).
+- **The run name and the pull request box:** four more commands of `ledger.py` serve the name of a
+  run and the box that starts its pull request. `name --title "<title>"` checks a title as a run
+  name (at most 3 words and 24 characters, with a letter or a digit) and prints its kebab form;
+  with `--new` it also refuses a name that a local or remote branch, an active change folder or a
+  run folder already holds (a change in the archive does not count). `thread --name "<name>"
+  [--id "<id>"]` writes the block `thread` into `run.yaml`, and `part --number <n> --of <total>
+  [--after <change>]` the block `part`; a second call replaces the block, and a bad value exits 1
+  and writes nothing. `block [--after-pr <number>]` prints the note box of the pull request
+  ([Stage 2: Pull request](ship.md#stage-2-pull-request)).
 - **An answer that became a rule:** an entry whose answer the owner kept as a rule of the repo
   takes `--leads-to rule` ([Keep an answer](idea.md#keep-an-answer)).
 
@@ -267,8 +276,11 @@ on in one repo side by side, and a run can stop after a phase and go on in a new
 
 - **Where:** in the home folder of the person, outside the repo. `<project>` is the full path of
   the main checkout with each `/` turned into `-`, so every linked worktree finds one folder and
-  two checkouts with one folder name get two. `<name>` is the short name of the idea, and the write
-  stage renames the folder to the change name. A folder that an earlier version kept at
+  two checkouts with one folder name get two. `<name>` is the kebab form of the run name (a short
+  title of at most 3 words and 24 characters; `PR Rewrite` becomes `pr-rewrite`). The change takes
+  the same name, so the folder is not renamed; only a part of a run that was cut into several
+  changes takes a name of its own, and the write stage then renames the folder to that change
+  name. A folder that an earlier version kept at
   `.i2c/runs/<name>/` under the main checkout is brought over by the next step command of the run.
 - **Its state:** `run.yaml` is a list of step events (a step there is a phase). Each step command
   appends `started` when it starts, `ended` when its last step is done, and `stopped`, with what
@@ -277,6 +289,10 @@ on in one repo side by side, and a run can stop after a phase and go on in a new
 - **A run in work:** when the last event is `started`, another session may be at work on the run,
   or a session ended with no event. Before it writes anything, the step command asks the owner
   one question: go on, or stop.
+- **Its thread and its part:** when Plannotator is on, `run.yaml` also holds the block `thread`
+  (the name and the id of the Inbox thread of the run), and for a change that is one part of a cut
+  run the block `part` (its number, the total and the change before it). A later session reads
+  them to write the box of the pull request ([Stage 2: Pull request](ship.md#stage-2-pull-request)).
 - **Who removes it:** no step command, also not after verify. The owner removes a run folder by
   hand.
 

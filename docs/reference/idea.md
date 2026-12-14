@@ -39,7 +39,7 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
 | Who acts | The agent. |
 | Checks | The fresh-base check; the name check. |
 | Comes out | A started run: the run folder, with the event `started` in its `run.yaml`. |
-| Stops for the owner | When the run is in work: one question, go on or stop. When the name is taken: one question. |
+| Stops for the owner | When the run is in work: one question, go on or stop. When the name is taken: one question. When the owner gives no name, or one over the limit, the name question goes to the chat, because no thread exists yet; it comes again in the chat when Plannotator refuses the thread name as taken. |
 
 1. The idea command routes its input: an idea or a topic goes to the facts and the grill, a design
    question to the design-question step ([Stage 2](#stage-2-facts)), a run name resumes the run, a
@@ -65,14 +65,21 @@ most abstract to the most concrete ([`skills/idea/LEVELS.md`](../../skills/idea/
    tracker; each idea line then ends with `Part of <item URL>` ([Writing the
    item](optional-parts.md#writing-the-item)). Its
    run folder is `$HOME/.i2c/runs/<project>/<name>/`, where `<project>` is the workspace path with each `/` turned into `-`, with `run.yaml` and the ledger, and its
-   thread is named `<workspace>/<name>`; the folder stands outside the workspace, and the ledger
+   thread carries the run name, with no workspace part; the folder stands outside the workspace, and the ledger
    stays in it, because the run writes no change. The repos then run one at a time, in that order.
 3. The agent reads the repo guide, the files that it names and the repo's OpenSpec config
    ([The rules of every phase](README.md#the-rules-of-every-phase)).
 4. The agent runs the fresh-base check
    ([`CHECKS.md`, Fresh base](../../skills/slice-build/CHECKS.md#fresh-base)).
-5. The agent checks the name against the change folders and the branches. If one holds it and the
-   input did not name that change: it asks the owner to refine that change or take a new name.
+5. The agent takes the name of the run. A run name is a short title of at most 3 words and 24
+   characters, and the owner may give it in the input (`call it PR Rewrite`). When the owner gives
+   none, or one over the limit, the agent asks one question in the chat before it creates the
+   thread, with three suggested names drawn from the idea; the folder and the branch carry the
+   kebab form (`PR Rewrite` becomes `pr-rewrite`), and the thread carries the title with no
+   project part. The agent checks the name with `ledger.py name --new` against the change folders,
+   the branches and the run folders. If one holds it and the input did not name that change: it
+   asks the owner to refine that change or take a new name. The write stage asks no question on
+   the name.
 6. The agent starts the run in its run folder ([The run folder](README.md#the-run-folder)). If the
    last event of the run is `started`, it asks the owner one question first: go on, or stop.
 7. If the input names a written change: the phase is a refine ([Refine a written
@@ -523,8 +530,11 @@ repo, or into `CODING_STANDARDS.md` where that list is empty
    `decisions.md`.
 6. If an assumption is open: the agent settles it in a side step ([The side step](#the-side-step)).
    If an owner decision or a seam with a real alternative is open: it asks it as one question.
-7. The agent renames the run folder to the change name, moves the question ledger and the kept
-   evidence folders into the change folder ([The run folder](README.md#the-run-folder)), and prints
+7. The change takes the kebab form of the run name, and so do its folder and its branch, so the
+   agent does not rename the run folder. Only a part of a run that was cut into several changes
+   takes a name of its own: for it the agent renames the run folder to the change name and records
+   the part with `ledger.py part`. The agent moves the question ledger and the kept evidence
+   folders into the change folder ([The run folder](README.md#the-run-folder)), and prints
    `decisions.md` from the ledger there.
 8. The agent writes each capture of the run into its repo file
    ([Glossary and decision records](#glossary-and-decision-records)).
