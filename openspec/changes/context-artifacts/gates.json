@@ -23,5 +23,17 @@
       }
     ],
     "datetime": "2026-12-12T12:03:50Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed four fix rounds, the build report names bugs fixed, early and guard tests, failed checks, four stops and a bug left that the owner keeps as a lead, and the last verify report still lists leads. The owner approved the guided review of the branch.",
+    "result": "approve",
+    "datetime": "2026-12-14T13:10:04Z"
   }
 }
