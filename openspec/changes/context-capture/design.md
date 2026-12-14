@@ -140,6 +140,7 @@ Settled at Slices and tests.
 
 - The key table of the `global` block lists the new key. Search the docs for `global.autonomy` and `global.compaction_hooks` to find each table: `skills/setup/CONFIG.md`, `examples/i2c.yaml`, `docs/reference/optional-parts.md`.
 - The hooks of the plugin are now more than the compaction hooks. Search the docs for `compaction_hooks` and `hooks.json`.
+- `skills/context/REFERENCE.md`, kind reference, reader the agent and the owner: add the part of this change, from the code, in the form of the parts of changes 1 to 3: the capture hooks and their events, `context-propose` (`message`, `transcript`), the type files of `proposal` and `confirm`, `context-print batch`, the new card match, the waiting proposals of the resume print, and the key `global.capture.proposals`; and move each of them out of its list "Not built yet".
 
 ### Retired
 
