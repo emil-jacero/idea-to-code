@@ -46,8 +46,8 @@
 
 ## 10. The Inbox reader hands over each message
 
-- [ ] 10.1 Add the fixture Inbox lines and tests at the command line of `context-inbox read` for the scenarios "A message of the owner", "A message of an agent" and "A message read again"
-- [ ] 10.2 Let the Inbox reader call `scan --no-stamp` for the subject and the body of each new message of a linked thread, with its source and its author
+- [x] 10.1 Add the fixture Inbox lines and tests at the command line of `context-inbox read` for the scenarios "A message of the owner", "A message of an agent" and "A message read again"
+- [x] 10.2 Let the Inbox reader call `scan --no-stamp` for the subject and the body of each new message of a linked thread, with its source and its author
 
 ## 11. No private content
 

@@ -26,6 +26,10 @@ For each attachment of a message of a linked thread it writes one `artifact` of 
 `<home>/`), and `name`, `subkind` (the attachment's own kind), `size`, `media_type` and `sha256` (Plannotator's
 `sent_sha256`) of the attachment, and no content of the file. A later snapshot of the same message writes no second artifact for an
 attachment that the log already names (`inbox:<message id>/<attachment id>#<seq>` as source).
+For each new message of a linked thread it also hands the subject and the body to
+`context-artifacts scan --no-stamp`, with the source `inbox:<message id>` and the author `owner` for a person
+and `agent` otherwise, so the artifacts that the message names reach the log once (the extractor keeps one
+record for each location and source, also over a later snapshot or a read from the start).
 It prints one line `<id> <type> <kind>` for each record it writes, then
 `cursor <seq>`, and writes `inbox-cursor.json` (the last `seq`, the floor of `seq.json`, the size
 of each file read and the Plannotator version). It only reads Plannotator's files. A run with no
@@ -396,6 +400,7 @@ def read(args):
     removed = {}
     thread_of = {}
     raw_by_thread = {}
+    handed = []  # (source, author, text) of each new message of a linked thread, for the artifact extractor
     for _, found, _ in loaded:
         sizes.update(found)
     for seq, raw, parsed, name in every_line:
@@ -448,6 +453,12 @@ def read(args):
             if writable and label is not None:
                 queue("interaction", source, {"kind": "reaction", "of": ident, "reaction": label})
             if parsed.get("kind") == "message" and writable:
+                text = "\n".join(part for part in (record.get("subject"), record.get("body"))
+                                 if isinstance(part, str) and part)
+                if text:
+                    author = (record.get("author") or {}).get("kind") if isinstance(record.get("author"), dict) \
+                        else None
+                    handed.append(("inbox:%s" % ident, "owner" if author == "person" else "agent", text))
                 for attached, _, body in attachment_bodies(record):
                     queue("artifact", "inbox:%s/%s#%d" % (ident, attached, seq), body)
                 for body in verdict_bodies(record):
@@ -509,6 +520,16 @@ def read(args):
                     about=[question] + ([settled_answer["id"]] if settled_answer else []))
                 written.append("%s status fault" % fault["id"])
                 faulted.append(why)
+
+    # Each new message goes to the artifact extractor, which writes one record for each location and source,
+    # so a later snapshot of a message or a read from the start writes nothing twice.
+    for source, author, text in handed:
+        done_scan = subprocess.run(
+            [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-artifacts.py"),
+             "scan", "--run", run, "--source", source, "--author", author, "--no-stamp"],
+            input=text, capture_output=True, text=True)
+        if done_scan.returncode == 0:
+            written.extend(line for line in done_scan.stdout.splitlines() if line)
 
     version = load_json(os.path.join(data, "inbox", "inbox.json"), {}).get("version")
     write_atomic(cursor_path, json.dumps(
