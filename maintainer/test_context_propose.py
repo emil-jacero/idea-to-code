@@ -24,6 +24,13 @@ holds the scratch repo (the folder above the primary checkout, as `context-print
 (maintainer/fixtures/context/propose/one-want.json) or one candidate of type `unsure`
 (maintainer/fixtures/context/propose/one-unsure.json), or both for one message
 (maintainer/fixtures/context/propose/want-and-unsure.json).
+
+Slice S3 (The proposer sorts, and stops cleanly): an open question is added with `context-record add question`;
+the stub model reports no candidate (maintainer/fixtures/context/propose/no-candidates.json) or prints text that
+is not JSON (maintainer/fixtures/context/propose/not-json.txt); the stub model command
+maintainer/fixtures/context/propose/model-fail records its call like the stub `model`, prints a good reply and
+exits 3. With no model command, CONTEXT_MODEL is unset and PATH is one empty scratch folder, so no `claude` is on
+it. A status of the proposer is a `status` record whose body holds `part` `proposer` and `state` `off`.
 """
 import json
 import os
@@ -364,6 +371,161 @@ class KeyDoneWhenTest(KeyCase):
         lines, proposals, wants = self.outcome("off")
         self.assertEqual((proposals, wants), (0, 0), self.records())
         self.assertEqual(lines, ["off"])
+
+
+
+# Slice S3: The proposer sorts, and stops cleanly.
+
+MODEL_FAIL = os.path.join(FIXTURES, "propose", "model-fail")
+NO_CANDIDATES = os.path.join(FIXTURES, "propose", "no-candidates.json")
+NOT_JSON = os.path.join(FIXTURES, "propose", "not-json.txt")
+
+# The open question of the run, and an owner message that answers it.
+ASK = "Which file holds the tally?"
+ANSWER_MESSAGE = "The tally goes in the field notes file."
+
+
+class StopCase(KeyCase):
+    """A scratch run as above, with the calls of slice S3: an open question, another stub model command, no model
+    command, and a call with any standard input and run folder."""
+
+    def ask(self, text):
+        done = subprocess.run([sys.executable, RECORD, "add", "question", "--ask", text, "--background",
+                               "A made-up background.", "--choice", "In the field notes", "--choice",
+                               "In the margin", "--run", self.run_dir], capture_output=True, text=True,
+                              env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def run_with(self, env, text=MESSAGE, run=None):
+        return subprocess.run([sys.executable, PROPOSE, "message", "--run", run or self.run_dir, "--source",
+                               "chat:%s" % SESSION], input=text, capture_output=True, text=True, env=env,
+                              cwd=self.repo, timeout=60)
+
+    def failing_env(self, reply=ONE_LIKE):
+        env = self.env(reply)
+        env["CONTEXT_MODEL"] = shlex.join([sys.executable, MODEL_FAIL, self.calls, reply])
+        return env
+
+    def no_model_env(self):
+        # No CONTEXT_MODEL, and a PATH of one empty scratch folder, so no `claude` command is on it.
+        env = self.env()
+        del env["CONTEXT_MODEL"]
+        empty_bin = os.path.join(self.tmp, "empty-bin")
+        os.makedirs(empty_bin, exist_ok=True)
+        env["PATH"] = empty_bin
+        return env
+
+    def proposer_off(self):
+        return [r for r in self.of_type("status")
+                if r["body"].get("part") == "proposer" and r["body"].get("state") == "off"]
+
+
+class OpenQuestionTest(StopCase):
+    """Requirement: A candidate that answers an open question is not proposed."""
+
+    def test_the_stdin_of_the_model_holds_the_ask_of_the_open_question(self):
+        # Scenario "The model gets the open questions": a run with one open question.
+        self.ask(ASK)
+        self.propose_ok(MESSAGE)
+        calls = self.model_calls()
+        self.assertEqual(len(calls), 1, calls)
+        self.assertIn(ASK, calls[0]["stdin"])
+
+    def test_an_answer_to_an_open_question_writes_no_record_and_exits_0_guard(self):
+        # Scenario "An answer to an open question is not proposed": the message answers the open question and
+        # the stub model returns no candidate. Guard: the code of S1 writes one proposal per candidate, so no
+        # candidate gives no record before S3; it keeps the drop from writing anything in its place.
+        self.ask(ASK)
+        before = self.log_bytes()
+        done = self.propose(ANSWER_MESSAGE, NO_CANDIDATES)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+
+class UnsureCandidateTest(StopCase):
+    """Requirement: A type the model cannot tell is unsure."""
+
+    def test_an_unsure_candidate_is_written_with_type_unsure_guard(self):
+        # Scenario "An unsure candidate": the stub model returns a candidate of type `unsure`, under the default
+        # key. Guard: the code of S1 already writes it so; it keeps the type `unsure` from being changed.
+        done = self.propose_ok(UNSURE_MESSAGE, ONE_UNSURE)
+        proposal = self.one_proposal()
+        self.assertEqual(proposal["body"]["type"], "unsure")
+        self.assertEqual(done.stdout.splitlines(), ["%s proposal unsure" % proposal["id"]])
+
+
+class NoModelCommandTest(StopCase):
+    """Requirement: With no model command the proposer is off. CONTEXT_MODEL is unset and no `claude` command is
+    on the PATH."""
+
+    def test_one_status_of_part_proposer_and_state_off_is_written_and_the_exit_code_is_0(self):
+        # Scenario "No model command".
+        done = self.run_with(self.no_model_env())
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.proposer_off()), 1, self.records())
+
+    def test_the_output_is_off_and_no_proposal_is_written(self):
+        # Requirement text: it prints `off`; the status is the one record it writes.
+        before = self.records()
+        done = self.run_with(self.no_model_env())
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.splitlines(), ["off"])
+        new = self.records()[len(before):]
+        self.assertEqual([r["type"] for r in new], ["status"], new)
+
+    def test_a_second_call_writes_no_second_status(self):
+        # Scenario "A second call writes no second status": the same call runs again on the same run.
+        first = self.run_with(self.no_model_env())
+        self.assertEqual(first.returncode, 0, first.stderr)
+        second = self.run_with(self.no_model_env())
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertEqual(second.stdout.splitlines(), ["off"])
+        self.assertEqual(len(self.proposer_off()), 1, self.records())
+
+
+class BadReplyTest(StopCase):
+    """Requirement: A bad model reply writes nothing: exit 1 with the cause on standard error."""
+
+    def test_a_reply_that_is_not_json_exits_1_and_leaves_the_log_unchanged_guard(self):
+        # Scenario "A reply that is not JSON". Guard: the reply parse of S1 already refuses it so; it keeps a
+        # text reply from becoming a record.
+        before = self.log_bytes()
+        done = self.propose(MESSAGE, NOT_JSON)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertEqual(self.log_bytes(), before)
+        self.assertTrue(done.stderr.strip(), "no cause on standard error")
+
+    def test_a_model_command_that_fails_exits_1_with_its_cause_and_leaves_the_log_unchanged(self):
+        # Scenario "A model command that fails": the stub exits 3, and prints a good reply that must not be used.
+        # Requirement text: the cause on standard error; the slice stops cleanly, so not with a traceback, whose
+        # exit 1 is a crash and not the exit of the spec.
+        before = self.log_bytes()
+        done = self.run_with(self.failing_env())
+        self.assertEqual(len(self.model_calls()), 1, "the failing stub was not run")
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertTrue(done.stderr.strip(), "no cause on standard error")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertEqual(self.log_bytes(), before)
+
+
+class WrongCallTest(StopCase):
+    """Requirement: A wrong call exits 2."""
+
+    def test_empty_standard_input_exits_2(self):
+        # Scenario "No text": `context-propose message` gets empty standard input.
+        before = self.log_bytes()
+        done = self.run_with(self.env(), text="")
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_run_folder_that_does_not_exist_exits_2(self):
+        # Scenario "No run folder": `--run` names a folder that does not exist.
+        missing = os.path.join(self.tmp, "no-such-run")
+        done = self.run_with(self.env(), run=missing)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertFalse(os.path.exists(missing))
+
 
 if __name__ == "__main__":
     unittest.main()
