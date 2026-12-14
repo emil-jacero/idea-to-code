@@ -307,9 +307,15 @@ No value for the program. The session asks the owner three questions, one for ea
 
 ### What the session changes in the other files in version 7
 
-The session changes no other file for the step to version 7.
+The session changes one other file for the step to version 7: the `openspec/verify.md` of the repo. Verify runs the code review and the check for unasked work with readers of their own, so the two checks that the template of an earlier version wrote under `## Checks` go. The session removes each where it stands as the template wrote it, word for word:
+
+- ``1. **The code review.** Load the `idea-to-code:code-review` skill once in each verify run. It reviews the diff against the repo's written standards and a smell baseline. A breach of a written standard is a finding. A smell that cites no written rule is a lead.``
+- `2. **The check for unasked work.** Read the diff that the code review read. A requirement, a scenario, a task or a Done when line must ask for each behaviour that the diff adds. Each miss is a finding.`
+
+The session keeps each other line as it was, comments and numbers included. A check that the repo changed in any word stays in the file as it is. The session tells the owner which check it removed and which it left.
 
 ### When the migration of version 7 is done
 
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - A second run of the program says that the file is current.
+- Each of the two checks, the code review and the check for unasked work, is gone from the `openspec/verify.md` of the repo where it stood as the template wrote it, and stays where the repo changed it; each other line of the file is as it was.
