@@ -41,8 +41,10 @@ repo:
     plan: on
     result: on
 
-  # The commands of the repo. A command has no default: a skill that needs a command the file
-  # does not name asks the owner. Replace each placeholder with the command of the repo, or delete the key.
+  # The commands of the repo. A command has no default: a skill that needs check or test and finds
+  # the file does not name it asks the owner. Coverage, planted_bugs and doc_examples are optional:
+  # an absent key turns its step of verify off, and verify asks no question for it.
+  # Replace each placeholder with the command of the repo, or delete the key.
   commands:
     check: "<check command>"
     test: "<test command>"

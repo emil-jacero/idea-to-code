@@ -28,7 +28,9 @@ The stages follow, and the overview lists the stages of every phase
 
 ![Verify stages](../../diagrams/verify-stages.svg)
 
-Stages 2 to 4 make one pass. After each fix round the next pass runs them again.
+A stage starts only when the stage before it is done, with one exception: the readers of Stage 3 start in the same
+message as the mechanical sub-agent of Stage 2. Stages 2 to 4 make one pass. After each fix round the next pass runs
+them again.
 
 ## Passes, finding records and the debt log
 
@@ -208,12 +210,14 @@ adds, and skips a check that it names and that another reader runs.
 
 1. The session runs `findings.py report` and shows its output to the owner as text, word for word: it changes no word
    and adds none. The report starts with the lines `Verify rules:`, `Base:` and `Pass:`. Then come `## Findings`, with
-   a section for each check that ran (a check with no finding says `No finding.`), `## Leads`, `## Outside the change`
-   and `## Answered`, and the notes of the checks. The session shows it on every pass, also on a pass of the fix round,
+   a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each
+   finding of an earlier pass that is still open, or `None.`), `## Leads`, `## Outside the change` and `## Answered`,
+   and the notes of the checks. The session shows it on every pass, also on a pass of the fix round,
    before starting a fix round or the result gate.
-2. If the pass holds no finding that is open (a record of the kind `finding` whose outcome is empty or `open`):
-   verify passes. A finding that the owner kept after the third round has the outcome `kept` and is no longer open.
-3. If the pass holds a finding that is open: the fix round runs ([Stage 5: Fix round](#stage-5-fix-round)), up to
+2. If no finding of the change is open, one of this pass or one of an earlier pass (a record of the kind `finding`
+   whose outcome is empty or `open`; the section `## Open from earlier passes` lists those of earlier passes): verify
+   passes. A finding that the owner kept after the third round has the outcome `kept` and is no longer open.
+3. If a finding is open, one of the pass or one of an earlier pass: the fix round runs ([Stage 5: Fix round](#stage-5-fix-round)), up to
    three rounds. After the third round, a finding that is still open goes to the owner, and no fourth round starts
    before the answers ([The rounds](#the-rounds)).
 
@@ -226,12 +230,12 @@ adds, and skips a check that it names and that another reader runs.
 
 | | |
 | --- | --- |
-| Runs | Only when the report of a pass holds a finding, or the owner asks for a round at the result gate |
+| Runs | Only when the report of a pass holds an open finding, under `## Findings` or under `## Open from earlier passes`, or the owner asks for a round at the result gate |
 | Goes in | The findings of the report. |
 | Who acts | The agent: the session sorts and commits, fresh writers do the work; the owner answers each question of the round. |
 | Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; the next pass. |
 | Comes out | The fix commits, the round's report appended to `build-report.md`, and the next pass. |
-| Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each finding still open after the third round; each question of [The fix round](#the-fix-round). |
+| Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each finding still open after the third round; each bug that a code writer listed under Bugs left, after its round; each question of [The fix round](#the-fix-round). |
 
 1. The verify session loads `slice-build`
    ([`skills/slice-build/FIX-ROUND.md`](../../skills/slice-build/FIX-ROUND.md)), sorts each
@@ -243,7 +247,7 @@ adds, and skips a check that it names and that another reader runs.
    and starts the next pass ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)),
    with new sub-agents and a report of its own.
 5. A verify run runs up to three rounds this way. A finding still open in the pass after the third round goes to the
-   owner ([The rounds](#the-rounds)).
+   owner ([The rounds](#the-rounds)), and a bug that a code writer listed under Bugs left goes to the owner after its round.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
@@ -315,12 +319,14 @@ delta spec and closes it; changing the spec updates the delta spec and routes to
 
 ### The rounds
 
-A verify run runs up to three rounds, one after each pass that holds a finding. A later verify run counts from one
+A verify run runs up to three rounds, one after each pass whose report holds an open finding, one of the pass or one
+from an earlier pass. A later verify run counts from one
 again, with a `## Fix round` section of its own in `build-report.md`. A round that the owner starts at the result gate
 ([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three.
 
-After the pass that follows the third round, each finding still open goes to the owner as one question, and so does a
-bug that a code writer listed under Bugs left. With Plannotator on, all the questions go in one Inbox message. The
+A bug that a code writer of a round listed under Bugs left goes to the owner as one question after that round, not
+after the third, and verify has not passed before the answer. After the pass that follows the third round, each finding
+still open goes to the owner as one question. With Plannotator on, all the questions go in one Inbox message. The
 session starts no fourth round before the answers, and verify has not passed. Each answer is applied in turn:
 
 - **Fix it:** the finding is routed again (Fix, Test first or Docs) and starts the next round.
@@ -332,7 +338,7 @@ session starts no fourth round before the answers, and verify has not passed. Ea
 > - a tests commit of an earlier fix round at the end of the working branch, before sorting;
 > - each Owner finding other than a test-lock offence or past-commit finding (those are asked as
 >   the frame of this stage says), before the code writer starts;
-> - every bug on a `Bugs left` line;
+> - every bug on a `Bugs left` line, after the round whose code writer listed it;
 > - any finding still open after the pass that follows the third round ([Stage 2: Pull
 >   request](ship.md#stage-2-pull-request) says what this blocks);
 > - any stop from [When a part fails](build.md#when-a-part-fails), a failed check command on
