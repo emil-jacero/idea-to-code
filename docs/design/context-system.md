@@ -6,8 +6,10 @@ its branch: the core library `skills/context/context_core/`, the ten type files 
 [The six changes](#the-six-changes), `context-record` (`add`, `answer`, `check`) and
 `context-print` (`resume`, `decisions`, `cards`, `autonomy`). Change 2, `context-inbox`, is built on
 its branch, stacked on change 1: `context-inbox read`, the type files `interaction` and `artifact`,
-and the part of the resume print that the Inbox brought. No skill calls these commands yet. Changes 3
-to 6 are not built, so every other part, type, print and the skill text below are still design.
+and the part of the resume print that the Inbox brought. Change 3, `context-artifacts`, is built on
+its branch, stacked on change 2: `context-artifacts` (`scan`, `transcript`, `stamp`) and the reader's
+handoff of each new message body to `scan`. No skill calls these commands yet. Changes 4 to 6 are not
+built, so every other part, type, print and the skill text below are still design.
 
 The context system keeps everything a run must not lose: every question, answer and decision of the
 owner or an agent, every interaction of the owner in the Plannotator Inbox, every finding that Verify
@@ -388,6 +390,7 @@ The reader:
 | A comment on a file of an attachment or a guided review, sent and not removed | `interaction` `annotation` |
 | A review verdict on a reply, or a verdict on an attachment | `interaction` `verdict`, once for each target |
 | An attachment on a message, from the agent or the owner | `artifact` `attachment`, from its structured fields: path, name, kind (in `subkind`), size, media type, sent hash |
+| A new message of a linked thread | its subject and body go to `context-artifacts scan --no-stamp`, with the source `inbox:<message id>` and the author `owner` for a person, `agent` otherwise; the `artifact` records that the extractor writes are its own (see [The artifact extractor](#the-artifact-extractor-context-artifacts)) |
 
 5. writes the new cursor.
 
@@ -553,7 +556,8 @@ the model is an evaluation on the labelled set of the prototype, run by hand, no
 its place: attachments (from the Inbox reader), URLs, paths, commits, pull requests and issues,
 claude.ai artifact links, and Inbox message and session ids. It normalizes each location: a pull
 request or issue as `owner/repo#N`, a commit as `owner/repo` and the full hash, a path relative to the
-repo, a claude.ai link without its query. A commit or a `PR #N` in a checkout with no GitHub remote
+repo, a claude.ai link without its query, an Inbox message id as `inbox:<id>` and a session id as
+`session:<id>` (kind `other`, with the subkind `inbox_message_ref` or `session_id`). A commit or a `PR #N` in a checkout with no GitHub remote
 is still recorded, with `repo: null` and no stamp. It stamps what is known at the time of the
 mention, with no content: whether the path exists, its time of change, whether it is a folder; the
 state of a pull request or issue.
@@ -960,8 +964,10 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
   settled answer: the records before it are written, one `status` fault names the card (and the
   settled answer), the card is listed on standard error, and the cursor moves past its line.
 - Each new message body of a linked thread goes to the artifact extractor with no stamp: a pull
-  request or issue is recorded with `state: pending`, and the stamp runs later. (Change 3 adds this
-  handoff; the reader of change 2 records only the attachments of a message.)
+  request or issue is recorded with `state: pending`, and the stamp runs later. The reader runs
+  `context-artifacts scan --no-stamp` once for each new message, with the source `inbox:<message id>`;
+  the extractor keeps one record for each location and source, so a later snapshot of the message or a
+  read from the start writes nothing twice. A failed scan does not fail the read.
 - Exit 1 also for a malformed line: a line that ends with a line break and is not JSON or has no
   whole-number `seq`. One `status` fault with `part: inbox` names the file and the sha256 of the line,
   the line is skipped and the read goes on; the same line gets no second fault. A last line with no
