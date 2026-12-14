@@ -34,6 +34,32 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A full pass with few findings of the change but many items outside it may still point at a diff that the scoped pass reads too narrowly.
 
+### S1, a closed slice, added three word tests of skills/verify/SKILL.md: how do they leave the suite?
+
+> S7 deletes them, as it rewrites the verify skill, and S1 keeps its block and its tasks
+
+**Doubt:** The three tests were part of S1's delivery, and a reader of the plan may expect a fix of a closed slice to stand in a slice of its own.
+
+### S5 and S10 change code and skill text, and the test writer of a slice built tests first maps each scenario that it delivers to a test: where do their scenarios of skill text go?
+
+> Two new slices of text only: S12, setup's three questions and their lines in the guide's section of version 7, after S5; S13, up to three fix rounds with a docs writer, after S7 and S10
+
+**Doubt:** Splitting the guide's section of version 7 between S5 and S12 may leave the section half written between the two slices.
+
+## Changed in the build
+
+### Where do the tests of the part The skill texts go?
+
+- **Before:** the text tests of maintainer/ that read the skill files
+- **Now:** Not proven by a test: verify's reader checks each rule of the skill texts against its spec
+- **Decided by:** rule
+
+### S1, a closed slice, added three word tests of skills/verify/SKILL.md: how do they leave the suite?
+
+- **Before:** A fix slice S12 of text only deletes them, and S1 keeps its block and its tasks
+- **Now:** S7 deletes them, as it rewrites the verify skill, and S1 keeps its block and its tasks
+- **Decided by:** agent
+
 ## Product design
 
 | Decision | Decided | By |
@@ -435,8 +461,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Where do the tests of the part The runner go? | its command line, as today, with commands written into a temporary i2c.yaml | agent |
 | Where do the tests of the part The config check and the migration go? | their command lines, on fixture folders | agent |
 | Where do the tests of the part The judgement of the readers go? | Not proven by a test | agent |
-| Where do the tests of the part The skill texts go? | the text tests of maintainer/ that read the skill files | agent |
 | Which checks run in the mechanical stage, and which get a reader? | Mechanical, run by one fresh sub-agent: the test command, the check command, the slice check, the test lock, the examples of the docs, the two docs checks by machine, the Scenario and Fails when lines, the libraries, the answered past commits. A reader each: the code review, the smell check, unasked work, the docs, the ADRs, the decisions, the repo's own verify rules, OpenSpec's comparison, and on the first pass the leads | agent |
+| Where do the tests of the part The skill texts go? | Not proven by a test: verify's reader checks each rule of the skill texts against its spec | rule |
 
 ### How many readers run the reading checks of a full pass?
 
@@ -574,14 +600,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Where do the tests of the part The skill texts go?
-
-> the text tests of maintainer/ that read the skill files
-
-**Why:** A part of this kind has one seam in this repo: the text tests of maintainer/ that read the skill files.
-
----
-
 ### Which checks run in the mechanical stage, and which get a reader?
 
 > Mechanical, run by one fresh sub-agent: the test command, the check command, the slice check, the test lock, the examples of the docs, the two docs checks by machine, the Scenario and Fails when lines, the libraries, the answered past commits. A reader each: the code review, the smell check, unasked work, the docs, the ADRs, the decisions, the repo's own verify rules, OpenSpec's comparison, and on the first pass the leads
@@ -591,6 +609,14 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Only the commands are mechanical; every check that reads a file gets a reader: A check with a yes or no answer would read only the new commits on a scoped pass, and miss a test or a library that an earlier commit added
+
+---
+
+### Where do the tests of the part The skill texts go?
+
+> Not proven by a test: verify's reader checks each rule of the skill texts against its spec
+
+**Why:** The requirement The suite holds no word test bans a test that searches the prose of a Markdown file, and names such a test as a fault of the change that added it.
 
 ## Program design
 
@@ -612,6 +638,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Who writes the finding records of a pass? | Each sub-agent writes its own findings with findings.py add, and the tool holds a lock on the file; the session prints the report of the pass with findings.py report and shows it word for word | agent |
 | Which commands and states does debt.py offer? | add, list (by type or by change), close (as fixed or dropped, with one sentence why) and path; ids D1, D2 and on, never used twice in a project; states open, fixed and dropped | agent |
 | Which commands does findings.py offer? | pass (starts a pass and decides full or scoped by the count rule), add (one record; a lead or an item outside the change also gets a debt entry), done (marks a check as run, with an optional note), set (the route or the outcome of a record), report (the report of a pass in Markdown) and docs (the two docs checks by machine) | agent |
+| Main replaced the requirement Phase documents tell their stages with Each phase document holds its stages, which verify's reader checks: which requirement does the workflow-docs delta modify? | Each phase document holds its stages, with main's text and only the stages of verify renamed | agent |
 
 ### Where do the two new tools live?
 
@@ -806,12 +833,28 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 - add and report only; the session decides full or scoped and writes the debt entries itself
 
+---
+
+### Main replaced the requirement Phase documents tell their stages with Each phase document holds its stages, which verify's reader checks: which requirement does the workflow-docs delta modify?
+
+> Each phase document holds its stages, with main's text and only the stages of verify renamed
+
+**Why:** The delta must modify a requirement that main holds, or the archive refuses it; the new stage names are the one change.
+
+**Not chosen:**
+
+- Phase documents tell their stages, added again with its checks by check_tree.py: Two requirements would name the stages of verify.md, and the tree check no longer checks the words of a phase document
+
 ## Slices and tests
 
 | Decision | Decided | By |
 | --- | --- | --- |
 | What do the four lists of the Docs section hold? | New: the stages, readers and passes of verify, the finding records and the debt log in docs/reference/verify.md; the four keys in docs/reference/setup.md; the terms reader, lead, finding record, debt log, full pass and scoped pass in GLOSSARY.md. Changed: the fix round (search one fix round, once more, second pass, single round), the stages of verify (search Repo checks, Stage 3: Review), the smell baseline of the code review (search smell baseline, Fowler), the criteria of the result gate (search open-finding), the docs check (search docs check), and the two stage maps diagrams/verify-stages.svg and diagrams/fix-round.svg. Retired: Repo checks. Removed: none | agent |
 | How is the change cut into slices? | Eleven slices: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys, config version 7 and setup's three questions; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 up to three fix rounds with a docs writer; S11 the decisions reader and the criterion changed-decision | agent |
+| With no stage table in the tree check, who renames the stages of verify in docs/reference/verify.md, docs/reference/README.md, workflow.html and diagrams/verify-stages.svg? | The docs pass, from the Docs section, as for the other docs of the change | agent |
+| Which open slices become slices of text only, now that the row The skill texts is not proven by a test? | S7, S8, S9 and S11, whose Seam lines name only The skill texts; S5 and S10 change code too, keep their tests of code and lose their text tests | rule |
+| S1, a closed slice, added three word tests of skills/verify/SKILL.md: how do they leave the suite? | S7 deletes them, as it rewrites the verify skill, and S1 keeps its block and its tasks | agent |
+| S5 and S10 change code and skill text, and the test writer of a slice built tests first maps each scenario that it delivers to a test: where do their scenarios of skill text go? | Two new slices of text only: S12, setup's three questions and their lines in the guide's section of version 7, after S5; S13, up to three fix rounds with a docs writer, after S7 and S10 | agent |
 
 ### What do the four lists of the Docs section hold?
 
@@ -834,3 +877,48 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Four slices by layer: the two tools, the config and the runner, the verify texts, the fix round and the gate
+
+---
+
+### With no stage table in the tree check, who renames the stages of verify in docs/reference/verify.md, docs/reference/README.md, workflow.html and diagrams/verify-stages.svg?
+
+> The docs pass, from the Docs section, as for the other docs of the change
+
+**Why:** The Docs section already lists the stages of verify under Changed, with the searches Repo checks and Stage 3: Review and the stage map; nothing forces the docs to move with the skill in S7.
+
+**Not chosen:**
+
+- S7, as task 7.4 planned: Task 7.4 wrote them in S7 only so that the stage table of the tree check matched; with no table, S7 would write docs before the docs pass and outside its lists
+
+---
+
+### Which open slices become slices of text only, now that the row The skill texts is not proven by a test?
+
+> S7, S8, S9 and S11, whose Seam lines name only The skill texts; S5 and S10 change code too, keep their tests of code and lose their text tests
+
+**Why:** A slice whose every Seam row says Not proven by a test is a slice of text only; a slice that names a row that a test proves is built tests first.
+
+---
+
+### S1, a closed slice, added three word tests of skills/verify/SKILL.md: how do they leave the suite?
+
+> S7 deletes them, as it rewrites the verify skill, and S1 keeps its block and its tasks
+
+**Why:** The three tests pin the words of the text that S7 rewrites, so the slice that rewrites the text deletes them in the same commit; the Text-Only trailer lets that commit delete test lines under the test lock, and no word test is red at any slice.
+
+**Not chosen:**
+
+- A fix slice S12 of text only deletes them, and S1 keeps its block and its tasks: The build runs the slices in their order, so S12 would come after S7, whose rewrite of the verify skill can turn the three tests red before the whole suite of S10
+- They stay, and verify's reader names them: A fault that the plan knows of would stand until verify, and the fix round would delete them anyway
+
+---
+
+### S5 and S10 change code and skill text, and the test writer of a slice built tests first maps each scenario that it delivers to a test: where do their scenarios of skill text go?
+
+> Two new slices of text only: S12, setup's three questions and their lines in the guide's section of version 7, after S5; S13, up to three fix rounds with a docs writer, after S7 and S10
+
+**Why:** S5 keeps the keys, the step to version 7 and the heading of its section in the guide, which the tree check ties to the version; S10 keeps findings.py set; the rest is skill text that verify's reader checks.
+
+**Not chosen:**
+
+- They stay in S5 and S10, and the test writer lists them as not proven: The red check fails a slice whose report leaves a delivered scenario without a test, and a word test is banned

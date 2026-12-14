@@ -30,27 +30,27 @@ claims:
     claim: "Verify already checks that each test the change adds has a Scenario: line (the Build change added it)."
     mark: true
     source: "skills/verify/SKILL.md:40"
-    read_at: "84e30c5"
+    read_at: "a96cd25"
   - id: "c7"
     claim: "Verify already checks that no two tests the change adds share one Fails when: line."
     mark: true
     source: "skills/verify/SKILL.md:41"
-    read_at: "84e30c5"
+    read_at: "a96cd25"
   - id: "c8"
     claim: "Verify already compares each library that the diff adds or bumps with the Libraries section of design.md."
     mark: true
     source: "skills/verify/SKILL.md:39"
-    read_at: "84e30c5"
+    read_at: "a96cd25"
   - id: "c9"
     claim: "The docs check of verify reads each doc that the diff touched or that names a changed thing; it does not use the four lists of the Docs section."
     mark: true
     source: "skills/verify/SKILL.md:38"
-    read_at: "84e30c5"
+    read_at: "a96cd25"
   - id: "c10"
     claim: "The Docs section of design.md holds four lists: New, Changed, Retired and Removed."
     mark: true
-    source: "skills/idea/SECTIONS.md:50"
-    read_at: "84e30c5"
+    source: "skills/idea/SECTIONS.md:52"
+    read_at: "a96cd25"
   - id: "c11"
     claim: "Verify runs one fix round per verify run; a finding still open after the second pass goes to the owner."
     mark: true
@@ -59,8 +59,8 @@ claims:
   - id: "c12"
     claim: "At run, one fresh sub-agent runs every check of verify and writes the report; the session runs no check itself."
     mark: true
-    source: "skills/verify/SKILL.md:54"
-    read_at: "84e30c5"
+    source: "skills/verify/SKILL.md:57"
+    read_at: "a96cd25"
   - id: "c13"
     claim: "The code review matches the diff against a fixed baseline of twelve Fowler smells, each a judgement call, and reads only the diff from the fixed point."
     mark: true
@@ -79,13 +79,13 @@ claims:
   - id: "c16"
     claim: "The runner takes only the keys check, test, slice_check, test_check and test_scope, and its stages are the six stages of the build."
     mark: true
-    source: "skills/slice-build/runner.py:65"
-    read_at: "84e30c5"
+    source: "skills/slice-build/runner.py:62"
+    read_at: "a96cd25"
   - id: "c17"
     claim: "The verify report is text to the owner; no structured record of a finding exists, and the fix round appends prose to build-report.md."
     mark: true
     source: "skills/verify/SKILL.md:47"
-    read_at: "84e30c5"
+    read_at: "a96cd25"
   - id: "c18"
     claim: "The result gate stays in verify, with the criteria fix-round, report and open-finding."
     mark: true
@@ -98,9 +98,9 @@ claims:
     read_at: "84e30c5"
   - id: "c20"
     claim: "The repo's own i2c.yaml is at version 1 while the plugin is at version 5; the check script prints a news line and exits 0."
-    mark: true
-    source: "skills/setup/check_config.py"
-    read_at: "84e30c5"
+    mark: false
+    source: "skills/setup/check_config.py:138"
+    read_at: "a96cd25"
   - id: "c21"
     claim: "The parked change runbook-road adds a second entry type, finding, to the ledger tool."
     mark: true
@@ -119,8 +119,8 @@ claims:
   - id: "c24"
     claim: "The change modifies the requirement The commands and the gates stand in the config file"
     mark: true
-    source: "openspec/specs/project-config/spec.md"
-    read_at: "84e30c5"
+    source: "openspec/specs/project-config/spec.md:35"
+    read_at: "a96cd25"
   - id: "c25"
     claim: "The change modifies the requirement The runner runs a command of the config file by its key"
     mark: true
@@ -138,19 +138,54 @@ claims:
     read_at: "84e30c5"
   - id: "c28"
     claim: "The change modifies the requirement Phase documents tell their stages"
-    mark: true
-    source: "openspec/specs/workflow-docs/spec.md"
-    read_at: "84e30c5"
+    mark: false
+    source: "openspec/specs/workflow-docs/spec.md:211"
+    read_at: "a96cd25"
   - id: "c29"
     claim: "The change modifies ten requirements of config-migration whose scenarios name version 6 as the current version, written on the text of the tracking item change: the program, the first step, the guide, the test of each step, the second, third, fourth and fifth steps, the step to version 6, and the kind of a folder"
     mark: true
     source: "openspec/specs/config-migration/spec.md"
-    read_at: "84e30c5"
+    read_at: "a96cd25"
   - id: "c30"
     claim: "The change modifies the requirement Setup writes the current version, written on the text of the tracking item change"
     mark: true
-    source: "openspec/specs/setup-command/spec.md"
-    read_at: "84e30c5"
+    source: "openspec/specs/setup-command/spec.md:128"
+    read_at: "a96cd25"
+  - id: "c31"
+    claim: "Main holds config version 6 since the tracking item change merged; the repo's own i2c.yaml is at version 1, and the check script prints a news line and exits 0."
+    mark: true
+    source: "skills/setup/check_config.py:138"
+    read_at: "a96cd25"
+  - id: "c32"
+    claim: "Main's workflow-docs spec names the stages of each phase document in the requirement Each phase document holds its stages, which verify's reader checks; it names verify's stages Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off."
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:211"
+    read_at: "a96cd25"
+  - id: "c33"
+    claim: "No test under maintainer/ may search the prose of a Markdown or text file; verify's reader checks the rule and names such a test as a fault of the change that added it."
+    mark: true
+    source: "openspec/specs/plugin-release/spec.md:125"
+    read_at: "a96cd25"
+  - id: "c34"
+    claim: "The tree check holds no stage table and no check of the words of a phase document."
+    mark: true
+    source: "maintainer/check_tree.py:1"
+    read_at: "a96cd25"
+  - id: "c35"
+    claim: "A slice whose every Seam row says Not proven by a test is built with one code writer and the check command, and its one commit carries Text-Only: S<n>."
+    mark: true
+    source: "skills/slice-build/NO-SPECS.md:9"
+    read_at: "a96cd25"
+  - id: "c36"
+    claim: "S1 added three word tests that search skills/verify/SKILL.md for the commands of findings.py."
+    mark: true
+    source: "maintainer/test_findings.py:591"
+    read_at: "a96cd25"
+  - id: "c37"
+    claim: "The change modifies the requirement Each phase document holds its stages"
+    mark: true
+    source: "openspec/specs/workflow-docs/spec.md:211"
+    read_at: "a96cd25"
 critical:
   - behaviour: "The debt tool writes the whole log or nothing"
     criterion: "lost-data"
@@ -2517,7 +2552,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "q23"
     replaces: "q40"
     asked: "2026-12-13T15:35:55Z"
@@ -2983,3 +3018,311 @@ entries:
       via: "inbox"
       message: "msg_01M9R27HJ10CTFF69M8G8J0P1K"
       key: "q-386813bf"
+  - id: "q74"
+    type: "decision"
+    phase: "build"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q73"
+    replaces: null
+    asked: "2026-12-13T21:23:21Z"
+    question: "Two claims of the plan changed after the merge of main, so the plan needs a refine before S5. Shall I run the refine in this session now, or park the build?"
+    background: "#63 merged, and main also holds the testing optimization change (#64). After the merge, two claims of the plan no longer hold. First, #64 removed the requirement Phase documents tell their stages and added it again as Each phase document holds its stages, and this change's workflow-docs delta still modifies the old name, so the archive would refuse it. Second, the plugin's config version is now 6, not 5. #64 also brought your rule that the suite keeps no word test, and a text-only path for a slice that only changes text. This plan still proves the skill texts with text tests: S1 committed three, and the tasks of S7 to S11 add more. The build rule stops here: a changed claim goes to a refine with /idea-to-code:idea verify-passes-and-findings. The refine would retarget the delta and move the skill texts to the text-only path, where verify's reader checks them."
+    options:
+      a: "Refine now: I run /idea-to-code:idea verify-passes-and-findings in this session, then resume the build at S5"
+      b: "Park: the build waits, and you start the refine later, here or in a new session"
+    pros:
+      a: "The build goes on today, and this session still holds the facts of S1 to S4"
+      b: "You choose when and where the refine runs"
+    cons:
+      a: "This session's context is long, and the refine adds to it"
+      b: "S5 to S11 wait, and a new session reads the run from its files"
+    recommended: "a"
+    reason: "The refine is narrow: one delta, two claims and the test path of the text slices, and the facts are at hand here."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "a refine commit on the branch that retargets the workflow-docs delta, marks the skill texts Not proven by a test and removes the three word tests of S1; then S5 starts"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The refine is narrow: one delta, two claims and the test path of the text slices, and the facts are at hand here."
+      by: "owner"
+      rule: null
+      at: "2026-12-14T05:52:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9RMMBVYKCNXBD571EH1WSP3"
+      key: "q-f4bddb8f"
+  - id: "q75"
+    type: "decision"
+    phase: "build"
+    scope: "flow"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q29"
+    replaces: null
+    asked: "2026-12-14T05:57:10Z"
+    question: "Main now holds config version 6, from the tracking item change: does this change still take version 7?"
+    options:
+      a: "Version 7, the step after main's version 6, as planned"
+    cons: null
+    recommended: "a"
+    reason: "The tracking item change merged first, as the plan and the owner's answer on the order expected; only the Context and the Risks of design.md still say version 5."
+    predicted_answer: null
+    predicted_outcome: "The migration program gets one step from version 6 to version 7, and design.md no longer says that main holds version 5"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T05:57:10Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q76"
+    type: "decision"
+    phase: "build"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q65"
+    replaces: null
+    asked: "2026-12-14T05:57:19Z"
+    question: "Main replaced the requirement Phase documents tell their stages with Each phase document holds its stages, which verify's reader checks: which requirement does the workflow-docs delta modify?"
+    options:
+      a: "Each phase document holds its stages, with main's text and only the stages of verify renamed"
+      b: "Phase documents tell their stages, added again with its checks by check_tree.py"
+    cons:
+      b: "Two requirements would name the stages of verify.md, and the tree check no longer checks the words of a phase document"
+    recommended: "a"
+    reason: "The delta must modify a requirement that main holds, or the archive refuses it; the new stage names are the one change."
+    predicted_answer: null
+    predicted_outcome: "openspec validate --strict shows no note on the workflow-docs delta, and its one scenario names Intake, Mechanical checks, Reading checks, Report and verdict, Fix round, Result gate and hand-off"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T05:57:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q77"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q76"
+    replaces: null
+    asked: "2026-12-14T05:57:19Z"
+    question: "With no stage table in the tree check, who renames the stages of verify in docs/reference/verify.md, docs/reference/README.md, workflow.html and diagrams/verify-stages.svg?"
+    options:
+      a: "The docs pass, from the Docs section, as for the other docs of the change"
+      b: "S7, as task 7.4 planned"
+    cons:
+      b: "Task 7.4 wrote them in S7 only so that the stage table of the tree check matched; with no table, S7 would write docs before the docs pass and outside its lists"
+    recommended: "a"
+    reason: "The Docs section already lists the stages of verify under Changed, with the searches Repo checks and Stage 3: Review and the stage map; nothing forces the docs to move with the skill in S7."
+    predicted_answer: null
+    predicted_outcome: "Task 7.4 leaves tasks.md, S7 touches no file under docs/, and the docs pass renames the stages"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T05:57:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q78"
+    type: "decision"
+    phase: "build"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q23"
+    replaces: "q60"
+    asked: "2026-12-14T05:57:27Z"
+    question: "Where do the tests of the part The skill texts go?"
+    background: "The plan put the tests of the skill texts in text tests of maintainer/ that read the skill files. Since the testing optimization change, the suite holds no word test, and verify's reader checks a skill text against its spec."
+    options:
+      a: "Not proven by a test: verify's reader checks each rule of the skill texts against its spec"
+    pros: null
+    cons: null
+    recommended: "a"
+    reason: "The requirement The suite holds no word test bans a test that searches the prose of a Markdown file, and names such a test as a fault of the change that added it."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: "The seam map row The skill texts says Not proven by a test; S7, S8, S9 and S11 are slices of text only, and S5 and S10 keep only their tests of code"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/specs/plugin-release/spec.md"
+      at: "2026-12-14T05:57:27Z"
+    thoughts: "Catches: nothing by a test. Misses: a rule of a skill text that its spec states and the text leaves out; verify's reader reads each one."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q79"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q78"
+    replaces: null
+    asked: "2026-12-14T05:57:37Z"
+    question: "Which open slices become slices of text only, now that the row The skill texts is not proven by a test?"
+    options:
+      a: "S7, S8, S9 and S11, whose Seam lines name only The skill texts; S5 and S10 change code too, keep their tests of code and lose their text tests"
+    cons: null
+    recommended: "a"
+    reason: "A slice whose every Seam row says Not proven by a test is a slice of text only; a slice that names a row that a test proves is built tests first."
+    predicted_answer: null
+    predicted_outcome: "S7, S8, S9 and S11 each close with one commit that carries Text-Only, and tasks.md holds no task that adds a text test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "skills/slice-build/NO-SPECS.md"
+      at: "2026-12-14T05:57:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q80"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q78"
+    replaces: null
+    asked: "2026-12-14T05:57:38Z"
+    question: "S1, a closed slice, added three word tests of skills/verify/SKILL.md: how do they leave the suite?"
+    options:
+      a: "A fix slice S12 of text only deletes them, and S1 keeps its block and its tasks"
+      b: "S7 deletes them, as it rewrites the verify skill"
+      c: "They stay, and verify's reader names them"
+    cons:
+      b: "S7 would mix a fix of a closed slice with new text, and the refine keeps such a fix in a slice of its own"
+      c: "A fault that the plan knows of would stand until verify, and the fix round would delete them anyway"
+    recommended: "a"
+    reason: "The refine rule gives a change to what a closed slice delivered a fix slice at the next free number; the Text-Only trailer lets its one commit delete test lines under the test lock."
+    predicted_answer: null
+    predicted_outcome: "design.md holds a block S12 that depends on S1, and after it no test under maintainer/ reads skills/verify/SKILL.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T05:57:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A slice of its own for three deleted tests may be more ceremony than the owner wants, where S7 could delete them in the same commit."
+    observed: null
+  - id: "q81"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "q78"
+    replaces: "q80"
+    asked: "2026-12-14T05:58:55Z"
+    question: "S1, a closed slice, added three word tests of skills/verify/SKILL.md: how do they leave the suite?"
+    background: null
+    options:
+      a: "A fix slice S12 of text only deletes them, and S1 keeps its block and its tasks"
+      b: "S7 deletes them, as it rewrites the verify skill, and S1 keeps its block and its tasks"
+      c: "They stay, and verify's reader names them"
+    pros: null
+    cons:
+      a: "The build runs the slices in their order, so S12 would come after S7, whose rewrite of the verify skill can turn the three tests red before the whole suite of S10"
+      b: "One commit of S7 holds a fix of a closed slice beside its new text"
+      c: "A fault that the plan knows of would stand until verify, and the fix round would delete them anyway"
+    recommended: "b"
+    reason: "The three tests pin the words of the text that S7 rewrites, so the slice that rewrites the text deletes them in the same commit; the Text-Only trailer lets that commit delete test lines under the test lock, and no word test is red at any slice."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: "S7's one commit deletes the class TheVerifySkillRunsEachPassThroughTheRecordTool, and after it no test under maintainer/ reads skills/verify/SKILL.md"
+    answer:
+      choice: "b"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T05:58:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The three tests were part of S1's delivery, and a reader of the plan may expect a fix of a closed slice to stand in a slice of its own."
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q82"
+    type: "decision"
+    phase: "build"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q79"
+    replaces: null
+    asked: "2026-12-14T06:00:38Z"
+    question: "S5 and S10 change code and skill text, and the test writer of a slice built tests first maps each scenario that it delivers to a test: where do their scenarios of skill text go?"
+    options:
+      a: "Two new slices of text only: S12, setup's three questions and their lines in the guide's section of version 7, after S5; S13, up to three fix rounds with a docs writer, after S7 and S10"
+      b: "They stay in S5 and S10, and the test writer lists them as not proven"
+    cons:
+      b: "The red check fails a slice whose report leaves a delivered scenario without a test, and a word test is banned"
+    recommended: "a"
+    reason: "S5 keeps the keys, the step to version 7 and the heading of its section in the guide, which the tree check ties to the version; S10 keeps findings.py set; the rest is skill text that verify's reader checks."
+    predicted_answer: null
+    predicted_outcome: "design.md holds thirteen slice blocks; S5 delivers only scenarios of the check script, the program and the version record, and S10 only The owner keeps a finding and The routes of a round"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T06:00:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "Splitting the guide's section of version 7 between S5 and S12 may leave the section half written between the two slices."
+    observed: null

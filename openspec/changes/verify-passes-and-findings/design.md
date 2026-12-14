@@ -2,7 +2,7 @@
 
 ## Context
 
-Today verify runs its checks in one session or one fresh sub-agent: the commands, the test lock, the ADR review, the docs check, the libraries, the two lines of each new test, the answered past commits, the verify rules with the code review, and OpenSpec's comparison. The report is text that the agent writes. Verify runs one fix round, and then once more: a finding still open goes to the owner. The code review judges the diff against the written standards and twelve smells of Fowler. A lead is listed in the report and is lost when the run ends. The docs check reads every doc that the diff touched or that names a changed thing, and in the fix round the code writer corrects the docs. The stage table of verify in `maintainer/check_tree.py` holds Intake, Repo checks, Review, Report and verdict, Fix round, and Result gate and hand-off. `i2c.yaml` is at version 5 on main, and the tracking item change, built after the Build change, takes version 6.
+Today verify runs its checks in one session or one fresh sub-agent: the commands, the test lock, the ADR review, the docs check, the libraries, the two lines of each new test, the answered past commits, the verify rules with the code review, and OpenSpec's comparison. The report is text that the agent writes. Verify runs one fix round, and then once more: a finding still open goes to the owner. The code review judges the diff against the written standards and twelve smells of Fowler. A lead is listed in the report and is lost when the run ends. The docs check reads every doc that the diff touched or that names a changed thing, and in the fix round the code writer corrects the docs. The stages of verify, Intake, Repo checks, Review, Report and verdict, Fix round, and Result gate and hand-off, stand in `docs/reference/verify.md` and in the workflow-docs spec, which verify's reader checks; the tree check holds no stage table. The suite holds no word test: verify's reader checks a skill text against its spec. `i2c.yaml` is at version 6 on main, from the tracking item change.
 
 Facts settled by side steps, each with its check:
 
@@ -39,7 +39,7 @@ The decisions of this change, with their reasons and what was not chosen, are in
 - **A reader can judge wrong.** No test proves the judgement of a reader. Each finding cites what it breaks and says why, and the owner sees each one in the report. A smell is only a lead.
 - **A scoped pass reads only the new commits.** A fix that breaks something in an older commit is seen only by a mechanical check or on the next full pass. The mechanical checks run in full on every pass, and three findings of the change in a full pass make the next pass full.
 - **The smell reader will find leads in most changes.** Each lead goes into the debt log and keeps verify from passing in no case. The result gate keeps its criterion `open-finding`, so a lead in the report opens the gate, as today.
-- **Version 7 rests on the tracking item change merging first.** Its version 6 is written into the deltas of `config-migration` and `setup-command`. When main still holds version 5 at the Set-up of the build, the build stops and the owner chooses the order. This change archives after the tracking item change: before that, the archive refuses the modified requirement `The step to version 6`.
+- **No test proves the skill texts.** The stages, the readers, the passes, the fix rounds and setup's questions are skill text, and the suite holds no word test. Verify's reader checks each rule against its spec, and the slices of text only close with the check command alone.
 - **The debt log lives outside the repo.** A log on one machine is not on another, and no history brings back a lost entry. Each write is whole or nothing, under a lock.
 - **The lead tools can be slow.** They run once per change, on the first pass.
 
@@ -54,8 +54,8 @@ Settled at Architecture design.
 | The docs checks by machine | the command line of the verify record tool, on a temporary repo with a change folder | each retired name in a living doc, each link to a removed doc or section, and that the records are left out | a retired thing named in other words, and a stale sentence, which the docs reader judges | git, real, in a temporary repo |
 | The runner | its command line, as today, with commands written into a temporary `i2c.yaml` | each new key run as written, the base added as its last argument, the stages of verify in the log, and the refusal of a lead tool with no base or of an unknown stage | what the coverage and planted-bug tools of a repo print | the commands of the repo: small stand-in commands written into the temporary config |
 | The config check and the migration | their command lines, on fixture folders | each new key accepted with a right value and refused with a wrong one, the step to version 7, and its record under `maintainer/fixtures/setup-version/` | what a skill does with the value of a key | the file system, real, in a temporary folder |
-| The skill texts | the text tests of `maintainer/` that read the skill files | each rule of the stages, the readers, the scoped passes, the fix rounds, the debt entries, the result gate and setup's questions, in its one home | whether an agent follows the rule when it runs | none |
-| The judgement of the readers | Not proven by a test | A reader judges a diff, which no fixed test can hold; each finding cites what it breaks and says why, and the owner reads it in the report | | |
+| The skill texts | Not proven by a test | nothing | The stages, the readers, the scoped passes, the fix rounds, the debt entries, the result gate and setup's questions are skill text, and the suite holds no word test; verify's reader checks each rule against its spec | none |
+| The judgement of the readers | Not proven by a test | nothing | A reader judges a diff, which no fixed test can hold; each finding cites what it breaks and says why, and the owner reads it in the report | none |
 
 ## Interface sheet
 
@@ -116,7 +116,7 @@ Settled at Program design.
 
 ### The skill texts
 
-- The stages of verify, in `skills/verify/SKILL.md`, `docs/reference/verify.md` and the stage table of `maintainer/check_tree.py`: Intake, Mechanical checks, Reading checks, Report and verdict, Fix round (`Only when` a pass holds a finding), Result gate and hand-off.
+- The stages of verify, in `skills/verify/SKILL.md` and `docs/reference/verify.md`: Intake, Mechanical checks, Reading checks, Report and verdict, Fix round (`Only when` a pass holds a finding), Result gate and hand-off.
 - A pass: the session runs `findings.py pass`, then starts side by side one mechanical sub-agent (size `medium`) and one reader per reading check (size `large`), with the brief of its section of `skills/slice-build/READERS.md` and the line of the pass. Each records with `findings.py add` and ends with `findings.py done`. The session then runs `findings.py report` and shows it word for word. Verify has passed when the pass holds no record of the kind `finding` that is open.
 - `skills/slice-build/READERS.md`: `## Every brief` (the change, the working branch, the pass and its commits, the record commands; no evidence path and nothing of the build), `## The mechanical sub-agent`, `## Unasked work`, `## Docs`, `## ADRs`, `## Decisions`, `## Verify rules`, `## OpenSpec's comparison` and `## Leads`. A reader of a full pass reads the diff from the merge base; a reader of a scoped pass reads `<from>..<to>`. Each reader reports what it meets outside the change in its own reading as `outside`.
 - `skills/code-review/SKILL.md`: `### The standards brief` and `### The smell brief`. The smell brief names Fowler's 24 smells, the test smells and the CWE Top 25; it reads in full each file that the diff touches, and for a test file the code that the test calls. A smell in the change is a `lead` of the type `code` or `test`; a weakness of the CWE Top 25 in the change is a `finding` of the type `security` that cites `CWE-<n>`, also where it is a smell of code or of a test too. In verify each brief is a reader of its own, with the checks `code_review` and `smell`; outside verify the review runs both and gives one report.
@@ -145,7 +145,7 @@ Settled at Slices and tests.
 ### Changed
 
 - The fix round: search `one fix round`, `once more`, `second pass`, `single round`.
-- The stages of verify: search `Repo checks`, `Stage 3: Review`; the stage map `diagrams/verify-stages.svg`.
+- The stages of verify, Mechanical checks in place of Repo checks and Reading checks in place of Review: search `Repo checks`, `Stage 3: Review`, `stage-3-review`; the stage sections of `docs/reference/verify.md`, the stage list of `docs/reference/README.md`, `workflow.html` and the stage map `diagrams/verify-stages.svg`.
 - The fix round's map: `diagrams/fix-round.svg`.
 - The smell baseline of the code review: search `smell baseline`, `Fowler`.
 - The criteria of the result gate: search `open-finding`.
@@ -193,34 +193,34 @@ Depends on: S1
 Done when: `findings.py docs` prints each retired name and each link to a removed doc in a living doc of a temporary repo, and nothing for the records.
 Evidence: none
 
-### S5: The keys of verify, version 7 and setup's three questions
-Delivers: A repo with the three commands; A count of zero; A command that is no text; The keys of verify are listed; A file of version 6; A workspace file of version 6; A file of version 6 before its migration; The section of version 7; The step to version 7; A file from before the version; A workspace file; A file of version 1; A trial run on a file of version 1; A file of version 2; A trial run on a file of version 2; A file of version 3; A workspace file of version 3; A repo file in a workspace; A repo file of version 4; A workspace file of version 4; A file of version 5; A workspace file of version 5; A repo that shows a coverage script; No tool for planted bugs; A repo that shows no command; A repo migrated from version 6; A fresh repo
-Seam: The config check and the migration; The skill texts
-May affect: maintainer/test_check_config.py, maintainer/test_migrate_config.py, maintainer/test_migrate_guide.py, maintainer/test_setup_version.py, maintainer/test_setup_choices.py, maintainer/test_config_doc.py, maintainer/test_repo_block.py
+### S5: The keys of verify and version 7
+Delivers: A repo with the three commands; A count of zero; A command that is no text; The keys of verify are listed; A file of version 6; A workspace file of version 6; A file of version 6 before its migration; The step to version 7; A file from before the version; A workspace file; A file of version 1; A trial run on a file of version 1; A file of version 2; A trial run on a file of version 2; A file of version 3; A workspace file of version 3; A repo file in a workspace; A repo file of version 4; A workspace file of version 4; A file of version 5; A workspace file of version 5
+Seam: The config check and the migration
+May affect: maintainer/test_check_config.py, maintainer/test_migrate_config.py, maintainer/test_setup_version.py, maintainer/test_setup_workspace.py, maintainer/test_tree_check_rules.py
 Depends on: none
-Done when: The check script accepts and refuses the four keys as the interface sheet says, the program takes a file of version 6 to version 7, the record of version 7 stands, and setup and the guide ask the three questions.
+Done when: The check script accepts and refuses the four keys as the interface sheet says, the program takes a file of version 6 to version 7, and the record of version 7 stands, with `version: 7` in `examples/i2c.yaml` and the heading `## Version 7` in the migration guide.
 Evidence: none
 
 ### S6: The runner runs the three commands, with the base for two
 Delivers: The base reaches the planted-bug command; A lead tool with no base; The examples of the docs
 Seam: The runner
-May affect: maintainer/test_runner.py, maintainer/test_build_stages.py
+May affect: maintainer/test_runner.py
 Depends on: S1, S5
 Done when: `runner.py run planted_bugs --base main` runs the command with the merge base as its last argument, and the runner refuses a lead tool with no base.
 Evidence: evidence/03-coverage-and-mutation-tools/README.md (each tool takes the base as the value of an option, as a word of its own; outside tool)
 
 ### S7: The stages, the mechanical sub-agent and the readers of verify
-Delivers: The verify skill names the six stages; A pass starts its sub-agents; The checks of each kind; The first pass; A pass after a full pass with three findings; A pass after a full pass with two findings; A repo that sets its own count; A scoped pass runs the test command; The build ends at run; A worker starts verify; Verify in a session that did not build; Each phase document holds its stages in order; The sub-agents of a pass of verify; The docs writer and the verify sub-agent; A doc still names a removed flag; The docs are true; Verify runs the test command
+Delivers: The verify skill names the six stages; A pass starts its sub-agents; The checks of each kind; The first pass; A pass after a full pass with three findings; A pass after a full pass with two findings; A repo that sets its own count; A scoped pass runs the test command; The build ends at run; A worker starts verify; Verify in a session that did not build; The sub-agents of a pass of verify; The docs writer and the verify sub-agent; A doc still names a removed flag; The docs are true; Verify runs the test command
 Seam: The skill texts
-May affect: maintainer/test_verify_clean_context.py, maintainer/test_phase_documents.py, maintainer/test_reference_docs.py, maintainer/test_stage_maps.py, maintainer/test_reference_tree.py, maintainer/test_models_table.py, maintainer/test_evidence_briefs.py, maintainer/test_autonomy_rule.py, maintainer/test_workflow_html.py, maintainer/test_diagrams.py
+May affect: maintainer/test_findings.py
 Depends on: S3, S4
-Done when: The verify skill runs each pass through `findings.py` with one mechanical sub-agent and one reader per reading check from `READERS.md`, and the tree check holds the six stages of verify.
+Done when: The verify skill runs each pass through `findings.py` with one mechanical sub-agent and one reader per reading check from `READERS.md`, and no test under `maintainer/` reads `skills/verify/SKILL.md`.
 Evidence: none
 
 ### S8: The smell reader
 Delivers: The smell brief names its lists; A long function in the change; A command built from input; Debt next to the change; A test file and the code it calls; Verify starts the two briefs as two readers; A review of a branch
 Seam: The skill texts
-May affect: maintainer/test_evidence_briefs.py
+May affect: none
 Depends on: S7
 Done when: The code-review skill holds the standards brief and the smell brief, and verify starts each as a reader of its own.
 Evidence: evidence/02-code-smells-and-debt-log/README.md (Fowler's 24 smells of the second edition, the test smell catalogues and the CWE Top 25 of 2025)
@@ -233,18 +233,34 @@ Depends on: S6, S7
 Done when: The lead reader of the first pass runs the two lead tools through the runner with the base, the mechanical sub-agent runs the examples of the docs on every pass, and each step is skipped where its key is absent.
 Evidence: evidence/03-coverage-and-mutation-tools/README.md (what each tool reports, and that its exit code says little; outside tool)
 
-### S10: Up to three fix rounds, with a docs writer
-Delivers: A finding fixed in the second round; A finding open after the third round; The owner asks for a fix; The owner keeps a finding; A stale sentence after a fix; A round with tests, code and docs findings; The routes of a round; Verify finds a fault
-Seam: The verify record tool; The skill texts
-May affect: maintainer/test_docs_pass.py, maintainer/test_build_record.py, maintainer/test_design_flaw.py
-Depends on: S3, S7
-Done when: `findings.py set` writes routes and outcomes, a kept finding gets a debt entry, and the fix round runs up to three rounds with a docs writer and then asks the owner.
+### S10: The route and the outcome of a record
+Delivers: The owner keeps a finding; The routes of a round
+Seam: The verify record tool
+May affect: none
+Depends on: S3
+Done when: `findings.py set` writes the route and the outcome of a record, and the outcome `kept` adds a debt entry that names the record.
 Evidence: none
 
 ### S11: The decisions reader and the criterion changed-decision
 Delivers: Code that breaks an answer of the owner; A departure with no entry; A departure that the ledger records; A changed decision of Product design; A changed choice of Program design
 Seam: The skill texts
-May affect: maintainer/test_owner_gate_skill.py, maintainer/test_owner_gate_inbox.py
+May affect: none
 Depends on: S7
 Done when: The decisions reader holds the code to the decisions of the change, and the result gate holds `changed-decision` for a replaced decision of Product design or Architecture design.
+Evidence: none
+
+### S12: Setup's three questions
+Delivers: The section of version 7; A repo that shows a coverage script; No tool for planted bugs; A repo that shows no command; A repo migrated from version 6; A fresh repo
+Seam: The skill texts
+May affect: none
+Depends on: S5
+Done when: Setup asks the three questions in a fresh repo and in a repo that it migrates from version 6, and the section of version 7 of the migration guide says so.
+Evidence: none
+
+### S13: Up to three fix rounds, with a docs writer
+Delivers: A finding fixed in the second round; A finding open after the third round; The owner asks for a fix; A stale sentence after a fix; A round with tests, code and docs findings; Verify finds a fault
+Seam: The skill texts
+May affect: none
+Depends on: S7, S10
+Done when: The fix round runs up to three rounds with a docs writer, writes the route and the outcome of each record with `findings.py set`, and then asks the owner.
 Evidence: none
