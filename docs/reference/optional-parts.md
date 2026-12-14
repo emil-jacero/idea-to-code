@@ -361,7 +361,7 @@ in the Inbox and the agent waits; with it off, the agent shows a summary with on
 
 > [!IMPORTANT]
 > **Owner:** The owner answers with: approve; approve with line comments (applied before the work goes
-> on; code or test changes run one more fix round and the next pass of verify); or send feedback (a new guided review). The agent
+> on; code or test changes run one more fix round and the next pass of verify, each change as a finding record ([The rounds](verify.md#the-rounds))); or send feedback (a new guided review). The agent
 > never approves for the owner; while the owner is away, the work waits.
 
 At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered

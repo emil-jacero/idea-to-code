@@ -238,7 +238,7 @@ adds, and skips a check that it names and that another reader runs.
 | Who acts | The agent: the session sorts and commits, fresh writers do the work; the owner answers each question of the round. |
 | Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; the next pass. |
 | Comes out | The fix commits, the round's report appended to `build-report.md`, and the next pass. |
-| Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each finding still open after the third round; each bug that a code writer listed under Bugs left, after its round; each question of [The fix round](#the-fix-round). |
+| Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each finding still open after the third round; each question of [The fix round](#the-fix-round). |
 
 1. The verify session loads `slice-build`
    ([`skills/slice-build/FIX-ROUND.md`](../../skills/slice-build/FIX-ROUND.md)), sorts each
@@ -250,14 +250,14 @@ adds, and skips a check that it names and that another reader runs.
    and starts the next pass ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)),
    with new sub-agents and a report of its own.
 5. A verify run runs up to three rounds this way. A finding still open in the pass after the third round goes to the
-   owner ([The rounds](#the-rounds)), and a bug that a code writer listed under Bugs left goes to the owner after its round.
+   owner ([The rounds](#the-rounds)). A bug that a code writer listed under Bugs left goes to the owner as one question
+   after its round, and the work does not stop for the answer.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
 > - each test-lock offending commit is unanswered: keep the edit, or restore the test;
 > - each past-commit finding is unanswered: keep, or stop;
 > - a finding is still open after the third round;
-> - a code writer listed a bug under Bugs left, after its round;
 > - a question of [The fix round](#the-fix-round) comes up.
 
 ### The fix round
@@ -327,7 +327,7 @@ delta spec and closes it; changing the spec updates the delta spec and routes to
 A verify run runs up to three rounds, one after each pass whose report holds an open finding, one of the pass or one
 from an earlier pass ([Stage 4](#stage-4-report-and-verdict)). A later verify run counts from one
 again, with a `## Fix round` section of its own in `build-report.md`. A round that the owner starts at the result gate
-([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three.
+([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three. It starts by writing each change that the owner asks for as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the owner's comment. The round then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of the next pass lists it under `## Open from earlier passes`.
 
 A bug that a code writer of a round listed under Bugs left goes to the owner as one question after that round, not
 after the third; the verdict of the next pass does not wait for the answer. After the pass that follows the third round, each finding
