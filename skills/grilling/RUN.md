@@ -4,7 +4,7 @@ A **run** is one piece of work on its way through the three step commands: idea,
 
 ## The name
 
-`<name>` is the short name of the idea in kebab-case. The Idea phase takes it as its first act. Build and verify use the change name, because the write stage gives the run folder the name of the change (The rename at the write stage).
+`<name>` is the kebab form of the run name, a short title of at most 3 words and 24 characters, that `ledger.py name` prints. The Idea phase takes the run name as its first act and checks it with `ledger.py name --new`. With the Inbox switch on, the Idea phase creates the thread with that name before it makes the run folder. The change takes the run name, so build and verify find the run folder under it. Only a part of a cut run takes a name of its own, and the write stage then gives its run folder that name (The rename at the write stage).
 
 ## Find the run folder
 
@@ -56,7 +56,7 @@ The run folder of a run of the workspace holds `run.yaml` and the ledger `questi
 
 ### The thread of a run of the workspace
 
-The thread of a run of the workspace is named `<workspace>/<name>`, where `<workspace>` is the folder name of the workspace folder and `<name>` is the name of the run.
+The thread of a run of the workspace carries the run name, a short title with no workspace part, as the thread of any run does, and the run folder takes its kebab form.
 
 ## The layout
 
@@ -85,6 +85,9 @@ created: 2026-12-02T10:00:00Z
 autonomy:              # optional, written by ledger.py autonomy set
   value: run           # step | run
   source: owner        # owner | thread
+thread:                # optional, written by ledger.py thread
+  name: "Upload retries"
+  id: "msg_01"         # or null while the id is not known
 events:
   - at: 2026-12-02T10:00:00Z
     step: idea           # idea | build | verify
@@ -93,7 +96,7 @@ events:
     session: "3f2b8c1e-7a4d-4e2b-9c1f-0d5e6a7b8c9d"   # id of the session that wrote the event, or null
 ```
 
-`created` is a fixed fact, and `name` changes only at The rename at the write stage. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock and the `session` from `CLAUDE_CODE_SESSION_ID` (`null` when it is not set), and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
+`created` is a fixed fact, and `name` changes only at The rename at the write stage. `events` is the last key. `autonomy` holds how far the run goes alone, and `ledger.py autonomy set` writes it before `events`. `thread` holds the name and the id of the Inbox thread of the run, and `ledger.py thread` writes it before `events`; a run from before the update holds none. `part` holds `number`, `of` and `after` of a change that is a part of a cut run, and `ledger.py part` writes it before `events`. `ledger.py` of the `idea-to-code:ledger` skill is the only writer of `run.yaml`: `event` appends one event at the end, takes the time from its clock and the `session` from `CLAUDE_CODE_SESSION_ID` (`null` when it is not set), and parses the file after the write. No one edits the file by hand, and no event is changed or deleted. The last event is the state of the run.
 
 - `started`: the step command starts, after the check of A run in work.
 - `ended`: the last step of the step command is done.
@@ -129,7 +132,7 @@ When a later entry or claim cites a folder under `scratch/`, move that folder in
 
 ## The rename at the write stage
 
-The write stage renames the run folder to the change name when the two differ, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`). The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left. The session renames the thread and the Board card too, as the `idea-to-code:inbox` skill says.
+The change takes the kebab form of the run name, and the run folder keeps its name. Only a part of a cut run takes a name of its own: the write stage renames the run folder to the change name for it, after the change name is fixed and before its next write to the run: `mv "<run folder>" "<parent of the run folder>/<change>"` (the parent is `${N%/*}` of Find the run folder), and run `ledger.py rename --run <run folder> --name <change>` (the `rename` command sets `name` in `run.yaml`), and records the part with `ledger.py part --run <run folder> --number <n> --of <total> [--after <change before it>]`. The events stay as they are. When a folder of the change name exists already, rename nothing, and put it to the owner as one question in the form of The question. Done when the run folder is named `<change>` in the same parent, and no folder of the first name is left. The thread and the Board card keep the run name, as the `idea-to-code:inbox` skill says.
 
 ## The run folder stays
 

@@ -7,10 +7,10 @@ Defines where the working files and the state of one run of the flow live, so th
 ## Requirements
 
 ### Requirement: The run folder carries the name of the change
-After the write stage of the Idea phase has written the change, the run folder SHALL carry the name of the change.
+After the write stage of the Idea phase has written the change, the run folder SHALL carry the name of the change. The change takes the run name, so the run folder is renamed only when a run cut into several changes gives a change a name of its own.
 
 #### Scenario: The change gets another name than the idea
-- **WHEN** the write stage writes a change whose name differs from the name of the run folder
+- **WHEN** the write stage writes a change whose name differs from the name of the run folder, as a part of a run cut into several changes
 - **THEN** the run folder is the folder `<change>` among the run folders of the project
 - **AND** no folder of the old name is left
 
@@ -57,7 +57,7 @@ When the old place and the new place both hold a run, a step command SHALL use t
 - **AND** the folder in the old place is unchanged
 
 ### Requirement: Each run has one run folder
-Each run SHALL have one run folder, `<run folder>`, outside the repo: `<home>/.i2c/runs/<project>/<name>/`, where `<home>` is the home folder of the person, `<project>` the full path of the main checkout with each `/` turned into `-`, and `<name>` the short name of the idea in kebab-case. A step command that finds no run folder for its run SHALL create it. A step command SHALL write a working file of the run only into that folder or into the change folder of the run.
+Each run SHALL have one run folder, `<run folder>`, outside the repo: `<home>/.i2c/runs/<project>/<name>/`, where `<home>` is the home folder of the person, `<project>` the full path of the main checkout with each `/` turned into `-`, and `<name>` the kebab form of the run name. A step command that finds no run folder for its run SHALL create it. A step command SHALL write a working file of the run only into that folder or into the change folder of the run.
 
 #### Scenario: The Idea phase starts a run
 - **WHEN** the owner starts the Idea phase with an idea, and no run folder of that name exists
@@ -147,7 +147,7 @@ After the write stage has written the captures, in build and in verify, and outs
 - **THEN** the glossary file of the repo holds the term
 
 ### Requirement: A run of the workspace has its run folder
-A run of the workspace SHALL have one run folder, `<home>/.i2c/runs/<project>/<name>/`, where `<project>` is the full path of the workspace folder with each `/` turned into `-`, also when the workspace is no git repo. Its ledger SHALL stay in that run folder, because the run writes no change folder. Its thread SHALL be named `<workspace>/<name>`, where `<workspace>` is the folder name of the workspace.
+A run of the workspace SHALL have one run folder, `<home>/.i2c/runs/<project>/<name>/`, where `<project>` is the full path of the workspace folder with each `/` turned into `-`, also when the workspace is no git repo. Its ledger SHALL stay in that run folder, because the run writes no change folder. Its thread SHALL carry the run name, a short title with no workspace part, as the thread of any run does.
 
 #### Scenario: A plain folder
 - **WHEN** a run of the workspace starts in a workspace folder that is no git repo

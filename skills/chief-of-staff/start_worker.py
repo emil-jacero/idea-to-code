@@ -1,6 +1,6 @@
 """Start a named worker session of the chief of staff, or print the start line.
 
-Call: python3 start_worker.py [--print] --name <project>/<run or session>
+Call: python3 start_worker.py [--print] --name <run name>
         --model <model> --effort <effort> --brief <path of the brief>
         --folder <folder to start in> [--starter <name of the session that starts the worker>]
 
@@ -15,7 +15,8 @@ for the working folder, so the script starts it with that folder as its working 
 printed line leaves the folder out: it is the line to run inside --folder.
 
 Exit 0: the line was printed (with --print) or the session was started.
-Exit 2: the name has the wrong form, or (without --print) the folder is not a folder
+Exit 2: the name is not a run name (the name check of the ledger tool refuses it; the script
+prints its line), or (without --print) the folder is not a folder
 or the `claude` program is missing. No session starts.
 Exit 3: `claude` ended with status 0 but its output holds no `claude attach <id>` line, so
 there is no id. The message names `claude agents`, which lists the sessions.
@@ -36,8 +37,9 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
-FORM = "<project>/<run or session>"
+LEDGER = Path(__file__).resolve().parent.parent / "ledger" / "ledger.py"
 NO_ID = 3
 NO_FILE = 4
 TAKEN = (2, NO_ID, NO_FILE)
@@ -61,12 +63,13 @@ def write_session_file(brief, session_id, name, folder):
     return path
 
 
-def name_is_valid(name):
-    """True for `<project>/<run or session>`: one slash, both sides filled, no white space."""
-    if any(ch.isspace() for ch in name):
-        return False
-    parts = name.split("/")
-    return len(parts) == 2 and all(parts)
+def name_refusal(name):
+    """None when `ledger.py name` accepts the name as a run name, else its refusal line."""
+    res = subprocess.run([sys.executable, str(LEDGER), "name", "--title", name],
+                         capture_output=True, text=True)
+    if res.returncode == 0:
+        return None
+    return (res.stderr or res.stdout).strip() or "the name check refused %r" % name
 
 
 def start_words(name, model, effort, brief, starter=None):
@@ -102,9 +105,9 @@ def run(argv=None):
                         help="name of the session that starts the worker; the prompt names it")
     args = parser.parse_args(argv)
 
-    if not name_is_valid(args.name):
-        print("The name %r has the wrong form. It must be %s, with no space."
-              % (args.name, FORM), file=sys.stderr)
+    refusal = name_refusal(args.name)
+    if refusal is not None:
+        print(refusal, file=sys.stderr)
         return 2
 
     words = start_words(args.name, args.model, args.effort, args.brief, args.starter)

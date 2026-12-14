@@ -1,0 +1,1499 @@
+idea: "Each pull request of a run shows its Inbox thread (and its slice, when it has one) in a block that stands out at the top of the body, and the thread lists its pull requests; and a new naming standard: the owner may give a name or pick one of three short suggestions before the Idea phase creates the thread, and the name reads as a short title"
+idea_history:
+  - "Make each pull request and commit of an i2c run name its run and its Inbox thread, so the owner can tell which thread a PR belongs to before review or merge"
+claims:
+  - id: "c1"
+    claim: "The PRs are many: nine pull requests are open, seven of them drafts of parked or stacked runs"
+    mark: true
+    source: "evidence/01-pr-thread-survey"
+    read_at: "84e30c5"
+  - id: "c2"
+    claim: "A pull request names neither its run nor its thread: the bodies hold a summary and a link to the change folder"
+    mark: true
+    source: "evidence/01-pr-thread-survey"
+    read_at: "84e30c5"
+  - id: "c3"
+    claim: "The branch of a run's pull request is named after the change, and the run folder takes the change name at the write stage"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:72"
+    read_at: "84e30c5"
+  - id: "c4"
+    claim: "The spec names the thread of a run <project>/<run>, but only one of the six open threads of the project has that form, because the owner names threads by topic"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md:120"
+    read_at: "84e30c5"
+  - id: "c5"
+    claim: "One thread can own several pull requests: the thread Ledger/Capture system owns the six context PRs #56 to #61"
+    mark: true
+    source: "evidence/01-pr-thread-survey"
+    read_at: "84e30c5"
+  - id: "c6"
+    claim: "The Inbox can list the pull requests of a thread on its row (pulls, thread_pulls) and link a PR to a Board card, and no skill of the flow uses either"
+    mark: true
+    source: "evidence/01-pr-thread-survey"
+    read_at: "84e30c5"
+  - id: "c7"
+    claim: "The PR body never reaches the default branch: the squash commit takes the PR title and the commit messages"
+    mark: true
+    source: "evidence/01-pr-thread-survey"
+    read_at: "84e30c5"
+  - id: "c8"
+    claim: "A prefix in the PR title would reach the changelog, because release-please reads the squash title"
+    mark: true
+    source: "evidence/01-pr-thread-survey"
+    read_at: "84e30c5"
+  - id: "c9"
+    claim: "The repo is public, so the Inbox URL of a thread, which holds a private host name, cannot go in a pull request"
+    mark: true
+    source: "evidence/01-pr-thread-survey"
+    read_at: "84e30c5"
+  - id: "c10"
+    claim: "The run folder records which Inbox thread the run talks in, so a later session (build, verify, Ship) can name the thread in the pull request"
+    mark: false
+    source: "skills/grilling/RUN.md:78"
+    read_at: "84e30c5"
+  - id: "c11"
+    claim: "The planned context system (draft PRs #56 to #61, not merged) records the thread of a run as an event of kind thread with the thread id, which would give a later session the thread"
+    mark: true
+    source: "origin/context-core:docs/design/context-system.md:178"
+    read_at: "968c955"
+  - id: "c12"
+    claim: "GitHub renders a quote that starts with [!NOTE] as a note box with an icon, in the Markdown of the repo"
+    mark: true
+    source: "evidence/02-github-note-box"
+    read_at: "84e30c5"
+  - id: "c13"
+    claim: "The threads of the open PRs already listed them before this run, while a bare #N in a message adds no PR to a thread"
+    mark: true
+    source: "evidence/03-backfill"
+    read_at: "84e30c5"
+  - id: "c14"
+    claim: "The worker start script refuses a session name that is not <project>/<run or session> with one slash and no white space, so a short title with a space cannot name a worker today"
+    mark: true
+    source: "skills/chief-of-staff/start_worker.py:64"
+    read_at: "84e30c5"
+  - id: "c15"
+    claim: "claude takes a session name with a space, such as Feat example, for its name flag, for Remote Control and for --resume"
+    mark: true
+    source: "evidence/04-session-names"
+    read_at: "84e30c5"
+  - id: "c16"
+    claim: "The delta of One name for a run's thread, folder and card is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/plannotator-inbox/spec.md:119"
+    read_at: "84e30c5"
+  - id: "c17"
+    claim: "The delta of The name of a change is checked when the run takes it is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/idea-phase/spec.md:162"
+    read_at: "84e30c5"
+  - id: "c18"
+    claim: "The delta of The run folder carries the name of the change is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:9"
+    read_at: "84e30c5"
+  - id: "c19"
+    claim: "The delta of Each run has one run folder is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:59"
+    read_at: "84e30c5"
+  - id: "c20"
+    claim: "The delta of A run of the workspace has its run folder is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/run-folder/spec.md:149"
+    read_at: "84e30c5"
+  - id: "c21"
+    claim: "The delta of A worker session is started by the start script is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md:38"
+    read_at: "84e30c5"
+  - id: "c22"
+    claim: "The delta of The name of a worker session has one form is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md:69"
+    read_at: "84e30c5"
+  - id: "c23"
+    claim: "The delta of A worker opens its thread first is written on the requirement as it stands"
+    mark: true
+    source: "openspec/specs/chief-of-staff/spec.md:83"
+    read_at: "84e30c5"
+critical:
+  - behaviour: "The run records its thread and its part"
+    criterion: "lost-data"
+    why: "The command rewrites run.yaml, the state of the run, so a fault in its write could corrupt or drop the events of the run."
+    by: "agent"
+    at: "2026-12-13T15:06:34Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:28:25Z"
+    question: "How does the checkout of main catch up with origin/main before the run reads the rules?"
+    background: "The checkout of main misses one commit of origin/main: 84e30c5, the merged Build change (#62), which rewrites the build, commit and PR texts this run reads. main also holds your uncommitted edit of i2c.yaml (version 1 to 2), so it cannot move forward by itself. That commit does not touch i2c.yaml, so a fast-forward keeps your edit as it is."
+    options:
+      a: "I fast-forward main now"
+      b: "You bring main up to date yourself"
+    pros:
+      a: "The run goes on at once, and your i2c.yaml edit stays uncommitted as it is"
+      b: "You decide what happens to the i2c.yaml edit first"
+    cons:
+      a: "It moves your checkout while it holds an edit of yours"
+      b: "The run waits until you have done it"
+    recommended: "a"
+    reason: "The commit touches no file that you edited, so git moves main forward with no merge and the edit stays."
+    stakes: "Which version of the rules the run reads"
+    stopped: "The run must read the current rules before the facts"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "git merge --ff-only origin/main succeeds; i2c.yaml stays modified"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The commit touches no file that you edited, so git moves main forward with no merge and the edit stays."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:28:38Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QWWA088GDGEDQQ5RHF5D0A"
+      key: "q-6a8e32d9"
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:32:20Z"
+    question: "Where should a pull request of a run show which run and thread it belongs to?"
+    background: "Today a pull request of a run names neither its run nor its Inbox thread: you see a title, a branch and a link to the change folder, and the thread name often differs from the branch (the six context PRs all belong to the thread Ledger/Capture system). The Inbox can show the pull requests of a thread on its row, with their live state, but the flow never fills that list."
+    options:
+      a: "A line in the PR body"
+      b: "The thread lists its PRs"
+      c: "Both: a line in the PR body and the thread's list"
+      d: "The run name in the PR title"
+    pros:
+      a: "You see the run and the thread the moment you open the PR on GitHub"
+      b: "The Inbox row shows each PR of the thread and its state, with nothing new in the public repo"
+      c: "You go from the PR to its thread, and from the thread to its PRs"
+      d: "You see the run in the PR list without opening the PR"
+    cons:
+      a: "The thread name becomes text in a public repo, and the thread side still says nothing"
+      b: "On GitHub the PR still says nothing, so you must start from the Inbox"
+      c: "Two places for the session to keep right"
+      d: "The title becomes the squash title, so release-please writes the run name into the changelog, and the title no longer has the form of the commit rules"
+    recommended: "c"
+    reason: "You start from the PR when you review or merge, so the PR must name the thread; the thread's list costs one field on a message the session already sends, and works the other way."
+    stakes: "What the change builds"
+    stopped: "The rest of the design rests on where the link lives"
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "The pr skill writes a run and thread line in the body, and the inbox skill passes the PR to the thread when the draft opens"
+    answer:
+      choice: "c"
+      text: null
+      why: "It should be Thread and Slice (optional) and it must stand out and be at the top"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:43:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QX3Y81SJQTBR46RV4QXGA3"
+      key: "q-d2f3d78b"
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:32:20Z"
+    question: "Which name does the thread of a run carry?"
+    background: "The spec says the thread of a run is named idea-to-code/<run>, and a session renames a thread you started to that form. In practice you name threads by topic (Testing optimization, PR Rewrite), sessions keep your name, and one thread can hold several runs. Only one of the six open threads of the project has the spec form."
+    options:
+      a: "Your name stands, and the run records it"
+      b: "Always idea-to-code/<run>"
+    pros:
+      a: "Your topic names stay, and one thread can hold several runs"
+      b: "The thread, the run folder and the branch carry one name, so the branch alone tells the thread"
+    cons:
+      a: "The branch no longer tells the thread, so the PR must carry the thread name, and the spec changes"
+      b: "Sessions rename the threads you name, and a thread of six runs carries the name of only one"
+    recommended: "a"
+    reason: "You name threads by topic and one thread already holds six runs; the spec form holds in one of six open threads today."
+    stakes: "Whether the branch name can stand for the thread"
+    stopped: "The parts of the change depend on whether the thread name differs from the run name"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The requirement on one name for thread, folder and card changes: the owner's thread name stands and the run records it"
+    answer:
+      choice: "a"
+      text: null
+      why: "Lets do another pass on setting a new naming standard as well please.\nWhen i invoke idea-to-code:idea from a terminal in the future i don't want to HAVE to come up with a name but it is optional.\nThe agent should always create a thread in plannotator when i invoke idea and it is a new idea.\n\nIf i don't give a name then the first question from the agent before it creates the thread is a three suggestions where i have to choose.\nThese suggestions are based on the idea, and follow a scheme that makes it short. Long names are not allowed. A name must be able to be read as a short title."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:47:19Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QX3Y81SJQTBR46RV4QXGA3"
+      key: "q-a9dfe215"
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-13T14:32:20Z"
+    question: "Do the commits of a run name the run too?"
+    background: "On the default branch each pull request lands as one squash commit: its title is the PR title with the PR number, and its body is the list of the commit messages of the branch. The PR body never reaches the default branch, and you see the commits of the branch only inside the PR."
+    options:
+      a: "No change to commits"
+      b: "A Run trailer on each commit"
+      c: "A Run trailer on the plan commit only"
+    pros:
+      a: "Nothing new in history; the PR number in each squash title leads to the PR, which names the thread"
+      b: "git log on any branch tells the run of each commit, with no GitHub"
+      c: "One line per run in history, on the commit that starts the run"
+    cons:
+      a: "A commit read outside GitHub, with no PR number, does not tell its run"
+      b: "The squash body repeats the trailer once per commit, and the commit rules of every repo change"
+      c: "Only one commit tells it, and the squash body buries it among the others"
+    recommended: "a"
+    reason: "You review and merge from the PR, and the squash title on the default branch carries the PR number; a trailer adds lines to history that no step reads."
+    stakes: "Whether the commit skill changes"
+    stopped: null
+    holds_up: "The commit part of Program design"
+    predicted_answer: "a"
+    predicted_outcome: "The commit skill does not change"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You review and merge from the PR, and the squash title on the default branch carries the PR number; a trailer adds lines to history that no step reads."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:47:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QX3Y81SJQTBR46RV4QXGA3"
+      key: "q-2a48d483"
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-13T14:48:25Z"
+    question: "Where does the session ask for the name when the owner gave none?"
+    options:
+      a: "In the chat, before the thread exists"
+      b: "In a new Inbox thread with a provisional name"
+    cons:
+      b: "The thread would exist before its name is chosen, which the owner ruled out"
+    recommended: "a"
+    reason: "The owner asked for the name question before the thread is created, and with no thread the only place left is the chat where the owner typed the command."
+    predicted_answer: null
+    predicted_outcome: "The Idea phase asks the name in the chat in the grill form, then creates the thread with the picked name"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:48:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-13T14:48:25Z"
+    question: "Does the thread name keep the project prefix?"
+    options:
+      a: "The thread name is the short title alone"
+      b: "The thread name is <project>/<title>"
+    cons:
+      b: "The Inbox already groups threads by project, and the prefix makes the name longer than a short title"
+    recommended: "a"
+    reason: "The owner wants a name that reads as a short title, and the Inbox shows each thread under its project already."
+    predicted_answer: null
+    predicted_outcome: "Threads are named like PR Rewrite, with no project part"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:48:25Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-13T14:48:55Z"
+    question: "What form does the name of a run take?"
+    background: "Today a run has a kebab-case name (pr-rewrite) that the run folder, the change and the branch use, and the thread name is free. Your new standard asks for a name that reads as a short title, and the run still needs a name without spaces for its folder and branch."
+    options:
+      a: "A short title, and the run name is its kebab form"
+      b: "A kebab name only, for the thread too"
+    pros:
+      a: "The thread reads PR Rewrite and the run, folder and branch read pr-rewrite: one name, two spellings, no lookup"
+      b: "One spelling everywhere, so a search for the name finds it in every place"
+    cons:
+      a: "Two spellings to keep in step when the name changes"
+      b: "A thread named pr-rewrite reads as an identifier, not as a short title"
+    recommended: "a"
+    reason: "Your examples (PR Rewrite, Testing optimization) are titles, and a fixed rule turns a title into the folder and branch name with no choice left."
+    stakes: "How the thread, the run folder and the branch relate"
+    stopped: "The name rules of the change rest on it"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The run name is the lower-case kebab form of the title"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: Your examples (PR Rewrite, Testing optimization) are titles, and a fixed rule turns a title into the folder and branch name with no choice left."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:54:36Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QY2V50K00TR14G3V3VEX1G"
+      key: "q-e4a638a4"
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-13T14:48:55Z"
+    question: "How long may a name be?"
+    background: "You asked that long names are not allowed and that a name reads as a short title. Your thread names today run two to three words: PR Rewrite, Testing optimization, Phases review: Verify. A fixed limit lets the session check each suggestion before it shows it."
+    options:
+      a: "At most 3 words and 24 characters"
+      b: "At most 4 words and 32 characters"
+      c: "At most 2 words"
+    pros:
+      a: "Every thread name you chose so far fits, and the branch stays short"
+      b: "Room for a topic and a qualifier, such as Verify passes and findings"
+      c: "The shortest names, easy to scan in a list"
+    cons:
+      a: "Some topics need a coined word to fit"
+      b: "Names start to read as a sentence"
+      c: "Phases review: Verify and Ledger/Capture system would not fit"
+    recommended: "a"
+    reason: "It holds every name you picked by hand, and 24 characters keep the branch and run folder short."
+    stakes: "Which names the session may suggest or accept"
+    stopped: null
+    holds_up: "The name check of the Idea phase"
+    predicted_answer: "a"
+    predicted_outcome: "The Idea phase refuses a name over 3 words or 24 characters and suggests only names within it"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: It holds every name you picked by hand, and 24 characters keep the branch and run folder short."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:55:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QY2V50K00TR14G3V3VEX1G"
+      key: "q-af6a268f"
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-13T14:48:55Z"
+    question: "Does the change take the run name?"
+    background: "Today the write stage picks a change name, renames the run folder to it, and the branch takes it too; so build-stages-and-tests came from a run with another name. With a short title for every run, the change could keep the run name, except when a run is cut into several changes (the six context changes)."
+    options:
+      a: "The change takes the run name, unless the run is cut into several changes"
+      b: "The write stage picks the change name, as today"
+    pros:
+      a: "Thread PR Rewrite, run pr-rewrite, change and branch pr-rewrite: the PR's branch alone points at the thread"
+      b: "The change name can say more about the change than the short title"
+    cons:
+      a: "A change name is as short as the title, so the branch says less about the change"
+      b: "The run folder and branch drift from the thread name, which is the drift that cost you time"
+    recommended: "a"
+    reason: "One name from the thread to the branch removes the lookup; the PR block still covers a run cut into several changes."
+    stakes: "Whether the write stage renames the run"
+    stopped: null
+    holds_up: "The write stage part of Program design"
+    predicted_answer: "a"
+    predicted_outcome: "The write stage keeps the run name for a single change and renames nothing"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: One name from the thread to the branch removes the lookup; the PR block still covers a run cut into several changes."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:55:22Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QY2V50K00TR14G3V3VEX1G"
+      key: "q-0e726295"
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-13T14:48:56Z"
+    question: "What does Slice mean in the block at the top of the PR?"
+    background: "You asked for Thread and an optional Slice in the block. In the flow a slice is one build step of a change, and one PR holds all slices of its change, so the word can mean two things here. The six context PRs show the other case: one run cut into six changes, one PR each."
+    options:
+      a: "The place of the PR in a run cut into several changes"
+      b: "The build slices that the PR delivers"
+    pros:
+      a: "For a stacked PR you see Part 4 of 6 and which PR comes before it, which is what you need before a merge"
+      b: "You see which slices of the change are in the PR, S1 to S4"
+    cons:
+      a: "Absent for most PRs, which hold a whole run"
+      b: "Every PR holds all slices of its change, so the line always says all of them"
+    recommended: "a"
+    reason: "Each PR holds all slices of its change, so only the place in a cut run can differ from PR to PR and tell you something before a merge."
+    stakes: "What the optional line of the block holds"
+    stopped: "The form of the block rests on it"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "The block holds a Part line only for a run cut into several changes"
+    answer:
+      choice: "a"
+      text: null
+      why: "Yes, i missused the term. I meant when a thread/run has multiple changes"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:56:15Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QY2V50K00TR14G3V3VEX1G"
+      key: "q-7dc213fd"
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-13T14:48:56Z"
+    question: "What form does the block at the top of the PR take?"
+    background: "You asked that the thread line stands out and sits at the top of the body. GitHub renders a quote that starts with [!NOTE] as a coloured box with an icon; a bold line or a heading renders as plain text. Today the body starts with ## Summary."
+    options:
+      a: "A GitHub note box"
+      b: "A bold first line"
+      c: "A first heading"
+    pros:
+      a: "A blue box with an icon above everything else, easy to spot in a long body"
+      b: "Plain Markdown that reads the same in every viewer"
+      c: "Large text that a reader cannot miss"
+    cons:
+      a: "Outside GitHub it shows as a quote with [!NOTE] in it"
+      b: "It stands out less than a box"
+      c: "A heading for one line of facts makes the body look like it has two titles"
+    recommended: "a"
+    reason: "GitHub is where you review and merge, and the note box is the one form that stands out there."
+    stakes: "How the block looks on GitHub"
+    stopped: null
+    holds_up: "The body template of the pr skill"
+    predicted_answer: "a"
+    predicted_outcome: "Every run PR body starts with a NOTE box that holds the thread and, when present, the part"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: GitHub is where you review and merge, and the note box is the one form that stands out there."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:56:28Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QY2V50K00TR14G3V3VEX1G"
+      key: "q-e142d046"
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-13T14:48:56Z"
+    question: "Do the eight open PRs of runs get the block before this change is built?"
+    background: "Eight open PRs come from runs: #56 to #61 (thread Ledger/Capture system), #63 and #64. None names its thread, and the change will take a while to build and release. I can add the block to their bodies and link each PR to its thread in the Inbox by hand, from the survey."
+    options:
+      a: "Now, by hand"
+      b: "When the change ships"
+      c: "No backfill"
+    pros:
+      a: "You can tell the thread of every open PR today"
+      b: "The block comes from the finished rule, so no PR has a form that changes later"
+      c: "No edits to PRs that other sessions own"
+    cons:
+      a: "Eight PR bodies are edited now, and the block form may still change at the plan gate"
+      b: "The PRs stay unclear until the release, and the parked ones may merge first"
+      c: "The PRs that cost you time today stay as they are"
+    recommended: "a"
+    reason: "The time is lost now; the edit is one block per body and the thread link, and the form can be fixed again at Ship."
+    stakes: "Eight public PR bodies and eight thread links"
+    stopped: null
+    holds_up: "Nothing in the design; it is a one-off edit"
+    predicted_answer: "a"
+    predicted_outcome: "The eight PR bodies gain the block and each thread lists its PRs today"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The time is lost now; the edit is one block per body and the thread link, and the form can be fixed again at Ship."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T14:56:43Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QY2V50K00TR14G3V3VEX1G"
+      key: "q-03a9facd"
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-13T14:59:53Z"
+    question: "Does the naming standard reach the worker sessions that the chief of staff starts?"
+    background: "When you work through the chief of staff, it starts a worker session for each request, and the worker's thread takes the session's name, such as idea-to-code/feat-example. Its start script refuses any other form, so a short title like PR Rewrite cannot name a worker today. Your new standard covers the Idea command you start from a terminal."
+    options:
+      a: "Yes: a worker and its thread take a short title too"
+      b: "No: workers keep the project/run form"
+    pros:
+      a: "One standard for every thread, whoever starts the run, and the PR block reads the same"
+      b: "The chief of staff and its start script stay as they are"
+    cons:
+      a: "The start script, its tests and the chief of staff skill change too"
+      b: "Threads of workers and threads of terminal runs follow two standards in one Inbox"
+    recommended: "a"
+    reason: "The PR block names the thread, and a second form for workers brings back the mismatch you want gone."
+    stakes: "The scope of the change"
+    stopped: "The parts of the change rest on it"
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "start_worker.py takes a short title as the name, and the chief of staff skill suggests names by the standard"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The PR block names the thread, and a second form for workers brings back the mismatch you want gone."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:02:37Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYPNKM22R0NYCCPRS80VZQ"
+      key: "q-398c3018"
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-13T14:59:54Z"
+    question: "Where does a run record its thread and its part, so that a later session can write the PR block?"
+    options:
+      a: "In run.yaml, written by ledger.py"
+      b: "In the context log of the planned context system"
+      c: "In each change folder"
+    cons:
+      b: "That system is six parked changes that merge after Ship; the PR block cannot wait for them"
+      c: "The thread exists before any change folder, and the Idea phase and its questions need it first"
+    recommended: "a"
+    reason: "run.yaml is the state of the run that every step command reads, ledger.py is its one writer, and the planned context system already plans a thread event that a later conversion can fill from this key."
+    predicted_answer: null
+    predicted_outcome: "run.yaml gains a thread record (name and id) and an optional part record (number, total, previous change)"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:59:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-13T14:59:54Z"
+    question: "Where does the check of a proposed name live?"
+    options:
+      a: "A command of ledger.py"
+      b: "A rule in the text of the Idea skill only"
+      c: "A new script beside the Idea skill"
+    cons:
+      b: "A model counts words and characters by eye and misses the taken names"
+      c: "A second tool beside ledger.py, which already writes the run name with rename"
+    recommended: "a"
+    reason: "The check is a count, a kebab form and a lookup of taken names, which code does exactly; ledger.py already owns the run name."
+    predicted_answer: null
+    predicted_outcome: "ledger.py prints the kebab form of a title, or refuses it with the rule it breaks"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:59:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-13T14:59:54Z"
+    question: "What does the block say when the run has no thread, because Plannotator is off?"
+    options:
+      a: "The block names the run"
+      b: "No block"
+    cons:
+      b: "A PR with Plannotator off would again tell nothing of where it comes from"
+    recommended: "a"
+    reason: "The block exists to tie a PR to where its talk happened; with no thread the run folder holds that talk, and its name is the run name."
+    predicted_answer: null
+    predicted_outcome: "With Plannotator off the box reads Run: <run name>"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T14:59:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "With Plannotator off, a box that names the run tells the owner little more than the branch name does."
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "replaced"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-13T15:00:09Z"
+    question: "Test seam of the skill texts: where do the tests of the new rules in the skill texts go?"
+    background: "Most of this change is text in the skills: the name question of the Idea phase, the thread name, the block at the top of the PR. Today the build writes a failing test before every slice and then locks it, so a text slice gets a test that checks the words. Your approved Testing optimization change (#64, parked until it is built) deletes such word tests and builds a text-only slice with no tests commit."
+    options:
+      a: "No word test: verify reads the texts, and the text slices build after #64 merges"
+      b: "Word tests now, under today's rule"
+    pros:
+      a: "Catches: what verify's read and the tree check catch (links, leaks, a rule in two places); no test that #64 deletes later"
+      b: "Catches: a lost sentence in a later edit; the change can build at once"
+    cons:
+      a: "Misses: a rule that a later edit drops; the text slices wait for #64"
+      b: "Misses: whether an agent follows the words; and #64 deletes these tests again"
+    recommended: "a"
+    reason: "You approved the move away from word tests in Testing optimization; tests written now would be deleted by it. The code parts (the name check, the run record, the worker name) get real tests at the ledger.py and start_worker.py commands either way."
+    stakes: "When the text slices can build"
+    stopped: null
+    holds_up: "The cut into slices"
+    predicted_answer: "a"
+    predicted_outcome: "The code slices have tests at the commands; the text slices are text-only slices that build after #64"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: You approved the move away from word tests in Testing optimization; tests written now would be deleted by it. The code parts (the name check, the run record, the worker name) get real tests at the ledger.py and start_worker.py commands either way."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:03:46Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYPNKM22R0NYCCPRS80VZQ"
+      key: "q-ef2d02ba"
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-13T15:04:57Z"
+    question: "Does the glossary get the term Run name?"
+    background: "This run settled a new term: the short title that names a run's thread, whose kebab form names the run folder, the change and the branch. The glossary is what the writers and the reviewer of a build read for the words of the repo. Draft: Run name: the short title of a run, at most three words and 24 characters, that names its Inbox thread; its kebab form (PR Rewrite becomes pr-rewrite) names the run folder, the change and the branch. Avoid: thread slug, session name."
+    options:
+      a: "Add Run name to the glossary"
+      b: "No glossary entry"
+    pros:
+      a: "Every skill and writer uses one word for the name, and the two spellings are explained once"
+      b: "One file less in the plan commit"
+    cons:
+      a: "One more entry to keep true when the standard changes"
+      b: "Writers coin their own words for the title and the kebab form"
+    recommended: "a"
+    reason: "The name now has two spellings with one rule between them, which is the kind of term the glossary is for."
+    stakes: "One glossary entry"
+    stopped: null
+    holds_up: "The write stage"
+    predicted_answer: "a"
+    predicted_outcome: "GLOSSARY.md gains the entry Run name in the plan commit"
+    answer:
+      choice: "b"
+      text: null
+      why: "Not needed"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:06:18Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYZAM00S112RZ2F9Q7CFXV"
+      key: "q-747c304c"
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-13T15:04:57Z"
+    question: "Does the glossary get the term Part?"
+    background: "This run settled a second term: the place of one change in a run that was cut into several changes, shown in the PR box as Part 4 of 6, after #58. In the flow, slice already means one build step of a change, which is why the word Slice did not fit. Draft: Part: the place of one change in a run cut into several changes, as its number, the total and the change before it; the box at the top of its pull request shows it. Avoid: slice, step."
+    options:
+      a: "Add Part to the glossary"
+      b: "No glossary entry"
+    pros:
+      a: "Part and slice stay apart in every text, which is the mix-up this run already met"
+      b: "One file less in the plan commit"
+    cons:
+      a: "One more entry to keep true"
+      b: "The next writer may call it a slice again"
+    recommended: "a"
+    reason: "Slice and part were already confused once in this run; an Avoid line keeps them apart."
+    stakes: "One glossary entry"
+    stopped: null
+    holds_up: "The write stage"
+    predicted_answer: "a"
+    predicted_outcome: "GLOSSARY.md gains the entry Part in the plan commit"
+    answer:
+      choice: "b"
+      text: null
+      why: "Not needed"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:06:24Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QYZAM00S112RZ2F9Q7CFXV"
+      key: "q-5334c055"
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T15:06:04Z"
+    question: "Test seam of the name check: where do its tests go?"
+    options:
+      a: "The command ledger.py name, run as a process on a temp repo"
+    cons: null
+    recommended: "a"
+    reason: "The command is what the Idea phase and the start script call; a temp git repo with branches and change folders stands in for the real one."
+    predicted_answer: null
+    predicted_outcome: "Tests run ledger.py name with titles over and under the limits and with taken names"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-13T15:06:04Z"
+    question: "Test seam of the run record: where do its tests go?"
+    options:
+      a: "The commands ledger.py thread and ledger.py part, and the run.yaml they write"
+    cons: null
+    recommended: "a"
+    reason: "The tests in maintainer/test_ledger.py already run ledger.py as a process on a run folder and read run.yaml; the record is proven the same way."
+    predicted_answer: null
+    predicted_outcome: "Tests write thread and part records and read run.yaml back"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-13T15:06:04Z"
+    question: "Test seam of the PR box: where do its tests go?"
+    options:
+      a: "The command ledger.py block and the text it prints"
+      b: "A real PR on GitHub"
+    cons:
+      b: "A test that edits a public PR is slow, needs the network and leaves traces"
+    recommended: "a"
+    reason: "The box is text that one command prints; the render on GitHub is settled once by the evidence of the note box."
+    predicted_answer: null
+    predicted_outcome: "Tests compare the printed box for a run with a thread, with a part, and with no thread"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:04Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q23"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-13T15:06:05Z"
+    question: "Test seam of the worker name: where do its tests go?"
+    options:
+      a: "start_worker.py with --print, as maintainer/test_start_worker.py runs it"
+    cons: null
+    recommended: "a"
+    reason: "With --print the script checks the name and prints the start line without starting claude, which is how its tests run today."
+    predicted_answer: null
+    predicted_outcome: "Tests pass a short title and refuse a long one"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q24"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-13T15:06:05Z"
+    question: "Test seam of the skill texts"
+    options:
+      a: "Not proven by a test: verify reads the texts"
+    cons: null
+    recommended: "a"
+    reason: "The owner chose no word tests for the skill texts; verify's read and the tree check cover them."
+    predicted_answer: null
+    predicted_outcome: "The seam map holds a row Not proven by a test for the skill texts"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    kept:
+      - after: "q36"
+        why: "The skill texts still get no word test; only the start of the build moved."
+        at: "2026-12-13T15:33:17Z"
+    observed: null
+  - id: "q25"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-13T15:06:05Z"
+    question: "Where is the form of the PR box fixed?"
+    options:
+      a: "A command ledger.py block that prints it"
+      b: "A template in the text of the pr skill"
+    cons:
+      b: "A model rebuilds the box from words each time, and the form drifts between PRs"
+    recommended: "a"
+    reason: "One command prints the same box for the draft and for Ship, and its tests fix the form."
+    predicted_answer: null
+    predicted_outcome: "The pr skill runs ledger.py block and puts its output first in the body"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:05Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q26"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-13T15:06:06Z"
+    question: "How does the worker start script check a name?"
+    options:
+      a: "It runs ledger.py name for the form"
+      b: "It keeps its own copy of the limits"
+    cons:
+      b: "The limits stand in two files and can drift apart"
+    recommended: "a"
+    reason: "The limits have one home in ledger.py; the start script asks it for the form only, since a worker may resume a run whose name is taken by design."
+    predicted_answer: null
+    predicted_outcome: "start_worker.py exits 2 when ledger.py name refuses the form"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A plugin layout where the ledger skill does not sit beside the chief of staff skill would leave start_worker.py unable to find ledger.py."
+    observed: null
+  - id: "q27"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-13T15:06:06Z"
+    question: "Which spec holds the rule of the PR box?"
+    options:
+      a: "A new capability, pull-request"
+      b: "The idea-phase spec, beside the draft title"
+    cons:
+      b: "The box is written at the draft and again at Ship, so the Idea phase is the wrong home"
+    recommended: "a"
+    reason: "The pr skill has no spec today, and the box spans the draft and Ship."
+    predicted_answer: null
+    predicted_outcome: "openspec/specs/pull-request/spec.md is added"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q28"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-13T15:06:06Z"
+    question: "How does a title become its kebab form?"
+    options:
+      a: "Fold to ASCII, lower-case, each run of other characters to one dash, no dash at either end"
+    cons: null
+    recommended: "a"
+    reason: "It gives pr-rewrite, ledger-capture-system and phases-review-verify from the owner's names, and every result is a valid branch and folder name."
+    predicted_answer: null
+    predicted_outcome: "ledger.py name prints pr-rewrite for PR Rewrite"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:06Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A title written only in a non-Latin script folds to an empty kebab form and cannot be used."
+    observed: null
+  - id: "q29"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-13T15:06:07Z"
+    question: "What counts as a word and as a character of the limit?"
+    options:
+      a: "Words split on white space; characters of the title after trimming"
+    cons: null
+    recommended: "a"
+    reason: "Ledger/Capture system then counts as two words and 21 characters, which matches how the owner reads it."
+    predicted_answer: null
+    predicted_outcome: "A title of four words or of 25 characters is refused"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q30"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T15:06:07Z"
+    question: "Which names count as taken for a new run?"
+    options:
+      a: "A local or remote branch, an active change folder and a run folder of the project, of the same kebab form"
+    cons: null
+    recommended: "a"
+    reason: "These are the places that the name check of the Idea phase compares today; an archived change has a date prefix and does not clash."
+    predicted_answer: null
+    predicted_outcome: "ledger.py name --new refuses and names the place that holds the name"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "ledger.py cannot see the names of open Inbox threads, so a suggested name can still be refused when its thread is created."
+    observed: null
+  - id: "q31"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q14"
+    replaces: null
+    asked: "2026-12-13T15:06:07Z"
+    question: "What form do the thread and part records take in run.yaml?"
+    options:
+      a: "thread with name and id, and part with number, of and after, both before events"
+    cons: null
+    recommended: "a"
+    reason: "It follows the autonomy block, which ledger.py already writes before events, and every reader of run.yaml takes unknown keys."
+    predicted_answer: null
+    predicted_outcome: "run.yaml holds thread: {name, id} and, for a part, part: {number, of, after}"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:07Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q32"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-13T15:06:08Z"
+    question: "Does the change add or bump a library?"
+    options:
+      a: "No library"
+    cons: null
+    recommended: "a"
+    reason: "The code is Python with PyYAML, which ledger.py already uses."
+    predicted_answer: null
+    predicted_outcome: "The Libraries section holds none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q33"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "choice"
+    status: "replaced"
+    opened_by: "q17"
+    replaces: null
+    asked: "2026-12-13T15:06:08Z"
+    question: "When does the build of this change start?"
+    options:
+      a: "After #64 merges, for all slices"
+      b: "Code slices now, text slices after #64"
+    cons:
+      b: "The build would stop in the middle and park, which no step of the build does"
+    recommended: "a"
+    reason: "The owner tied the text slices to #64, and each slice mixes a command with its skill text."
+    predicted_answer: null
+    predicted_outcome: "The hand-over names #64 as the condition for /idea-to-code:build pr-rewrite"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:08Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "If #64 is held for long, this change waits with it, although its command slices could ship alone."
+    second_look: "q36"
+    observed: null
+  - id: "q34"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q33"
+    replaces: null
+    asked: "2026-12-13T15:06:27Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Four slices: the name and the thread record in the Idea phase; the PR box and the thread's PR list; the change name and the part record; the worker name"
+      b: "Two slices: all commands first, then all skill texts"
+    cons:
+      b: "A slice of commands alone delivers no scenario that a user sees, and the texts slice would be large"
+    recommended: "a"
+    reason: "Each slice pairs a command with the skill text that calls it, so each delivers scenarios end to end; slice 1 crosses the command, run.yaml and the Idea skill, so it is the tracer bullet."
+    predicted_answer: null
+    predicted_outcome: "design.md holds S1 to S4 and tasks.md four sections"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-13T15:06:27Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    kept:
+      - after: "q37"
+        why: "Each slice pairs a command with its text and has command tests, so the cut holds when the build starts now."
+        at: "2026-12-13T15:33:17Z"
+    observed: null
+  - id: "q35"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q13"
+    replaces: null
+    asked: "2026-12-13T15:14:04Z"
+    question: "Does the PR of this change carry a breaking mark?"
+    background: "A breaking mark tells release-please that something users rely on broke. This change refuses old worker names like idea-to-code/feat-example in the start script, and changes how threads are named. The chief of staff skill changes in the same release, and no other repo calls the start script."
+    options:
+      a: "Not breaking"
+      b: "Breaking"
+    pros:
+      a: "A plain feature release; nothing for a user to migrate"
+      b: "The release notes say that old worker names are refused"
+    cons:
+      a: "A user who starts workers by hand with old names gets a refusal with no breaking note"
+      b: "A breaking release for a change that every caller in the kit follows at once"
+    recommended: "a"
+    reason: "The script and its only caller change together, and old threads keep their names."
+    stakes: "The PR title and the release notes"
+    stopped: null
+    holds_up: "The draft PR title"
+    predicted_answer: "a"
+    predicted_outcome: "The draft title has no breaking mark"
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: The script and its only caller change together, and old threads keep their names."
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:31:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "inbox"
+      message: "msg_01M9QZFCM5G6F167PG79R0GNP4"
+      key: "q-76d942fe"
+  - id: "q36"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q2"
+    replaces: "q17"
+    asked: "2026-12-13T15:33:11Z"
+    question: "Test seam of the skill texts: where do the tests of the new rules in the skill texts go?"
+    background: null
+    options:
+      a: "No word test: verify reads the texts, and the text slices build after #64 merges"
+      b: "Word tests now, under today's rule"
+      c: "No word test: verify reads the texts, and the build starts now"
+    pros:
+      a: "No test that #64 deletes later"
+      b: "Catches a lost sentence in a later edit"
+      c: "The change ships before the other open PRs, with no word test"
+    cons:
+      a: "The change waits for #64"
+      b: "#64 deletes these tests again"
+      c: "Other PRs resolve the conflicts with this one"
+    recommended: "c"
+    reason: "At the plan gate the owner chose to build now; each slice has tests of its command, so the build needs no word test before #64."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "The build starts at the plan gate, with command tests only"
+    answer:
+      choice: "c"
+      text: null
+      why: "If we finish faster here any other PRs will just have to analyse and fix the conflicts"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:33:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q37"
+    type: "decision"
+    phase: "idea"
+    scope: "flow"
+    kind: "question"
+    status: "settled"
+    opened_by: "q17"
+    replaces: "q33"
+    asked: "2026-12-13T15:33:11Z"
+    question: "When does the build of this change start?"
+    background: null
+    options:
+      a: "After #64 merges, for all slices"
+      b: "Code slices now, text slices after #64"
+      c: "Now, at the plan gate"
+    pros:
+      a: "Follows the order of the approved testing plan"
+      b: "Code ships first"
+      c: "The change ships soonest"
+    cons:
+      a: "The change waits for #64"
+      b: "The build would stop in the middle and park"
+      c: "Other PRs resolve the conflicts"
+    recommended: "c"
+    reason: "The owner answered approve and build at the plan gate, and other PRs resolve the conflicts."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "c"
+    predicted_outcome: "The build starts in this session"
+    answer:
+      choice: "c"
+      text: null
+      why: "If we finish faster here any other PRs will just have to analyse and fix the conflicts"
+      by: "owner"
+      rule: null
+      at: "2026-12-13T15:33:11Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null

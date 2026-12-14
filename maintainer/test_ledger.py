@@ -5522,5 +5522,435 @@ class TestTheLintFindsAMarkThatNamesNoRequirement(DropCase):
         self.assertEqual(self.snapshot(self.run_dir), before)
 
 
+class TestNameCommand(LedgerCase):
+    """Slice S1 of pr-rewrite: `name` (seam: the name check)."""
+
+    def git(self, repo, *args):
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(git + list(args), cwd=repo, env=self.env(), check=True, capture_output=True)
+
+    def name(self, title, repo=None, new=False):
+        args = ["name", "--title", title]
+        if new:
+            args.append("--new")
+        if repo is not None:
+            args += ["--root", str(repo)]
+        return self.tool(*args, cwd=repo)
+
+    def project_runs(self, repo):
+        project = str(repo.resolve()).replace("/", "-")
+        return self.home / ".i2c" / "runs" / project
+
+    def test_a_short_title_prints_its_kebab_form(self):
+        # Scenario: A short title
+        code, out = self.name("PR Rewrite")
+        self.assertEqual((code, out.strip()), (0, "pr-rewrite"))
+
+    def test_other_characters_become_one_dash(self):
+        # Scenario: A title with other characters
+        code, out = self.name("Ledger/Capture system")
+        self.assertEqual((code, out.strip()), (0, "ledger-capture-system"))
+
+    def test_four_words_are_refused(self):
+        # Scenario: Four words
+        code, out = self.name("Upload retries with backoff")
+        self.assertEqual(code, 1, out)
+        self.assertIn("more than 3 words", out)
+        self.assertNotIn("upload-retries", out)
+
+    def test_too_many_characters_are_refused(self):
+        # Scenario: Too many characters
+        title = "Verification passes everywhere"
+        self.assertEqual(len(title), 30)
+        code, out = self.name(title)
+        self.assertEqual(code, 1, out)
+        self.assertIn("more than 24 characters", out)
+        self.assertNotIn("verification-passes", out)
+
+    def test_a_title_with_no_letter_or_digit_gives_no_name(self):
+        # Scenario: No letter or digit
+        code, out = self.name("!!!")
+        self.assertEqual(code, 1, out)
+        self.assertIn("gives no name", out)
+
+    def test_a_local_branch_holds_the_name(self):
+        # Scenarios: The name of a branch; Done when (a title held by a branch)
+        repo, _ = self.git_repo()
+        self.git(repo, "branch", "pr-rewrite")
+        code, out = self.name("PR Rewrite", repo, new=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("branch pr-rewrite", out)
+
+    def test_a_remote_branch_holds_the_name(self):
+        # Requirement: a local or remote branch counts
+        repo, head = self.git_repo()
+        self.git(repo, "update-ref", "refs/remotes/origin/pr-rewrite", head)
+        code, out = self.name("PR Rewrite", repo, new=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("pr-rewrite", out)
+
+    def test_an_active_change_folder_holds_the_name(self):
+        # Requirement: an active change folder counts as taken
+        repo, _ = self.git_repo()
+        (repo / "openspec" / "changes" / "pr-rewrite").mkdir(parents=True)
+        code, out = self.name("PR Rewrite", repo, new=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("change folder openspec/changes/pr-rewrite", out)
+
+    def test_an_archived_change_folder_does_not_hold_the_name(self):
+        # Requirement: a change folder in the archive does not count as taken
+        repo, _ = self.git_repo()
+        (repo / "openspec" / "changes" / "archive" / "pr-rewrite").mkdir(parents=True)
+        code, out = self.name("PR Rewrite", repo, new=True)
+        self.assertEqual((code, out.strip()), (0, "pr-rewrite"))
+
+    def test_a_run_folder_holds_the_name(self):
+        # Scenario: The name of a run folder
+        repo, _ = self.git_repo()
+        run = self.project_runs(repo) / "pr-rewrite"
+        run.mkdir(parents=True)
+        code, out = self.name("PR Rewrite", repo, new=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("run folder", out)
+        self.assertIn(str(run), out)
+
+    def test_a_free_name_prints_the_kebab_form(self):
+        # Scenarios: A free name; Done when (name --new prints pr-rewrite)
+        repo, _ = self.git_repo()
+        code, out = self.name("PR Rewrite", repo, new=True)
+        self.assertEqual((code, out.strip()), (0, "pr-rewrite"))
+
+    def test_without_new_a_taken_name_passes(self):
+        # Scenario: The form only
+        repo, _ = self.git_repo()
+        self.git(repo, "branch", "pr-rewrite")
+        code, out = self.name("PR Rewrite", repo)
+        self.assertEqual((code, out.strip()), (0, "pr-rewrite"))
+
+    def test_the_limits_hold_with_new(self):
+        # Done when: --new refuses a title of four words
+        repo, _ = self.git_repo()
+        code, out = self.name("Upload retries with backoff", repo, new=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("more than 3 words", out)
+
+
+class TestThreadCommand(LedgerCase):
+    """Slice S1 of pr-rewrite: `thread` (seam: the run record)."""
+
+    RUN_YAML = (
+        "name: pr-rewrite\n"
+        "created: 2026-12-06T12:00:00Z\n"
+        "autonomy:\n"
+        "  value: run\n"
+        "  source: owner\n"
+        "events:\n"
+        "- at: 2026-12-06T12:00:00Z\n"
+        "  step: idea\n"
+        "  event: started\n"
+        "  note: null\n"
+        "  session: null\n"
+        "- at: 2026-12-06T12:30:00Z\n"
+        "  step: idea\n"
+        "  event: ended\n"
+        "  note: null\n"
+        "  session: null\n"
+    )
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def start(self):
+        self.run_yaml.write_text(self.RUN_YAML)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def thread(self, name, id=None):
+        args = ["thread", "--run", str(self.run_dir), "--name", name]
+        if id is not None:
+            args += ["--id", id]
+        return self.tool(*args)
+
+    def test_the_thread_is_recorded_before_the_events(self):
+        # Scenarios: The thread is recorded; Done when (thread into run.yaml, events unchanged)
+        self.start()
+        before = yaml.safe_load(self.RUN_YAML)
+        code, out = self.thread("PR Rewrite", "msg_01")
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["thread"], {"name": "PR Rewrite", "id": "msg_01"})
+        keys = list(data)
+        self.assertLess(keys.index("thread"), keys.index("events"))
+        self.assertEqual(data["events"], norm(before["events"]))
+        self.assertEqual(data["name"], "pr-rewrite")
+        self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
+        events_text = self.RUN_YAML[self.RUN_YAML.index("events:"):]
+        self.assertIn(events_text, self.run_yaml.read_text())
+
+    def test_the_id_is_null_when_not_given(self):
+        # Interface sheet: `id` is null when not given
+        self.start()
+        code, out = self.thread("PR Rewrite")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["thread"], {"name": "PR Rewrite", "id": None})
+
+    def test_a_second_call_replaces_the_block(self):
+        # Scenario: A second call
+        self.start()
+        self.assertEqual(self.thread("PR Rewrite")[0], 0)
+        code, out = self.thread("PR Rewrite", "msg_02")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["thread"], {"name": "PR Rewrite", "id": "msg_02"})
+        self.assertEqual(self.run_yaml.read_text().count("thread:"), 1)
+        self.assertEqual(len(self.data()["events"]), 2)
+
+    def test_an_empty_name_is_refused_and_writes_nothing(self):
+        # Scenario: An empty thread name
+        self.start()
+        code, out = self.thread("")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.run_yaml.read_text(), self.RUN_YAML)
+
+    def test_no_run_file_exits_2_and_writes_nothing(self):
+        # Scenario: No run file
+        code, out = self.thread("PR Rewrite", "msg_01")
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("invalid choice", out)  # exit 2 must come from the missing run.yaml
+        self.assertIn("run.yaml", out)
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+
+class TestBlockCommand(LedgerCase):
+    """Slice S2 of pr-rewrite: `block`, its thread and run lines (seam: the PR box)."""
+
+    RUN_YAML = TestThreadCommand.RUN_YAML
+    NO_THREAD_YAML = RUN_YAML.replace("name: pr-rewrite", "name: upload-retries")
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def start(self):
+        self.run_yaml.write_text(self.RUN_YAML)
+
+    def thread(self, name, id):
+        return self.tool("thread", "--run", str(self.run_dir), "--name", name, "--id", id)
+
+    def block(self):
+        return self.tool("block", "--run", str(self.run_dir))
+
+    def test_a_run_with_a_thread_prints_the_box_with_the_thread(self):
+        # Scenario: A run with a thread; Done when (thread line)
+        self.start()
+        self.assertEqual(self.thread("PR Rewrite", "msg_01")[0], 0)
+        code, out = self.block()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), ["> [!NOTE]", "> **Thread:** PR Rewrite"])
+
+    def test_a_run_with_no_thread_prints_the_box_with_the_run_name(self):
+        # Scenario: No thread; Done when (run line)
+        self.run_yaml.write_text(self.NO_THREAD_YAML)
+        code, out = self.block()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), ["> [!NOTE]", "> **Run:** upload-retries"])
+
+    def test_a_run_with_no_thread_and_no_name_exits_1_and_prints_nothing(self):
+        # Scenario: No name for the box (guard test of a behaviour that stays)
+        self.run_yaml.write_text(self.RUN_YAML.replace("name: pr-rewrite\n", ""))
+        result = subprocess.run(
+            [sys.executable, str(LEDGER), "block", "--run", str(self.run_dir)],
+            capture_output=True, text=True, cwd=self.tmp, env=self.env(),
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("unrecognized", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("run.yaml", result.stderr)
+
+    def test_no_run_file_exits_2_and_writes_nothing(self):
+        # Scenario: No run file
+        code, out = self.block()
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("invalid choice", out)  # exit 2 must come from the missing run.yaml
+        self.assertIn("run.yaml", out)
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+
+class TestPartCommand(LedgerCase):
+    """Slice S3 of pr-rewrite: `part` (seam: the run record)."""
+
+    RUN_YAML = TestThreadCommand.RUN_YAML
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def start(self):
+        self.run_yaml.write_text(self.RUN_YAML)
+
+    def data(self):
+        return norm(yaml.safe_load(self.run_yaml.read_text()))
+
+    def part(self, number, of, after=None):
+        args = ["part", "--run", str(self.run_dir), "--number", str(number), "--of", str(of)]
+        if after is not None:
+            args += ["--after", after]
+        return self.tool(*args)
+
+    def assert_refused(self, code, out):
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("invalid choice", out)  # exit 1 must come from the check, not argparse
+        self.assertEqual(self.run_yaml.read_text(), self.RUN_YAML)
+
+    def test_the_part_is_recorded_before_the_events(self):
+        # Scenarios: The part is recorded; Done when (part into run.yaml, events unchanged)
+        self.start()
+        before = yaml.safe_load(self.RUN_YAML)
+        code, out = self.part(4, 6, "context-artifacts")
+        self.assertEqual(code, 0, out)
+        data = self.data()
+        self.assertEqual(data["part"], {"number": 4, "of": 6, "after": "context-artifacts"})
+        keys = list(data)
+        self.assertLess(keys.index("part"), keys.index("events"))
+        self.assertEqual(data["events"], norm(before["events"]))
+        self.assertEqual(data["name"], "pr-rewrite")
+        self.assertEqual(data["autonomy"], {"value": "run", "source": "owner"})
+        events_text = self.RUN_YAML[self.RUN_YAML.index("events:"):]
+        self.assertIn(events_text, self.run_yaml.read_text())
+
+    def test_a_first_part_needs_no_after_and_records_null(self):
+        # Interface sheet: `after` is null when not given
+        self.start()
+        code, out = self.part(1, 6)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["part"], {"number": 1, "of": 6, "after": None})
+
+    def test_a_second_call_replaces_the_block(self):
+        # Requirement: a second call replaces its block
+        self.start()
+        self.assertEqual(self.part(3, 6, "context-leads")[0], 0)
+        code, out = self.part(4, 6, "context-artifacts")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()["part"], {"number": 4, "of": 6, "after": "context-artifacts"})
+        self.assertEqual(self.run_yaml.read_text().count("part:"), 1)
+        self.assertEqual(len(self.data()["events"]), 2)
+
+    def test_the_part_leaves_the_thread_as_it_was(self):
+        # Requirement: each call keeps every other key
+        self.start()
+        self.assertEqual(self.tool("thread", "--run", str(self.run_dir), "--name", "PR Rewrite",
+                                   "--id", "msg_01")[0], 0)
+        self.assertEqual(self.part(4, 6, "context-artifacts")[0], 0)
+        data = self.data()
+        self.assertEqual(data["thread"], {"name": "PR Rewrite", "id": "msg_01"})
+        self.assertEqual(data["part"]["number"], 4)
+
+    def test_a_part_out_of_range_is_refused(self):
+        # Scenario: A part out of range
+        self.start()
+        self.assert_refused(*self.part(7, 6, "context-leads"))
+
+    def test_a_later_part_with_no_part_before_it_is_refused(self):
+        # Scenario: A later part with no part before it
+        self.start()
+        self.assert_refused(*self.part(2, 6))
+
+    def test_a_total_below_two_is_refused(self):
+        # Scenario: A total below two
+        self.start()
+        self.assert_refused(*self.part(1, 1))
+
+    def test_a_number_below_one_is_refused(self):
+        # Interface sheet: a number below 1 is refused
+        self.start()
+        self.assert_refused(*self.part(0, 6, "context-leads"))
+
+    def test_a_refused_call_keeps_the_block_before_it(self):
+        # Requirement: a call that exits 1 writes nothing
+        self.start()
+        self.assertEqual(self.part(4, 6, "context-artifacts")[0], 0)
+        written = self.run_yaml.read_text()
+        code, out = self.part(7, 6, "context-leads")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("invalid choice", out)
+        self.assertEqual(self.run_yaml.read_text(), written)
+
+    def test_no_run_file_exits_2_and_writes_nothing(self):
+        # Scenario: No run file
+        code, out = self.part(4, 6, "context-artifacts")
+        self.assertEqual(code, 2, out)
+        self.assertNotIn("invalid choice", out)  # exit 2 must come from the missing run.yaml
+        self.assertIn("run.yaml", out)
+        self.assertEqual(list(self.run_dir.iterdir()), [])
+
+
+class TestBlockCommandOfAPart(LedgerCase):
+    """Slice S3 of pr-rewrite: `block`, its part line and `--after-pr` (seam: the PR box)."""
+
+    RUN_YAML = TestThreadCommand.RUN_YAML
+
+    @property
+    def run_yaml(self):
+        return self.run_dir / "run.yaml"
+
+    def start(self, thread="Ledger/Capture system", number=4, after="context-artifacts"):
+        self.run_yaml.write_text(self.RUN_YAML)
+        if thread is not None:
+            self.assertEqual(self.tool("thread", "--run", str(self.run_dir), "--name", thread)[0], 0)
+        args = ["part", "--run", str(self.run_dir), "--number", str(number), "--of", "6"]
+        if after is not None:
+            args += ["--after", after]
+        code, out = self.tool(*args)
+        self.assertEqual(code, 0, out)
+
+    def block(self, after_pr=None):
+        args = ["block", "--run", str(self.run_dir)]
+        if after_pr is not None:
+            args += ["--after-pr", str(after_pr)]
+        return self.tool(*args)
+
+    def test_a_part_names_the_pull_request_before_it(self):
+        # Scenario: A part; Done when (Part: 4 of 6, after #58)
+        self.start()
+        code, out = self.block(58)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), [
+            "> [!NOTE]",
+            "> **Thread:** Ledger/Capture system \u00b7 **Part:** 4 of 6, after #58",
+        ])
+
+    def test_the_first_part_has_no_after(self):
+        # Scenario: The first part (pull-request)
+        self.start(number=1, after=None)
+        code, out = self.block()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), [
+            "> [!NOTE]",
+            "> **Thread:** Ledger/Capture system \u00b7 **Part:** 1 of 6",
+        ])
+
+    def test_a_part_of_a_run_with_no_thread_names_the_run(self):
+        # Requirement: the run line takes the part line too
+        self.start(thread=None)
+        code, out = self.block(58)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), [
+            "> [!NOTE]",
+            "> **Run:** pr-rewrite \u00b7 **Part:** 4 of 6, after #58",
+        ])
+
+    def test_a_part_with_no_number_before_it_prints_nothing(self):
+        # Scenario: A part with no number before it
+        self.start()
+        result = subprocess.run(
+            [sys.executable, str(LEDGER), "block", "--run", str(self.run_dir)],
+            capture_output=True, text=True, cwd=self.tmp, env=self.env(),
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("unrecognized", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main()

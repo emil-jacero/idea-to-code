@@ -9,7 +9,7 @@ description: Write and check the question ledger and the events of a run. Use wh
 
 ## Run it
 
-`ledger.py` stands for the full path of the file beside this SKILL.md, in the folder of this skill. The harness shows that folder when it loads the skill. Run `python3` with that path, from the repo that holds the work. It needs `python3` and PyYAML. `<run folder>` is the full path that the `Run folder:` line of RUN.md prints. Each command takes `--run`, and `--help` lists the options of a command. `--run` names the folder that holds the file: for `event`, `rename` and `autonomy`, the run folder of `run.yaml`; for the ledger commands, the run folder until the write stage moves the ledger, then the change folder, `openspec/changes/<change>/`.
+`ledger.py` stands for the full path of the file beside this SKILL.md, in the folder of this skill. The harness shows that folder when it loads the skill. Run `python3` with that path, from the repo that holds the work. It needs `python3` and PyYAML. `<run folder>` is the full path that the `Run folder:` line of RUN.md prints. Each command takes `--run`, and `--help` lists the options of a command. `--run` names the folder that holds the file: for `event`, `rename`, `thread`, `part` and `autonomy`, the run folder of `run.yaml`; for the ledger commands, the run folder until the write stage moves the ledger, then the change folder, `openspec/changes/<change>/`.
 
 Exit codes of every command:
 
@@ -48,6 +48,8 @@ python3 ledger.py idea --run "<run folder>" --text "Uploads retry with a backoff
 python3 ledger.py event --run "<run folder>" --step idea --event started
 python3 ledger.py event --run "<run folder>" --step idea --event stopped --note "The plan gate waits for the owner"
 python3 ledger.py rename --run "<run folder>" --name "upload-retries"
+python3 ledger.py name --title "Upload retries" --new
+python3 ledger.py thread --run "<run folder>" --name "Upload retries" --id "msg_01"
 python3 ledger.py autonomy set --run "<run folder>" --value run --source owner
 python3 ledger.py autonomy show --run "<run folder>"
 ```
@@ -70,6 +72,10 @@ python3 ledger.py autonomy show --run "<run folder>"
 - `keep`: take the mark off a marked entry with `--id` and `--why`, one sentence on why the choice still stands. The entry then holds the list `kept`, which gains one record for each keep, the oldest first: the id of the replacing entry, the reason and the time. A new mark leaves the list as it is. It exits 1 and writes nothing for an entry with no mark, for a call with no `--why`, and for an entry whose answer is `by: owner`: the owner answers that entry again, so run `replace` with the same options and the earlier answer as the recommendation. A marked choice of the agent, of a rule or a delegated one is kept with `keep` or replaced.
 - `idea`: change the idea with `--text`; the old wording goes last into `idea_history`.
 - `rename`: set `name` in `run.yaml` with `--name`; `created` and every event stay.
+- `name`: check `--title` as the name of a run and print its kebab form (`Upload retries` prints `upload-retries`). A title of more than 3 words or 24 characters, and a title with no letter or digit, exit 1 and name the limit. With `--new` it also exits 1 and names the place that holds the name: a local or remote branch, an active change folder (not one in the archive) or a run folder of the project. `--root` names the checkout, the current directory by default. It needs no run folder and writes nothing.
+- `thread`: write `thread` (`name` and `id`) into `run.yaml` with `--name` and `--id`, before `events`; `id` is `null` without `--id`, and a second call replaces the block. An empty name exits 1 and writes nothing. It needs a `run.yaml`, so call `event` first.
+- `part`: write `part` (`number`, `of`, `after`) into `run.yaml` with `--number`, `--of` and `--after`, before `events`, for a change that is a part of a cut run; `after` is `null` without `--after`, and a second call replaces the block. A number below 1 or above the total, a total below 2, and a number above 1 with no `--after` exit 1 and write nothing. It needs a `run.yaml`.
+- `block`: print the note box that starts the body of the pull request of a run: `> [!NOTE]`, then `> **Thread:** <thread name>` from `thread` of `run.yaml`, or `> **Run:** <name>` when `run.yaml` holds no thread. When `run.yaml` holds a part, the line ends with ` · **Part:** <n> of <total>`, and for a part after the first with `, after #<number>`, taken from `--after-pr <number>`; a part after the first with no `--after-pr`, and a run whose `run.yaml` holds no thread and no name, exit 1 and print nothing. Exit 2 when the folder holds no `run.yaml`. It writes nothing. The `idea-to-code:pr` skill runs it before it writes a body.
 - `autonomy set`: write `autonomy` into `run.yaml` with `--value` (`step` or `run`) and `--source` (`owner` or `thread`), before `events`; another value exits 1 and writes nothing. It needs a `run.yaml`, so call `event` first.
 - `autonomy show`: print the value that holds, then its place: `run.yaml` with its source, else `global.autonomy` of the workspace file, which it names by its path, else `global.autonomy` of `i2c.yaml` (`chief` reads as `run` in both), else `default`, which is `step`. The checkout is the current directory, or `--root`. The workspace file is the `i2c.yaml` above the main checkout, and counts only when it holds the block `workspace`.
 - `drop`: set an open entry to dropped when an answer makes it pointless. A settled entry exits 1.

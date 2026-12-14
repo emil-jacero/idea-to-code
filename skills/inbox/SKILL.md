@@ -27,6 +27,7 @@ The one home of the rules on Plannotator. Every other skill points here where it
 - With the switch `off`, the session asks in the chat, with lettered options in the form of the `idea-to-code:grilling` skill.
 - With the switch `off`, the session sends no Inbox message and calls no Inbox tool.
 - Setup is no run and has no thread: its questions stay in the chat.
+- The name question of the Idea phase, asked when the owner gives no name or one over the limit, goes to the chat, because it comes before the thread (a thread that the owner started stays as it is until the answer renames it) and before the run folder. The question that asks again after the Inbox refuses the thread name as taken goes to the chat too.
 
 ## The question block
 
@@ -40,11 +41,10 @@ The one home of the rules on Plannotator. Every other skill points here where it
 
 ## The thread
 
-- The thread of a run is named `<project>/<run>`, where `<project>` is the folder name of the main checkout, and the run folder and the Board card take the same run name.
-- The Idea phase starts the thread and a Board card with a link to it.
-- When the owner started the thread, the session names it `<project>/<run>` on its first reply.
-- When the name does not hold, the session renames the thread with `rename_thread`.
-- When the write stage renames the run folder, the session renames the thread and the card with it, so that the three names stay one.
+- The thread of a run carries the run name, a short title of at most 3 words and 24 characters, with no project part. The run folder takes the kebab form of the run name (`ledger.py name`), and the Board card takes the title.
+- The Idea phase starts the thread with that name and a Board card with a link to it before it makes the run folder, then records the thread with `ledger.py thread` once the folder exists, as Start the run of its skill says. A later session that creates or joins the thread of a run records it the same way, and again when it learns the thread id.
+- When the owner started the thread, the thread keeps the owner's name when it passes `ledger.py name`. A name that fails the check is a title to shorten: ask the name question of the Idea phase, and rename the thread with `rename_thread` to the answer.
+- When the name does not hold (the thread that the owner started still has no name after the first reply), the session renames it with `rename_thread` to the run name.
 
 ## The Board
 
@@ -69,6 +69,7 @@ With the switch `on` these messages go to the thread of the run, and with it `of
 - One message when a slice closes, with the slice, its commit and the progress line.
 - One message when a side step finishes, with its finding and its folder.
 - A hand-over when a step command ends, which names what follows: the next command, a park (the branch, the draft pull request and `/idea-to-code:build <change>` for any session), or the end of the run.
+- The first message after the session opens the draft pull request of a run passes that pull request in `pulls` of `send_message`, which adds it to the list of pull requests of the thread. A bare mention of the pull request in the text adds nothing. Each draft of a run cut into several changes goes in `pulls` the same way, so the list of the thread holds every part.
 - One message when the run waits for the owner, with what it waits for.
 - One message when the run ends, with the pull request. A run at `run` ends when the draft pull request is marked ready for review, and the card of the run names the pull request at its end.
 

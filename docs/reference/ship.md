@@ -51,7 +51,7 @@ The stages follow; the overview lists all phases
 | Runs | Always |
 | Goes in | A passed verify, the archive commit, the working branch and its draft pull request. |
 | Who acts | The agent. |
-| Checks | `pr` checks the word cap, no bare `@`, and the breaking footer on a `!` title. |
+| Checks | `pr` checks the word cap, no bare `@`, the breaking footer on a `!` title, and that the body of a run's pull request starts with the box of `ledger.py block` with nothing above it. |
 | Comes out | The pushed working branch, the draft marked ready for review, and its link in the owner's hands. |
 | Stops for the owner | None; a push of anything not built through the flow needs the owner's ask. |
 
@@ -67,7 +67,12 @@ The stages follow; the overview lists all phases
    lease push (`--force-with-lease`, never `--force` or `-f`, never to main). This holds only for a
    change built through the flow; any other push needs the owner's ask.
 4. The agent updates the draft: `pr` updates the body for the built result under the project's
-   text rules. The body says only what the diff and the title cannot, and links the archived
+   text rules. The body of a run's pull request starts with a note box that `ledger.py block`
+   prints, as at the draft: `> [!NOTE]` and a line `**Thread:** <thread name>`, or `**Run:** <run
+   name>` when Plannotator is off. For a run that was cut into several changes the line also
+   names the part, as `**Part:** 4 of 6, after #58`. Nothing stands above the box, and its words
+   do not count against the word cap. With Plannotator on, the first message after the draft
+   opens passes the pull request to the thread, so the thread lists it. The rest of the body says only what the diff and the title cannot, and links the archived
    change folder. The title uses the repo's commit-title form.
 5. If the title has `!` (a *breaking pull request*): `pr` ends the body with a fenced
    *breaking-change footer* that states what broke and how consumers migrate
