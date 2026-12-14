@@ -12,14 +12,17 @@ Expected values come from the fix-rounds, finding-records and debt-log specs of 
 from the interface sheet of design.md, The verify record tool and The debt tool:
 
 - `set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs>] [--outcome
-  <fixed|kept|answered|open>] [--type <type>]` writes the route or the outcome of a record. The
-  outcome `kept` needs `--type` and adds a debt entry that names the record.
+  <fixed|kept|answered|open>] [--type <type>] [--thread-id <id>] [--thread-name <name>]` writes
+  the route or the outcome of a record. The outcome `kept` needs `--type` and adds a debt entry
+  that names the record, with the thread. The thread goes to the debt entry only, and into no
+  file of the repo.
 - `findings.yaml` holds `findings`, each with `id`, `pass`, `check`, `kind`, `cites`, `why`,
   `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`. A place stands at the `to`
-  commit of its pass.
+  commit of its pass. It holds no thread of the Inbox.
 - A debt entry holds `id`, `type`, `state` (`open` while it is open), `text`, `where`, `why` and
-  `found: { at, commit, change, pass, check, finding }`; for an entry of verify, its found names
-  the change, the pass, the check and the record.
+  `found: { at, commit, project, thread_id, thread_name, change, pass, check, finding }`; for an
+  entry of verify, its found names the change, the pass, the check and the record, and the
+  thread that the call gave.
 - Exit 2 is a refusal, with one line on stderr that starts with `findings:`, and nothing written:
   an unknown route, outcome or type, a missing type, an id that does not exist, a change folder
   that does not exist.
@@ -46,6 +49,7 @@ Each test names its scenario and the wrong behaviour that makes it fail, in a `S
 
 import unittest
 
+from maintainer.test_debt_log import THREAD_ID, THREAD_NAME, thread_of
 from maintainer.test_finding_records import CODE_FINDING, RecordCase
 from maintainer.test_findings import CHANGE, DOCS_FIRST, DOCS_SECOND, TEST_FINDING
 
@@ -64,9 +68,11 @@ SIZE_FINDING = {"check": "test", "cites": "Scenario: The size of a file",
 class RouteCase(RecordCase):
     """RecordCase with `set`. In `set`, a value None leaves its option out."""
 
-    def set_args(self, record_id, route=None, outcome=None, kind=None, change=CHANGE):
+    def set_args(self, record_id, route=None, outcome=None, kind=None, change=CHANGE,
+                 thread_id=None, thread_name=None):
         args = ["set", "--change", change, "--id", record_id]
-        for option, value in (("--route", route), ("--outcome", outcome), ("--type", kind)):
+        for option, value in (("--route", route), ("--outcome", outcome), ("--type", kind),
+                              ("--thread-id", thread_id), ("--thread-name", thread_name)):
             if value is not None:
                 args += [option, value]
         return args
@@ -196,8 +202,9 @@ class TheOwnerKeepsAFinding(RouteCase):
         old = {entry.get("id") for entry in self.before}
         return [entry for entry in self.entries() if entry.get("id") not in old]
 
-    def keep(self, record_id=None, kind="docs"):
-        return self.set_done(record_id or self.kept_id, outcome="kept", kind=kind)
+    def keep(self, record_id=None, kind="docs", **thread):
+        """`set --outcome kept`, which must exit 0; `thread` gives `thread_id` and `thread_name`."""
+        return self.set_done(record_id or self.kept_id, outcome="kept", kind=kind, **thread)
 
     def only_new_entry(self):
         new = self.new_entries()
@@ -273,6 +280,20 @@ class TheOwnerKeepsAFinding(RouteCase):
         self.set_done(self.kept_id, outcome="answered")
         self.set_done(open_id, outcome="open")
         self.assertEqual(self.entries(), self.before)
+
+    def test_keep_with_the_thread_passes_it_to_the_debt_entry(self):
+        # Scenario: The thread stays out of the repo
+        # Fails when: the debt entry of a finding that the owner keeps with `set --outcome kept --thread-id <id> --thread-name <name>` lacks the thread id or the thread name, or holds another value than the one given
+        self.keep(thread_id=THREAD_ID, thread_name=THREAD_NAME)
+        self.assertEqual(thread_of(self.only_new_entry()),
+                         {"thread_id": THREAD_ID, "thread_name": THREAD_NAME}, self.entries())
+
+    def test_keep_with_the_thread_writes_it_into_no_file_of_the_repo(self):
+        # Scenario: The thread stays out of the repo
+        # Fails when: after `set --outcome kept` with `--thread-id` and `--thread-name`, `findings.yaml` or another file of the working tree of the repo holds the thread id or the thread name, as if the kept record held the thread beside the id of its entry
+        self.keep(thread_id=THREAD_ID, thread_name=THREAD_NAME)
+        self.assertEqual(self.record(self.kept_id).get("outcome"), "kept", self.records())
+        self.assertNoThreadInTheRepo()
 
 
 # ---------------------------------------------------------------------------

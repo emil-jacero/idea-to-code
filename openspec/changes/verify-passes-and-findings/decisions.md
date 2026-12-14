@@ -46,6 +46,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** Splitting the guide's section of version 7 between S5 and S12 may leave the section half written between the two slices.
 
+### Where does the project of a debt entry come from?
+
+> The debt tool takes the folder name of the main checkout, the word the Inbox uses for the project
+
+**Doubt:** A repo whose folder name differs from its name on the git host shows a project name that a reader of an issue may not know.
+
+### How does the thread of the run reach a debt entry?
+
+> The session passes the thread id and the thread name to the record tool and the debt tool as two options; the record tool passes them on and writes them into no file of the repo
+
+**Doubt:** A reader that leaves the two options out writes an entry with no thread, and nothing refuses it, because a run with Plannotator off has none.
+
 ## Changed in the build
 
 ### Where do the tests of the part The skill texts go?
@@ -103,6 +115,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Does the retired-name check read a main spec that a delta of the change modifies? | No: such a spec is skipped, because the archive rewrites it from the delta | agent |
 | Does a lead in the report still hold the criterion open-finding of the result gate? | Yes, as today: the owner sees the leads of the change at the gate | agent |
 | Which files count as living docs for the two docs checks by machine, now that two test files name a retired name on purpose? | Every tracked text file of the repo, except the records (the archive of changes, the ADR folder, the changelog, the change folder) and each file that matches repo.commands.test_files | owner |
+| What does each debt entry say about where it came from? | The project and the thread of the run, its id and its name, beside the commit and the change | owner |
 
 ### How do the passes after the first one run?
 
@@ -449,6 +462,18 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
+### What does each debt entry say about where it came from?
+
+> The project and the thread of the run, its id and its name, beside the commit and the change
+
+**Why:** I looked at the existing debt record and I noticed that the records does not contain thread ID, thread name, or project it originated from. Please add
+
+**Not chosen:**
+
+- As today: the time, the commit, the change, the pass, the check and the record: You must work out the thread from the change name
+
+---
+
 ### Critical behaviours
 
 | Behaviour | Criterion | Why | Marked by |
@@ -653,6 +678,8 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Which commands does findings.py offer? | pass (starts a pass and decides full or scoped by the count rule), add (one record; a lead or an item outside the change also gets a debt entry), done (marks a check as run, with an optional note), set (the route or the outcome of a record), report (the report of a pass in Markdown) and docs (the two docs checks by machine) | agent |
 | Main replaced the requirement Phase documents tell their stages with Each phase document holds its stages, which verify's reader checks: which requirement does the workflow-docs delta modify? | Each phase document holds its stages, with main's text and only the stages of verify renamed | agent |
 | The verify rules template still lists the code review and the check for unasked work, which verify now runs with readers of their own: do we take the two rules out of the template? | Take them out: the template and this repo's rules file lose the two checks, and the version 7 section of the migration guide tells the session to remove them from a repo's file where they stand as the template wrote them | owner |
+| Where does the project of a debt entry come from? | The debt tool takes the folder name of the main checkout, the word the Inbox uses for the project | agent |
+| How does the thread of the run reach a debt entry? | The session passes the thread id and the thread name to the record tool and the debt tool as two options; the record tool passes them on and writes them into no file of the repo | agent |
 
 ### Where do the two new tools live?
 
@@ -872,6 +899,31 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - Keep them: the template stays as it is, and the reader of the rules file keeps skipping the two checks wherever a file names them: Each repo keeps two rules that never run through the file, and the plugin's own template disagrees with its verify skill
+
+---
+
+### Where does the project of a debt entry come from?
+
+> The debt tool takes the folder name of the main checkout, the word the Inbox uses for the project
+
+**Why:** The tool finds the main checkout already, so no caller can leave the project out, and the Inbox shows the same word.
+
+**Not chosen:**
+
+- The debt tool takes the path of the main checkout: It says what the folder of the log says already, and it is a local path
+- The name of the repo on its git host, owner and repo: A repo with no remote has none
+
+---
+
+### How does the thread of the run reach a debt entry?
+
+> The session passes the thread id and the thread name to the record tool and the debt tool as two options; the record tool passes them on and writes them into no file of the repo
+
+**Why:** Two options are the smallest change, and findings.yaml is committed, where the commit rules allow no conversation id.
+
+**Not chosen:**
+
+- The record tool reads the thread from run.yaml in the run folder: run.yaml holds no thread today, so it needs a new field and a new ledger command
 
 ## Slices and tests
 

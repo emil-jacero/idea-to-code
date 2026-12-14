@@ -8,13 +8,16 @@ Expected values come from the debt-log spec of the change and from the interface
 design.md, The debt tool:
 
 - `add --type <security|code|test|docs> --text <one line> --where <path>:<line>[-<line>] --why
-  <one sentence> --commit <hash> [--change <name> --pass <n> --check <check> --finding <id>]`
-  writes one open entry and prints its id, `D<n>`. The ids run `D1`, `D2` and on.
+  <one sentence> --commit <hash> [--change <name> --pass <n> --check <check> --finding <id>]
+  [--thread-id <id>] [--thread-name <name>]` writes one open entry and prints its id, `D<n>`. The
+  ids run `D1`, `D2` and on.
 - The log is `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is the path of the main
   checkout of the repo with each `/` turned into `-` (the project `P` of `RUN.md` of the grilling
   skill).
 - An entry holds `id`, `type`, `state` (`open` while it is open), `text`, `where`, `why` and
-  `found: { at, commit, change, pass, check, finding }`.
+  `found: { at, commit, project, thread_id, thread_name, change, pass, check, finding }`, where
+  `project` is the folder name of the main checkout and the thread is empty when the caller gives
+  none. maintainer/test_debt_log.py tests the project and the thread.
 
 The contract that these tests read beyond the interface sheet (the code writer follows it):
 

@@ -22,11 +22,15 @@ The debt tool SHALL keep the log of a project in `<home>/.i2c/debt/<project>/deb
 - **THEN** it prints the path of `debt.yaml` in the debt folder of the project
 
 ### Requirement: The debt log stays out of the repo
-The debt tool SHALL write no file inside a repo. No skill of the flow SHALL copy the log into a repo or into an issue unless the owner asks for it.
+The debt tool SHALL write no file inside a repo. No skill of the flow SHALL copy the log into a repo or into an issue unless the owner asks for it. The thread of an entry SHALL stand only in the debt log: the record tool SHALL write it into no file of the repo.
 
 #### Scenario: No file in the repo
 - **WHEN** the debt tool adds an entry in a repo
 - **THEN** `git status` of that repo shows no new or changed file
+
+#### Scenario: The thread stays out of the repo
+- **WHEN** the record tool writes a debt entry with a thread id and a thread name, for a lead or for a finding that the owner keeps
+- **THEN** the debt entry holds the thread id and the thread name, and `findings.yaml` holds neither
 
 ### Requirement: An entry says what, where, why and at which commit it was found
 Each entry SHALL hold an id, a type, a state, one line of text, the place as a file and a line, one sentence on why, and where it was found: the time, the commit, and, for an entry of verify, the change, the pass, the check and the record. The type SHALL be `security`, `code`, `test` or `docs`. The tool SHALL refuse an entry with no commit, no text, no why, a place with no line, an unknown type, or the same place and text as an open entry.
@@ -50,6 +54,17 @@ Each entry SHALL hold an id, a type, a state, one line of text, the place as a f
 #### Scenario: The same debt twice
 - **WHEN** an entry is added with the place and the text of an open entry
 - **THEN** the debt tool refuses it, names the open entry, writes nothing and exits 2
+
+### Requirement: An entry names its project and the thread of its run
+The found of each entry SHALL hold the project and the thread of the run in the Inbox. The project SHALL be the folder name of the main checkout of the repo. The thread SHALL be its id and its name, each empty when the caller gives none.
+
+#### Scenario: An entry names its project and its thread
+- **WHEN** the debt tool adds an entry in a linked worktree with a thread id and a thread name
+- **THEN** the found of the entry holds the folder name of the main checkout as the project, the thread id and the thread name
+
+#### Scenario: An entry with no thread
+- **WHEN** the debt tool adds an entry with no thread id and no thread name
+- **THEN** the found of the entry holds the project, and an empty thread id and thread name
 
 ### Requirement: Closing an entry moves it to the archive
 Closing an entry SHALL move it from `debt.yaml` to `debt.archive.yaml` beside it, in the same call, with the state `fixed` or `dropped`, the time and one sentence on why. An id SHALL never be used twice in a project.

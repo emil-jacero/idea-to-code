@@ -19,26 +19,32 @@ interface sheet of design.md, The verify record tool:
   `repo.verify.full_pass_at` records of the kind `finding` (3 when the key is absent); otherwise
   it is scoped from the `to` commit of the pass before. `to` is `HEAD`.
 - `add ... --kind <finding|lead|outside|answered> --why <one sentence> [--where <path>:<line>
-  [-<line>]] [--cites <text>] [--type <security|code|test|docs>]`: a `finding` needs `--cites`;
-  each kind but `answered` needs `--where`; a `lead` and an `outside` need `--type`, and the call
-  also adds a debt entry with the `to` commit of the pass and prints its id after the id of the
-  record.
+  [-<line>]] [--cites <text>] [--type <security|code|test|docs>] [--thread-id <id>]
+  [--thread-name <name>]`: a `finding` needs `--cites`; each kind but `answered` needs `--where`;
+  a `lead` and an `outside` need `--type`, and the call also adds a debt entry with the `to`
+  commit of the pass and the thread, and prints its id after the id of the record. The thread
+  goes to the debt entry only, and into no file of the repo.
 - `done --change <name> --pass <n> --check <check> [--note <line>]` marks a check as run on the
   pass; a note is printed at the end of the report.
-- `set --change <name> --id <F<n>> --outcome <fixed|kept|answered|open> [--type <type>]` writes
-  the outcome of a record; the outcome `kept` needs `--type`.
+- `set --change <name> --id <F<n>> --outcome <fixed|kept|answered|open> [--type <type>]
+  [--thread-id <id>] [--thread-name <name>]` writes the outcome of a record; the outcome `kept`
+  needs `--type`, and adds a debt entry that names the record, with the thread.
 - `report`: the three first lines, then `## Findings`, one section per check that ran, each record
   with its why, citation, place and the commit that brought it in, and `No finding.` under a check
   that ran with none; then `## Open from earlier passes`, each record of the kind `finding` of an
-  earlier pass whose outcome is empty or `open`; then `## Leads`, `## Outside the change` and
-  `## Answered`, each record with its debt entry; then the notes.
+  earlier pass whose outcome is empty or `open`, and each line names `pass <n>` and the full `to`
+  commit of that pass; then `## Leads`, `## Outside the change` and `## Answered`, each record
+  with its debt entry; then the notes.
 - The checks that `--check` takes: `test`, `check`, `slice_check`, `test_lock`, `doc_examples`,
   `retired_name`, `removed_link`, `scenario_line`, `fails_when_line`, `libraries`,
   `past_commits`, `code_review`, `smell`, `unasked`, `docs`, `adr`, `decisions`, `verify_rules`,
   `openspec` and `leads`.
 - `findings.yaml` holds `passes`, each with `number`, `kind`, `base`, `rules`, `from`, `to`, `at`,
   `ran` and `notes`, and `findings`, each with `id`, `pass`, `check`, `kind`, `cites`, `why`,
-  `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`.
+  `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`. It holds no thread of the
+  Inbox.
+- A debt entry holds `found: { at, commit, project, thread_id, thread_name, change, pass, check,
+  finding }`, as the docstring of maintainer/test_debt_log.py says.
 - Exit 2 is a refusal, with one line on stderr that starts with `findings:`, and nothing written:
   an unknown check, kind or type, a missing why, citation, place or type, a place with no line, a
   pass that does not exist, a change folder that does not exist.
@@ -57,9 +63,14 @@ The contract that these tests read beyond the interface sheet (the code writer f
   `## Outside the change` and `## Answered` stand in that order, the sections of the checks
   inside `## Findings`.
 - A record under `## Open from earlier passes` stands in the line form of a record under
-  `## Findings`: its why, citation, place and the commit that brought it in. A finding of the
-  pass itself stands only under its check, and a finding of a later pass not at all. With no
-  record, the section says `None.` as its one line, as the other sections of the report do.
+  `## Findings`: its why, citation, place and the commit that brought it in. That one line also
+  names `pass <n>`, the number of the pass of its own record, as words of their own, in that
+  case and with one space, and the full hash of the `to` commit of that pass. A record under
+  another heading names no `pass <n>` and holds no `to` commit of a pass. A finding of the pass
+  itself stands only under its check, and a finding of a later pass not at all. With no record,
+  the section says `None.` as its one line, as the other sections of the report do.
+- No file of the working tree of the repo, `findings.yaml` included, holds the thread id or the
+  thread name that a call gave; the debt entry that the call adds holds both.
 - `No finding.` stands in the section of the check, in a line of its own or in a line. A check
   that ran with no record of the kind `finding` says `No finding.`, also when it recorded a lead,
   an item outside the change or an answered record.
@@ -82,7 +93,8 @@ import unittest
 from pathlib import Path
 
 from maintainer.test_debt import DEBT_ID
-from maintainer.test_debt_log import START
+from maintainer.test_debt_log import (PROJECT, START, THREAD, THREAD_ID, THREAD_NAME, origin,
+                                      thread_of)
 from maintainer.test_findings import (BASE, CHANGE, DOCS_FIRST, DOCS_SECOND, FINDINGS,
                                       FINDINGS_FILE, RECORD_ID, SMELL_LEAD, TEST_FINDING,
                                       FindingsCase, check_section, flat, holds_place,
@@ -246,6 +258,16 @@ class RecordCase(FindingsCase):
         self.assertEqual(self.files(), before,
                          "findings.yaml or a file of the debt log is not as it was\n"
                          + self.where(done))
+
+    def assertNoThreadInTheRepo(self):
+        """No file of the working tree of the repo, `findings.yaml` included, holds the thread id
+        or the thread name of THREAD."""
+        self.assertTrue((self.repo / FINDINGS_FILE).is_file(), "the change holds no findings.yaml")
+        holders = sorted("%s holds %r" % (path, value)
+                         for path, data in self.tree_files().items()
+                         for value in (THREAD_ID, THREAD_NAME)
+                         if value.encode("utf-8") in data)
+        self.assertEqual(holders, [], "the thread stands in a file of the repo")
 
     def assertNamesEachCheck(self, done):
         missing = [check for check in CHECKS if not names(done.stderr, check)]
@@ -488,6 +510,14 @@ class AFindingThatAnEarlierPassLeftOpen(RecordCase):
         self.assertIn(OPEN, sections, "the report holds no `## %s`:\n%s" % (OPEN, text))
         return sections[OPEN]
 
+    def line_holding(self, body, record, text):
+        """The one line of a section of the report that holds the why of the record, with no list
+        mark and no marks of a code span."""
+        lines = [plain(line) for line in body.splitlines() if record["why"] in line]
+        self.assertEqual(len(lines), 1, "the section holds %d lines with the why %r:\n%s"
+                         % (len(lines), record["why"], text))
+        return lines[0]
+
     def five_outcomes(self):
         """Pass 1 holds five findings: TEST_FINDING with no outcome, DOCS_FIRST `open`,
         DOCS_SECOND `fixed`, CODE_FINDING `kept` and NAME_FINDING `answered`; then pass 2 starts
@@ -659,6 +689,69 @@ class AFindingThatAnEarlierPassLeftOpen(RecordCase):
         docs = check_section(sections.get("Findings", ""), "docs")
         self.assertIsNotNone(docs, "`## Findings` holds no section of the check docs:\n%s" % text)
         self.assertRegex(docs, NO_FINDING, text)
+
+    def test_the_open_finding_of_pass_1_names_pass_1_and_not_pass_2(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: the line of the open finding of pass 1 under `## Open from earlier passes` of the report of pass 2 does not name `pass 1`, the pass of its own record, or names `pass 2`, the pass of the report, in its place
+        self.add_done("finding", DOCS_FIRST)
+        self.next_pass()
+        text = self.report(2)
+        line = self.line_holding(self.open_body(text), DOCS_FIRST, text)
+        self.assertTrue(names(line, "pass 1"), "the line names no `pass 1`: %r" % line)
+        self.assertFalse(names(line, "pass 2"), "the line names `pass 2`: %r" % line)
+
+    def test_the_open_finding_of_pass_1_holds_the_full_to_of_pass_1_and_not_the_to_of_pass_2(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: the line of the open finding of pass 1 in the report of pass 2 does not hold the full hash of the `to` commit of pass 1, holds only a short hash of it, or holds the `to` commit of pass 2, the pass of the report
+        self.add_done("finding", DOCS_FIRST)
+        _, second_to = self.next_pass()
+        text = self.report(2)
+        line = self.line_holding(self.open_body(text), DOCS_FIRST, text)
+        self.assertIn(self.tip, line, "the line holds not the full `to` commit of pass 1")
+        self.assertNotIn(second_to[:7], line, "the line holds the `to` commit of pass 2")
+
+    def test_with_two_earlier_passes_each_open_finding_names_its_own_pass_and_its_own_to(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: in the report of pass 3, the open finding of pass 1 or the one of pass 2 names another pass than its own or holds the `to` commit of another pass, as if each line took the pass and the `to` of the first earlier pass, of the last one or of the report
+        second = dict(TEST_FINDING, why="The test of the upload still exits 1 after the first fix.")
+        self.add_done("finding", DOCS_FIRST)
+        _, second_to = self.next_pass()
+        self.add_done("finding", second, number=2)
+        _, third_to = self.next_pass()
+        text = self.report(3)
+        body = self.open_body(text)
+        tos = {1: self.tip, 2: second_to, 3: third_to}
+        for record, own, others in ((DOCS_FIRST, 1, (2, 3)), (second, 2, (1, 3))):
+            with self.subTest(pass_of_record=own):
+                line = self.line_holding(body, record, text)
+                self.assertTrue(names(line, "pass %d" % own) and tos[own] in line,
+                                "the line of the finding of pass %d names not `pass %d` and the "
+                                "full `to` %s: %r" % (own, own, tos[own], line))
+                for other in others:
+                    self.assertFalse(names(line, "pass %d" % other) or tos[other][:7] in line,
+                                     "the line of the finding of pass %d names `pass %d` or its "
+                                     "`to` %s: %r" % (own, other, tos[other], line))
+
+    def test_a_record_of_pass_2_under_another_heading_names_no_pass_and_no_to(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: a finding, a lead, an item outside the change or an answered record of pass 2 names `pass <n>` or holds the `to` commit of a pass in its line under `## Findings`, `## Leads`, `## Outside the change` or `## Answered` of the report of pass 2, as if the line form of `## Open from earlier passes` reached every section
+        own = dict(TEST_FINDING, why="The test of the upload still exits 1 after the first fix.")
+        self.add_done("finding", DOCS_FIRST)
+        _, second_to = self.next_pass()
+        self.add_done("finding", own, number=2)
+        self.add_done("lead", SMELL_LEAD, number=2)
+        self.add_done("outside", OUTSIDE_DOCS, number=2)
+        self.add_done("answered", ANSWERED_LOCK, number=2)
+        text = self.report(2)
+        sections = level_2_sections(text)
+        for heading, record in (("Findings", own), ("Leads", SMELL_LEAD),
+                                ("Outside the change", OUTSIDE_DOCS), ("Answered", ANSWERED_LOCK)):
+            with self.subTest(heading=heading):
+                line = self.line_holding(sections.get(heading, ""), record, text)
+                self.assertIsNone(re.search(r"(?<![\w-])pass \d+(?![\w-])", line),
+                                  "the line names a pass: %r" % line)
+                for to in (self.tip, second_to):
+                    self.assertNotIn(to[:7], line, "the line holds the `to` commit %s" % to)
 
 
 class ACheckWithNoFinding(RecordCase):
@@ -944,6 +1037,66 @@ class AnItemOutsideTheChange(RecordCase):
         before = self.files()
         self.assertRefused(self.add("outside", dict(OUTSIDE_DOCS, where=None)), before)
         self.assertDone(self.add("outside", OUTSIDE_DOCS))
+
+
+# ---------------------------------------------------------------------------
+# debt-log: The thread of an entry stays out of the repo, when the record tool adds the entry
+# ---------------------------------------------------------------------------
+
+
+class TheThreadStaysOutOfTheRepo(RecordCase):
+    """Pass 1 starts in setUp, and the debt log holds no entry before it. A call gives the thread
+    THREAD of maintainer/test_debt_log.py."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+
+    def entry_of(self, debt_id):
+        """The entry of the debt log that holds the id."""
+        found = [entry for entry in self.entries() if entry.get("id") == debt_id]
+        self.assertEqual(len(found), 1, "the debt log holds %d entries %s: %r"
+                         % (len(found), debt_id, self.entries()))
+        return found[0]
+
+    def test_a_lead_and_an_item_outside_added_with_the_thread_pass_it_to_their_debt_entry(self):
+        # Scenario: The thread stays out of the repo
+        # Fails when: the debt entry that `add` of a lead or of an item outside the change writes with `--thread-id` and `--thread-name` lacks the thread id or the thread name, or holds another value than the one given
+        for kind, record in (("lead", SMELL_LEAD), ("outside", OUTSIDE_DOCS)):
+            with self.subTest(kind=kind):
+                done = self.add(kind, dict(record, **THREAD))
+                self.assertDone(done)
+                debt_ids = DEBT_ID.findall(done.stdout)
+                self.assertEqual(len(debt_ids), 1, self.where(done))
+                self.assertEqual(thread_of(self.entry_of(debt_ids[0])),
+                                 {"thread_id": THREAD_ID, "thread_name": THREAD_NAME},
+                                 self.where(done))
+
+    def test_a_lead_and_an_item_outside_with_the_thread_write_it_into_no_file_of_the_repo(self):
+        # Scenario: The thread stays out of the repo
+        # Fails when: after `add` of a lead and of an item outside the change with `--thread-id` and `--thread-name`, `findings.yaml` or another file of the working tree of the repo holds the thread id or the thread name, as if the record kept the thread beside its debt entry
+        for kind, record in (("lead", SMELL_LEAD), ("outside", OUTSIDE_DOCS)):
+            self.add_done(kind, dict(record, **THREAD))
+        self.assertEqual(sorted(record.get("kind") for record in self.records()),
+                         ["lead", "outside"], self.records())
+        self.assertNoThreadInTheRepo()
+
+    def test_a_finding_added_with_the_thread_adds_no_debt_entry_and_keeps_no_thread(self):
+        # Scenario: The thread stays out of the repo
+        # Fails when: `add` of a record of the kind `finding` with `--thread-id` and `--thread-name` is refused, writes a debt entry, or writes the thread id or the thread name into `findings.yaml` or another file of the repo
+        done = self.add("finding", dict(DOCS_FIRST, **THREAD))
+        self.assertDone(done)
+        self.assertEqual(DEBT_ID.findall(done.stdout), [], self.where(done))
+        self.assertEqual(self.entries(), [], self.where(done))
+        self.assertNoThreadInTheRepo()
+
+    def test_a_lead_added_with_no_thread_gets_an_entry_with_the_project_and_an_empty_thread(self):
+        # Scenario: An entry with no thread
+        # Fails when: the debt entry that `add` of a lead with no thread writes holds no project or another project than `repo`, the folder name of the main checkout, or a thread id or a thread name other than null, as if the record tool left out the project that the debt tool takes or filled the thread itself
+        ids = self.add_done("lead", SMELL_LEAD)
+        self.assertEqual(len(ids), 2, ids)
+        self.assertEqual(origin(self.entry_of(ids[1])),
+                         {"project": PROJECT, "thread_id": None, "thread_name": None})
 
 
 # ---------------------------------------------------------------------------

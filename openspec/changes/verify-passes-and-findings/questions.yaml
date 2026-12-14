@@ -3506,3 +3506,110 @@ entries:
       via: "chat"
       message: null
       key: null
+  - id: "q87"
+    type: "decision"
+    phase: "verify"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q15"
+    replaces: null
+    asked: "2026-12-14T16:41:50Z"
+    question: "What does each debt entry say about where it came from?"
+    background: "Each entry of the debt log names the time, the commit, and for an entry of verify the change, the pass, the check and the record that found it. It names neither the project nor the thread of the run in the Inbox. You asked for both after you read the log."
+    options:
+      a: "The project and the thread of the run, its id and its name, beside the commit and the change"
+      b: "As today: the time, the commit, the change, the pass, the check and the record"
+    pros:
+      a: "An entry read on its own, or turned into an issue, says which project and which thread it came from"
+      b: "No new field"
+    cons:
+      a: "Three more fields, and the thread is empty for a run with Plannotator off"
+      b: "You must work out the thread from the change name"
+    recommended: "a"
+    reason: "You asked for the three fields when you read the log."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "Each new debt entry holds the project, the thread id and the thread name under found"
+    answer:
+      choice: "a"
+      text: null
+      why: "I looked at the existing debt record and I noticed that the records does not contain thread ID, thread name, or project it originated from. Please add"
+      by: "owner"
+      rule: null
+      at: "2026-12-14T16:41:59Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q88"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q87"
+    replaces: null
+    asked: "2026-12-14T16:42:12Z"
+    question: "Where does the project of a debt entry come from?"
+    options:
+      a: "The debt tool takes the folder name of the main checkout, the word the Inbox uses for the project"
+      b: "The debt tool takes the path of the main checkout"
+      c: "The name of the repo on its git host, owner and repo"
+    cons:
+      b: "It says what the folder of the log says already, and it is a local path"
+      c: "A repo with no remote has none"
+    recommended: "a"
+    reason: "The tool finds the main checkout already, so no caller can leave the project out, and the Inbox shows the same word."
+    predicted_answer: null
+    predicted_outcome: "found.project of each new entry is the folder name of the main checkout"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T16:42:12Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A repo whose folder name differs from its name on the git host shows a project name that a reader of an issue may not know."
+    observed: null
+  - id: "q89"
+    type: "decision"
+    phase: "verify"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q87"
+    replaces: null
+    asked: "2026-12-14T16:42:13Z"
+    question: "How does the thread of the run reach a debt entry?"
+    options:
+      a: "The session passes the thread id and the thread name to the record tool and the debt tool as two options; the record tool passes them on and writes them into no file of the repo"
+      b: "The record tool reads the thread from run.yaml in the run folder"
+    cons:
+      b: "run.yaml holds no thread today, so it needs a new field and a new ledger command"
+    recommended: "a"
+    reason: "Two options are the smallest change, and findings.yaml is committed, where the commit rules allow no conversation id."
+    predicted_answer: null
+    predicted_outcome: "findings.py add and set and debt.py add take --thread-id and --thread-name; findings.yaml holds neither"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T16:42:13Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A reader that leaves the two options out writes an entry with no thread, and nothing refuses it, because a run with Plannotator off has none."
+    observed: null

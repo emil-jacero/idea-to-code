@@ -11,13 +11,21 @@ design.md, The debt tool:
 - `path` prints the path of the log, `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is
   the path of the main checkout with each `/` turned into `-`, so every worktree of a repo writes
   one log. `--root <folder>` names another repo.
+- `add --type <security|code|test|docs> --text <one line> --where <path>:<line>[-<line>] --why
+  <one sentence> --commit <hash> [--change <name> --pass <n> --check <check> --finding <id>]
+  [--thread-id <id>] [--thread-name <name>]` writes one open entry and prints its id. The thread
+  is the thread of the run in the Inbox, as the caller gives it; the tool takes the project
+  itself.
 - `list [--type <type>] [--change <name>] [--archive]` prints one line per entry, `<id>  <type>
   <where>  <text>`, sorted by id; with `--archive`, the closed entries.
 - `close <id> --as <fixed|dropped> --why <one sentence>` moves the entry from the log to
   `debt.archive.yaml` beside it, and prints its id and state.
 - An entry holds `id`, `type`, `state` (`open`, `fixed` or `dropped`), `text`, `where`, `why`,
-  `found: { at, commit, change, pass, check, finding }` and `closed: { at, why }`. The ids run
-  `D1`, `D2` and on, and no id is used twice in a project, the archive included.
+  `found: { at, commit, project, thread_id, thread_name, change, pass, check, finding }` and
+  `closed: { at, why }`. The `project` of the found is the folder name of the main checkout of
+  the repo, in the main checkout and in each worktree: not the `<project>` of the path of the
+  log, and no path. `thread_id` and `thread_name` are empty when the caller gives none. The ids
+  run `D1`, `D2` and on, and no id is used twice in a project, the archive included.
 - Exit codes: 0 done; 1 a write that failed, with one line on stderr that starts with `debt:`, and
   both files as they were; 2 a refusal, with one line on stderr that starts with `debt:`, and
   nothing written: an unknown type or state, an empty text or why, a place with no line, no
@@ -41,6 +49,10 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - `close` prints the id and the state, each as a word of its own.
 - A refusal or a failed write prints one line on stderr, and it starts with `debt:`.
 - A close of an id that stands in both files is the close of an id that is not open: exit 2.
+- An empty thread id or thread name is YAML `null`, as `change` and `pass` are null in the found
+  of an entry added with no `--change`: the key stands in the found, with no value. The folder
+  name of the main checkout of RepoCase is `repo`, and the linked worktree of these tests stands
+  in the folder `side` beside it.
 - Two calls at once: each runs `debt.py` as its own process, as `__main__`, with its own folder
   first on `sys.path`; each waits at a start line until both are ready, so their reads and writes
   meet. A write that fails partway is a write past the limit of the size of a file
@@ -94,6 +106,16 @@ G = {"type": "test", "text": "No test uploads a file with an empty name.",
 FIXED_WHY = "The name is checked in one place now."
 DROPPED_WHY = "The guide is rewritten in the next change."
 
+# The thread of a run in the Inbox, as the session gives it: a Plannotator message id and a name
+# of free text.
+THREAD_ID = "msg_01ABCDEFGHJKMNPQRSTVWXYZ01"
+THREAD_NAME = "Upload: Verify"
+THREAD = {"thread-id": THREAD_ID, "thread-name": THREAD_NAME}
+# The folder name of the main checkout that RepoCase makes, `<tmp>/repo`.
+PROJECT = "repo"
+# What origin() gives for a key that the found does not hold.
+MISSING = "<no such key>"
+
 ROUNDS = 6
 
 # The start line of two calls at once: the process loads what the tool loads, says that it is
@@ -123,6 +145,19 @@ def fields(line):
 
 def row(entry_id, entry):
     return (entry_id, entry["type"], entry["where"], entry["text"])
+
+
+def origin(entry):
+    """The project, the thread id and the thread name of the found of an entry; MISSING for a key
+    that the found does not hold."""
+    found = entry.get("found")
+    found = found if isinstance(found, dict) else {}
+    return {key: found.get(key, MISSING) for key in ("project", "thread_id", "thread_name")}
+
+
+def thread_of(entry):
+    """The thread id and the thread name of the found of an entry."""
+    return {key: value for key, value in origin(entry).items() if key != "project"}
 
 
 class DebtCase(RepoCase):
@@ -158,6 +193,14 @@ class DebtCase(RepoCase):
         for key, value in dict(entry, commit=self.head()).items():
             args += ["--" + key, value]
         return self.tool(DEBT, *args, cwd=folder)
+
+    def the_entry(self, done):
+        """The one entry of the log, after the call `done`, which must be done."""
+        self.assertDone(done)
+        entries = self.entries()
+        self.assertEqual(len(entries), 1, "the log holds %d entries\n%s"
+                         % (len(entries), self.where(done)))
+        return entries[0]
 
     def add_args(self, entry, **given):
         """The words of `add` for the entry; a value None leaves its option out."""
@@ -459,6 +502,64 @@ class TheSameDebtTwice(DebtCase):
         self.closed("D1")
         self.assertEqual(self.add(A), "D2")
         self.assertEqual(self.ids(self.log_path()), ["D2"])
+
+
+# ---------------------------------------------------------------------------
+# debt-log: An entry names its project and the thread of its run
+# ---------------------------------------------------------------------------
+
+
+class AnEntryNamesItsProjectAndItsThread(DebtCase):
+    """The linked worktree `side` stands in a folder of its own beside the main checkout `repo`,
+    as in TwoWorktreesOfOneRepo."""
+
+    def setUp(self):
+        super().setUp()
+        self.side = self.tmp / "side"
+        self.git("worktree", "add", "-q", "-b", "side", str(self.side))
+
+    def test_an_entry_added_in_a_linked_worktree_names_the_folder_of_the_main_checkout(self):
+        # Scenario: An entry names its project and its thread
+        # Fails when: the found of an entry added with a thread in a linked worktree in another folder holds as its project the folder name of the worktree, `side`, a path, or anything but `repo`, the folder name of the main checkout
+        done = self.add_in(self.side, dict(A, **THREAD))
+        entry = self.the_entry(done)
+        self.assertEqual(origin(entry)["project"], PROJECT, self.where(done))
+
+    def test_an_entry_added_in_a_linked_worktree_holds_the_thread_id_and_name_given(self):
+        # Scenario: An entry names its project and its thread
+        # Fails when: the found of an entry added in a linked worktree with `--thread-id` and `--thread-name` lacks the thread id or the thread name, holds one in the place of the other, or holds another value than the one given
+        done = self.add_in(self.side, dict(A, **THREAD))
+        entry = self.the_entry(done)
+        self.assertEqual(thread_of(entry), {"thread_id": THREAD_ID, "thread_name": THREAD_NAME},
+                         self.where(done))
+
+
+class AnEntryWithNoThread(DebtCase):
+
+    def test_an_entry_added_in_the_main_checkout_with_no_thread_names_its_folder(self):
+        # Scenario: An entry with no thread
+        # Fails when: the found of an entry added in the main checkout with no thread holds no project, a path such as the path of the main checkout or the `<project>` of the log folder, or another project than `repo`, the folder name of the main checkout
+        entry = self.the_entry(self.add_entry(**A))
+        self.assertEqual(origin(entry)["project"], PROJECT, entry)
+
+    def test_an_entry_with_no_thread_holds_an_empty_thread_id_and_thread_name(self):
+        # Scenario: An entry with no thread
+        # Fails when: the found of an entry added with no `--thread-id` and no `--thread-name` leaves out the key `thread_id` or `thread_name`, or holds a value other than null in one of them
+        entry = self.the_entry(self.add_entry(**A))
+        self.assertEqual(thread_of(entry), {"thread_id": None, "thread_name": None}, entry)
+
+    def test_a_thread_id_given_alone_is_kept_and_the_thread_name_stays_empty(self):
+        # Scenario: An entry with no thread
+        # Fails when: an entry added with `--thread-id` and no `--thread-name` loses the thread id, fills the thread name with the id or any other value, or is refused as if the two options went only together
+        entry = self.the_entry(self.add_entry(**dict(A, **{"thread-id": THREAD_ID})))
+        self.assertEqual(thread_of(entry), {"thread_id": THREAD_ID, "thread_name": None}, entry)
+
+    def test_a_thread_name_given_alone_is_kept_and_the_thread_id_stays_empty(self):
+        # Scenario: An entry with no thread
+        # Fails when: an entry added with `--thread-name` and no `--thread-id` loses the thread name, fills the thread id with the name or any other value, or is refused as if a name needed an id
+        entry = self.the_entry(self.add_entry(**dict(A, **{"thread-name": THREAD_NAME})))
+        self.assertEqual(thread_of(entry), {"thread_id": None, "thread_name": THREAD_NAME},
+                         entry)
 
 
 # ---------------------------------------------------------------------------
