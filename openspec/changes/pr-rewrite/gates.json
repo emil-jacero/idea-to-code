@@ -2,7 +2,9 @@
   "plan": {
     "outcome": "reviewed",
     "source": "criteria",
-    "criteria": ["assumption"],
+    "criteria": [
+      "assumption"
+    ],
     "reason": "The plan rests on choices of the agent that no answer of the owner settles: the box with no thread, the name check in the start script, the kebab fold and the taken names.",
     "result": "approve",
     "comments": [
@@ -16,5 +18,17 @@
       }
     ],
     "datetime": "2026-12-13T15:33:25Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed two fix rounds, the build report names five disputed word tests in S1, and the third pass left five leads open.",
+    "result": "approve",
+    "datetime": "2026-12-14T07:16:26Z"
   }
 }
