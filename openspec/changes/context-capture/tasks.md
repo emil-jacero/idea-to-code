@@ -19,9 +19,9 @@
 
 ## 4. S4: The transcript net
 
-- [ ] 4.1 Write the tests in `maintainer/test_context_propose.py` with a fixture transcript and a sub-agent transcript. They cover the scenarios: No transcript; The union of two passes; The sub-agent transcripts are read; The stretch starts at the phase start; A rule line reaches the model; A recorded choice is dropped; An unrecorded choice becomes a decision proposal.
-- [ ] 4.2 Add `transcript` to `skills/context/context-propose.py`: the stretch from `--since`, the sub-agent transcripts, `--passes` passes with the union, the rules file.
-- [ ] 4.3 Drop a candidate whose ask equals the ask of a `decision` or a `question` of the run, with case, emphasis marks, spacing and closing punctuation set aside, and write each other as a `proposal` of type `decision`, by `model`; honour the key as in S2.
+- [x] 4.1 Write the tests in `maintainer/test_context_propose.py` with a fixture transcript and a sub-agent transcript. They cover the scenarios: No transcript; The union of two passes; The sub-agent transcripts are read; The stretch starts at the phase start; A rule line reaches the model; A recorded choice is dropped; An unrecorded choice becomes a decision proposal.
+- [x] 4.2 Add `transcript` to `skills/context/context-propose.py`: the stretch from `--since`, the sub-agent transcripts, `--passes` passes with the union, the rules file.
+- [x] 4.3 Drop a candidate whose ask equals the ask of a `decision` or a `question` of the run, with case, emphasis marks, spacing and closing punctuation set aside, and write each other as a `proposal` of type `decision`, by `model`; honour the key as in S2.
 
 ## 5. S5: The hook events
 

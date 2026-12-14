@@ -23,10 +23,23 @@ the proposer is off: one `status` of `part` `proposer` and `state` `off` per run
 command that fails, or a reply that is not the JSON asked for, writes nothing: exit 1 with the cause on standard
 error. A run folder that does not exist, or no text on standard input, exits 2.
 
-Built so far: `message` and the key. `transcript` is not built yet.
+transcript is the net of the end of a phase. It reads the stretch of the session `--session` (default
+`CLAUDE_CODE_SESSION_ID`) from `--since` (default the time of the run's newest `started` event, else the whole
+file), the owner's and the agent's text of the session and of its sub-agents, as `context-artifacts transcript`
+finds them, and asks the model, in `--passes` passes (default 2), for each choice the agent made. The model
+answers {"candidates": [{"ask", "summary", "quote", "tags"}]}, the quote a piece of the stretch. The lines of the
+file `--rules` (one rule per line) go to the model: a choice that a rule dictates is left out. The passes are
+joined, each choice once. Code drops a choice whose ask equals the ask of a `decision` or a `question` of the
+run, with case, emphasis marks, spacing and closing punctuation set aside; each other choice becomes a `proposal`
+of type `decision` by `model` (what the key `global.capture.proposals` makes of it is as for `message`), one
+line `<id> proposal decision` printed for each. A session with no transcript, a missing rules file or a run
+folder that does not exist exits 2; the exits of the model are as for `message`.
 """
+import argparse
+import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -102,10 +115,11 @@ def proposal_body(candidate, text):
 
 
 def record_body(body):
-    """The body of the record of the proposed type for a proposal body: the fields its type file requires."""
+    """The body of the record of the proposed type for a proposal body: the fields its type file requires.
+    A decision takes its ask from the `body` text of the proposal when it holds one, else from the summary."""
     kind, summary, quote = body["type"], body["summary"], body["quote"]
     if kind == "decision":
-        return {"ask": summary, "choice": {"label": summary}, "pick": summary, "reason": quote}
+        return {"ask": body.get("body") or summary, "choice": {"label": summary}, "pick": summary, "reason": quote}
     if kind == "claim":
         return {"claim": summary, "mark": "open", "source": quote}
     return {"text": summary, "quote": quote}
@@ -127,6 +141,31 @@ def proposer_off(run):
         pass
 
 
+def ask_model(prompt, text):
+    """The reply of the model, or an exit code when it is off or fails: `(reply, None)` or `(None, code)`."""
+    try:
+        return context_core.model(prompt, text), None
+    except context_core.ModelOff:
+        return None, "off"
+    except subprocess.CalledProcessError as error:
+        cause = (error.stderr or "").strip() or "the model command exited with %s" % error.returncode
+        print("the model command failed: %s" % cause, file=sys.stderr)
+        return None, 1
+    except (ValueError, OSError) as error:
+        print("the model command cannot run: %s" % error, file=sys.stderr)
+        return None, 1
+
+
+def write_proposal(run, mode, body, source):
+    """Write one proposal body as a `proposal`, or as its own record in `direct` mode, and print its line."""
+    if mode == "direct" and body["type"] != "unsure":
+        record = context_core.append(run, body["type"], record_body(body), by="model", source=source)
+        print("%s %s" % (record["id"], body["type"]))
+    else:
+        record = context_core.append(run, "proposal", body, by="model", source=source)
+        print("%s proposal %s" % (record["id"], body["type"]))
+
+
 def message(run, source, text):
     if not os.path.isdir(run):
         return context_core.wrong("no run folder: %s" % run)
@@ -136,19 +175,13 @@ def message(run, source, text):
     if mode == "off":
         print("off")
         return 0
-    try:
-        reply = context_core.model(PROMPT % open_asks(run), text)
-    except context_core.ModelOff:
+    reply, failed = ask_model(PROMPT % open_asks(run), text)
+    if failed == "off":
         proposer_off(run)
         print("off")
         return 0
-    except subprocess.CalledProcessError as error:
-        cause = (error.stderr or "").strip() or "the model command exited with %s" % error.returncode
-        print("the model command failed: %s" % cause, file=sys.stderr)
-        return 1
-    except (ValueError, OSError) as error:
-        print("the model command cannot run: %s" % error, file=sys.stderr)
-        return 1
+    if failed:
+        return failed
     try:
         candidates = parse_reply(reply)
     except ValueError as error:
@@ -158,19 +191,159 @@ def message(run, source, text):
         if candidate.get("answers_open_question") is True:
             continue
         body = proposal_body(candidate, text)
-        if body is None:
-            continue
-        if mode == "direct" and body["type"] != "unsure":
-            record = context_core.append(run, body["type"], record_body(body), by="model", source=source)
-            print("%s %s" % (record["id"], body["type"]))
-            continue
-        record = context_core.append(run, "proposal", body, by="model", source=source)
-        print("%s proposal %s" % (record["id"], body["type"]))
+        if body is not None:
+            write_proposal(run, mode, body, source)
     return 0
 
 
+NET_PROMPT = """You read a stretch of the transcript of a software project's work: the owner's words and the
+agent's words, marked [owner] and [agent]. List each choice the agent made that the project should keep: a
+question that the agent settled, with the option it took. Skip a choice that one of the rules below dictates, a
+routine step, and a one-off order of the owner.
+
+This is pass %d of %d. Read the whole stretch and list every choice you find, also one that a quick reading
+passes over.
+
+Answer with one JSON object and nothing else:
+{"candidates": [{"ask": "the question the choice decided", "summary": "one sentence", "quote": "the agent's own
+words, copied from the stretch", "tags": ["a few nouns"]}]}
+A stretch with no choice to keep gives {"candidates": []}.
+
+The rules that dictate choices:
+%s
+
+The stretch follows."""
+
+NO_RULES = "(no rule)"
+_artifacts = []
+
+
+def artifacts():
+    """The module of `context-artifacts.py`, which reads the transcript files, loaded once."""
+    if not _artifacts:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "context-artifacts.py")
+        spec = importlib.util.spec_from_file_location("context_artifacts", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _artifacts.append(module)
+    return _artifacts[0]
+
+
+def stretch_text(run, files, since):
+    """The owner's and the agent's text of the transcript files from `since`, one `[author] text` block each."""
+    reader = artifacts()
+    blocks = []
+    for path, agent in files:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            for raw in handle:
+                try:
+                    entry = json.loads(raw)
+                except ValueError:
+                    continue
+                if not isinstance(entry, dict):
+                    continue
+                when = reader.parse_clock(entry.get("timestamp"))
+                if since is not None and when is not None and when < since:
+                    continue
+                for author, text in reader.line_texts(entry, agent is not None):
+                    if author in ("owner", "agent") and text.strip():
+                        blocks.append("[%s] %s" % (author, text.strip()))
+    return "\n\n".join(blocks)
+
+
+def norm_ask(ask):
+    """An ask with case, emphasis marks, spacing and closing punctuation set aside."""
+    text = re.sub(r"[*_`~]", "", ask).casefold()
+    return " ".join(text.split()).rstrip(" .,;:!?")
+
+
+def recorded_asks(run):
+    """The normal form of the ask of each `decision` and `question` of the run."""
+    asks = set()
+    for record in context_core.read(run)[0]:
+        if record.get("type") in ("decision", "question"):
+            ask = context_core.body_of(record).get("ask")
+            if isinstance(ask, str) and norm_ask(ask):
+                asks.add(norm_ask(ask))
+    return asks
+
+
+def net_body(candidate, text):
+    """The proposal body of a choice of the net, or None when it holds no summary or no quote of the stretch."""
+    quote = candidate.get("quote")
+    if not isinstance(quote, str) or not quote.strip() or quote.strip() not in text:
+        return None
+    body = proposal_body({"type": "decision", "summary": candidate.get("summary"), "quote": quote.strip(),
+                          "tags": candidate.get("tags")}, text)
+    ask = candidate.get("ask")
+    if body is not None and isinstance(ask, str) and ask.strip():
+        body["body"] = " ".join(ask.split())
+    return body
+
+
 def transcript(argv):
-    raise NotImplementedError("context-propose transcript")
+    parser = argparse.ArgumentParser(prog="context-propose transcript")
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--session")
+    parser.add_argument("--since")
+    parser.add_argument("--passes", type=int, default=2)
+    parser.add_argument("--rules")
+    args = parser.parse_args(argv)
+    if not os.path.isdir(args.run):
+        return context_core.wrong("no run folder: %s" % args.run)
+    if args.passes < 1:
+        return context_core.wrong("--passes is at least 1")
+    rules = NO_RULES
+    if args.rules:
+        try:
+            with open(args.rules, encoding="utf-8") as handle:
+                lines = [line.strip() for line in handle if line.strip()]
+        except OSError as error:
+            return context_core.wrong("the rules file cannot be read: %s" % error)
+        rules = "\n".join("- " + line for line in lines) or NO_RULES
+    reader = artifacts()
+    top = reader.checkout_of(os.getcwd())
+    session = args.session or os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
+    files = reader.transcript_files(session, top or os.getcwd())
+    if not files:
+        return context_core.wrong("no transcript for the session: %s" % (session or "(none named)"))
+    if args.since:
+        since = reader.parse_clock(args.since)
+        if since is None:
+            return context_core.wrong("--since is not a time: %s" % args.since)
+    else:
+        since = reader.started_time(args.run)
+    mode = context_key.capture_proposals(os.getcwd())
+    if mode == "off":
+        print("off")
+        return 0
+    text = stretch_text(args.run, files, since)
+    source = "transcript:%s" % session
+    chosen = []
+    for number in range(1, args.passes + 1):
+        reply, failed = ask_model(NET_PROMPT % (number, args.passes, rules), text)
+        if failed == "off":
+            proposer_off(args.run)
+            print("off")
+            return 0
+        if failed:
+            return failed
+        try:
+            chosen.extend(parse_reply(reply))
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 1
+    seen = recorded_asks(args.run)
+    for candidate in chosen:
+        body = net_body(candidate, text)
+        if body is None:
+            continue
+        key = norm_ask(body.get("body") or body["summary"])
+        if key in seen:
+            continue
+        seen.add(key)
+        write_proposal(args.run, mode, body, source)
+    return 0
 
 
 def run_command(argv):
