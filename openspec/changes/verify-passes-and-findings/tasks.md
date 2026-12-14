@@ -79,4 +79,4 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 13.1 Rewrite `skills/slice-build/FIX-ROUND.md` for up to three rounds, the route `docs` with a fresh docs writer, the order of writers and commits, the routes and outcomes in the records with `findings.py set`, and the questions after the third round; and the step of `skills/verify/SKILL.md` that starts the next pass.
+- [x] 13.1 Rewrite `skills/slice-build/FIX-ROUND.md` for up to three rounds, the route `docs` with a fresh docs writer, the order of writers and commits, the routes and outcomes in the records with `findings.py set`, and the questions after the third round; and the step of `skills/verify/SKILL.md` that starts the next pass.

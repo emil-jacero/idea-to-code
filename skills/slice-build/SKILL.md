@@ -169,4 +169,4 @@ Done when the report is shown and `build-report.md` is committed.
 
 ## After verify
 
-When verify reports findings, the session that ran verify loads this skill for one fix round. Read [FIX-ROUND.md](FIX-ROUND.md), and run the round as that file says. Only a fix round reads that file.
+When verify reports findings, the session that ran verify loads this skill for a fix round. Read [FIX-ROUND.md](FIX-ROUND.md), and run the round as that file says. Only a fix round reads that file.
