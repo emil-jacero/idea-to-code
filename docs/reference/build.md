@@ -361,7 +361,7 @@ seconds of each run of the whole suite. The report carries them under `## Number
    If the check command fails on the report commit, the session asks the owner to correct and
    recommit or stop.
 3. The session appends `ended` to `run.yaml`, names `/idea-to-code:verify <change>` for the owner
-   to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself. At `run`, it starts a fresh sub-agent for verify.
+   to run in a fresh session ([`verify.md`](verify.md)), and does not start verify itself. At `run`, it starts the sub-agents of the first pass of verify.
 
 ### The final report
 

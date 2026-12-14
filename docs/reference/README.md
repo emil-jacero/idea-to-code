@@ -83,10 +83,10 @@ profile](setup.md#the-projects-profile)).
    6. Report and hand-off
 3. Verify: the built change goes in; a verified change comes out.
    1. Intake
-   2. Repo checks
-   3. Review
+   2. Mechanical checks
+   3. Reading checks
    4. Report and verdict
-   5. Fix round (only when verify reports an open finding, or the owner asks for a round at the
+   5. Fix round (only when the report of a pass holds a finding, or the owner asks for a round at the
       result gate)
    6. Result gate and hand-off
 4. Ship: the verified change goes in; the draft pull request comes out marked ready, to be
@@ -97,7 +97,7 @@ profile](setup.md#the-projects-profile)).
 
 Every other stage always runs. The Idea phase may run side work, which settles an open
 assumption. Side work is a branch from a level, no stage and no fifth phase. The build loops while slices are left. Verify
-loops once, for the fix round.
+loops for the fix round: up to three rounds, each followed by a new pass.
 
 ## Who does what
 

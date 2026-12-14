@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 584" width="420" height="730" role="img" aria-labelledby="fix-round-title fix-round-desc">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" viewBox="0 0 336 640" width="420" height="800" role="img" aria-labelledby="fix-round-title fix-round-desc">
 <title id="fix-round-title">The fix round</title>
-<desc id="fix-round-desc">The fix round sorts each finding into one route, puts each Owner finding and each Past commit finding to the owner, and runs the Fix and Test first findings in five parts.</desc>
+<desc id="fix-round-desc">The fix round sorts each finding into one route, puts each Owner finding and each Past commit finding to the owner, and runs the Fix and Test first findings in six parts, with a fresh docs writer for the Docs findings. The next pass of verify follows.</desc>
 <style>
 :root {
   --bg: #f3f5f7; --surface: #ffffff; --ink: #15202b; --ink-soft: #364250;
@@ -40,7 +40,7 @@
 .d-chip-agent-text { fill: var(--ink-soft); }
 </style>
 <defs><marker id="fix-round-arrow" viewBox="0 0 8 6" refX="5" refY="3" markerWidth="8" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto"><path class="d-arrowhead" d="M0 0L8 3L0 6z"/></marker></defs>
-<rect class="d-bg" x="0" y="0" width="336" height="584" rx="8"/>
+<rect class="d-bg" x="0" y="0" width="336" height="640" rx="8"/>
 
 <!-- Flow lines: the spine, the three taps, the two returns from the owner, the five parts. -->
 <path class="d-flow" d="M 36 30 V 56" marker-end="url(#fix-round-arrow)"/>
@@ -54,6 +54,7 @@
 <path class="d-flow" d="M 36 418 V 450" marker-end="url(#fix-round-arrow)"/>
 <path class="d-flow" d="M 36 471 V 495" marker-end="url(#fix-round-arrow)"/>
 <path class="d-flow" d="M 36 510 V 545" marker-end="url(#fix-round-arrow)"/>
+<path class="d-flow" d="M 36 562 V 600" marker-end="url(#fix-round-arrow)"/>
 
 <!-- Boxes: a lead ends its branch; Owner and Past commit findings return to the spine. -->
 <rect class="d-box" x="60" y="88" width="260" height="46" rx="6"/>
@@ -78,15 +79,16 @@
 <rect class="d-subagent" x="29" y="404" width="14" height="14" rx="3"/>
 <polygon class="d-decision" points="36 453 45 462 36 471 27 462"/>
 <rect class="d-session" x="30" y="498" width="12" height="12" rx="2"/>
-<circle class="d-end" cx="36" cy="555" r="7"/>
-<circle class="d-end-dot" cx="36" cy="555" r="3"/>
+<rect class="d-subagent" x="29" y="548" width="14" height="14" rx="3"/>
+<circle class="d-end" cx="36" cy="610" r="7"/>
+<circle class="d-end-dot" cx="36" cy="610" r="3"/>
 
 <!-- Text. -->
 <text class="d-label" x="52" y="29">Verify has findings</text>
 <text class="d-label" x="52" y="70">Session sorts each finding</text>
 
 <text class="d-cond" x="72" y="106">LEAD</text>
-<text class="d-label" x="72" y="124">Listed in report only</text>
+<text class="d-label" x="72" y="124">Listed in report, in the debt log</text>
 
 <text class="d-cond-owner" x="72" y="165">OWNER</text>
 <text class="d-label" x="72" y="183">Session asks the owner</text>
@@ -96,7 +98,7 @@
 <text class="d-label" x="72" y="273">One question per commit</text>
 <text class="d-text" x="72" y="291">Keep closes it; Stop leaves it open</text>
 
-<text class="d-cond" x="52" y="338">FIX AND TEST FIRST</text>
+<text class="d-cond" x="52" y="338">FIX, TEST FIRST AND DOCS</text>
 
 <text class="d-label" x="52" y="364">(1) Fresh test writer</text>
 <text class="d-text" x="52" y="382">Test first cases, red check, tests commit</text>
@@ -105,5 +107,7 @@
 <text class="d-label" x="52" y="467">(3) Test-lock check</text>
 <text class="d-label" x="52" y="509">(4) Session commits the fix</text>
 <text class="d-text" x="52" y="527">after the test command passes</text>
-<text class="d-label" x="52" y="560">(5) Verify runs once more</text>
+<text class="d-label" x="52" y="560">(5) Fresh docs writer</text>
+<text class="d-text" x="52" y="578">every Docs finding, after the fix commit</text>
+<text class="d-label" x="52" y="615">(6) The next pass of verify runs</text>
 </svg>

@@ -337,15 +337,15 @@ details li + li { margin-top: 6px; }
     <ol data-panel>
       <li data-step id="verify-1"><p class="cap"><b>You start verify</b> in a fresh session, never in the build session.</p>
         <div class="state"><code class="carry">from build: 5 commits on refuse-empty-file-name, none pushed</code><code>$ /idea-to-code:verify refuse-empty-file-name</code><code>Base: main</code></div></li>
-      <li data-step id="verify-2"><p class="cap"><b>Repo checks.</b> The tests, the check command, the slice check, and the test lock of the whole branch.</p>
+      <li data-step id="verify-2"><p class="cap"><b>Mechanical checks.</b> A sub-agent runs the tests, the check command, the slice check, the test lock and the docs checks of the whole branch.</p>
         <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">check command: passed</code><code class="ok">slice check: passed</code><code class="ok">test lock, main..HEAD: passed</code></div></li>
-      <li data-step id="verify-3"><p class="cap"><b>Review.</b> The code review reads the diff against the written standards. OpenSpec compares the code with the change folder.</p>
-        <div class="state"><code class="bad">code review: error text inline, not in upload/messages.py   Fix</code><code>smell: Primitive Obsession, no written rule   Lead</code><code class="ok">OpenSpec: specs, design and tasks met</code></div></li>
-      <li data-step id="verify-4"><p class="cap"><b>Verdict.</b> The report goes to you. One finding is open, so one fix round runs.</p>
+      <li data-step id="verify-3"><p class="cap"><b>Reading checks.</b> A reader for each check: the code review reads the diff against the written standards, the smell check looks for smells, and OpenSpec compares the code with the change folder.</p>
+        <div class="state"><code class="bad">code review: error text inline, not in upload/messages.py   Fix</code><code>smell check: Primitive Obsession, no written rule   Lead</code><code class="ok">OpenSpec: specs, design and tasks met</code></div></li>
+      <li data-step id="verify-4"><p class="cap"><b>Report and verdict.</b> The report goes to you. One finding is open, so a fix round runs.</p>
         <div class="state"><code>report: 1 finding, 1 lead</code><code class="bad">verdict: fix round</code></div></li>
       <li data-step id="verify-5"><p class="cap"><b>Fix round.</b> A fresh code writer fixes the finding, with the tests locked.</p>
         <div class="state"><code>~ upload/messages.py</code><code>~ upload/handler.py</code><code class="commit">refactor(upload): keep the error text in upload/messages.py</code><code class="commit">build-report.md: the fix round, alone</code></div></li>
-      <li data-step id="verify-6"><p class="cap"><b>Verify again.</b> Only the lead is left, and a lead does not block.</p>
+      <li data-step id="verify-6"><p class="cap"><b>Verify again.</b> A scoped pass reads the new commits. Only the lead is left, and a lead does not block.</p>
         <div class="state"><code class="ok">$ pytest   14 passed</code><code class="ok">verdict: passed</code><code>7 commits, none pushed</code></div></li>
     </ol>
     <div class="repo-nav" hidden><button type="button">Back</button><button type="button">Next</button></div>
@@ -355,25 +355,25 @@ details li + li { margin-top: 6px; }
     <details data-what-if><summary>What if verify finds something?</summary>
       <ul>
         <li>A finding needs a change of the spec, or keeps behaviour nobody asked for: it goes to you as one question.</li>
-        <li>A smell cites no written rule: it is a lead in the report, and it does not block.</li>
+        <li>A smell cites no written rule: it is a lead in the report and an entry in the debt log, and it does not block.</li>
         <li>A commit touched a test file outside a tests commit: you keep the edit or restore the test.</li>
-        <li>A finding is still open after the second verify: no build commit is pushed and the draft stays a draft.</li>
-        <li>One fix round runs per verify, not more.</li>
+        <li>A finding is still open after the third fix round: it goes to you, no build commit is pushed and the draft stays a draft.</li>
+        <li>A verify run runs up to three fix rounds, each followed by a new pass.</li>
       </ul>
     </details>
     <details data-loop class="loop"><summary>How it loops</summary>
-      <svg viewBox="0 0 460 170" role="img" aria-labelledby="loop-verify-title"><title id="loop-verify-title">Verify: checks and review, then one fix round and verify again</title>
+      <svg viewBox="0 0 460 170" role="img" aria-labelledby="loop-verify-title"><title id="loop-verify-title">Verify: mechanical checks and reading checks, then up to three fix rounds, each followed by a new pass</title>
         <defs><marker id="arrow-verify" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path class="lp-head" d="M0 0L8 3L0 6z"/></marker></defs>
         <circle class="lp-start" cx="12" cy="60" r="6"/>
         <path class="lp-flow" d="M18 60H44" marker-end="url(#arrow-verify)"/>
-        <path class="lp-check" d="M66 38L88 60L66 82L44 60Z"/><text class="lp-label" x="66" y="20" text-anchor="middle">repo checks</text>
+        <path class="lp-check" d="M66 38L88 60L66 82L44 60Z"/><text class="lp-label" x="66" y="20" text-anchor="middle">mechanical</text>
         <path class="lp-flow" d="M88 60H118" marker-end="url(#arrow-verify)"/>
-        <path class="lp-check" d="M142 38L164 60L142 82L120 60Z"/><text class="lp-label" x="142" y="20" text-anchor="middle">review</text>
+        <path class="lp-check" d="M142 38L164 60L142 82L120 60Z"/><text class="lp-label" x="142" y="20" text-anchor="middle">reading</text>
         <path class="lp-flow" d="M164 60H200" marker-end="url(#arrow-verify)"/>
         <path class="lp-check" d="M224 38L246 60L224 82L202 60Z"/><text class="lp-label" x="224" y="20" text-anchor="middle">finding open?</text>
         <path class="lp-flow" d="M224 82V112" marker-end="url(#arrow-verify)"/><text class="lp-label" x="238" y="102">yes</text>
         <rect class="lp-box lp-may" x="174" y="114" width="100" height="36" rx="6"/><text x="224" y="137" text-anchor="middle">Fix round</text>
-        <path class="lp-flow" d="M174 132H66V84" marker-end="url(#arrow-verify)"/><text class="lp-label" x="120" y="126" text-anchor="middle">once</text>
+        <path class="lp-flow" d="M174 132H66V84" marker-end="url(#arrow-verify)"/><text class="lp-label" x="120" y="126" text-anchor="middle">up to 3</text>
         <path class="lp-flow" d="M246 60H306" marker-end="url(#arrow-verify)"/><text class="lp-label" x="276" y="52" text-anchor="middle">no</text>
         <path class="lp-owner lp-may" d="M330 38L352 60L330 82L308 60Z"/><text class="lp-label" x="330" y="20" text-anchor="middle">result gate</text>
         <path class="lp-flow" d="M352 60H398" marker-end="url(#arrow-verify)"/>

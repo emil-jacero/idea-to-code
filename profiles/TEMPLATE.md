@@ -381,11 +381,6 @@ Configures [Stage 7: Write](https://github.com/emil-jacero/idea-to-code/blob/mai
 
 Answer:
 
-**Which repos have a verify rules file that does not call the code review?**
-Configures [Phase 3: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-3-verify).
-
-Answer:
-
 **A listed lead does not keep verify from passing (the default). Does a repo guide say that a listed lead is an open finding?**
 Configures [Phase 3: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-3-verify).
 
