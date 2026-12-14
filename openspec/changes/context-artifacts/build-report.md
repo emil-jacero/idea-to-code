@@ -487,3 +487,45 @@ Three, in two Inbox messages:
 - The two budget tests take about 13 s more than before, the price of a test that does not depend on the speed of the machine.
 - Verify 3's note on the flow: `openspec/config.yaml` keeps one `## N.` section of `tasks.md` per slice, and the flow does not say where the tasks of a fix round go (sections 12 to 15 hold them here).
 - The open leads of fix rounds 1 and 2 stand.
+
+## Fix round
+
+Fix round 4, after the fourth verify pass, which was scoped to the commits of fix round 3 (`ed025f1..8466ee2`), as the owner chose for each later pass. Base: context-inbox (the branch is stacked on change 2).
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the restore commit, the docs commit and the report commit of the round
+
+The fourth verify pass gave 4 findings and 7 leads. The test command (2670 tests) and the check command passed.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. Test lock: the offence of `3c6b5f9` printed as unanswered again | Fix | Its `lock` record had been answered by the owner and committed; `8466ee2` removed it with the rest of the report (finding 2). Restored in `7912cad`, with no new question, since the answer exists |
+| 2. `8466ee2` replaced `build-report.md` instead of appending to it: 400 lines deleted, the build report, fix rounds 1 and 2 and the three answer records lost | Fix | The session's own slip: the script opened the file for writing before it read it. `7912cad` puts back the file of `ed025f1` with the section of fix round 3 after it; the diff from `ed025f1` now holds insertions only |
+| 3. The `--budget` exit, "else 0", was false in `REFERENCE.md` and the design | Fix | Fixed in `f439723`. The sentence had drifted in three rounds because it restated the exit list; it now says the read exits as any read does and points to the one exit list, with the one fact a reader would not expect (a malformed line past the stop counts, since the files are read whole). The reader's docstring has the same form |
+| 4. `REFERENCE.md` said the text after an escape is cut | Fix | Fixed in `f439723`: the text after it is read as a word of its own; the extractor's docstring said the same in short and is completed too |
+
+### Questions to the owner
+
+None. The owner was told of the slip and of the scope of verify 5 in the Inbox.
+
+### Commits
+
+- `7912cad` docs(context): restore the build report that the round 3 commit cut
+- `f439723` docs(context): point the budget exit to the exit list of the reader
+
+### Checks
+
+- No test writer and no code writer: the round changes docs and docstrings only. Test lock: no test file or fixture differs from `8466ee2`, and none is untracked.
+- Full suite after the docs: 2670 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Leads
+
+- Duplicated Code, grown: the gone fault repeats the whole dedupe-and-append sequence of the failed-scan fault; one helper would hold the one dedupe in one place.
+- The test of "A path after a JSON escape" counts two records with no backslash, but does not check their normal forms, which its sibling test does.
+- No test covers a bare name after an escape (`README.md` + backslash + `n` + `AGENTS.md`); the code handles it.
+- `types()` raises `TypeError` for a `replay` value that is a number, which `REFERENCE.md` does not name.
+- The bug left of rounds 2 and 3, held by the owner as a lead, and the rule question on fix-round sections of `tasks.md` (section 16 here) stand.
