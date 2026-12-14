@@ -7,7 +7,7 @@ Defines the size of each sub-agent that the flow starts, and the model that a si
 ## Requirements
 
 ### Requirement: Each sub-agent of the flow has a size
-Each sub-agent that a skill of the flow starts SHALL have one of three sizes, and one table of the plugin SHALL give each role its size: `small` for a lookup and a research run; `medium` for the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the result-gate guide; `large` for the test writer, the code review, the sub-agent that runs verify and the check of a research note. A fix-round writer SHALL have the size of its role in the build.
+Each sub-agent that a skill of the flow starts SHALL have one of three sizes, and one table of the plugin SHALL give each role its size: `small` for a lookup and a research run; `medium` for the code writer, the docs writer, a runnable check, the reader of a library check and the writer of the result-gate guide; `large` for the test writer, the code review, each reader of verify and the check of a research note. A fix-round writer SHALL have the size of its role in the build.
 
 #### Scenario: The writers of a slice
 - **WHEN** a build starts the test writer and then the code writer of a slice
@@ -53,3 +53,10 @@ In `agy`, a skill SHALL start each sub-agent with no model, and the table SHALL 
 #### Scenario: A build in agy
 - **WHEN** a build starts a test writer in `agy`, in a repo whose `i2c.yaml` holds `global.models.large`
 - **THEN** the test writer runs on the model of the session, and the build goes on
+
+### Requirement: The mechanical sub-agent of verify is medium
+The mechanical sub-agent of verify SHALL have the size `medium`, because it runs commands and compares lines, and each reader of verify SHALL have the size `large`.
+
+#### Scenario: The sub-agents of a pass of verify
+- **WHEN** a pass of verify starts its sub-agents
+- **THEN** the mechanical sub-agent is started at the size `medium`, and each reader at the size `large`
