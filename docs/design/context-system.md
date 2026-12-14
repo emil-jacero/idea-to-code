@@ -98,15 +98,17 @@ fields of its type sit in `body`, so a new type adds no envelope key.
 | `type` | The record type, one of the type files. |
 | `type_v` | The version of that type file at the time of the write. |
 | `by` | `owner`, `agent`, `model`, `rule` or `tool`. |
-| `source` | Where the record came from: `kind` (`chat`, `inbox`, `hook`, `transcript` or `tool`) and `ref`. |
+| `source` | Where the record came from, as one string `<kind>:<ref>`: the kind (`chat`, `inbox`, `hook`, `transcript` or `tool`), a colon and the ref. |
 | `about` | The ids of every record that this record names, in a list. |
 | `body` | The fields of the type. |
 
-`source.ref` points at the place, never at the text:
+The ref points at the place, never at the text:
 
 - `chat`: the session id.
-- `inbox`: the Plannotator message id, with the question key or the annotation id after a `/`, and
-  the Plannotator `seq` of the line after a `#`.
+- `inbox`: the Plannotator id of the line's record (a message id; a card id `<message id>/<key>`; a
+  message id and an attachment id after a `/`; an annotation id) and the Plannotator `seq` of the line
+  after a `#`; the bare message id for the extractor's records of a message and the faults of its
+  scan; `<file>/<sha256>` for a malformed line.
 - `hook`: the hook event and the session id.
 - `transcript`: the session id and the line of the transcript file.
 - `tool`: the command that wrote it.
@@ -167,7 +169,7 @@ with the type files of the later changes:
 
 ### The record types of the first release
 
-Fifteen types. Each type is one small data file in `skills/context/context_core/types/`: its name,
+Fifteen types, of which changes 1 to 3 build twelve; `proposal` and `confirm` come with change 4, and `lead` with change 5. Each type is one small data file in `skills/context/context_core/types/`: its name,
 its version, its fields, which fields are required, the values each field allows, which fields hold
 words that search reads, the types its `about` may name, the states a status may set on it, and its
 replay rules. No name of a type stands in the code of the core. A new type is a new file and its tests.
@@ -188,7 +190,7 @@ command line.
 | `like` | Taste about how the work is done | none | **`text`**, `quote`, `applies_to` (paths, parts, roles or phases) | none |
 | `correction` | The owner or a reviewer rejects what an agent made | The record it rejects, when it is one | **`text`**, `quote`, `of` (a path, a commit or a review), `applies_to` | none |
 | `lead` | A finding that the phase did not act on | none | **`text`**, **`file`** (a repo path, with `:line` when known), **`found_by`** (the check, the review or the pass), `why_left` (why it was not acted on) | `planned`, `fixed`, `sent`, `kept`, `dropped` |
-| `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`, or null with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
+| `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
 | `proposal` | A record that a model proposes | none | **`type`** (`want`, `like`, `correction`, `decision`, `claim` or `unsure`), **`summary`** (one sentence), **`quote`** (the owner's words, or the agent's words for a decision), `body` (the proposed body), `tags` (key nouns: skill, tool and option names), `general` (true when it reaches past the task), `may_repeat` (ids of earlier records) | none |
@@ -207,9 +209,10 @@ The core reads `log.jsonl` line by line. A line that does not parse is skipped a
 its line number. The reader takes the file as bytes, splits it at the newline byte and decodes each
 line by itself, so a line that is not UTF-8 is one skipped line, with the cause `not UTF-8`, and the
 other lines still read. A torn last line, from a write that a crash cut short, is the usual case, even
-when it stops inside a character of more than one byte: the reader skips it, and the next append
+when it stops inside a character of more than one byte: the reader skips it when it does not parse
+(a last line that is a whole JSON object with no newline is read as a record), and the next append
 starts on a fresh line. A line whose `type_v` is newer than the
-type file the reader has is read with the fields it knows and reported.
+type file the reader has is read whole and reported.
 
 No state is stored beside the log. Every print and every check replays.
 
@@ -222,8 +225,8 @@ Each run has one folder, as today: `<home>/.i2c/runs/<project>/<run>/`, found by
 | --- | --- | --- |
 | `log.jsonl` | Every record of the run, one per line, append only | The core, for every command |
 | `log.lock` | Nothing; an exclusive lock on it guards each append | The core |
-| `inbox-cursor.json` | The last Plannotator `seq` that the reader consumed, the floor of Plannotator's `seq.json`, the size of each file it read, and the Plannotator version | `context-inbox` |
-| `inbox/<thread id>.jsonl` | The raw thread: every Plannotator line (message, question, annotation, steps) that belongs to a linked thread (a question line belongs to the thread of its message), copied as it was read, in `seq` order, append only. Kept for the future Analyse and Learn skill; no command of these six changes reads it back | `context-inbox` |
+| `inbox-cursor.json` | The last Plannotator `seq` that the reader consumed, the floor of Plannotator's `seq.json`, the size of each file it read, the Plannotator version, and `unscanned`, the ids of the messages kept for the extractor at the next read | `context-inbox` |
+| `inbox/<thread id>.jsonl` | The raw thread: every Plannotator line (message, question, annotation, steps) that belongs to a linked thread (a question line belongs to the thread of its message), copied as it was read, in `seq` order, append only. Kept for the future Analyse and Learn skill; `context-inbox` reads it back only for the messages kept in `unscanned`, to hand each to the extractor from its newest line | `context-inbox` |
 
 The other folders and files of a run folder stay as they are: `evidence/` (which the write stage
 still moves into the change folder), `scratch/`, `captures/`,
@@ -301,7 +304,7 @@ checks. Every command writes and reads through it.
   form `YYYY-MM-DDTHH:MM:SSZ` is refused, with a line that names it. When the file does not end with a newline (a torn last line), it starts the
   record on a new line. Hooks, sub-agents and the session can write at once; the lock makes each
   line whole.
-- **Replay.** It reads every line, each decoded by itself, skips and reports a torn, bad or non-UTF-8 line, and gives the state of the
+- **Replay.** It reads every line, each decoded by itself, skips and reports a bad or non-UTF-8 line (a torn line that does not parse among them), and gives the state of the
   run by the rules of How a record changes. The rules come from the type files: the core has the
   kinds of replay rule and no code for one type.
 - **Type registry.** It loads the type files with PyYAML and checks a body: required fields, allowed
@@ -394,8 +397,9 @@ The reader:
 
 5. writes the new cursor.
 
-A pick that the owner saved and did not send is a draft, not an answer, and gets no record. A
-skipped question stays open.
+A pick that the owner saved and did not send is a draft, not an answer, and gets no `answer`
+record; the card's `status` `sent` is still written when it matches an open question. A skipped
+question stays open.
 
 **How a card is matched.** Plannotator keys each question by its kind and its first line, with case,
 emphasis marks, spacing and closing punctuation set aside. The reader compares that normalized first
@@ -555,17 +559,19 @@ the model is an evaluation on the labelled set of the prototype, run by hand, no
 **What it does.** It finds the artifacts that a text names, with no model, and records each mention by
 its place: attachments (from the Inbox reader), URLs, paths, commits, pull requests and issues,
 claude.ai artifact links, and Inbox message and session ids. It normalizes each location: a pull
-request or issue as `owner/repo#N`, a commit as `owner/repo` and the full hash, a path relative to the
+request or issue as `owner/repo#N`, a commit as `owner/repo` and the full hash (a commit link keeps
+its hash as written, so a short one stays short), a path relative to the
 repo, a claude.ai link without its query, an Inbox message id as `inbox:<id>` and a session id as
 `session:<id>` (kind `other`, with the subkind `inbox_message_ref` or `session_id`). A commit or a `PR #N` in a checkout with no GitHub remote
-is still recorded, with `repo: null` and no stamp. It stamps what is known at the time of the
+is still recorded, with no `repo` key and no stamp. It stamps what is known at the time of the
 mention, with no content: whether the path exists, its time of change, whether it is a folder; the
 state of a pull request or issue.
 
 The state of a pull request or issue comes from `gh`, which can be slow, so it never runs in a
 waiting hook. In the waiting `prompt` hook, and for each message body that the Inbox reader hands
 over, the extractor records the mention with `state: pending`. The stamp runs later, in the `async`
-hook or at `stop`: one `gh` call per pull request or issue, with a time limit of 5 seconds each, and
+hook or at `stop`: one `gh` call per pull request or issue (a second, `issue view`, when `pr view`
+fails), with a time limit of 5 seconds each, and
 one later `artifact` record of the same place that names the pending one and holds the state; past
 the limit, or when `gh` fails or is missing, the state is `unknown`. A scan that the agent runs
 itself, such as the phase-end `transcript`, stamps at once under the same limit.
@@ -920,7 +926,7 @@ context-record check --run <run folder> [--claims] [--settled] [--change <change
 **check**
 
 - With no flag: every line parses, every record fits its type, every `about` id resolves to a record
-  of the project, no home path. A torn last line is reported. Each flag adds its checks to these.
+  of the project, no home path. A torn last line that does not parse is reported. Each flag adds its checks to these.
 - `--settled`: no open question, no question that needs a why, no second look, no record that waits
   by its type file (a waiting proposal, once change 4 adds its type).
 - `--claims`: no claim whose source file changed since its `read_at` commit, by `git diff` run in the
@@ -946,7 +952,8 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 ```
 
 - `--budget`: the time the read may take. Past it, the reader reads no further line, writes the
-  cursor for the lines it consumed, and exits 0; the next read goes on from there. The lines of every
+  cursor for the lines it consumed, and exits 0, or 1 when the lines it read wrote a fault of exit 1;
+  the next read goes on from there. The lines of every
   project that names the root are read in one `seq` order, so a read that the budget stops leaves no
   unread line below the cursor. The hooks pass it.
 
@@ -964,6 +971,8 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
   matches no question of the run (proposals and leads join the match in changes 4 and 5), or is a late answer whose pick differs from the
   settled answer: the records before it are written, one `status` fault names the card (and the
   settled answer), the card is listed on standard error, and the cursor moves past its line.
+  Also exit 1 when the core refuses a record: the records before it stay and the cursor file is not
+  written.
 - Each new message body of a linked thread goes to the artifact extractor with no stamp: a pull
   request or issue is recorded with `state: pending`, and the stamp runs later. The reader runs
   `context-artifacts scan --no-stamp` once for each new message, with the source `inbox:<message id>`;
@@ -1045,7 +1054,7 @@ context-artifacts stamp --run <run folder>
 - `--no-stamp`: run no `gh`; record each pull request or issue with `state: pending`. The `prompt`
   hook and the Inbox reader pass it.
 - `stamp`: for each pull request or issue of the run whose newest record holds `state: pending`, one
-  `gh` call with a time limit of 5 seconds, and one later `artifact` record that names the pending
+  `gh` call (two when `pr view` fails and `issue view` follows) with a time limit of 5 seconds each, and one later `artifact` record that names the pending
   one, with the state, or `unknown` past the limit or on a failure.
 - `transcript`: the session's transcript and its sub-agents' transcripts, found by the session id in
   Claude Code's project folder; the source of each record is `transcript:<session id>#<line>`, or
@@ -1054,13 +1063,13 @@ context-artifacts stamp --run <run folder>
   checkout.
 - Environment: `CONTEXT_GH`, the `gh` command (a stub in tests). With no `gh`, a pull request or issue
   is recorded with the state `unknown`. With no GitHub remote, a commit or a pull request with no
-  repo is recorded with `repo: null` and no stamp.
+  repo is recorded with no `repo` key and no stamp.
 - Output: one line per record written (`<id> artifact <kind> <normalized>`).
 - `transcript` credits `owner` only with a user line of the session's own file, `agent` with a user line
   of a sub-agent's file, and records no harness line (`isMeta`, `isCompactSummary`, an `origin` kind other
   than `human`, a `<task-notification>` text). It looks under the `projects` folder of `CLAUDE_CONFIG_DIR`,
   else of `<home>/.claude`.
-- Exit 0: done. It never refuses a text. Exit 2: no run folder; no repo at `--repo`; a `--source` that is
+- Exit 0: done. It never refuses a text. Exit 1: the core refused a record. Exit 2: no run folder; no repo at `--repo`; a `--source` that is
   not `<kind>:<ref>` with a source kind of the core; no transcript for the session; a `--since` that is
   not a time.
 
