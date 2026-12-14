@@ -280,3 +280,32 @@ Change no other file of the repo in this migration.
 
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - A second run of the program says that the file is current.
+
+## Version 7
+
+### Why version 7 exists
+
+The block `repo` of the `i2c.yaml` of a repo gained four optional keys of verify: `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples`, each a command as text that is not empty, and `repo.verify.full_pass_at`, a whole number of 1 or more (a later pass of verify reads the whole diff again when the last full pass recorded at least this many findings of the change; absent means 3). An absent command turns its step off. Version 7 changes no key and no value of a file that exists.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1 to 6 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 7
+
+- It writes `version: 7` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it. A file gets none of the four keys: the owner adds one when the repo has the part.
+- A file from before the version goes through the steps to versions 1, 2, 3, 4, 5 and 6 first, and ends at `version: 7`.
+
+### What the session asks the owner in version 7
+
+No value for the program.
+
+### What the session changes in the other files in version 7
+
+The session changes no other file for the step to version 7.
+
+### When the migration of version 7 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- A second run of the program says that the file is current.

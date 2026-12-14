@@ -29,9 +29,9 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 5.1 Add tests at the command lines of `check_config.py` and `migrate_config.py` for the scenarios A repo with the three commands, A count of zero, A command that is no text, The keys of verify are listed, A file of version 6, A workspace file of version 6, A file of version 6 before its migration and The step to version 7, and update the tests of the scenarios whose current version becomes 7.
-- [ ] 5.2 Add the four keys to `check_config.py` with `--keys`, raise `CURRENT_VERSION` to 7, and add the step to version 7 to `migrate_config.py`; the tests of the check script and the program pass.
-- [ ] 5.3 Add `## Version 7` to `skills/setup/MIGRATE.md` with the step and the four keys, `version: 7` with the four keys as comments to `examples/i2c.yaml`, and the record `maintainer/fixtures/setup-version/7/`; `python3 maintainer/check_tree.py` exits 0, and the tests of 5.1 pass.
+- [x] 5.1 Add tests at the command lines of `check_config.py` and `migrate_config.py` for the scenarios A repo with the three commands, A count of zero, A command that is no text, The keys of verify are listed, A file of version 6, A workspace file of version 6, A file of version 6 before its migration and The step to version 7, and update the tests of the scenarios whose current version becomes 7.
+- [x] 5.2 Add the four keys to `check_config.py` with `--keys`, raise `CURRENT_VERSION` to 7, and add the step to version 7 to `migrate_config.py`; the tests of the check script and the program pass.
+- [x] 5.3 Add `## Version 7` to `skills/setup/MIGRATE.md` with the step and the four keys, `version: 7` with the four keys as comments to `examples/i2c.yaml`, and the record `maintainer/fixtures/setup-version/7/`; `python3 maintainer/check_tree.py` exits 0, and the tests of 5.1 pass.
 
 ## 6. The runner runs the three commands, with the base for two
 
