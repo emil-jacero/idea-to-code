@@ -53,3 +53,12 @@
 
 - [x] 11.1 Add tests at the command line for the scenarios "No text around the mention", "A home path in a mention" and "Shell characters in a text"
 - [x] 11.2 Check that no record field holds message text, that every field goes through the home-path rewrite of the core, and that message text reaches only the matchers
+
+## 12. Fix round 1
+
+- [ ] 12.1 Add tests at the command line for the scenarios "A wrong source", "A path with an anchor", "A PR word with no GitHub remote" (no `repo_assumed`), "JSON escapes at the end of a word", "The root of the repo", "Harness lines", "A sub-agent's prompt", "The folder of Claude Code from the environment", "A start time that is no time", "A scan that fails" and "A budget spent before a scan"
+- [ ] 12.2 Check `--source` before the text is read; skip a repo part whose owner is a top folder; drop the `repo_assumed` mark with no remote; strip trailing JSON escapes and skip the path `.`; credit the owner only with the owner's own lines; read the log once per `transcript` run; write a fault for a failed scan and keep the hand-over to the budget; correct the docstrings of the extractor and the reader
+
+## 13. The reference
+
+- [ ] 13.1 Write `skills/context/REFERENCE.md`: every record type and its fields, every command with its flags, output and exits, and the functions of the core library

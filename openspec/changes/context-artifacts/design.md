@@ -57,20 +57,24 @@ context-artifacts stamp --run <run folder>
 - `scan`: the text on standard input.
 - `--no-stamp`: run no `gh`, and record each pull request or issue with the `state` `pending`. The `prompt` hook and the Inbox reader pass it, since they run in a waiting hook.
 - `stamp`: for each pull request or issue of the run whose newest record holds `pending`, one `gh` call and one later `artifact` record of the same place that names the pending one in `about`, with the state or `unknown`. The `async` hook and the `stop` hook run it.
-- `transcript`: the transcript file of the session and those of its sub-agents, found by the session id in Claude Code's project folder under the home folder; `--session` defaults to `CLAUDE_CODE_SESSION_ID`; `--since` defaults to the time of the phase's newest `started` event. The author of each record comes from the line: `owner` for a user line, `agent` for an assistant line, `tool` for a tool result, `session` for a `pr-link` line. The source of each record is `transcript:<session id>#<line>`, or `transcript:<session id>/<sub-agent id>#<line>` for a sub-agent's line. It stamps at once.
+- `transcript`: the transcript file of the session and those of its sub-agents, found by the session id in Claude Code's project folder under the home folder; `--session` defaults to `CLAUDE_CODE_SESSION_ID`; `--since` defaults to the time of the phase's newest `started` event. The author of each record comes from the line: `owner` for a user line of the session's own file, `agent` for an assistant line and for a user line of a sub-agent's file, `tool` for a tool result, `session` for a `pr-link` line. A harness line writes nothing: a user line marked `isMeta` or `isCompactSummary`, one whose `origin` kind is not `human` (a task notification, another session's message, a message a plugin relays: the Inbox reader records those from Plannotator's own log), and a text that starts with `<task-notification>`. The transcript is looked for under the `projects` folder of `CLAUDE_CONFIG_DIR`, else of `<home>/.claude`. It reads the log once for each run, not once for each line. The source of each record is `transcript:<session id>#<line>`, or `transcript:<session id>/<sub-agent id>#<line>` for a sub-agent's line. It stamps at once.
 - `--repo`: the checkout in which commits and bare file names are resolved; default the current folder's checkout.
 - Environment: `CONTEXT_GH`, the `gh` command, split into words and run with no shell; default `gh`. A stub in tests. It runs `pr view <N> --repo <owner/repo> --json state` and, when that fails, `issue view` with the same arguments, with a time limit of 5 seconds per call. Past the limit, or with no working `gh`, the `state` is `unknown`. `CONTEXT_NOW` sets the clock, as everywhere.
 - The repo: `owner/repo` comes from the `origin` remote of the checkout. With no GitHub remote, a known commit and a `PR #N` are still recorded, with `repo` null and no stamp: the commit as its full hash, the reference as `#N`.
 - The record: one `artifact` record for each location and source, written through the core. Its body holds `kind`, `location` (as written), `normalized`, the `author`, and the fields that apply: `subkind`, `in_fence`, `maybe_example`, `ambiguous`, `candidates` (the list of tracked paths), `repo_assumed`, `repo`, `exists`, `mtime`, `is_dir` and `state`. It holds no text of the message.
 - Normal forms: a pull request or issue is `owner/repo#N`; a commit is the repo as `owner/repo`, an at sign and the 40-character hash; a path is relative to the repo, or `<home>/...` under the home folder and outside the repo; a claude.ai link has no query; an Inbox message id is `inbox:<id>` and a session id is `session:<id>`.
 - Output: one line per record written, `<id> artifact <kind> <normalized>`. A text with no new mention prints nothing.
-- Exit 0: done. It never refuses a text. Exit 2: no run folder; no repo at `--repo`; no transcript for the session.
+- Exit 0: done. It never refuses a text. Exit 2: no run folder; no repo at `--repo`; a `--source` that is not `<kind>:<ref>` with a source kind of the core, checked before the text is read; no transcript for the session; a `--since` that is not a time.
 
 It hides the matchers, the false-hit rules, the normalization and the stamps.
 
 ### The Inbox reader
 
 The command line of `context-inbox read` does not change. For each new message of a linked thread it now calls `scan --no-stamp` with the subject and the body as the text, the source `inbox:<message id>`, and the author `owner` when the author of the message is a person and `agent` otherwise. It hides this call, as it hides the rest of its work.
+
+- A scan that exits other than 0 writes one `status` `fault` with part `inbox`, the message id in `ref` and the exit in `why`, once for each message (source `inbox:<message id>`); it does not change the reader's exit.
+- With `--budget`, a scan starts only while the budget is not spent, and a scan that has started runs to its end. The messages not handed over are kept as `unscanned` (a list of message ids) in `inbox-cursor.json`, and the next read hands them over first, from their newest line in the run folder's `inbox/<thread id>.jsonl`. A kept id whose line is gone from that folder is dropped from the list.
+- Its output lines are the reader's own `<id> <type> <kind>` and the extractor's `<id> artifact <kind> <normalized>`.
 
 ## Libraries
 
@@ -84,7 +88,7 @@ Settled at Slices and tests.
 
 ### New
 
-none
+- `skills/context/REFERENCE.md`, kind reference, reader the agent and the owner: every record type and its fields, every command with its flags, output and exits, and the functions of the core library, for the changes built so far (added in fix round 1; each later change adds its own part in its docs pass).
 
 ### Changed
 

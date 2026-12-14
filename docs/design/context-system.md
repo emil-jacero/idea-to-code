@@ -955,7 +955,8 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 - Order: the run must have linked its thread with an `event` of kind `thread`; a read before that
   writes nothing.
 - Writes: records into `log.jsonl`; each raw line of a linked thread into `inbox/<thread id>.jsonl`.
-- Output: one line per record written (`<id> <type> <kind or state>`), then `cursor <seq>`.
+- Output: one line per record written (`<id> <type> <kind or state>`, and the extractor's
+  `<id> artifact <kind> <normalized>`), then `cursor <seq>`.
 - Exit 0: done, also with nothing new, with no linked thread, and with no Plannotator data folder (it
   then writes the `status` `off` once per run).
 - Exit 1: a format break; the line's `seq`, kind and the missing or changed field on standard error;
@@ -967,7 +968,11 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
   request or issue is recorded with `state: pending`, and the stamp runs later. The reader runs
   `context-artifacts scan --no-stamp` once for each new message, with the source `inbox:<message id>`;
   the extractor keeps one record for each location and source, so a later snapshot of the message or a
-  read from the start writes nothing twice. A failed scan does not fail the read.
+  read from the start writes nothing twice. A failed scan does not fail the read: it writes one `status`
+  `fault` with `part: inbox` and the message id in `ref`, once for each message. With `--budget`, a scan
+  starts only while the budget is not spent; the messages not handed over are kept in
+  `inbox-cursor.json`, and the next read hands them over first, from the run folder's
+  `inbox/<thread id>.jsonl`.
 - Exit 1 also for a malformed line: a line that ends with a line break and is not JSON or has no
   whole-number `seq`. One `status` fault with `part: inbox` names the file and the sha256 of the line,
   the line is skipped and the read goes on; the same line gets no second fault. A last line with no
@@ -1051,8 +1056,13 @@ context-artifacts stamp --run <run folder>
   is recorded with the state `unknown`. With no GitHub remote, a commit or a pull request with no
   repo is recorded with `repo: null` and no stamp.
 - Output: one line per record written (`<id> artifact <kind> <normalized>`).
-- Exit 0: done. It never refuses a text. Exit 2: no run folder; no repo at `--repo`; no transcript for
-  the session.
+- `transcript` credits `owner` only with a user line of the session's own file, `agent` with a user line
+  of a sub-agent's file, and records no harness line (`isMeta`, `isCompactSummary`, an `origin` kind other
+  than `human`, a `<task-notification>` text). It looks under the `projects` folder of `CLAUDE_CONFIG_DIR`,
+  else of `<home>/.claude`.
+- Exit 0: done. It never refuses a text. Exit 2: no run folder; no repo at `--repo`; a `--source` that is
+  not `<kind>:<ref>` with a source kind of the core; no transcript for the session; a `--since` that is
+  not a time.
 
 It hides the matchers, the false-hit rules, the normalization and the stamps.
 

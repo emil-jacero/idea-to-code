@@ -2,7 +2,7 @@
 
 ### Requirement: A scan records the paths a text names
 
-`context-artifacts scan` SHALL read a text on standard input and append one `artifact` record to the log of the run for each path that the text names. A record of a path MUST hold the kind `path`, the location as written, the normalized location, the author, and the stamps `exists`, `mtime` and `is_dir` taken at the time of the scan. The command SHALL exit 0 for every text, also a text with no mention, and SHALL exit 2 for a missing run folder or a missing repo.
+`context-artifacts scan` SHALL read a text on standard input and append one `artifact` record to the log of the run for each path that the text names. A record of a path MUST hold the kind `path`, the location as written, the normalized location, the author, and the stamps `exists`, `mtime` and `is_dir` taken at the time of the scan. The command SHALL exit 0 for every text, also a text with no mention, and SHALL exit 2 for a wrong call: a missing run folder, a missing repo or a wrong source.
 
 #### Scenario: A tracked path in a message
 - **WHEN** a text names `docs/guide.md`, a file of the scratch repo, and `scan` runs with the source `inbox:msg-1` and the author `owner`
@@ -18,6 +18,14 @@
 
 #### Scenario: No repo
 - **WHEN** `scan` runs with a `--repo` folder that holds no git repository
+- **THEN** it exits 2 and writes no record
+
+### Requirement: A wrong source is a wrong call
+
+`scan` SHALL check its `--source` before it reads the text, and SHALL exit 2 and write no record when the source is not `<kind>:<ref>` with a source kind of the core, so that no text makes it exit 1.
+
+#### Scenario: A wrong source
+- **WHEN** `scan` runs with the source `nowhere`, or with the source `mail:msg-1`
 - **THEN** it exits 2 and writes no record
 
 ### Requirement: A commit counts only when the repo knows it
@@ -80,6 +88,14 @@ The extractor SHALL record a pull request and an issue with the kind `pr_or_issu
 - **WHEN** a text holds `owner/repo#123`
 - **THEN** the log holds one record of kind `pr_or_issue` marked `maybe_example`
 
+### Requirement: A path with an anchor is no pull request
+
+The extractor MUST NOT record an `owner/repo#N` whose owner part is a top folder of the checkout as a pull request or an issue, since it is a path with an anchor.
+
+#### Scenario: A path with an anchor
+- **WHEN** `docs` is a top folder of the scratch repo and a text holds `docs/guide#2`
+- **THEN** no record of kind `pr_or_issue` is written
+
 ### Requirement: The state of a pull request or issue is stamped through gh
 
 The extractor SHALL stamp the `state` of a pull request or issue (`open`, `closed` or `merged`) with the command named by `CONTEXT_GH`, run with no shell, and `gh` when it is unset. Each call SHALL have a time limit of 5 seconds. When the call runs past it, exits non-zero, prints no state or the command is missing, the `state` SHALL be `unknown` and the command SHALL exit 0. No test SHALL reach the real `gh`.
@@ -118,7 +134,7 @@ The extractor SHALL stamp the `state` of a pull request or issue (`open`, `close
 
 ### Requirement: A commit or a reference with no GitHub remote is still recorded
 
-When the checkout has no GitHub remote, the extractor SHALL still record a known commit and a `PR #N` reference, with `repo` null and no stamp: a commit with the full hash as its normalized location, and a reference as `#N`.
+When the checkout has no GitHub remote, the extractor SHALL still record a known commit and a `PR #N` reference, with `repo` null and no stamp: a commit with the full hash as its normalized location, and a reference as `#N`, not marked `repo_assumed`, since no repo was assumed.
 
 #### Scenario: A commit with no GitHub remote
 - **WHEN** the scratch repo has no remote and a text names a short hash of one of its commits
@@ -126,7 +142,7 @@ When the checkout has no GitHub remote, the extractor SHALL still record a known
 
 #### Scenario: A PR word with no GitHub remote
 - **WHEN** the scratch repo has no remote and a text names `PR #7`
-- **THEN** the log holds a `pr_or_issue` record whose normalized location is `#7`, with `repo` null and no `state`
+- **THEN** the log holds a `pr_or_issue` record whose normalized location is `#7`, with `repo` null, no `state` and no `repo_assumed`
 
 ### Requirement: A path that is a false hit is not recorded
 
@@ -147,6 +163,18 @@ The extractor SHALL NOT record a path that holds a placeholder sign (`<`, `>`, `
 #### Scenario: An absolute fragment
 - **WHEN** a text holds `/foo/bar/baz.md`
 - **THEN** no record is written
+
+### Requirement: JSON escapes and the repo root are not paths
+
+The extractor SHALL remove the JSON escapes at the end of a word before the path checks: one or more backslashes, each alone or before a letter, as in `plan.md\` and `plan.md\\n`. It MUST NOT record a path whose normal form is the root of the repo, `.`.
+
+#### Scenario: JSON escapes at the end of a word
+- **WHEN** a text holds `docs/guide.md` followed by a backslash and the letter `n`, and `docs/notes.md` followed by one backslash
+- **THEN** the log holds the normalized locations `docs/guide.md` and `docs/notes.md`, and no location that ends in a backslash or in `n`
+
+#### Scenario: The root of the repo
+- **WHEN** a text names the absolute path of the root of the scratch repo
+- **THEN** no record of kind `path` is written
 
 ### Requirement: Paths are normalized and stamped at capture
 
@@ -236,6 +264,30 @@ The extractor SHALL mark a mention inside a fenced code block `in_fence`, and MU
 - **WHEN** `transcript` runs with a session id that has no transcript file
 - **THEN** it exits 2 and writes no record
 
+### Requirement: A transcript credits the owner only with the owner's own lines
+
+`transcript` SHALL give the author `owner` only to the text of a user line of the session's own file, and the author `agent` to the text of a user line of a sub-agent's file, since the agent that started the sub-agent wrote it. It MUST NOT record a harness line: a user line marked `isMeta` or `isCompactSummary`, a user line whose `origin` holds a `kind` other than `human`, and a user text that starts with `<task-notification>`.
+
+#### Scenario: Harness lines
+- **WHEN** the fixture transcript holds, each naming a path of the scratch repo, a user line marked `isMeta`, one marked `isCompactSummary`, one whose `origin` kind is `task-notification`, one whose `origin` kind is `peer`, one whose `origin` kind is `plugin`, and a user text that starts with `<task-notification>`
+- **THEN** no record is written for those lines, and a user line whose `origin` kind is `human` still gives a record with the author `owner`
+
+#### Scenario: A sub-agent's prompt
+- **WHEN** the first user line of a sub-agent's transcript names a path of the scratch repo
+- **THEN** the log holds a path record with the author `agent` and a source of the sub-agent's file and line
+
+### Requirement: The transcript is found through the folder of Claude Code
+
+`transcript` SHALL look for the session's transcript in the `projects` folder of `CLAUDE_CONFIG_DIR` when that is set, else in that of the `.claude` folder of the home folder. It SHALL exit 2 and write no record when `--since` is not a time.
+
+#### Scenario: The folder of Claude Code from the environment
+- **WHEN** `CLAUDE_CONFIG_DIR` names a folder whose `projects` folder holds the session's transcript, and the home folder holds none
+- **THEN** `transcript` reads that file and writes its records
+
+#### Scenario: A start time that is no time
+- **WHEN** `transcript` runs with `--since yesterday`
+- **THEN** it exits 2 and writes no record
+
 ### Requirement: The Inbox reader hands each new message body to the extractor
 
 `context-inbox read` SHALL hand the subject and the body of each new message of a linked thread to `context-artifacts scan --no-stamp`, with the source `inbox:<message id>` and the author `owner` for a message of a person and `agent` for any other. A message that the reader reads a second time MUST add no second record for the same location.
@@ -251,6 +303,22 @@ The extractor SHALL mark a mention inside a fenced code block `in_fence`, and MU
 #### Scenario: A message read again
 - **WHEN** the reader starts from the beginning of the fixture lines a second time
 - **THEN** it writes no second `artifact` record for a location of a message it already handed over
+
+### Requirement: A failed scan of a message is a fault
+
+When the scan of a message fails (the extractor exits other than 0), `context-inbox read` SHALL write one `status` `fault` with part `inbox` whose `ref` is the message id, once for each message, and that failure alone SHALL NOT make the reader exit other than 0.
+
+#### Scenario: A scan that fails
+- **WHEN** the extractor exits 1 for a new message of a linked thread
+- **THEN** the log holds one `status` `fault` with part `inbox` and the message id in `ref`, the reader exits 0, and a second read from the start writes no second fault
+
+### Requirement: The hand-over keeps to the budget
+
+With `--budget`, `context-inbox read` SHALL start the scan of a message only while the budget is not spent; a scan that has started runs to its end. A message that it did not hand over SHALL be kept in `inbox-cursor.json`, and the next read SHALL hand it over first, with the subject and the body of its newest line in the run folder's `inbox/<thread id>.jsonl`.
+
+#### Scenario: A budget spent before a scan
+- **WHEN** three new messages of a linked thread wait and the budget is spent while the first scan runs
+- **THEN** the reader scans only the first message and exits 0, and the next read scans the other two first, with their own sources
 
 ### Requirement: Artifact records hold metadata only, never content
 

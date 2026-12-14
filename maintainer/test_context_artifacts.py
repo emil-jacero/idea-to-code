@@ -81,6 +81,17 @@ https://github.com/acme/scratch.git, so a text can name a path, a commit and a p
 `notes/plan.md`. A test reads the log as raw lines, since the spec speaks of what a line of the log holds, and asserts
 that the mention itself is still recorded, so a command that writes nothing cannot pass. A file `marker` is looked for
 in the whole scratch folder and in the root of this repo, the folders a shell started by the command could write in.
+Fix round 1 (after verify pass 1): a wrong `--source`, a path with an anchor (`docs/guide#2`, `docs` a top folder of
+the scratch repo), `PR #7` with no remote and no `repo_assumed`, JSON escapes at the end of a word and the root of the
+repo, the harness lines of a transcript and a sub-agent's prompt, the folder of Claude Code from CLAUDE_CONFIG_DIR and a
+`--since` that is no time, and the Inbox reader on a failed scan and on its budget. The harness lines live in the
+fixtures of maintainer/fixtures/context/artifacts/transcript/harness/, a session of their own (HARNESS_SESSION_ID) with a
+sub-agent whose first user line, its prompt, names `docs/guide.md`. The reader tests of this round run a copy of
+`context-inbox.py` and the `context_core` folder in a temporary folder, beside a stub `context-artifacts.py` that the
+test writes: it appends the `--source` of each call to a calls file, sleeps and exits as a mode file of its folder says
+(the exit only for the sources the mode names, when it names any). The fixture data of the reader already holds messages
+of the linked thread, so a test that counts the calls reads those first, with a stub that exits 0 and does not sleep.
+The guard tests of this round end in `_guard` and pass before the code of the round by design.
 """
 import json
 import os
@@ -2185,6 +2196,311 @@ class NoPrivateContentDoneWhenTest(PrivateBase):
             self.assertNotIn("private", line)
             self.assertNotIn(self.home, line)
         self.assertEqual(self.markers(), [])
+
+
+# Fix round 1 (after verify pass 1).
+
+
+class WrongSourceTest(ScanBase):
+    TEXT = "Please read docs/guide.md before you go on.\n"
+
+    def test_source_with_no_kind_exits_2_and_writes_no_record(self):
+        """Fails when: a `--source` with no `<kind>:` part reaches the core, which refuses it, so the scan exits 1."""
+        # Scenario: A wrong source (`nowhere`).
+        done = self.scan(self.TEXT, source="nowhere")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.records(), [])
+
+    def test_source_of_an_unknown_kind_exits_2_and_writes_no_record(self):
+        """Fails when: a `--source` whose kind is no source kind of the core reaches the core, so the scan exits 1."""
+        # Scenario: A wrong source (`mail:msg-1`).
+        done = self.scan(self.TEXT, source="mail:msg-1")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.records(), [])
+
+    def test_wrong_source_with_a_text_of_no_mention_exits_2(self):
+        """Fails when: the source is checked only when a record is written, so a text with no mention exits 0."""
+        # Requirement: A wrong source is a wrong call ("check its `--source` before it reads the text").
+        for source in ("nowhere", "mail:msg-1"):
+            with self.subTest(source=source):
+                done = self.scan("Thanks, that reads well.\n", source=source)
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertEqual(self.records(), [])
+
+
+class PathAnchorTest(PrBase):
+    def test_path_with_an_anchor_under_a_top_folder_is_no_pull_request(self):
+        """Fails when: `docs/guide#2`, whose owner part `docs` is a top folder of the checkout, is recorded as a
+        pull request or issue of the repo `docs/guide`."""
+        # Scenario: A path with an anchor.
+        self.scan_ok("The steps are in docs/guide#2 for now.\n")
+        self.assertEqual(self.of_kind("pr_or_issue"), [], self.artifacts())
+
+    def test_reference_beside_a_path_with_an_anchor_is_still_recorded(self):
+        """Fails when: the top-folder rule drops every `owner/repo#N`, so `acme/tools#42` beside `docs/guide#2`
+        is lost as well."""
+        # Requirement: A path with an anchor is no pull request (only an owner part that is a top folder).
+        self.scan_ok("The steps are in docs/guide#2, tracked in acme/tools#42.\n")
+        self.assertEqual([r["body"]["normalized"] for r in self.of_kind("pr_or_issue")], ["acme/tools#42"],
+                         self.artifacts())
+
+
+class NoRemoteNotAssumedTest(NoRemotePrWordTest):
+    def test_pr_word_with_no_github_remote_is_not_marked_repo_assumed(self):
+        """Fails when: with no remote `PR #7` is still marked `repo_assumed`, though no repo was assumed."""
+        # Scenario: A PR word with no GitHub remote (no `repo_assumed`; absent or false both count as none).
+        self.scan_ok(PR_WORD_TEXT)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "#7")
+        self.assertFalse(body.get("repo_assumed"), body)
+
+
+class NonGitHubRemoteNotAssumedTest(NonGitHubRemotePrWordTest):
+    def test_pr_word_with_a_non_github_origin_is_not_marked_repo_assumed(self):
+        """Fails when: with an origin that is not on GitHub `PR #7` is still marked `repo_assumed`."""
+        # Requirement: A commit or a reference with no GitHub remote is still recorded ("not marked `repo_assumed`").
+        self.scan_ok(PR_WORD_TEXT)
+        body = self.one_pr()["body"]
+        self.assertEqual(body["normalized"], "#7")
+        self.assertFalse(body.get("repo_assumed"), body)
+
+
+BACKSLASH = "\\"
+
+
+class JsonEscapeTest(PathRuleBase):
+    FILES = dict(PATH_FILES, **{"docs/notes.md": "# Notes\n"})
+
+    def assert_clean(self):
+        found = self.paths()
+        self.assertEqual(sorted(r["body"]["normalized"] for r in found), ["docs/guide.md", "docs/notes.md"],
+                         self.artifacts())
+        for record in found:
+            for field in ("location", "normalized"):
+                self.assertFalse(record["body"][field].endswith((BACKSLASH, "n")), record["body"])
+
+    def test_backslash_n_and_a_lone_backslash_at_the_end_of_a_word_are_not_part_of_the_path(self):
+        """Fails when: a JSON escape at the end of a word stays in the path, so `docs/guide.md` and a backslash
+        and `n` is recorded as a path that ends in `n`, or `docs/notes.md` and a backslash as one that ends in it."""
+        # Scenario: JSON escapes at the end of a word.
+        self.scan_ok("Read docs/guide.md%sn then docs/notes.md%s to go on.\n" % (BACKSLASH, BACKSLASH))
+        self.assert_clean()
+
+    def test_two_backslashes_before_a_letter_at_the_end_of_a_word_are_not_part_of_the_path(self):
+        """Fails when: only one backslash is removed, so a word that ends in two backslashes and `n` keeps one."""
+        # Requirement: JSON escapes and the repo root are not paths ("one or more backslashes, each alone or
+        # before a letter, as in `plan.md\\n`").
+        self.scan_ok("Read docs/guide.md%sn then docs/notes.md%s to go on.\n" % (BACKSLASH * 2, BACKSLASH * 2))
+        self.assert_clean()
+
+
+class RepoRootTest(PathRuleBase):
+    def test_absolute_path_of_the_root_of_the_repo_writes_no_path_record(self):
+        """Fails when: the absolute path of the repo's root is recorded as a path whose normal form is `.`."""
+        # Scenario: The root of the repo.
+        self.need_allowed_root()
+        self.scan_ok("The checkout is %s and the guide is docs/guide.md.\n" % self.repo)
+        self.assertEqual([r["body"]["normalized"] for r in self.paths()], ["docs/guide.md"], self.artifacts())
+        self.assertNotIn(".", [r["body"]["normalized"] for r in self.artifacts()])
+
+
+HARNESS_SESSION_ID = "7e6d5c4b-3a29-4f18-8e07-d6c5b4a39281"  # made up, as in the fixtures of harness/
+HARNESS_AGENT_ID = "b6e3f9a2d4c8b0f5"
+HARNESS_LINES = {1: "isMeta", 2: "isCompactSummary", 3: "origin task-notification", 4: "origin peer",
+                 5: "origin plugin", 6: "text that starts with <task-notification>"}
+HUMAN_LINE = 7
+
+
+def harness_source(line, agent=None):
+    return "transcript:%s%s#%d" % (HARNESS_SESSION_ID, "/" + agent if agent else "", line)
+
+
+class HarnessBase(TranscriptBase):
+    """TranscriptBase with the harness fixtures as a session of their own in the same project folder."""
+
+    def setUp(self):
+        super().setUp()
+        projects = os.path.join(self.home, ".claude", "projects")
+        project = os.path.join(projects, "".join(c if c.isascii() and c.isalnum() else "-" for c in self.repo))
+        self.place(os.path.join("harness", "session.jsonl"), os.path.join(project, HARNESS_SESSION_ID + ".jsonl"))
+        subagents = os.path.join(project, HARNESS_SESSION_ID, "subagents")
+        self.place(os.path.join("harness", "subagent.jsonl"),
+                   os.path.join(subagents, "agent-%s.jsonl" % HARNESS_AGENT_ID))
+        self.place(os.path.join("harness", "subagent.meta.json"),
+                   os.path.join(subagents, "agent-%s.meta.json" % HARNESS_AGENT_ID))
+
+
+class HarnessLinesTest(HarnessBase):
+    def test_harness_lines_write_no_record_and_a_human_line_is_the_owners(self):
+        """Fails when: a user line marked `isMeta` or `isCompactSummary`, one whose `origin` kind is not `human`, or
+        a text that starts with `<task-notification>` writes a record as the owner's, or the line whose `origin`
+        kind is `human` writes none or takes another author than `owner`."""
+        # Scenario: Harness lines. Lines 1 to 6 of harness/session.jsonl each name docs/guide.md; line 7 has the
+        # `origin` kind `human` and names docs/plan.md.
+        self.transcript_ok(session=HARNESS_SESSION_ID)
+        for line, shape in HARNESS_LINES.items():
+            with self.subTest(line=line, shape=shape):
+                self.assertEqual(self.from_line(harness_source(line)), [], self.triples())
+        self.assertEqual(self.from_line(harness_source(HUMAN_LINE)),
+                         [("path", "docs/plan.md", "owner", harness_source(HUMAN_LINE))], self.triples())
+
+
+class SubAgentPromptTest(HarnessBase):
+    def test_first_user_line_of_a_sub_agent_is_recorded_by_the_agent(self):
+        """Fails when: the prompt of a sub-agent (the first user line of its file) is credited to the owner, or
+        its record takes another source than the sub-agent's file and line."""
+        # Scenario: A sub-agent's prompt. Line 1 of harness/subagent.jsonl is a user line that names docs/guide.md.
+        self.transcript_ok(session=HARNESS_SESSION_ID)
+        self.assertEqual(self.from_line(harness_source(1, HARNESS_AGENT_ID)),
+                         [("path", "docs/guide.md", "agent", harness_source(1, HARNESS_AGENT_ID))], self.triples())
+        self.assertNotIn("owner", [t[2] for t in self.triples() if t[1] == "docs/guide.md"], self.triples())
+
+
+class ConfigDirTest(TranscriptBase):
+    def test_transcript_is_read_from_the_projects_folder_of_claude_config_dir_guard(self):
+        """Guard (the code reads CLAUDE_CONFIG_DIR before this round). Fails when: `transcript` looks only under
+        the `.claude` folder of the home folder, so a session whose file lies under CLAUDE_CONFIG_DIR exits 2."""
+        # Scenario: The folder of Claude Code from the environment. The session's files move from the home
+        # folder's `.claude` to a scratch folder that CLAUDE_CONFIG_DIR names.
+        config = os.path.join(self.base, "claude-config")
+        shutil.move(os.path.join(self.home, ".claude"), config)
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".claude")))
+        env = self.env()
+        env["CLAUDE_CONFIG_DIR"] = config
+        argv = [sys.executable, SCRIPT, "transcript", "--run", self.run_dir, "--session", SESSION_ID,
+                "--since", EARLY, "--repo", self.repo]
+        done = subprocess.run(argv, capture_output=True, text=True, env=env, cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(("path", "skills/build/SKILL.md", "owner", transcript_source(1)), self.triples())
+        self.assertIn(("path", "docs/plan.md", "agent", transcript_source(2)), self.triples())
+
+
+class SinceNoTimeTest(TranscriptBase):
+    def test_since_that_is_no_time_exits_2_and_writes_no_record_guard(self):
+        """Guard (the code refuses such a `--since` before this round). Fails when: `--since yesterday` is
+        ignored, so every line is read and the command exits 0 with records."""
+        # Scenario: A start time that is no time.
+        done = self.transcript(since="yesterday")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.records(), [])
+
+
+THIRD_MESSAGE = "msg_01HXTESTSCANTHIRD000000000"
+FOURTH_MESSAGE = "msg_01HXTESTSCANFOURTH00000000"
+STUB_EXTRACTOR = """import json, os, sys, time
+here = os.path.dirname(os.path.abspath(__file__))
+args = sys.argv[1:]
+source = args[args.index("--source") + 1]
+sys.stdin.read()
+with open(os.path.join(here, "calls.txt"), "a", encoding="utf-8") as f:
+    f.write(source + "\\n")
+with open(os.path.join(here, "mode.json"), encoding="utf-8") as f:
+    mode = json.load(f)
+time.sleep(mode["sleep"])
+sys.exit(mode["exit"] if mode["only"] is None or source in mode["only"] else 0)
+"""
+
+
+class StubExtractorBase(InboxHandOverBase):
+    """InboxHandOverBase with a copy of the reader and the core in a temporary folder, beside the stub extractor
+    STUB_EXTRACTOR in place of `context-artifacts.py`."""
+
+    def setUp(self):
+        super().setUp()
+        self.tool = os.path.join(self.base, "tool")
+        os.makedirs(self.tool)
+        shutil.copy(INBOX_READER, os.path.join(self.tool, "context-inbox.py"))
+        shutil.copytree(os.path.join(ROOT, "skills", "context", "context_core"), os.path.join(self.tool, "context_core"),
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        with open(os.path.join(self.tool, "context-artifacts.py"), "w", encoding="utf-8") as f:
+            f.write(STUB_EXTRACTOR)
+        self.mode(sleep=0, exit=0)
+
+    def mode(self, sleep, exit, only=None):
+        with open(os.path.join(self.tool, "mode.json"), "w", encoding="utf-8") as f:
+            json.dump({"sleep": sleep, "exit": exit, "only": only}, f)
+
+    def settle(self):
+        """Read the messages of the fixture data with a stub that exits 0 and does not sleep; forget its calls."""
+        self.mode(sleep=0, exit=0)
+        done = self.read_copy()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        if os.path.exists(os.path.join(self.tool, "calls.txt")):
+            os.remove(os.path.join(self.tool, "calls.txt"))
+
+    def calls(self):
+        path = os.path.join(self.tool, "calls.txt")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return f.read().splitlines()
+
+    def read_copy(self, *extra):
+        argv = [sys.executable, os.path.join(self.tool, "context-inbox.py"), "read", "--run", self.run_dir,
+                "--data-dir", self.data, *extra]
+        return subprocess.run(argv, capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def faults(self):
+        return [r for r in self.records() if r["type"] == "status" and r["body"].get("state") == "fault"]
+
+
+class FailedScanTest(StubExtractorBase):
+    def test_scan_that_exits_1_writes_one_inbox_fault_with_the_message_id_and_the_reader_exits_0(self):
+        """Fails when: a scan that exits other than 0 is skipped in silence, writes a fault without part `inbox` or
+        the message id in `ref`, or makes the reader exit other than 0."""
+        # Scenario: A scan that fails. The stub exits 1 for the owner's message only.
+        self.mode(sleep=0, exit=1, only=["inbox:" + OWNER_MESSAGE])
+        self.append("owner")
+        done = self.read_copy()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("inbox:" + OWNER_MESSAGE, self.calls())
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, self.records())
+        self.assertEqual(faults[0]["body"].get("part"), "inbox", faults[0])
+        self.assertEqual(faults[0]["body"].get("ref"), OWNER_MESSAGE, faults[0])
+
+    def test_second_read_from_the_start_writes_no_second_fault(self):
+        """Fails when: a message whose scan failed writes a second fault when the reader reads it again from the
+        start."""
+        # Scenario: A scan that fails ("a second read from the start writes no second fault"). The stub exits 1
+        # for the owner's message only, in both reads.
+        self.mode(sleep=0, exit=1, only=["inbox:" + OWNER_MESSAGE])
+        self.append("owner")
+        self.assertEqual(self.read_copy().returncode, 0)
+        first = self.faults()
+        self.assertEqual(len(first), 1, self.records())
+        self.from_start()
+        again = self.read_copy()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(self.faults(), first)
+
+
+class ScanBudgetTest(StubExtractorBase):
+    BUDGET = "2"  # seconds; each scan of the first read sleeps twice as long, so the budget is spent in the first
+    SLEEP = 4
+
+    def test_budget_spent_in_the_first_scan_leaves_the_other_two_for_the_next_read_first(self):
+        """Fails when: the reader starts a scan after its budget is spent, or drops the messages that it did not
+        hand over, or the next read does not hand them over before a newer message, or with another source than
+        `inbox:<message id>`."""
+        # Scenario: A budget spent before a scan. Three new messages of the linked thread wait (owner, agent and
+        # third, in seq order); a fourth arrives before the next read, so "first" can be seen. The messages of the
+        # fixture data are read before, by settle().
+        self.settle()
+        self.append("owner", "agent", "third")
+        self.mode(sleep=self.SLEEP, exit=0)
+        cut = self.read_copy("--budget", self.BUDGET)
+        self.assertEqual(cut.returncode, 0, cut.stdout + cut.stderr)
+        self.assertEqual(self.calls(), ["inbox:" + OWNER_MESSAGE])
+        self.mode(sleep=0, exit=0)
+        self.append("fourth")
+        done = self.read_copy()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        later = self.calls()[1:]
+        self.assertEqual(len(later), 3, self.calls())
+        self.assertEqual(sorted(later[:2]), sorted(["inbox:" + AGENT_MESSAGE, "inbox:" + THIRD_MESSAGE]), later)
+        self.assertEqual(later[2], "inbox:" + FOURTH_MESSAGE, later)
 
 
 if __name__ == "__main__":
