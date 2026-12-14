@@ -48,6 +48,11 @@ project-config: The keys of verify, and the block "The config check and the migr
 interface sheet in its design). Each fixture of the current form holds `version: 7`. The
 fixtures verify_commands, verify_full_pass_at_zero and verify_coverage_list are repo files of
 version 7 with the values of the scenarios.
+
+The tests of slice S2 of context-capture (the key `global.capture.proposals`) write the repo file into a
+temporary folder: the i2c.yaml of fixture `valid` with lines added under `global`. Their expected values come
+from the delta spec of the project config of that change. The value `off` is written with no quotes, as the
+owner writes it, so the YAML reads it as false, as it reads every other switch.
 """
 
 import os
@@ -2147,3 +2152,127 @@ class TestRunFolderInTheHomeFolder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# Change context-capture, slice S2: the key `global.capture.proposals`.
+
+CAPTURE_KEY = "global.capture.proposals"
+CAPTURE_VALUES = ["confirm", "direct", "off"]
+
+
+def capture_text(lines):
+    """The i2c.yaml of fixture `valid`, with `lines` (each indented under `global`) after its
+    `global.plannotator`."""
+    text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
+    old = "  plannotator: on\n"
+    assert old in text, "fixture valid no longer sets global.plannotator: on"
+    return text.replace(old, old + "".join("  %s\n" % line for line in lines))
+
+
+class TestTheCaptureKeySetsWhatAProposalDoes(CheckConfigTestCase):
+    """Requirement The capture key sets what a proposal does (project-config of context-capture)."""
+
+    def run_on(self, lines):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, capture_text(lines))
+            path = root / "i2c.yaml"
+            code, output = run_check(root)
+        return code, [line.replace(str(path), "i2c.yaml") for line in output.splitlines() if line.strip()]
+
+    def assert_fails_on_key(self, lines, key, *words):
+        """Exit 1, every line names `key`, one line names each of `words`, and no line calls the key
+        unknown."""
+        code, found = self.run_on(lines)
+        output = "\n".join(found)
+        self.assertEqual(code, 1, output)
+        self.assertTrue(found, output)
+        for line in found:
+            self.assertTrue(names(line, key), "a line does not name %s:\n%s" % (key, output))
+        if words:
+            self.assertTrue(any(all(names(line, word) for word in words) for line in found),
+                            "no line names %s:\n%s" % (", ".join(words), output))
+        return found
+
+    def test_each_value_passes(self):
+        # Scenario Each value passes: `confirm`, `direct` and `off`.
+        for value in CAPTURE_VALUES:
+            with self.subTest(value=value):
+                code, found = self.run_on(["capture:", "  proposals: %s" % value])
+                self.assertEqual(code, 0, "\n".join(found))
+
+    def test_guard_the_key_is_absent(self):
+        # Scenario The key is absent (guard: the script of today passes on fixture `valid`): each
+        # required key and no `global.capture`.
+        text = (FIXTURES / "valid" / "i2c.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("capture", text)
+        self.assert_passes("valid")
+
+    def test_another_value_fails_and_names_the_key_and_the_three_values(self):
+        # Scenario Another value: `global.capture.proposals: sometimes`.
+        found = self.assert_fails_on_key(["capture:", "  proposals: sometimes"], CAPTURE_KEY,
+                                         *CAPTURE_VALUES)
+        self.assertFalse(any("not a known key" in line for line in found), found)
+
+    def test_another_key_under_capture_fails_and_is_named(self):
+        # Scenario Another key under capture: `global.capture.transcripts: on`. Requirement text: the
+        # finding names the key, and what the place accepts, the one key `proposals`.
+        self.assert_fails_on_key(["capture:", "  transcripts: on"], "global.capture.transcripts",
+                                 "proposals")
+
+    def test_capture_that_is_no_mapping_fails_and_names_capture(self):
+        # Scenario Capture is no mapping: `global.capture: on`. The block is known, so the finding
+        # does not call it unknown.
+        found = self.assert_fails_on_key(["capture: on"], "global.capture")
+        self.assertFalse(any("not a known key" in line for line in found), found)
+
+
+class TestTheCaptureKeyIsListedAndTheWorkspaceFileWins(CheckConfigTestCase):
+    """Requirement The key is listed and the workspace file wins (project-config of context-capture)."""
+
+    def test_the_key_is_in_the_list_as_optional_with_its_three_values(self):
+        # Scenario The key is in the list: one line of `--keys` names the key as optional;
+        # requirement text: with its three values.
+        with tempfile.TemporaryDirectory() as tmp:
+            code, output = run_keys(tmp)
+        self.assertEqual(code, 0, output)
+        found = [line for line in output.splitlines() if line.strip() and key_of(line) == CAPTURE_KEY]
+        self.assertEqual(len(found), 1, "not one line for %s:\n%s" % (CAPTURE_KEY, output))
+        self.assertRegex(found[0], r"\boptional\b")
+        for value in CAPTURE_VALUES:
+            with self.subTest(value=value):
+                self.assertTrue(names(found[0], value), found[0])
+
+    def test_config_md_names_the_key_in_a_code_span(self):
+        # Requirement text: skills/setup/CONFIG.md names the key in a code span.
+        text = (REPO_ROOT / "skills" / "setup" / "CONFIG.md").read_text(encoding="utf-8")
+        self.assertTrue("`%s`" % CAPTURE_KEY in text, "CONFIG.md names no code span `%s`" % CAPTURE_KEY)
+
+    def test_the_workspace_file_states_the_key(self):
+        # Scenario The workspace file states the key: a workspace i2c.yaml holds
+        # `global.capture.proposals: direct`. One line names the key, `direct` and the file, and
+        # says that the workspace file wins.
+        above_text = "version: 3\nglobal:\n  capture:\n    proposals: direct\nworkspace: {}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root, above = make_workspace(tmp, above_text, repo_text("on"))
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        assert_one_line_names(self, output, CAPTURE_KEY, "direct", above)
+        line = [line for line in output.splitlines() if names(line, CAPTURE_KEY)][0]
+        self.assertRegex(line, r"\bworkspace file wins\b")
+
+
+class TestTheCaptureKeyRaisesNoConfigVersion(CheckConfigTestCase):
+    """Requirement The capture key raises no config version (project-config of context-capture)."""
+
+    def test_a_file_at_the_current_version_holds_the_key(self):
+        # Scenario A file at the current version holds the key: the check script passes and prints no
+        # `news:` line. Fixture `valid` holds version 3, the current version; a change that raised
+        # the version would give this file a line of news.
+        text = capture_text(["capture:", "  proposals: confirm"])
+        self.assertEqual(text.splitlines()[0], "version: 3")
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = make_workspace(tmp, None, text)
+            code, output = run_check(root)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(news_lines(output), [], output)
+
+

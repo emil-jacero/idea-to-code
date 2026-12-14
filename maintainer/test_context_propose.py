@@ -16,6 +16,14 @@ Slice S1 (A message becomes a proposal and a card): `context-record add proposal
 `message` on one owner message that the stub model reports as one lasting like
 (maintainer/fixtures/context/propose/one-like.json), in a run whose newest `started` event is of the step
 `build`. A waiting proposal is read through the replay of the core, the public reading of a log.
+
+Slice S2 (The key sets what a proposal does): the key `global.capture.proposals` is written into the i2c.yaml
+of the scratch repo, and into the workspace file, the i2c.yaml with a block `workspace` in the folder that
+holds the scratch repo (the folder above the primary checkout, as `context-print autonomy` reads it with no
+`--repo`). The value `off` is written as the owner writes it, with no quotes. The stub model reports one want
+(maintainer/fixtures/context/propose/one-want.json) or one candidate of type `unsure`
+(maintainer/fixtures/context/propose/one-unsure.json), or both for one message
+(maintainer/fixtures/context/propose/want-and-unsure.json).
 """
 import json
 import os
@@ -40,10 +48,18 @@ ID = r"r-[a-z2-7]{12}"
 SESSION = "5d1c9e2a-0b7f-4a3e-8c6d-2f4e1a9b7c30"
 UNSET = ("CONTEXT_NOW", "CONTEXT_GH", "CONTEXT_MODEL", "PLANNOTATOR_DATA_DIR", "XDG_CONFIG_HOME")
 
+ONE_WANT = os.path.join(FIXTURES, "propose", "one-want.json")
+ONE_UNSURE = os.path.join(FIXTURES, "propose", "one-unsure.json")
+WANT_AND_UNSURE = os.path.join(FIXTURES, "propose", "want-and-unsure.json")
+
 # The owner's message, and the like that the stub model reports for it (one-like.json).
 MESSAGE = "From now on I like short commit titles with a scope."
 SUMMARY = "The owner likes short commit titles with a scope"
 TAGS = ["commit", "scope"]
+
+# The owner's messages of slice S2, and what the stub model reports for each (one-want.json, one-unsure.json).
+WANT_MESSAGE = "The tally must keep one line for each sighting."
+UNSURE_MESSAGE = "The wombat notes go in the margin, I think."
 
 
 class ScratchCase(unittest.TestCase):
@@ -176,6 +192,178 @@ class NoKeyTest(ScratchCase):
         self.one_proposal()
         self.assertEqual(self.of_type("like"), [])
 
+
+
+# Slice S2: The key sets what a proposal does.
+
+
+def config_text(proposals):
+    """The i2c.yaml of fixture `valid`, with `global.capture.proposals` set to the given value."""
+    with open(CONFIG_NO_KEY, encoding="utf-8") as f:
+        text = f.read()
+    old = "  plannotator: on\n"
+    assert old in text, "fixture valid no longer sets global.plannotator: on"
+    return text.replace(old, old + "  capture:\n    proposals: %s\n" % proposals)
+
+
+def workspace_text(proposals):
+    """A workspace file that states `global.capture.proposals`."""
+    return "version: 3\nglobal:\n  capture:\n    proposals: %s\nworkspace: {}\n" % proposals
+
+
+class KeyCase(ScratchCase):
+    """A scratch run whose repo file, and maybe its workspace file, state the key."""
+
+    def set_key(self, repo=None, workspace=None):
+        if repo is not None:
+            with open(os.path.join(self.repo, "i2c.yaml"), "w", encoding="utf-8") as f:
+                f.write(config_text(repo))
+        if workspace is not None:
+            # The folder that holds the scratch repo, the primary checkout, holds the workspace file.
+            with open(os.path.join(os.path.dirname(self.repo), "i2c.yaml"), "w", encoding="utf-8") as f:
+                f.write(workspace_text(workspace))
+
+    def log_bytes(self):
+        with open(os.path.join(self.run_dir, "log.jsonl"), "rb") as f:
+            return f.read()
+
+    def model_calls(self):
+        if not os.path.exists(self.calls):
+            return []
+        with open(self.calls, encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+
+class DirectTest(KeyCase):
+    """Scenario "Direct writes the record itself": the key is `direct` and the stub model reports one want."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_key(repo="direct")
+
+    def test_a_want_record_by_model_is_written_and_no_proposal(self):
+        self.propose_ok(WANT_MESSAGE, ONE_WANT)
+        wants = self.of_type("want")
+        self.assertEqual(len(wants), 1, self.records())
+        self.assertEqual(wants[0]["by"], "model")
+        self.assertEqual(self.of_type("proposal"), [])
+
+    def test_the_output_is_one_line_id_want(self):
+        done = self.propose_ok(WANT_MESSAGE, ONE_WANT)
+        wants = self.of_type("want")
+        self.assertEqual(len(wants), 1, self.records())
+        self.assertEqual(done.stdout.splitlines(), ["%s want" % wants[0]["id"]])
+
+    def test_the_record_counts_at_once_and_nothing_waits(self):
+        # Requirement text: with `direct` the record counts at once; the replay shows nothing waiting.
+        self.propose_ok(WANT_MESSAGE, ONE_WANT)
+        self.assertEqual(len(self.of_type("want")), 1, self.records())
+        self.assertEqual(set(self.state().waiting), set())
+
+
+class OffTest(KeyCase):
+    """Scenario "Off writes nothing": the key is `off` and `context-propose message` runs."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_key(repo="off")
+
+    def test_the_output_is_off_and_the_exit_code_is_0(self):
+        done = self.propose(WANT_MESSAGE, ONE_WANT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.splitlines(), ["off"])
+
+    def test_the_model_command_is_not_run(self):
+        self.propose(WANT_MESSAGE, ONE_WANT)
+        self.assertEqual(self.model_calls(), [])
+
+    def test_the_log_is_unchanged(self):
+        before = self.log_bytes()
+        self.propose(WANT_MESSAGE, ONE_WANT)
+        self.assertEqual(self.log_bytes(), before)
+
+
+class WorkspaceWinsTest(KeyCase):
+    """Scenario "The workspace file wins", and the requirement text: the workspace file wins over the repo file."""
+
+    def test_a_workspace_off_wins_over_a_repo_confirm(self):
+        # Scenario "The workspace file wins": the repo file holds `confirm`, the workspace file `off`.
+        self.set_key(repo="confirm", workspace="off")
+        done = self.propose(WANT_MESSAGE, ONE_WANT)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.splitlines(), ["off"])
+
+    def test_a_workspace_direct_wins_over_a_repo_off(self):
+        # Requirement text: the workspace file wins, also when it turns the proposer on.
+        self.set_key(repo="off", workspace="direct")
+        done = self.propose_ok(WANT_MESSAGE, ONE_WANT)
+        wants = self.of_type("want")
+        self.assertEqual(len(wants), 1, done.stdout)
+        self.assertEqual(done.stdout.splitlines(), ["%s want" % wants[0]["id"]])
+
+
+class DirectUnsureTest(KeyCase):
+    """Scenario "Direct leaves an unsure candidate waiting": the key is `direct` and the stub model reports one
+    candidate of type `unsure`."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_key(repo="direct")
+
+    def test_one_proposal_of_type_unsure_is_written_and_waits_guard(self):
+        # Guard: the code of S1 writes every candidate as a proposal, so this holds before S2; it keeps a
+        # `direct` mode from writing a record of the type `unsure`.
+        self.propose_ok(UNSURE_MESSAGE, ONE_UNSURE)
+        proposal = self.one_proposal()
+        self.assertEqual(proposal["body"]["type"], "unsure")
+        self.assertIn(proposal["id"], self.state().waiting)
+
+    def test_no_other_record_is_written_guard(self):
+        # Guard, as above: it holds before S2 and keeps `direct` mode from writing a second record.
+        before = self.records()
+        self.propose_ok(UNSURE_MESSAGE, ONE_UNSURE)
+        new = self.records()[len(before):]
+        self.assertEqual([r["type"] for r in new], ["proposal"], new)
+
+    def test_beside_a_want_only_the_unsure_candidate_waits(self):
+        # Requirement text and the design table of the key: in `direct` mode the want counts at once, and the
+        # candidate of type `unsure`, with no type to write, stays a proposal that waits.
+        self.propose_ok(WANT_MESSAGE + " " + UNSURE_MESSAGE, WANT_AND_UNSURE)
+        wants = self.of_type("want")
+        self.assertEqual(len(wants), 1, self.records())
+        self.assertEqual(wants[0]["by"], "model")
+        proposal = self.one_proposal()
+        self.assertEqual(proposal["body"]["type"], "unsure")
+        self.assertEqual(set(self.state().waiting), {proposal["id"]})
+
+
+class KeyDoneWhenTest(KeyCase):
+    """Done when (the part of context-propose): `context-propose message` writes a proposal, a record by `model`
+    or nothing as the key says. One want from the stub model, under each of the three values."""
+
+    def outcome(self, value):
+        self.set_key(repo=value)
+        done = self.propose_ok(WANT_MESSAGE, ONE_WANT)
+        wants = [r for r in self.of_type("want") if r["by"] == "model"]
+        return done.stdout.splitlines(), len(self.of_type("proposal")), len(wants)
+
+    def test_confirm_writes_a_proposal_guard(self):
+        # Guard: the code of S1 writes a proposal whatever the key says, so `confirm` holds before S2.
+        lines, proposals, wants = self.outcome("confirm")
+        self.assertEqual((proposals, wants), (1, 0), self.records())
+        self.assertEqual(len(lines), 1, lines)
+        self.assertRegex(lines[0], "^%s proposal want$" % ID)
+
+    def test_direct_writes_a_record_by_model(self):
+        lines, proposals, wants = self.outcome("direct")
+        self.assertEqual((proposals, wants), (0, 1), self.records())
+        self.assertEqual(len(lines), 1, lines)
+        self.assertRegex(lines[0], "^%s want$" % ID)
+
+    def test_off_writes_nothing(self):
+        lines, proposals, wants = self.outcome("off")
+        self.assertEqual((proposals, wants), (0, 0), self.records())
+        self.assertEqual(lines, ["off"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,6 +21,9 @@ Slice S1 (A message becomes a proposal and a card): the five events in the hook 
 hooks; the `propose` event on a typed prompt and on a prompt with shell characters; and the Done when line, the
 batch card of the proposal that the event wrote. A test of the shell characters first asserts that the text
 reached the stub model, so a hook that runs nothing cannot pass it.
+
+Slice S2 (The key sets what a proposal does): the i2c.yaml of the scratch repo holds
+`global.capture.proposals: off`, written with no quotes, as the owner writes it.
 """
 import json
 import os
@@ -259,6 +262,36 @@ class DoneWhenTest(ProposeEventCase):
         starts = [n for n, line in enumerate(lines) if line == ":::question"]
         self.assertEqual(len(starts), 1, printed.stdout)
         self.assertEqual(lines[starts[0] + 1], "Keep this as a like: %s?" % SUMMARY)
+
+
+
+class ProposeOffTest(ProposeEventCase):
+    """Scenario "Propose does nothing when proposals are off": `global.capture.proposals` is `off` and the
+    `propose` event gets a prompt."""
+
+    def setUp(self):
+        super().setUp()
+        config = os.path.join(self.repo, "i2c.yaml")
+        with open(config, encoding="utf-8") as f:
+            text = f.read()
+        old = "  plannotator: on\n"
+        assert old in text, "fixture valid no longer sets global.plannotator: on"
+        with open(config, "w", encoding="utf-8") as f:
+            f.write(text.replace(old, old + "  capture:\n    proposals: off\n"))
+        with open(os.path.join(self.run_dir, "log.jsonl"), "rb") as f:
+            self.before = f.read()
+
+    def test_the_proposer_is_not_called(self):
+        # The proposer is a subprocess of the hook; the stub model, the one that it would call, sees no call.
+        done = self.hook("propose", TYPED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.model_calls(), [])
+
+    def test_the_log_holds_no_new_record(self):
+        done = self.hook("propose", TYPED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        with open(os.path.join(self.run_dir, "log.jsonl"), "rb") as f:
+            self.assertEqual(f.read(), self.before)
 
 
 if __name__ == "__main__":
