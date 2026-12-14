@@ -64,6 +64,15 @@ may come from. The fixtures hold the short hashes of the scratch repo's two comm
 filled in at the copy. The line of a source is its line number in its file, counted from 1, and the sub-agent id is
 the agent id of its file name and lines. CLAUDE_CONFIG_DIR is removed from the environment, so the command can
 reach no transcript of the owner. Each call names `--session` and `--since`, so no test rests on their defaults.
+
+Slice S10 (The Inbox reader hands over each message): `context-inbox read`, run in a scratch repo with the `origin`
+https://github.com/acme/scratch.git, on a copy of the fixture data of the Inbox reader
+(maintainer/fixtures/context/inbox/data) in a scratch data folder passed by `--data-dir` and PLANNOTATOR_DATA_DIR,
+with the message lines of maintainer/fixtures/context/artifacts/inbox/ appended: `owner`, a message of a person in the
+linked thread that names `docs/guide.md`; `agent`, a message of an agent in that thread that names the short hash of
+the scratch repo's commit (`{{FIRST}}`, filled in at the copy); `owner-again`, a later snapshot of the owner's
+message; `unlinked`, a message of a person that names `docs/guide.md` in a thread the run never linked. The source
+of a handed-over record is `inbox:<message id>`, as the interface sheet gives it (### The Inbox reader).
 """
 import json
 import os
@@ -1837,6 +1846,159 @@ class TranscriptDoneWhenTest(TranscriptBase):
         missing = self.transcript(session=MISSING_SESSION_ID)
         self.assertEqual(missing.returncode, 2, missing.stderr)
         self.assertEqual(self.records(), before)
+
+
+INBOX_READER = os.path.join(ROOT, "skills", "context", "context-inbox.py")
+RECORD = os.path.join(ROOT, "skills", "context", "context-record.py")
+INBOX_DATA = os.path.join(ROOT, "maintainer", "fixtures", "context", "inbox", "data")
+INBOX_LINES = os.path.join(ROOT, "maintainer", "fixtures", "context", "artifacts", "inbox")
+INBOX_PROJECT = "wombat-repo-3f9a1c2b7d4e"  # the project of the fixture data whose root is the scratch checkout
+LINKED_THREAD = "msg_01HXTESTLINKED00000000000"
+OWNER_MESSAGE = "msg_01HXTESTSCANOWNER000000000"
+AGENT_MESSAGE = "msg_01HXTESTSCANAGENT000000000"
+UNLINKED_MESSAGE = "msg_01HXTESTSCANUNLINKED000000"
+
+
+class InboxHandOverBase(ScanBase):
+    """The scratch repo of ScanBase with the `origin` SCRATCH_ORIGIN, as the working folder of `context-inbox read`,
+    and a copy of the fixture data of the Inbox reader in a scratch data folder, whose project `wombat-repo` names
+    the scratch repo as its root. A test appends the cases of INBOX_LINES that it needs to that project's
+    `messages.jsonl` and sets `seq.json` to the newest seq. The run links the thread LINKED_THREAD."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-inbox")
+        make_repo(self.repo, self.home, origin=SCRATCH_ORIGIN)
+        self.commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repo, env=clean_env(self.home),
+                                     check=True, capture_output=True, text=True).stdout.strip()
+        self.assertRegex(self.commit, r"^[0-9a-f]{40}$")
+        self.data = os.path.join(self.base, "pdata-inbox")
+        shutil.copytree(INBOX_DATA, self.data)
+        for folder, _dirs, files in os.walk(self.data):
+            for name in files:
+                if name == "project.json":
+                    path = os.path.join(folder, name)
+                    with open(path, encoding="utf-8") as f:
+                        text = f.read()
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(text.replace("__ROOT__", json.dumps(self.repo)[1:-1]))
+        self.run_dir = os.path.join(self.home, ".i2c", "runs", self.repo.replace("/", "-"), "s10-run")
+        os.makedirs(self.run_dir)
+        self.log = os.path.join(self.run_dir, "log.jsonl")
+        linked = subprocess.run([sys.executable, RECORD, "add", "event", "--kind", "thread", "--thread", LINKED_THREAD,
+                                 "--run", self.run_dir], capture_output=True, text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(linked.returncode, 0, linked.stderr)
+
+    def env(self):
+        env = super().env()
+        env["PLANNOTATOR_DATA_DIR"] = self.data
+        return env
+
+    def append(self, *cases):
+        """Append the lines of each case to the project's messages, the commit's short hash filled in."""
+        with open(os.path.join(self.data, "inbox", "seq.json"), encoding="utf-8") as f:
+            newest = json.load(f)["seq"]
+        for case in cases:
+            with open(os.path.join(INBOX_LINES, case + ".jsonl"), encoding="utf-8") as f:
+                text = f.read().replace("{{FIRST}}", self.commit[:9])
+            newest = max([newest] + [json.loads(x)["seq"] for x in text.splitlines() if x])
+            with open(os.path.join(self.data, "inbox", "projects", INBOX_PROJECT, "messages.jsonl"), "a",
+                      encoding="utf-8") as f:
+                f.write(text)
+        with open(os.path.join(self.data, "inbox", "seq.json"), "w", encoding="utf-8") as f:
+            f.write('{"seq":%d}\n' % newest)
+
+    def read_inbox(self):
+        done = subprocess.run([sys.executable, INBOX_READER, "read", "--run", self.run_dir, "--data-dir", self.data],
+                              capture_output=True, text=True, env=self.env(), cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done
+
+    def from_start(self):
+        """Make the next read start from the first line again: the run's Inbox cursor is gone."""
+        os.remove(os.path.join(self.run_dir, "inbox-cursor.json"))
+
+    def mentions(self):
+        """The artifact records of the log other than attachments, which the reader writes itself."""
+        return [r for r in self.artifacts() if r["body"].get("kind") != "attachment"]
+
+
+class OwnerMessageHandOverTest(InboxHandOverBase):
+    def test_message_of_the_owner_gives_one_path_record_by_the_owner(self):
+        """Fails when: the reader hands no message of a person to the extractor, hands it with another author than
+        `owner` or a source that does not name the message, writes the path twice, or hands over a message of a
+        thread that the run never linked."""
+        # Scenario: A message of the owner.
+        self.append("owner", "unlinked")
+        self.read_inbox()
+        paths = [r for r in self.mentions() if r["body"].get("kind") == "path"]
+        self.assertEqual(len(paths), 1, paths)
+        body = paths[0]["body"]
+        self.assertEqual(body["normalized"], "docs/guide.md")
+        self.assertEqual(body["author"], "owner")
+        self.assertEqual(paths[0]["source"], "inbox:" + OWNER_MESSAGE)
+        self.assertFalse([r for r in self.records() if UNLINKED_MESSAGE in str(r.get("source"))])
+
+
+class AgentMessageHandOverTest(InboxHandOverBase):
+    def test_message_of_an_agent_gives_one_commit_record_by_the_agent(self):
+        """Fails when: the reader hands no message of an agent to the extractor, or hands it with another author
+        than `agent`, or the commit it names is not recorded once in its normal form."""
+        # Scenario: A message of an agent.
+        self.append("agent")
+        self.read_inbox()
+        commits = [r for r in self.mentions() if r["body"].get("kind") == "commit"]
+        self.assertEqual(len(commits), 1, commits)
+        body = commits[0]["body"]
+        self.assertEqual(body["author"], "agent")
+        self.assertEqual(body["normalized"], "%s@%s" % (SCRATCH_SLUG, self.commit))
+        self.assertEqual(commits[0]["source"], "inbox:" + AGENT_MESSAGE)
+
+
+class MessageReadAgainTest(InboxHandOverBase):
+    def test_read_from_the_start_again_writes_no_second_artifact_record(self):
+        """Fails when: a second read from the first line hands a message over again and writes a second record
+        of a location that the log already holds for it."""
+        # Scenario: A message read again.
+        self.append("owner", "agent")
+        self.read_inbox()
+        first = self.mentions()
+        self.assertEqual(sorted(r["body"]["kind"] for r in first), ["commit", "path"], first)
+        self.from_start()
+        self.read_inbox()
+        self.assertEqual(self.mentions(), first)
+
+    def test_later_snapshot_of_a_message_writes_no_second_artifact_record(self):
+        """Fails when: a later line of the same message (Plannotator writes a new snapshot of a message when it
+        changes) is handed over as a new message and writes a second record of the same location."""
+        # Scenario: A message read again (the reader reads the message a second time in its later snapshot).
+        self.append("owner")
+        self.read_inbox()
+        first = self.mentions()
+        self.assertEqual(len(first), 1, first)
+        self.append("owner-again")
+        self.read_inbox()
+        self.assertEqual(self.mentions(), first)
+
+
+class InboxHandOverDoneWhenTest(InboxHandOverBase):
+    def test_fixture_lines_give_the_records_of_both_authors_and_a_second_read_writes_none(self):
+        """Fails when: the message of a person or of an agent writes no artifact record or one with the wrong
+        author, or a second read from the start writes any artifact record."""
+        # Done when: `context-inbox read` on fixture Inbox lines writes the artifact records of a person's message
+        # and of an agent's message with the right authors, and a second read from the start writes none.
+        self.append("owner", "agent")
+        self.read_inbox()
+        found = sorted((r["body"]["kind"], r["body"]["normalized"], r["body"]["author"], r["source"])
+                       for r in self.mentions())
+        self.assertEqual(found, sorted([
+            ("path", "docs/guide.md", "owner", "inbox:" + OWNER_MESSAGE),
+            ("commit", "%s@%s" % (SCRATCH_SLUG, self.commit), "agent", "inbox:" + AGENT_MESSAGE),
+        ]))
+        before = [r for r in self.records() if r["type"] == "artifact"]
+        self.from_start()
+        self.read_inbox()
+        self.assertEqual([r for r in self.records() if r["type"] == "artifact"], before)
 
 
 if __name__ == "__main__":
