@@ -366,6 +366,83 @@ passes:
   - 'docs: read the 5 docs and the change-folder files the scoped diff touched, and
     searched the repo for twenty checks, result_gate, Bugs left, not required, findings.py
     and the result gate; only GLOSSARY.md still says what the diff made false.'
+- number: 8
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: 67a45282466215c7a953df2f31c397bf214a9f64
+  to: fbe7da0bde98befc2aa9c2d763d86154e14b9545
+  at: '2026-12-14T18:08:41Z'
+  ran:
+  - verify_rules
+  - code_review
+  - unasked
+  - smell
+  - decisions
+  - docs
+  - openspec
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  notes:
+  - 'openspec/verify.md holds no active rule and no active check (unchanged since
+    pass 2, 387a4f2, and not in 67a4528..fbe7da0); its user-story check stands in
+    comment marks, and run by hand it passes: the seven stories of proposal.md are
+    unchanged, and the scoped spec edit (fix-rounds: a result_gate record only for
+    a change to code or tests) narrows a requirement that no story rests on alone.
+    The lead F1 (D1, still open) on that commented check stands unchanged, so it was
+    not recorded again.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'unasked: read the scoped diff 67a4528..fbe7da0; no new finding. The narrowing
+    of the result_gate record to a change to code or tests (FIX-ROUND.md, GLOSSARY.md,
+    docs/reference/verify.md) is asked by the fix-rounds requirement Each record of
+    a round gets its route and its outcome and its scenario A change that the owner
+    asks for at the result gate, and by design.md lines 85 and 124; the sentence that
+    a doc change at the result gate is made at once with no record follows from that
+    requirement and from step 4 of skills/owner-gate/SKILL.md, which predates the
+    change; the test of The keys of verify are listed now holds the word optional,
+    as that scenario of project-config asks (test_check_config.py passes); the dropped
+    thread options remove behaviour and add none.'
+  - 'smell: Fowler second edition, test smells, CWE Top 25 of 2025; the one code change
+    of 67a4528..fbe7da0 is the test of the keys of verify (maintainer/test_check_config.py:633-648),
+    read with check_config.py key_lines and print_keys; no CWE weakness: the result_gate
+    command of FIX-ROUND.md:47 takes the owner''s comment unquoted in --cites, as
+    every placeholder of the kit does, and it is the owner''s own text run on their
+    machine, so it crosses no trust boundary.'
+  - 'Decisions (scoped 67a4528..fbe7da0): q90 keeps its form (kind finding, last pass,
+    check result_gate, cites the comment, counts like any finding) for a change to
+    code or tests, as the owner gate on main and the owner''s Fix it on F177 have
+    it (F179, answered); a replace entry of q90 in the ledger would let decisions.md
+    and the result gate''s list of changed Program design choices show the narrowing.
+    The thread choice holds: the add command of a result_gate finding drops the thread
+    options, and a kept record still gets the thread through set. The writers'' order
+    holds in round 7 (tests 270e937, fix 772de43, docs f35ef41, report fbe7da0); round
+    7 ran on the owner''s Fix it after the third round; the debt entries D57 to D60
+    of the fixed leads are closed as fixed in debt.archive.yaml; the test of the keys
+    of verify keeps the seam of the config check, its command line.'
+  - 'docs: read the scoped diff 67a4528..fbe7da0 per file and in full GLOSSARY.md,
+    docs/reference/verify.md, FIX-ROUND.md, owner-gate SKILL.md, the touched lines
+    of design.md and the fix-rounds delta; searched the repo for result_gate, owner
+    asks for, result gate, not required, optional and the renamed test; the glossary,
+    verify.md:330, FIX-ROUND.md:47, optional-parts.md:364 and the plan agree on the
+    narrowed record and on optional; only the docstring of findings.py (and, as a
+    lead, two test docstrings) still restate the broad rule.'
+  - 'openspec (scoped 67a4528..fbe7da0): 28/28 tasks; openspec validate --strict passes;
+    the fix-rounds requirement Each record of a round gets its route and its outcome,
+    now for a change to code or tests, and its scenario A change that the owner asks
+    for at the result gate are met by FIX-ROUND.md:47, owner-gate SKILL.md:60, docs/reference/verify.md:330,
+    GLOSSARY.md:60, findings.py (check result_gate) and the tests at test_finding_routes.py:196
+    and test_finding_records.py:807; the project-config scenario The keys of verify
+    are listed is met by check_config.py print_keys (optional) and now held by test_check_config.py:633-648;
+    design.md lines 85, 112 and 124 agree with the code and FIX-ROUND.md; no critical
+    issue, no warning; one suggestion, the docstrings that still restate the wider
+    rule (F182).'
 findings:
 - id: F1
   pass: 1
@@ -3292,3 +3369,118 @@ findings:
   route: null
   outcome: null
   debt: D60
+- id: F178
+  pass: 8
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Comments and Test Code Duplication: the new comment ("not the `not
+    required` of NOT_REQUIRED, which holds for the keys of earlier versions only")
+    makes up for a constant whose name and own comment (lines 527-529) still present
+    it as the one pattern of a key that is not required, and the test types `r"\boptional\b"`
+    inline a third time (as at lines 578 and 587) and `r"\bnot required\b"` as a copy
+    of half of NOT_REQUIRED, where a constant OPTIONAL beside a NOT_REQUIRED named
+    for the keys of versions 5 and before would say it with no comment.'
+  where: maintainer/test_check_config.py:639-648
+  introduced_by: 270e937
+  type: test
+  route: null
+  outcome: null
+  debt: D61
+- id: F179
+  pass: 8
+  check: decisions
+  kind: answered
+  cites: 'q90 (agent); the owner''s Fix it on F177 (D60) after pass 7, build-report.md
+    Round 7: questions to the owner'
+  why: Round 7 narrows the result_gate record of the agent's choice q90 (a change
+    that the owner asks for at the result gate is a record of the kind finding of
+    the last pass, check result_gate, that cites the comment) to a change to code
+    or tests, with a doc change made at once and no record, and no ledger entry replaces
+    q90, but the owner answered Fix it for exactly this narrowing on F177 after pass
+    7, and the owner gate on main already made only a change to code or tests a finding.
+  where: skills/slice-build/FIX-ROUND.md:47
+  introduced_by: 772de43
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F180
+  pass: 8
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md:47 (772de43): each change to code or tests
+    that the owner asks for is first written as one record; delta fix-rounds (270e937),
+    Requirement: Each record of a round gets its route and its outcome; docs/reference/verify.md:330
+    (f35ef41): a change to a doc that the owner asks for is made at once and gets
+    no record'
+  why: The module docstring of the record tool still says that each change that the
+    owner asks for at the result gate is one record of the kind finding of the check
+    result_gate, while round 7 makes only a change to code or tests such a record,
+    and a change to a doc gets none.
+  where: skills/slice-build/findings.py:51
+  introduced_by: 772de43
+  type: docs
+  route: fix
+  outcome: fixed
+  debt: null
+- id: F181
+  pass: 8
+  check: docs
+  kind: lead
+  cites: null
+  why: The docstrings of maintainer/test_finding_routes.py:29-32 and maintainer/test_finding_records.py:42-43
+    restate the fix-rounds requirement and the line of the checks of the interface
+    sheet as each change that the owner asks for at the result gate, which 270e937
+    narrowed in both sources to a change to code or tests, so the contract that the
+    tests name as their source no longer matches it.
+  where: maintainer/test_finding_routes.py:29
+  introduced_by: 270e937
+  type: test
+  route: null
+  outcome: null
+  debt: D62
+- id: F182
+  pass: 8
+  check: openspec
+  kind: lead
+  cites: null
+  why: Since 270e937 the fix-rounds requirement Each record of a round gets its route
+    and its outcome and the check line of the interface sheet make only a change to
+    code or tests a result_gate record, but the docstring of findings.py (lines 50-52)
+    still says that a change the owner asks for at the result gate is one record,
+    as do the docstrings of maintainer/test_finding_records.py:41-43 and maintainer/test_finding_routes.py:29-31,
+    the last of which names that requirement; no behaviour differs, since the tool
+    takes any result_gate record.
+  where: skills/slice-build/findings.py:51
+  introduced_by: 270e937
+  type: docs
+  route: null
+  outcome: null
+  debt: D63
+- id: F183
+  pass: 8
+  check: past_commits
+  kind: answered
+  cites: null
+  why: 'Commit a96cd255a8f67827cfb22cf150ae4956f80d451d: merge commit body keeps git''s
+    two Conflicts lines (owner kept it)'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F184
+  pass: 8
+  check: past_commits
+  kind: answered
+  cites: null
+  why: 'Commit b002b592a95fd11764addc2e3c17af047a19b149: tests commit title of 75
+    characters, over 72 (owner kept it)'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null

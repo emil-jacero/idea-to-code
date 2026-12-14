@@ -323,6 +323,32 @@ Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
 
+Round 8 of verify run 1, after pass 8 (scoped, `67a4528..fbe7da0`, `Base: origin/main`): 1 finding, 4 leads. Pass 8 followed a round after the third, so its finding went to the owner as one question, and with it one question on two leads; the owner answered both with Fix it, and those answers start this round, outside the count of three. The owner also wrote "This is the last pass": no pass runs after this round, and the verdict is given on the report of pass 8 with the outcomes of this round.
+
+### Round 8: findings, routes and outcomes
+
+- Fix, fixed: F180 (the module docstring of the record tool still said that each change that the owner asks for at the result gate is one record, while round 7 made only a change to code or tests such a record). The docstring now names `result_gate` as the check of the owner and points to The rounds of `skills/slice-build/FIX-ROUND.md`, the one home of the rule, in place of saying it again.
+- The leads F181 (D62) and F182 (D63), by the owner's answer: the docstrings of `maintainer/test_finding_routes.py` and `maintainer/test_finding_records.py` say "a change to code or tests", as the requirement they name now says. The debt entries D62 and D63 are closed as fixed in the debt log.
+- The answered record F179: the owner's answer of round 7 narrowed the agent's choice q90, and the ledger now holds q91, the owner's answer, which replaces q90.
+
+### Round 8: commits
+
+- `e7015af` test(verify): name a code or test change in the result-gate docstrings (`Tests-For: verify`), with the ledger entry q91 and the print of `decisions.md`. The edits change only docstrings, so no test went red.
+- `6d265af` fix(verify): point the record tool's docstring to the rounds. Test lock against `e7015af`: no difference. Whole suite: 40 files passed.
+- No docs commit: no doc was stale after the fix.
+
+### Round 8: questions to the owner
+
+- After pass 8, one question on the open finding, Fix it or Keep it: Fix it for F180, the docstring points to The rounds; and one question on leads: Fix it for the two test docstrings (F181, F182).
+
+### Round 8: leads
+
+F178 (D61): it stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names. F181 (D62) and F182 (D63) are closed as fixed.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit (10 checks, 0 failed).
+
 ### Answers
 
 - Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
