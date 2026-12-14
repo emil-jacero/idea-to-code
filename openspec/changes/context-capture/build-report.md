@@ -256,3 +256,69 @@ No test lock failed, and no check command failed before a commit.
 - Stop 1 (S2): the code writer's code passed the slice's tests, but the full suite at the close failed 3 tests in `maintainer/test_setup_version.py`. The plan had the key `global.capture.proposals` added to `skills/setup/check_config.py` with no new config version, and the repo's requirement "A change to what setup writes raises the version" refuses that. On main the next free version is taken until the reconcile pass. Nothing was committed. The session wrote the design flaw as ledger entry q98 (opened by q90, the decision on the key), wrote the event `stopped`, and asked the owner two questions in the Inbox. The owner chose to move the check script's part to change 6 (the check script, `CONFIG.md`, `examples/i2c.yaml`, `docs/reference/optional-parts.md` and the project-config spec, with the next free version), and to make it a small plan commit shown as one Inbox approval.
   - The plan fix is `8d633f4` (this change's proposal, design, tasks, the removed project-config spec, `docs/design/context-system.md` and the ledger) and `d30a948` on the branch `context-reconcile`, committed without a switch of branch (change 6's design, tasks 10.1 and the new 10.4, proposal, and its new project-config spec). Both changes passed `openspec validate --strict`. The owner approved the diff.
   - Then the correction tests commit `5e8e229` took the check-script tests out of `maintainer/test_check_config.py`. The session put back the code writer's edits of `check_config.py`, `CONFIG.md`, `examples/i2c.yaml` and `optional-parts.md`, kept the rest of the S2 code (`skills/context/context_key.py` and the key read in the proposer and the hook), and closed S2 with the suite at 2705 tests OK as `6a54a97`. The removed tests and code are kept for change 6.
+
+## Fix round
+
+The round after the first verify pass. Base: context-artifacts (the branch is stacked on change 3).
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and the fix commit of the round
+
+The first verify pass gave 7 findings and 14 leads. The test command (2792 tests), the check command and the test lock passed. Two checks that the seam map plans did not run: the live headless trial of the capture hooks, and the real Inbox in a scratch data folder, because the brief of verify forbade a real model, a real session and the real Inbox.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. Unasked work: the transcript net dropped a choice whose quote is not an exact piece of the stretch | Owner, then Test first | The owner chose to keep the candidate, with the model's words as the quote. New requirement "The net keeps a candidate whose quote it cannot find" with the scenario "A quote that is not in the stretch". Fixed in `2286167` |
+| 2. `REFERENCE.md` described a direct `decision` that the code cannot write | Fix | Corrected in `2286167`, with finding 5 |
+| 3. `optional-parts.md` and `REFERENCE.md` said the `stop` hook never runs past its time limit | Fix | Corrected in `2286167`, with finding 6 |
+| 4. `optional-parts.md` described the transcript net and the batch as if a skill ran them now | Fix | Corrected in `2286167`: the section "Context capture" says that no skill runs the net or sends the batch until change 6 moves the skills |
+| 5. In `direct` mode the proposer wrote the `choice` of a `decision` as one object, and the core refused it, so the net failed on every candidate | Test first | New scenario "Direct writes a decision", for `message` and `transcript`. Fixed in `2286167`: the `choice` is a list of groups; want, like, correction and claim were checked against their type files and were right |
+| 6. The `stop` event could run past its 10 s timeout, because `context-artifacts stamp` took no budget (13.9 s measured with three slow mentions) | Owner, then Test first | The owner chose a budget for the stamp. New requirement "The stamp keeps to a budget" (a delta of `context-artifacts`) and the scenario "A slow gh at the stop event". Fixed in `2286167`: `stamp --budget` starts no `gh` call past the budget and cuts each call's limit to the time left; a mention it did not reach stays pending; `stop`, and `propose` after its proposer, pass the rest of their budget |
+| 7. The main spec `harness-support` says the hook config holds one hook before a compaction; it now holds two | Fix | A MODIFIED delta of "The hooks of the plugin are bound to Claude Code": the scenario now names one hook of the compaction script before a compaction. In `086bc02` |
+| Not verified: the live headless trial of the capture hooks | Owner | The owner moved it to the whole live run of change 6: task 11.3 of `context-reconcile` names it (`e910e53` on that branch); ledger entry q23 replaced by q99 |
+| Lead. The first line and the six choices of a batch card stood in both `context-print.py` and `context-inbox.py` | Owner, then Fix | Fixed in `2286167`: they live in the core, with the map from each choice to its `output`, and both commands import them |
+| Lead. The `end` event's budget began after the git calls of `session_run` | Owner, then Fix | The requirement now counts each event's budget from the start of its process. Fixed in `2286167` |
+| Lead. A bad `--source` ended `context-propose` in a traceback | Owner, then Test first | The requirement "A wrong call exits 2" now names it, with the scenario "A source with no kind". Fixed in `2286167`: checked before any read or write, exit 2 with no traceback |
+| Lead. The card of an `unsure` proposal offered no way to set the type | Owner, then Test first | New scenario "The card of an unsure proposal". Fixed in `2286167`: one plain line says that the owner's own words set the type |
+| Lead. `transcript` exits 2 for three causes the spec did not list | Owner, then Test first | The requirement "A wrong call exits 2" now lists them, with the scenario "A wrong option of the net"; three guard tests, each with a break check |
+
+### Questions to the owner
+
+Five, in one Inbox message, each answered with the recommendation:
+
+- "Finding 1: what should the net do with a quote it cannot find?" Answer: keep the candidate, with the model's words as the quote.
+- "Finding 6: how should the `stop` event keep to its timeout?" Answer: add `--budget` to `context-artifacts stamp`, checked before each `gh` call, and pass it what is left.
+- "When should the live headless trial of the hooks run?" Answer: in change 6's whole live run (its section 11).
+- "Which leads should this fix round take in?" Answer: the five marked ones (the one home of the card text, the `end` budget, the bad `--source`, the `unsure` card, the three exits of `transcript`).
+- "Verify 2: scope it to the fix round's commits?" Answer: scoped to the fix round's commits.
+
+### Commits
+
+- `e910e53` on the branch `context-reconcile`: docs(context): move the live trial of the capture hooks to change 6 (task 11.3), committed without a switch of branch.
+- `086bc02` test(context): cover the fixes of verify 1 of the capture hooks. It carries the spec edits of the round: the changed requirements of `context-propose`, `context-print` and `context-capture`, the new deltas `specs/context-artifacts/spec.md` and `specs/harness-support/spec.md`, the design line of the `stop` event, the proposal, section 8 of `tasks.md`, and the ledger entry q99.
+- `2286167` fix(context): write direct decisions and keep the stop hook in time. It also corrects `skills/context/REFERENCE.md` and `docs/reference/optional-parts.md` (task 8.3), and ticks section 8 of `tasks.md`.
+
+### Checks
+
+- Red check by hand: the five context modules ran 399 tests with 15 failures, each on an assertion and none on an error, all new. The 4 guard tests passed, each with a break check (a direct `claim`; `--passes 0`, a missing rules file and a bad `--since`).
+- Test lock against `086bc02`: no test file or fixture differs, and none is untracked.
+- Full suite after the code: 2811 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Leads
+
+Leads of verify that the owner did not choose, and new ones of the round:
+
+- Judgement, Duplicated Code: three ways to find the primary checkout (`context_key.py`, `context-print.py`, and git in `context-capture.py`).
+- A test of the 120 s expiry path of the proposer call (no seam shortens the limit).
+- Three dated research notes say the plugin "ships three hooks".
+- `batch` in `context-print.py` calls the private `context_core._newest_started_step`.
+- The `prompt` event runs no `context-artifacts scan` on an Inbox wake, because the reader hands the reply body to the extractor; the spec does not say so.
+- Task 2.1 holds a sentence about a correction tests commit, while `openspec/config.yaml` says to write no task for a commit.
+- Once released, the two `UserPromptSubmit` hooks start Python and git on every prompt of every project, about 0.15 to 0.2 s for the waiting one.
+- The open leads of the build report stand: the instruction lines of a wake reach the proposer; a `CONTEXT_MODEL` that names a missing command counts as off; `may_repeat` and the status `drafted` are written by nothing yet.
+- New, from the test writer: the scenario "The stamp stops at its budget" gives 7 s, which is the budget plus one call, with no slack for the start of the process; and nothing tests that a stamp with no `--budget` has no limit.
+- New, from the code writer: the stamp after the proposer in `propose` has a fresh budget of 8 s, counted from the end of the proposer, because `propose` has no timeout.
