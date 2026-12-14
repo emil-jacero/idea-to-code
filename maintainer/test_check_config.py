@@ -630,18 +630,22 @@ class TestTheCheckScriptListsItsKeys(unittest.TestCase):
                 self.assertRegex(line, kind)
                 self.assertRegex(line, NOT_REQUIRED)
 
-    def test_the_list_holds_each_key_of_verify_with_its_kind_not_required(self):
+    def test_the_list_holds_each_key_of_verify_with_its_kind_and_optional(self):
         # Scenario: The keys of verify are listed
         # Fails when: `--keys` has no line, or more than one, for one of the four keys of
         # verify, a command is not listed as text, `repo.verify.full_pass_at` is not listed as a
-        # whole number of 1 or more, or one of the four is listed as required
+        # whole number of 1 or more, or the line of one of the four lacks the word `optional`
+        # or says `not required`
+        # The scenario and the interface sheet say `optional`, not the `not required` of
+        # NOT_REQUIRED, which holds for the keys of earlier versions only.
         with tempfile.TemporaryDirectory() as tmp:
             lines = self.keys_output(tmp)
         for key, kind in KEYS_OF_VERIFY.items():
             with self.subTest(key=key):
                 line = self.line_of(lines, key)
                 self.assertRegex(line, kind)
-                self.assertRegex(line, NOT_REQUIRED)
+                self.assertRegex(line, r"\boptional\b")
+                self.assertNotRegex(line, r"\bnot required\b")
 
     def test_the_list_reads_no_config_file(self):
         # Requirement text: with `--keys` the script reads no config file. In a folder with no
