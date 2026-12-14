@@ -138,15 +138,15 @@ The extractor SHALL stamp the `state` of a pull request or issue (`open`, `close
 
 ### Requirement: A commit or a reference with no GitHub remote is still recorded
 
-When the checkout has no GitHub remote, the extractor SHALL still record a known commit and a `PR #N` reference, with `repo` null and no stamp: a commit with the full hash as its normalized location, and a reference as `#N`, not marked `repo_assumed`, since no repo was assumed.
+When the checkout has no GitHub remote, the extractor SHALL still record a known commit and a `PR #N` reference, with no `repo` key and no stamp: a commit with the full hash as its normalized location, and a reference as `#N`, not marked `repo_assumed`, since no repo was assumed.
 
 #### Scenario: A commit with no GitHub remote
 - **WHEN** the scratch repo has no remote and a text names a short hash of one of its commits
-- **THEN** the log holds a `commit` record whose normalized location is the full hash, with `repo` null and no `state`
+- **THEN** the log holds a `commit` record whose normalized location is the full hash, with no `repo` key and no `state`
 
 #### Scenario: A PR word with no GitHub remote
 - **WHEN** the scratch repo has no remote and a text names `PR #7`
-- **THEN** the log holds a `pr_or_issue` record whose normalized location is `#7`, with `repo` null, no `state` and no `repo_assumed`
+- **THEN** the log holds a `pr_or_issue` record whose normalized location is `#7`, with no `repo` key, no `state` and no `repo_assumed`
 
 ### Requirement: A path that is a false hit is not recorded
 
@@ -170,7 +170,7 @@ The extractor SHALL NOT record a path that holds a placeholder sign (`<`, `>`, `
 
 ### Requirement: JSON escapes and the repo root are not paths
 
-The extractor SHALL remove the JSON escapes at the end of a word before the path checks: one or more backslashes, each alone or before a letter, as in `plan.md\` and `plan.md\\n`. A JSON escape of a line break or a tab (`\n`, `\r` or `\t`, after one or more backslashes) inside a word SHALL end the word. It MUST NOT record a path whose normal form is the root of the repo, `.`.
+The extractor SHALL remove the JSON escapes at the end of a word before the path checks: one or more backslashes, each alone or before a letter, as in `plan.md\` and `plan.md\\n`. A JSON escape of a line break or a tab (`\n`, `\r` or `\t`, after one or more backslashes) inside a word SHALL end the word, and the text after it SHALL be read as a word of its own. It MUST NOT record a path whose normal form is the root of the repo, `.`.
 
 #### Scenario: JSON escapes at the end of a word
 - **WHEN** a text holds `docs/guide.md` followed by a backslash and the letter `n`, and `docs/notes.md` followed by one backslash
@@ -179,6 +179,10 @@ The extractor SHALL remove the JSON escapes at the end of a word before the path
 #### Scenario: A JSON escape inside a word
 - **WHEN** a text holds `docs/guide.md` followed by a backslash, the letter `n`, a backslash, the letter `n` and the word `Next`, with no space
 - **THEN** the log holds one record of kind `path` with the normalized location `docs/guide.md`
+
+#### Scenario: A path after a JSON escape
+- **WHEN** a text holds `docs/guide.md` followed by a backslash, the letter `n` and `docs/notes.md`, with no space
+- **THEN** the log holds two records of kind `path`, with the normalized locations `docs/guide.md` and `docs/notes.md`
 
 #### Scenario: The root of the repo
 - **WHEN** a text names the absolute path of the root of the scratch repo
@@ -339,6 +343,10 @@ When the next read finds no line in the run folder for a message that an earlier
 #### Scenario: A kept message whose line is gone
 - **WHEN** a read kept a message for the next read, and the run folder's copy of its thread no longer holds its line
 - **THEN** the next read writes one `status` `fault` with part `inbox` and that message id in `ref`, scans nothing for it, keeps it no longer and exits 0
+
+#### Scenario: A kept message whose line is gone, read again
+- **WHEN** a read wrote the fault of a kept message whose line is gone, and the next read starts from the same `inbox-cursor.json`, as after a read that stopped before it wrote its cursor
+- **THEN** that read writes no second fault for the message
 
 ### Requirement: Artifact records hold metadata only, never content
 

@@ -11,7 +11,7 @@ The owner wants the system to know where every artifact that a message or a sess
 - It normalizes each location: `owner/repo#N` for a pull request or issue, the repo, an at sign and the full hash for a commit, a path relative to the repo, a claude.ai link without its query.
 - It applies the false-hit rules of the prototype, so that hex words, placeholders, globs, dates and bare names that match many files are not recorded as artifacts.
 - It stamps what is known at the time of the mention, and no content: whether a path exists, its time of change and whether it is a folder; the state of a pull request or issue, from the command named by `CONTEXT_GH`, with a time limit of 5 seconds per call. In a waiting hook it runs no `gh`: the mention is `pending` until `stamp` runs from the `async` hook or at `stop`.
-- A commit or `PR #N` in a checkout with no GitHub remote is still recorded, with `repo` null and no stamp.
+- A commit or `PR #N` in a checkout with no GitHub remote is still recorded, with no `repo` key and no stamp.
 - The Inbox reader hands each new message body to `scan --no-stamp`, with the message as the source and its author as the author.
 - Tests under `maintainer/` on a scratch git repo, fixture Inbox lines, a fixture transcript and a stub `gh`.
 

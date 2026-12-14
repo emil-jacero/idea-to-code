@@ -97,6 +97,9 @@ JSON escape of a line break or a tab inside a word, a scan that prints a record 
 line that its mode file names), and a kept message whose line is gone from the run folder. The budget tests of this
 round and of round 1 share BudgetCutBase: its stub sleeps longer than the budget from its own start, so the budget is
 spent in the first scan on any machine, and the budget is long enough for the read before that scan.
+Fix round 3 (after verify pass 3): a path after a JSON escape of a line break or a tab inside a word, and a kept message
+whose line is gone read again from the same `inbox-cursor.json`, as after a read that stopped before it wrote its
+cursor: the test saves the cursor before the read that writes the fault and puts it back before the next read.
 """
 import json
 import os
@@ -2333,6 +2336,31 @@ class JsonEscapeTest(PathRuleBase):
                 found = self.paths()[before:]
                 self.assertEqual([r["body"]["normalized"] for r in found], ["docs/guide.md"], self.artifacts())
 
+    def test_path_after_a_json_escape_of_a_line_break_inside_a_word_is_recorded_as_well(self):
+        """Fails when: the escape ends the word but the text after it is cut, so `docs/guide.md`, a backslash, `n`
+        and `docs/notes.md` with no space give only `docs/guide.md`, or the second path keeps the escape."""
+        # Scenario: A path after a JSON escape.
+        self.scan_ok("Read docs/guide.md%sndocs/notes.md to go on.\n" % BACKSLASH)
+        found = self.paths()
+        self.assertEqual(len(found), 2, self.artifacts())
+        self.assert_clean()
+        for record in found:
+            self.assertNotIn(BACKSLASH, record["body"]["location"], record["body"])
+
+    def test_path_after_a_json_escape_of_a_tab_a_carriage_return_or_several_backslashes_is_recorded_as_well(self):
+        """Fails when: only the text after one backslash and `n` is read as a word of its own, so a path after the
+        escape of a tab or a carriage return, or after two backslashes before `n` or `t`, is lost."""
+        # Requirement: JSON escapes and the repo root are not paths ("A JSON escape of a line break or a tab (`\\n`,
+        # `\\r` or `\\t`, after one or more backslashes) inside a word SHALL end the word, and the text after it SHALL
+        # be read as a word of its own").
+        for escape in (BACKSLASH + "t", BACKSLASH + "r", BACKSLASH * 2 + "n", BACKSLASH * 2 + "t"):
+            with self.subTest(escape=escape):
+                before = len(self.paths())
+                self.scan_ok("Read docs/guide.md%sdocs/notes.md to go on.\n" % escape, source="inbox:msg-%d" % before)
+                found = self.paths()[before:]
+                self.assertEqual(sorted(r["body"]["normalized"] for r in found), ["docs/guide.md", "docs/notes.md"],
+                                 self.artifacts())
+
 
 class RepoRootTest(PathRuleBase):
     def test_absolute_path_of_the_root_of_the_repo_writes_no_path_record(self):
@@ -2605,6 +2633,29 @@ class KeptLineGoneTest(BudgetCutBase):
         self.assertIn("%s status fault" % faults[0]["id"], done.stdout.splitlines())
         with open(os.path.join(self.run_dir, "inbox-cursor.json"), encoding="utf-8") as f:
             self.assertNotIn(AGENT_MESSAGE, json.load(f).get("unscanned") or [])
+
+    def test_kept_message_whose_line_is_gone_read_again_from_the_same_cursor_writes_no_second_fault(self):
+        """Fails when: the fault of a kept message whose line is gone is appended with no check against the log, so
+        a read that starts from the cursor of a read that stopped before it wrote its own writes a second fault."""
+        # Scenario: A kept message whose line is gone, read again. The cut read scans the owner's message and keeps
+        # the agent's; the cursor it wrote stands in for the one that a stopped read leaves in place.
+        self.cut_read("owner", "agent")
+        self.drop_raw_lines(AGENT_MESSAGE)
+        cursor = os.path.join(self.run_dir, "inbox-cursor.json")
+        with open(cursor, "rb") as f:
+            saved = f.read()
+        self.assertIn(AGENT_MESSAGE, json.loads(saved.decode("utf-8")).get("unscanned") or [], saved)
+        first = self.read_copy()
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        faults = self.faults()
+        self.assertEqual(len(faults), 1, self.records())
+        self.assertEqual(faults[0]["body"].get("ref"), AGENT_MESSAGE, faults[0])
+        with open(cursor, "wb") as f:
+            f.write(saved)
+        again = self.read_copy()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertEqual(self.faults(), faults, self.records())
+        self.assertEqual(self.calls(), ["inbox:" + OWNER_MESSAGE])
 
 
 if __name__ == "__main__":

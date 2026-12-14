@@ -68,3 +68,9 @@
 - [x] 14.1 Add tests at the command line for the scenarios "A path with an anchor" (the path record), "A file path with an anchor", "A JSON escape inside a word", "A scan that fails after it wrote a record" and "A kept message whose line is gone", and make the test of "A budget spent before a scan" independent of the speed of the machine
 - [x] 14.2 Drop the anchor of a path; end a word at a JSON escape of a line break or a tab; print the lines of a failed scan; write a fault for a kept message whose line is gone; read the raw copy only when a message is kept
 - [x] 14.3 Correct `skills/context/REFERENCE.md`, `docs/design/context-system.md` and the docstrings where verify 2 found them false or incomplete
+
+## 15. Fix round 3
+
+- [ ] 15.1 Add tests at the command line for the scenarios "A path after a JSON escape" and "A kept message whose line is gone, read again"
+- [ ] 15.2 Read the text after a JSON escape as a word of its own; write the fault of a kept message that is gone once for each message
+- [ ] 15.3 Correct the `--budget` exit, the `type_v` sentence and the `tool` source row in `skills/context/REFERENCE.md`, `docs/design/context-system.md` and the reader's docstring; name the new faults and lines in the design's reader interface; make three imprecise lines of the reference exact
