@@ -241,6 +241,34 @@ Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
 
+Round 5 of verify run 1, after pass 5 (full, `ebe6467..07d1a30`, `Base: origin/main`): 11 findings, 7 leads. Pass 5 followed a round after the third, so each of its findings went to the owner as one question; the owner answered ten with Fix it and one with Keep it, and those answers start this round, outside the count of three. With the answers the owner asked that each debt entry name the thread of the run and the project it came from (q87 of the ledger); this round builds that too.
+
+### Round 5: findings, routes and outcomes
+
+- Test first, fixed: F139 (the lines of `## Open from earlier passes` named a place but not its pass or the commit at which it stood). The delta `finding-records` now says that each such finding comes with its pass and the `to` commit of that pass, and `findings.py report` ends each of those lines with `From pass <n>, to <full commit>.`
+- Fix, fixed: F142 (fix round 4 added that verify has not passed before the owner answers the question on a bug left unfixed, which nothing asked for). The clause is gone: the bug still goes to the owner after its round, and the verdict of the next pass does not wait for the answer. F148 (that clause contradicted the verdict). With F142 the two agree, and the fix round, the autonomy rules and the stage Fix round of the verify skill now point to the verdict of the verify skill in place of restating it. F134 (the interface sheet of `design.md` still stated the old verdict): the session corrected the line with the spec edits of the tests commit.
+- Docs, fixed: F135 (the setup reference now says that the migration to version 7 asks the three questions), F138 (the dated note of the research note on harness primitives names the commit at which its lines were read), F141 (the credits row of the code review says "the reader"), F145, F146 and F147 (the reference doc of verify: what a round takes, what goes into the report and the verdict, and the bug left in the box of stops). The docs writer also corrected the reference doc where the fixes of this round made it stale.
+- Kept: F140 (`debt.py list` prints no commit), by the owner's answer; its debt entry is D44.
+- The owner's requirement q87, test first: each debt entry now holds, under `found`, the project (the folder name of the main checkout, which the debt tool takes itself) and the thread of the run in the Inbox (`thread_id` and `thread_name`, which the session gives as options to `findings.py add`, `findings.py set` and `debt.py add`). The thread goes into the debt log only, and `findings.yaml` holds none. The delta `debt-log` holds the new requirement "An entry names its project and the thread of its run", with the scenarios "An entry names its project and its thread" and "An entry with no thread", and the scenario "The thread stays out of the repo". The ledger holds the owner's answer (q87) and two choices of the agent with their doubts: the project is the folder name of the main checkout (q88), and the thread comes in as two options (q89). The 42 older open entries of the log and the archived D33, all from this run, were filled in by hand, with a backup in the run folder.
+
+### Round 5: commits
+
+- `ac2fd83` test(verify): cover the thread of a debt entry and earlier open lines (`Tests-For: verify`), with the spec edits, the edits of `design.md` (the interface sheet, the verdict line of F134 and the Delivers lines of S1 and S2) and the ledger entries q87 to q89. Red check: 15 tests red on their assertions (17 failures with subtests), 0 errors; one guard passes.
+- `bb95b99` fix(verify): name the thread in debt entries, drop the bug-left gate. Test lock against `ac2fd83`: no difference. Whole suite: 40 files passed.
+- `346a335` docs(verify): correct the stale text that verify pass 5 found. The test command and the check command ran after it.
+
+### Round 5: questions to the owner
+
+- After pass 5, one question per open finding, Fix it or Keep it: Fix it for each of F134, F135, F138, F139, F141, F142, F145, F146, F147 and F148; Keep it for F140.
+
+### Round 5: leads
+
+F129 (D37), F130 (D38), F131 (D39), F132 (D40), F133 (D41), F143 (D42), F149 (D43): each stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
+
 ### Answers
 
 - Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
