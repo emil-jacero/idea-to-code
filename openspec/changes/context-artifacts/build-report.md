@@ -359,3 +359,72 @@ Leads of verify that the owner did not choose, and new ones of the round:
 
 - Answer: past | 3865b95caef6644fcb0c5d83a3c85fc625c5e4ff | keep | title of 72 characters, one over the limit; the owner kept it | 2026-12-14T07:15Z
 - Answer: past | 3c6b5f9b3dfbf751886c67a031a952b54ff79d31 | keep | Tests-For: verify stands in a paragraph of its own, so git reads no such trailer; the owner kept it | 2026-12-14T07:34Z
+
+## Fix round
+
+Fix round 2, after the second verify pass. Base: context-inbox (the branch is stacked on change 2).
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit, the fix commit and the docs commit of the round
+
+The second verify pass gave 22 findings and 13 new leads. The test command (2661 tests) and the check command passed. 16 findings were false or missing sentences of the new `skills/context/REFERENCE.md`.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. Test lock: `3c6b5f9` changes `maintainer/test_context_artifacts.py`, and git reads no `Tests-For` trailer in it | Owner | The owner kept the edit (see Answers): these are the tests of fix round 1, and the trailer stands in the wrong paragraph |
+| 2. Unasked work: a kept message whose line is gone from the run folder was dropped in silence | Owner, then Test first | The owner chose a fault. New requirement "A kept message whose line is gone is a fault" with its scenario. Fixed in `75b789f` |
+| 3 to 18, 20. `REFERENCE.md`: false or missing sentences against the code (the raw copy, cards, a torn last line, the `quote` rule, `CONTEXT_MODEL`, the `inbox` ref forms, the commit form of a link, `--budget`, standard error, `stamp`, `sizes`, `Before:`, `second_look`, the `url` row, exit causes, `repo`) | Fix | Corrected in `e4af79d`, each at its place and at every place of the document and of the design that said the same. The docs writer then checked every other sentence of the reference against the code and corrected those it found false |
+| 19. The design's `inbox-cursor.json` row left out `unscanned` | Fix | Corrected in `e4af79d` |
+| 21. The docstring of `context-artifacts.py` gave exits 0 and 2 only | Fix | Fixed in `75b789f`: every exit with its cause; the reader's docstring now names `unscanned` and the exit 1 of a refused record |
+| 22. The design named fifteen types for the first release, `source` as `kind` and `ref`, and `repo` as null | Fix | Corrected in `e4af79d` |
+| Lead. The kept check read the whole raw copy on every read, also with nothing kept, before the budget check | Owner, then Fix | Fixed in `75b789f`: the raw copy is read only when a message is kept |
+| Lead. A partly failed scan lost the lines it printed | Owner, then Test first | New sentence and scenario "A scan that fails after it wrote a record". Fixed in `75b789f` |
+| Lead. `ScanBudgetTest` failed when the read took 2 s on a loaded machine | Owner, then Test first | Rewritten in `04031b0`: the stub sleeps past the budget from its own start, and the budget is 6 s. A break check showed the old form fails with a 2.5 s slower read and the new one passes, and that the new one still fails with the budget check removed |
+| Lead. A path with an anchor kept the anchor in its normal form | Owner, then Test first | New sentence and scenario "A file path with an anchor", and the changed scenario "A path with an anchor". Fixed in `75b789f` |
+| Lead. A JSON escape inside a word made a false path | Owner, then Test first | New sentence and scenario "A JSON escape inside a word". Fixed in `75b789f` |
+| Lead. The proposal did not name `REFERENCE.md` | Owner, then Fix | Fixed in `04031b0`: the Impact list names it and the changes of the reader |
+
+### Questions to the owner
+
+Five, in two Inbox messages (the leads question sent again with each pick marked, at the owner's word):
+
+- "Commit `3c6b5f9` changes `maintainer/test_context_artifacts.py`, and git finds no `Tests-For` trailer in it. Keep the edit, or restore the test?" Answer: Keep the edit (the recommendation).
+- "The budget hand-over drops a held-back message with no trace when the raw copy has no line for it. What should it do?" Answer: write one status fault per dropped message, and still exit 0 (the recommendation).
+- "Which new leads should fix round 2 act on?" First answer: "Which do you recommend. Please mark them out, then i will answer". Second answer: the six marked picks; the short hash of a commit link was left.
+- "How wide should Verify 3 be after fix round 2?" Answer: scoped to fix round 2's commits (the recommendation).
+
+### Commits
+
+- `04031b0` test(context): cover the verify 2 findings of the artifact extractor (Tests-For: verify). It carries the spec edits of the round: one new requirement, three new scenarios and two changed ones, the interface sheet of `design.md`, the Impact list of `proposal.md`, and section 14 of `tasks.md`.
+- `75b789f` fix(context): drop path anchors and fault a kept message that is gone
+- `e4af79d` docs(context): correct the context reference and design to the code
+
+### Checks
+
+- Red check by hand: `maintainer.test_context_artifacts` ran its tests with 9 failures (6 new tests, the 4 escape subtests counted one each), each on an assertion. The rewritten budget test passed, as a guard, with the two break checks above.
+- Test lock against `04031b0`: no test file or fixture differs, and none is untracked; again after the docs writer.
+- Full suite after the code and the docs: 2667 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Bugs left
+
+- Found by the docs writer: a relative path with an anchor whose top folder is not a top folder of the checkout, such as `notes/plan.md#part`, is not recorded, because the extension check reads the extension with the anchor still on. `REFERENCE.md` documents what the code does. Seam: `path_form` in `skills/context/context-artifacts.py`.
+
+### Leads
+
+Leads that the owner did not choose, and new ones of the round:
+
+- Two normal forms of a commit: a GitHub commit link with a short hash keeps the short hash, so the same commit named by link and by hash gives two records.
+- The reader prints the extractor's lines, `<id> artifact <kind> <normalized>`, a form that the spec of change 2 does not give and no line of this change asks for.
+- Primitive Obsession and Data Clumps: `source[len("inbox:"):]` stands three times in the fault block, and `record_text` takes ten parameters.
+- A fault of a failed scan and of a kept message that is gone goes to standard output only, while the reader's other faults also go to standard error.
+- The real-transcript probe of verify 2: about 4,900 lines with 38 sub-agents took 38 s and wrote 648 records, none by `owner`; the cost is mostly one git call for each hex word.
+- `docs/design/context-system.md` still says the `tool` ref is the command that wrote it, and that an id is unique in the project; the code writes only `context-record` as a tool name, and nothing checks that ids are unique.
+- The leads of fix round 1 that stay open: `exists: true` on a no-remote commit, the duplicated set-up of `scan` and `transcript`, the data clump `run, top, tracked, tops`, the subparser names, one `gh` call for each line of a transcript that names a pull request, a fenced text that runs the matchers twice, the owner's `!` command output read as the owner's text, and the order of two kept messages.
+
+### Answers
+
+- Answer: lock | 3c6b5f9b3dfbf751886c67a031a952b54ff79d31 | keep | maintainer/test_context_artifacts.py | 2026-12-14T08:50Z
