@@ -13,9 +13,9 @@
 
 ## 3. S3: The proposer sorts, and stops cleanly
 
-- [ ] 3.1 Write the tests in `maintainer/test_context_propose.py`. They cover the scenarios: The model gets the open questions; An answer to an open question is not proposed; An unsure candidate; No model command; A second call writes no second status; A reply that is not JSON; A model command that fails; No text; No run folder.
-- [ ] 3.2 Give the model the open questions of the run with the message, and drop a candidate that answers one.
-- [ ] 3.3 Write the type `unsure`, the one `status` of `part` `proposer` per run when no model command exists, and the exits 1 and 2.
+- [x] 3.1 Write the tests in `maintainer/test_context_propose.py`. They cover the scenarios: The model gets the open questions; An answer to an open question is not proposed; An unsure candidate; No model command; A second call writes no second status; A reply that is not JSON; A model command that fails; No text; No run folder.
+- [x] 3.2 Give the model the open questions of the run with the message, and drop a candidate that answers one.
+- [x] 3.3 Write the type `unsure`, the one `status` of `part` `proposer` per run when no model command exists, and the exits 1 and 2.
 
 ## 4. S4: The transcript net
 
