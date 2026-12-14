@@ -119,6 +119,11 @@ ANSWERED_LOCK = {"check": "test_lock",
                  "cites": "Answer of the owner: the test of the upload may change after its lock",
                  "why": "The test of the upload changed after its lock, and a record of the owner "
                         "answers that it may."}
+# The owner's answer on a past commit, as the mechanical sub-agent records it for the check
+# `past_commits`: the commit and the breach in the why, no citation and no place.
+ANSWERED_PAST = {"check": "past_commits",
+                 "why": "The commit feat(upload): add the size of a file breaks a commit rule of "
+                        "the repo, and the owner's answer keeps it as it is."}
 
 
 def strings(value):
@@ -403,6 +408,41 @@ class APlaceWithNoLine(ARefusalCase):
         self.assertDone(self.add("outside", OUTSIDE_DOCS))
 
 
+class AnAnsweredRecordWithNoPlace(ARefusalCase):
+    """The kind `answered` is the one kind that may hold no place: the owner's answer on a past
+    commit, and the test-lock offence that a record of the owner answers. The pass holds a finding
+    and a lead before, so the report has a record under `## Findings` and `## Leads` too."""
+
+    def test_an_answered_record_with_no_place_is_taken_and_prints_one_record_id(self):
+        # Scenario: An answered record with no place
+        # Fails when: `add` of the kind `answered` with no `--where`, such as the owner's answer on a past commit, is refused or leaves no record of the kind `answered` with no place in `findings.yaml`, prints not one record id, prints a debt id, or the report of the pass does not list the record under `## Answered`
+        for record in (ANSWERED_PAST, ANSWERED_LOCK):
+            with self.subTest(check=record["check"]):
+                done = self.add("answered", record)
+                self.assertDone(done)
+                ids = RECORD_ID.findall(done.stdout)
+                self.assertEqual(len(ids), 1, self.where(done))
+                self.assertEqual(DEBT_ID.findall(done.stdout), [], self.where(done))
+                held = self.record(ids[0])
+                self.assertEqual({key: held.get(key) for key in ("check", "kind")},
+                                 {"check": record["check"], "kind": "answered"}, held)
+                self.assertFalse(held.get("where"), held)
+                text = self.report()
+                sections = level_2_sections(text)
+                self.assertIn("Answered", sections,
+                              "the report holds no `## Answered`:\n%s" % text)
+                self.assertIn(record["why"], flat(sections["Answered"]), text)
+
+    def test_an_answered_record_with_a_place_needs_a_line_as_any_record(self):
+        # Scenario: An answered record with no place
+        # Fails when: an answered record whose place names a file and no line, or a word for a line, is written, as if the kind `answered` let any place through, or one whose place names a file and a line is refused
+        for where in ("src/upload.py", "src/upload.py:two"):
+            with self.subTest(where=where):
+                self.assertRefused(self.add("answered", dict(ANSWERED_PAST, where=where)),
+                                   self.before)
+        self.assertDone(self.add("answered", dict(ANSWERED_PAST, where="src/upload.py:6")))
+
+
 # ---------------------------------------------------------------------------
 # finding-records: The report of a pass is printed from its records
 # ---------------------------------------------------------------------------
@@ -556,14 +596,6 @@ class AnAnsweredOffence(RecordCase):
     def setUp(self):
         super().setUp()
         self.start_pass()
-
-    def test_an_answered_record_with_no_place_is_taken_and_prints_one_record_id(self):
-        # Scenario: An answered offence
-        # Fails when: `add` of the kind `answered` with no `--where` is refused, or prints not one record id, or a debt id
-        done = self.add("answered", ANSWERED_LOCK)
-        self.assertDone(done)
-        self.assertEqual(len(RECORD_ID.findall(done.stdout)), 1, self.where(done))
-        self.assertEqual(DEBT_ID.findall(done.stdout), [], self.where(done))
 
     def test_an_answered_record_adds_no_debt_entry(self):
         # Scenario: An answered offence

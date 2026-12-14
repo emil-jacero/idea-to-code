@@ -31,6 +31,10 @@ On every pass, the record tool SHALL search each living doc for each name of the
 - **WHEN** `i2c.yaml` names no `repo.commands.test_files`
 - **THEN** the docs checks by machine skip no file as a test file
 
+#### Scenario: A change with no Docs section at verify
+- **WHEN** the docs checks by machine refuse with exit 2 at verify, because the change folder holds no `design.md` or its design holds no `## Docs` section
+- **THEN** the mechanical sub-agent records no finding of the checks `retired_name` and `removed_link`, marks both with a note that quotes the refusal line, and goes on with its next check
+
 #### Scenario: A file that is no text
 - **WHEN** a tracked file holds a NUL byte or does not read as UTF-8
 - **THEN** the docs checks by machine skip it

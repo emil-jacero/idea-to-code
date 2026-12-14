@@ -2910,7 +2910,7 @@ entries:
     phase: "idea"
     scope: "slices"
     kind: "question"
-    status: "settled"
+    status: "replaced"
     opened_by: "idea"
     replaces: "q61"
     asked: "2026-12-13T15:52:43Z"
@@ -3412,6 +3412,92 @@ entries:
       rule: null
       at: "2026-12-14T10:53:15Z"
     thoughts: "The earlier answer rested on the records of the kit standing in known places. Pass 2 of verify found that maintainer/test_docs_checks.py and maintainer/test_runner.py name the retired stage on purpose, as fixture text of the detector and as the old stage that the runner refuses: 71 false hits."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q85"
+    type: "decision"
+    phase: "verify"
+    scope: "slices"
+    kind: "question"
+    status: "replaced"
+    opened_by: "idea"
+    replaces: "q71"
+    asked: "2026-12-14T11:16:50Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only"
+      b: "Eleven slices, as planned: setup's three questions in S5 and the fix rounds in S10"
+    pros:
+      a: "The cut names each slice that the build delivered"
+      b: "The cut of the plan stays as the plan gate showed it"
+    cons:
+      a: "Three slices of text only, which verify's readers check and no test proves"
+      b: "The build moved setup's three questions out of S5 and the fix rounds out of S10 into two slices of text only, and the owner's answer on the verify rules template added S14, so the eleven slices no longer describe the change"
+    recommended: "a"
+    reason: "The cut follows the slices the build delivered: the build entry q82 moved the skill text of S5 and S10 into S12 and S13, and the owner's answer q83 added S14."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:16:50Z"
+    thoughts: "The eleven-slice cut rested on S5 and S10 holding their skill text. In the build, q82 moved that text into S12 and S13 as a new choice, not as a replacement of this entry, and q83 added S14; pass 3 of verify found that this entry still printed the old cut (F96)."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q86"
+    type: "decision"
+    phase: "verify"
+    scope: "slices"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: "q85"
+    asked: "2026-12-14T11:17:06Z"
+    question: "How is the change cut into slices?"
+    background: null
+    options:
+      a: "Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only"
+      b: "Eleven slices, as planned: setup's three questions in S5 and the fix rounds in S10"
+    pros:
+      a: "The cut names each slice that the build delivered"
+      b: "The cut of the plan stays as the plan gate showed it"
+    cons:
+      a: "Three slices of text only, which verify's readers check and no test proves"
+      b: "The build moved setup's three questions out of S5 and the fix rounds out of S10 into two slices of text only, and the owner's answer on the verify rules template added S14, so the eleven slices no longer describe the change"
+    recommended: "a"
+    reason: "The cut follows the slices the build delivered: a choice of the build moved the skill text of S5 and S10 into S12 and S13, and the owner's answer on the template of the verify rules added S14."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-14T11:17:06Z"
+    thoughts: "The eleven-slice cut rested on S5 and S10 holding their skill text. In the build, a new choice moved that text into S12 and S13 without replacing this entry, and an answer of the owner added S14; pass 3 of verify found that this entry still printed the old cut. The first replacement named entry ids in its reason, which the decisions file may not hold."
     evidence: null
     leads_to: "none"
     doubt: null

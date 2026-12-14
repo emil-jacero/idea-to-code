@@ -7,7 +7,7 @@ Defines the record of each pass and each finding of verify, kept in the change f
 ## ADDED Requirements
 
 ### Requirement: Each finding is a record that says why, where and at which commit
-The record tool SHALL keep `findings.yaml` in the change folder. Each record SHALL hold its pass, its check, its kind, the place as a file and a line, and one sentence on why it is a finding. A record of the kind `finding` SHALL cite what it breaks. The place SHALL stand at the last commit of its pass, and the pass SHALL name that commit.
+The record tool SHALL keep `findings.yaml` in the change folder. Each record SHALL hold its pass, its check, its kind, the place as a file and a line, and one sentence on why it is a finding; a record of the kind `answered` MAY hold no place. A record of the kind `finding` SHALL cite what it breaks. The place SHALL stand at the last commit of its pass, and the pass SHALL name that commit.
 
 #### Scenario: A finding of the change
 - **WHEN** a reader records a finding with a check, a citation, a why and a file with a line
@@ -32,6 +32,10 @@ The record tool SHALL keep `findings.yaml` in the change folder. Each record SHA
 #### Scenario: A place with no line
 - **WHEN** a reader records a finding whose place names a file and no line
 - **THEN** the record tool refuses it, writes nothing and exits 2
+
+#### Scenario: An answered record with no place
+- **WHEN** a reader records the kind `answered` with no place, such as the owner's answer on a past commit
+- **THEN** the record tool takes it, prints one record id and no debt id, and the report lists it under the answered items
 
 #### Scenario: A change name that is a path is refused
 - **WHEN** a command of the record tool gets a `--change` that is no plain name of a change: an empty value, `.`, `..`, a value with a path separator, or an absolute path

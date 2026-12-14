@@ -66,6 +66,12 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 - **Now:** Every tracked text file of the repo, except the records (the archive of changes, the ADR folder, the changelog, the change folder) and each file that matches repo.commands.test_files
 - **Decided by:** owner
 
+### How is the change cut into slices?
+
+- **Before:** Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only
+- **Now:** Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only
+- **Decided by:** agent
+
 ## Product design
 
 | Decision | Decided | By |
@@ -872,11 +878,11 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Decision | Decided | By |
 | --- | --- | --- |
 | What do the four lists of the Docs section hold? | New: the stages, readers and passes of verify, the finding records and the debt log in docs/reference/verify.md; the four keys in docs/reference/setup.md; the terms reader, lead, finding record, debt log, full pass and scoped pass in GLOSSARY.md. Changed: the fix round (search one fix round, once more, second pass, single round), the stages of verify (search Repo checks, Stage 3: Review), the smell baseline of the code review (search smell baseline, Fowler), the criteria of the result gate (search open-finding), the docs check (search docs check), and the two stage maps diagrams/verify-stages.svg and diagrams/fix-round.svg. Retired: Repo checks. Removed: none | agent |
-| How is the change cut into slices? | Eleven slices: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys, config version 7 and setup's three questions; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 up to three fix rounds with a docs writer; S11 the decisions reader and the criterion changed-decision | agent |
 | With no stage table in the tree check, who renames the stages of verify in docs/reference/verify.md, docs/reference/README.md, workflow.html and diagrams/verify-stages.svg? | The docs pass, from the Docs section, as for the other docs of the change | agent |
 | Which open slices become slices of text only, now that the row The skill texts is not proven by a test? | S7, S8, S9 and S11, whose Seam lines name only The skill texts; S5 and S10 change code too, keep their tests of code and lose their text tests | rule |
 | S1, a closed slice, added three word tests of skills/verify/SKILL.md: how do they leave the suite? | S7 deletes them, as it rewrites the verify skill, and S1 keeps its block and its tasks | agent |
 | S5 and S10 change code and skill text, and the test writer of a slice built tests first maps each scenario that it delivers to a test: where do their scenarios of skill text go? | Two new slices of text only: S12, setup's three questions and their lines in the guide's section of version 7, after S5; S13, up to three fix rounds with a docs writer, after S7 and S10 | agent |
+| How is the change cut into slices? | Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only | agent |
 
 ### What do the four lists of the Docs section hold?
 
@@ -887,18 +893,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - No lists: the docs writer reads the whole diff and judges: The owner decided the four lists, because a task with no end gave seven verify passes
-
----
-
-### How is the change cut into slices?
-
-> Eleven slices: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys, config version 7 and setup's three questions; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 up to three fix rounds with a docs writer; S11 the decisions reader and the criterion changed-decision
-
-**Why:** Each slice adds one capability; S1 runs the main path, from the verify text through the runner, findings.py and debt.py to the two files.
-
-**Not chosen:**
-
-- Four slices by layer: the two tools, the config and the runner, the verify texts, the fix round and the gate
 
 ---
 
@@ -944,3 +938,15 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 **Not chosen:**
 
 - They stay in S5 and S10, and the test writer lists them as not proven: The red check fails a slice whose report leaves a delivered scenario without a test, and a word test is banned
+
+---
+
+### How is the change cut into slices?
+
+> Fourteen slices, as built: S1 a pass records a failed test run, logged at a stage of verify, and a lead that lands in the debt log; S2 the debt log in full; S3 the finding records and the count rule; S4 the docs checks by machine; S5 the four keys and config version 7; S6 the runner runs the three commands with the base for two; S7 the stages, the mechanical sub-agent and the readers of verify; S8 the smell reader; S9 the lead tools and the examples of the docs; S10 the route and the outcome of a record; S11 the decisions reader and the criterion changed-decision; S12 setup's three questions, in text only; S13 up to three fix rounds with a docs writer, in text only; S14 the template of the verify rules holds only the rules of a repo, in text only
+
+**Why:** The cut follows the slices the build delivered: a choice of the build moved the skill text of S5 and S10 into S12 and S13, and the owner's answer on the template of the verify rules added S14.
+
+**Not chosen:**
+
+- Eleven slices, as planned: setup's three questions in S5 and the fix rounds in S10: The build moved setup's three questions out of S5 and the fix rounds out of S10 into two slices of text only, and the owner's answer on the verify rules template added S14, so the eleven slices no longer describe the change

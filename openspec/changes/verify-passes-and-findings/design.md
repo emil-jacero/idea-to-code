@@ -178,7 +178,7 @@ Done when: Each command of `debt.py` runs as its block of the interface sheet sa
 Evidence: evidence/05-tech-debt-log/README.md (security as a type of debt, and the states of closed debt)
 
 ### S3: The finding records in full and the count rule
-Delivers: A finding with no why; A finding with no citation; An unknown check; A lead with no type; A place with no line; A check with no finding; A note of a check; An answered offence; An item outside the change; Two readers record at once; Leads do not count; Findings of the change count
+Delivers: A finding with no why; A finding with no citation; An unknown check; A lead with no type; A place with no line; A check with no finding; A note of a check; An answered offence; An item outside the change; Two readers record at once; Leads do not count; Findings of the change count; An answered record with no place; A change name that is a path is refused
 Seam: The verify record tool
 May affect: none
 Depends on: S1
@@ -186,7 +186,7 @@ Done when: `findings.py add`, `done`, `report` and `pass` run as the interface s
 Evidence: none
 
 ### S4: The docs checks by machine
-Delivers: A retired name in a living doc; A link to a removed doc; A retired name in a record; A retired name in a main spec with a delta; A design with no Docs section; A file that is no text
+Delivers: A retired name in a living doc; A link to a removed doc; A retired name in a record; A retired name in a main spec with a delta; A design with no Docs section; A file that is no text; A retired name in a test file; A repo with no test-file patterns
 Seam: The docs checks by machine
 May affect: none
 Depends on: S1
@@ -210,7 +210,7 @@ Done when: `runner.py run planted_bugs --base main` runs the command with the me
 Evidence: evidence/03-coverage-and-mutation-tools/README.md (each tool takes the base as the value of an option, as a word of its own; outside tool)
 
 ### S7: The stages, the mechanical sub-agent and the readers of verify
-Delivers: The verify skill names the six stages; A pass starts its sub-agents; The checks of each kind; The first pass; A pass after a full pass with three findings; A pass after a full pass with two findings; A repo that sets its own count; A scoped pass runs the test command; The build ends at run; A worker starts verify; Verify in a session that did not build; The sub-agents of a pass of verify; The docs writer and the verify sub-agent; A doc still names a removed flag; The docs are true; Verify runs the test command
+Delivers: The verify skill names the six stages; A pass starts its sub-agents; The checks of each kind; The first pass; A pass after a full pass with three findings; A pass after a full pass with two findings; A repo that sets its own count; A scoped pass runs the test command; The build ends at run; A worker starts verify; Verify in a session that did not build; The sub-agents of a pass of verify; The docs writer and the verify sub-agent; A doc still names a removed flag; The docs are true; Verify runs the test command; A change with no Docs section at verify; A test with no Fails when line
 Seam: The skill texts
 May affect: maintainer/test_findings.py
 Depends on: S3, S4
@@ -258,7 +258,7 @@ Done when: Setup asks the three questions in a fresh repo and in a repo that it 
 Evidence: none
 
 ### S13: Up to three fix rounds, with a docs writer
-Delivers: A finding fixed in the second round; A finding open after the third round; The owner asks for a fix; A stale sentence after a fix; A round with tests, code and docs findings; Verify finds a fault
+Delivers: A finding fixed in the second round; A finding open after the third round; The owner asks for a fix; A stale sentence after a fix; A round with tests, code and docs findings; Verify finds a fault; A docs commit that breaks a test; A failure that stays after the second docs writer
 Seam: The skill texts
 May affect: none
 Depends on: S7, S10
