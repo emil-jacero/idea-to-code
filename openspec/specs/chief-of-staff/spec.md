@@ -39,7 +39,7 @@ The chief of staff SHALL answer a request itself only when it is a question on t
 The chief of staff SHALL start a worker session only through the start script of the plugin. The script SHALL build one start line that gives the session its name first, turns Remote Control on under the same name, names the model and the effort, and hands the session the path of its brief. With its print flag, the script SHALL print the start line and SHALL start no session.
 
 #### Scenario: The print flag
-- **WHEN** the start script runs with the print flag, the name `idea-to-code/feat-example`, a model, an effort and the path of a brief
+- **WHEN** the start script runs with the print flag, the name `Feat example`, a model, an effort and the path of a brief
 - **THEN** it prints one start line that holds the name as the session name and as the name of Remote Control, the model, the effort and the path of the brief
 - **AND** no session is started
 
@@ -67,11 +67,15 @@ After each start of a worker session, the chief of staff SHALL reply in the thre
 - **THEN** its reply in the thread of that request names the session, its id, `claude attach <id>` and `claude --resume <name>` with the folder to run it in
 
 ### Requirement: The name of a worker session has one form
-The name of a worker session SHALL have the form `<project>/<run or session>`, where `<project>` is the folder name of the main checkout. The start script SHALL refuse a name that holds a space or that does not have the form, and SHALL then start no session.
+The name of a worker session SHALL be a run name: a short title of at most 3 words and 24 characters, as the name check of the ledger tool counts them. The chief of staff SHALL pick the name by that standard. The start script SHALL check the name with the name check of the ledger tool, without `--new`, SHALL refuse a name that the check refuses, and SHALL then start no session.
 
 #### Scenario: The name has the wrong form
-- **WHEN** the start script runs with the name `feat example`
-- **THEN** it exits with a status other than 0, names the form `<project>/<run or session>`, and starts no session
+- **WHEN** the start script runs with the name `Upload retries with backoff`
+- **THEN** it exits with a status other than 0, names the limit of 3 words, and starts no session
+
+#### Scenario: A short title
+- **WHEN** the start script runs with the print flag and the name `Feat example`
+- **THEN** it prints the start line and exits 0
 
 ### Requirement: The brief of a worker
 The chief of staff SHALL write one brief file for each worker session before it starts the session. The brief SHALL hold the owner's request in the owner's own words, marked as a quote, the kind of the work, the name of the session, and what the worker must not do because another worker owns it. The chief of staff SHALL add no requirement of its own to the owner's words, and SHALL mark each line that it adds as its own.
@@ -84,8 +88,8 @@ The chief of staff SHALL write one brief file for each worker session before it 
 A worker session SHALL load the worker skill as its first act. Before it reads any other file of the work, it SHALL send one message to the Inbox in a thread named exactly like its session, and SHALL make one Board card linked to that thread. When the owner started the thread, the worker SHALL join that thread by its name and SHALL make no second thread.
 
 #### Scenario: A worker starts
-- **WHEN** a worker session with the name `idea-to-code/feat-example` starts
-- **THEN** an Inbox thread with the name `idea-to-code/feat-example` holds its first message before it has read a file of the repo
+- **WHEN** a worker session with the name `Feat example` starts
+- **THEN** an Inbox thread with the name `Feat example` holds its first message before it has read a file of the repo
 - **AND** a Board card of that thread exists
 
 ### Requirement: A worker talks to the owner itself
