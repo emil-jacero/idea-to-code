@@ -185,6 +185,35 @@ Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
 
+Round 3 of verify run 1, after pass 3 (full, `ebe6467..26a34b5`, `Base: origin/main`): 10 findings, 6 leads.
+
+### Round 3: findings, routes and outcomes
+
+- Fix, fixed: F94 (the evidence note on past verify passes named lines of the archived build reports with no commit; it now names `84e30c5`, where it read the 21 archived changes), F95 (task 1.5 named no scenario; it now names the three that its deleted text test covered), F96 (the ledger entry of the slice cut still held eleven slices; the session replaced it with the fourteen slices as built, and `decisions.md` shows the change under the changes in the build), F97 (`skills/verify/SKILL.md` did not name the three findings of the added tests that the `test-rules` scenario asks for).
+- Owner, answered: F93 (the rule of the mechanical brief for an exit 2 of the docs checks by machine, added in round 2, was unasked work). The owner kept it; the delta `docs-pass` now holds the scenario "A change with no Docs section at verify".
+- Owner, then Test first, fixed: F98 (the requirement said that every record holds a place, while the record tool lets a record of the kind `answered` go with none). The owner named the exception in the delta `finding-records`, with the scenario "An answered record with no place"; the tests name it.
+- Docs, fixed: F101, F102, F103, F104 (the claim that the session of verify runs no check, at `docs/reference/verify.md`, `skills/verify/SKILL.md`, `skills/grilling/AUTONOMY.md` and `workflow.html`). The session searched the repo for the claim first and gave the docs writer each place, so one sweep corrected every copy.
+- The Delivers lines of S3, S4, S7 and S13 in `design.md` now name the eight scenarios that the three fix rounds added.
+
+### Round 3: commits
+
+- `4c6a16d` test(verify): pin an answered record with no place (`Tests-For: verify`), with the spec edits of the owner's answers, the Delivers lines, and the ledger with `decisions.md`. Red check: no test of the round is red; the two guards of F98 passed, and each failed under its breaks (six in all).
+- `bb78776` fix(verify): name the added-test findings and the commits of records. Test lock against `4c6a16d`: no difference. Whole suite: 40 files passed.
+- `4da7a91` docs(verify): correct the stale text that verify pass 3 found. The test command and the check command ran after it.
+
+### Round 3: questions to the owner
+
+- Keep the rule for an exit 2 of the docs checks and add its scenario, or take it out: keep it.
+- Name in the requirement that an answered record may hold no place, or keep the requirement as it stands: name the exception.
+
+### Round 3: leads
+
+F88 (D21), F89 (D22), F90 (D23), F99 (D24), F100 (D25), F105 (D26): each stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
+
 ### Answers
 
 - Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
