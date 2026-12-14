@@ -303,7 +303,7 @@ About: no record. A proposal waits (`waits_for: confirm`): it is in `State.waiti
 | --- | --- | --- | --- | --- |
 | `type` | string | yes | `want`, `like`, `correction`, `decision`, `claim`, `unsure` | The type the model proposes; `unsure` when it cannot tell. The owner may change it in the confirm. |
 | `summary` | string | yes | any | One sentence. The first line of the batch card holds it. |
-| `quote` | string | yes | any | The owner's own words, or for a choice of the net the agent's words, copied from the text. The background of the batch card. |
+| `quote` | string | yes | any | The owner's own words; for a choice of the net, the model's words for the agent's choice, or the summary when it gives none. The background of the batch card. |
 | `body` | string | no | any | For a `decision` of the net: the ask of the choice. |
 | `tags` | list of strings | no | any | A few nouns. |
 | `general` | boolean | no | true or false | The model's mark that the item reaches past the task it came from. |
@@ -705,7 +705,7 @@ Keep this as a <type>: <summary>?
 
 Chat form: the same first line, the quote and the six choices lettered `a.` to `f.` in the order above, a blank line between two cards, no key.
 
-The card of a proposal of type `unsure` holds one more plain line between the quote and the choices: `The type is not set: your own words set the type, such as `a decision`.` None of the six choices names a type, so only the owner's own words set it. The first line stays `Keep this as a unsure: <summary>?`. The first line, the six choices and the `output` each gives stand in one place, `skills/context/context_core/__init__.py` (`batch_first_line`, `BATCH_PICKS`, `BATCH_CHOICES`, `BATCH_UNSURE_LINE`); `context-print batch` prints the card from it and `context-inbox read` matches the answer by it.
+The card of a proposal of type `unsure` holds one more plain line between the quote and the choices: ``The type is not set: your own words set the type, such as `a decision`.`` None of the six choices names a type, so only the owner's own words set it. The first line stays `Keep this as a unsure: <summary>?`. The first line, the six choices and the `output` each gives stand in one place, `skills/context/context_core/__init__.py` (`batch_first_line`, `BATCH_PICKS`, `BATCH_CHOICES`, `BATCH_UNSURE_LINE`); `context-print batch` prints the card from it and `context-inbox read` matches the answer by it.
 
 The first line is the key that `context-inbox read` matches an answered card by (see 5.3). The six choices give, in this order, a `confirm` with `keep` true and `output` `none`, `rule`, `check`, `decision-record`, `glossary-term`, and a `confirm` with `keep` false.
 
@@ -868,7 +868,7 @@ Both subcommands call the model command of `CONTEXT_MODEL` through `context_core
 
 #### message
 
-`--run` and `--source` are both required, in this order, and no other argument is allowed. The owner's text comes on standard input. `--source` is the source of each record written; a source that is not `<kind>:<ref>` with a known kind (`context_core.source_problem`) exits 2 with the cause on standard error, before anything is read or written.
+`--run` and `--source` are both required, in this order, and no other argument is allowed. The owner's text comes on standard input. `--source` is the source of each record written; a source that is not `<kind>:<ref>` with a known kind (`context_core.source_problem`) exits 2 with the cause on standard error, before the log is read or written and before the model is called.
 
 The steps:
 
@@ -931,7 +931,7 @@ The steps:
 1. Exit 2 for no run folder, `--passes` below 1, a rules file that cannot be read, no transcript for the session (also no session named), a `--since` that is no time, or a source `transcript:<session id>` that `context_core.source_problem` refuses. The check comes before any model call or write.
 2. With the key `off`, print `off` and exit 0.
 3. For each pass, one model call; a pass is numbered in its prompt (`pass 1 of 2`). The reply form is `{"candidates": [{"ask", "summary", "quote", "tags"}]}`, with `ask` the question that the choice decided and `quote` the agent's own words, copied from the stretch. With no model command: as `message` (the `status` `off`, `off` printed, exit 0, nothing else written). A pass that fails or gives a reply that is not the JSON asked for exits 1 as `message` does, and nothing is written, also when an earlier pass gave candidates.
-4. The candidates of all passes are joined. A candidate is dropped when it has no `summary`. Its `quote` is kept as the model wrote it, also when it is no piece of the stretch (spacing changed, or trimmed); with no quote, the quote is the whole stretch, stripped. Code drops the rest whose ask (the `ask`, else the summary) equals the ask of a `decision` or a `question` of the run, or of a candidate already kept in this call, with case, `*`, `_`, backticks and `~`, spacing and closing `. , ; : ! ?` set aside, as the question check of `context-record` does. So each choice is written once.
+4. The candidates of all passes are joined. A candidate is dropped when it has no `summary`. Its `quote` is kept as the model wrote it, also when it is no piece of the stretch (spacing changed, or trimmed); with no quote (none, empty, spaces only or not a string), the quote is the summary, never the stretch. Code drops the rest whose ask (the `ask`, else the summary) equals the ask of a `decision` or a `question` of the run, or of a candidate already kept in this call, with case, `*`, `_`, backticks and `~`, spacing and closing `. , ; : ! ?` set aside, as the question check of `context-record` does. So each choice is written once.
 5. Each other candidate is a `proposal` of type `decision` by `model`, with source `transcript:<session id>`, `summary`, `quote`, `tags` and `body` the ask. The output and the key are as for `message`: `<id> proposal decision`, or in `direct` mode a `decision` record whose `ask` is the `body` and whose `choice` is a list of one group, `<id> decision`.
 
 The exits are those of `message`, with exit 2 for the causes in step 1.

@@ -22,7 +22,7 @@ agent records that answer with its why. A type the model cannot tell is written 
 the proposer is off: one `status` of `part` `proposer` and `state` `off` per run, `off` printed, exit 0. A model
 command that fails, or a reply that is not the JSON asked for, writes nothing: exit 1 with the cause on standard
 error. A run folder that does not exist, no text on standard input, or a `--source` that is not `<kind>:<ref>` with a
-known kind exits 2, before anything is read or written.
+known kind exits 2, before the log is read or written and before the model is called.
 
 transcript is the net of the end of a phase. It reads the stretch of the session `--session` (default
 `CLAUDE_CODE_SESSION_ID`) from `--since` (default the time of the run's newest `started` event, else the whole
@@ -275,12 +275,12 @@ def recorded_asks(run):
 
 def net_body(candidate, text):
     """The proposal body of a choice of the net, or None when it holds no summary. The quote is the model's
-    words, also when they are no exact piece of the stretch; with no quote, the proposal holds the whole stretch."""
+    words, also when they are no exact piece of the stretch; with no quote, it is the summary, never the stretch."""
     quote = candidate.get("quote")
     body = proposal_body({"type": "decision", "summary": candidate.get("summary"), "quote": quote,
                           "tags": candidate.get("tags")}, text)
-    if body is not None and isinstance(quote, str) and quote.strip():
-        body["quote"] = quote.strip()
+    if body is not None:
+        body["quote"] = quote.strip() if isinstance(quote, str) and quote.strip() else body["summary"]
     ask = candidate.get("ask")
     if body is not None and isinstance(ask, str) and ask.strip():
         body["body"] = " ".join(ask.split())

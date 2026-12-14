@@ -444,8 +444,8 @@ reference](../../skills/context/REFERENCE.md).
   keeps it and makes it a rule, a check, a decision record or a glossary term, drops it, or answers in
   their own words. The answer is read from the Inbox, or typed in the chat when Plannotator is off.
 
-No skill runs the transcript net or sends the batch yet: the commands exist, and the skills move to
-them in change 6.
+No skill runs the transcript net or sends the batch yet: the commands exist, and a later release
+moves the skills to them.
 
 **Without it.** The log holds only what a skill or a person writes by hand and what the Inbox reader
 copies when a skill runs it. No proposal is made and no batch is sent. A proposal waits for the

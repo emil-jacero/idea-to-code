@@ -50,6 +50,6 @@
 
 ## 9. Fix round 2
 
-- [ ] 9.1 Add tests at the command line for the scenario "A choice with no quote" (no quote, an empty quote, and a quote that is not a string). Verify that each is red before the fix
-- [ ] 9.2 Let one function decide the quote of a net choice: the model's words when it gives some, else the summary, never the stretch. Verify with the tests of 9.1 and the whole suite
-- [ ] 9.3 Correct the docs that verify 2 found false or unclear: the `quote` field of `proposal` in `skills/context/REFERENCE.md` and in `docs/design/context-system.md`, the code span of the `unsure` line, the words on a bad `--source`, the three places where `docs/design/context-system.md` lags (`stamp --budget`, the exits 2 of `context-propose`, the stamp's budget), and the words "change 6" in `docs/reference/optional-parts.md`. Verify with the tree check
+- [x] 9.1 Add tests at the command line for the scenario "A choice with no quote" (no quote, an empty quote, and a quote that is not a string). Verify that each is red before the fix
+- [x] 9.2 Let one function decide the quote of a net choice: the model's words when it gives some, else the summary, never the stretch. Verify with the tests of 9.1 and the whole suite
+- [x] 9.3 Correct the docs that verify 2 found false or unclear: the `quote` field of `proposal` in `skills/context/REFERENCE.md` and in `docs/design/context-system.md`, the code span of the `unsure` line, the words on a bad `--source`, the three places where `docs/design/context-system.md` lags (`stamp --budget`, the exits 2 of `context-propose`, the stamp's budget), and the words "change 6" in `docs/reference/optional-parts.md`. Verify with the tree check

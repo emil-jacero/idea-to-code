@@ -193,7 +193,7 @@ command line.
 | `artifact` | One mention of an artifact, by its place | The artifact record whose state it stamps | **`kind`** (`attachment`, `url`, `path`, `commit`, `pr_or_issue`, `claude_artifact` or `other`), **`location`** (as written), **`normalized`**, `subkind`, `author` (`owner`, `agent`, `tool` or `session`), `in_fence`, `maybe_example`, `ambiguous`, `candidates`, `repo_assumed`, `exists`, `mtime`, `is_dir`, `repo` (`owner/repo`; left out for a `PR #N` or a hex word with no GitHub remote), `state` (of a pull request or issue: `pending`, `open`, `closed`, `merged` or `unknown`), `name`, `size`, `media_type`, `sha256` | none |
 | `interaction` | What the owner did in the Inbox besides an answer | The question, for a late answer | **`kind`** (`reaction`, `comment`, `annotation`, `verdict` or `late-answer`), **`of`** (the Plannotator message, attachment or file with lines it is on, or the card of a late answer), `text` (the owner's comment or note), `words` (the words it is anchored on), `reaction` (the emoji or label), `verdict` (`approved` or `changes_requested`), `pick` (the label or the owner's words of a late answer) | none |
 | `event` | A step of the run | none | **`kind`** (`started`, `ended`, `stopped`, `autonomy`, `rename` or `thread`), `step` (`idea`, `build`, `verify` or `ship`), `note` (required for `stopped`: what the run waits for), `session`, `value` (for `autonomy`: `step`, `run` or `chief`), `name` (for `rename` and `thread`), `thread` (the Plannotator thread id) | none |
-| `proposal` | A record that a model proposes | none | **`type`** (`want`, `like`, `correction`, `decision`, `claim` or `unsure`), **`summary`** (one sentence), **`quote`** (the owner's words, or the agent's words for a decision), `body` (the proposed body), `tags` (key nouns: skill, tool and option names), `general` (true when it reaches past the task), `may_repeat` (ids of earlier records) | none |
+| `proposal` | A record that a model proposes | none | **`type`** (`want`, `like`, `correction`, `decision`, `claim` or `unsure`), **`summary`** (one sentence), **`quote`** (the owner's words; for a choice of the net, the model's words for the agent's choice, or the summary when it gives none), `body` (the proposed body), `tags` (key nouns: skill, tool and option names), `general` (true when it reaches past the task), `may_repeat` (ids of earlier records) | none |
 | `confirm` | The owner's word on a proposal | The proposal | **`keep`** (true or false), `type` (the type it counts as, when the owner changed it), `output` (`none`, `rule`, `check`, `decision-record` or `glossary-term`), `why` | `drafted` |
 | `status` | The new state of a record, or a note on a part | The record; for a part note, the records the note concerns, if any | **`state`** (one of the states of the named record's type, or `off` or `fault` for a part), `why`, `ref` (an issue, a commit, a message or a path), `part` (for a note on a part: `inbox`, `proposer` or `capture`; its `about` sets no state) | none |
 | `critical` | A behaviour marked critical | none | **`behaviour`**, **`criterion`** (`money`, `lost-data`, `security` or `public-contract`, and after the reconcile pass the criteria of the project's test strategy), **`why`** | `dropped` |
@@ -1013,7 +1013,7 @@ context-capture prompt | propose | stop | compact | end
 - Output: for `prompt`, a `hookSpecificOutput` with one `additionalContext` line when it recorded
   something, the reader stopped on a format break, or the reader wrote a card fault; for `compact`,
   one line on standard output that names the resume print; otherwise nothing.
-- Calls, each reader call with `--budget` below the hook's timeout: `prompt` runs `context-inbox read`
+- Calls, each reader call and each stamp with `--budget` below the hook's timeout: `prompt` runs `context-inbox read`
   and `context-artifacts scan --no-stamp`; `propose` runs
   `context-propose message` and then `context-artifacts stamp`; `stop` runs `context-inbox read` and
   `context-artifacts stamp`; `compact` and `end` run `context-inbox read`.
@@ -1040,7 +1040,8 @@ context-propose transcript --run <run folder> [--session <id>] [--since <time>]
   `off` alone when the key is `off` or no model command exists.
 - Exit 0: done, also when off. Exit 1: the model's reply is not the JSON the prompt asks for, or the
   model command failed; nothing written. Exit 2: no run folder; no transcript for the session; no text
-  on standard input.
+  on standard input; a bad `--source`; for `transcript`, a `--passes` below 1, a `--rules` file that cannot
+  be read, a `--since` that is no time.
 
 It hides the prompts, the model's reply form, the union of passes, the drop of dictated and recorded
 choices, and the effect of the config key.
@@ -1051,7 +1052,7 @@ choices, and the effect of the config key.
 context-artifacts scan --run <run folder> --source <kind>:<ref> --author owner|agent|tool
                        [--repo <folder>] [--no-stamp]
 context-artifacts transcript --run <run folder> [--session <id>] [--since <time>] [--repo <folder>]
-context-artifacts stamp --run <run folder>
+context-artifacts stamp --run <run folder> [--budget <seconds>]
 ```
 
 - `scan`: the text on standard input.
@@ -1059,7 +1060,8 @@ context-artifacts stamp --run <run folder>
   hook and the Inbox reader pass it.
 - `stamp`: for each pull request or issue of the run whose newest record holds `state: pending`, one
   `gh` call (two when `pr view` fails and `issue view` follows) with a time limit of 5 seconds each, and one later `artifact` record that names the pending
-  one, with the state, or `unknown` past the limit or on a failure.
+  one, with the state, or `unknown` past the limit or on a failure. `--budget` is a number of seconds for the
+  whole stamp: a place the budget cuts stays `pending`.
 - `transcript`: the session's transcript and its sub-agents' transcripts, found by the session id in
   Claude Code's project folder; the source of each record is `transcript:<session id>#<line>`, or
   `transcript:<session id>/<sub-agent id>#<line>` for a sub-agent's line. It stamps at once.
