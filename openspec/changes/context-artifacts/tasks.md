@@ -36,8 +36,8 @@
 
 ## 8. Fences, repeats and ids
 
-- [ ] 8.1 Add tests at the command line for the scenarios "A mention in a fence", "A location named twice", "A second scan of the same text", "An Inbox message id" and "A session id"
-- [ ] 8.2 Add the `in_fence` mark, the one record for each location and source (also against the records already in the log), and the matchers for `msg_` ids and UUIDs
+- [x] 8.1 Add tests at the command line for the scenarios "A mention in a fence", "A location named twice", "A second scan of the same text", "An Inbox message id" and "A session id"
+- [x] 8.2 Add the `in_fence` mark, the one record for each location and source (also against the records already in the log), and the matchers for `msg_` ids and UUIDs
 
 ## 9. The transcript
 

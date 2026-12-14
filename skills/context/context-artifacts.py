@@ -43,6 +43,16 @@ A mention with no repo has no state.
 of that place that names the pending record in `about`, with the state or `unknown`; it prints
 `<id> artifact pr_or_issue <normalized>` for each. With no pending place it writes and prints nothing.
 
+A mention inside a fenced code block (a line run between lines that start with three backticks or tildes) is
+marked `in_fence`; one in inline code is not, and a location that is also named outside a fence is not marked.
+A location is its normal form: a path, the path with a line number and its bare name are one, and a pull
+request by reference and by link are one. The extractor writes one record for each location and source, also
+against the records already in the log, so a second scan of the same text and source writes and prints nothing.
+
+- `other`: a `msg_` id (`msg_` and 26 letters or digits; subkind `inbox_message_ref`, `normalized`
+  `inbox:<id>`) and a UUID in lower case (subkind `session_id`, `normalized` `session:<id>`), read after the
+  URLs are masked.
+
 A record holds no text of the message. It prints one line `<id> artifact <kind> <normalized>` for each record
 it writes; a text with no mention prints nothing.
 
@@ -79,6 +89,9 @@ _PULL_LINK = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/
 _REPO_REF = re.compile(r"(?<![\w/.#@~-])([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]*[A-Za-z0-9_])#(\d+)(?![\w-])")
 _PR_WORD = re.compile(r"(?<![\w#/-])(?:pull\s+request|pull|issue|PR)\s*#(\d+)(?![\w-])", re.IGNORECASE)
 _HEX_WORD = re.compile(r"(?<![\w/.~#@-])[0-9a-f]{7,40}(?![\w/-])(?!\.\w)")
+_FENCE_LINE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+_MSG_ID = re.compile(r"(?<![\w-])msg_[0-9A-Za-z]{26}(?![\w-])")
+_UUID = re.compile(r"(?<![\w-])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\w-])")
 GH_TIME_LIMIT = 5
 _GITHUB_REMOTE = re.compile(r"^(?:https?://(?:[^@/]+@)?|ssh://git@|git@)github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$")
 
@@ -338,6 +351,75 @@ def gh_state(repo, number):
     return "unknown"
 
 
+def prose_of(text):
+    """The text with each line of a fenced code block, fence lines included, blanked out.
+
+    A fence line starts (after spaces) with three or more backticks or tildes; the block ends at a line of the
+    same sign, at least as long, with nothing after it, or at the end of the text."""
+    out = []
+    fence = None
+    for line in text.split("\n"):
+        found = _FENCE_LINE.match(line)
+        if fence is None:
+            if found:
+                fence = found.group(1)
+                out.append("")
+            else:
+                out.append(line)
+            continue
+        out.append("")
+        if found and found.group(1)[0] == fence[0] and len(found.group(1)) >= len(fence) \
+                and not found.group(2).strip():
+            fence = None
+    return "\n".join(out)
+
+
+def id_bodies(text):
+    """The `other` record bodies of the Inbox message ids and the session ids (UUIDs) of `text`, and the text
+    with each masked; none repeats. Run it on text whose URLs are masked."""
+    bodies = []
+    seen = set()
+    for pattern, subkind, prefix in ((_MSG_ID, "inbox_message_ref", "inbox:"), (_UUID, "session_id", "session:")):
+        for word in pattern.findall(text):
+            if word not in seen:
+                seen.add(word)
+                bodies.append({"kind": "other", "subkind": subkind, "location": word, "normalized": prefix + word})
+        text = pattern.sub(" ", text)
+    return bodies, text
+
+
+def mentions(text, top, tracked, tops):
+    """Every record body of `text`, in order, each with its place as written and its normal form; no author,
+    no state of a pull request. None repeats: a location is its normal form, so a path, the same path with a
+    line number and its bare name are one."""
+    prs, masked = pr_bodies(text, top)
+    commits, urls, rest = commit_bodies(masked, top)
+    ids, rest = id_bodies(rest)
+    found = prs + commits + urls + ids
+    for location in path_mentions(rest, tops):
+        normalized, full = normalize_path(top, location)
+        body = {"kind": "path", "location": location, "normalized": normalized}
+        body.update(stamps(full))
+        found.append(body)
+    for name, paths in bare_mentions(rest, tracked):
+        body = {"kind": "path", "location": name}
+        if len(paths) == 1:
+            normalized, full = normalize_path(top, paths[0])
+            body["normalized"] = normalized
+            body.update(stamps(full))
+        else:
+            body.update({"normalized": name, "ambiguous": True, "candidates": paths})
+        found.append(body)
+    unique = []
+    seen = set()
+    for body in found:
+        key = (body["kind"], body["normalized"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(body)
+    return unique
+
+
 def scan(args):
     if not os.path.isdir(args.run):
         return context_core.wrong("no run folder: %s" % args.run)
@@ -346,32 +428,26 @@ def scan(args):
         return context_core.wrong("no git checkout at %s" % (args.repo or os.getcwd()))
     tracked = git_lines(top, "ls-files") or []
     tops = {name.split("/")[0] for name in tracked if "/" in name}
-    prs, masked = pr_bodies(sys.stdin.read(), top)
-    commits, urls, text = commit_bodies(masked, top)
-    for body in prs:
-        if body.get("repo"):
-            number = body["normalized"].rpartition("#")[2]
-            body["state"] = "pending" if args.no_stamp else gh_state(body["repo"], number)
-    for body in prs + commits + urls:
+    text = sys.stdin.read()
+    everything = mentions(text, top, tracked, tops)
+    prose = mentions(prose_of(text), top, tracked, tops) if "```" in text or "~~~" in text else everything
+    outside = {(body["kind"], body["normalized"]) for body in prose}
+    written = set()
+    for record in context_core.read(args.run)[0]:
+        body = context_core.body_of(record)
+        if record.get("type") == "artifact" and record.get("source") == args.source:
+            written.add((body.get("kind"), body.get("normalized")))
+    for body in everything:
+        key = (body["kind"], body["normalized"])
+        if key in written:
+            continue
+        if key not in outside:
+            body["in_fence"] = True
+        if body["kind"] == "pr_or_issue" and body.get("repo"):
+            body["state"] = "pending" if args.no_stamp else gh_state(body["repo"], body["normalized"].rpartition("#")[2])
         body["author"] = args.author
         made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
         print("%s artifact %s %s" % (made["id"], body["kind"], body["normalized"]))
-    for location in path_mentions(text, tops):
-        normalized, full = normalize_path(top, location)
-        body = {"kind": "path", "location": location, "normalized": normalized, "author": args.author}
-        body.update(stamps(full))
-        made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
-        print("%s artifact path %s" % (made["id"], normalized))
-    for name, paths in bare_mentions(text, tracked):
-        body = {"kind": "path", "location": name, "author": args.author}
-        if len(paths) == 1:
-            normalized, full = normalize_path(top, paths[0])
-            body["normalized"] = normalized
-            body.update(stamps(full))
-        else:
-            body.update({"normalized": name, "ambiguous": True, "candidates": paths})
-        made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
-        print("%s artifact path %s" % (made["id"], body["normalized"]))
     return 0
 
 
