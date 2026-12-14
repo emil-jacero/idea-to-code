@@ -447,6 +447,8 @@ def _checked(command, *args):
 
 
 def run_command(argv):
+    if argv and argv[0] == "batch":
+        raise NotImplementedError("context-print batch")
     if argv and argv[0] == "cards":
         rest = argv[1:]
         chat = "--chat" in rest

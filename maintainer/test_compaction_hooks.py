@@ -992,13 +992,19 @@ class HookConfigTest(unittest.TestCase):
         self.assertNotIn("hooks", manifest)
 
     def test_the_hook_before_a_compaction_is_in_the_config(self):
-        """Scenario The hooks of the two texts are in the config: one PreCompact hook."""
+        """Scenario The hooks of the two texts are in the config: one PreCompact hook of the texts.
+
+        PreCompact also holds the `compact` hook of context-capture (change context-capture, "The five
+        events are registered"), so the test counts the hooks that run hooks/compaction.py.
+        """
         groups = hook_entries(self.read_config(), "PreCompact")
-        entries = [entry for group in groups for entry in group.get("hooks", [])]
-        self.assertEqual(len(entries), 1, "PreCompact holds %d hooks" % len(entries))
-        self.assertNotIn("matcher", groups[0])
-        self.assertEqual(entries[0], {"type": "command", "command": command_of("pre"),
-                                      "timeout": 10})
+        found = [(group, entry) for group in groups for entry in group.get("hooks", [])
+                 if "hooks/compaction.py" in entry.get("command", "")]
+        self.assertEqual(len(found), 1, "PreCompact holds %d hooks of the texts" % len(found))
+        group, entry = found[0]
+        self.assertNotIn("matcher", group)
+        self.assertEqual(entry, {"type": "command", "command": command_of("pre"),
+                                 "timeout": 10})
 
     def test_the_hook_at_the_start_of_a_session_is_in_the_config(self):
         """Scenario The hooks of the two texts are in the config: one SessionStart hook, `compact`."""
