@@ -322,3 +322,55 @@ Leads of verify that the owner did not choose, and new ones of the round:
 - The open leads of the build report stand: the instruction lines of a wake reach the proposer; a `CONTEXT_MODEL` that names a missing command counts as off; `may_repeat` and the status `drafted` are written by nothing yet.
 - New, from the test writer: the scenario "The stamp stops at its budget" gives 7 s, which is the budget plus one call, with no slack for the start of the process; and nothing tests that a stamp with no `--budget` has no limit.
 - New, from the code writer: the stamp after the proposer in `propose` has a fresh budget of 8 s, counted from the end of the proposer, because `propose` has no timeout.
+
+## Fix round
+
+The round after the second verify pass, which the owner scoped to the commits of fix round 1 (`6577c9e..HEAD`). Base: context-artifacts.
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit and the fix commit of the round
+
+The second verify pass gave 2 findings, both from one gap that fix round 1 left, and 9 leads. Each finding of verify 1 and each lead that the owner took in was fixed. The test command (2811 tests), the check command and the test lock passed.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. Unasked work: a net choice with no quote got the whole stretch of the phase as its quote | Owner, then Test first | The owner chose the summary as the quote. The requirement "The net keeps a candidate whose quote it cannot find" now says so, with the scenario "A choice with no quote". Fixed in `649f736`: one function, `net_body`, decides the quote of a net choice: the model's words when they hold text, else the summary, never the stretch; a quote of only spaces, `null`, or one that is not a string counts as none |
+| 2. `REFERENCE.md` said the quote of a net choice is the agent's words copied from the text | Fix | Corrected in `649f736`, in `REFERENCE.md` (the field and step 4 of the net) and in `docs/design/context-system.md` |
+| Lead. The quote of a net choice was decided in two functions, which let finding 1 through | Owner, then Fix | Fixed in `649f736`, with finding 1 |
+| Lead. The code span of the `unsure` line in `REFERENCE.md` held backticks and rendered broken | Owner, then Fix | Fixed in `649f736`: a double-backtick span |
+| Lead. `docs/design/context-system.md` lagged the reference in three places | Owner, then Fix | Fixed in `649f736`: `stamp [--budget <seconds>]`, the exits 2 of `context-propose`, and the budget of the stamp |
+| Lead. `optional-parts.md` said "change 6", which a reader cannot resolve | Owner, then Fix | Fixed in `649f736`: a later release moves the skills to the commands. The session rewrote the code writer's sentence, which named the skills twice |
+| Lead. "Before anything is read or written" for a bad `--source` said more than the code does | Owner, then Fix | Fixed in `649f736`, in `REFERENCE.md` and the docstring: before the log is read or written and before the model is called |
+
+### Questions to the owner
+
+Three, in one Inbox message, each answered with the recommendation:
+
+- "What should a transcript-net choice with no quote get?" Answer: keep it, with its summary as the quote.
+- "Which leads of verify 2 should fix round 2 take in?" Answer: the five marked ones (one function for the quote, the broken code span, the three lags of the design, the words "change 6", the words on a bad `--source`).
+- "Verify 3: scope it to fix round 2's commits?" Answer: scoped to fix round 2's commits.
+
+### Commits
+
+- `997db9c` test(context): cover a net choice that comes with no quote. It carries the spec edit of the round (the changed requirement and the new scenario of `specs/context-propose/spec.md`) and section 9 of `tasks.md`.
+- `649f736` fix(context): give a net choice with no quote its summary. It also corrects `skills/context/REFERENCE.md`, `docs/design/context-system.md` and `docs/reference/optional-parts.md` (task 9.3), and ticks section 9 of `tasks.md`.
+
+### Checks
+
+- Red check by hand: `maintainer.test_context_propose` ran 73 tests with 4 failures, each on the quote assertion and none on an error, all new (no quote, an empty quote, a number, and two choices in one reply).
+- Test lock against `997db9c`: no test file or fixture differs, and none is untracked.
+- Full suite after the code: 2815 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Leads
+
+Leads of verify 2 that the owner did not choose, and new ones of the round:
+
+- The source check in `context-propose transcript` cannot fail today: its kind is always `transcript`, and an empty session exits 2 before it.
+- The budget of an event counts from the import of `context-capture.py`, not from the start of the interpreter; the stamp's own deadline starts after its start-up and its read of the log, and only the 0.3 s reserve covers that.
+- Nothing tests that a stamp with no `--budget` has no limit.
+- The tests of this round do not decide whether the quote is the summary as the model gave it or as it is stored (spacing collapsed); their fixtures make the two equal. The code uses the stored summary.
+- The leads of fix round 1 that the owner did not take in stand as listed there.
