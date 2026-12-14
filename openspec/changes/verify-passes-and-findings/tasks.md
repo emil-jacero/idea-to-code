@@ -35,8 +35,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 6. The runner runs the three commands, with the base for two
 
-- [ ] 6.1 Add tests at the command line of `runner.py`, with stand-in commands in a temporary `i2c.yaml`, for the scenarios The base reaches the planted-bug command, A lead tool with no base and The examples of the docs.
-- [ ] 6.2 Add the keys `coverage`, `planted_bugs` and `doc_examples` to the runner, with `--base` for the first two and the merge base as the last word; the tests of 6.1 pass.
+- [x] 6.1 Add tests at the command line of `runner.py`, with stand-in commands in a temporary `i2c.yaml`, for the scenarios The base reaches the planted-bug command, A lead tool with no base and The examples of the docs.
+- [x] 6.2 Add the keys `coverage`, `planted_bugs` and `doc_examples` to the runner, with `--base` for the first two and the merge base as the last word; the tests of 6.1 pass.
 
 ## 7. The stages, the mechanical sub-agent and the readers of verify
 
