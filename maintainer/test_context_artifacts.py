@@ -73,6 +73,14 @@ linked thread that names `docs/guide.md`; `agent`, a message of an agent in that
 the scratch repo's commit (`{{FIRST}}`, filled in at the copy); `owner-again`, a later snapshot of the owner's
 message; `unlinked`, a message of a person that names `docs/guide.md` in a thread the run never linked. The source
 of a handed-over record is `inbox:<message id>`, as the interface sheet gives it (### The Inbox reader).
+
+Slice S11 (No private content): `scan` on texts that hold the made-up phrase `private plan words` around a mention,
+an absolute path under the scratch HOME, and shell characters (`$(touch marker)`, backticks around a command, and a
+`;`, a `|` and a `&&` before one). The scratch repo of these tests tracks PATH_FILES and has the `origin`
+https://github.com/acme/scratch.git, so a text can name a path, a commit and a pull request; the scratch HOME holds
+`notes/plan.md`. A test reads the log as raw lines, since the spec speaks of what a line of the log holds, and asserts
+that the mention itself is still recorded, so a command that writes nothing cannot pass. A file `marker` is looked for
+in the whole scratch folder and in the root of this repo, the folders a shell started by the command could write in.
 """
 import json
 import os
@@ -1999,6 +2007,184 @@ class InboxHandOverDoneWhenTest(InboxHandOverBase):
         self.from_start()
         self.read_inbox()
         self.assertEqual([r for r in self.records() if r["type"] == "artifact"], before)
+
+
+PRIVATE_PHRASE = "private plan words"
+
+
+class PrivateBase(ScanBase):
+    """A scratch repo with PATH_FILES and the `origin` acme/scratch, and a scratch HOME that holds `notes/plan.md`."""
+
+    ORIGIN = "https://github.com/acme/scratch.git"
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-private")
+        make_repo(self.repo, self.home, files=PATH_FILES, origin=self.ORIGIN)
+        os.makedirs(os.path.join(self.home, "notes"))
+        with open(os.path.join(self.home, "notes", "plan.md"), "w", encoding="utf-8") as f:
+            f.write("# Plan\n")
+        self.commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repo, env=clean_env(self.home),
+                                     check=True, capture_output=True, text=True).stdout.strip()
+
+    def log_lines(self):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log, encoding="utf-8") as f:
+            return f.read().splitlines()
+
+    def need_allowed_root(self):
+        top = self.home.lstrip(os.sep).split(os.sep)[0]
+        if top not in ALLOWED_ROOTS:
+            self.skipTest("the temporary folder lies under /%s, a root the spec does not allow" % top)
+
+    def markers(self):
+        """Every file named `marker` in the scratch folder or in the root of this repo."""
+        found = [os.path.join(top, name) for top, _, names in os.walk(self.base) for name in names
+                 if name == "marker"]
+        if os.path.exists(os.path.join(ROOT, "marker")):
+            found.append(os.path.join(ROOT, "marker"))
+        return found
+
+    def normalized(self):
+        return sorted(r["body"]["normalized"] for r in self.artifacts())
+
+
+class NoTextAroundTest(PrivateBase):
+    TEXT = "Before the %s go out, please read docs/guide.md and keep the %s to us.\n" % (
+        PRIVATE_PHRASE, PRIVATE_PHRASE)
+
+    def test_phrase_around_the_mention_is_in_no_line_of_the_log(self):
+        """Fails when: a record keeps the sentence, a window of text around the mention, or the message itself."""
+        # Scenario: No text around the mention.
+        self.scan_ok(self.TEXT)
+        self.assertEqual(self.normalized(), ["docs/guide.md"], self.artifacts())
+        lines = self.log_lines()
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertNotIn(PRIVATE_PHRASE, line)
+            self.assertNotIn("private", line)
+
+    def test_phrase_is_in_no_printed_line(self):
+        """Fails when: the printed line of the record carries text of the message beside the mention."""
+        # Scenario: No text around the mention (the printed line).
+        done = self.scan_ok(self.TEXT)
+        self.assertRegex(done.stdout, r"^%s artifact path docs/guide\.md\n$" % ID)
+        self.assertNotIn("private", done.stdout + done.stderr)
+
+    def test_phrase_on_the_lines_of_a_fence_with_the_mention_is_in_no_line_of_the_log(self):
+        """Fails when: a mention in a fence keeps the fence, its lines or its info string in its record."""
+        # Scenario: No text around the mention (the mention inside a fence, which the record marks with in_fence).
+        text = "Look:\n```private-plan-words\n%s: docs/guide.md\n```\n" % PRIVATE_PHRASE
+        self.scan_ok(text)
+        self.assertEqual(self.normalized(), ["docs/guide.md"], self.artifacts())
+        for line in self.log_lines():
+            self.assertNotIn("private", line)
+
+    def test_phrase_beside_mentions_of_every_kind_is_in_no_line_of_the_log(self):
+        """Fails when: a commit, a pull request, a URL or a bare name keeps text of its sentence in its record."""
+        # Scenario: No text around the mention (beside a mention of each other kind of the extractor).
+        text = ("The %s name commit %s, then PR #7, then https://docs.example.org/guide/ and README.md, "
+                "all %s.\n" % (PRIVATE_PHRASE, self.commit[:9], PRIVATE_PHRASE))
+        self.scan_ok(text)
+        kinds = sorted(r["body"]["kind"] for r in self.artifacts())
+        self.assertEqual(kinds, ["commit", "path", "pr_or_issue", "url"], self.artifacts())
+        for line in self.log_lines():
+            self.assertNotIn("private", line)
+
+
+class HomePathMentionTest(PrivateBase):
+    def text(self):
+        return "My own plan is in %s for now.\n" % os.path.join(self.home, "notes", "plan.md")
+
+    def test_absolute_home_path_is_in_no_line_of_the_log_and_its_location_is_under_home(self):
+        """Fails when: the location as written keeps the absolute home folder, or any field of a line holds it."""
+        # Scenario: A home path in a mention.
+        self.need_allowed_root()
+        self.scan_ok(self.text())
+        found = [r for r in self.artifacts() if r["body"].get("kind") == "path"]
+        self.assertEqual(len(found), 1, self.artifacts())
+        body = found[0]["body"]
+        self.assertEqual(body["location"], "<home>/notes/plan.md")
+        self.assertEqual(body["normalized"], "<home>/notes/plan.md")
+        lines = self.log_lines()
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertNotIn(self.home, line)
+
+    def test_absolute_home_path_is_in_no_printed_line(self):
+        """Fails when: the printed line names the home folder of the test."""
+        # Scenario: A home path in a mention (the printed line).
+        self.need_allowed_root()
+        done = self.scan_ok(self.text())
+        self.assertRegex(done.stdout, r"^%s artifact path <home>/notes/plan\.md\n$" % ID)
+        self.assertNotIn(self.home, done.stdout)
+
+    def test_absolute_home_path_of_a_gone_file_is_in_no_line_of_the_log(self):
+        """Fails when: a path under the home folder that does not exist keeps the home folder in its record."""
+        # Scenario: A home path in a mention (a path that is gone, so no stamp reads the file).
+        self.need_allowed_root()
+        self.scan_ok("It used to live in %s last week.\n" % os.path.join(self.home, "notes", "gone.md"))
+        found = [r["body"] for r in self.artifacts() if r["body"].get("kind") == "path"]
+        self.assertEqual([(b["location"], b["normalized"]) for b in found],
+                         [("<home>/notes/gone.md", "<home>/notes/gone.md")], self.artifacts())
+        for line in self.log_lines():
+            self.assertNotIn(self.home, line)
+
+
+class ShellCharactersTest(PrivateBase):
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.markers(), [])
+
+    def test_command_substitution_and_backticks_make_no_marker_and_exit_0(self):
+        """Fails when: any part of the text reaches a shell, so `touch marker` runs, or the text is refused."""
+        # Scenario: Shell characters in a text.
+        done = self.scan("Run $(touch marker) and then `touch marker` on docs/guide.md now.\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.markers(), [])
+        self.assertEqual(self.normalized(), ["docs/guide.md"], self.artifacts())
+
+    def test_shell_characters_beside_a_commit_and_a_pull_request_make_no_marker(self):
+        """Fails when: the text beside a commit (resolved through git) or a pull request (stamped through `gh`)
+        reaches a shell on its way to either command."""
+        # Scenario: Shell characters in a text (beside the mentions that run git and gh).
+        text = ("See %s;touch marker and PR #7 `touch marker`, then $(touch marker) | touch marker "
+                "&& touch marker.\n" % self.commit[:9])
+        done = self.scan(text)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.markers(), [])
+        kinds = sorted(r["body"]["kind"] for r in self.artifacts())
+        self.assertEqual(kinds, ["commit", "pr_or_issue"], self.artifacts())
+
+    def test_shell_characters_inside_a_path_word_make_no_marker_and_exit_0(self):
+        """Fails when: a word that looks like a path but holds `$(...)` or backticks is checked through a shell."""
+        # Scenario: Shell characters in a text (inside a word that the path matcher reads).
+        done = self.scan("Read docs/$(touch marker).md and docs/`touch marker`.md please.\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.markers(), [])
+
+
+class NoPrivateContentDoneWhenTest(PrivateBase):
+    def test_message_with_private_words_a_home_path_and_shell_characters_leaves_none_of_them(self):
+        """Fails when: a line of the log holds the made-up private words or the home folder, a file made by the
+        shell characters exists, the command exits other than 0, or the mentions of the message are not recorded."""
+        # Done when: after a scan of a message with made-up private words, a home path and shell characters, no
+        # line of the log holds the words or the home folder and no file made by the shell characters exists.
+        self.need_allowed_root()
+        self.assertEqual(self.markers(), [])
+        text = ("The %s: read docs/guide.md and %s, then run $(touch marker) and `touch marker`.\n"
+                % (PRIVATE_PHRASE, os.path.join(self.home, "notes", "plan.md")))
+        done = self.scan(text)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.normalized(), ["<home>/notes/plan.md", "docs/guide.md"], self.artifacts())
+        lines = self.log_lines()
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertNotIn(PRIVATE_PHRASE, line)
+            self.assertNotIn("private", line)
+            self.assertNotIn(self.home, line)
+        self.assertEqual(self.markers(), [])
 
 
 if __name__ == "__main__":
