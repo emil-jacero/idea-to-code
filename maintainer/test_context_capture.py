@@ -38,6 +38,11 @@ the files of the project as the tests of context-inbox append them. maintainer/f
 extractor, one subprocess each, which is far past the budget of `end`. A test of a scenario that the code before
 the slice already meets (a skipped prompt, a session with no run, unreadable input) also runs the same event on a
 good input afterwards and asserts that it wrote something, so a hook that does nothing cannot pass it.
+Fix round 1 (after verify pass 1): the scenario "A slow gh at the stop event". The run holds three pending mentions
+acme/tools#41 to #43, written by `context-artifacts scan --no-stamp`, and CONTEXT_GH names the slow stub
+maintainer/fixtures/context/artifacts/gh-sleep at 4.5 seconds per call, run as `<python> -I -S <stub> <calls file>
+4.5`; it prints the state `MERGED` for `pr view`, so each mention takes one call. Three calls take 13.5 seconds, past
+the timeout 10 of `stop`.
 """
 import json
 import os
@@ -833,6 +838,43 @@ class HookEventsDoneWhenTest(HookEventCase):
                     self.assertRegex(lines[0], RESUME_PRINT)
                 else:
                     self.assertEqual(done.stdout, "")
+
+
+# Fix round 1 (after verify pass 1).
+
+GH_SLEEP = os.path.join(FIXTURES, "artifacts", "gh-sleep")
+SLOW_PLACES = ["acme/tools#41", "acme/tools#42", "acme/tools#43"]
+
+
+class SlowGhStopTest(HookEventCase):
+    """Scenario "A slow gh at the stop event": three pending pull request mentions and a stub gh that takes 4.5
+    seconds per call."""
+
+    def env(self):
+        env = super().env()
+        env["CONTEXT_GH"] = shlex.join([sys.executable, "-I", "-S", GH_SLEEP,
+                                        os.path.join(self.tmp, "gh-sleep-calls.jsonl"), "4.5"])
+        return env
+
+    def test_the_stop_event_exits_0_within_10_seconds_with_whole_records_and_the_mentions_left_pending(self):
+        """Fails when the stop event hands no budget to the stamp, so it asks gh for every pending mention and runs
+        past its timeout; or leaves a part of a record; or stamps a mention it did not reach."""
+        scan = subprocess.run([sys.executable, ARTIFACTS, "scan", "--run", self.run_dir, "--source",
+                               "tool:context-record", "--author", "owner", "--no-stamp"],
+                              input="Look at %s later." % ", ".join(SLOW_PLACES), capture_output=True, text=True,
+                              env=self.env(), cwd=self.repo, timeout=60)
+        self.assertEqual(scan.returncode, 0, scan.stderr)
+        for place in SLOW_PLACES:
+            self.assertEqual([r["body"].get("state") for r in self.artifacts(place)], ["pending"], place)
+        done, seconds = self.timed("stop", STOP)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertLess(seconds, TIMEOUTS["stop"])
+        self.assert_whole_records()
+        newest = {place: self.artifacts(place)[-1]["body"].get("state") for place in SLOW_PLACES}
+        self.assertIn("pending", newest.values(), newest)
+        for place, state in newest.items():
+            with self.subTest(place=place):
+                self.assertIn(state, ("pending", "merged"), newest)
 
 
 if __name__ == "__main__":

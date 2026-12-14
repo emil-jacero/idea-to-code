@@ -925,5 +925,174 @@ class DirectNoBatchTest(KeyCase):
         self.assertNotIn("idempotency_key", done.stderr)
 
 
+
+# Fix round 1 (after verify pass 1). Expected values come from the uncommitted spec edits of the round: the scenarios
+# "Direct writes a decision", "A source with no kind", "A wrong option of the net" and "A quote that is not in the
+# stretch" of the spec context-propose. The stub model reports one decision
+# (maintainer/fixtures/context/propose/one-decision.json) or one claim (one-claim.json) for a message; the net's stub
+# lists choice A with its spacing changed (net-respaced.json). The core accepts a record when `context-record check`
+# on the run finds nothing (exit 0). The guard tests of this round end in `_guard` and pass before the code of the
+# round by design.
+
+ONE_DECISION = os.path.join(FIXTURES, "propose", "one-decision.json")
+ONE_CLAIM = os.path.join(FIXTURES, "propose", "one-claim.json")
+NET_RESPACED = os.path.join(FIXTURES, "propose", "net-respaced.json")
+
+DECISION_MESSAGE = "We keep the tally in one plain file."
+CLAIM_MESSAGE = "The notes tool reads only CSV files."
+# The quote of net-respaced.json: CHOICE_A with two spaces doubled, so it is no piece of the stretch.
+RESPACED_CHOICE_A = "I chose to sort the sightings  by date,  so the newest come first."
+
+
+def check_run(case):
+    """`context-record check` on the run of a case: the core's reading of whether each record fits its type."""
+    return subprocess.run([sys.executable, RECORD, "check", "--run", case.run_dir], capture_output=True, text=True,
+                          env=case.env(), cwd=case.repo, timeout=60)
+
+
+class DirectDecisionMessageTest(KeyCase):
+    """Scenario "Direct writes a decision", for `message`: the key is `direct` and the stub model reports one
+    decision."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_key(repo="direct")
+
+    def test_a_decision_record_by_model_is_written_and_no_proposal(self):
+        done = self.propose(DECISION_MESSAGE, ONE_DECISION)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        decisions = self.of_type("decision")
+        self.assertEqual(len(decisions), 1, self.records())
+        self.assertEqual(decisions[0]["by"], "model")
+        self.assertEqual(self.of_type("proposal"), [])
+
+    def test_the_core_accepts_the_decision_record(self):
+        done = self.propose(DECISION_MESSAGE, ONE_DECISION)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.of_type("decision")), 1, self.records())
+        checked = check_run(self)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
+    def test_the_output_is_one_line_id_decision(self):
+        done = self.propose(DECISION_MESSAGE, ONE_DECISION)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        decisions = self.of_type("decision")
+        self.assertEqual(len(decisions), 1, self.records())
+        self.assertEqual(done.stdout.splitlines(), ["%s decision" % decisions[0]["id"]])
+
+
+class DirectClaimMessageTest(KeyCase):
+    """Requirement "The key sets what a proposal does": with `direct`, the record of the proposed type itself. The
+    stub model reports one claim."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_key(repo="direct")
+
+    def test_a_claim_record_by_model_is_written_that_the_core_accepts_guard(self):
+        # Guard: verify 1 found that a claim is written in `direct` mode already; it keeps the claim body in the form
+        # of its type file. Break check: `"mark": "open"` made `"mark": "maybe"` in record_body() of
+        # skills/context/context-propose.py turns it red (the core refuses the mark, exit 1).
+        done = self.propose(CLAIM_MESSAGE, ONE_CLAIM)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        claims = self.of_type("claim")
+        self.assertEqual(len(claims), 1, self.records())
+        self.assertEqual(claims[0]["by"], "model")
+        self.assertEqual(self.of_type("proposal"), [])
+        self.assertEqual(done.stdout.splitlines(), ["%s claim" % claims[0]["id"]])
+        checked = check_run(self)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
+
+class DirectDecisionNetTest(NetCase):
+    """Scenario "Direct writes a decision", for `transcript`: the key is `direct` and the stub model lists one
+    choice that no record holds (net-a.json, in both passes)."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_key(repo="direct")
+
+    def test_a_decision_record_by_model_is_written_and_no_proposal(self):
+        done = self.net(NET_A)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        decisions = self.of_type("decision")
+        self.assertEqual(len(decisions), 1, self.records())
+        self.assertEqual(decisions[0]["by"], "model")
+        self.assertEqual(self.of_type("proposal"), [])
+
+    def test_the_core_accepts_the_decision_record(self):
+        done = self.net(NET_A)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.of_type("decision")), 1, self.records())
+        checked = check_run(self)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
+    def test_the_output_is_one_line_id_decision(self):
+        done = self.net(NET_A)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        decisions = self.of_type("decision")
+        self.assertEqual(len(decisions), 1, self.records())
+        self.assertEqual(done.stdout.splitlines(), ["%s decision" % decisions[0]["id"]])
+
+
+class BadSourceTest(StopCase):
+    """Requirement "A wrong call exits 2": a `--source` that is not `<kind>:<ref>` with a known kind writes nothing
+    and prints no traceback."""
+
+    def test_a_source_with_no_colon_exits_2_leaves_the_log_unchanged_and_prints_no_traceback(self):
+        # Scenario "A source with no kind": `--source` is a word with no colon.
+        before = self.log_bytes()
+        done = self.propose(MESSAGE, source="wombat")
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_a_source_of_an_unknown_kind_exits_2_and_leaves_the_log_unchanged(self):
+        # Requirement text: "a `--source` that is not `<kind>:<ref>` with a known kind".
+        before = self.log_bytes()
+        done = self.propose(MESSAGE, source="wombat:tally")
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+
+class WrongNetOptionTest(NetCase):
+    """Scenario "A wrong option of the net": `--passes 0`, a `--rules` file that does not exist, or a `--since` that
+    is no time. The code exits 2 for each already: these are guards."""
+
+    def assert_wrong(self, *extra):
+        before = self.log_bytes()
+        done = self.net(NET_A, extra=extra)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_passes_0_exits_2_and_leaves_the_log_unchanged_guard(self):
+        # Break check: `if args.passes < 1:` made `if args.passes < 0:` in transcript() of
+        # skills/context/context-propose.py turns it red (exit 0 != 2).
+        self.assert_wrong("--passes", "0")
+
+    def test_a_rules_file_that_does_not_exist_exits_2_and_leaves_the_log_unchanged_guard(self):
+        # Break check: `return context_core.wrong("the rules file cannot be read: %s" % error)` made `lines = []` in
+        # transcript() of skills/context/context-propose.py turns it red (exit 0 != 2).
+        self.assert_wrong("--rules", os.path.join(self.tmp, "no-such-rules.txt"))
+
+    def test_a_since_that_is_no_time_exits_2_and_leaves_the_log_unchanged_guard(self):
+        # Break check: `if since is None:` made `if False:` in transcript() of skills/context/context-propose.py turns
+        # it red (exit 0 != 2).
+        self.assert_wrong("--since", "yesterday")
+
+
+class QuoteNotInStretchTest(NetCase):
+    """Requirement "The net keeps a candidate whose quote it cannot find". Scenario "A quote that is not in the
+    stretch": the stub model lists choice A, which no record holds, with its spacing changed (net-respaced.json)."""
+
+    def test_one_decision_proposal_is_written_with_the_models_words_as_the_quote(self):
+        done = self.net(NET_RESPACED)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        proposal = self.one_proposal()
+        self.assertEqual(proposal["body"]["type"], "decision")
+        self.assertEqual(proposal["body"]["quote"], RESPACED_CHOICE_A)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -41,3 +41,9 @@
 
 - [x] 7.1 Write the tests in `maintainer/test_context_inbox.py` with fixture copies of Plannotator's JSONL that hold answered batch cards (field names only, made-up text). They cover the scenarios: A keep card becomes a confirm; A card that makes a rule; A drop card; A batch card is no fault; A card answered in the owner's own words.
 - [x] 7.2 Make `skills/context/context-inbox.py` match an answered card against the batch cards of the proposals of the run, and write a `confirm` by `owner` with the `keep`, `output`, `type` and `why` that the answer gives.
+
+## 8. Fix round 1
+
+- [ ] 8.1 Add tests at the command line for the scenarios "Direct writes a decision" (for `message` and for `transcript`), "A source with no kind", "A wrong option of the net", "A quote that is not in the stretch", "The card of an unsure proposal", "A slow gh at the stop event" and "The stamp stops at its budget". Verify that each is red before the fix
+- [ ] 8.2 Write the `choice` of a direct `decision` as a list of groups; keep a net candidate whose quote is not in the stretch, with the model's words; exit 2 with no traceback for a bad `--source` and for the three wrong options of the net; say on the card of an `unsure` proposal that the owner's words set the type; keep the first line and the six choices of a batch card in one place that `context-print` and `context-inbox` share; count each event's budget from the start of its process; add `--budget` to `context-artifacts stamp` and pass the rest of the `stop` budget to it. Verify with the tests of 8.1 and the whole suite
+- [ ] 8.3 Correct the docs that verify 1 found false: `skills/context/REFERENCE.md` on the direct `decision` and on the `stop` budget, and `docs/reference/optional-parts.md` on the net and the batch, which no skill runs before change 6; add the new behaviour of 8.2 to `REFERENCE.md`. Verify with the tree check

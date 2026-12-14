@@ -69,6 +69,11 @@ When the model cannot tell the type of a candidate, `context-propose` SHALL writ
 - **THEN** a `want` record by `model` is written and no `proposal` record
 - **AND** the output is one line `<id> want`
 
+#### Scenario: Direct writes a decision
+- **WHEN** the key is `direct` and the stub model reports one decision, for `message` or for `transcript`
+- **THEN** a `decision` record by `model` is written, which the core accepts, and no `proposal` record
+- **AND** the output is one line `<id> decision`
+
 #### Scenario: Off writes nothing
 - **WHEN** the key is `off` and `context-propose message` runs
 - **THEN** the output is `off`, the model command is not run, the log is unchanged and the exit code is 0
@@ -104,7 +109,7 @@ When the model command fails, or its reply is not the JSON that the prompt asks 
 - **THEN** the exit code is 1 and the log is unchanged
 
 ### Requirement: A wrong call exits 2
-`context-propose` SHALL exit 2 for a run folder that does not exist, for `message` with no text on standard input, and for `transcript` with no transcript for the session.
+`context-propose` SHALL exit 2 for a run folder that does not exist, for a `--source` that is not `<kind>:<ref>` with a known kind, for `message` with no text on standard input, and for `transcript` with no transcript for the session, a `--passes` below 1, a `--rules` file that cannot be read, or a `--since` that is not a time. It SHALL write nothing then, and print no traceback.
 
 #### Scenario: No text
 - **WHEN** `context-propose message` gets empty standard input
@@ -117,6 +122,14 @@ When the model command fails, or its reply is not the JSON that the prompt asks 
 #### Scenario: No transcript
 - **WHEN** `context-propose transcript` names a session with no transcript file
 - **THEN** the exit code is 2
+
+#### Scenario: A source with no kind
+- **WHEN** `context-propose message` gets `--source` set to a word with no colon
+- **THEN** the exit code is 2, the log is unchanged, and standard error holds no traceback
+
+#### Scenario: A wrong option of the net
+- **WHEN** `context-propose transcript` gets `--passes 0`, a `--rules` file that does not exist, or `--since` set to a word that is not a time
+- **THEN** the exit code is 2 for each, and the log is unchanged
 
 ### Requirement: The net reads the stretch of the phase in two passes
 `context-propose transcript` SHALL read the transcript of the session and the transcripts of its sub-agents from `--since`, by default the time of the newest `started` event of the phase, and SHALL ask the model to list the choices that the agent made. It SHALL run `--passes` passes, by default 2, and keep the union of the lists. It SHALL give the text to the model on standard input.
@@ -147,6 +160,13 @@ When the model command fails, or its reply is not the JSON that the prompt asks 
 #### Scenario: An unrecorded choice becomes a decision proposal
 - **WHEN** the stub model lists a choice that no record holds
 - **THEN** one `proposal` of type `decision` by `model` is written, with the agent's words as the quote
+
+### Requirement: The net keeps a candidate whose quote it cannot find
+When the quote that the model gives for a choice is not a piece of the stretch, `context-propose transcript` SHALL keep the candidate and SHALL write the model's words as its quote. Only the two drops of the requirement above SHALL drop a candidate.
+
+#### Scenario: A quote that is not in the stretch
+- **WHEN** the stub model lists a choice that no record holds, with a quote whose spacing differs from the transcript
+- **THEN** one `proposal` of type `decision` is written, with the model's words as the quote
 
 ### Requirement: The Inbox reader maps an answered batch card to a confirm
 `context-inbox read` SHALL match an answered card of a linked thread against the first line of the batch card of each proposal of the run, and SHALL write a `confirm` by `owner` that names the proposal, with the note as `why`. Keep as it is SHALL give `keep` true and `output` `none`; each keep that makes an output SHALL give `keep` true and that output; drop SHALL give `keep` false. A batch card SHALL count as matched, so it is never the fault of a card that matches nothing.

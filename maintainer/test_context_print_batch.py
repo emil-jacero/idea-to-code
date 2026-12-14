@@ -44,6 +44,7 @@ DONE_WHEN = os.path.join(FIXTURES, "done-when.jsonl")
 HOME_IN_QUOTE = os.path.join(FIXTURES, "home-in-quote.jsonl.in")
 ONE_WAITING_LIKE_EXPECTED = os.path.join(FIXTURES, "one-waiting-like.expected.txt")
 TWO_WAITING_CHAT_EXPECTED = os.path.join(FIXTURES, "two-waiting.chat.expected.txt")
+ONE_WAITING_UNSURE = os.path.join(FIXTURES, "one-waiting-unsure.jsonl")
 RECORD = os.path.join(ROOT, "skills", "context", "context-record.py")
 ID = re.compile(r"r-[a-z2-7]{12}")
 KEY_LINE = re.compile(r"^idempotency_key: (\S+)$")
@@ -356,6 +357,43 @@ class DoneWhenTest(HomePathCase):
         done = self.batch(self.home_log())
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertEqual(done.stdout, "")
+
+
+
+# Fix round 1 (after verify pass 1).
+
+# The proposal of one-waiting-unsure.jsonl: (type, summary), and its quote.
+UNSURE = ("unsure", "The wombat notes go in the margin")
+UNSURE_QUOTE = "The wombat notes go in the margin, I think."
+
+
+def type_lines(lines, choice_lines):
+    """The lines of a card beyond its first line, its quote and its choices that say the owner's own words set the
+    type: a line that holds `own words` and `type`, in any case."""
+    rest = [line for line in lines[1:] if line.strip() and line != UNSURE_QUOTE and line not in choice_lines]
+    return [line for line in rest if "own words" in line.lower() and "type" in line.lower()]
+
+
+class UnsureCardTest(BatchCase):
+    """Scenario "The card of an unsure proposal": the batch printed for one waiting proposal of type `unsure`."""
+
+    def test_the_card_holds_the_six_choices_and_a_line_that_says_the_owners_own_words_set_the_type(self):
+        card = self.one_card(ONE_WAITING_UNSURE)
+        self.assertEqual(card[0], first_line(UNSURE), "\n".join(card))
+        choices = [line[len("- [ ] "):] for line in card if line.startswith("- [ ] ")]
+        self.assertEqual(choices, CHOICES, "\n".join(card))
+        choice_lines = ["- [ ] %s" % choice for choice in CHOICES]
+        self.assertTrue(type_lines(card, choice_lines), "\n".join(card))
+
+    def test_the_chat_card_holds_a_line_that_says_the_owners_own_words_set_the_type(self):
+        # Requirement text: the card of an `unsure` proposal says it; the chat form is a form of the same card.
+        done = self.batch(ONE_WAITING_UNSURE, "--chat")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = done.stdout.splitlines()
+        self.assertEqual(lines[:1], [first_line(UNSURE)], done.stdout)
+        choice_lines = ["%s. %s" % (letter, choice) for letter, choice in zip("abcdef", CHOICES)]
+        self.assertEqual([line for line in lines if line in choice_lines], choice_lines, done.stdout)
+        self.assertTrue(type_lines(lines, choice_lines), done.stdout)
 
 
 if __name__ == "__main__":

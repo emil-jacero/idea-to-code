@@ -23,7 +23,7 @@ The plugin hook config SHALL call `context-capture` with the event name for five
 - **THEN** the `PreCompact`, `PostCompact` and `SessionStart` entries of `hooks/compaction.py` are still there with their commands unchanged
 
 ### Requirement: Each capture hook has a timeout and appends whole records
-Each waiting capture hook entry SHALL hold a `timeout` in seconds: `prompt` 5, `stop` 10, `compact` 10 and `end` 2. Each event SHALL keep its own budget below its timeout (`end` 1.5 seconds) and start no new call past it, so that it writes nothing partial: each record is appended whole or not at all, and a read cut short goes on at the next event.
+Each waiting capture hook entry SHALL hold a `timeout` in seconds: `prompt` 5, `stop` 10, `compact` 10 and `end` 2. Each event SHALL keep its own budget below its timeout (`end` 1.5 seconds), counted from the start of its process, pass what is left of it to each call that takes a budget, and start no new call past it, so that it writes nothing partial: each record is appended whole or not at all, and a read cut short goes on at the next event.
 
 #### Scenario: Each hook entry has its timeout
 - **WHEN** the plugin hook config is read
@@ -32,6 +32,10 @@ Each waiting capture hook entry SHALL hold a `timeout` in seconds: `prompt` 5, `
 #### Scenario: A hook stops at its budget and writes nothing partial
 - **WHEN** the `end` event runs while the Inbox reader is slowed past the budget by a fixture with many new lines
 - **THEN** the hook exits 0 within 2 seconds, every line of the log parses as a whole record, and the next `stop` event writes the records that were left
+
+#### Scenario: A slow gh at the stop event
+- **WHEN** the `stop` event runs on a run with three pending pull request mentions and a stub `gh` that takes 4.5 seconds per call
+- **THEN** the hook exits 0 within 10 seconds, every line of the log parses as a whole record, and the mentions left are still pending
 
 ### Requirement: The propose event hands the owner's text to the proposer
 The `propose` event SHALL give the text of an owner prompt to `context-propose message` with the session as its source. For an Inbox reply, a prompt that starts with `Plannotator Inbox:`, it SHALL give the owner's words only, with the Plannotator message id as the source. With `global.capture.proposals` set to `off`, it SHALL not call the proposer.

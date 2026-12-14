@@ -38,6 +38,8 @@ This change adds the capture hooks that run on their own, the proposer and the t
 
 ### Modified Capabilities
 - `context-print`: ADDED the batch print, and the waiting proposals in the resume print.
+- `context-artifacts`: ADDED the budget of the stamp (fix round 1).
+- `harness-support`: MODIFIED the scenario of the hooks before a compaction, which now names the hook of the compaction script, beside the capture hook (fix round 1).
 
 ## Impact
 

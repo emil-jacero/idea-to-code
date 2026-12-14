@@ -1095,7 +1095,7 @@ entries:
     phase: "idea"
     scope: "architecture"
     kind: "choice"
-    status: "settled"
+    status: "replaced"
     opened_by: "q19"
     replaces: null
     asked: "2026-12-12T10:58:00Z"
@@ -3451,6 +3451,52 @@ entries:
       rule: null
       at: "2026-12-14T16:38:05Z"
     thoughts: "The plan of change 4 put the key in the check script with no version, which the repo rule refuses; the version belongs with the check script, so both move to change 6 and change 4 keeps only the read of the key. The plan fix is one small plan commit with one Inbox approval."
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q99"
+    type: "decision"
+    phase: "verify"
+    scope: "architecture"
+    kind: "question"
+    status: "settled"
+    opened_by: "q19"
+    replaces: "q23"
+    asked: "2026-12-14T21:20:51Z"
+    question: "When should the live headless trial of the capture hooks run, now that verify of change 4 ran no real model, session or Inbox?"
+    background: null
+    options:
+      a: "In change 6's whole live run (its section 11), when the skills write the session event"
+      b: "Now, before the result gate of change 4"
+      c: "Not at all: drop it from the seam map"
+    pros:
+      a: "only then do the hooks have a run to write to"
+      b: "a harness change shows before change 4 is approved"
+      c: "no trial to run"
+    cons:
+      a: "change 4 is approved without a live check of the harness"
+      b: "the hooks find no run until change 6, so the trial shows only that they write nothing"
+      c: "harness changes that the fixtures miss stay unseen"
+    recommended: "a"
+    reason: "only change 6's run gives the hooks a run to write to; a trial now would show only that they write nothing"
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: null
+    predicted_outcome: null
+    answer:
+      choice: "a"
+      text: null
+      why: "recommendation: only change 6's run gives the hooks a run to write to; a trial now would show only that they write nothing"
+      by: "owner"
+      rule: null
+      at: "2026-12-14T21:20:51Z"
+    thoughts: "The seam of the capture hooks planned the live trial at the verify of change 4, but until change 6 no run names a session, so a live hook writes nothing; the trial moves to the whole live run of change 6, task 11.3."
     evidence: null
     leads_to: "none"
     doubt: null

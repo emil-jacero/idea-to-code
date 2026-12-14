@@ -17,11 +17,15 @@
 - **THEN** the output holds the card of the `build` proposal only
 
 ### Requirement: A batch card holds the six choices
-Each batch card SHALL hold these choices in this order: keep as it is; keep, and make it a rule; keep, and make it a check; keep, and make it a decision record; keep, and make it a glossary term; drop. A card SHALL show no record id.
+Each batch card SHALL hold these choices in this order: keep as it is; keep, and make it a rule; keep, and make it a check; keep, and make it a decision record; keep, and make it a glossary term; drop. A card SHALL show no record id. The card of an `unsure` proposal SHALL also say that the owner's own words set its type, since no choice does.
 
 #### Scenario: The choices of a card
 - **WHEN** the batch is printed for one waiting proposal
 - **THEN** the card holds the six choices in the order above and no id of a record
+
+#### Scenario: The card of an unsure proposal
+- **WHEN** the batch is printed for one waiting proposal of type `unsure`
+- **THEN** the card holds the six choices and one line that says the owner's own words set the type
 
 ### Requirement: The batch print prints nothing when nothing waits
 `context-print batch` SHALL print nothing and exit 0 when no proposal of the phase waits, which includes a run in which every proposal counts at once because the key is `direct`.

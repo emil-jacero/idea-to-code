@@ -40,6 +40,14 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 **Doubt:** A list in docs/ that changes with every verify run makes noisy diffs, and docs/ may be the wrong home for a working list.
 
+## Changed in the build
+
+### When should the live headless trial of the capture hooks run, now that verify of change 4 ran no real model, session or Inbox?
+
+- **Before:** Seam of the capture hooks: Each hook script fed stdin JSON fixtures recorded in the hooks prototype, including message text with shell characters; plus one live headless trial at verify
+- **Now:** In change 6's whole live run (its section 11), when the skills write the session event
+- **Decided by:** owner
+
 ## Product design
 
 | Decision | Decided | By |
@@ -198,7 +206,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Seam of the core library | Its Python API, in unit tests on temporary folders: append, replay, type check, a torn last line, two writers at once | agent |
 | Seam of the record command | Its command line on a scratch run folder: each record type, the refusals with exit 1 and 2, the output an agent reads | agent |
 | Seam of the Inbox reader | Its command line against fixture copies of Plannotator's JSONL (field names only, made-up text), with a v2 line and a deleted thread; plus the real Inbox in a scratch data folder where Plannotator is installed | agent |
-| Seam of the capture hooks | Each hook script fed stdin JSON fixtures recorded in the hooks prototype, including message text with shell characters; plus one live headless trial at verify | agent |
 | Seam of the proposer and the transcript net | Their command line with a stub model command named by an environment variable; model quality is an evaluation on the labelled set of the prototype, run by hand, not a test | agent |
 | Seam of the artifact extractor | Its command line on fixture Inbox lines, a fixture transcript and a scratch git repo | agent |
 | Seam of the search | Its command line on a fixture corpus with known repeat groups, with the stub model for the rerank | agent |
@@ -209,6 +216,7 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 | Gap: what proves the state of a pull request or issue that an artifact mention stamps? | A stub gh command named by an environment variable in the extractor's tests; the real gh is not reached by any test | agent |
 | Which parts make up the capture system? | Core library (record form, type registry, append and replay, checks); record command; Inbox reader; capture hooks; proposer (owner messages and the transcript net); artifact extractor; search; prints (decisions, leads, resume, phase-end batch); outputs (rule, check, decision record, glossary from confirmed records); converter of old ledgers; config key; skill text | agent |
 | Seam of the converter | Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass | agent |
+| When should the live headless trial of the capture hooks run, now that verify of change 4 ran no real model, session or Inbox? | In change 6's whole live run (its section 11), when the skills write the session event | owner |
 
 ### Where does the capture of your Inbox activity read from?
 
@@ -299,14 +307,6 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 
 ---
 
-### Seam of the capture hooks
-
-> Each hook script fed stdin JSON fixtures recorded in the hooks prototype, including message text with shell characters; plus one live headless trial at verify
-
-**Why:** Catches what a hook writes and that it never runs text; the live trial catches harness changes the fixtures miss.
-
----
-
 ### Seam of the proposer and the transcript net
 
 > Their command line with a stub model command named by an environment variable; model quality is an evaluation on the labelled set of the prototype, run by hand, not a test
@@ -384,6 +384,19 @@ The ledger tool printed this file from questions.yaml. Do not edit it: the next 
 > Its command line on copies of the old ledgers of the runs at work at the time of the reconcile pass
 
 **Why:** Catches each old entry form becoming records, misses forms of ledgers that are not at work, which stay frozen by the owner's answer on old ledgers.
+
+---
+
+### When should the live headless trial of the capture hooks run, now that verify of change 4 ran no real model, session or Inbox?
+
+> In change 6's whole live run (its section 11), when the skills write the session event
+
+**Why:** recommendation: only change 6's run gives the hooks a run to write to; a trial now would show only that they write nothing
+
+**Not chosen:**
+
+- Now, before the result gate of change 4: the hooks find no run until change 6, so the trial shows only that they write nothing
+- Not at all: drop it from the seam map: harness changes that the fixtures miss stay unseen
 
 ## Program design
 
