@@ -29,7 +29,7 @@ prints nothing when no question waits.
 
 batch prints one Inbox question block for each proposal of the phase that no `confirm` names (the phase
 is `--phase`, by default the step of the newest `started` event). Its first line is `Keep this as a <type>:
-<summary>?`, its background is the owner's quote, and it holds the six choices of BATCH_CHOICES and no
+<summary>?`, its background is the owner's quote, and it holds the six choices of `context_core.BATCH_CHOICES` and no
 record id. It prints nothing when no proposal waits. In the Inbox form it writes `idempotency_key: <key>`
 on standard error (the same waiting proposals give the same key); with --chat it prints the lettered chat
 form and no key.
@@ -461,28 +461,28 @@ def _checked(command, *args):
     return code
 
 
-# The six choices of a batch card, in the order of the spec (A batch card holds the six choices).
-BATCH_CHOICES = ("keep as it is", "keep, and make it a rule", "keep, and make it a check",
-                 "keep, and make it a decision record", "keep, and make it a glossary term", "drop")
-
-
 def _batch_head(proposal):
-    """The first line and the background of a batch card: the type and the summary, then the owner's quote."""
+    """The first line and the background of a batch card: the type and the summary, then the owner's quote, and
+    for an `unsure` proposal the line that says the owner's own words set the type."""
     b = body_of(proposal)
-    return ["Keep this as a %s: %s?" % (b.get("type", ""), _one_line(b.get("summary"))), "",
-            _one_line(b.get("quote")), ""]
+    head = [context_core.batch_first_line(b.get("type", ""), b.get("summary")), "", _one_line(b.get("quote")), ""]
+    if b.get("type") == "unsure":
+        head += [context_core.BATCH_UNSURE_LINE, ""]
+    return head
 
 
 def render_batch_card(proposal):
     """One Inbox question block for a proposal: the first line names the type and the summary, the
     background is the owner's quote, then the six choices."""
-    lines = [":::question"] + _batch_head(proposal) + ["- [ ] %s" % c for c in BATCH_CHOICES] + [":::"]
+    choices = ["- [ ] %s" % c for c in context_core.BATCH_CHOICES]
+    lines = [":::question"] + _batch_head(proposal) + choices + [":::"]
     return "\n".join(lines) + "\n"
 
 
 def render_batch_chat_card(proposal):
     """One proposal in the chat form: the first line, the quote and the six choices lettered from a."""
-    lines = _batch_head(proposal) + ["%s. %s" % (chr(ord("a") + n), c) for n, c in enumerate(BATCH_CHOICES)]
+    choices = ["%s. %s" % (chr(ord("a") + n), c) for n, c in enumerate(context_core.BATCH_CHOICES)]
+    lines = _batch_head(proposal) + choices
     return "\n".join(lines) + "\n"
 
 

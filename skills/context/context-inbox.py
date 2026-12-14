@@ -259,18 +259,13 @@ def sent_answer(record):
     return body
 
 
-# The six choices of a batch card (the order of `context-print batch`) and the output each keep gives; drop is None.
-BATCH_PICKS = {"keep as it is": "none", "keep, and make it a rule": "rule",
-               "keep, and make it a check": "check", "keep, and make it a decision record": "decision-record",
-               "keep, and make it a glossary term": "glossary-term", "drop": None}
 PROPOSAL_TYPES = ("want", "like", "correction", "decision", "claim")
 
 
 def batch_first_line(proposal):
     """The normalized first line of the batch card of a proposal, as `context-print batch` prints it."""
     body = proposal.get("body") or {}
-    summary = " ".join(str(body.get("summary") or "").split())
-    return context_core.first_line_key("Keep this as a %s: %s?" % (body.get("type", ""), summary))
+    return context_core.first_line_key(context_core.batch_first_line(body.get("type", ""), body.get("summary")))
 
 
 def named_type(words):
@@ -283,8 +278,8 @@ def batch_confirm(answer):
     """The body of the `confirm` that the sent answer body of a batch card gives: the pick gives `keep` and
     `output`; the owner's own words give `keep` true, the words as `why` and the type they name."""
     pick = answer.get("choice")
-    if pick in BATCH_PICKS:
-        output = BATCH_PICKS[pick]
+    if pick in context_core.BATCH_PICKS:
+        output = context_core.BATCH_PICKS[pick]
         body = {"keep": output is not None}
         if output is not None:
             body["output"] = output

@@ -705,6 +705,8 @@ Keep this as a <type>: <summary>?
 
 Chat form: the same first line, the quote and the six choices lettered `a.` to `f.` in the order above, a blank line between two cards, no key.
 
+The card of a proposal of type `unsure` holds one more plain line between the quote and the choices: `The type is not set: your own words set the type, such as `a decision`.` None of the six choices names a type, so only the owner's own words set it. The first line stays `Keep this as a unsure: <summary>?`. The first line, the six choices and the `output` each gives stand in one place, `skills/context/context_core/__init__.py` (`batch_first_line`, `BATCH_PICKS`, `BATCH_CHOICES`, `BATCH_UNSURE_LINE`); `context-print batch` prints the card from it and `context-inbox read` matches the answer by it.
+
 The first line is the key that `context-inbox read` matches an answered card by (see 5.3). The six choices give, in this order, a `confirm` with `keep` true and `output` `none`, `rule`, `check`, `decision-record`, `glossary-term`, and a `confirm` with `keep` false.
 
 Inbox form, standard error: one line `idempotency_key: <16 hex characters>`, the first 16 characters of the SHA-256 of the ids of the printed proposals, joined by newlines. Pass it to the send: the same waiting proposals give the same key and so one message; a new proposal, or a `confirm` that settles one, changes it. With no proposal waiting nothing is printed, no key either, and the exit is 0. With the key `direct` only a candidate of type `unsure` stays a proposal, so only those get a card.
@@ -800,10 +802,12 @@ Input: the text on standard input. Output: one line `<id> artifact <kind> <norma
 #### stamp
 
 ```
-context-artifacts stamp --run <run folder>
+context-artifacts stamp --run <run folder> [--budget <seconds>]
 ```
 
 For each place (`normalized`) of `pr_or_issue` with a repo whose newest record, of any source, holds `state` `pending`, asks `gh` for the state (one or two calls, as State of a `pr_or_issue` below says) and appends a record of that place that names the pending record in `about` and holds the state or `unknown` (the source and the other fields of the pending record are kept). Prints `<id> artifact pr_or_issue <normalized>` for each. With no pending place, writes and prints nothing. Exit 0 done, 1 the core refused, 2 no run folder or a parser error.
+
+`--budget` is a number of seconds, decimals allowed, counted from the start of the stamp; with none, the stamp has no limit. Before each `gh` call the stamp checks the time left: it starts no call at or past the budget, and it cuts the limit of each call to the time left (never above the 5 seconds of a call), so no call runs past the budget. A place whose call the budget cut, or that it did not reach, stays `pending` and gets no record; the next stamp asks for it again. A call that reaches its own 5 second limit still gives `unknown`.
 
 #### transcript
 
@@ -864,11 +868,11 @@ Both subcommands call the model command of `CONTEXT_MODEL` through `context_core
 
 #### message
 
-`--run` and `--source` are both required, in this order, and no other argument is allowed. The owner's text comes on standard input. `--source` is the source of each record written; a source that is not `<kind>:<ref>` is refused by the core, which ends the command with a Python traceback and exit 1.
+`--run` and `--source` are both required, in this order, and no other argument is allowed. The owner's text comes on standard input. `--source` is the source of each record written; a source that is not `<kind>:<ref>` with a known kind (`context_core.source_problem`) exits 2 with the cause on standard error, before anything is read or written.
 
 The steps:
 
-1. A missing run folder or a text with no characters but spaces exits 2.
+1. A missing run folder, a bad `--source` or a text with no characters but spaces exits 2.
 2. With the key `off`, it prints `off` and exits 0 with no model call and no write.
 3. It gives the model the prompt, which lists the open questions of the run (each ask, spacing made single; `(no open question)` when none), and the text.
 4. With no model command (`CONTEXT_MODEL` unset or empty and no `claude` on the PATH, or `CONTEXT_MODEL` of only spaces) it writes one `status` `off` with part `proposer` and source `tool:context-record` per run, never a second, prints `off` and exits 0.
@@ -899,13 +903,13 @@ Output, one line for each record written, on standard output:
 | --- | --- | --- |
 | `confirm` (default) | `proposal` by `model`, `phase` the newest started step | `<id> proposal <type>` |
 | `direct`, a candidate of type `unsure` | `proposal`, as above | `<id> proposal unsure` |
-| `direct`, any other type | The record of that type by `model`: a `want`, `like` or `correction` with `text` the summary and `quote`; a `claim` with `claim` the summary, `mark` `open` and `source` the quote; a `decision` with `ask` and `pick` the summary, `choice` the summary as its one label, `reason` the quote. It counts at once | `<id> <type>` |
+| `direct`, any other type | The record of that type by `model`: a `want`, `like` or `correction` with `text` the summary and `quote`; a `claim` with `claim` the summary, `mark` `open` and `source` the quote; a `decision` with `ask` and `pick` the summary, `choice` a list of one group whose `label` is the summary (the form of `decision.yaml`), `reason` the quote. It counts at once | `<id> <type>` |
 | `off` | Nothing | `off` |
 
 | Exit | Cause |
 | --- | --- |
 | 0 | Done, also when the key is `off` or there is no model command, and when no candidate is kept. |
-| 1 | The model command failed (`the model command failed: <cause>` on standard error, the cause its standard error or its exit code), cannot run (`the model command cannot run: <cause>`), or its reply is not the JSON asked for (no `{`, a bad JSON object, or no list `candidates`; the cause on standard error). Nothing is written. A refused record or a bad `--source` is a traceback, also exit 1; the records before it stay. |
+| 1 | The model command failed (`the model command failed: <cause>` on standard error, the cause its standard error or its exit code), cannot run (`the model command cannot run: <cause>`), or its reply is not the JSON asked for (no `{`, a bad JSON object, or no list `candidates`; the cause on standard error). Nothing is written. A record that the core refuses is a traceback, also exit 1; the records before it stay. |
 | 2 | No run folder, no text on standard input, or an argument list that is not the one above. |
 
 #### transcript
@@ -924,11 +928,11 @@ The transcript files are found as `context-artifacts transcript` finds them (sec
 
 The steps:
 
-1. Exit 2 for no run folder, `--passes` below 1, a rules file that cannot be read, no transcript for the session (also no session named), or a `--since` that is no time.
+1. Exit 2 for no run folder, `--passes` below 1, a rules file that cannot be read, no transcript for the session (also no session named), a `--since` that is no time, or a source `transcript:<session id>` that `context_core.source_problem` refuses. The check comes before any model call or write.
 2. With the key `off`, print `off` and exit 0.
 3. For each pass, one model call; a pass is numbered in its prompt (`pass 1 of 2`). The reply form is `{"candidates": [{"ask", "summary", "quote", "tags"}]}`, with `ask` the question that the choice decided and `quote` the agent's own words, copied from the stretch. With no model command: as `message` (the `status` `off`, `off` printed, exit 0, nothing else written). A pass that fails or gives a reply that is not the JSON asked for exits 1 as `message` does, and nothing is written, also when an earlier pass gave candidates.
-4. The candidates of all passes are joined. A candidate is dropped when its `quote` is empty or is not a piece of the stretch, or it has no `summary`. Code drops the rest whose ask (the `ask`, else the summary) equals the ask of a `decision` or a `question` of the run, or of a candidate already kept in this call, with case, `*`, `_`, backticks and `~`, spacing and closing `. , ; : ! ?` set aside, as the question check of `context-record` does. So each choice is written once.
-5. Each other candidate is a `proposal` of type `decision` by `model`, with source `transcript:<session id>`, `summary`, `quote`, `tags` and `body` the ask. The output and the key are as for `message`: `<id> proposal decision`, or in `direct` mode a `decision` record whose `ask` is the `body`, `<id> decision`.
+4. The candidates of all passes are joined. A candidate is dropped when it has no `summary`. Its `quote` is kept as the model wrote it, also when it is no piece of the stretch (spacing changed, or trimmed); with no quote, the quote is the whole stretch, stripped. Code drops the rest whose ask (the `ask`, else the summary) equals the ask of a `decision` or a `question` of the run, or of a candidate already kept in this call, with case, `*`, `_`, backticks and `~`, spacing and closing `. , ; : ! ?` set aside, as the question check of `context-record` does. So each choice is written once.
+5. Each other candidate is a `proposal` of type `decision` by `model`, with source `transcript:<session id>`, `summary`, `quote`, `tags` and `body` the ask. The output and the key are as for `message`: `<id> proposal decision`, or in `direct` mode a `decision` record whose `ask` is the `body` and whose `choice` is a list of one group, `<id> decision`.
 
 The exits are those of `message`, with exit 2 for the causes in step 1.
 
@@ -951,12 +955,12 @@ The events:
 | Event | Hook (`.claude-plugin/hooks.json`) | Mode | `timeout` | Budget | What it does |
 | --- | --- | --- | --- | --- | --- |
 | `prompt` | `UserPromptSubmit` | waits | 5 s | 1 s | Skips a prompt that is empty or starts with `<task-notification>`. Runs `context-inbox read --budget` with the budget left minus 0.3 s. Unless the prompt starts with `Plannotator Inbox:` (an Inbox reply, whose words the reader records), runs `context-artifacts scan --no-stamp` with source `hook:prompt/<session id>`, author `owner` and the prompt on standard input. Runs no `gh`. Prints the line below. |
-| `propose` | `UserPromptSubmit` | `async`: the session does not wait | the default | none; the proposer call may run 120 s | Skips the prompts that `prompt` skips, a session with no run, and the key `off`. Runs `context-propose message` with source `hook:propose/<ref>` and the text on standard input, then `context-artifacts stamp`. Prints nothing. |
-| `stop` | `Stop` | waits | 10 s | 8 s | Runs `context-inbox read`, so a reaction or a comment that started no turn is recorded at the end of the next turn, then `context-artifacts stamp`. Prints nothing. |
+| `propose` | `UserPromptSubmit` | `async`: the session does not wait | the default | none; the proposer call may run 120 s | Skips the prompts that `prompt` skips, a session with no run, and the key `off`. Runs `context-propose message` with source `hook:propose/<ref>` and the text on standard input, then `context-artifacts stamp --budget`, with the budget of `stop` (8 s) counted from the end of the proposer, minus 0.3 s. Prints nothing. |
+| `stop` | `Stop` | waits | 10 s | 8 s | Runs `context-inbox read`, so a reaction or a comment that started no turn is recorded at the end of the next turn, then `context-artifacts stamp --budget` with the budget left minus 0.3 s. Prints nothing. |
 | `compact` | `PreCompact` | waits | 10 s | 8 s | Runs `context-inbox read`, so nothing waits unread across a compaction, then prints one line on standard output that names `context-print resume --run <run folder>` with its path, for the session after the compaction. |
 | `end` | `SessionEnd` | waits | 2 s | 1.5 s | Runs only `context-inbox read`, the cheapest read. Prints nothing. |
 
-A budget is below its timeout. An event hands what is left of it to `context-inbox read --budget` and starts no call past it, so the harness never stops it in the middle of an append: a record is appended whole or not at all, and a read cut short goes on at the next event.
+A budget is below its timeout and is counted from the start of the process of the event, so the git calls that find the run spend it too. An event hands what is left of it to each call that takes a budget (`context-inbox read --budget`, and in `stop` `context-artifacts stamp --budget`) and starts no call past it. The stamp cuts the limit of each `gh` call to the time left, so a slow `gh` cannot carry `stop` past its timeout. So the harness never stops an event in the middle of an append: a record is appended whole or not at all, a read cut short goes on at the next event, and a mention that the stamp did not reach stays `pending` for the next stamp.
 
 The line of `prompt`: when the reader or the scan wrote a record, or the reader exited 1 (a format break, a card fault), it prints one JSON object on standard output, `{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "context-capture: <parts>"}}`. The parts, joined by `; `: `recorded <id> <type>, ...` for the first two words of each record line the reader and the scan printed (the `cursor` line is not one), and each line the reader printed on standard error when it exited 1, spacing made single. With no part, it prints nothing.
 

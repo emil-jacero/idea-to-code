@@ -19,8 +19,10 @@ The events:
   compact  runs `context-inbox read` and prints one line that names `context-print resume`.
   end      runs `context-inbox read` only.
 A prompt that starts with `<task-notification>` is skipped by `prompt` and `propose`. Each event keeps a budget
-below its hook timeout (`prompt` 1 s, `stop` 8 s, `compact` 8 s, `end` 1.5 s), hands the rest of it to
-`context-inbox read --budget` and starts no call past it; a read cut short goes on at the next event.
+below its hook timeout (`prompt` 1 s, `stop` 8 s, `compact` 8 s, `end` 1.5 s), counted from the start of its
+process, hands the rest of it to `context-inbox read --budget` and, in `stop`, to `context-artifacts stamp
+--budget`, and starts no call past it; a read cut short goes on at the next event. `propose` has no timeout: the
+stamp after its proposer has the budget of `stop`, counted from the end of the proposer.
 """
 import json
 import os
@@ -33,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
 import context_key  # noqa: E402
 
+STARTED = time.monotonic()
 HERE = os.path.dirname(os.path.abspath(__file__))
 HARNESS_PROMPT = "<task-notification>"
 WAKE_PREFIX = "Plannotator Inbox:"
@@ -94,10 +97,11 @@ def is_owner_prompt(data):
 
 
 class Budget:
-    """The time that an event may still spend: a call starts only while `left()` is above 0."""
+    """The time that an event may still spend: a call starts only while `left()` is above 0. It counts from
+    `start`, by default the start of the process, so the git calls of `session_run` spend it too."""
 
-    def __init__(self, seconds):
-        self.end = time.monotonic() + seconds
+    def __init__(self, seconds, start=None):
+        self.end = (STARTED if start is None else start) + seconds
 
     def left(self):
         return self.end - time.monotonic()
@@ -119,8 +123,10 @@ def read_inbox(run, cwd, budget):
 
 
 def stamp(run, cwd, budget):
-    if budget.left() > 0:
-        call("context-artifacts.py", ["stamp", "--run", run], cwd)
+    """Run `context-artifacts stamp` with the rest of the budget, which it keeps to for each `gh` call."""
+    seconds = budget.left() - RESERVE
+    if seconds > 0:
+        call("context-artifacts.py", ["stamp", "--run", run, "--budget", "%.3f" % seconds], cwd)
 
 
 def written_lines(done):
@@ -202,7 +208,8 @@ def propose(data):
         note_fault(run, "the proposer did not finish within %d s" % PROPOSER_LIMIT)
     except Exception as error:  # noqa: BLE001
         note_fault(run, "the proposer did not run: %s" % error)
-    stamp(run, cwd, Budget(BUDGETS["stop"]))
+    # The proposer ran for as long as it took: the stamp has the budget of `stop`, counted from here.
+    stamp(run, cwd, Budget(BUDGETS["stop"], start=time.monotonic()))
 
 
 def stop(data):

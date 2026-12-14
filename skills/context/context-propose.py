@@ -21,13 +21,15 @@ The open questions of the run go to the model with the message, and a candidate 
 agent records that answer with its why. A type the model cannot tell is written as `unsure`. With no model command
 the proposer is off: one `status` of `part` `proposer` and `state` `off` per run, `off` printed, exit 0. A model
 command that fails, or a reply that is not the JSON asked for, writes nothing: exit 1 with the cause on standard
-error. A run folder that does not exist, or no text on standard input, exits 2.
+error. A run folder that does not exist, no text on standard input, or a `--source` that is not `<kind>:<ref>` with a
+known kind exits 2, before anything is read or written.
 
 transcript is the net of the end of a phase. It reads the stretch of the session `--session` (default
 `CLAUDE_CODE_SESSION_ID`) from `--since` (default the time of the run's newest `started` event, else the whole
 file), the owner's and the agent's text of the session and of its sub-agents, as `context-artifacts transcript`
 finds them, and asks the model, in `--passes` passes (default 2), for each choice the agent made. The model
-answers {"candidates": [{"ask", "summary", "quote", "tags"}]}, the quote a piece of the stretch. The lines of the
+answers {"candidates": [{"ask", "summary", "quote", "tags"}]}, the quote a piece of the stretch; a quote that is
+none is kept as the model wrote it. The lines of the
 file `--rules` (one rule per line) go to the model: a choice that a rule dictates is left out. The passes are
 joined, each choice once. Code drops a choice whose ask equals the ask of a `decision` or a `question` of the
 run, with case, emphasis marks, spacing and closing punctuation set aside; each other choice becomes a `proposal`
@@ -119,7 +121,7 @@ def record_body(body):
     A decision takes its ask from the `body` text of the proposal when it holds one, else from the summary."""
     kind, summary, quote = body["type"], body["summary"], body["quote"]
     if kind == "decision":
-        return {"ask": body.get("body") or summary, "choice": {"label": summary}, "pick": summary, "reason": quote}
+        return {"ask": body.get("body") or summary, "choice": [{"label": summary}], "pick": summary, "reason": quote}
     if kind == "claim":
         return {"claim": summary, "mark": "open", "source": quote}
     return {"text": summary, "quote": quote}
@@ -169,6 +171,9 @@ def write_proposal(run, mode, body, source):
 def message(run, source, text):
     if not os.path.isdir(run):
         return context_core.wrong("no run folder: %s" % run)
+    problem = context_core.source_problem(source)
+    if problem:
+        return context_core.wrong(problem)
     if not text.strip():
         return context_core.wrong("message needs the owner's text on standard input")
     mode = context_key.capture_proposals(os.getcwd())
@@ -269,12 +274,13 @@ def recorded_asks(run):
 
 
 def net_body(candidate, text):
-    """The proposal body of a choice of the net, or None when it holds no summary or no quote of the stretch."""
+    """The proposal body of a choice of the net, or None when it holds no summary. The quote is the model's
+    words, also when they are no exact piece of the stretch; with no quote, the proposal holds the whole stretch."""
     quote = candidate.get("quote")
-    if not isinstance(quote, str) or not quote.strip() or quote.strip() not in text:
-        return None
-    body = proposal_body({"type": "decision", "summary": candidate.get("summary"), "quote": quote.strip(),
+    body = proposal_body({"type": "decision", "summary": candidate.get("summary"), "quote": quote,
                           "tags": candidate.get("tags")}, text)
+    if body is not None and isinstance(quote, str) and quote.strip():
+        body["quote"] = quote.strip()
     ask = candidate.get("ask")
     if body is not None and isinstance(ask, str) and ask.strip():
         body["body"] = " ".join(ask.split())
@@ -307,6 +313,10 @@ def transcript(argv):
     files = reader.transcript_files(session, top or os.getcwd())
     if not files:
         return context_core.wrong("no transcript for the session: %s" % (session or "(none named)"))
+    source = "transcript:%s" % session
+    problem = context_core.source_problem(source)
+    if problem:
+        return context_core.wrong(problem)
     if args.since:
         since = reader.parse_clock(args.since)
         if since is None:
@@ -318,7 +328,6 @@ def transcript(argv):
         print("off")
         return 0
     text = stretch_text(args.run, files, since)
-    source = "transcript:%s" % session
     chosen = []
     for number in range(1, args.passes + 1):
         reply, failed = ask_model(NET_PROMPT % (number, args.passes, rules), text)

@@ -428,7 +428,9 @@ reference](../../skills/context/REFERENCE.md).
   copies the Inbox again and looks up the state of the pull requests that were named. The
   compaction hook copies the Inbox before a compaction and tells the session, after it, to read the
   run again. The session-end hook copies the Inbox once more, within a second and a half. Each hook
-  stops at its own time limit and never blocks a prompt.
+  keeps a budget below its time limit, counted from its start, and starts no call past it, also when
+  `gh` is slow; a pull request that it did not reach is looked up at the next turn end. A hook never
+  blocks a prompt.
 - The *proposer* runs in a second hook that does not make the session wait, on each owner prompt.
   It asks a model for the lasting wants, likes, corrections, choices and facts in the owner's message,
   and writes each as a *proposal*: a record that waits for the owner's word. It leaves out what
@@ -441,6 +443,9 @@ reference](../../skills/context/REFERENCE.md).
 - The *phase-end batch* is one card for each proposal of the phase. The owner keeps it as it is,
   keeps it and makes it a rule, a check, a decision record or a glossary term, drops it, or answers in
   their own words. The answer is read from the Inbox, or typed in the chat when Plannotator is off.
+
+No skill runs the transcript net or sends the batch yet: the commands exist, and the skills move to
+them in change 6.
 
 **Without it.** The log holds only what a skill or a person writes by hand and what the Inbox reader
 copies when a skill runs it. No proposal is made and no batch is sent. A proposal waits for the

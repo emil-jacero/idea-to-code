@@ -454,6 +454,22 @@ def first_line_key(ask):
     return " ".join(text.lower().split()).rstrip(" ?!.:;,")
 
 
+# The six choices of a batch card, in the order of the spec (A batch card holds the six choices), each with the
+# `output` that a keep of it gives on the `confirm`; `drop` gives none. `context-print batch` prints the card and
+# `context-inbox` reads its answer, so both take the card from here.
+BATCH_PICKS = {"keep as it is": "none", "keep, and make it a rule": "rule",
+               "keep, and make it a check": "check", "keep, and make it a decision record": "decision-record",
+               "keep, and make it a glossary term": "glossary-term", "drop": None}
+BATCH_CHOICES = tuple(BATCH_PICKS)
+# The line of the card of an `unsure` proposal: none of the six choices names a type.
+BATCH_UNSURE_LINE = "The type is not set: your own words set the type, such as `a decision`."
+
+
+def batch_first_line(kind, summary):
+    """The first line of the batch card of a proposal of type `kind`, which the reader of the answer matches."""
+    return "Keep this as a %s: %s?" % (kind, " ".join(str(summary or "").split()))
+
+
 class State:
     """What a replay of a log gives. Each list holds record ids in log order, each map a newest value by id.
 
