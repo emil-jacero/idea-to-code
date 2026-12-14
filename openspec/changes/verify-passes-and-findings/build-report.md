@@ -214,6 +214,33 @@ Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
 
+Round 4 of verify run 1, after pass 4 (full, `ebe6467..0a76b1f`, `Base: origin/main`): 6 findings, 10 leads. Pass 4 followed the third round, so each of its six findings went to the owner as one question; the owner answered each with Fix it, and that answer starts this round, outside the count of three.
+
+### Round 4: findings, routes and outcomes
+
+- Test first, fixed: F115 (the verdict counted only the records of the pass that just ran, so a finding that a round left open dropped out of every later report, and verify could pass with it open). The delta `finding-records` now lists each finding of an earlier pass that is still open in the report, with the scenario "A finding that an earlier pass left open"; the delta `fix-rounds` says that verify does not pass while one is open, with the scenario "A finding that a round left open". `findings.py report` prints them under `## Open from earlier passes`, and the verify skill, the fix round and the autonomy rules count them. The debt entry D33 of the lead F120, which repeated F115, is closed with it.
+- Fix, fixed: F117 (a bug that a code writer listed under Bugs left waited until after the third round). It goes to the owner again after the round whose code writer listed it, as before the change. F119 (the verify skill said that a stage starts only when the stage before it is done, while the readers start beside the mechanical sub-agent). That line now names the one exception.
+- Docs, fixed: F121 (a dated note of 2026-12-14 in the research note on harness primitives), F122 (the comment of the commands block of `examples/i2c.yaml` now says what the key reference says), F123 (the general command rule of setup's step 5 names the three verify commands as its exception). The docs writer also corrected the reference doc of verify where the fixes of F115 and F117 made it stale.
+- The Delivers lines of S3 and S13 in `design.md` now name the two new scenarios, and the `report` line of the interface sheet names the new section.
+
+### Round 4: commits
+
+- `1b4216e` test(verify): list the open findings of earlier passes in the report (`Tests-For: verify`), with the two spec edits, the `report` line and the Delivers lines of `design.md`. Red check: 12 tests red on their assertions, 0 errors.
+- `d1e5087` fix(verify): count open findings of earlier passes and ask bugs left. Test lock against `1b4216e`: no difference. Whole suite: 40 files passed.
+- `ee99311` docs(verify): correct the stale text that verify pass 4 found. The test command and the check command ran after it.
+
+### Round 4: questions to the owner
+
+- After the third round, one question per open finding, Fix it or Keep it: Fix it for each of F115, F117, F119, F121, F122 and F123.
+
+### Round 4: leads
+
+F108 (D27), F109 (D28), F110 (D29), F111 (D30), F112 (D31), F116 (D32), F120 (D33, closed with F115), F124 (D34), F125 (D35), F126 (D36): each stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names.
+
+Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
+
 ### Answers
 
 - Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
