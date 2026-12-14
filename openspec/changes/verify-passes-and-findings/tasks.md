@@ -60,8 +60,8 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 ## 10. The route and the outcome of a record
 
-- [ ] 10.1 Add tests at the command line of `findings.py set` for the scenarios The owner keeps a finding and The routes of a round.
-- [ ] 10.2 Add `set` to `findings.py`, with the debt entry of a kept finding; the tests of 10.1 pass.
+- [x] 10.1 Add tests at the command line of `findings.py set` for the scenarios The owner keeps a finding and The routes of a round.
+- [x] 10.2 Add `set` to `findings.py`, with the debt entry of a kept finding; the tests of 10.1 pass.
 
 ## 11. The decisions reader and the criterion changed-decision
 

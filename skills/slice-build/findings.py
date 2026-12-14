@@ -19,6 +19,13 @@ commit of the pass, and prints its id, `D<n>`, after the id of the record.
 `findings.py done --change <name> --pass <n> --check <check> [--note <line>]` marks a check as run
 on the pass; a note is printed at the end of the report.
 
+`findings.py set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs>]
+[--outcome <fixed|kept|answered|open>] [--type <security|code|test|docs>]` writes the route or the
+outcome of the record that `--id` names, as given, and no other field but `debt`. The outcome
+`kept` needs `--type` and a record with a place, and adds a debt entry at the place of the record
+and the `to` commit of its pass, as `add` does for a lead; the record's `debt` holds its id, which
+the call prints. A route and the other outcomes add no entry.
+
 `findings.py report --change <name> --pass <n>` prints the report of the pass in Markdown.
 
 `findings.py docs --change <name> --base <branch>` runs the docs checks by machine. It reads, writes
@@ -60,6 +67,8 @@ try:
 except ImportError:  # no lock on a system without fcntl
     fcntl = None
 
+ROUTES = ("fix", "test-first", "owner", "past-commit", "docs")
+OUTCOMES = ("fixed", "kept", "answered", "open")
 KINDS = ("finding", "lead", "outside", "answered")
 MECHANICAL = ("test", "check", "slice_check", "test_lock", "doc_examples", "retired_name",
               "removed_link", "scenario_line", "fails_when_line", "libraries", "past_commits")
@@ -109,6 +118,12 @@ def build_parser():
     done.add_argument("--pass", dest="pass_number", required=True, type=int)
     done.add_argument("--check", required=True, help="one of the twenty checks")
     done.add_argument("--note", help="a line for the end of the report")
+    setter = sub.add_parser("set", help="write the route or the outcome of a record")
+    setter.add_argument("--change", required=True)
+    setter.add_argument("--id", dest="record_id", required=True, help="F<n>")
+    setter.add_argument("--route", help="|".join(ROUTES))
+    setter.add_argument("--outcome", help="|".join(OUTCOMES))
+    setter.add_argument("--type", dest="debt_type", help="|".join(debt.TYPES))
     report = sub.add_parser("report", help="print the report of a pass")
     report.add_argument("--change", required=True)
     report.add_argument("--pass", dest="pass_number", required=True, type=int)
@@ -284,6 +299,48 @@ def add_record(root, args):
         })
         save(path, data)
     print(record_id + (" " + debt_id if debt_id else ""))
+
+
+def set_record(root, args):
+    if args.route is None and args.outcome is None:
+        raise Refusal("set needs --route or --outcome")
+    if args.route is not None and args.route not in ROUTES:
+        raise Refusal("--route is one of %s" % ", ".join(ROUTES))
+    if args.outcome is not None and args.outcome not in OUTCOMES:
+        raise Refusal("--outcome is one of %s" % ", ".join(OUTCOMES))
+    keeps = args.outcome == "kept"
+    if (keeps or args.debt_type is not None) and args.debt_type not in debt.TYPES:
+        raise Refusal("%s needs --type, one of %s"
+                      % ("the outcome kept" if keeps else "--type", ", ".join(debt.TYPES)))
+    path = file_of(root, args.change)
+    with locked(root):
+        data = load(path)
+        matches = [r for r in data["findings"] if r.get("id") == args.record_id]
+        if not matches:
+            raise Refusal("the change holds no record %s" % args.record_id)
+        record = matches[0]
+        debt_id = None
+        if keeps and not record.get("where"):
+            raise Refusal("%s has no place, so it cannot be kept as debt" % args.record_id)
+        if keeps and not record.get("debt"):
+            current = find_pass(data, record.get("pass"))
+            try:
+                debt_id = debt.add_entry(root, args.debt_type, record["why"], record["where"],
+                                         record["why"], current["to"], args.change,
+                                         record["pass"], record["check"], record["id"])
+            except debt.Refusal as err:
+                raise Refusal(str(err))
+            except debt.Failure as err:
+                raise Failure(str(err))
+        if args.route is not None:
+            record["route"] = args.route
+        if args.outcome is not None:
+            record["outcome"] = args.outcome
+        if debt_id:
+            record["debt"] = debt_id
+        save(path, data)
+    if debt_id:
+        print(debt_id)
 
 
 def mark_done(root, args):
@@ -522,7 +579,7 @@ def docs_checks(root, change, base):
 def run(argv):
     args = build_parser().parse_args(argv)
     if not args.command:
-        raise Refusal("no command: pass, add, done, report or docs")
+        raise Refusal("no command: pass, add, done, set, report or docs")
     root = repo_root(args.root)
     if args.command == "pass":
         start_pass(root, args.change, args.base, args.rules)
@@ -530,6 +587,8 @@ def run(argv):
         add_record(root, args)
     elif args.command == "done":
         mark_done(root, args)
+    elif args.command == "set":
+        set_record(root, args)
     elif args.command == "docs":
         hits = docs_checks(root, args.change, args.base)
         for hit in hits:
