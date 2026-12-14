@@ -282,4 +282,80 @@ No test lock failed, and no check command failed before a commit.
 
 ### Answers
 
-- Answer: past | 3865b95caef6644fcb0c5d83a3c85fc625c5e4ff | pending | title of 72 characters, one over the limit | asked 2026-12-13
+The question on `3865b95` was asked on 2026-12-13; the owner's answer is recorded under Fix round, Answers.
+
+## Fix round
+
+The round after the first verify pass. Base: context-inbox (the branch is stacked on change 2).
+
+Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records (repo.rules.commit absent: defaults of `idea-to-code:commit`); AGENTS.md ## Text rules
+
+Check command: `python3 -I -B maintainer/check_tree.py`, passed before the tests commit, the fix commit and the reference commit of the round
+
+The first verify pass gave 5 findings and 8 leads. The test command (2638 tests), the check command and the test lock passed. The owner also asked for a reference document of every field and method of the system.
+
+### Findings, routes and outcomes
+
+| Finding of verify | Route | Outcome |
+| --- | --- | --- |
+| 1. The module docstring of `context-artifacts.py` left `--no-stamp` out of the `scan` usage line and said "four kinds" for six | Fix | Fixed in `221ca0a`. The reader's docstring, which gave three fields for its output lines while the extractor's lines have four, was the same breach and is fixed there too |
+| 2. Past commit `3865b95`: a title of 72 characters | Past commit | The owner kept it (see Answers) |
+| 3. Unasked work: the Inbox reader skipped a failed scan in silence | Owner, then Test first | The owner chose a fault. New requirement "A failed scan of a message is a fault" with the scenario "A scan that fails". Fixed in `221ca0a`: one `status` fault with `part` `inbox`, the message id in `ref` and the exit in `why`, once for each message; the read still exits 0 |
+| 4. Unasked work: `transcript` exits 2 on a bad `--since` and looks under `CLAUDE_CONFIG_DIR` first | Owner | The owner kept both. New requirement "The transcript is found through the folder of Claude Code" with two scenarios, each a guard test with a break check; the interface sheets of `design.md` and `docs/design/context-system.md` name them |
+| 5. `scan` exited 1 when the core refused a bad `--source`, while the spec says exit 0 for every text | Test first | New requirement "A wrong source is a wrong call". Fixed in `221ca0a`: `scan` checks the source before it reads the text and exits 2 |
+| Lead. `transcript` credited the owner with harness lines: 101 of 485 records on a real transcript | Owner, then Test first | The owner chose a fix with a spec change. New requirement "A transcript credits the owner only with the owner's own lines" with the scenarios "Harness lines" and "A sub-agent's prompt". Fixed in `221ca0a`: no record for a line marked `isMeta` or `isCompactSummary`, an `origin` kind other than `human`, or a text that starts with `<task-notification>`; a user line of a sub-agent's file is by `agent` |
+| Lead. `docs/guide#2` was read as a pull request of `docs/guide` | Owner, then Test first | New requirement "A path with an anchor is no pull request". Fixed in `221ca0a` |
+| Lead. JSON escapes stayed at the end of a path, and the repo root was recorded as `.` | Owner, then Test first | New requirement "JSON escapes and the repo root are not paths" with two scenarios. Fixed in `221ca0a` |
+| Lead. A `PR #N` with no GitHub remote was marked `repo_assumed` | Owner, then Test first | The scenario "A PR word with no GitHub remote" now also asks for no `repo_assumed`. Fixed in `221ca0a` |
+| Lead. `written_keys` read the whole log for each line, so `transcript` was quadratic | Owner, then Fix | Fixed in `221ca0a`: the log is read once for each run of a command, and each record written is added to the keys in memory. A text with no fence line no longer runs the matchers twice |
+| Lead. The hand-over to the extractor had no time budget | Owner, then Test first | New requirement "The hand-over keeps to the budget" with the scenario "A budget spent before a scan". Fixed in `221ca0a`: a scan starts only while `--budget` is not spent; the ids not handed over are kept as `unscanned` in `inbox-cursor.json`, and the next read hands them over first, from the run folder's raw copy |
+| Owner request. A reference document: "a specification detailing all fields and methods and what they mean and do" | Docs | `skills/context/REFERENCE.md`, written in `14f5c39` (task 13.1). It cannot stand in `docs/reference/`, which check f of the tree check keeps to the eight flow documents. Changes 4 to 6 each add their part in their docs pass |
+
+### Questions to the owner
+
+Five, in three Inbox messages:
+
+- "Keep commit `3865b95` with its 72-character title?" Answer: Keep it as it is (the recommendation).
+- "What should the Inbox reader do when the artifact scan of a message fails?" Answer: write one status fault per failed scan; the read still exits 0 (the recommendation).
+- "Keep the two small additions of the `transcript` command that no spec line asks for?" Answer: keep both, and add them to the interface sheet and the spec (the recommendation).
+- "Which leads should fix round 1 act on?" Answer: the transcript authors, the anchor false hits, the escapes in paths, the `repo_assumed` mark, the speed of the log read, and the time budget of the hand-over.
+- "Keep commit `3c6b5f9`, whose `Tests-For: verify` line is not read as a trailer?" Answer: Keep it as it is (the recommendation).
+
+### Commits
+
+- `3c6b5f9` test(context): cover the verify 1 findings of the artifact extractor. It carries the spec edits of the round: seven new requirements and one changed scenario in `specs/context-artifacts/spec.md`, the interface sheets of `design.md` and `docs/design/context-system.md`, and sections 12 and 13 of `tasks.md`. Its `Tests-For: verify` line stands in a paragraph of its own above `Co-Authored-By`, so git reads no such trailer (see Answers). The session's later commits take their message from a file.
+- `221ca0a` fix(context): credit the owner only with own lines and bound the scans
+- `14f5c39` docs(context): add the reference of the context system
+
+### Checks
+
+- Red check by hand: `maintainer.test_context_artifacts` ran 160 tests with 21 failures, each on an assertion and none on an error, all in the new section "Fix round 1" (the 6 harness subtests and 2 wrong-source subtests count one each). The 2 guard tests passed, each with a break check.
+- Test lock against `3c6b5f9`: no test file or fixture differs, and none is untracked.
+- Full suite after the code: 2661 tests OK, 8 skipped (exit 0).
+- Check command before each commit: 19 checks, 0 failed.
+
+### Leads
+
+Leads of verify that the owner did not choose, and new ones of the round:
+
+- A commit recorded with no GitHub remote holds `exists: true`, while the design and the spec say "no stamp"; the scenario asks only for no `state`. A wording gap.
+- Judgement, Duplicated Code: `scan` and `transcript` repeat the run-folder check, the checkout lookup and the setup of the tracked files and top folders.
+- Judgement, Data Clumps: `run`, `top`, `tracked` and `tops` travel together through `record_text` and `mentions`.
+- Judgement: the subparsers of `run_cli` are named `one`, `two` and `three`.
+- `transcript` makes one `gh` call for each line that names a pull request.
+- A text with a real fence line still runs the matchers twice, because the git calls are not cached (the code writer's Bugs left; no record changes).
+- New: a user line of the owner's own `!` command output (`<bash-stdout>`, `<local-command-stdout>`, with no `origin`) is still read as text of the owner.
+- New: the order of two kept messages between themselves at the next read is not fixed by the spec.
+
+- Found by the reference writer, where a docstring or the design differs from the code (the reference follows the code):
+  - The docstrings of `context-artifacts.py` and `context-inbox.py` give exits 0 and 2, but both exit 1 when the core refuses a record.
+  - `docs/design/context-system.md` names fifteen types for the first release, of which twelve are built (`proposal`, `confirm` and `lead` come in changes 4 and 5); it gives `source` as `kind` and `ref`, which the code writes as one string `<kind>:<ref>`; and it gives `repo` as null with no GitHub remote, where the code leaves the key out.
+  - The core supports `waits_for` in a type file, but no built type sets it, so `check --settled` can never report a waiting record today.
+  - `context-inbox` writes `card` in a `status` body that `status.yaml` does not list (the lead of change 2, still open).
+  - The docstring of `context-record.py` does not give the `--by` default, the `--source` default, or that the `quote` rule for `by owner` covers every type with a `quote` field.
+  - The scope `flow` is allowed in `question` and `decision`, but `context-print decisions` has no section for it, so such an item is not printed.
+
+### Answers
+
+- Answer: past | 3865b95caef6644fcb0c5d83a3c85fc625c5e4ff | keep | title of 72 characters, one over the limit; the owner kept it | 2026-12-14T07:15Z
+- Answer: past | 3c6b5f9b3dfbf751886c67a031a952b54ff79d31 | keep | Tests-For: verify stands in a paragraph of its own, so git reads no such trailer; the owner kept it | 2026-12-14T07:34Z
