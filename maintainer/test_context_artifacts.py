@@ -47,6 +47,13 @@ Slice S7 (Bare file names): a name with a known extension and no folder. The scr
 named `design.md` and a `docs/redesign.md`, whose name only ends in `design.md` and is no candidate; and no
 `gates.json`. An untracked `gates.json` lies in the work tree, so only `git ls-files` can tell that no file of that
 name is tracked.
+
+Slice S8 (Fences, repeats and ids): the `in_fence` mark, one record for each location and source, and the matchers
+of Inbox message ids and session ids. The scratch repo of these tests tracks one `guide.md` (`docs/guide.md`) and
+`skills/build/SKILL.md`, and has the `origin` https://github.com/acme/scratch.git. A location is its normal form, so
+`docs/guide.md`, `docs/guide.md:12` and the bare `guide.md` are one location, and a pull request reference and its
+link are one. A `msg_` id is `msg_` and 26 characters, the form of the Inbox ids; its normal form is `inbox:<id>`.
+A session id is a UUID in lower case; its normal form is `session:<id>`. The ids and the UUIDs are made up.
 """
 import json
 import os
@@ -1416,6 +1423,203 @@ class BareNameDoneWhenTest(BareNameBase):
         self.assertIs(found["design.md"].get("ambiguous"), True, found["design.md"])
         self.assertEqual(sorted(found["design.md"].get("candidates") or []), DESIGN_CANDIDATES)
         self.assertTrue(all(b["kind"] == "path" for b in found.values()))
+
+
+
+MSG_ID = "msg_01HXTESTSCANREF00000000000"
+SESSION_UUID = "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f"
+LINK_UUID = "9d8c7b6a-5f4e-4d3c-8b2a-0f1e2d3c4b5a"
+FENCE = "`" * 3
+
+
+class FenceBase(ScanBase):
+    """A scratch repo with URL_FILES (one `guide.md`, `skills/build/SKILL.md`) and the `origin` SCRATCH_ORIGIN."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-fences")
+        make_repo(self.repo, self.home, files=URL_FILES, origin=SCRATCH_ORIGIN)
+
+    def of_kind(self, kind):
+        return [r for r in self.artifacts() if r["body"].get("kind") == kind]
+
+    def by_normalized(self):
+        found = {}
+        for record in self.artifacts():
+            found.setdefault(record["body"]["normalized"], []).append(record["body"])
+        return found
+
+    def one_body(self, normalized):
+        found = self.by_normalized().get(normalized, [])
+        self.assertEqual(len(found), 1, self.artifacts())
+        return found[0]
+
+
+class FenceTest(FenceBase):
+    TEXT = ("Run this:\n\n%s\ncat docs/guide.md\n%s\n\nThen read `skills/build/SKILL.md` in full.\n"
+            % (FENCE, FENCE))
+
+    def test_mention_in_a_fence_is_marked_in_fence_and_one_in_inline_code_is_not(self):
+        """Fails when: the path in the fenced block has no `in_fence` true, or the path in inline code is marked."""
+        # Scenario: A mention in a fence.
+        self.scan_ok(self.TEXT)
+        self.assertIs(self.one_body("docs/guide.md").get("in_fence"), True, self.artifacts())
+        self.assertFalse(self.one_body("skills/build/SKILL.md").get("in_fence"), self.artifacts())
+
+    def test_fence_with_a_language_word_marks_its_mention_in_fence(self):
+        """Fails when: a fence that opens with a language word (as agents write it) is not read as a fence."""
+        # Scenario: A mention in a fence (a fence line with a language word).
+        self.scan_ok("Run this:\n\n%sbash\ncat docs/guide.md\n%s\n" % (FENCE, FENCE))
+        self.assertIs(self.one_body("docs/guide.md").get("in_fence"), True, self.artifacts())
+
+    def test_mention_after_the_fence_closes_is_not_marked_in_fence(self):
+        """Fails when: the closing fence line does not end the block, so a mention in prose after it is marked."""
+        # Scenario: A mention in a fence (the mark ends with the block).
+        self.scan_ok("%s\ncat docs/guide.md\n%s\n\nNow skills/build/SKILL.md is next.\n" % (FENCE, FENCE))
+        self.assertIs(self.one_body("docs/guide.md").get("in_fence"), True, self.artifacts())
+        self.assertFalse(self.one_body("skills/build/SKILL.md").get("in_fence"), self.artifacts())
+
+    def test_url_and_reference_in_a_fence_are_marked_in_fence(self):
+        """Fails when: only paths get the mark, so a URL or a pull request reference in a fenced block is unmarked."""
+        # Requirement: Fences, repeats and ids ("a mention inside a fenced code block").
+        self.scan_ok("%s\ncurl https://docs.acme.test/guide\ngh pr view acme/tools#42\n%s\n" % (FENCE, FENCE))
+        self.assertIs(self.one_body("https://docs.acme.test/guide").get("in_fence"), True, self.artifacts())
+        self.assertIs(self.one_body("acme/tools#42").get("in_fence"), True, self.artifacts())
+
+
+class NamedTwiceTest(FenceBase):
+    def test_location_named_three_times_in_three_forms_gives_one_record(self):
+        """Fails when: a repeat of the path, the path with a line number or its bare name writes a record of its own,
+        though each names the one location `docs/guide.md`."""
+        # Scenario: A location named twice (named three times: the same words twice, then with a line number and
+        # as a bare name).
+        done = self.scan_ok("Read docs/guide.md, then `docs/guide.md` again; see docs/guide.md:12 and keep guide.md open.\n")
+        self.assertEqual(len(done.stdout.splitlines()), 1, done.stdout)
+        found = self.of_kind("path")
+        self.assertEqual([r["body"]["normalized"] for r in found], ["docs/guide.md"], self.artifacts())
+
+    def test_pull_request_named_by_reference_and_by_link_gives_one_record(self):
+        """Fails when: `acme/tools#42` and its pull request link give two records of the one place `acme/tools#42`."""
+        # Scenario: A location named twice (a pull request by reference and by link).
+        done = self.scan_ok("See acme/tools#42, that is https://github.com/acme/tools/pull/42 on GitHub.\n")
+        self.assertEqual(len(done.stdout.splitlines()), 1, done.stdout)
+        self.assertEqual([r["body"]["normalized"] for r in self.of_kind("pr_or_issue")], ["acme/tools#42"],
+                         self.artifacts())
+
+
+class SecondScanTest(FenceBase):
+    TEXT = ("Read docs/guide.md and https://docs.acme.test/guide/ first, then acme/tools#42.\n")
+
+    def test_second_scan_of_the_same_text_and_source_writes_nothing_and_prints_nothing(self):
+        """Fails when: the one record per location and source is kept only inside one run of `scan`, not against
+        the records already in the log."""
+        # Scenario: A second scan of the same text.
+        first = self.scan_ok(self.TEXT)
+        self.assertEqual(len(first.stdout.splitlines()), 3, first.stdout)
+        before = self.records()
+        again = self.scan_ok(self.TEXT)
+        self.assertEqual(again.stdout, "")
+        self.assertEqual(self.records(), before)
+
+    def test_second_scan_with_another_source_writes_the_records_of_that_source(self):
+        """Fails when: the check against the log ignores the source, so a second message that names the same places
+        writes nothing, or a repeat of the first source writes again."""
+        # Requirement: Fences, repeats and ids ("one record for each location and source").
+        self.scan_ok(self.TEXT)
+        self.scan_ok(self.TEXT)
+        other = self.scan_ok(self.TEXT, source="inbox:msg-2")
+        self.assertEqual(len(other.stdout.splitlines()), 3, other.stdout)
+        sources = sorted((r["source"], r["body"]["normalized"]) for r in self.artifacts())
+        places = ["acme/tools#42", "docs/guide.md", "https://docs.acme.test/guide"]
+        self.assertEqual(sources, sorted([("inbox:msg-1", p) for p in places] + [("inbox:msg-2", p) for p in places]))
+
+
+class InboxMessageIdTest(FenceBase):
+    TEXT = "The plan is in %s of the thread.\n" % MSG_ID
+
+    def test_msg_id_of_26_characters_is_recorded_as_other_inbox_message_ref(self):
+        """Fails when: a `msg_` id writes no record, or one of another kind, subkind or normal form."""
+        # Scenario: An Inbox message id.
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual(len(found), 1, found)
+        body = found[0]["body"]
+        self.assertEqual(body["kind"], "other")
+        self.assertEqual(body.get("subkind"), "inbox_message_ref")
+        self.assertEqual(body["location"], MSG_ID)
+        self.assertEqual(body["normalized"], "inbox:" + MSG_ID)
+        self.assertEqual(body["author"], "owner")
+        self.assertEqual(found[0]["source"], "inbox:msg-1")
+
+    def test_msg_id_prints_its_line(self):
+        """Fails when: the record of a `msg_` id is written but its output line is missing or names another form."""
+        # Scenario: An Inbox message id (the output line of the interface sheet).
+        done = self.scan_ok(self.TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact other inbox:%s$" % (ID, MSG_ID))
+
+    def test_msg_word_of_another_length_writes_no_record(self):
+        """Fails when: the matcher takes any `msg_` word, or a part of a longer one, beside the 26-character id."""
+        # Scenario: An Inbox message id ("a `msg_` id of 26 characters").
+        self.scan_ok("Compare %s with msg_01HXSHORT and %sX here.\n" % (MSG_ID, MSG_ID))
+        found = self.of_kind("other")
+        self.assertEqual([r["body"]["normalized"] for r in found], ["inbox:" + MSG_ID], self.artifacts())
+
+
+class SessionIdTest(FenceBase):
+    TEXT = "That came up in session %s yesterday.\n" % SESSION_UUID
+
+    def test_uuid_is_recorded_as_other_session_id(self):
+        """Fails when: a UUID writes no record, or one of another kind, subkind or normal form."""
+        # Scenario: A session id.
+        self.scan_ok(self.TEXT)
+        found = self.artifacts()
+        self.assertEqual(len(found), 1, found)
+        body = found[0]["body"]
+        self.assertEqual(body["kind"], "other")
+        self.assertEqual(body.get("subkind"), "session_id")
+        self.assertEqual(body["location"], SESSION_UUID)
+        self.assertEqual(body["normalized"], "session:" + SESSION_UUID)
+        self.assertEqual(body["author"], "owner")
+
+    def test_uuid_prints_its_line(self):
+        """Fails when: the record of a UUID is written but its output line is missing or names another form."""
+        # Scenario: A session id (the output line of the interface sheet).
+        done = self.scan_ok(self.TEXT)
+        printed = done.stdout.splitlines()
+        self.assertEqual(len(printed), 1, done.stdout)
+        self.assertRegex(printed[0], r"^%s artifact other session:%s$" % (ID, SESSION_UUID))
+
+    def test_uuid_inside_a_url_is_not_a_session_id(self):
+        """Fails when: the UUID matcher reads the text before URLs are masked, so the id inside a claude.ai link
+        gives a second `session_id` record."""
+        # Requirement: URLs are masked and kept apart from paths ("before any other matcher runs").
+        self.scan_ok("Session %s made https://claude.ai/artifact/%s for us.\n" % (SESSION_UUID, LINK_UUID))
+        found = [r["body"] for r in self.of_kind("other")]
+        self.assertEqual([(b.get("subkind"), b["normalized"]) for b in found],
+                         [("session_id", "session:" + SESSION_UUID)], self.artifacts())
+        self.assertEqual(len(self.of_kind("claude_artifact")), 1, self.artifacts())
+
+
+class FencesRepeatsIdsDoneWhenTest(FenceBase):
+    TEXT = ("Run this:\n\n%s\ncat docs/guide.md\n%s\n\nThen `skills/build/SKILL.md` and skills/build/SKILL.md again,\n"
+            "from %s in session %s.\n" % (FENCE, FENCE, MSG_ID, SESSION_UUID))
+
+    def test_fence_mark_one_record_per_location_and_both_ids_and_a_second_scan_writes_nothing(self):
+        """Fails when: one of the four records is missing, doubled or wrongly marked, or a second scan adds one."""
+        # Done when: a fenced mention is marked `in_fence` and an inline one is not, a location named twice or
+        # scanned twice gives one record, and a `msg_` id and a UUID are recorded as kind `other`.
+        first = self.scan_ok(self.TEXT)
+        self.assertEqual(len(first.stdout.splitlines()), 4, first.stdout)
+        self.assertIs(self.one_body("docs/guide.md").get("in_fence"), True)
+        self.assertFalse(self.one_body("skills/build/SKILL.md").get("in_fence"))
+        self.assertEqual(self.one_body("inbox:" + MSG_ID)["kind"], "other")
+        self.assertEqual(self.one_body("session:" + SESSION_UUID)["kind"], "other")
+        before = self.records()
+        again = self.scan_ok(self.TEXT)
+        self.assertEqual(again.stdout, "")
+        self.assertEqual(self.records(), before)
 
 
 if __name__ == "__main__":
