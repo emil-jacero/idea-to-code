@@ -1,0 +1,13 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "assumption"
+    ],
+    "reason": "The plan rests on eleven choices of the agent, among them the withdrawal of an open build-or-park question and the rule that a marked item is no verdict. It touches no public contract and is not breaking.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-14T11:34:24Z"
+  }
+}
