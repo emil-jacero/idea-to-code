@@ -10,27 +10,32 @@ before. Leads, items outside the change and answered records do not count.
 
 `findings.py add --change <name> --pass <n> --check <check> --kind
 <finding|lead|outside|answered> --why <one sentence> [--where <path>:<line>[-<line>]]
-[--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]` writes one record
-and prints its id, `F<n>`. A finding needs `--cites`: the rule, the requirement, the scenario, the
-CWE id or the answer that it breaks. Each kind but `answered` needs `--where`. A lead and an
+[--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]
+[--thread-id <id>] [--thread-name <name>]` writes one record and prints its id, `F<n>`. A finding
+needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks.
+Each kind but `answered` needs `--where`. A lead and an
 outside item need `--type`, and the call also adds a debt entry with `debt.py add`, at the `to`
-commit of the pass, and prints its id, `D<n>`, after the id of the record.
+commit of the pass, with the thread that the call gave, and prints its id, `D<n>`, after the id of
+the record. The thread is the thread of the run in the Inbox; it goes to the debt entry only, and
+`findings.yaml` holds no thread.
 
 `findings.py done --change <name> --pass <n> --check <check> [--note <line>]` marks a check as run
 on the pass; a note is printed at the end of the report.
 
 `findings.py set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs>]
-[--outcome <fixed|kept|answered|open>] [--type <security|code|test|docs>]` writes the route or the
-outcome of the record that `--id` names, as given, and no other field but `debt`. The outcome
+[--outcome <fixed|kept|answered|open>] [--type <security|code|test|docs>] [--thread-id <id>]
+[--thread-name <name>]` writes the route or the outcome of the record that `--id` names, as given,
+and no other field but `debt`. The outcome
 `kept` needs `--type` and a record with a place, and adds a debt entry at the place of the record
-and the `to` commit of its pass, as `add` does for a lead; the record's `debt` holds its id, which
-the call prints. A route and the other outcomes add no entry.
+and the `to` commit of its pass, with the thread that the call gave, as `add` does for a lead; the
+record's `debt` holds its id, which the call prints. A route and the other outcomes add no entry.
 
 `findings.py report --change <name> --pass <n>` prints the report of the pass in Markdown: the
 three first lines, `## Findings` with one section per check that ran, `## Open from earlier
 passes`, `## Leads`, `## Outside the change`, `## Answered`, then the notes. `## Open from earlier
 passes` lists each record of the kind `finding` of an earlier pass whose outcome is empty or
-`open`, in the line form of a finding, and says `None.` with no such record.
+`open`, in the line form of a finding with `From pass <n>, to <commit>.` at its end: the pass of
+the record and the full `to` commit of that pass. It says `None.` with no such record.
 
 `findings.py docs --change <name> --base <branch>` runs the docs checks by machine. It reads, writes
 no file and takes no lock. It prints one line per hit, `<path>:<line>: retired name <name>` or
@@ -120,6 +125,8 @@ def build_parser():
     add.add_argument("--cites", help="what the finding breaks")
     add.add_argument("--introduced-by", dest="introduced_by", help="the commit that brought it in")
     add.add_argument("--type", dest="debt_type", help="|".join(debt.TYPES))
+    add.add_argument("--thread-id", dest="thread_id", help="the id of the thread of the run")
+    add.add_argument("--thread-name", dest="thread_name", help="the name of the thread of the run")
     done = sub.add_parser("done", help="mark a check as run on a pass")
     done.add_argument("--change", required=True)
     done.add_argument("--pass", dest="pass_number", required=True, type=int)
@@ -131,6 +138,9 @@ def build_parser():
     setter.add_argument("--route", help="|".join(ROUTES))
     setter.add_argument("--outcome", help="|".join(OUTCOMES))
     setter.add_argument("--type", dest="debt_type", help="|".join(debt.TYPES))
+    setter.add_argument("--thread-id", dest="thread_id", help="the id of the thread of the run")
+    setter.add_argument("--thread-name", dest="thread_name",
+                        help="the name of the thread of the run")
     report = sub.add_parser("report", help="print the report of a pass")
     report.add_argument("--change", required=True)
     report.add_argument("--pass", dest="pass_number", required=True, type=int)
@@ -300,7 +310,7 @@ def add_record(root, args):
             try:
                 debt_id = debt.add_entry(root, args.debt_type, args.why, args.where, args.why,
                                          current["to"], args.change, args.pass_number,
-                                         args.check, record_id)
+                                         args.check, record_id, args.thread_id, args.thread_name)
             except debt.Refusal as err:
                 raise Refusal(str(err))
             except debt.Failure as err:
@@ -341,7 +351,8 @@ def set_record(root, args):
             try:
                 debt_id = debt.add_entry(root, args.debt_type, record["why"], record["where"],
                                          record["why"], current["to"], args.change,
-                                         record["pass"], record["check"], record["id"])
+                                         record["pass"], record["check"], record["id"],
+                                         args.thread_id, args.thread_name)
             except debt.Refusal as err:
                 raise Refusal(str(err))
             except debt.Failure as err:
@@ -415,8 +426,10 @@ def report(root, change, number):
                and r["pass"] < number and r.get("outcome") in (None, "open")]
     if not earlier:
         print("None.")
+    tos = {p.get("number"): p.get("to") for p in data["passes"]}
     for record in earlier:
-        print(line_of(record))
+        print("%s From pass %d, to %s."
+              % (line_of(record), record["pass"], tos.get(record["pass"])))
     for kind, heading in (("lead", "Leads"), ("outside", "Outside the change"),
                           ("answered", "Answered")):
         print()

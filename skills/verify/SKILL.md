@@ -75,7 +75,7 @@ Give the verdict only after the report of this pass is shown. Verify has passed 
 
 ## Fix round
 
-Only when the report of the pass holds an open finding, under `## Findings` or under `## Open from earlier passes`. Load the `idea-to-code:slice-build` skill and run its fix round (After verify). A verify run runs up to three rounds by itself. After each round, start the next pass: run `findings.py pass` again as A pass says, and run the stages Mechanical checks, Reading checks and Report and verdict again, with new sub-agents and a report of its own. A finding of the change that is still open in the pass after the third round goes to the owner as one question, all in one Inbox message, and no fourth round starts before the answers: an answer that asks for a fix starts the next round, and an answer that keeps a finding sets its outcome `kept`, as that skill says. Verify has not passed while a finding is open.
+Only when the verdict above is not passed. Load the `idea-to-code:slice-build` skill and run its fix round (After verify). A verify run runs up to three rounds by itself. After each round, start the next pass: run `findings.py pass` again as A pass says, and run the stages Mechanical checks, Reading checks and Report and verdict again, with new sub-agents and a report of its own. A finding of the change that is still open in the pass after the third round goes to the owner as one question, all in one Inbox message, and no fourth round starts before the answers: an answer that asks for a fix starts the next round, and an answer that keeps a finding sets its outcome `kept`, as that skill says.
 
 ## Result gate and hand-off
 

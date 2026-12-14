@@ -48,8 +48,8 @@ The **autonomy** of a run is how far the session drives the run by itself. Read 
 - The session shows the report that `findings.py report` prints to the owner word for word.
 - The session changes no word of the report and runs no check of a pass itself.
 - A worker starts the sub-agents of verify too, and runs no check of a pass in its own session. In a fix round it runs the red check, the test-file check, the whole suite and the test and check commands, as in every session.
-- When a finding of the change is open, one of the pass or one from an earlier pass, the session runs a fix round, up to three, and starts new sub-agents for each next pass. A finding still open after the third round goes to the owner, and no fourth round starts before the answers.
-- When no finding of the change is open, of the pass or of an earlier pass, the session applies the result gate itself, and no sub-agent applies it.
+- When verify has not passed (the verdict of [Report and verdict](../verify/SKILL.md)), the session runs a fix round, up to three, and starts new sub-agents for each next pass. A finding still open after the third round goes to the owner, and no fourth round starts before the answers.
+- When verify has passed (the verdict of [Report and verdict](../verify/SKILL.md)), the session applies the result gate itself, and no sub-agent applies it.
 - At `step`, the build ends by naming verify for a fresh session of the owner, and the session starts no sub-agent and no verify.
 
 ## At chief

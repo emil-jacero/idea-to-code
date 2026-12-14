@@ -6,7 +6,10 @@ archive of the closed ones.
 
 `debt.py [--root <folder>] add --type <security|code|test|docs> --text <one line>
 --where <path>:<line>[-<line>] --why <one sentence> --commit <hash> [--change <name>]
-[--pass <n>] [--check <check>] [--finding <id>]` writes one open entry and prints its id, `D<n>`.
+[--pass <n>] [--check <check>] [--finding <id>] [--thread-id <id>] [--thread-name <name>]` writes
+one open entry and prints its id, `D<n>`. The found of the entry holds the project, the folder name
+of the main checkout of the repo, and the thread of the run in the Inbox, as the call gives it:
+`thread_id` and `thread_name`, each empty when the call gives none.
 
 `debt.py [--root <folder>] list [--type <type>] [--change <name>] [--archive]` prints one line per
 entry, `<id>  <type>  <where>  <text>`, sorted by id; with `--archive` the closed entries, each
@@ -17,7 +20,7 @@ from the log to `debt.archive.yaml` beside it and prints its id and state.
 
 The log is `<home>/.i2c/debt/<project>/debt.yaml`, where `<project>` is the path of the primary
 checkout of the repo with each `/` turned into `-`, so every worktree of a repo writes one log.
-The tool writes nothing inside the repo.
+The tool writes nothing inside the repo, and the thread of an entry stands only in the log.
 
 Each write holds a lock (a lock file in the debt folder) and writes each file whole through a
 temporary file and a rename. A close writes the archive first, then the log; an id that stands in
@@ -90,6 +93,8 @@ def build_parser():
     add.add_argument("--pass", dest="pass_number")
     add.add_argument("--check")
     add.add_argument("--finding")
+    add.add_argument("--thread-id", dest="thread_id", help="the id of the thread of the run")
+    add.add_argument("--thread-name", dest="thread_name", help="the name of the thread of the run")
     return parser
 
 
@@ -199,7 +204,7 @@ def next_id(*lists):
 
 
 def add_entry(root, kind, text, where, why, commit, change=None, pass_number=None, check=None,
-              finding=None):
+              finding=None, thread_id=None, thread_name=None):
     """Write one open entry into the log of the project and return its id."""
     if kind not in TYPES:
         raise Refusal("an unknown type %r, one of %s" % (kind, ", ".join(TYPES)))
@@ -212,6 +217,7 @@ def add_entry(root, kind, text, where, why, commit, change=None, pass_number=Non
     if not commit.strip():
         raise Refusal("no commit")
     folder = log_folder(root)
+    project = os.path.basename(main_checkout(root))
     with locked(folder):
         entries, archive = read_both(folder)
         for entry in entries:
@@ -222,8 +228,9 @@ def add_entry(root, kind, text, where, why, commit, change=None, pass_number=Non
         entries.append({
             "id": entry_id, "type": kind, "state": "open", "text": text, "where": where,
             "why": why,
-            "found": {"at": now(), "commit": commit, "change": change, "pass": pass_number,
-                      "check": check, "finding": finding},
+            "found": {"at": now(), "commit": commit, "project": project,
+                      "thread_id": thread_id, "thread_name": thread_name, "change": change,
+                      "pass": pass_number, "check": check, "finding": finding},
             "closed": {},
         })
         write_whole(folder / LOG_NAME, entries)
@@ -293,7 +300,8 @@ def run(argv):
         print(args.id, args.state)
         return 0
     print(add_entry(root, args.kind, args.text, args.where, args.why, args.commit, args.change,
-                    args.pass_number, args.check, args.finding))
+                    args.pass_number, args.check, args.finding, args.thread_id,
+                    args.thread_name))
     return 0
 
 
