@@ -7,7 +7,11 @@ Defines the fix rounds after verify: up to three rounds by the session, the owne
 ## ADDED Requirements
 
 ### Requirement: Verify runs up to three fix rounds by itself
-When the report of a pass holds a finding, the session SHALL run a fix round and then the next pass, up to three rounds in a verify run. After the third round, each finding still open SHALL go to the owner as one question, and verify SHALL NOT pass before the answers.
+When the report of a pass holds a finding, the session SHALL run a fix round and then the next pass, up to three rounds in a verify run. After the third round, each finding still open SHALL go to the owner as one question, and verify SHALL NOT pass before the answers. Verify SHALL NOT pass while a finding of the change is open, of the last pass or of an earlier pass.
+
+#### Scenario: A finding that a round left open
+- **WHEN** a round leaves a finding open, and the next pass records no finding
+- **THEN** verify does not pass, and the finding goes to the next round, or to the owner after the third round
 
 #### Scenario: A finding fixed in the second round
 - **WHEN** the first round leaves one finding open, and the second round fixes it

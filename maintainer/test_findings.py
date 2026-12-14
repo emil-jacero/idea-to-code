@@ -22,7 +22,8 @@ interface sheet of design.md, The verify record tool:
   pass, and the call prints the id of that entry after the id of the record.
 - `report --change <name> --pass <n>` prints `Verify rules: <rules>`, `Base: <branch>` and `Pass:
   <n>, <full|scoped>, <from>..<to>` first; then `## Findings`, one section per check, each record
-  with its why and its place; then `## Leads`, each record with its debt entry.
+  with its why and its place; then `## Open from earlier passes`, each finding of an earlier pass
+  that is still open; then `## Leads`, each record with its debt entry.
 - `findings.yaml` in the change folder holds `passes` (each with `number`, `kind`, `base`,
   `rules`, `from`, `to` and `at`) and `findings` (each with `id`, `pass`, `check`, `kind`, `cites`,
   `why`, `where`, `type` and `debt`).
@@ -34,8 +35,9 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - A place in a file is kept as RepoCase of maintainer/test_debt.py says. In the report a place
   stands as the text `<path>:<line>` that `--where` gave, in a code span or not.
 - In the report, the section of a check under `## Findings` is a heading of level 3 or lower that
-  names the check, in any case, and it runs to the next heading. `## Findings` and `## Leads` are
-  headings of level 2. The three first lines may put a value in a code span.
+  names the check, in any case, and it runs to the next heading. `## Findings`,
+  `## Open from earlier passes` and `## Leads` are headings of level 2, in that order. The three
+  first lines may put a value in a code span.
 - The record tool writes in the repo only into the change folder (`findings.yaml`, and a lock of
   its own if it keeps one there), and no file of the debt log there.
 - The output of `add` holds each id as a word of its own: `F<n>`, then `D<n>` for a lead.

@@ -49,11 +49,15 @@ The record tool SHALL record each pass with its number, full or scoped, its firs
 - **THEN** `findings.yaml` holds one more pass, and the tool prints its number, full or scoped, and its two commits
 
 ### Requirement: The report of a pass is printed from its records
-The record tool SHALL print the report of a pass in Markdown: the verify rules and the base first, then the findings by check, each check that ran with no finding, the leads, the items outside the change and the answered items, each under a heading of its own. The session SHALL show that report word for word.
+The record tool SHALL print the report of a pass in Markdown: the verify rules and the base first, then the findings by check, each check that ran with no finding, each finding of an earlier pass that is still open, the leads, the items outside the change and the answered items, each under a heading of its own. A finding is open while its outcome is empty or `open`. The session SHALL show that report word for word.
 
 #### Scenario: The report of a pass
 - **WHEN** a pass holds two findings of the docs check and one lead of the smell check
 - **THEN** the report lists both findings under the docs check, with why and place, and the lead under the leads
+
+#### Scenario: A finding that an earlier pass left open
+- **WHEN** pass 1 holds one finding with the outcome `open` and one with the outcome `fixed`, and pass 2 holds no finding
+- **THEN** the report of pass 2 lists the open finding of pass 1 under its own heading, and not the fixed one
 
 #### Scenario: A check with no finding
 - **WHEN** the docs reader marked its check as run and recorded nothing

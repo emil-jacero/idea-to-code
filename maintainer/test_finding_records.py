@@ -25,10 +25,13 @@ interface sheet of design.md, The verify record tool:
   record.
 - `done --change <name> --pass <n> --check <check> [--note <line>]` marks a check as run on the
   pass; a note is printed at the end of the report.
+- `set --change <name> --id <F<n>> --outcome <fixed|kept|answered|open> [--type <type>]` writes
+  the outcome of a record; the outcome `kept` needs `--type`.
 - `report`: the three first lines, then `## Findings`, one section per check that ran, each record
   with its why, citation, place and the commit that brought it in, and `No finding.` under a check
-  that ran with none; then `## Leads`, `## Outside the change` and `## Answered`, each record with
-  its debt entry; then the notes.
+  that ran with none; then `## Open from earlier passes`, each record of the kind `finding` of an
+  earlier pass whose outcome is empty or `open`; then `## Leads`, `## Outside the change` and
+  `## Answered`, each record with its debt entry; then the notes.
 - The checks that `--check` takes: `test`, `check`, `slice_check`, `test_lock`, `doc_examples`,
   `retired_name`, `removed_link`, `scenario_line`, `fails_when_line`, `libraries`,
   `past_commits`, `code_review`, `smell`, `unasked`, `docs`, `adr`, `decisions`, `verify_rules`,
@@ -49,8 +52,14 @@ The contract that these tests read beyond the interface sheet (the code writer f
   and `debt.archive.yaml`: each holds the same bytes as before the call, or stays missing.
 - A check stands in `ran` of its pass, and a note in `notes`, each as a text of its own in the
   value: an item of a list, or a key or a value of a mapping.
-- `## Outside the change` and `## Answered` are headings of level 2, and the four headings
-  `## Findings`, `## Leads`, `## Outside the change` and `## Answered` stand in that order.
+- `## Open from earlier passes`, `## Outside the change` and `## Answered` are headings of level
+  2, and the five headings `## Findings`, `## Open from earlier passes`, `## Leads`,
+  `## Outside the change` and `## Answered` stand in that order, the sections of the checks
+  inside `## Findings`.
+- A record under `## Open from earlier passes` stands in the line form of a record under
+  `## Findings`: its why, citation, place and the commit that brought it in. A finding of the
+  pass itself stands only under its check, and a finding of a later pass not at all. With no
+  record, the section says `None.` as its one line, as the other sections of the report do.
 - `No finding.` stands in the section of the check, in a line of its own or in a line. A check
   that ran with no record of the kind `finding` says `No finding.`, also when it recorded a lead,
   an item outside the change or an answered record.
@@ -124,6 +133,15 @@ ANSWERED_LOCK = {"check": "test_lock",
 ANSWERED_PAST = {"check": "past_commits",
                  "why": "The commit feat(upload): add the size of a file breaks a commit rule of "
                         "the repo, and the owner's answer keeps it as it is."}
+# A fifth finding beside TEST_FINDING, DOCS_FIRST, DOCS_SECOND and CODE_FINDING, at a place of its
+# own.
+NAME_FINDING = {"check": "unasked", "cites": "Requirement: A file is uploaded",
+                "why": "The upload also renames the file, which no requirement asks for.",
+                "where": "src/upload.py:3"}
+
+OPEN = "Open from earlier passes"
+# The headings of level 2 of the report, in their order.
+REPORT_HEADINGS = ("Findings", OPEN, "Leads", "Outside the change", "Answered")
 
 
 def strings(value):
@@ -446,6 +464,201 @@ class AnAnsweredRecordWithNoPlace(ARefusalCase):
 # ---------------------------------------------------------------------------
 # finding-records: The report of a pass is printed from its records
 # ---------------------------------------------------------------------------
+
+
+class AFindingThatAnEarlierPassLeftOpen(RecordCase):
+    """Pass 1 starts in setUp. A test gives a record its outcome with `set --outcome`, the command
+    of the interface sheet that writes it; a record that no `set` named has an empty outcome."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+
+    def give(self, record_id, outcome, kind=None):
+        """`set --outcome` on the record, which must exit 0; `kind` is the `--type` that the
+        outcome `kept` needs."""
+        args = ["set", "--change", CHANGE, "--id", record_id, "--outcome", outcome]
+        if kind is not None:
+            args += ["--type", kind]
+        self.assertDone(self.findings(*args))
+
+    def open_body(self, text):
+        """The body of `## Open from earlier passes` in the report."""
+        sections = level_2_sections(text)
+        self.assertIn(OPEN, sections, "the report holds no `## %s`:\n%s" % (OPEN, text))
+        return sections[OPEN]
+
+    def five_outcomes(self):
+        """Pass 1 holds five findings: TEST_FINDING with no outcome, DOCS_FIRST `open`,
+        DOCS_SECOND `fixed`, CODE_FINDING `kept` and NAME_FINDING `answered`; then pass 2 starts
+        and records nothing. The report of pass 2."""
+        for record, outcome in ((TEST_FINDING, None), (DOCS_FIRST, "open"),
+                                (DOCS_SECOND, "fixed"), (CODE_FINDING, "kept"),
+                                (NAME_FINDING, "answered")):
+            (record_id,) = self.add_done("finding", record)
+            if outcome is not None:
+                self.give(record_id, outcome, "docs" if outcome == "kept" else None)
+        self.next_pass()
+        return self.report(2)
+
+    def test_the_report_of_pass_2_lists_the_open_finding_of_pass_1_and_not_the_fixed_one(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: pass 1 holds a finding with the outcome `open` and one with the outcome `fixed`, pass 2 holds no finding, and the report of pass 2 has no `## Open from earlier passes` that lists the open finding, or lists the fixed one there
+        (open_id,) = self.add_done("finding", DOCS_FIRST)
+        (fixed_id,) = self.add_done("finding", TEST_FINDING)
+        self.give(open_id, "open")
+        self.give(fixed_id, "fixed")
+        self.next_pass()
+        self.marked("docs", number=2)
+        self.marked("test", number=2)
+        text = self.report(2)
+        body = flat(self.open_body(text))
+        self.assertIn(DOCS_FIRST["why"], body, text)
+        self.assertNotIn(TEST_FINDING["why"], body, text)
+
+    def test_a_finding_of_pass_1_with_no_outcome_or_the_outcome_open_is_listed(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: `## Open from earlier passes` of pass 2 leaves out a finding of pass 1 that no `set` gave an outcome, as if only the outcome `open` made a finding open, or leaves out one of the outcome `open`
+        text = self.five_outcomes()
+        body = flat(self.open_body(text))
+        for record in (TEST_FINDING, DOCS_FIRST):
+            with self.subTest(why=record["why"]):
+                self.assertIn(record["why"], body, text)
+
+    def test_a_finding_of_pass_1_that_is_fixed_kept_or_answered_is_not_listed(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: `## Open from earlier passes` of pass 2 lists a finding of pass 1 whose outcome is `fixed`, `kept` or `answered`, as if each finding of an earlier pass stayed open whatever its outcome
+        text = self.five_outcomes()
+        body = flat(self.open_body(text))
+        for record in (DOCS_SECOND, CODE_FINDING, NAME_FINDING):
+            with self.subTest(why=record["why"]):
+                self.assertNotIn(record["why"], body, text)
+
+    def test_a_lead_an_item_outside_and_an_answered_record_of_pass_1_are_not_listed(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: `## Open from earlier passes` of pass 2 lists a lead, an item outside the change or an answered record of pass 1, with no outcome or the outcome `open`, as if a record of any kind could be open, or leaves out the finding of pass 1 beside them
+        self.add_done("finding", DOCS_FIRST)
+        self.add_done("lead", SMELL_LEAD)
+        self.add_done("outside", OUTSIDE_DOCS)
+        self.add_done("answered", ANSWERED_LOCK)
+        self.give(self.add_done("lead", SECOND_LEAD)[0], "open")
+        self.give(self.add_done("answered", ANSWERED_PAST)[0], "open")
+        self.next_pass()
+        text = self.report(2)
+        body = flat(self.open_body(text))
+        self.assertIn(DOCS_FIRST["why"], body, text)
+        for record in (SMELL_LEAD, SECOND_LEAD, OUTSIDE_DOCS, ANSWERED_LOCK, ANSWERED_PAST):
+            with self.subTest(why=record["why"]):
+                self.assertNotIn(record["why"], body, text)
+
+    def test_a_finding_of_the_pass_itself_stays_under_its_check_and_is_not_listed_again(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: a finding of pass 2, with no outcome or the outcome `open`, is listed under `## Open from earlier passes` of the report of pass 2 as well, or no longer stands under its check in `## Findings`, while the open finding of pass 1 is listed there
+        self.add_done("finding", DOCS_FIRST)
+        self.next_pass()
+        own_open = dict(TEST_FINDING, why="The test of the upload still exits 1 after the fix.")
+        own_empty = dict(DOCS_SECOND, why="The README still names no upload command.")
+        (open_id,) = self.add_done("finding", own_open, number=2)
+        self.add_done("finding", own_empty, number=2)
+        self.give(open_id, "open")
+        text = self.report(2)
+        findings = level_2_sections(text).get("Findings", "")
+        body = flat(self.open_body(text))
+        self.assertIn(DOCS_FIRST["why"], body, text)
+        for record in (own_open, own_empty):
+            with self.subTest(why=record["why"]):
+                self.assertNotIn(record["why"], body, text)
+                section = check_section(findings, record["check"])
+                self.assertIsNotNone(section, "`## Findings` holds no section of the check %s:\n%s"
+                                     % (record["check"], text))
+                self.assertIn(record["why"], flat(section), text)
+
+    def test_a_finding_of_a_later_pass_is_not_listed_in_the_report_of_an_earlier_one(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: the report of pass 1 or of pass 2 lists under `## Open from earlier passes` a finding of a later pass with no outcome, as if each pass but the pass itself counted, or the report of pass 2 leaves out the open finding of pass 1
+        second = dict(TEST_FINDING, why="The test of the upload exits 2 on the second pass.")
+        third = dict(CODE_FINDING, why="The upload module still counts the size on the third pass.")
+        self.add_done("finding", DOCS_FIRST)
+        self.next_pass()
+        self.add_done("finding", second, number=2)
+        self.next_pass()
+        self.add_done("finding", third, number=3)
+        first_text, second_text = self.report(1), self.report(2)
+        first_body = flat(self.open_body(first_text))
+        second_body = flat(self.open_body(second_text))
+        self.assertIn(DOCS_FIRST["why"], second_body, second_text)
+        for number, body, text, later in ((1, first_body, first_text, second),
+                                          (1, first_body, first_text, third),
+                                          (2, second_body, second_text, third)):
+            with self.subTest(report=number, why=later["why"]):
+                self.assertNotIn(later["why"], body, text)
+
+    def test_a_finding_left_open_two_passes_before_is_still_listed(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: the report of pass 3 leaves out a finding of pass 1 with no outcome, because pass 2, the pass just before, holds only a fixed finding, as if only the pass just before counted
+        self.add_done("finding", DOCS_FIRST)
+        self.next_pass()
+        (fixed_id,) = self.add_done("finding", dict(TEST_FINDING, why="The test of the upload "
+                                                    "exits 2 on the second pass."), number=2)
+        self.give(fixed_id, "fixed")
+        self.next_pass()
+        text = self.report(3)
+        self.assertIn(DOCS_FIRST["why"], flat(self.open_body(text)), text)
+
+    def test_the_heading_stands_after_the_findings_by_check_and_before_the_leads(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: `## Open from earlier passes` is no heading of level 2, or stands in the report of pass 2 elsewhere than after `## Findings` and the sections of its checks and before `## Leads`, `## Outside the change` and `## Answered`
+        self.add_done("finding", DOCS_FIRST)
+        self.next_pass()
+        self.add_done("finding", dict(TEST_FINDING, why="The test of the upload exits 2 on the "
+                                      "second pass."), number=2)
+        self.add_done("lead", SMELL_LEAD, number=2)
+        self.add_done("outside", OUTSIDE_DOCS, number=2)
+        self.add_done("answered", ANSWERED_LOCK, number=2)
+        self.marked("docs", number=2)
+        text = self.report(2)
+        order = [heading for heading in headings(text) if heading in REPORT_HEADINGS]
+        self.assertEqual(order, list(REPORT_HEADINGS), text)
+        findings = level_2_sections(text).get("Findings", "")
+        for check in ("test", "docs"):
+            with self.subTest(check=check):
+                self.assertIsNotNone(check_section(findings, check), text)
+
+    def test_the_report_of_a_first_pass_says_none_under_the_heading(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: the report of pass 1, which has no earlier pass, has no `## Open from earlier passes`, or one that holds anything but `None.`, such as the finding of pass 1 itself
+        self.add_done("finding", DOCS_FIRST)
+        self.marked("docs")
+        text = self.report(1)
+        self.assertEqual(text_lines(self.open_body(text)), ["None."], text)
+
+    def test_the_open_finding_stands_with_its_why_citation_place_and_commit(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: the open finding of pass 1 stands under `## Open from earlier passes` of pass 2 with no why, no citation, no place or no commit that brought it in, as if the section printed a shorter line than a record under `## Findings`
+        self.add_done("finding", dict(TEST_FINDING, **{"introduced-by": self.tip}))
+        self.next_pass()
+        text = self.report(2)
+        body = self.open_body(text)
+        for part in (TEST_FINDING["why"], TEST_FINDING["cites"], self.tip[:7]):
+            with self.subTest(part=part):
+                self.assertIn(part, flat(body), text)
+        self.assertTrue(holds_place(body, TEST_FINDING["where"]), text)
+
+    def test_the_open_finding_of_pass_1_stands_in_the_report_of_pass_2_only_under_its_heading(self):
+        # Scenario: A finding that an earlier pass left open
+        # Fails when: the open finding of pass 1 is also listed in the report of pass 2 under `## Findings`, `## Leads`, `## Outside the change` or `## Answered`, or the docs check that ran on pass 2 with no record loses its `No finding.` because of it
+        self.add_done("finding", DOCS_FIRST)
+        self.next_pass()
+        self.marked("docs", number=2)
+        text = self.report(2)
+        sections = level_2_sections(text)
+        self.assertIn(DOCS_FIRST["why"], flat(self.open_body(text)), text)
+        for heading in ("Findings", "Leads", "Outside the change", "Answered"):
+            with self.subTest(heading=heading):
+                self.assertNotIn(DOCS_FIRST["why"], flat(sections.get(heading, "")), text)
+        docs = check_section(sections.get("Findings", ""), "docs")
+        self.assertIsNotNone(docs, "`## Findings` holds no section of the check docs:\n%s" % text)
+        self.assertRegex(docs, NO_FINDING, text)
 
 
 class ACheckWithNoFinding(RecordCase):
@@ -988,9 +1201,8 @@ class DoneWhenOfS3(RecordCase):
         match = re.fullmatch(r"Pass: 1, full, ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})", lines[2])
         self.assertIsNotNone(match, "the third line of the report is %r" % lines[2])
         self.assertCommit(match.group(1), self.merge_base, "the first commit in the report")
-        order = [heading for heading in headings(text)
-                 if heading in ("Findings", "Leads", "Outside the change", "Answered")]
-        self.assertEqual(order, ["Findings", "Leads", "Outside the change", "Answered"], text)
+        order = [heading for heading in headings(text) if heading in REPORT_HEADINGS]
+        self.assertEqual(order, list(REPORT_HEADINGS), text)
 
         sections = level_2_sections(text)
         tests = check_section(sections["Findings"], "test")

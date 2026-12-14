@@ -80,7 +80,7 @@ Settled at Program design.
 - `add --change <name> --pass <n> --check <check> --kind <finding|lead|outside|answered> --why <one sentence> [--where <path>:<line>[-<line>]] [--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]`: writes one record and prints its id, `F<n>`. A `finding` needs `--cites`: the rule, the requirement, the scenario, the CWE id or the answer that it breaks. Each kind but `answered` needs `--where`. A `lead` and an `outside` need `--type`, and the call also adds a debt entry with the `to` commit of the pass, and prints its id after the id of the record.
 - `done --change <name> --pass <n> --check <check> [--note <line>]`: marks a check as run on the pass; a note is printed at the end of the report, such as the `Project rules:` line of the code review.
 - `set --change <name> --id <F<n>> [--route <fix|test-first|owner|past-commit|docs>] [--outcome <fixed|kept|answered|open>] [--type <type>]`: writes the route or the outcome of a record. The outcome `kept` needs `--type` and adds a debt entry that names the record.
-- `report --change <name> --pass <n>`: prints the report of the pass in Markdown: `Verify rules: <rules>`, `Base: <branch>` and `Pass: <n>, <full|scoped>, <from>..<to>` first; then `## Findings`, one section per check that ran, each record with its why, citation, place and the commit that brought it in, and `No finding.` under a check that ran with none; then `## Leads`, `## Outside the change` and `## Answered`, each record with its debt entry; then the notes.
+- `report --change <name> --pass <n>`: prints the report of the pass in Markdown: `Verify rules: <rules>`, `Base: <branch>` and `Pass: <n>, <full|scoped>, <from>..<to>` first; then `## Findings`, one section per check that ran, each record with its why, citation, place and the commit that brought it in, and `No finding.` under a check that ran with none; then `## Open from earlier passes`, each record of the kind `finding` of an earlier pass whose outcome is empty or `open`; then `## Leads`, `## Outside the change` and `## Answered`, each record with its debt entry; then the notes.
 - `docs --change <name> --base <branch>`: the docs checks by machine, below.
 - The checks, as `--check` takes them. Mechanical: `test`, `check`, `slice_check`, `test_lock`, `doc_examples`, `retired_name`, `removed_link`, `scenario_line`, `fails_when_line`, `libraries`, `past_commits`. Reading: `code_review`, `smell`, `unasked`, `docs`, `adr`, `decisions`, `verify_rules`, `openspec`, `leads`.
 - `findings.yaml`: `passes`, each with `number`, `kind`, `base`, `rules`, `from`, `to`, `at`, `ran` and `notes`; and `findings`, each with `id`, `pass`, `check`, `kind`, `cites`, `why`, `where`, `introduced_by`, `type`, `route`, `outcome` and `debt`. A place stands at the `to` commit of its pass.
@@ -178,7 +178,7 @@ Done when: Each command of `debt.py` runs as its block of the interface sheet sa
 Evidence: evidence/05-tech-debt-log/README.md (security as a type of debt, and the states of closed debt)
 
 ### S3: The finding records in full and the count rule
-Delivers: A finding with no why; A finding with no citation; An unknown check; A lead with no type; A place with no line; A check with no finding; A note of a check; An answered offence; An item outside the change; Two readers record at once; Leads do not count; Findings of the change count; An answered record with no place; A change name that is a path is refused
+Delivers: A finding with no why; A finding with no citation; An unknown check; A lead with no type; A place with no line; A check with no finding; A note of a check; An answered offence; An item outside the change; Two readers record at once; Leads do not count; Findings of the change count; An answered record with no place; A change name that is a path is refused; A finding that an earlier pass left open
 Seam: The verify record tool
 May affect: none
 Depends on: S1
@@ -258,7 +258,7 @@ Done when: Setup asks the three questions in a fresh repo and in a repo that it 
 Evidence: none
 
 ### S13: Up to three fix rounds, with a docs writer
-Delivers: A finding fixed in the second round; A finding open after the third round; The owner asks for a fix; A stale sentence after a fix; A round with tests, code and docs findings; Verify finds a fault; A docs commit that breaks a test; A failure that stays after the second docs writer
+Delivers: A finding that a round left open; A finding fixed in the second round; A finding open after the third round; The owner asks for a fix; A stale sentence after a fix; A round with tests, code and docs findings; Verify finds a fault; A docs commit that breaks a test; A failure that stays after the second docs writer
 Seam: The skill texts
 May affect: none
 Depends on: S7, S10
