@@ -114,7 +114,7 @@ Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON
 
 ## 2. Record types
 
-Twelve types are built, in name order. Field names are `snake_case` in the body and `--kebab-case` as options of `context-record add` (the `snake_case` form works there too). A field marked "list" takes its option once for each item. A boolean field is a flag with no value. In the tables, "required" is the type file's `required` unless the meaning column says otherwise. An empty string, an empty list, a null and a missing key all count as absent.
+Twelve types are built, in name order. Field names are `snake_case` in the body and `--kebab-case` as options of `context-record add` (the `snake_case` form works there too). A field marked "list" takes its option once for each item. A boolean field is a flag with no value; it may also take a word `true` or `false` after it (`--keep true`). In the tables, "required" is the type file's `required` unless the meaning column says otherwise. An empty string, an empty list, a null and a missing key all count as absent.
 
 Every type has `version: 1`.
 
@@ -355,6 +355,7 @@ A type file is `skills/context/context_core/types/<name>.yaml`. `types()` loads 
 | `name` | string | The type name, the value of `type` in a record. Required. |
 | `version` | integer | Written as `type_v`. A version only adds an optional field or a value; any other change is a new type. Required. |
 | `about` | list | The types a record's `about` may name: type names, or `[any]`. `[]` allows no record. A missing key means `[any]`. |
+| `about_required` | boolean | When true, a record of this type must name at least one record in `about`. Only `confirm` sets it. |
 | `fields` | map | Field name to field spec. Required. See below. |
 | `states` | list | The state words a `status` may set on a record of this type. |
 | `state_field` | string | Marks the type as the one that sets states (`status`): the body field that holds the state word. |
@@ -395,7 +396,7 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 - The body must be an object.
 - A required field must be present. A field that is present must fit its type and `allowed`.
 - A field with `label_of` must name a label of the group.
-- Each id in `about` must name a record of the project, and its type must be one the type file's `about` allows.
+- Each id in `about` must name a record of the project, and its type must be one the type file's `about` allows. A type with `about_required` must name at least one.
 - A type with `state_field` checks the state as the status rules above say, only when the record has no other cause.
 - Fields that the type file does not list stay in the record.
 
@@ -481,7 +482,7 @@ context-record add <type> --run <run folder> [--phase <phase>] [--by <by>]
 | `--source` | `chat:<CLAUDE_CODE_SESSION_ID>` when that variable is set, else `tool:context-record` | The source. A bad form exits 2. |
 | `--about` | none | An id the record names. Repeat for more. |
 | `--body-file` | none | A JSON object file, or `-` for standard input, that is the whole body. Not combined with field options (exit 2). A key that is no field of the type exits 2. |
-| `--<field>` | none | A field of the type, with `_` written as `-` (or as `_`; each `-` of an option is read as `_`). A list field takes the option for each item. A boolean field takes no value and sets true. An integer field takes a whole number (any other text stays text and is refused). |
+| `--<field>` | none | A field of the type, with `_` written as `-` (or as `_`; each `-` of an option is read as `_`). A list field takes the option for each item. A boolean field is a flag that sets true; it also takes a following `true` or `false` as its value (`--keep false`). An integer field takes a whole number (any other text stays text and is refused). |
 | `--<sub-field>` | none | A sub-field of a group other than its label (`--pro`, `--con` of `question`; `--con` of `decision`). It binds to the group item of the `--choice` before it. Without one it exits 2. |
 
 The options `--run`, `--phase`, `--by`, `--source` and `--about` keep their envelope meaning, so a body field of the same name (the `source` of a claim) goes in a body file. `--choice <label>` starts an item of the group `choice`.

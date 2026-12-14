@@ -32,10 +32,10 @@
 
 ## 6. S6: The confirm and the whole batch
 
-- [ ] 6.1 Write the tests in `maintainer/test_context_propose.py` and `maintainer/test_context_print_batch.py` with expected card files. They cover the scenarios: A proposal with another type is refused; A waiting proposal fails the settled check; The resume print lists the proposals that wait; A confirm that keeps a proposal is accepted; A confirm of a record that is no proposal is refused; A drafted status is allowed on a confirm; A confirmed proposal gets no card; Only the phase asked for; The choices of a card; Nothing waits; Direct mode leaves no batch; The same key for the same batch; A new proposal changes the key; The chat form; A home path in a quote.
-- [ ] 6.2 Finish `context-print batch`: the phase filter, the six choices, the idempotency key, the chat form, the empty output, the home-path refusal.
-- [ ] 6.3 Check the `confirm` type against its rules: it names a proposal, and the status `drafted` is allowed on it.
-- [ ] 6.4 Add to `context-print resume` the proposals that wait, each with its type and summary.
+- [x] 6.1 Write the tests in `maintainer/test_context_propose.py` and `maintainer/test_context_print_batch.py` with expected card files. They cover the scenarios: A proposal with another type is refused; A waiting proposal fails the settled check; The resume print lists the proposals that wait; A confirm that keeps a proposal is accepted; A confirm of a record that is no proposal is refused; A drafted status is allowed on a confirm; A confirmed proposal gets no card; Only the phase asked for; The choices of a card; Nothing waits; Direct mode leaves no batch; The same key for the same batch; A new proposal changes the key; The chat form; A home path in a quote.
+- [x] 6.2 Finish `context-print batch`: the phase filter, the six choices, the idempotency key, the chat form, the empty output, the home-path refusal.
+- [x] 6.3 Check the `confirm` type against its rules: it names a proposal, and the status `drafted` is allowed on it.
+- [x] 6.4 Add to `context-print resume` the proposals that wait, each with its type and summary.
 
 ## 7. S7: The owner's word on a batch card becomes a confirm
 

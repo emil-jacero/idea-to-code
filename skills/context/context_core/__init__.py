@@ -311,6 +311,8 @@ def _check(spec, run, body, by, phase, source, about):
                     problems.append("%s %r is not a label of %s; it has %s" % (
                         name, value, target, ", ".join(repr(label) for label in labels)))
     named = []
+    if spec.get("about_required") and not about:
+        problems.append("%s names no record; it must name one" % spec["name"])
     if about:
         known = _project_records(run)
         for ident in about:

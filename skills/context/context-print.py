@@ -5,10 +5,10 @@
     context-print autonomy --run <run folder> [--repo <folder>]
     context-print decisions --run <run folder> [--out <file>]
     context-print cards --run <run folder> [--chat]
-    context-print batch --run <run folder> [--phase <phase>]
+    context-print batch --run <run folder> [--phase <phase>] [--chat]
 
 resume prints the idea, the autonomy as the autonomy print gives it (the repo is the current folder), the last event, the linked threads, the open questions with where each
-was sent, and the decisions with their why and a mark on each second look. It then lists what the
+was sent, and the decisions with their why and a mark on each second look. It lists the proposals that wait (the type and the summary of each), and then what the
 Inbox brought: the records whose source kind is `inbox` that stand after the newest `event` (an answer
 with its question, an interaction by its kind, a status by its state and, for a fault, its why), and the last `seq` of `inbox-cursor.json`; with no
 cursor file it says that the Inbox was not read.
@@ -29,8 +29,10 @@ prints nothing when no question waits.
 
 batch prints one Inbox question block for each proposal of the phase that no `confirm` names (the phase
 is `--phase`, by default the step of the newest `started` event). Its first line is `Keep this as a <type>:
-<summary>?` and its background is the owner's quote. It prints nothing when no proposal waits. The six
-choices, the idempotency key and the chat form are not built yet.
+<summary>?`, its background is the owner's quote, and it holds the six choices of BATCH_CHOICES and no
+record id. It prints nothing when no proposal waits. In the Inbox form it writes `idempotency_key: <key>`
+on standard error (the same waiting proposals give the same key); with --chat it prints the lettered chat
+form and no key.
 
 Every print checks its output for a home path before it writes, and a print that finds one writes
 nothing and exits 1.
@@ -107,6 +109,13 @@ def resume(run):
             ref = _sent_ref(records, ident)
             print("- %s (%s)" % (_first_line(body_of(by_id[ident]).get("ask", "")),
                                  ref if ref else "not sent"))
+
+    waiting = [by_id[i] for i in state.waiting if by_id[i].get("type") == "proposal"]
+    if waiting:
+        print("Proposals that wait:")
+        for r in waiting:
+            b = body_of(r)
+            print("- %s: %s" % (b.get("type", ""), _one_line(b.get("summary"))))
 
     decisions = [r for r in records if r.get("type") == "decision" and r.get("id") not in state.replaced_by]
     if decisions:
@@ -452,15 +461,32 @@ def _checked(command, *args):
     return code
 
 
+# The six choices of a batch card, in the order of the spec (A batch card holds the six choices).
+BATCH_CHOICES = ("keep as it is", "keep, and make it a rule", "keep, and make it a check",
+                 "keep, and make it a decision record", "keep, and make it a glossary term", "drop")
+
+
+def _batch_head(proposal):
+    """The first line and the background of a batch card: the type and the summary, then the owner's quote."""
+    b = body_of(proposal)
+    return ["Keep this as a %s: %s?" % (b.get("type", ""), _one_line(b.get("summary"))), "",
+            _one_line(b.get("quote")), ""]
+
+
 def render_batch_card(proposal):
     """One Inbox question block for a proposal: the first line names the type and the summary, the
-    background is the owner's quote."""
-    b = body_of(proposal)
-    return "\n".join([":::question", "Keep this as a %s: %s?" % (b.get("type", ""), _one_line(b.get("summary"))),
-                      "", _one_line(b.get("quote")), ":::"]) + "\n"
+    background is the owner's quote, then the six choices."""
+    lines = [":::question"] + _batch_head(proposal) + ["- [ ] %s" % c for c in BATCH_CHOICES] + [":::"]
+    return "\n".join(lines) + "\n"
 
 
-def batch(run, phase):
+def render_batch_chat_card(proposal):
+    """One proposal in the chat form: the first line, the quote and the six choices lettered from a."""
+    lines = _batch_head(proposal) + ["%s. %s" % (chr(ord("a") + n), c) for n, c in enumerate(BATCH_CHOICES)]
+    return "\n".join(lines) + "\n"
+
+
+def batch(run, phase, chat=False):
     records, _problems = context_core.read(run)
     state = context_core.replay(records)
     by_id = {r.get("id"): r for r in records}
@@ -469,26 +495,32 @@ def batch(run, phase):
                if by_id[i].get("type") == "proposal" and by_id[i].get("phase") == phase]
     if not waiting:
         return 0
-    text = "\n".join(render_batch_card(p) for p in waiting)
+    text = "\n".join((render_batch_chat_card if chat else render_batch_card)(p) for p in waiting)
     if refuse_home_path(text):
         return 1
     sys.stdout.write(text)
+    if not chat:
+        key = hashlib.sha256("\n".join(p["id"] for p in waiting).encode("utf-8")).hexdigest()[:16]
+        print("idempotency_key: %s" % key, file=sys.stderr)
     return 0
 
 
 def run_command(argv):
     if argv and argv[0] == "batch":
         rest = argv[1:]
+        chat = "--chat" in rest
+        rest = [a for a in rest if a != "--chat"]
         phase = None
+        usage = "batch needs --run <run folder> [--phase <phase>] [--chat]"
         if len(rest) == 4 and rest[2] == "--phase":
             phase = rest[3]
         elif len(rest) != 2:
-            return wrong("batch needs --run <run folder> [--phase <phase>]")
+            return wrong(usage)
         if rest[0] != "--run":
-            return wrong("batch needs --run <run folder> [--phase <phase>]")
+            return wrong(usage)
         if not os.path.isdir(rest[1]):
             return wrong("no run folder: %s" % rest[1])
-        return batch(rest[1], phase)
+        return batch(rest[1], phase, chat)
     if argv and argv[0] == "cards":
         rest = argv[1:]
         chat = "--chat" in rest

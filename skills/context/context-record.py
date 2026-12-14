@@ -5,7 +5,8 @@
                               [--source <kind>:<ref>] [--about <id>]... [--<field> <value>]...
                               [--body-file <file> | --body-file -]
 
-A list field takes its option again for each item. In a group field (`choice`) each sub-field option
+A list field takes its option again for each item. A boolean field is a flag
+(sets true) that may be followed by the word `true` or `false`. In a group field (`choice`) each sub-field option
 (`--pro`, `--con`) binds to the `--choice` before it. The envelope options --run, --phase, --by,
 --source and --about keep their names: a field of the same name (the `source` of a claim) is given
 in a body file. The body file is one JSON object and is not combined with field options.
@@ -97,8 +98,12 @@ def add(argv):
                 or name in group_of:
             boolean = name in fields and fields[name].get("type") == "boolean"
             if boolean and name not in ("run", "phase", "by", "source", "about"):
-                body[name] = True
-                i += 1
+                if i + 1 < len(rest) and rest[i + 1] in ("true", "false"):
+                    body[name] = rest[i + 1] == "true"
+                    i += 2
+                else:
+                    body[name] = True
+                    i += 1
                 continue
             if i + 1 >= len(rest):
                 return wrong("%s needs a value" % option)
