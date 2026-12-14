@@ -54,6 +54,16 @@ of Inbox message ids and session ids. The scratch repo of these tests tracks one
 `docs/guide.md`, `docs/guide.md:12` and the bare `guide.md` are one location, and a pull request reference and its
 link are one. A `msg_` id is `msg_` and 26 characters, the form of the Inbox ids; its normal form is `inbox:<id>`.
 A session id is a UUID in lower case; its normal form is `session:<id>`. The ids and the UUIDs are made up.
+
+Slice S9 (The transcript): `transcript` on the fixture transcripts of maintainer/fixtures/context/artifacts/transcript/,
+copied into Claude Code's project folder under the scratch HOME: the session's file at
+`.claude/projects/<project>/<session id>.jsonl` (the project folder is the repo path with each character that is
+no letter or digit written as `-`), its sub-agent's file at `<project>/<session id>/subagents/agent-<agent id>.jsonl`
+with the `.meta.json` file beside it, and the file of another session in another project folder, which no record
+may come from. The fixtures hold the short hashes of the scratch repo's two commits as `{{FIRST}}` and `{{SECOND}}`,
+filled in at the copy. The line of a source is its line number in its file, counted from 1, and the sub-agent id is
+the agent id of its file name and lines. CLAUDE_CONFIG_DIR is removed from the environment, so the command can
+reach no transcript of the owner. Each call names `--session` and `--since`, so no test rests on their defaults.
 """
 import json
 import os
@@ -1619,6 +1629,213 @@ class FencesRepeatsIdsDoneWhenTest(FenceBase):
         before = self.records()
         again = self.scan_ok(self.TEXT)
         self.assertEqual(again.stdout, "")
+        self.assertEqual(self.records(), before)
+
+
+TRANSCRIPT_FIXTURES = os.path.join(ROOT, "maintainer", "fixtures", "context", "artifacts", "transcript")
+SESSION_ID = "5b1e7c2a-3d4f-4a6b-8c9d-0e1f2a3b4c5d"  # made up, as in the fixtures
+OTHER_SESSION_ID = "c4d5e6f7-a8b9-4c0d-9e1f-2a3b4c5d6e7f"
+AGENT_ID = "a5d2e8f1c3b7a9e4"
+MISSING_SESSION_ID = "0d0d0d0d-1e1e-4f2f-8a3a-4b4b4b4b4b4b"
+EARLY = "2026-12-14T09:00:00Z"  # before every line of the fixtures
+SECOND_LINE_TIME = "2026-12-14T10:01:00Z"  # the time of line 2 of the session's fixture, in the clock form
+TRANSCRIPT_FILES = dict(URL_FILES, **{"docs/plan.md": "# Plan\n\nMade-up text.\n"})
+
+
+def transcript_source(line, agent=None):
+    """The source of a record of a line of the session's file, or of the sub-agent's file."""
+    return "transcript:%s%s#%d" % (SESSION_ID, "/" + agent if agent else "", line)
+
+
+class TranscriptBase(ScanBase):
+    """A scratch repo with TRANSCRIPT_FILES in one commit, `docs/notes.md` in a second, and the `origin`
+    SCRATCH_ORIGIN; the fixture transcripts copied into Claude Code's project folder under the scratch HOME."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = os.path.join(self.base, "repo-transcript")
+        make_repo(self.repo, self.home, files=TRANSCRIPT_FILES, origin=SCRATCH_ORIGIN)
+        with open(os.path.join(self.repo, "docs", "notes.md"), "w", encoding="utf-8") as f:
+            f.write("# Notes\n")
+        self.git("add", "-A")
+        self.git("-c", "user.name=Scratch", "-c", "user.email=scratch.test", "-c", "commit.gpgsign=false",
+                 "commit", "-q", "-m", "second")
+        self.first = self.git("rev-parse", "HEAD~1").stdout.strip()
+        self.second = self.git("rev-parse", "HEAD").stdout.strip()
+        self.assertRegex(self.first, r"^[0-9a-f]{40}$")
+        self.assertRegex(self.second, r"^[0-9a-f]{40}$")
+        projects = os.path.join(self.home, ".claude", "projects")
+        project = os.path.join(projects, "".join(c if c.isascii() and c.isalnum() else "-" for c in self.repo))
+        self.place("session.jsonl", os.path.join(project, SESSION_ID + ".jsonl"))
+        subagents = os.path.join(project, SESSION_ID, "subagents")
+        self.place("subagent.jsonl", os.path.join(subagents, "agent-%s.jsonl" % AGENT_ID))
+        self.place("subagent.meta.json", os.path.join(subagents, "agent-%s.meta.json" % AGENT_ID))
+        self.place("other-session.jsonl", os.path.join(projects, "-scratch-other-project", OTHER_SESSION_ID + ".jsonl"))
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.repo, env=clean_env(self.home), check=True,
+                              capture_output=True, text=True)
+
+    def place(self, name, target):
+        """Copy a fixture to `target`, with the short hashes of the scratch repo's commits filled in."""
+        with open(os.path.join(TRANSCRIPT_FIXTURES, name), encoding="utf-8") as f:
+            text = f.read()
+        text = text.replace("{{FIRST}}", self.first[:9]).replace("{{SECOND}}", self.second[:9])
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def env(self):
+        env = super().env()
+        env.pop("CLAUDE_CONFIG_DIR", None)
+        return env
+
+    def transcript(self, session=SESSION_ID, since=EARLY):
+        argv = [sys.executable, SCRIPT, "transcript", "--run", self.run_dir, "--session", session,
+                "--since", since, "--repo", self.repo]
+        return subprocess.run(argv, capture_output=True, text=True, env=self.env(), cwd=self.repo)
+
+    def transcript_ok(self, **kw):
+        done = self.transcript(**kw)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done
+
+    def triples(self):
+        """(kind, normalized, author, source) of each artifact record, in the order of the log."""
+        return [(r["body"].get("kind"), r["body"].get("normalized"), r["body"].get("author"), r.get("source"))
+                for r in self.artifacts()]
+
+    def from_line(self, source):
+        return [t for t in self.triples() if t[3] == source]
+
+
+class TranscriptLinesTest(TranscriptBase):
+    def test_user_assistant_and_tool_lines_give_records_with_the_author_of_each_line(self):
+        """Fails when: a record takes another author than the kind of its line (owner for a user line, agent for an
+        assistant line, tool for a tool result), or another source than the session and its line."""
+        # Scenario: User, assistant and tool lines.
+        self.transcript_ok()
+        found = self.triples()
+        self.assertIn(("path", "skills/build/SKILL.md", "owner", transcript_source(1)), found)
+        self.assertIn(("path", "docs/plan.md", "agent", transcript_source(2)), found)
+        self.assertIn(("commit", "%s@%s" % (SCRATCH_SLUG, self.first), "tool", transcript_source(3)), found)
+
+    def test_each_record_of_a_line_prints_its_line(self):
+        """Fails when: a record of a transcript is written but its output line is missing or names another form."""
+        # Scenario: User, assistant and tool lines (the output line of the interface sheet).
+        done = self.transcript_ok()
+        printed = done.stdout.splitlines()
+        ids = {r["id"]: r for r in self.artifacts()}
+        self.assertEqual(len(printed), len(ids), done.stdout)
+        for line in printed:
+            self.assertRegex(line, r"^%s artifact \S+ \S+$" % ID)
+            record_id, _, kind, normalized = line.split(" ")
+            self.assertIn(record_id, ids, line)
+            self.assertEqual((kind, normalized), (ids[record_id]["body"]["kind"], ids[record_id]["body"]["normalized"]))
+        self.assertTrue(any(line.endswith(" artifact path skills/build/SKILL.md") for line in printed), done.stdout)
+
+
+class TranscriptToolOutputTest(TranscriptBase):
+    def test_paths_listed_in_a_tool_result_write_no_path_record_for_that_line(self):
+        """Fails when: the path matcher runs on a tool result, so a file listing writes `path` records."""
+        # Scenario: Paths in tool output. Line 5 is a tool result that lists docs/guide.md and docs/notes.md, two
+        # paths no other line names.
+        self.transcript_ok()
+        self.assertEqual([t for t in self.from_line(transcript_source(5)) if t[0] == "path"], [], self.triples())
+        self.assertNotIn("docs/guide.md", [t[1] for t in self.triples()], self.triples())
+        self.assertNotIn("docs/notes.md", [t[1] for t in self.triples()], self.triples())
+
+    def test_tool_result_keeps_only_commits_prs_issues_and_artifact_links(self):
+        """Fails when: a tool result writes a record of a kind other than commit, pull request or issue and claude.ai
+        artifact link (here a plain URL, a path and an Inbox message id), or drops one of those kinds."""
+        # Requirement: A transcript is read by the kind of its line ("From a tool result it SHALL record only
+        # commits, pull requests, issues and claude.ai artifact links"). Line 6 is a tool result whose content is a
+        # list of text blocks.
+        self.transcript_ok()
+        self.assertEqual(sorted(self.from_line(transcript_source(6))),
+                         [("claude_artifact", "https://claude.ai/artifact/abc123", "tool", transcript_source(6)),
+                          ("pr_or_issue", "acme/tools#42", "tool", transcript_source(6))], self.triples())
+
+
+class TranscriptPrLinkTest(TranscriptBase):
+    def test_pr_link_line_is_one_pr_or_issue_record_by_the_session(self):
+        """Fails when: a `pr-link` line writes no record, more than one, or one with another place or author."""
+        # Scenario: A pr-link line. Line 7 is the `pr-link` line for acme/scratch and number 9.
+        self.transcript_ok()
+        self.assertEqual(self.from_line(transcript_source(7)),
+                         [("pr_or_issue", "acme/scratch#9", "session", transcript_source(7))], self.triples())
+        self.assertEqual([t for t in self.triples() if t[1] == "acme/scratch#9"],
+                         [("pr_or_issue", "acme/scratch#9", "session", transcript_source(7))])
+
+
+class TranscriptSinceTest(TranscriptBase):
+    def test_line_before_since_writes_no_record_and_the_line_at_since_does(self):
+        """Fails when: `--since` is ignored, so line 1 (before it) writes its path, or a line at the time of
+        `--since` itself is dropped."""
+        # Scenario: Lines before the start time. Line 1 names skills/build/SKILL.md; `--since` is the time of line 2.
+        self.transcript_ok(since=SECOND_LINE_TIME)
+        self.assertEqual(self.from_line(transcript_source(1)), [], self.triples())
+        self.assertNotIn(("path", "skills/build/SKILL.md", "owner", transcript_source(1)), self.triples())
+        self.assertIn(("path", "docs/plan.md", "agent", transcript_source(2)), self.triples())
+
+
+class TranscriptSubAgentTest(TranscriptBase):
+    def test_sub_agent_commit_is_recorded_by_agent_with_the_source_of_its_file_and_line(self):
+        """Fails when: the sub-agent's file is not read, or its record takes the source of the session's own file,
+        another line, or another author than `agent`."""
+        # Scenario: A sub-agent's transcript. Line 2 of the sub-agent's file is an assistant line that names the
+        # newest commit of the scratch repo.
+        self.transcript_ok()
+        self.assertIn(("commit", "%s@%s" % (SCRATCH_SLUG, self.second), "agent", transcript_source(2, AGENT_ID)),
+                      self.triples())
+        self.assertEqual([t for t in self.triples() if t[3].startswith("transcript:%s/" % SESSION_ID)],
+                         [("commit", "%s@%s" % (SCRATCH_SLUG, self.second), "agent", transcript_source(2, AGENT_ID))])
+
+
+class NoTranscriptTest(TranscriptBase):
+    def test_session_with_no_transcript_file_exits_2_and_writes_no_record(self):
+        """Fails when: a session id with no file in the project folder exits 0 or 1, or writes a record."""
+        # Scenario: No transcript for the session.
+        done = self.transcript(session=MISSING_SESSION_ID)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(self.records(), [])
+
+    def test_home_with_no_project_folder_exits_2_and_writes_no_record(self):
+        """Fails when: a missing project folder of Claude Code crashes the command or exits 0."""
+        # Scenario: No transcript for the session (no project folder at all under the home folder).
+        shutil.rmtree(os.path.join(self.home, ".claude"))
+        done = self.transcript()
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertEqual(self.records(), [])
+
+
+class TranscriptDoneWhenTest(TranscriptBase):
+    def test_fixture_transcript_gives_the_records_of_each_line_and_a_missing_session_exits_2(self):
+        """Fails when: a mention of a line is missing or takes another author, a tool result writes a kind other
+        than the four, the envelope of a line (its uuids, its ids), the meta file or another session's file adds
+        a record, or a session with no transcript does not exit 2."""
+        # Done when: `transcript` on the fixture transcript records the mentions of each line with the author of
+        # the line, records only commits, pull requests, issues and artifact links from a tool result, and exits 2
+        # for a session with no transcript.
+        done = self.transcript_ok()
+        first = "%s@%s" % (SCRATCH_SLUG, self.first)
+        second = "%s@%s" % (SCRATCH_SLUG, self.second)
+        expected = [
+            ("path", "skills/build/SKILL.md", "owner", transcript_source(1)),
+            ("path", "docs/plan.md", "agent", transcript_source(2)),
+            ("commit", second, "tool", transcript_source(3)),
+            ("commit", first, "tool", transcript_source(3)),
+            ("claude_artifact", "https://claude.ai/artifact/abc123", "tool", transcript_source(6)),
+            ("pr_or_issue", "acme/tools#42", "tool", transcript_source(6)),
+            ("pr_or_issue", "acme/scratch#9", "session", transcript_source(7)),
+            ("commit", second, "agent", transcript_source(2, AGENT_ID)),
+        ]
+        self.assertEqual(sorted(self.triples()), sorted(expected))
+        self.assertEqual(len(done.stdout.splitlines()), len(expected), done.stdout)
+        before = self.records()
+        missing = self.transcript(session=MISSING_SESSION_ID)
+        self.assertEqual(missing.returncode, 2, missing.stderr)
         self.assertEqual(self.records(), before)
 
 

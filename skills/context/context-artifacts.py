@@ -470,6 +470,10 @@ def stamp(args):
     return 0
 
 
+def transcript(args):
+    raise NotImplementedError("context-artifacts transcript")
+
+
 def run_cli(argv):
     parser = argparse.ArgumentParser(prog="context-artifacts")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -481,9 +485,15 @@ def run_cli(argv):
     one.add_argument("--no-stamp", action="store_true")
     two = sub.add_parser("stamp")
     two.add_argument("--run", required=True)
+    three = sub.add_parser("transcript")
+    three.add_argument("--run", required=True)
+    three.add_argument("--session")
+    three.add_argument("--since")
+    three.add_argument("--repo")
     args = parser.parse_args(argv)
+    commands = {"scan": scan, "stamp": stamp, "transcript": transcript}
     try:
-        return stamp(args) if args.command == "stamp" else scan(args)
+        return commands[args.command](args)
     except context_core.Refused as error:
         print(error, file=sys.stderr)
         return 1
