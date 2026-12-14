@@ -80,7 +80,9 @@ status, answer, late answer or fault, a verdict on the review or on one attachme
 malformed line) is checked against the sources of the log, so a later line of the same record, and a
 read that stopped before it wrote the cursor, write nothing twice.
 `--budget <seconds>`: once it is spent the reader reads no further line, writes the cursor for the
-lines consumed and exits 0; each record it wrote is whole. The lines of every project that names the
+lines consumed and exits like any read; each record it wrote is whole. The reader reads every file whole,
+and queues a fault for each malformed line loaded, whatever the budget stopped, so a read with a budget exits 1
+when any malformed line of the files has no fault yet. The lines of every project that names the
 root are read in one `seq` order, so the stop leaves no unread line below the cursor.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
@@ -584,7 +586,12 @@ def read(args):
     waiting = []
     kept_items, gone = kept_hand_overs(run, [ident for ident in kept if isinstance(ident, str)])
     for ident in gone:
-        # A kept message whose line is gone from the run folder is a fault, once: its id leaves the kept list.
+        # A kept message whose line is gone from the run folder is a fault, once: its id leaves the kept list, and
+        # the one dedupe stops a second fault when a read starts again from the same cursor.
+        key = dedupe_key("status", "inbox:%s" % ident, {"state": "fault"})
+        if key in done:
+            continue
+        done.add(key)
         fault = context_core.append(
             run, "status", {"state": "fault", "part": "inbox", "ref": ident,
                             "why": "the line of kept message %s is gone from the run folder's inbox" % ident},

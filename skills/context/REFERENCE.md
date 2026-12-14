@@ -58,7 +58,7 @@ An id is `r-`, then 7 characters for the time of the write in seconds, then 5 ra
 | `inbox` | A record from the Plannotator Inbox | One of six forms, by the line it came from (see 5.3): `<message id>#<seq>` (a reaction or a verdict); `<message id>/<key>#<seq>` (the status, answer, late answer or fault of a card; the card id is `<message id>/<key>`); `<message id>/<attachment id>#<seq>` (an attachment); `<annotation id>#<seq>` (a comment or an annotation); `<message id>` (the extractor's records of a message, the fault of a failed scan, the fault of a kept message whose line is gone); `<file>/<sha256>` (the fault of a malformed line, `<file>` the Plannotator file name). |
 | `hook` | A record from a hook | Not written by a built command. |
 | `transcript` | A record from a transcript | `<session id>#<line>` or `<session id>/<sub-agent id>#<line>`. |
-| `tool` | A record from a command | `context-record`, the core's default source. `context-record` writes it when `CLAUDE_CODE_SESSION_ID` is unset, and `context-inbox` writes it on its `off` status. No command writes another name. |
+| `tool` | A record from a command | `context-record`, the core's default source. `context-record` writes it when `CLAUDE_CODE_SESSION_ID` is unset, and `context-inbox` writes it on its `off` status. No command picks another name by itself: `context-record add --source tool:<name>` and `context-artifacts scan --source tool:<name>` take any name, and `stamp` copies the source of the pending record. |
 
 The ref names the place, never the text.
 
@@ -110,7 +110,7 @@ A field that a type file marks `names: about` is added to `about` by the core wh
 
 The lists and maps the built types add: `open_questions`, `needs_why` (question), `second_looks` (decision), `critical` (critical), `artifact_states` (artifact) and `marks` (claim).
 
-Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON object, and reports it with its line number. A blank line is skipped with no report. A torn last line (no newline) is read like any other line: a whole JSON object is kept as a record, and anything else is skipped and reported. The next append starts on a new line. A line whose `type_v` is newer than the type file is kept whole in the records and reported.
+Reading the log (`read`, `scan`) skips each line that is not UTF-8 or not a JSON object, and reports it with its line number. A blank line is skipped with no report. A torn last line (no newline) is read like any other line: a whole JSON object is kept as a record, and anything else is skipped and reported. The next append starts on a new line. With `read`, a line whose `type_v` is newer than the type file is kept whole in the records and reported; `scan` does not compare versions.
 
 ## 2. Record types
 
@@ -434,7 +434,7 @@ Each rule has a `rule` kind and the name of the list (`list`) or map (`map`) of 
 | --- | --- | --- | --- |
 | `wrong(message)` | `2` | none | Prints the message on standard error. |
 | `body_of(record)` | dict | none | The body when it is an object, else `{}`. |
-| `types()` | dict, name to spec | `TypeFileError`; a YAML or OS error, or a `KeyError` for a file with no `name` | Loads each type file, checks its replay rules. |
+| `types()` | dict, name to spec | `TypeFileError`; a YAML or OS error, a `KeyError` for a file with no `name`, or an `AttributeError` for an empty or non-mapping file | Loads each type file, checks its replay rules. |
 | `source_problem(source)` | string or `None` | none | Why a source is not `<kind>:<ref>` with a known kind. |
 | `holds_home_path(value)` | bool | none | True when a string, a list or an object (keys included) holds a path under the home folder. |
 | `record_problems(run, record)` | list of strings | none | Every cause that a stored record does not fit its type file, one string each. An `about` id that names no record of the project is left out (the caller reports it). |
@@ -582,7 +582,7 @@ Prints these lines, each only when it has content:
 | `Open questions:` and `- <first line of ask> (<ref>)` | Each open question. `<ref>` is the `ref` of the newest status `sent` on it (`sent` when it has no ref), else `not sent`. |
 | `Decisions:` and `- <first line of ask>: <pick>, because <reason>[ [second look]]` | Each decision that no later decision replaced. |
 | `The Inbox was not read.` | No `inbox-cursor.json` in the run folder. Otherwise: |
-| `Inbox brought:` and one line each | The records with source kind `inbox` that stand after the newest `event` in the log: `- answer to <first line of ask>: <given>` (`(unknown question)` when the log holds no record of the question it names; `<given>` is `choice`, else `other`), or `- <type> <kind, else state, else type>[: <detail>]` (`<detail>` is `reaction`, else `text`, else `note`, else `why`); `- nothing after the last event` when there is none. |
+| `Inbox brought:` and one line each | The records with source kind `inbox` that stand after the newest `event` in the log: `- answer to <first line of ask>: <given>` (`(unknown question)` when the log holds no record of the question it names; `<given>` is `choice`, else `other`, else `text`), or `- <type> <kind, else state, else type>[: <detail>]` (`<detail>` is `reaction`, else `text`, else `note`, else `why`); `- nothing after the last event` when there is none. |
 | `Inbox seq: <n>` | The `seq` of `inbox-cursor.json`, else `unknown`. |
 
 #### autonomy
@@ -651,7 +651,7 @@ Reads the Plannotator Inbox of the threads that the run linked, into the log. It
 | --- | --- | --- |
 | `--run` | none, required | The run folder. Missing: exit 2. |
 | `--data-dir` | `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator` | The Plannotator data folder. An explicit one that does not exist exits 2. |
-| `--budget` | no limit | A number of seconds, decimals allowed. It is checked before each line and before each scan: once it is spent no further line is read and no further message is handed to the extractor. Records written are whole; the cursor covers the lines consumed. The exit is 0, or 1 when the lines read before the stop wrote a fault of the exit 1 row below. |
+| `--budget` | no limit | A number of seconds, decimals allowed. It is checked before each line and before each scan: once it is spent no further line is read and no further message is handed to the extractor. Records written are whole; the cursor covers the lines consumed. The reader reads every file whole, and each malformed line loaded gets its fault whatever the budget stopped, so the exit is 1 when any malformed line of the files has no fault yet, else 0. |
 
 How it works:
 
@@ -689,7 +689,7 @@ Output on standard output, one line each: `<id> <type> <kind or state>` (an `ans
 
 | Exit | Cause |
 | --- | --- |
-| 0 | Done, including no linked thread, no data folder, a spent budget, a failed scan and a kept message whose line is gone. |
+| 0 | Done, including no linked thread, no data folder, a failed scan and a kept message whose line is gone. |
 | 1 | A format break (no record written, nothing on standard output, cursor left, the lines up to it still copied raw); a malformed line; an answered card that matches no question; a late answer that differs from the settled answer or finds none. The records before the fault stay and the cursor moves past it. Also the core refused a record: its causes go to standard error, the records before it stay, nothing goes to standard output and the cursor file is not written, so the next read reads the same lines again (the keys of the log keep each record of the table above to one). |
 | 2 | No run folder; an explicit `--data-dir` that does not exist; a parser error. |
 
@@ -762,7 +762,7 @@ Each record has `kind`, `location` (as written), `normalized` and `author`. A me
 | Kind | What it finds | `normalized` | Other fields it sets |
 | --- | --- | --- | --- |
 | `url` | An `http` or `https` link that is no claude.ai artifact link. A GitHub pull request, issue or commit link is masked before and gives no `url` record. | The link without trailing slashes. | `maybe_example` when the link holds `localhost`, `127.0.0.1` or `example.`. |
-| `claude_artifact` | A link whose host is exactly `claude.ai` and whose path starts with `/artifact/`. | The link without query, fragment and trailing slash. | none |
+| `claude_artifact` | A link whose parsed host is `claude.ai` (a port, a user part and any case of the host count) and whose path starts with `/artifact/`. | The link without query, fragment and trailing slash. | none |
 | `path` | A word with a slash that ends in a known extension (`md`, `py`, `yaml`, `yml`, `json`, `jsonl`, `txt`, `sh`, `toml`, `html`, `css`, `js`, `ts`) or starts with a top folder of the checkout; an absolute path under `/home`, `/var`, `/tmp`, `/etc`, `/usr`, `/opt`; a path that starts with a tilde and a slash; or `<home>/...`. The extension is read with any `#` anchor still on the word, so `notes/plan.md#part` counts only when `notes` is a top folder. | A `S<n>/` prefix, a `./` start and a `#` anchor (the `#` and what follows it) are removed; then, when the path with its symbolic links followed is inside the checkout, the path relative to the checkout; under the home folder, `<home>/...`; else the absolute path as written, cleaned. A path that is the root of the checkout writes nothing. `location` keeps the word as written. | `exists`, `is_dir`, and `mtime` (not for an absent path), taken at the scan. |
 | `path` (bare name) | A name with a known extension and no folder, only when `git ls-files` lists a file of that name. | The path of the one file; with several, the name. | One file: the stamps of that file. Several: `ambiguous` true and `candidates` (sorted paths). |
 | `pr_or_issue` | `owner/repo#N`; a GitHub `pull` or `issues` link (`https://github.com/...`); `#N` after `PR`, `pull request`, `pull` or `issue`, in any case, with or without spaces before the `#` (`PR#5`, `pr #5`). Not `owner/repo#N` whose repo part ends in a known extension or whose owner part is a top folder of the checkout. A bare `#N` writes nothing. | `owner/repo#N`; `#N` for a `#N` after a word when no GitHub remote. | `repo` (the `owner/repo`, or the `origin` remote's for a `#N` after a word, with `repo_assumed` true); `maybe_example` for `owner/repo#123`; `state` when it has a repo. `location` of a `#N` after a word is the words as written, spacing made single. |

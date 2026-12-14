@@ -143,19 +143,23 @@ def path_mentions(text, tops):
     A word is cut at a space, a quote, a bracket, a comma, a semicolon and `=`, never at a placeholder sign, so
     a word with a sign is dropped whole. `path_form` decides each word."""
     found = []
-    for word in _SPLIT.split(text):
-        word = _clean_word(word)
-        if word and path_form(word, tops) and word not in found:
-            found.append(word)
+    for chunk in _SPLIT.split(text):
+        for word in _clean_words(chunk):
+            if word and path_form(word, tops) and word not in found:
+                found.append(word)
     return found
+
+
+def _clean_words(chunk):
+    """The words of a chunk of text, each cleaned by `_clean_word`: the chunk is split at each escape of a line
+    break or a tab (`\\n`, `\\r`, `\\t`, after one or more backslashes), and every part is a word of its own."""
+    return [_clean_word(part) for part in _LINE_ESCAPE.split(chunk)]
 
 
 def _clean_word(word):
     """The word without trailing JSON escapes, markdown bold marks, a `:line` suffix and trailing sentence
-    punctuation. A JSON escape is a backslash alone or before a letter (`plan.md\\` and `plan.md\\n`), repeated.
-    The escape of a line break or a tab (`\\n`, `\\r`, `\\t`, after one or more backslashes) ends the word, also
-    inside it: what follows it is cut."""
-    word = _LINE_ESCAPE.split(word, maxsplit=1)[0]
+    punctuation. A JSON escape is a backslash alone or before a letter (`plan.md\\` and `plan.md\\q`), repeated.
+    A word holds no escape of a line break or a tab: `_clean_words` splits the text at each one first."""
     word = _JSON_ESCAPES.sub("", word.rstrip(_TRAILING)).rstrip(_TRAILING)
     if len(word) > 4 and word.startswith("**") and word.endswith("**"):
         word = word[2:-2].rstrip(_TRAILING)
@@ -213,13 +217,13 @@ def bare_mentions(text, tracked):
     for path in tracked:
         by_name.setdefault(path.rpartition("/")[2], []).append(path)
     found = []
-    for word in _SPLIT.split(text):
-        word = _clean_word(word)
-        if not word or "/" in word or word in (name for name, _ in found):
-            continue
-        stem, dot, extension = word.rpartition(".")
-        if stem and extension in KNOWN_EXTENSIONS and word in by_name:
-            found.append((word, sorted(by_name[word])))
+    for chunk in _SPLIT.split(text):
+        for word in _clean_words(chunk):
+            if not word or "/" in word or word in (name for name, _ in found):
+                continue
+            stem, dot, extension = word.rpartition(".")
+            if stem and extension in KNOWN_EXTENSIONS and word in by_name:
+                found.append((word, sorted(by_name[word])))
     return found
 
 

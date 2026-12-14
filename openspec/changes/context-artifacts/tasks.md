@@ -71,6 +71,6 @@
 
 ## 15. Fix round 3
 
-- [ ] 15.1 Add tests at the command line for the scenarios "A path after a JSON escape" and "A kept message whose line is gone, read again"
-- [ ] 15.2 Read the text after a JSON escape as a word of its own; write the fault of a kept message that is gone once for each message
-- [ ] 15.3 Correct the `--budget` exit, the `type_v` sentence and the `tool` source row in `skills/context/REFERENCE.md`, `docs/design/context-system.md` and the reader's docstring; name the new faults and lines in the design's reader interface; make three imprecise lines of the reference exact
+- [x] 15.1 Add tests at the command line for the scenarios "A path after a JSON escape" and "A kept message whose line is gone, read again"
+- [x] 15.2 Read the text after a JSON escape as a word of its own; write the fault of a kept message that is gone once for each message
+- [x] 15.3 Correct the `--budget` exit, the `type_v` sentence and the `tool` source row in `skills/context/REFERENCE.md`, `docs/design/context-system.md` and the reader's docstring; name the new faults and lines in the design's reader interface; make three imprecise lines of the reference exact

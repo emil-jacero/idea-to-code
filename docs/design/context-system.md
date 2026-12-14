@@ -952,8 +952,8 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 ```
 
 - `--budget`: the time the read may take. Past it, the reader reads no further line, writes the
-  cursor for the lines it consumed, and exits 0, or 1 when the lines it read wrote a fault of exit 1;
-  the next read goes on from there. The lines of every
+  cursor for the lines it consumed, and exits 1 when any malformed line of the files has no fault yet, else 0: it reads every file whole
+  and queues a fault for each malformed line loaded, whatever the budget stopped; the next read goes on from there. The lines of every
   project that names the root are read in one `seq` order, so a read that the budget stops leaves no
   unread line below the cursor. The hooks pass it.
 
@@ -978,7 +978,9 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
   `context-artifacts scan --no-stamp` once for each new message, with the source `inbox:<message id>`;
   the extractor keeps one record for each location and source, so a later snapshot of the message or a
   read from the start writes nothing twice. A failed scan does not fail the read: it writes one `status`
-  `fault` with `part: inbox` and the message id in `ref`, once for each message. With `--budget`, a scan
+  `fault` with `part: inbox` and the message id in `ref`, once for each message, and the lines the scan printed are printed beside it. A kept message whose line is gone from the run
+  folder's `inbox/` writes one such fault too, once for each message: a read that starts again from the same
+  cursor writes no second one. With `--budget`, a scan
   starts only while the budget is not spent; the messages not handed over are kept in
   `inbox-cursor.json`, and the next read hands them over first, from the run folder's
   `inbox/<thread id>.jsonl`.
