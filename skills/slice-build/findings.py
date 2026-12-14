@@ -47,7 +47,9 @@ each top-level spec that a delta of the change names and each file that matches 
 `repo.commands.test_files` in `i2c.yaml` (matched as `runner.py` matches the test files of a tests
 commit; a repo with no such key leaves no file out as a test file).
 
-The checks that `--check` takes are the twenty of CHECKS below.
+The checks that `--check` takes are the twenty-one of CHECKS below. The last, `result_gate`, is the
+check of the owner: a change that the owner asks for at the result gate is one record of the kind
+`finding` on the last pass that cites the owner's comment, and counts like any finding.
 
 The file is `openspec/changes/<name>/findings.yaml`. The tool runs inside the repo, from any folder
 of it. Each command refuses a `--change` that is no plain name of a change (an empty value, `.`,
@@ -87,7 +89,8 @@ MECHANICAL = ("test", "check", "slice_check", "test_lock", "doc_examples", "reti
               "removed_link", "scenario_line", "fails_when_line", "libraries", "past_commits")
 READING = ("code_review", "smell", "unasked", "docs", "adr", "decisions", "verify_rules",
            "openspec", "leads")
-CHECKS = MECHANICAL + READING
+OWNER = ("result_gate",)
+CHECKS = MECHANICAL + READING + OWNER
 RULES = ("openspec/verify.md", "none")
 PLACE = re.compile(r"^[^:\s][^:]*:\d+(-\d+)?$")
 FILE_NAME = "findings.yaml"
@@ -118,7 +121,7 @@ def build_parser():
     add = sub.add_parser("add", help="write one record and print its id")
     add.add_argument("--change", required=True)
     add.add_argument("--pass", dest="pass_number", required=True, type=int)
-    add.add_argument("--check", required=True, help="one of the twenty checks")
+    add.add_argument("--check", required=True, help="one of the twenty-one checks")
     add.add_argument("--kind", required=True, help="|".join(KINDS))
     add.add_argument("--why", required=True, help="one sentence")
     add.add_argument("--where", help="<path>:<line>[-<line>]")
@@ -130,7 +133,7 @@ def build_parser():
     done = sub.add_parser("done", help="mark a check as run on a pass")
     done.add_argument("--change", required=True)
     done.add_argument("--pass", dest="pass_number", required=True, type=int)
-    done.add_argument("--check", required=True, help="one of the twenty checks")
+    done.add_argument("--check", required=True, help="one of the twenty-one checks")
     done.add_argument("--note", help="a line for the end of the report")
     setter = sub.add_parser("set", help="write the route or the outcome of a record")
     setter.add_argument("--change", required=True)
