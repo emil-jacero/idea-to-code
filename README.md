@@ -15,8 +15,8 @@ sixteen method skills, three step commands and the setup command ship as one plu
   (unless turned off).
 - **Thin slices, tests first and locked.** Build delivers one vertical slice at a time, commits
   failing tests first, and locks every test file against edits outside a tests commit.
-- **Fresh-session verify.** Verify runs without the context that wrote the code: in a fresh sub-agent at `run` and in a fresh session at `step`.
-  It checks the spec, tests, test lock and code review, and allows one fix round before
+- **Fresh-session verify.** Verify runs without the context that wrote the code: the session that runs it starts sub-agents that run the checks, in a fresh session at `step` and in the session that built at `run`.
+  It runs mechanical checks and reading checks in sub-agents, records each finding, and allows up to three fix rounds before
   Ship.
 
 **Read the flow.**
@@ -138,7 +138,7 @@ where direnv has loaded it.
   A verify run on an OpenSpec change also applies `openspec/verify.md`, because the generated verify skill does not name that file.
   ```
 
-  A repo that wants no verify rules of its own has neither; verify then checks by hand.
+  A repo that wants no verify rules of its own has neither; verify then runs its other checks with the readers, on every pass.
 - The repo guide that the harness loads. Claude Code loads `CLAUDE.md` at session start. Where the
   repo guide is `AGENTS.md`, add a `CLAUDE.md` that holds the one line `@AGENTS.md`, so that the
   guide binds a session that loaded no skill. `agy` loads `AGENTS.md` at session start and not
@@ -260,12 +260,12 @@ a command of its own named `verify`.
 | --- | --- | --- |
 | `/idea-to-code:idea` | `[idea or run name]` | Looks up the facts, asks the owner its questions ([how it asks](docs/reference/README.md#how-the-agent-asks-a-question)), then writes the change folder in the same session and ends with the plan gate. |
 | `/idea-to-code:build` | `[change-name]` | Builds the change slice by slice, tests first. It pushes nothing. |
-| `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs OpenSpec's comparison and one fix round, and ends with the result gate. |
+| `/idea-to-code:verify` | `[change-name]` | Runs the test command, the check command and the test lock, applies `openspec/verify.md`, runs the code review, the smell check and OpenSpec's comparison, runs up to three fix rounds, and ends with the result gate. |
 | `/idea-to-code:setup` | `[choice]` | Sets up the repo and writes the choices of the project to `i2c.yaml`. On a repo that is set up, it changes one choice. It is no phase of a run, and it makes no commit. |
 
 Type a command to start its phase. A request in words to build a change, or a yes after the
 session named the build command, also loads `/idea-to-code:build`. Run `/idea-to-code:verify` in
-a fresh session, so that verify reads the work without the context that wrote it. At `run`, the session that built starts a fresh sub-agent for verify.
+a fresh session, so that verify reads the work without the context that wrote it. At `run`, the session that built starts the sub-agents of the first pass, one mechanical sub-agent and one reader for each reading check.
 
 The step commands keep the working files of each run in your home folder, under
 `$HOME/.i2c/runs/<project>/<name>/`. `<project>` is the full path of the main checkout with each `/`

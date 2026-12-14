@@ -353,15 +353,15 @@ goes on. The default criteria (the repo guide may add more):
 | Owner gate | The owner looks when |
 | --- | --- |
 | The plan gate | the plan rests on an assumption; or the change touches a public contract or is breaking |
-| The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report |
+| The result gate | verify needed a fix round; or the final report names a disputed test, a bug or a stop; or a lead or an Owner finding is still in the report; or the build or verify replaced a decision of Product design or Architecture design |
 
 The result gate reads `build-report.md` (and asks the owner if it is missing, unless another
-criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. With Plannotator on, the owner reviews each gate as a guided review
+criterion already triggers the review), and surfaces every recorded test-lock or past-commit answer. Its report to the owner also lists each replaced choice of Program design, with its old and its new decision, also when no criterion held. With Plannotator on, the owner reviews each gate as a guided review
 in the Inbox and the agent waits; with it off, the agent shows a summary with one question in the chat.
 
 > [!IMPORTANT]
 > **Owner:** The owner answers with: approve; approve with line comments (applied before the work goes
-> on; code or test changes run one more fix round and verify); or send feedback (a new guided review). The agent
+> on; code or test changes run one more fix round and the next pass of verify, each change as a finding record ([The rounds](verify.md#the-rounds))); or send feedback (a new guided review). The agent
 > never approves for the owner; while the owner is away, the work waits.
 
 At `run`, the plan gate carries one question beside its review: build now, or park. An unanswered

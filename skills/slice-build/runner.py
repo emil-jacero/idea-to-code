@@ -13,6 +13,14 @@ list of a slice, one line `<path>  <source>` per test, sorted, each path once. T
 unless a refine made it void, and that exists at HEAD), `may affect` (the `May affect` line of
 the slice block in `design.md`) and `added` (`--add`).
 
+`runner.py run coverage --base <branch> [--run <run folder>] [--stage <stage>] [-- <word>...]` and
+`runner.py run planted_bugs ...` in the same form run `repo.commands.coverage` and
+`repo.commands.planted_bugs` through the shell, with each word after `--` and then the full hash of
+`git merge-base <branch> HEAD` added, each as one quoted argument; the base is the last word. With
+no `--base`, or a base that starts with `-`, they are refused. `runner.py run doc_examples [--run
+<run folder>] [--stage <stage>] [-- <word>...]` runs `repo.commands.doc_examples` through the shell
+as written, and takes no `--base`.
+
 `runner.py run test_scope --change <change> --slice <S> --base <branch> [--add <path>]...`, or
 `runner.py run test_scope --tests <path>...`, runs `repo.commands.test_scope.command` with no
 shell and one argument per test (`each: path`, the default) or per folder (`each: folder`). A repo
@@ -59,11 +67,15 @@ import yaml
 
 REFUSAL = 125
 LOG_NAME = "commands.jsonl"
-SHELL_KEYS = ("check", "test", "slice_check", "test_check")
-KEYS = SHELL_KEYS + ("test_scope",)
+SHELL_KEYS = ("check", "test", "slice_check", "test_check", "doc_examples")
+BASE_KEYS = ("coverage", "planted_bugs")
+KEYS = SHELL_KEYS + BASE_KEYS + ("test_scope",)
 SOURCES = ("tests commit", "may affect", "added")
-STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
-          "Report and hand-off")
+BUILD_STAGES = ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
+                "Report and hand-off")
+VERIFY_STAGES = ("Intake", "Mechanical checks", "Reading checks", "Report and verdict",
+                 "Fix round", "Result gate and hand-off")
+STAGES = tuple(dict.fromkeys(BUILD_STAGES + VERIFY_STAGES))
 
 
 class Refusal(Exception):
@@ -389,11 +401,22 @@ def cmd_run(args, root, words):
         raise Refusal("%s is no key that run takes: use one of %s" % (args.key, ", ".join(KEYS)))
     if args.key == "test_scope":
         return cmd_run_scope(args, root, words)
-    if args.tests or args.add or args.change or args.base:
-        raise Refusal("--tests, --add, --change and --base belong to run test_scope")
+    if args.tests or args.add or args.change or (args.base and args.key not in BASE_KEYS):
+        raise Refusal("--tests, --add and --change belong to run test_scope, and --base to "
+                      "run test_scope, coverage and planted_bugs")
+    base = None
+    if args.key in BASE_KEYS:
+        if not args.base:
+            raise Refusal("run %s needs --base" % args.key)
+        if args.base.startswith("-"):
+            raise Refusal("%s is no name of a branch" % args.base)
     command = read_command(root, args.key)
+    if args.key in BASE_KEYS:
+        base = git(root, "merge-base", args.base, "HEAD").strip()
     if words:
         command += " " + " ".join(shlex.quote(word) for word in words)
+    if base:
+        command += " " + shlex.quote(base)
     return execute(args, root, args.key, command, True, None, args.key == "test")
 
 

@@ -33,8 +33,8 @@ A *migration* takes a repo from the version that its `i2c.yaml` holds to the cur
 setup command runs the migration program, `skills/setup/migrate_config.py`, and follows the
 migration guide, [`skills/setup/MIGRATE.md`](../../skills/setup/MIGRATE.md). The program moves each
 key that is the same in every repo, applies one step for each version up to the current one, writes
-the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3, 4 or 5 whose keys
-already have the form of version 6 (the steps to versions 2 to 6 change no key of a file that exists) it changes only the
+the whole file or nothing, and changes nothing on a second run. For a file of version 1, 2, 3, 4, 5 or 6 whose keys
+already have the form of version 7 (the steps to versions 2 to 7 change no key of a file that exists) it changes only the
 number on the line of the version. It exits 0 when the file is current or migrated, 1 when
 it cannot migrate the file (no valid YAML, a file ahead of the plugin, a key that the old form did
 not know, an old file that misses a switch of `parts`, a given value of the wrong kind, a new file
@@ -151,7 +151,12 @@ a folder that an earlier setup set up as the wrong kind
 ([Setting up a workspace](#setting-up-a-workspace)). The migration to version 5 changes no key of a
 file that exists: it adds none of the four keys of version 5, and the owner adds one where the repo
 has the part. The migration to version 6 changes no key of a file that exists either: it adds no
-`workspace.tracker`, and the owner adds one where the workspace has a tracker. With `--kind
+`workspace.tracker`, and the owner adds one where the workspace has a tracker. The migration to version 7 changes no key of a file that exists either: it adds none of
+the four keys of verify, and the session asks the owner three questions, one for each of the three new commands, with
+none as an answer, and writes a key only for a command that the owner names (it recommends a command that the repo
+already shows); the session removes from `openspec/verify.md` the
+two checks that the older template wrote, the code review and the check for unasked work, because verify runs both with
+readers of their own. With `--kind
 workspace` it moves a `repo.tracker` to `workspace.tracker`, and with `--kind repo` the reverse.
 
 A *config check* in the repo's [check command](#the-repos-own-files) refuses an unparseable
@@ -210,7 +215,8 @@ The repo also carries:
   the choices that a workspace file may state for each repo: Plannotator, the compaction hooks, the
   [autonomy](../../skills/grilling/AUTONOMY.md) and the models. The block `repo` holds the choices
   of one repo: the specs and side-step switches, the places (glossary, ADR folder, OpenSpec store,
-  tracker), the owner gates (`repo.gates`), the commands (`repo.commands`) and the rules of the
+  tracker), the owner gates (`repo.gates`), the commands (`repo.commands`), the settings of verify
+  (`repo.verify`) and the rules of the
   project (`repo.rules`: commit, release, pull request, merge, decision records, written
   standards). A file holds exactly one of `repo` and `workspace`. The block `workspace` is for the
   folder that holds the main checkouts of several repos, and holds two optional keys,
@@ -224,12 +230,20 @@ The repo also carries:
   `Mentions:`, `repo.rules.release.tags` and `repo.rules.release.publishing` (their defaults are bans), and
   the owner is asked to write a rule, remove the point, or stop. Template:
   [`examples/project-rules.md`](../../examples/project-rules.md);
-- written standards ([The verify rules file](verify.md#the-verify-rules-file));
+- written standards (read by the code review of verify, [Stage 3: Reading checks](verify.md#stage-3-reading-checks));
 - a *check command* (`repo.commands.check`, run by `commit` before every commit that is not a tests
   commit) and a test command (`repo.commands.test`);
 - where the repo runs the tests of a slice by their own list, `repo.commands.test_scope`: the command
   as a list of words (`command`) and how it takes a test (`each`: `path` or `folder`). Without the
   key, a slice runs the whole suite;
+- where the repo has the part, the three commands of verify, each optional: `repo.commands.coverage`, a coverage
+  tool, and `repo.commands.planted_bugs`, a planted-bug (mutation) tool, whose output the reader of the leads judges, and
+  `repo.commands.doc_examples`, which runs the examples that the docs hold. Each is a command as text that is not
+  empty, and an absent key turns its step off. The runner gives a lead tool the merge base as its last argument.
+  `repo.verify.full_pass_at` is a whole number of 1 or more: a later pass of verify reads the whole diff again when the
+  last full pass recorded at least that many findings of the change (3 when absent). Setup asks for the three
+  commands and offers none as an answer; the owner adds `full_pass_at` when 3 does not fit
+  ([Phase 3: Verify](verify.md#passes-finding-records-and-the-debt-log));
 - where the repo has a property-based test tool, `repo.property_tool`, its name;
 - where used, a *test strategy document* (`repo.test_strategy`, the path of the document), described
   below;

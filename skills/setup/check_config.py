@@ -49,7 +49,7 @@ GLOBAL_KEYS = ["plannotator", "compaction_hooks", "autonomy", "models"]
 GLOBAL_SWITCHES = ["plannotator", "compaction_hooks"]
 # The keys of the block `repo`.
 REPO_KEYS = ["specs", "glossary", "adr_folder", "openspec_store", "tracker", "side_steps",
-             "gates", "commands", "property_tool", "test_strategy", "program_design", "rules"]
+             "gates", "commands", "property_tool", "test_strategy", "program_design", "verify", "rules"]
 # The switches that a repo file must state, under `repo`.
 REPO_SWITCHES = ["specs", "side_steps"]
 # The keys of the block `workspace`.
@@ -58,6 +58,8 @@ WORKSPACE_KEYS = ["openspec_store", "tracker"]
 REPO_PATHS = ["glossary", "adr_folder", "test_strategy"]
 # The switches of the topics of Program design, under `repo.program_design`; each is optional.
 PROGRAM_DESIGN_TOPICS = ["interfaces", "libraries", "errors", "layout_and_names"]
+# The keys of the block `repo.verify`; each is optional.
+VERIFY_KEYS = ["full_pass_at"]
 # The ways that the test list passes a test to its command.
 TEST_SCOPE_EACH = ["path", "folder"]
 TRACKER_KINDS = ["issues"]
@@ -67,6 +69,7 @@ GATES = ["plan", "result"]
 
 # The kinds of value.
 TEXT = "text"
+FILLED_TEXT = "text that is not empty"
 NUMBER = "number"
 TEXT_LIST = "list of text"
 PATH_LIST = "list of paths"
@@ -80,6 +83,9 @@ COMMANDS = {
     "test_files": TEXT_LIST,
     "slice_check": TEXT,
     "test_check": TEXT,
+    "coverage": FILLED_TEXT,
+    "planted_bugs": FILLED_TEXT,
+    "doc_examples": FILLED_TEXT,
 }
 # The map `repo.commands.test_scope` is checked apart from these: it holds a list of words and a word.
 COMMAND_MAPS = ["test_scope"]
@@ -134,8 +140,10 @@ RULE_KEYS = list(SECTIONS) + list(PLAIN_RULES) + ["own"]
 # Versions 2 and 3 change no key, version 4 adds the optional key `workspace.openspec_store`, and
 # version 5 adds the optional keys `repo.commands.test_scope`, `repo.property_tool`,
 # `repo.test_strategy` and `repo.program_design`, and version 6 adds the optional key
-# `workspace.tracker`: a file of an older version still works and gets a line of news.
-CURRENT_VERSION = 6
+# `workspace.tracker`, and version 7 adds the four optional keys `repo.commands.coverage`,
+# `repo.commands.planted_bugs`, `repo.commands.doc_examples` and `repo.verify.full_pass_at`: a
+# file of an older version still works and gets a line of news.
+CURRENT_VERSION = 7
 OLDEST_WORKING_VERSION = 1
 
 SWITCH_WORDS = "on or off"
@@ -179,6 +187,8 @@ def key_lines():
                  "a list of words; required with repo.commands.test_scope"))
     keys.append(("repo.commands.test_scope.each", "path or folder", False,
                  "how a test is passed to the command"))
+    keys.append(("repo.verify.full_pass_at", "whole number of 1 or more", False,
+                 "a later pass reads the whole diff when the last full pass recorded at least this many findings; absent means 3"))
     keys.append(("repo.property_tool", TEXT, False, "the name of the property-based test tool"))
     keys.append(("repo.test_strategy", PATH, False, "the document of the test strategy"))
     for name in PROGRAM_DESIGN_TOPICS:
@@ -286,6 +296,9 @@ class Checker:
         if kind == TEXT:
             if not isinstance(value, str):
                 self.fail(file, key, "accepts one text value (a YAML string)")
+        elif kind == FILLED_TEXT:
+            if not isinstance(value, str) or not value.strip():
+                self.fail(file, key, "accepts one text value that is not empty (a YAML string)")
         elif kind == NUMBER:
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 self.fail(file, key, "accepts a whole number of 1 or more")
@@ -420,6 +433,8 @@ class Checker:
             self.value(file, "repo.property_tool", TEXT, repo["property_tool"])
         if "program_design" in repo:
             self.program_design(file, repo["program_design"])
+        if "verify" in repo:
+            self.verify(file, repo["verify"])
         if "rules" in repo:
             self.rules(file, repo["rules"])
 
@@ -478,6 +493,16 @@ class Checker:
             self.fail(file, "repo.commands.test_scope.command", words + ", and the list is not empty")
         if "each" in scope and scope["each"] not in TEST_SCOPE_EACH:
             self.fail(file, "repo.commands.test_scope.each", "accepts %s" % " or ".join(TEST_SCOPE_EACH))
+
+    def verify(self, file, block):
+        """The block `repo.verify`: the key `full_pass_at`, optional."""
+        if not self.mapping(file, "repo.verify", block):
+            return
+        for key, value in block.items():
+            if key in VERIFY_KEYS:
+                self.value(file, "repo.verify.%s" % key, NUMBER, value)
+            else:
+                self.unknown(file, "repo.verify.%s" % key, VERIFY_KEYS)
 
     def program_design(self, file, block):
         """The block `repo.program_design`: one switch for each topic, each optional."""

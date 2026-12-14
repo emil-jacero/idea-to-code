@@ -52,6 +52,30 @@ _Avoid_: Test set, affected tests
 The script `runner.py` of the slice-build skill. It runs a command of `repo.commands` by its key, logs the run with its time in the run folder, builds the test list of a slice, and prints the numbers of the build report.
 _Avoid_: Test runner, task runner
 
+**Reader**:
+A sub-agent of a pass of verify that runs one reading check, such as the code review or the check for unasked work, and records what it finds. The mechanical sub-agent is the one beside the readers that runs the mechanical checks.
+_Avoid_: Reviewer, checker
+
+**Finding record**:
+One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`, or by the session for a change to code or tests that the owner asks for at the result gate (check `result_gate`). Its kind is finding, lead, outside or answered, and a finding cites what it breaks.
+_Avoid_: Issue, report line
+
+**Lead**:
+A record of a smell or a suggestion that cites no written rule. The report lists it, it does not keep verify from passing, and it goes to the debt log.
+_Avoid_: Warning, nit
+
+**Debt log**:
+The file `debt.yaml` under `<home>/.i2c/debt/<project>/`, outside every repo, with the open entries of debt that no change has fixed, and `debt.archive.yaml` beside it for the closed ones. The debt tool `debt.py` writes both.
+_Avoid_: Backlog, tech-debt list
+
+**Full pass**:
+A pass of verify whose readers read the whole diff of the change from the merge base. The first pass is full, and a later pass is full when the last full pass recorded at least `repo.verify.full_pass_at` findings.
+_Avoid_: Complete pass, second round
+
+**Scoped pass**:
+A pass of verify whose readers read only the commits after the last commit of the pass before. The mechanical checks still run on the whole change.
+_Avoid_: Partial pass, incremental pass
+
 **Departure**:
 A writer's change of a choice of the agent in `decisions.md`, with its reason. The writer lists it in its report, and the session records it in the ledger before the code commit. A writer departs from no answer of the owner.
 _Avoid_: Deviation, override

@@ -37,7 +37,7 @@ The `repo.commands` block SHALL hold the check command, the test command, the te
 
 #### Scenario: Verify runs the test command
 - **WHEN** verify runs in a repo whose `i2c.yaml` holds `repo.commands.test`
-- **THEN** verify runs that command once, through the runner
+- **THEN** verify runs that command once on each pass, through the runner
 
 #### Scenario: A gate is off
 - **WHEN** `repo.gates.plan` is `off` and the write stage of the Idea phase has written a change folder
@@ -450,3 +450,26 @@ The block `repo` SHALL accept the optional map `program_design` with four option
 #### Scenario: The keys are listed
 - **WHEN** the check script runs with `--keys`
 - **THEN** its output holds a line for each of the four switches, each a switch and not required
+
+### Requirement: The keys of verify
+The block `repo` MAY hold four keys of verify, each optional: `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples`, each a command as text that is not empty, and `repo.verify.full_pass_at`, a whole number of 1 or more. The check script SHALL refuse a wrong value and name the key and the kind it accepts. An absent command SHALL turn its step off.
+
+#### Scenario: A repo with the three commands
+- **WHEN** `i2c.yaml` holds `repo.commands.coverage: "sh scripts/coverage.sh"`, `repo.commands.planted_bugs: "gremlins unleash --diff"` and `repo.commands.doc_examples: "python3 -m doctest README.md"`
+- **THEN** the check script passes
+
+#### Scenario: A count of zero
+- **WHEN** `i2c.yaml` holds `repo.verify.full_pass_at: 0`
+- **THEN** the check script exits 1 and names `repo.verify.full_pass_at` and a whole number of 1 or more
+
+#### Scenario: A command that is no text
+- **WHEN** `i2c.yaml` holds `repo.commands.coverage` as a list
+- **THEN** the check script exits 1 and names `repo.commands.coverage` and text
+
+#### Scenario: The keys of verify are listed
+- **WHEN** the check script runs with `--keys`
+- **THEN** it lists the four keys, each with its kind and `optional`
+
+#### Scenario: A file with none of the keys
+- **WHEN** a file of version 7 holds none of the four keys
+- **THEN** the check script passes, and verify runs no lead tool and no examples, and takes the count 3

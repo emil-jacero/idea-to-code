@@ -7,7 +7,11 @@ on the working branch goes in, with nothing pushed but the plan commits and `bui
 change comes out, or an open finding put to the owner
 ([Stage 5: Fix round](#stage-5-fix-round)).
 
-The agent runs verify: a fresh session at `step`, a fresh sub-agent at `run`, plus fresh writers in the fix round. The owner acts
+The agent runs verify. The session that runs the command runs no check of a pass itself, in a fresh session and in one that built
+alike, a worker included: it starts the sub-agents of a *pass*, one *mechanical sub-agent* and one *reader* for each
+reading check, and each records what it finds. Their briefs name the change, the working branch, the pass and its
+commits, and nothing of the build. The mechanical sub-agent runs at the size `medium` and each reader at the size
+`large` ([`MODELS.md`](../../skills/grilling/MODELS.md)). In the fix round the session runs the red check, the test-file check, the whole suite and the test and check commands itself, and the round adds fresh writers. The owner acts
 only on a condition: starts verify in a fresh session at `step`; reviews
 the default-on result gate when its criteria hold ([Owner gates](optional-parts.md#owner-gates));
 and answers any fix-round question or stop of a stage below.
@@ -16,13 +20,58 @@ The stages follow, and the overview lists the stages of every phase
 ([The phases and their stages](README.md#the-phases-and-their-stages)).
 
 1. [Stage 1: Intake](#stage-1-intake)
-2. [Stage 2: Repo checks](#stage-2-repo-checks)
-3. [Stage 3: Review](#stage-3-review)
+2. [Stage 2: Mechanical checks](#stage-2-mechanical-checks)
+3. [Stage 3: Reading checks](#stage-3-reading-checks)
 4. [Stage 4: Report and verdict](#stage-4-report-and-verdict)
 5. [Stage 5: Fix round](#stage-5-fix-round)
 6. [Stage 6: Result gate and hand-off](#stage-6-result-gate-and-hand-off)
 
 ![Verify stages](../../diagrams/verify-stages.svg)
+
+A stage starts only when the stage before it is done, with one exception: the readers of Stage 3 start in the same
+message as the mechanical sub-agent of Stage 2. Stages 2 to 4 make one pass. After each fix round the next pass runs
+them again.
+
+## Passes, finding records and the debt log
+
+A *pass* is one run of the stages Mechanical checks, Reading checks and Report and verdict. The session starts it with
+`findings.py pass` of the slice-build skill
+([`skills/slice-build/findings.py`](../../skills/slice-build/findings.py)), which prints the number of the pass, its
+kind and the range of commits that its readers read. The tool decides the kind, and the session follows it:
+
+- A *full pass* reads the whole diff of the change, from the merge base of the default branch to `HEAD`. The first
+  pass of a change is full. A later pass is full when the last full pass recorded at least `repo.verify.full_pass_at`
+  findings of the change (3 when the key is absent). A lead and an item outside the change do not count.
+- A *scoped pass* reads only the commits after the last commit of the pass before. The mechanical checks still run on
+  the whole change on every pass, a scoped pass too.
+
+Each sub-agent writes what it finds as a *finding record* with `findings.py add`, and marks its check as run with
+`findings.py done`, also when it found nothing. The records of a change stand in `findings.yaml` in the change folder.
+A record has one of four kinds:
+
+- **Finding:** it breaks something written, and its `cites` names it: the rule, the requirement, the scenario, the
+  CWE id or the owner's answer. Only a finding keeps verify from passing.
+- **Lead:** a smell or a suggestion that cites no written rule. It has a type, and it stays in the report.
+- **Outside:** something that the reader met outside the change, such as a bug or a stale doc in code that the diff
+  does not touch. It has a type.
+- **Answered:** an item that the owner answered before, such as a past commit or a base failure, listed and no
+  finding.
+
+Each record names its place as a file and a line, except a record of the kind answered, which needs no place, and the commit at which it was written. The type of a lead and of an
+outside item is `security`, `code`, `test` or `docs`. The records are the source of the report: no sub-agent writes the
+report, and the session prints it with `findings.py report`
+([Stage 4: Report and verdict](#stage-4-report-and-verdict)).
+
+The *debt log* holds each lead, each item outside the change and each finding that the owner chose to keep, so that
+debt that no change fixes is not lost. The record tool adds an entry for each of them with the debt tool
+([`skills/slice-build/debt.py`](../../skills/slice-build/debt.py)). An entry holds a type (`security`, `code`, `test` or
+`docs`), one line of text, the place, one sentence on why, and where it was found: the time, the commit, the project (the folder name of the main checkout, which the debt tool takes
+itself), the thread of the run in the Inbox (`thread_id` and `thread_name`, given with `--thread-id` and `--thread-name`
+and empty with no thread), and the change, the pass, the check and the record. The thread stands only in the debt log,
+in no file of the repo. The log of a project is `<home>/.i2c/debt/<project>/debt.yaml`, shared by
+every worktree of the repo, and it writes no file inside the repo. It holds open entries only. `debt.py close` moves an
+entry to `debt.archive.yaml` beside it, as `fixed` or `dropped`, with a reason. `debt.py list` prints the open entries,
+by type or by change, or with `--archive` the closed ones.
 
 ## Stage 1: Intake
 
@@ -32,43 +81,61 @@ The stages follow, and the overview lists the stages of every phase
 | Goes in | The change name, or the active changes of the repo. |
 | Who acts | The agent; the owner starts verify and picks the change when several are active. |
 | Checks | No script check. |
-| Comes out | The change to verify and a started run, in a fresh session. |
-| Stops for the owner | No change is named and several are active; the run is in work. |
+| Comes out | The change to verify and a started run, in a fresh session at `step` and in the session that built at `run`. |
+| Stops for the owner | No change is named and several are active; the run is in work; no default branch matches; no command that the checks need is named. |
 
-1. At `step`, the owner starts verify in a fresh session. At `run`, a fresh sub-agent runs it.
+1. At `step`, the owner starts verify in a fresh session. At `run`, the session that built starts the sub-agents of
+   the first pass by itself.
 2. If no change is named and several changes are active: the session asks the owner which change
    to verify.
 3. The session starts the run in its run folder ([The run folder](README.md#the-run-folder)). If
    the last event of the run is `started`, it asks the owner one question first: go on, or stop.
-4. The verify command runs the repo checks and the review itself
-   ([Stage 2: Repo checks](#stage-2-repo-checks), [Stage 3: Review](#stage-3-review)), and
-   OpenSpec's `openspec-verify-change` for the comparison of code against specs, design, and
-   tasks.
+4. The session resolves the default branch, as in the stage Set-up of the build
+   ([Stage 2: Set-up](build.md#stage-2-set-up)), and names it `Base: <branch>` in its report.
+5. If `i2c.yaml` names no command that the mechanical checks need (the test command in a repo with specs, the check
+   command in a repo without specs), the session asks the owner one question, with the command that it finds in the
+   repo's build files as the recommended answer.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
 > - no change is named and several changes are active: which change to verify;
-> - the run is in work: go on, or stop.
+> - the run is in work: go on, or stop;
+> - no default branch matches ([Stage 2: Set-up](build.md#stage-2-set-up));
+> - `i2c.yaml` names no test command (or no check command in a repo without specs, [A repo without
+>   specs](optional-parts.md#a-repo-without-specs)).
 
-## Stage 2: Repo checks
+## Stage 2: Mechanical checks
 
 | | |
 | --- | --- |
-| Runs | Always |
+| Runs | Always, on every pass |
 | Goes in | The working branch and the repo's OpenSpec config. |
-| Who acts | The agent. |
-| Checks | The test command; the check command; the slice check script, if configured; the whole-branch test-lock check, in a repo with specs; the review of each added or changed ADR. |
-| Comes out | The result of each check; each failure is a finding. |
-| Stops for the owner | No default branch matches; `i2c.yaml` names no test command (or no check command in a repo without specs). |
+| Who acts | The mechanical sub-agent, at the size `medium`, started by the session. |
+| Checks | The test command; the check command; the slice check script, if configured; the whole-branch test-lock check, in a repo with specs; the examples of the docs (`repo.commands.doc_examples`), if configured; the docs checks by machine; the `Scenario:` and `Fails when:` lines of the added tests; the libraries of the change; the owner's answers on past commits. |
+| Comes out | A finding record for each failure, and each check marked as run. |
+| Stops for the owner | A failure of the checkout, which the sub-agent reports and the session puts to the owner; the sub-agent starts again after the answer. |
 
-1. The session resolves the default branch, as in the stage Set-up of the build
-   ([Stage 2: Set-up](build.md#stage-2-set-up)), and names it `Base: <branch>` in its report.
-2. The session runs the test command and the check command.
-3. Optional: The session runs the configured slice check script
+1. The session starts the mechanical sub-agent in the same message as the readers of the next stage, so that they run
+   side by side.
+2. The sub-agent runs the test command and the check command through the command runner, with the stage name
+   `Mechanical checks`. A failure that the default branch has too is a *base failure*: it is a finding unless a
+   committed answer of the owner covers it.
+3. Optional: It runs the configured slice check script
    ([Stage 3: Tests first](build.md#stage-3-tests-first)).
-4. In a repo with specs, the session runs the whole-branch test-lock check (below).
-5. If the change adds or changes an ADR: verify reviews it
-   ([Glossary and decision records](idea.md#glossary-and-decision-records)).
+4. In a repo with specs, it runs the whole-branch test-lock check (below).
+5. Optional: Where `i2c.yaml` names `repo.commands.doc_examples`, it runs that command. Each failing example is a
+   finding that cites the doc that holds it.
+6. It runs the docs checks by machine, `findings.py docs`: each line of a living doc that still names a retired
+   name (the retired items of the `## Docs` section of the change's `design.md`) is a finding, and so is each link
+   to a removed doc. The archive of changes, the ADR folder, the changelog and the change folder are records, and are
+   not read. A file that matches a pattern of `repo.commands.test_files` is a test file and is not read either; a repo
+   with no such key leaves out no file as a test file. When the tool exits 2 (a change folder with no `design.md` or no
+   `## Docs` section), neither check gives a finding, and the note of both checks quotes the refusal.
+7. In a repo with specs, each test that the diff adds with no `Scenario:` line, or with no `Fails when:` line, is a
+   finding; two added tests with the same `Fails when:` line are one finding.
+8. Each library that the diff adds to a dependency file, or whose version it changes, must stand in the `Libraries`
+   section of the change's `design.md`; a library that does not is a finding.
+9. It reads the committed answers of the owner on past commits in `build-report.md` and lists each as answered.
 
 > [!NOTE]
 > At verify, the test lock checks the whole working branch (`<default branch>..HEAD`), with or
@@ -80,69 +147,82 @@ The stages follow, and the overview lists the stages of every phase
 > An uncommitted test change is never answered away. A recorded base failure stays non-blocking
 > only if it still fails on the default branch.
 
-> [!IMPORTANT]
-> **Stops for the owner when:**
-> - no default branch matches ([Stage 2: Set-up](build.md#stage-2-set-up));
-> - `i2c.yaml` names no test command (or no check command in a repo without specs, [A repo without
->   specs](optional-parts.md#a-repo-without-specs)).
-
-## Stage 3: Review
+## Stage 3: Reading checks
 
 | | |
 | --- | --- |
-| Runs | Always |
-| Goes in | The diff of the working branch, the repo's verify rules file and the change folder. |
-| Who acts | The agent. |
-| Checks | The repo's verify rules (the code review and the check for unasked work); OpenSpec's comparison of code against specs, design, and tasks. |
-| Comes out | The findings of the review and of the comparison. |
+| Runs | Always, on every pass |
+| Goes in | The diff of the pass, the repo's verify rules file and the change folder. |
+| Who acts | One reader for each reading check, at the size `large`, started by the session. |
+| Checks | The code review; the smell check; the check for unasked work; the docs; the review of each added or changed ADR; the decisions; the verify rules of the repo; OpenSpec's comparison; the leads. |
+| Comes out | The finding records of each reader, and each check marked as run. |
 | Stops for the owner | None |
 
-1. The session applies the repo's verify rules file where it exists
+The session starts one reader for each check below, each with the common brief and the brief of its check
+([`READERS.md`](../../skills/slice-build/READERS.md)). Each reads the diff of the pass: the whole diff on a full pass,
+the commits of the range on a scoped pass.
+
+1. **The code review** (`code_review`): the diff against the repo's *written standards* (the repo guide, the standards
+   files and `repo.rules.written_standards` of `i2c.yaml`). `idea-to-code:code-review`
+   ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)) holds the brief, and it is callable by hand
+   too. A breach of a written standard is a finding.
+2. **The smell check** (`smell`): the code of the change against three lists, Fowler's 24 smells, the test smells and
+   the CWE Top 25 weaknesses. It has a reader and a brief of its own. A smell that cites no written rule is a lead, and
+   a lead goes to the debt log.
+3. **The check for unasked work** (`unasked`): a requirement, a scenario, a task or a Done when line must ask for each
+   behaviour that the diff adds; each behaviour that none of them asks for is a finding.
+4. **The docs** (`docs`): each doc that the diff touched or that names a thing that it changed, and each sentence that
+   the change made false, is a finding of type `docs`.
+5. Only when the diff adds or changes a file in the repo's ADR folder: **the ADRs** (`adr`), each reviewed as
+   [Glossary and decision records](idea.md#glossary-and-decision-records) says.
+6. **The decisions** (`decisions`): the code is held to each answer of the owner in `decisions.md`, and to each
+   choice of the agent that no later entry replaces.
+7. Only when `openspec/verify.md` exists: **the verify rules** (`verify_rules`), each rule of the file
    ([The verify rules file](#the-verify-rules-file); [Steering verify](setup.md#steering-verify)).
-2. If the repo has no verify rules file: the session loads `code-review` once and checks for
-   unasked work by hand.
-3. Optional: With user stories, the session runs the user-story check
-   ([The change folder](idea.md#the-change-folder)).
-4. The docs check reads each doc that the diff touched or that names a changed thing.
-5. OpenSpec's `openspec-verify-change` compares code against specs, design, and tasks.
+8. **OpenSpec's comparison** (`openspec`): `openspec-verify-change` compares code against specs, design, and tasks.
+9. Only on the first pass, and only where `i2c.yaml` names `repo.commands.coverage` or `repo.commands.planted_bugs`:
+   **the leads** (`leads`). The reader runs each named command through the runner with the base, and judges the
+   output with the diff. A changed line that no test ran and a planted bug that no test noticed are leads, listed and
+   no finding.
 
 ### The verify rules file
 
 The *verify rules file* (`openspec/verify.md`, never written by OpenSpec) holds the repo's own
-verify rules and two verify checks:
-
-- **The code review.** `idea-to-code:code-review`
-  ([`skills/code-review/SKILL.md`](../../skills/code-review/SKILL.md)) reviews the change once per
-  verify run against the repo's *written standards* (guide, standards files, and
-  `repo.rules.written_standards` of `i2c.yaml`) and a fixed smell baseline only It is callable by hand.
-- **The check for unasked work.** Every added behaviour must be asked for by a requirement,
-  scenario, task, or Done when line; any unasked behaviour is a finding.
+verify rules, and the checks that the repo adds to the ones above. The template
+([`examples/verify.md`](../../examples/verify.md)) holds no check of the code review and no check for unasked work:
+each has a reader of its own in every pass. The migration to version 7 of the setup removes the two from a file
+where they stand as the older template wrote them
+([`MIGRATE.md`](../../skills/setup/MIGRATE.md), Version 7). The reader `verify_rules` runs only what the file
+adds, and skips a check that it names and that another reader runs.
 
 > [!NOTE]
-> **Optional:** With user stories, the user-story check is a verify check too (the user-stories
-> callout in [The change folder](idea.md#the-change-folder)).
-
-> [!NOTE]
-> **Open:** A repo whose verify rules file does not call the code review gets no code review at
-> verify. The load by hand holds only in a repo with no verify rules file. Until this is decided,
-> the profile records which repos have a verify rules file without the code review.
+> **Optional:** With user stories, the user-story check is a verify check too, kept in the verify rules file (the
+> user-stories callout in [The change folder](idea.md#the-change-folder)).
 
 ## Stage 4: Report and verdict
 
 | | |
 | --- | --- |
-| Runs | Always |
-| Goes in | The results of the repo checks, the review and the comparison. |
-| Who acts | The agent. |
+| Runs | Always, on every pass |
+| Goes in | The finding records of the pass, and each finding that an earlier pass left open. |
+| Who acts | The session. |
 | Checks | No script check. |
 | Comes out | The report to the owner, and the verdict: passed, or findings for the fix round. |
 | Stops for the owner | None |
 
-1. The session writes its report as text to the owner on every pass (including the second pass
-   after a fix round), naming `Base: <branch>` and any previously answered offences or past-commit
-   findings, before starting a fix round or result gate.
-2. If no finding is open: verify passes.
-3. If findings are open: one fix round runs ([Stage 5: Fix round](#stage-5-fix-round)).
+1. The session runs `findings.py report` and shows its output to the owner as text, word for word: it changes no word
+   and adds none. The report starts with the lines `Verify rules:`, `Base:` and `Pass:`. Then come `## Findings`, with
+   a section for each check that ran (a check with no finding says `No finding.`), `## Open from earlier passes` (each
+   finding of an earlier pass that is still open, with its pass and the full `to` commit of that pass on its line, or
+   `None.`), `## Leads`, `## Outside the change` and `## Answered`,
+   and the notes of the checks. The session shows it on every pass, also on a pass of the fix round,
+   before starting a fix round or the result gate.
+2. If no finding of the change is open, one of this pass or one of an earlier pass (a record of the kind `finding`
+   whose outcome is empty or `open`; the section `## Open from earlier passes` lists those of earlier passes): verify
+   passes. A finding that the owner kept after the third round has the outcome `kept` and is no longer open.
+3. If a finding is open, one of the pass or one of an earlier pass: the fix round runs ([Stage 5: Fix round](#stage-5-fix-round)), up to
+   three rounds. After the third round, a finding that is still open goes to the owner, and no fourth round starts
+   before the answers ([The rounds](#the-rounds)).
 
 > [!NOTE]
 > A lead that the report lists does not keep verify from passing. This is a default
@@ -153,83 +233,118 @@ verify rules and two verify checks:
 
 | | |
 | --- | --- |
-| Runs | Only when verify reports an open finding, or the owner asks for a round at the result gate |
+| Runs | Only when a finding is open ([Stage 4](#stage-4-report-and-verdict)), or the owner asks for a round at the result gate |
 | Goes in | The findings of the report. |
 | Who acts | The agent: the session sorts and commits, fresh writers do the work; the owner answers each question of the round. |
-| Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; verify once more. |
-| Comes out | The fix commits, the round's report appended to `build-report.md`, and a second verify. |
-| Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each question of [The fix round](#the-fix-round). |
+| Checks | The red check; the test-lock check; the test command; the check command, which `commit` runs; the next pass. |
+| Comes out | The fix commits, the round's report appended to `build-report.md`, and the next pass. |
+| Stops for the owner | Each unanswered test-lock offending commit (keep edit or restore test); each unanswered past-commit finding (keep or stop); each finding still open after the third round; each question of [The fix round](#the-fix-round). |
 
 1. The verify session loads `slice-build`
-   ([`skills/slice-build/FIX-ROUND.md`](../../skills/slice-build/FIX-ROUND.md)) and sorts each
-   finding into one of five routes ([The fix round](#the-fix-round)).
+   ([`skills/slice-build/FIX-ROUND.md`](../../skills/slice-build/FIX-ROUND.md)), sorts each
+   finding into one of five routes and writes the route into its record
+   ([The fix round](#the-fix-round)).
 2. The session puts each Owner finding and each Past commit finding to the owner.
-3. The round runs its five parts in order, for the Fix and Test first findings.
-4. The session appends the round's report to `build-report.md`, commits it alone, and runs verify
-   once more ([Stage 4: Report and verdict](#stage-4-report-and-verdict)).
+3. The round runs its parts in order, for the Fix, Test first and Docs findings.
+4. The session writes the outcome of each record, appends the round's report to `build-report.md`, commits it with `findings.yaml`, which holds the routes and the outcomes, and nothing else,
+   and starts the next pass ([Passes, finding records and the debt log](#passes-finding-records-and-the-debt-log)),
+   with new sub-agents and a report of its own.
+5. A verify run runs up to three rounds this way. A finding still open in the pass after the third round goes to the
+   owner ([The rounds](#the-rounds)). A bug that a code writer listed under Bugs left goes to the owner as one question
+   after its round, and the work does not stop for the answer.
 
 > [!IMPORTANT]
 > **Stops for the owner when:**
 > - each test-lock offending commit is unanswered: keep the edit, or restore the test;
 > - each past-commit finding is unanswered: keep, or stop;
+> - a finding is still open after the third round;
 > - a question of [The fix round](#the-fix-round) comes up.
 
 ### The fix round
 
-The *fix round* is the single round after verify that resolves findings. The verify session loads
+The *fix round* resolves each open finding of the change: the findings of the pass and those that an earlier pass left
+open. The verify session loads
 `slice-build` ([`skills/slice-build/FIX-ROUND.md`](../../skills/slice-build/FIX-ROUND.md)): fresh
 writers do the work, the session commits, the retry defaults of
-[When a part fails](build.md#when-a-part-fails) apply, and no bug becomes a fix slice.
+[When a part fails](build.md#when-a-part-fails) apply, and no bug becomes a fix slice. The test writer runs at the size
+`large`, and the code writer and the docs writer at the size `medium`.
 
-The session sorts each *finding* into one of five routes:
+The session sorts each *finding* into one of five routes, and writes the route into its record with
+`findings.py set --route`:
 
-- **Fix:** cites something written (unticked task, unmet requirement/scenario, unasked behaviour,
-  or breached written standard; also a failed test or check command). Inside a change, refactoring
+- **Fix:** a finding of code or tests that cites something written (unticked task, unmet requirement/scenario,
+  unasked behaviour, or breached written standard; also a failed test or check command). Inside a change, refactoring
   happens only as a Fix finding citing a written standard.
 - **Test first:** a Fix finding needing a test added or changed before production code.
+- **Docs:** a finding of the check `docs`, `retired_name` or `removed_link`: a doc that names what the change made
+  false, a retired name, a link to a removed doc. A fresh docs writer corrects it, and no code writer changes a doc in
+  the round.
 - **Owner:** needs a spec change, is unasked behaviour worth keeping, is an unanswered base
   failure, or is a verify test-lock offence (restoring a test adds a `Tests-For: verify` tests
   commit; keeping records the answer in `build-report.md`).
-- **Lead:** a smell with no cited rule, listed in the report only.
 - **Past commit:** a commit-message rule breach in history (never amended; owner chooses keep,
   recorded in `build-report.md`, or stop, leaving it open).
+
+A *lead* is no finding and has no route: it is listed in the report only, with its entry in the debt log.
 
 Owner answers for `lock`, `past`, and `base` findings are recorded under `### Answers` in
 `## Fix round` of `build-report.md`
 ([`CHECKS.md`, Answers in the build report](../../skills/slice-build/CHECKS.md#answers-in-the-build-report)).
 
 ![The fix round sorts each finding into one route, puts each Owner finding and each Past commit
-finding to the owner, and runs the Fix and Test first findings in five parts.](../../diagrams/fix-round.svg)
+finding to the owner, and runs the Fix, Test first and Docs findings in its parts.](../../diagrams/fix-round.svg)
 
-*Figure:* The fix round sorts each finding into one route, and runs the Fix and Test first
-findings in its five parts.
+*Figure:* The fix round sorts each finding into one route, and runs the Fix, Test first and Docs
+findings in its parts.
 
-The round runs five parts in order:
+The round runs its parts in order:
 
 1. One fresh test writer adds tests for Test first findings; red check runs; session makes a
    `Tests-For: verify` tests commit (carrying any owner-approved spec edits on the round's first
    commit).
 2. One fresh code writer fixes every Fix and Test first finding across every matching place in the
-   diff, with test files locked at the starting commit.
+   diff, with test files locked at the starting commit. It changes no doc.
 3. The test-lock check runs against that commit.
 4. The test command passes; the session ticks each task box whose place the code writer's report
    gives, and commits the fix.
-5. The session appends the round's report (findings, commits, questions, leads, `Project rules:`,
-   `Check command:`, and any `lock`/`past`/`base` answers) to `build-report.md`, commits it alone,
-   and runs verify once more.
+5. For the Docs findings, one fresh docs writer, after the fix commit so that it reads the fixed code, corrects each
+   Docs finding at every place of the diff that holds the same stale text. It gets the four lists of the `## Docs`
+   section of the change's `design.md`: New, Changed, Retired, Removed. The session commits the docs, then runs the
+   test command and the check command. When one fails, a fresh docs writer runs once more with the failure, and the
+   session makes the docs commit again.
+6. The session writes the outcome of each record (`fixed`, `answered` or `open`), appends the round's report
+   (findings, commits, questions, leads, `Project rules:`, `Check command:`, and any `lock`/`past`/`base` answers) to
+   `build-report.md`, commits it with `findings.yaml` and nothing else, and starts the next pass.
+
+A round makes only the commits whose part ran: the tests commit, the fix commit, the docs commit and the commit of the
+report.
 
 An owner answer requesting a fix moves the finding to Fix; keeping unasked behaviour updates the
-delta spec and closes it; changing the spec updates the delta spec and routes to Test first. Only
-one fix round runs per verify (apart from a round triggered by the owner at the result gate;
-[Owner gates](optional-parts.md#owner-gates)).
+delta spec and closes it; changing the spec updates the delta spec and routes to Test first.
+
+### The rounds
+
+A verify run runs up to three rounds, one after each pass whose report holds an open finding, one of the pass or one
+from an earlier pass ([Stage 4](#stage-4-report-and-verdict)). A later verify run counts from one
+again, with a `## Fix round` section of its own in `build-report.md`. A round that the owner starts at the result gate
+([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three. It starts with the session writing each change to code or tests that the owner asks for as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the owner's comment. A change to a doc that the owner asks for is made at once and gets no record. The round then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of the next pass lists it under `## Open from earlier passes`.
+
+A bug that a code writer of a round listed under Bugs left goes to the owner as one question after that round, not
+after the third; the verdict of the next pass does not wait for the answer. After the pass that follows the third round, each finding
+still open goes to the owner as one question. With Plannotator on, all the questions go in one Inbox message. The
+session starts no fourth round before the answers, and verify has not passed. Each answer is applied in turn:
+
+- **Fix it:** the finding is routed again (Fix, Test first or Docs) and starts the next round.
+- **Keep it:** the outcome of the record is set to `kept`, and that adds an entry to the debt log that names the record.
+  A record with no place cannot be kept.
 
 > [!IMPORTANT]
 > **Owner:** The session puts each of these to the owner as one question:
 > - a tests commit of an earlier fix round at the end of the working branch, before sorting;
 > - each Owner finding other than a test-lock offence or past-commit finding (those are asked as
 >   the frame of this stage says), before the code writer starts;
-> - every bug on a `Bugs left` line;
-> - any finding still open after the second verify ([Stage 2: Pull
+> - every bug on a `Bugs left` line, after the round whose code writer listed it;
+> - any finding still open after the pass that follows the third round ([Stage 2: Pull
 >   request](ship.md#stage-2-pull-request) says what this blocks);
 > - any stop from [When a part fails](build.md#when-a-part-fails), a failed check command on
 >   `build-report.md`, or a handed-back owner decision.
@@ -239,12 +354,12 @@ one fix round runs per verify (apart from a round triggered by the owner at the 
 > specs](optional-parts.md#a-repo-without-specs)) changes verify and the fix round.
 
 > [!NOTE]
-> **Example:** Tests, check command, slice check, test lock, and OpenSpec comparison pass. Code
-> review finds one written-standard breach (error text inline instead of in `upload/messages.py`)
-> and one smell with no cited rule (Primitive Obsession). In the fix round, the breach is Fix and
-> the smell is a lead. A fresh code writer moves the message to `upload/messages.py` with tests
+> **Example:** Tests, check command, slice check, test lock, and OpenSpec comparison pass. The code review
+> finds one written-standard breach (error text inline instead of in `upload/messages.py`)
+> and the smell check one smell with no cited rule (Primitive Obsession). In the fix round, the breach is Fix and
+> the smell is a lead, with an entry in the debt log. A fresh code writer moves the message to `upload/messages.py` with tests
 > locked; test lock and `pytest` pass; commit 6 lands the refactor and commit 7 appends the fix
-> round to `build-report.md`. Verify reruns, sees only the lead, and passes.
+> round to `build-report.md`. The next pass is scoped: it reads commits 6 and 7, records no finding, and verify passes.
 
 ## Stage 6: Result gate and hand-off
 

@@ -83,11 +83,11 @@ profile](setup.md#the-projects-profile)).
    6. Report and hand-off
 3. Verify: the built change goes in; a verified change comes out.
    1. Intake
-   2. Repo checks
-   3. Review
+   2. Mechanical checks
+   3. Reading checks
    4. Report and verdict
-   5. Fix round (only when verify reports an open finding, or the owner asks for a round at the
-      result gate)
+   5. Fix round (only when a finding is open, as [Stage 4](verify.md#stage-4-report-and-verdict) says, or the owner
+      asks for a round at the result gate)
    6. Result gate and hand-off
 4. Ship: the verified change goes in; the draft pull request comes out marked ready, to be
    squash-merged to main.
@@ -97,7 +97,7 @@ profile](setup.md#the-projects-profile)).
 
 Every other stage always runs. The Idea phase may run side work, which settles an open
 assumption. Side work is a branch from a level, no stage and no fifth phase. The build loops while slices are left. Verify
-loops once, for the fix round.
+loops for the fix round: up to three rounds, each followed by a new pass.
 
 ## Who does what
 
@@ -127,7 +127,7 @@ An *owner decision* is a choice of one of five kinds:
 - a new dependency.
 
 The agent works as one session and many sub-agents. The *session* is the conversation that the
-owner talks to. It runs the checks, makes every commit and asks the owner each question. A
+owner talks to. In the checks of a verify pass it runs no check itself: it starts the sub-agents that run them. Elsewhere, the fix round of verify included, it runs the checks. It makes every commit and asks the owner each question. A
 *sub-agent* is a fresh agent that the session starts for one job. It gets its whole task in one
 brief.
 Sub-agent sizes: `small`, `medium`, `large` ([`MODELS.md`](../../skills/grilling/MODELS.md)).

@@ -56,8 +56,8 @@ The stages follow; the overview lists all phases
 | Stops for the owner | None; a push of anything not built through the flow needs the owner's ask. |
 
 1. Nothing but the plan commits is pushed while verify has not passed and its result gate has no
-   outcome. So a finding still open after the second verify
-   ([The fix round](verify.md#the-fix-round)) blocks the push, and the draft stays a draft. For the
+   outcome. So a finding still open after the pass that follows the third fix round
+   ([The rounds](verify.md#the-rounds)) blocks the push, and the draft stays a draft. For the
    plan gate of a part-built refine, see
    [Push and draft](../../skills/owner-gate/SKILL.md#push-and-draft) of the `idea-to-code:owner-gate`
    skill.

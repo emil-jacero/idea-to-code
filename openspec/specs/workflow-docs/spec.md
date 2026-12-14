@@ -213,7 +213,8 @@ Each of the four phase documents SHALL hold one section per stage of its phase, 
 
 #### Scenario: Each phase document holds its stages in order
 - **WHEN** the four phase documents are read by verify's reader
-- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order; `build.md` holds Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off; `verify.md` holds Intake, Repo checks, Review, Report and verdict, Fix round, Result gate and hand-off; `ship.md` holds Archive, Pull request, Merge
+- **THEN** `idea.md` holds the stages Intake, Facts, Product design, Architecture design, Program design, Slices and tests, Write, Checks and gate, in that order; `build.md` holds Intake, Set-up, Tests first, Code, Whole suite and docs, Report and hand-off; `verify.md` holds Intake, Mechanical checks, Reading checks, Report and verdict, Fix round, Result gate and hand-off; `ship.md` holds Archive, Pull request, Merge
+- **AND** `verify.md` holds no stage `Repo checks` and no stage `Review`
 
 ### Requirement: Each phase document holds a stage list
 Each phase document SHALL hold a stage list before its first stage section: a numbered list with one link per stage section, in order, each with the text `Stage <n>: <name>` and the heading of that section as its target. Before its first stage section it SHALL also link to `README.md#the-phases-and-their-stages`.

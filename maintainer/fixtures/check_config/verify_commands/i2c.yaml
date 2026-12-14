@@ -1,0 +1,16 @@
+version: 7
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+  commands:
+    test: "make test"
+    coverage: "sh scripts/coverage.sh"
+    planted_bugs: "gremlins unleash --diff"
+    doc_examples: "python3 -m doctest README.md"

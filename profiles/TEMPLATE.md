@@ -205,7 +205,7 @@ Configures [The rules of every phase](https://github.com/emil-jacero/idea-to-cod
 Answer:
 
 **Which files hold the written standards, and which of them does `repo.rules.written_standards` list?**
-Configures [The verify rules file](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#the-verify-rules-file).
+Configures [Stage 3: Reading checks](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#stage-3-reading-checks).
 
 Answer:
 
@@ -378,11 +378,6 @@ can change.
 
 **How does the project split the work between OpenSpec's generated skills and the kit skills?**
 Configures [Stage 7: Write](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/idea.md#stage-7-write).
-
-Answer:
-
-**Which repos have a verify rules file that does not call the code review?**
-Configures [Phase 3: Verify](https://github.com/emil-jacero/idea-to-code/blob/main/docs/reference/verify.md#phase-3-verify).
 
 Answer:
 

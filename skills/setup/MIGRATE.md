@@ -280,3 +280,42 @@ Change no other file of the repo in this migration.
 
 - The program exited 0 on the file, and the check script passes on it with no `news:` line.
 - A second run of the program says that the file is current.
+
+## Version 7
+
+### Why version 7 exists
+
+The block `repo` of the `i2c.yaml` of a repo gained four optional keys of verify: `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples`, each a command as text that is not empty, and `repo.verify.full_pass_at`, a whole number of 1 or more (a later pass of verify reads the whole diff again when the last full pass recorded at least this many findings of the change; absent means 3). An absent command turns its step off. Version 7 changes no key and no value of a file that exists.
+
+### Does a file of the version before still work
+
+Yes. A file of version 1 to 6 still works: it passes the check script, which prints a line of news, and the step commands go on.
+
+### What the program does in version 7
+
+- It writes `version: 7` on the line of the version, and keeps each other byte of the file, each comment included.
+- The program needs no value for this step, so it never exits 3 for it. A file gets none of the four keys: the owner adds one when the repo has the part.
+- A file from before the version goes through the steps to versions 1, 2, 3, 4, 5 and 6 first, and ends at `version: 7`.
+
+### What the session asks the owner in version 7
+
+No value for the program. The session asks the owner three questions, one for each of `repo.commands.coverage`, `repo.commands.planted_bugs` and `repo.commands.doc_examples`, in the form of the `idea-to-code:grilling` skill, after the migration and as step 5 of the setup skill says:
+
+- Each question offers none as an answer, and none writes no key.
+- Each recommends a command that the repo already shows in a task file, a make file or a package file, and with no such command recommends none.
+- The session installs no tool, and asks no question for `repo.verify.full_pass_at`: the owner adds that key when the default of 3 does not fit.
+
+### What the session changes in the other files in version 7
+
+The session changes one other file for the step to version 7: the `openspec/verify.md` of the repo. Verify runs the code review and the check for unasked work with readers of their own, so the two checks that the template of an earlier version wrote under `## Checks` go. The session removes each where it stands as the template wrote it, word for word:
+
+- ``1. **The code review.** Load the `idea-to-code:code-review` skill once in each verify run. It reviews the diff against the repo's written standards and a smell baseline. A breach of a written standard is a finding. A smell that cites no written rule is a lead.``
+- `2. **The check for unasked work.** Read the diff that the code review read. A requirement, a scenario, a task or a Done when line must ask for each behaviour that the diff adds. Each miss is a finding.`
+
+The session keeps each other line as it was, comments and numbers included. A check that the repo changed in any word stays in the file as it is. The session tells the owner which check it removed and which it left.
+
+### When the migration of version 7 is done
+
+- The program exited 0 on the file, and the check script passes on it with no `news:` line.
+- A second run of the program says that the file is current.
+- Each of the two checks, the code review and the check for unasked work, is gone from the `openspec/verify.md` of the repo where it stood as the template wrote it, and stays where the repo changed it; each other line of the file is as it was.
