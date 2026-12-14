@@ -327,7 +327,7 @@ delta spec and closes it; changing the spec updates the delta spec and routes to
 A verify run runs up to three rounds, one after each pass whose report holds an open finding, one of the pass or one
 from an earlier pass ([Stage 4](#stage-4-report-and-verdict)). A later verify run counts from one
 again, with a `## Fix round` section of its own in `build-report.md`. A round that the owner starts at the result gate
-([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three. It starts by writing each change that the owner asks for as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the owner's comment. The round then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of the next pass lists it under `## Open from earlier passes`.
+([Owner gates](optional-parts.md#owner-gates)) is a round of its own, outside the count of three. It starts with the session writing each change to code or tests that the owner asks for as a record of the kind `finding` of the last pass, with the check `result_gate` that cites the owner's comment. A change to a doc that the owner asks for is made at once and gets no record. The round then sorts and routes the record as any finding and writes its outcome, and while the record is open, the report of the next pass lists it under `## Open from earlier passes`.
 
 A bug that a code writer of a round listed under Bugs left goes to the owner as one question after that round, not
 after the third; the verdict of the next pass does not wait for the answer. After the pass that follows the third round, each finding

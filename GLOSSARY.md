@@ -57,7 +57,7 @@ A sub-agent of a pass of verify that runs one reading check, such as the code re
 _Avoid_: Reviewer, checker
 
 **Finding record**:
-One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`. Its kind is finding, lead, outside or answered, and a finding cites what it breaks.
+One entry of `findings.yaml` in the change folder, written by a reader or the mechanical sub-agent with `findings.py add`, or by the session for a change to code or tests that the owner asks for at the result gate (check `result_gate`). Its kind is finding, lead, outside or answered, and a finding cites what it breaks.
 _Avoid_: Issue, report line
 
 **Lead**:
