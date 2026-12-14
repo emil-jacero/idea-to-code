@@ -55,6 +55,7 @@ Out of scope:
 - `sub-agent-models`: the sizes of the readers and of the mechanical sub-agent.
 - `evidence-for-writers`: no reader of verify gets an evidence file.
 - `workflow-docs`: the stage names of verify.
+- `test-rules`: verify also reports each added test with no `Fails when:` line.
 
 ## Impact
 

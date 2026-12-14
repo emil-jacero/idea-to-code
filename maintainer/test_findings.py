@@ -42,6 +42,15 @@ The contract that these tests read beyond the interface sheet (the code writer f
 - The text test reads a unit of the skill: a paragraph, a list item or a numbered step, with its
   lines joined.
 
+The class AChangeNameThatIsAPath tests finding F7 of the first verify pass (CWE-22, path
+traversal): each command of the record tool that takes `--change` (`pass`, `add`, `done`, `set`,
+`report` and `docs`) refuses a value that is no plain name of a change, as `check_list_options` of
+`skills/slice-build/runner.py` refuses one: a value with a path part more than its name, `.`, `..`,
+and the empty value, which names the folder `openspec/changes/` itself. The refusal is a refusal
+of the interface sheet: exit 2, one line on stderr that starts with `findings:`, nothing on stdout,
+and no file written or changed anywhere, also when the folder that the path names exists and holds
+the records of a pass. A plain name still works for each command.
+
 Each test names its scenario and the wrong behaviour that makes it fail, in a `Scenario:` and a
 `Fails when:` line.
 """
@@ -81,6 +90,11 @@ DOCS_SECOND = {"check": "docs", "cites": "Requirement: The README names the comm
 SMELL_LEAD = {"check": "smell", "type": "code",
               "why": "The name is checked here and again in the store, so the two drift apart.",
               "where": "src/upload.py:2"}
+
+# An archived change, a folder under `openspec/changes/` that a path reaches but no plain name.
+ARCHIVED = "archive/2026-12-01-upload"
+# A design whose `## Docs` section retires and removes nothing, so `docs` runs with no hit.
+DOCS_DESIGN = "# Design\n\n## Docs\n\n### Retired\n\n- none\n\n### Removed\n\n- none\n"
 
 
 def flat(text):
@@ -512,6 +526,132 @@ class NoFileInTheRepoFromALead(FindingsCase):
                 stray.append(line)
         self.assertEqual(stray, [], "the lead wrote these files in the repo")
         self.assertEqual(len(self.entries()), 1, "the entry is not in the debt log of the home")
+
+
+# ---------------------------------------------------------------------------
+# Finding F7 of verify (CWE-22): a change name that is a path is refused
+# ---------------------------------------------------------------------------
+
+
+class AChangeNameThatIsAPath(FindingsCase):
+    """Pass 1 of the change `upload` holds the finding F1, and its change folder a design with a
+    `## Docs` section. Three folders that a path reaches hold a copy of its `findings.yaml`: the
+    folder of the main specs `openspec/specs/`, the archived change ARCHIVED, which also holds the
+    design, and the folder `outside` of the temporary folder, outside the repo. So a command that
+    follows the path finds the pass and the record that it needs, and only the name of the change
+    can make it refuse."""
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+        (self.first_id,) = self.add_done("finding", TEST_FINDING)
+        self.write("openspec/changes/upload/design.md", DOCS_DESIGN)
+        self.write("openspec/specs/upload/spec.md", "# Upload\n\nA file is uploaded.\n")
+        self.write("openspec/changes/%s/design.md" % ARCHIVED, DOCS_DESIGN)
+        self.outside = self.tmp / "outside"
+        self.outside.mkdir()
+        records = (self.repo / FINDINGS_FILE).read_bytes()
+        for folder in (self.repo / "openspec" / "specs",
+                       self.repo / "openspec" / "changes" / ARCHIVED, self.outside):
+            (folder / "findings.yaml").write_bytes(records)
+
+    def command(self, name, change):
+        """The arguments of a command of the record tool on the change `change`, each other option
+        right for the records of setUp."""
+        rest = {
+            "pass": ["--base", BASE, "--rules", "none"],
+            "add": ["--pass", "1", "--kind", "finding", "--check", DOCS_FIRST["check"],
+                    "--cites", DOCS_FIRST["cites"], "--why", DOCS_FIRST["why"],
+                    "--where", DOCS_FIRST["where"]],
+            "done": ["--pass", "1", "--check", "docs"],
+            "set": ["--id", self.first_id, "--route", "fix"],
+            "report": ["--pass", "1"],
+            "docs": ["--base", BASE],
+        }[name]
+        return [name, "--change", change, *rest]
+
+    def everything(self):
+        """The bytes of each file under the temporary folder: the repo but its git folder, the home
+        and the folder outside the repo."""
+        git_folder = self.repo / ".git"
+        return {str(path.relative_to(self.tmp)): path.read_bytes()
+                for path in self.tmp.rglob("*")
+                if path.is_file() and git_folder not in path.parents}
+
+    def refused(self, name, change):
+        """Run the command on the change and assert the refusal: exit 2, one line on stderr that
+        starts with `findings:`, nothing on stdout, and each file as it was."""
+        before = self.everything()
+        done = self.findings(*self.command(name, change))
+        self.assertEqual(done.returncode, 2, "%s --change %r\n%s"
+                         % (name, change, self.where(done)))
+        lines = [line for line in done.stderr.splitlines() if line.strip()]
+        self.assertTrue(len(lines) == 1 and lines[0].startswith("findings:"),
+                        "stderr is not one line that starts with findings:\n" + self.where(done))
+        self.assertEqual(done.stdout.strip(), "", "a refusal printed on stdout\n"
+                         + self.where(done))
+        after = self.everything()
+        changed = sorted(path for path in set(before) | set(after)
+                         if before.get(path) != after.get(path))
+        self.assertEqual(changed, [], "%s --change %r wrote these files" % (name, change))
+
+    def test_pass_refuses_a_relative_path_to_a_folder_that_exists_and_writes_no_file(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `pass` takes a `--change` of `../specs`, `../../src` or `archive/<name>`, each of which reaches a folder that exists, and writes `findings.yaml` there, or exits other than 2
+        for change in ("../specs", "../../src", ARCHIVED):
+            with self.subTest(change=change):
+                self.refused("pass", change)
+
+    def test_pass_refuses_the_change_names_dot_dot_dot_and_empty_and_writes_no_file(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `pass` takes a `--change` of `.`, `..` or the empty value, and writes `findings.yaml` into `openspec/changes/` or `openspec/`, or exits other than 2
+        for change in (".", "..", ""):
+            with self.subTest(change=change):
+                self.refused("pass", change)
+
+    def test_pass_refuses_an_absolute_path_to_a_folder_outside_the_repo(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `pass` takes an absolute `--change` that names a folder outside the repo, and writes a pass into the `findings.yaml` of that folder, or exits other than 2
+        self.refused("pass", str(self.outside))
+
+    def test_add_refuses_a_path_to_a_folder_that_holds_the_pass_and_writes_no_record(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `add` of a finding takes a `--change` of `../specs`, `archive/<name>` or an absolute path outside the repo, each a folder whose `findings.yaml` holds pass 1, and writes the record there, or exits other than 2
+        for change in ("../specs", ARCHIVED, str(self.outside)):
+            with self.subTest(change=change):
+                self.refused("add", change)
+
+    def test_done_refuses_a_path_to_an_archived_change_and_marks_no_check(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `done` takes a `--change` of `archive/<name>`, a folder whose `findings.yaml` holds pass 1, and marks the check as run there, or exits other than 2
+        self.refused("done", ARCHIVED)
+
+    def test_set_refuses_a_path_to_an_archived_change_and_writes_no_route(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `set` takes a `--change` of `archive/<name>`, a folder whose `findings.yaml` holds the record of pass 1, and writes its route there, or exits other than 2
+        self.refused("set", ARCHIVED)
+
+    def test_report_refuses_a_path_to_an_archived_change_and_prints_no_report(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `report` takes a `--change` of `archive/<name>`, a folder whose `findings.yaml` holds pass 1, and prints its report, or exits other than 2
+        self.refused("report", ARCHIVED)
+
+    def test_docs_refuses_a_path_to_an_archived_change_with_a_design(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: `docs` takes a `--change` of `archive/<name>`, a folder that holds a design with a `## Docs` section, and runs the docs checks on it, or exits other than 2
+        self.refused("docs", ARCHIVED)
+
+    def test_a_plain_change_name_still_works_for_each_command(self):
+        # Scenario: A change name that is a path is refused (CWE-22)
+        # Fails when: a command of the record tool refuses the plain name `upload` of a change folder that exists, or writes the records of `pass`, `add`, `done` and `set` elsewhere than into its `findings.yaml`
+        for name in ("pass", "add", "done", "set", "report", "docs"):
+            with self.subTest(command=name):
+                self.assertDone(self.findings(*self.command(name, CHANGE)))
+        passes, records = self.passes(), self.records()
+        self.assertEqual([str(entry.get("number")) for entry in passes], ["1", "2"], passes)
+        self.assertEqual(len(records), 2, records)
+        self.assertEqual(self.record(self.first_id).get("route"), "fix", records)
+        self.assertIn("docs", str(passes[0].get("ran")), passes[0])
 
 
 # ---------------------------------------------------------------------------

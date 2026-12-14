@@ -25,8 +25,8 @@ PHASES = (
               "Slices and tests", "Write", "Checks and gate")),
     ("Build", ("Intake", "Set-up", "Tests first", "Code", "Whole suite and docs",
                "Report and hand-off")),
-    ("Verify", ("Intake", "Repo checks", "Review", "Report and verdict", "Fix round",
-                "Result gate and hand-off")),
+    ("Verify", ("Intake", "Mechanical checks", "Reading checks", "Report and verdict",
+                "Fix round", "Result gate and hand-off")),
     ("Ship", ("Archive", "Pull request", "Merge")),
 )
 

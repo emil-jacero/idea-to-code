@@ -45,3 +45,14 @@ The session SHALL write the route of each finding of a round into its record bef
 #### Scenario: The routes of a round
 - **WHEN** a round sorts one finding to Fix and one to the docs writer, and both are fixed
 - **THEN** both records hold their route and the outcome `fixed`
+
+### Requirement: The commands run after the docs writer of a round
+After the docs commit of a fix round, the session SHALL run the test command and the check command. When one of them fails, the session SHALL start a fresh docs writer once more, with the failure in its brief, and make the docs commit again. A failure that stays after that SHALL go to the owner as one question, with the output of the command, and the round SHALL write no report before the answer.
+
+#### Scenario: A docs commit that breaks a test
+- **WHEN** the test command fails after the docs commit of a round
+- **THEN** a fresh docs writer starts once more with the failure in its brief, and the session makes the docs commit again
+
+#### Scenario: A failure that stays after the second docs writer
+- **WHEN** the test command still fails after the docs commit of the second docs writer
+- **THEN** the owner gets one question with the output of the command, and the round writes no report before the answer

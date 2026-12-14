@@ -7,7 +7,9 @@ Seam: the command line of `skills/slice-build/findings.py`, run as a command on 
 lands in the debt log of that home (design.md, seam map, row The verify record tool). Git and the
 file system are real. The temporary repo is FindingsCase of maintainer/test_findings.py: the
 working branch `upload` left `main` at `merge_base`, its HEAD is `tip`, and `main` holds one commit
-more. Its `i2c.yaml` names no `repo.verify.full_pass_at`, so the count of the count rule is 3.
+more. Its `i2c.yaml` names no `repo.verify.full_pass_at`, so the count of the count rule is 3,
+but in the two classes of the scenario A repo that sets its own count, whose `i2c.yaml` holds the
+key with the count 1 or 2.
 
 Expected values come from the finding-records and verify-passes specs of the change and from the
 interface sheet of design.md, The verify record tool:
@@ -883,6 +885,47 @@ class TheCountRule(RecordCase):
         self.assertIsNotNone(match, "the third line of the report is %r" % lines[2])
         self.assertCommit(match.group(1), self.tip, "the first commit in the report")
         self.assertCommit(match.group(2), fix, "the last commit in the report")
+
+
+class OwnCountCase(RecordCase):
+    """A repo whose `i2c.yaml` holds `repo.verify.full_pass_at` of COUNT, then pass 1, full, which
+    records one finding of the change. Holds no test of its own."""
+
+    COUNT = None
+
+    def config(self):
+        return super().config() + "  verify:\n    full_pass_at: %d\n" % self.COUNT
+
+    def setUp(self):
+        super().setUp()
+        self.start_pass()
+        self.add_done("finding", TEST_FINDING)
+
+
+class ARepoThatSetsItsOwnCountOfOne(OwnCountCase):
+
+    COUNT = 1
+
+    def test_a_count_of_1_and_one_finding_start_a_full_pass_from_the_merge_base(self):
+        # Scenario: A repo that sets its own count
+        # Fails when: with `repo.verify.full_pass_at: 1` in `i2c.yaml` and one finding of the change in the last full pass, `pass` starts a scoped pass, as if the count were 3, or a full pass that does not run from the merge base to HEAD
+        match, fix = self.next_pass()
+        self.assertEqual(match.group(1, 2), ("2", "full"), match.group(0))
+        self.assertCommit(match.group(3), self.merge_base, "the first commit of the full pass")
+        self.assertCommit(match.group(4), fix, "the last commit of the full pass")
+
+
+class ARepoThatSetsItsOwnCountOfTwo(OwnCountCase):
+
+    COUNT = 2
+
+    def test_a_count_of_2_and_one_finding_start_a_scoped_pass_from_the_pass_before(self):
+        # Scenario: A repo that sets its own count
+        # Fails when: with `repo.verify.full_pass_at: 2` in `i2c.yaml` and one finding of the change in the last full pass, `pass` starts a full pass, as if one finding fewer than the count were enough, or a scoped pass that does not run from the last commit of the pass before to HEAD
+        match, fix = self.next_pass()
+        self.assertEqual(match.group(1, 2), ("2", "scoped"), match.group(0))
+        self.assertCommit(match.group(3), self.tip, "the first commit of the scoped pass")
+        self.assertCommit(match.group(4), fix, "the last commit of the scoped pass")
 
 
 # ---------------------------------------------------------------------------
