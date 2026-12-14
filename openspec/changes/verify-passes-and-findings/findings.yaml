@@ -310,6 +310,62 @@ passes:
     (line 258) stays as pass 3 left it; the source comment of diagrams/fix-round.svg:45
     still says the five parts where the diagram now has six, a comment that no reader
     sees, not recorded.'
+- number: 7
+  kind: scoped
+  base: origin/main
+  rules: openspec/verify.md
+  from: 1f9dec74dc1b21d5122eaadbad01dfa3356d0beb
+  to: 67a45282466215c7a953df2f31c397bf214a9f64
+  at: '2026-12-14T17:50:22Z'
+  ran:
+  - verify_rules
+  - code_review
+  - smell
+  - unasked
+  - test
+  - check
+  - test_lock
+  - retired_name
+  - removed_link
+  - scenario_line
+  - fails_when_line
+  - libraries
+  - past_commits
+  - decisions
+  - openspec
+  - docs
+  notes:
+  - 'openspec/verify.md holds no active rule and no active check (unchanged since
+    pass 2, 387a4f2, and not in 1f9dec7..67a4528); its user-story check stands in
+    comment marks, and run by hand it passes: the seven stories of proposal.md are
+    unchanged, and the scoped spec edits (fix-rounds: the result_gate record and its
+    scenario; project-config: optional in place of not required) only add to or reword
+    requirements that cover them. The lead F1 (D1, still open) on that commented check
+    stands unchanged, so it was not recorded again.'
+  - 'Project rules: i2c.yaml repo.rules.written_standards, repo.rules.decision_records'
+  - 'Smell lists: Fowler second edition, test smells, CWE Top 25 of 2025; no CWE weakness
+    in the scoped diff, whose code change is two constants and two help strings'
+  - 'unasked: read the scoped diff 1f9dec7..67a4528; no new finding. The check result_gate
+    (add and done take it, a change of the owner as one record of the kind finding
+    on the last pass that cites the comment, its route and outcome, its line under
+    Open from earlier passes) is asked by the fix-rounds requirement Each record of
+    a round gets its route and its outcome and its scenario A change that the owner
+    asks for at the result gate, with done through the Done when of S3 and the interface
+    sheet; its count by the verify-passes count rule (findings of the change); the
+    Bugs left edits of docs/reference/verify.md take a stop out and add no behaviour.'
+  - 'Decisions: q90 (result_gate record of the kind finding on the last pass, counted
+    like any finding) holds in findings.py, FIX-ROUND.md, owner-gate and the reference
+    doc; the writers'' order, the count rule and the three-round cap hold in round
+    6.'
+  - 'openspec (scoped 1f9dec7..67a4528): 28/28 tasks; fix-rounds requirement Each
+    record of a round gets its route and its outcome and its scenario A change that
+    the owner asks for at the result gate are met by findings.py (check result_gate),
+    FIX-ROUND.md, owner-gate SKILL.md and tests in test_finding_records.py and test_finding_routes.py;
+    project-config scenario The keys of verify are listed matches check_config.py;
+    design.md interface sheet and S10 agree; no critical issue, no warning.'
+  - 'docs: read the 5 docs and the change-folder files the scoped diff touched, and
+    searched the repo for twenty checks, result_gate, Bugs left, not required, findings.py
+    and the result gate; only GLOSSARY.md still says what the diff made false.'
 findings:
 - id: F1
   pass: 1
@@ -3091,3 +3147,148 @@ findings:
   route: null
   outcome: null
   debt: D54
+- id: F169
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Shotgun Surgery: the count of checks is written as a word (`help="one
+    of the twenty-one checks"` at findings.py:124 and 136, and "the twenty-one of
+    CHECKS" at line 50), while `--kind` beside it builds its help with `"|".join(KINDS)`,
+    so adding result_gate rewrote the docstring, two help strings and, in maintainer/test_finding_records.py,
+    three test names and four Fails-when lines from "twenty" to "twenty-one", and
+    the next check will again.'
+  where: skills/slice-build/findings.py:124
+  introduced_by: 335899e
+  type: code
+  route: null
+  outcome: null
+  debt: D55
+- id: F170
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'Possible Lazy Test and Test Code Duplication: eight of the nine new result_gate
+    tests copy an existing test with OWNER_CHANGE in place of another record, though
+    findings.py reads the check only in check_name, e.g. AChangeThatTheOwnerAsksFor
+    repeats AFindingWithNoCitation, AFindingWithNoWhy and APlaceWithNoLine, test_two_findings_of_readers_and_a_change_of_the_owner_start_a_full_pass_from_the_merge_base
+    (line 1323) copies test_three_findings_of_the_change_start_a_full_pass_from_the_merge_base
+    (line 1313), and test_the_change_is_held_as_a_finding_of_pass_2_with_the_check_result_gate
+    (maintainer/test_finding_routes.py:196) copies maintainer/test_findings.py:301-310,
+    while the one new behaviour, that add and done take result_gate, is already pinned
+    by the loops over CHECKS.'
+  where: maintainer/test_finding_records.py:512-532
+  introduced_by: e5c073c
+  type: test
+  route: null
+  outcome: null
+  debt: D56
+- id: F171
+  pass: 7
+  check: smell
+  kind: lead
+  cites: null
+  why: 'A suggestion beyond the three lists (close to Speculative Generality): the
+    new command tells the session to pass `[--thread-id <id>] [--thread-name <name>]`
+    to `findings.py add ... --kind finding`, but add_record hands the thread only
+    to debt.add_entry for a lead or an item outside (findings.py:298 and 312-316),
+    and test_a_finding_added_with_the_thread_adds_no_debt_entry_and_keeps_no_thread
+    pins that a finding keeps none, so the two options do nothing in that call.'
+  where: skills/slice-build/FIX-ROUND.md:47
+  introduced_by: 335899e
+  type: docs
+  route: null
+  outcome: null
+  debt: D57
+- id: F172
+  pass: 7
+  check: past_commits
+  kind: answered
+  cites: null
+  why: 'Commit a96cd255a8f67827cfb22cf150ae4956f80d451d: the merge commit body keeps
+    two Conflicts lines (owner answered keep)'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F173
+  pass: 7
+  check: past_commits
+  kind: answered
+  cites: null
+  why: 'Commit b002b592a95fd11764addc2e3c17af047a19b149: tests commit title of 75
+    characters, over 72 (owner answered keep)'
+  where: null
+  introduced_by: null
+  type: null
+  route: null
+  outcome: null
+  debt: null
+- id: F174
+  pass: 7
+  check: decisions
+  kind: lead
+  cites: null
+  why: The scenario The keys of verify are listed now says that each key is listed
+    with its kind and optional, by the owner's Fix it on that wording in round 6,
+    but its test still asserts NOT_REQUIRED, which takes not required too, so a check
+    script that went back to the wording the owner ruled out keeps the test green.
+  where: maintainer/test_check_config.py:644
+  introduced_by: e5c073c
+  type: test
+  route: null
+  outcome: null
+  debt: D58
+- id: F175
+  pass: 7
+  check: openspec
+  kind: lead
+  cites: null
+  why: Since e5c073c the scenario The keys of verify are listed asks for each of the
+    four keys with its kind and optional, but its test still matches NOT_REQUIRED,
+    which also takes the words not required, so a --keys line that says not required
+    breaks the scenario and passes the test; the four keys could be held to the word
+    optional.
+  where: maintainer/test_check_config.py:644
+  introduced_by: e5c073c
+  type: test
+  route: null
+  outcome: null
+  debt: D59
+- id: F176
+  pass: 7
+  check: docs
+  kind: finding
+  cites: 'skills/slice-build/FIX-ROUND.md:47 (335899e): the result-gate round starts
+    with the session writing each change as one record with findings.py add --check
+    result_gate; delta fix-rounds, Requirement: Each record of a round gets its route
+    and its outcome'
+  why: The glossary defines a finding record as written by a reader or the mechanical
+    sub-agent, while a round that the owner's answer at the result gate starts now
+    has the session write each change that the owner asks for as a record of the check
+    result_gate.
+  where: GLOSSARY.md:60
+  introduced_by: 335899e
+  type: docs
+  route: docs
+  outcome: fixed
+  debt: null
+- id: F177
+  pass: 7
+  check: docs
+  kind: lead
+  cites: null
+  why: FIX-ROUND.md and docs/reference/verify.md:330 write each change that the owner
+    asks for at the result gate as a result_gate record, while skills/owner-gate/SKILL.md:60
+    makes only a change to code or tests a finding, and a result_gate record of a
+    doc change fits no route, because Docs takes only the checks docs, retired_name
+    and removed_link and Fix takes a finding of code or tests.
+  where: skills/slice-build/FIX-ROUND.md:47
+  introduced_by: 335899e
+  type: docs
+  route: null
+  outcome: null
+  debt: D60

@@ -296,6 +296,33 @@ Project rules: i2c.yaml rules.release, AGENTS.md ## Text rules
 
 Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
 
+Round 7 of verify run 1, after pass 7 (scoped, `1f9dec7..67a4528`, `Base: origin/main`): 1 finding, 6 leads. Pass 7 followed a round after the third, so its finding went to the owner as one question, and with it two questions on leads that the readers noted; the owner answered all three with Fix it, and those answers start this round, outside the count of three.
+
+### Round 7: findings, routes and outcomes
+
+- Docs, fixed: F176 (the glossary said that a reader or the mechanical sub-agent writes each finding record, while the session writes the record of a change that the owner asks for at the result gate). The entry now names the session for that record.
+- The leads F177 (D60) and F171 (D57), by the owner's answer: only a change to code or tests that the owner asks for at the result gate becomes a record of the check `result_gate`, as the owner gate says, and the command of that record passes no thread options, which a finding does not use. The delta `fix-rounds`, the interface sheet of `design.md`, The rounds of `FIX-ROUND.md` and the reference doc of verify say so.
+- The leads F174 (D58) and F175 (D59), by the owner's answer: the test of the scenario "The keys of verify are listed" holds the word `optional` for the four keys of verify, and fails for `not required`.
+- The four debt entries D57, D58, D59 and D60 are closed as fixed in the debt log.
+
+### Round 7: commits
+
+- `270e937` test(setup): hold the keys of verify to the word optional (`Tests-For: verify`), with the spec edit of `fix-rounds` and the two lines of `design.md`. The changed test is a guard: it passes, and its two break checks (the word `not required` in place of `optional`, and beside it) fail.
+- `772de43` fix(verify): record only a code or test change at the result gate. Test lock against `270e937`: no difference. Whole suite: 40 files passed.
+- `f35ef41` docs(verify): correct the stale text that verify pass 7 found. The test command and the check command ran after it.
+
+### Round 7: questions to the owner
+
+- After pass 7, one question on the open finding, Fix it or Keep it: Fix it for F176; and two questions on leads: Fix it for the record of a code or test change only (F177, F171), and Fix it for the word `optional` in the test (F174, F175).
+
+### Round 7: leads
+
+F169 (D55), F170 (D56): each stands in the debt log of the project, `<home>/.i2c/debt/<project>/debt.yaml`, as its record names. F171 (D57), F174 (D58), F175 (D59) and F177 (D60) are closed as fixed.
+
+Project rules: i2c.yaml repo.rules.release, AGENTS.md ## Text rules
+
+Check command: python3 -I -B maintainer/check_tree.py, passed at the fix commit and the docs commit, and after the docs commit (10 checks, 0 failed).
+
 ### Answers
 
 - Answer: past | a96cd255a8f67827cfb22cf150ae4956f80d451d | keep | merge commit body keeps git's two Conflicts lines | 2026-12-14T09:42Z
