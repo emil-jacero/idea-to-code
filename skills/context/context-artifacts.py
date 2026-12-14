@@ -19,6 +19,10 @@ recorded twice. It finds four kinds:
   scan: `exists`, `is_dir` and `mtime` (no `mtime` for an absent path). A folder is recorded with `is_dir`
   true. No record for a word with a placeholder sign (`<`, `>`, `*`, `{`, `}`, `$`, `|`, `...`), a date or
   fraction shape, a last stem that ends in `_` or `-`, or an absolute fragment such as `/foo/bar.md`.
+- `path`, bare name: a name with a known extension and no folder (`AGENTS.md`) counts only when `git ls-files`
+  lists a file of that name. With one file, `normalized` is its path and the stamps are those of that file. With
+  several, the record is marked `ambiguous`, `normalized` is the name, and `candidates` lists the paths. A name
+  no tracked file has writes nothing.
 - `pr_or_issue`: `owner/repo#N`, a GitHub pull request or issue link, or `#N` after the word `PR`,
   `pull request`, `pull` or `issue`. `normalized` is `owner/repo#N`. A `#N` after a word takes the repo of the
   `origin` remote and is marked `repo_assumed`; with no GitHub remote it is `#N` and `repo` is left out.
@@ -155,6 +159,25 @@ def path_form(word, tops):
     stem, dot, extension = last.rpartition(".")
     known = bool(stem) and extension in KNOWN_EXTENSIONS and not word.endswith("/")
     return word if known or parts[0] in tops else None
+
+
+def bare_mentions(text, tracked):
+    """The bare file names of `text` in order of first mention, each with the tracked paths of that name.
+
+    A bare name has a known extension and no folder. It counts only when `git ls-files` (`tracked`) lists a
+    file of that name; a name no tracked file has is dropped. Returns `(name, paths)` pairs, paths sorted."""
+    by_name = {}
+    for path in tracked:
+        by_name.setdefault(path.rpartition("/")[2], []).append(path)
+    found = []
+    for word in _SPLIT.split(text):
+        word = _clean_word(word)
+        if not word or "/" in word or word in (name for name, _ in found):
+            continue
+        stem, dot, extension = word.rpartition(".")
+        if stem and extension in KNOWN_EXTENSIONS and word in by_name:
+            found.append((word, sorted(by_name[word])))
+    return found
 
 
 def normalize_path(top, location):
@@ -339,6 +362,16 @@ def scan(args):
         body.update(stamps(full))
         made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
         print("%s artifact path %s" % (made["id"], normalized))
+    for name, paths in bare_mentions(text, tracked):
+        body = {"kind": "path", "location": name, "author": args.author}
+        if len(paths) == 1:
+            normalized, full = normalize_path(top, paths[0])
+            body["normalized"] = normalized
+            body.update(stamps(full))
+        else:
+            body.update({"normalized": name, "ambiguous": True, "candidates": paths})
+        made = context_core.append(args.run, "artifact", body, by="tool", source=args.source)
+        print("%s artifact path %s" % (made["id"], body["normalized"]))
     return 0
 
 

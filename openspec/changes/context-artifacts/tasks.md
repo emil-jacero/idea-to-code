@@ -31,8 +31,8 @@
 
 ## 7. Bare file names
 
-- [ ] 7.1 Add tests at the command line for the scenarios "One tracked file", "Several tracked files" and "No tracked file"
-- [ ] 7.2 Add the bare-name matcher over `git ls-files`, with `ambiguous` and `candidates`
+- [x] 7.1 Add tests at the command line for the scenarios "One tracked file", "Several tracked files" and "No tracked file"
+- [x] 7.2 Add the bare-name matcher over `git ls-files`, with `ambiguous` and `candidates`
 
 ## 8. Fences, repeats and ids
 
