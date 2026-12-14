@@ -62,10 +62,10 @@ RECORDS = REPO_ROOT / "maintainer" / "fixtures" / "setup-version"
 WORKSPACE_GUIDE_REL = "examples/workspace-guide.md"
 COPIED = ["examples/openspec-config.yaml", "examples/verify.md", WORKSPACE_GUIDE_REL]
 
-# The current version of the kit: version 6, because the change tracking-item gave the block
-# `workspace` of i2c.yaml the optional key `tracker` (delta spec config-migration: The step to
-# version 6).
-CURRENT_VERSION = 6
+# The current version of the kit: version 7, because the change verify-passes-and-findings gave
+# the block `repo` of i2c.yaml four optional keys of verify (delta spec config-migration: The step
+# to version 7).
+CURRENT_VERSION = 7
 
 # The one key that version 4 adds to the keys of version 3.
 KEY_OF_VERSION_4 = "workspace.openspec_store"
@@ -90,6 +90,17 @@ KEYS_OF_VERSION_5 = [
 # keys under it as it lists `repo.tracker.kind` and `repo.tracker.place`, with no line for the map
 # itself (the block "The check script" of the interface sheet of the change tracking-item).
 KEYS_OF_VERSION_6 = ["workspace.tracker.kind", "workspace.tracker.place"]
+
+# The keys that version 7 adds to the keys of version 6, as `check_config.py --keys` prints them:
+# the four keys of verify of the block "The config check and the migration" of the interface sheet
+# of the change verify-passes-and-findings. The map `repo.verify` gets no line of its own, as
+# `repo.tracker` and `repo.program_design` get none.
+KEYS_OF_VERSION_7 = [
+    "repo.commands.coverage",
+    "repo.commands.planted_bugs",
+    "repo.commands.doc_examples",
+    "repo.verify.full_pass_at",
+]
 
 VERSION_IN_CHECK = re.compile(r"^CURRENT_VERSION = (\d+)\s*$", re.M)
 VERSION_HEADING = re.compile(r"^## Version (\d+)\s*$", re.M)
@@ -161,6 +172,11 @@ class TestTheFourPlaces(ScratchCase):
     """Requirement: The version stands in four places that agree."""
 
     def test_the_current_version_stands_in_the_four_places(self):
+        # Scenario: none of its own; requirement The version stands in four places that agree,
+        # and the Done when line of slice S5 of the change verify-passes-and-findings
+        # Fails when: `CURRENT_VERSION` of the check script, the last step of the program, the
+        # last heading `## Version <n>` of the migration guide or the first line of
+        # examples/i2c.yaml is not 7
         # Done when: the current version stands in its four places.
         guide = REPO_ROOT / GUIDE_REL
         self.assertTrue(guide.is_file(),
@@ -315,19 +331,31 @@ class TestTheRecordOfTheVersion(unittest.TestCase):
         keys_2, _ = read_record(2)
         self.assertEqual(sorted(keys_2), sorted(keys_1))
 
-    def test_the_check_script_accepts_the_keys_of_version_5_and_the_two_keys_of_version_6(self):
-        # Scenario: none of its own; requirement The step to version 6
-        # Fails when: the check script lists a key that version 6 does not add, leaves out
-        # `workspace.tracker.kind` or `workspace.tracker.place`, or drops a key of version 5
-        # Version 6 exists because the block `workspace` gained the optional key `tracker`. The
-        # check script accepts each key of the record of version 5 and the two keys of version
-        # 6, and no other new key. This test replaces the one of version 5, which compared the
-        # check script with the record of version 4; the record test of version 5 below keeps
-        # that comparison.
-        keys_5, _ = read_record(5)
+    def test_the_check_script_accepts_the_keys_of_version_6_and_the_four_keys_of_version_7(self):
+        # Scenario: none of its own; requirement The step to version 7
+        # Fails when: the check script lists a key that version 7 does not add, leaves out one of
+        # the four keys of verify, or drops a key of version 6
+        # Version 7 exists because the block `repo` gained four optional keys:
+        # `commands.coverage`, `commands.planted_bugs`, `commands.doc_examples` and
+        # `verify.full_pass_at`. The check script accepts each key of the record of version 6 and
+        # the four keys of version 7, and no other new key. This test replaces the one of version
+        # 6, which compared the check script with the record of version 5; the record test of
+        # version 6 below keeps that comparison.
+        keys_6, _ = read_record(6)
         accepted = accepted_keys()
-        self.assertEqual(sorted(set(accepted) - set(keys_5)), sorted(KEYS_OF_VERSION_6))
-        self.assertEqual(sorted(set(keys_5) - set(accepted)), [])
+        self.assertEqual(sorted(set(accepted) - set(keys_6)), sorted(KEYS_OF_VERSION_7))
+        self.assertEqual(sorted(set(keys_6) - set(accepted)), [])
+
+    def test_the_record_of_version_7_holds_the_keys_of_version_6_and_the_keys_of_verify(self):
+        # Scenario: none of its own; requirement The step to version 7, task 5.3 and the Done
+        # when line of slice S5: the record of version 7 stands
+        # Fails when: the record `maintainer/fixtures/setup-version/7/` is missing, or its keys
+        # are not the keys of version 6 and the four keys of verify
+        # The hashes of the record are held by the record test of the current version above.
+        keys_6, _ = read_record(6)
+        keys_7, _ = read_record(7)
+        self.assertEqual(sorted(set(keys_7) - set(keys_6)), sorted(KEYS_OF_VERSION_7))
+        self.assertEqual(sorted(set(keys_6) - set(keys_7)), [])
 
     def test_the_record_of_version_6_holds_the_keys_of_version_5_and_the_tracker(self):
         # Scenario: none of its own; requirement The step to version 6, and task 1.6

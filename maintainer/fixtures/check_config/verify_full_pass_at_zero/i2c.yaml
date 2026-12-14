@@ -1,0 +1,13 @@
+version: 7
+
+global:
+  plannotator: on
+
+repo:
+  specs: on
+  side_steps: on
+  gates:
+    plan: on
+    result: on
+  verify:
+    full_pass_at: 0
