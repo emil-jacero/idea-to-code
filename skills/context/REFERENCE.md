@@ -651,7 +651,7 @@ Reads the Plannotator Inbox of the threads that the run linked, into the log. It
 | --- | --- | --- |
 | `--run` | none, required | The run folder. Missing: exit 2. |
 | `--data-dir` | `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator` | The Plannotator data folder. An explicit one that does not exist exits 2. |
-| `--budget` | no limit | A number of seconds, decimals allowed. It is checked before each line and before each scan: once it is spent no further line is read and no further message is handed to the extractor. Records written are whole; the cursor covers the lines consumed. The reader reads every file whole, and each malformed line loaded gets its fault whatever the budget stopped, so the exit is 1 when any malformed line of the files has no fault yet, else 0. |
+| `--budget` | no limit | A number of seconds, decimals allowed. It is checked before each line and before each scan: once it is spent no further line is read and no further message is handed to the extractor. Records written are whole; the cursor covers the lines consumed. The read exits as any read does (the exit table below). The reader reads every file whole, so a malformed line past the stop counts too. |
 
 How it works:
 
@@ -757,7 +757,7 @@ Exit: 0 done; 1 the core refused a record; 2 no run folder, no git checkout, no 
 
 #### Artifact kinds
 
-Each record has `kind`, `location` (as written), `normalized` and `author`. A mention is one artifact by `(kind, normalized)`. The matchers run in this order, each on the text with the mentions of the ones before masked: pull request and issue links, `owner/repo#N` and `#N` after a word; commit links; the other URLs; hex words; `msg_` ids and UUIDs; paths; bare names. Paths in a text are cut at spaces, quotes, backticks, parentheses, square brackets, commas, semicolons and `=`. An escape of a line break or a tab (`\n`, `\r` or `\t` after one or more backslashes) ends a word, also inside it, and what follows it is cut. Then the trailing JSON escapes (backslashes, each alone or before a letter), bold marks, a `:<line>` or `:<line>:<column>` suffix and sentence punctuation are removed.
+Each record has `kind`, `location` (as written), `normalized` and `author`. A mention is one artifact by `(kind, normalized)`. The matchers run in this order, each on the text with the mentions of the ones before masked: pull request and issue links, `owner/repo#N` and `#N` after a word; commit links; the other URLs; hex words; `msg_` ids and UUIDs; paths; bare names. Paths in a text are cut at spaces, quotes, backticks, parentheses, square brackets, commas, semicolons and `=`. An escape of a line break or a tab (`\n`, `\r` or `\t` after one or more backslashes) ends a word, also inside it, and the text after it is read as a word of its own. Then the trailing JSON escapes (backslashes, each alone or before a letter), bold marks, a `:<line>` or `:<line>:<column>` suffix and sentence punctuation are removed.
 
 | Kind | What it finds | `normalized` | Other fields it sets |
 | --- | --- | --- | --- |

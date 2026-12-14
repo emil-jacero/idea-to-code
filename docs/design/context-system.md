@@ -952,8 +952,8 @@ context-inbox read --run <run folder> [--data-dir <folder>] [--budget <seconds>]
 ```
 
 - `--budget`: the time the read may take. Past it, the reader reads no further line, writes the
-  cursor for the lines it consumed, and exits 1 when any malformed line of the files has no fault yet, else 0: it reads every file whole
-  and queues a fault for each malformed line loaded, whatever the budget stopped; the next read goes on from there. The lines of every
+  cursor for the lines it consumed, and exits as any read does (the exit bullets below): it reads every file
+  whole, so a malformed line past the stop counts too; the next read goes on from there. The lines of every
   project that names the root are read in one `seq` order, so a read that the budget stops leaves no
   unread line below the cursor. The hooks pass it.
 

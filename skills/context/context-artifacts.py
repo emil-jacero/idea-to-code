@@ -21,7 +21,7 @@ recorded twice. It finds six kinds:
   fraction shape, a last stem that ends in `_` or `-`, or an absolute fragment such as `/foo/bar.md`. The JSON
   escapes at the end of a word (one or more backslashes, each alone or before a letter, as in `plan.md\\n`) are
   removed before these checks, and an escape of a line break or a tab (`\\n`, `\\r`, `\\t`, after one or more
-  backslashes) inside a word ends it; a `#` and what follows it (an anchor) are removed from `normalized`, and a path whose normal form is the root of the checkout (`.`) writes nothing.
+  backslashes) inside a word ends it, and the text after it is read as a word of its own; a `#` and what follows it (an anchor) are removed from `normalized`, and a path whose normal form is the root of the checkout (`.`) writes nothing.
 - `path`, bare name: a name with a known extension and no folder (`AGENTS.md`) counts only when `git ls-files`
   lists a file of that name. With one file, `normalized` is its path and the stamps are those of that file. With
   several, the record is marked `ambiguous`, `normalized` is the name, and `candidates` lists the paths. A name

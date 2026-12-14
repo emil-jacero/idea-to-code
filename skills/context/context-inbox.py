@@ -81,8 +81,7 @@ malformed line) is checked against the sources of the log, so a later line of th
 read that stopped before it wrote the cursor, write nothing twice.
 `--budget <seconds>`: once it is spent the reader reads no further line, writes the cursor for the
 lines consumed and exits like any read; each record it wrote is whole. The reader reads every file whole,
-and queues a fault for each malformed line loaded, whatever the budget stopped, so a read with a budget exits 1
-when any malformed line of the files has no fault yet. The lines of every project that names the
+so a malformed line past the stop counts too. The lines of every project that names the
 root are read in one `seq` order, so the stop leaves no unread line below the cursor.
 
 `--data-dir` defaults to `PLANNOTATOR_DATA_DIR`, else `<home>/.plannotator`.
