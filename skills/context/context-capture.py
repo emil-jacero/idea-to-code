@@ -8,7 +8,7 @@ newest `event` names `session_id`. A hook never runs text of a message: the owne
 proposer on standard input only, in an argument list that code fixes, with no shell. The exit is 0.
 
 Built so far: `propose`, which gives the text of an owner prompt to `context-propose message` with the source
-`hook:propose/<session id>`. The events `prompt`, `stop`, `compact` and `end` are registered and do nothing yet.
+`hook:propose/<session id>`, and does nothing when `global.capture.proposals` is `off`. The events `prompt`, `stop`, `compact` and `end` are registered and do nothing yet.
 """
 import json
 import os
@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
+import context_key  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HARNESS_PROMPT = "<task-notification>"
@@ -61,6 +62,8 @@ def propose(data):
     if not isinstance(text, str) or not text.strip() or text.startswith(HARNESS_PROMPT):
         return
     cwd = data.get("cwd") if isinstance(data.get("cwd"), str) and os.path.isdir(data.get("cwd") or "") else os.getcwd()
+    if context_key.capture_proposals(cwd) == "off":
+        return
     run = run_of(cwd, session)
     if run is None:
         return

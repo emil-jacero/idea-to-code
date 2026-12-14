@@ -12,8 +12,12 @@ the model on standard input only, and no shell runs. The model answers one JSON 
 record by `model` with the given source, and one line `<id> proposal <type>` is printed. A proposal waits
 for a `confirm` of the owner.
 
-Built so far: `message`. The key `global.capture.proposals`, the open questions, the exits 1 and 2 and
-`transcript` are not built yet.
+The key `global.capture.proposals` of the checkout of the current folder (its workspace file first) sets
+what a candidate becomes. With `confirm`, the default, a proposal that waits. With `direct`, the record of the
+proposed type itself, by `model`, printed as `<id> <type>`; a candidate of type `unsure` stays a proposal. With
+`off`, nothing is written, the model is not called and `off` is printed.
+
+Built so far: `message` and the key. The open questions, the exits 1 and 2 and `transcript` are not built yet.
 """
 import json
 import os
@@ -21,6 +25,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import context_core  # noqa: E402
+import context_key  # noqa: E402
 
 TYPES = ("want", "like", "correction", "decision", "claim", "unsure")
 
@@ -69,7 +74,21 @@ def proposal_body(candidate, text):
     return body
 
 
+def record_body(body):
+    """The body of the record of the proposed type for a proposal body: the fields its type file requires."""
+    kind, summary, quote = body["type"], body["summary"], body["quote"]
+    if kind == "decision":
+        return {"ask": summary, "choice": {"label": summary}, "pick": summary, "reason": quote}
+    if kind == "claim":
+        return {"claim": summary, "mark": "open", "source": quote}
+    return {"text": summary, "quote": quote}
+
+
 def message(run, source, text):
+    mode = context_key.capture_proposals(os.getcwd())
+    if mode == "off":
+        print("off")
+        return 0
     reply = context_core.model(PROMPT, text)
     try:
         candidates = parse_reply(reply)
@@ -79,6 +98,10 @@ def message(run, source, text):
     for candidate in candidates:
         body = proposal_body(candidate, text)
         if body is None:
+            continue
+        if mode == "direct" and body["type"] != "unsure":
+            record = context_core.append(run, body["type"], record_body(body), by="model", source=source)
+            print("%s %s" % (record["id"], body["type"]))
             continue
         record = context_core.append(run, "proposal", body, by="model", source=source)
         print("%s proposal %s" % (record["id"], body["type"]))

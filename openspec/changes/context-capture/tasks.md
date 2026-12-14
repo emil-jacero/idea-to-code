@@ -8,8 +8,8 @@
 
 ## 2. S2: The key sets what a proposal does
 
-- [ ] 2.1 Write the tests in `maintainer/test_context_propose.py` and `maintainer/test_context_capture.py`. They cover the scenarios: Direct writes the record itself; Off writes nothing; The workspace file wins; Direct leaves an unsure candidate waiting; Propose does nothing when proposals are off. The tests of the check script that the first tests commit of this slice added to `maintainer/test_check_config.py` go out in a correction tests commit: change 6 takes them, with the key in the check script.
-- [ ] 2.2 Make `context-propose` read the key from the checkout of the current folder and its workspace file (the workspace file first) and write the proposal, the record by `model` or nothing; in `direct` mode keep an `unsure` candidate as a waiting proposal; make `context-capture propose` skip the call when the key is `off`.
+- [x] 2.1 Write the tests in `maintainer/test_context_propose.py` and `maintainer/test_context_capture.py`. They cover the scenarios: Direct writes the record itself; Off writes nothing; The workspace file wins; Direct leaves an unsure candidate waiting; Propose does nothing when proposals are off. The tests of the check script that the first tests commit of this slice added to `maintainer/test_check_config.py` go out in a correction tests commit: change 6 takes them, with the key in the check script.
+- [x] 2.2 Make `context-propose` read the key from the checkout of the current folder and its workspace file (the workspace file first) and write the proposal, the record by `model` or nothing; in `direct` mode keep an `unsure` candidate as a waiting proposal; make `context-capture propose` skip the call when the key is `off`.
 
 ## 3. S3: The proposer sorts, and stops cleanly
 
