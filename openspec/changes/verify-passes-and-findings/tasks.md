@@ -67,7 +67,7 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 11.1 Write the section `## Decisions` of `READERS.md`, and add the criterion `changed-decision` to the table of the result gate in `skills/owner-gate/SKILL.md`, with the listed changes of Program design in its summary.
+- [x] 11.1 Write the section `## Decisions` of `READERS.md`, and add the criterion `changed-decision` to the table of the result gate in `skills/owner-gate/SKILL.md`, with the listed changes of Program design in its summary.
 
 ## 12. Setup's three questions
 
