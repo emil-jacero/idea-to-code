@@ -46,7 +46,7 @@ Each pass runs the stages Mechanical checks, Reading checks and Report and verdi
 
 ## Mechanical checks
 
-Start the mechanical sub-agent with Every brief and The mechanical sub-agent of [READERS.md](../slice-build/READERS.md). It runs the mechanical checks on the whole change on every pass, a scoped pass too: the test command, the check command, the slice check, the test lock, the examples of the docs, the two docs checks by machine (retired names and links to removed docs), the `Scenario:` lines and the `Fails when:` lines of the tests that the diff adds, the libraries of the change, and the owner's answers on past commits. It runs each command through the runner, with the stage `Mechanical checks`. Start it in the same message as the readers of the next stage, so that they run side by side. When its reply puts a checkout failure to the owner, ask the owner as that failure says in `CHECKS.md`, and start the mechanical sub-agent again after the answer.
+Start the mechanical sub-agent with Every brief and The mechanical sub-agent of [READERS.md](../slice-build/READERS.md). Fill `<merge base>` of Every brief, in this brief and in each reader's, with the commit that `git merge-base <Base> HEAD` prints (the `<from>` of a full pass): give the commit itself, not only `<Base>`. It runs the mechanical checks on the whole change on every pass, a scoped pass too: the test command, the check command, the slice check, the test lock, the examples of the docs, the two docs checks by machine (retired names and links to removed docs), the `Scenario:` lines and the `Fails when:` lines of the tests that the diff adds, the libraries of the change, and the owner's answers on past commits. It runs each command through the runner, with the stage `Mechanical checks`. Start it in the same message as the readers of the next stage, so that they run side by side. When its reply puts a checkout failure to the owner, ask the owner as that failure says in `CHECKS.md`, and start the mechanical sub-agent again after the answer.
 
 Done when the mechanical sub-agent has replied and has marked each of its checks with `findings.py done`.
 
@@ -56,7 +56,7 @@ Start one reader for each reading check of the pass, each with Every brief and i
 
 - the code review (`code_review`), with `### The standards brief` of the `idea-to-code:code-review` skill, and the smell check (`smell`), with its `### The smell brief`: two readers, each with a brief of its own. Load the `idea-to-code:code-review` skill, take the standards sources of its step 3 and its `Project rules:` line, and fill `<standards sources>` and `<Project rules line>` of the standards brief with them;
 - the check for unasked work (`unasked`);
-- the docs (`docs`): each doc that the diff touched or that names a thing that it changed, and each sentence that the change made false;
+- the docs (`docs`): each doc that the diff touched or that names a thing that it changed, and each sentence that the change made false; fill its brief with the four lists New, Changed, Retired and Removed of the `## Docs` section of `design.md` of the change, copied as they stand;
 - the ADRs (`adr`), only when the diff of the pass adds or changes a file in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`);
 - the decisions (`decisions`);
 - the verify rules of the repo (`verify_rules`), only when `openspec/verify.md` exists;
@@ -71,7 +71,7 @@ Done when each reader has replied and has marked its check with `findings.py don
 
 Run `python3 <folder of the slice-build skill>/findings.py report --change <name> --pass <n>` and show its output to the owner as text, in your reply, word for word. The session changes no word of it and adds none. Its first lines are `Verify rules: <openspec/verify.md, or none>`, `Base: <branch>` and `Pass: <n>, <full|scoped>, <from>..<to>`. Then come `## Findings`, with a section for each check that ran (a check with no finding says `No finding.`), `## Leads`, `## Outside the change` and `## Answered`, and the notes of the checks, such as the `Project rules:` line of the code review. A tool call or a loaded skill is no report. Do this on every pass, on a pass of the fix round too, before the fix round and before the result gate.
 
-Give the verdict only after the report of this pass is shown. With no record of the kind `finding` in the report, verify has passed. A lead stays in the report and does not keep verify from passing, unless the repo guide says that a listed lead is an open finding. With findings, go to the stage Fix round.
+Give the verdict only after the report of this pass is shown. Verify has passed when the pass holds no record of the kind `finding` that is open: a record whose outcome in `findings.yaml` is empty or `open`. A finding that the owner kept after the third round has the outcome `kept` and is no longer open. A lead stays in the report and does not keep verify from passing, unless the repo guide says that a listed lead is an open finding. With findings, go to the stage Fix round.
 
 ## Fix round
 

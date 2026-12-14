@@ -54,7 +54,7 @@ No bug was fixed and no fix slice was made. Leads:
 - The delta of command-runner adds `--base` to `run coverage` and `run planted_bugs`, and does not modify the main spec's requirement that refuses a base that starts with `-` "in a call that reads them". The code refuses such a base on the lead tools too, with no test. The delta could name the lead tools in that requirement.
 - The debt entry of a lead, an outside item or a kept finding is written before `findings.yaml` (in `add` and in `set`). When the write of the records fails after it, the entry stays with no record that names it. No test reaches it.
 - The S1 lead on `--rules none` is closed: since S7 the verify skill passes `--rules none` to `findings.py pass`, and only the tool prints the line `Verify rules: none`.
-- The docstring of `maintainer/test_build_stages.py` (about line 57) still says `--stage` takes only the build stages. A test file, so no writer changed it.
+- The docstring of `maintainer/test_build_stages.py` (lines 56 to 57 at commit `4020955`, the last commit of the branch before the merge `a96cd25`) said `--stage` takes only the build stages. A test file, so no writer changed it; the merge of main deleted the file with #64, so `HEAD` holds no such line.
 - The merge commit `a96cd25` holds git's two `# Conflicts:` lines in its body, a slip of the commit rules (title only); the flow never amends.
 - The S1 tests commit title `b002b59` is 75 characters, over the cap of 72.
 

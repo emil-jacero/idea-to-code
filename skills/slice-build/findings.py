@@ -38,8 +38,9 @@ and each top-level spec that a delta of the change names.
 
 The checks that `--check` takes are the twenty of CHECKS below.
 
-The file is `openspec/changes/<name>/findings.yaml`. Every command takes `--root <folder>` for a
-repo other than the one of the current folder.
+The file is `openspec/changes/<name>/findings.yaml`. The tool runs inside the repo, from any folder
+of it. Each command refuses a `--change` that is no plain name of a change (an empty value, `.`,
+`..`, a value with a path separator, an absolute path), with exit 2 and nothing written.
 
 Each write of the file holds a lock and reads the file under it, so records written at once are
 all kept.
@@ -97,7 +98,6 @@ class Parser(argparse.ArgumentParser):
 
 def build_parser():
     parser = Parser(prog="findings.py", description="Record the passes and findings of verify.")
-    parser.add_argument("--root", help="the repo, when not the repo of the current folder")
     sub = parser.add_subparsers(dest="command", parser_class=Parser)
     start = sub.add_parser("pass", help="start the next pass and print its line")
     start.add_argument("--change", required=True)
@@ -140,8 +140,15 @@ def git(root, *args):
     return done.stdout.strip()
 
 
-def repo_root(given):
-    return Path(git(given or os.getcwd(), "rev-parse", "--show-toplevel"))
+def repo_root():
+    return Path(git(os.getcwd(), "rev-parse", "--show-toplevel"))
+
+
+def plain_change(change):
+    """Refuse a `--change` that names more than a folder of `openspec/changes/`."""
+    if (not change or change in (".", "..") or Path(change).name != change
+            or "/" in change or "\\" in change or os.sep in change):
+        raise Refusal("--change %r is no plain name of a change" % change)
 
 
 def file_of(root, change):
@@ -580,7 +587,8 @@ def run(argv):
     args = build_parser().parse_args(argv)
     if not args.command:
         raise Refusal("no command: pass, add, done, set, report or docs")
-    root = repo_root(args.root)
+    plain_change(args.change)
+    root = repo_root()
     if args.command == "pass":
         start_pass(root, args.change, args.base, args.rules)
     elif args.command == "add":
