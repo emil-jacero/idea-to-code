@@ -42,9 +42,9 @@ A writer that edits a skill loads the `writing-for-agents` skill first.
 
 A writer that edits a skill loads the `writing-for-agents` skill first.
 
-- [ ] 7.1 Write `skills/slice-build/READERS.md` with the sections of the interface sheet, and rewrite the steps of `skills/verify/SKILL.md` into the six stages, with the mechanical sub-agent, one reader per reading check, the full and scoped passes, and the report of `findings.py report` shown word for word.
-- [ ] 7.2 Add the mechanical sub-agent and the readers of verify to `skills/grilling/MODELS.md`.
-- [ ] 7.3 Delete the three word tests of S1, the class `TheVerifySkillRunsEachPassThroughTheRecordTool` of `maintainer/test_findings.py`, with what only they use and the words of the docstring that name them; `python3 maintainer/check_tree.py` exits 0.
+- [x] 7.1 Write `skills/slice-build/READERS.md` with the sections of the interface sheet, and rewrite the steps of `skills/verify/SKILL.md` into the six stages, with the mechanical sub-agent, one reader per reading check, the full and scoped passes, and the report of `findings.py report` shown word for word.
+- [x] 7.2 Add the mechanical sub-agent and the readers of verify to `skills/grilling/MODELS.md`.
+- [x] 7.3 Delete the three word tests of S1, the class `TheVerifySkillRunsEachPassThroughTheRecordTool` of `maintainer/test_findings.py`, with what only they use and the words of the docstring that name them; `python3 maintainer/check_tree.py` exits 0.
 
 ## 8. The smell reader
 

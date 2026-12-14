@@ -163,7 +163,7 @@ Report to the owner:
 
 Write the same report to `build-report.md` in the change folder, and commit that file alone, after the last code commit. Take it from `build-record.md` and the numbers ([CHECKS.md](CHECKS.md), The build record). Put the record line of each answer Keep it out or Run it changed on a base failure under the heading `### Answers` at the end of the report, in the form that [CHECKS.md](CHECKS.md) gives under Answers in the build report. Load the `idea-to-code:commit` skill for that commit. When the check command fails at that commit, follow [CHECKS.md](CHECKS.md), A failed check at the report commit.
 
-The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that goes on by itself starts a fresh sub-agent for verify, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says.
+The next step is verify: name `/idea-to-code:verify <change>`, and tell the owner to run it in a fresh session. Do not start verify in this session, so that verify reads the work without the context that wrote it. A session that goes on by itself starts the sub-agents of verify, as the `AUTONOMY.md` of the `idea-to-code:grilling` skill says.
 
 Done when the report is shown and `build-report.md` is committed.
 

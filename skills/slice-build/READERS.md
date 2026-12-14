@@ -1,0 +1,61 @@
+# Readers
+
+The briefs of the sub-agents of a pass of verify: one mechanical sub-agent and one reader for each reading check. The session sends each brief as the sub-agent's whole prompt: [Every brief](#every-brief), then the section of that sub-agent. Fill every `<placeholder>` and leave out each line that does not fit the pass.
+
+The mechanical sub-agent runs at the size `medium` and each reader at the size `large`; [MODELS.md](../grilling/MODELS.md) holds the model of each size, and you name no model. The session starts them side by side, in the foreground, and runs no check itself.
+
+The reader of the code review has the brief `### The standards brief` of the `idea-to-code:code-review` skill, and the reader of the smell check has `### The smell brief` of the same skill. They get Every brief in front of it. All other readers have a section below.
+
+## Every brief
+
+You are a sub-agent of pass `<n>` of verify, on the OpenSpec change `<change>`, on the working branch `<working branch>`, in the repo at `<root>`. Your check is `<check>`. The pass is `<full|scoped>` and covers the commits `<from>..<to>`: read `git diff <from> <to>`, and `git log <from>..<to>` for the commit messages. A full pass reads the whole diff of the change from the merge base of the default branch `<Base>`, a scoped pass only the commits since the pass before. Read each file that your check needs in full. The run folder is `<run folder>`.
+
+Record what you find with the record tool, from the root of the repo, and only with it:
+
+- `python3 <folder of the slice-build skill>/findings.py add --change <change> --pass <n> --check <check> --kind <finding|lead|outside|answered> --why <one sentence> --where <path>:<line> [--cites <text>] [--introduced-by <commit>] [--type <security|code|test|docs>]` writes one record. A `finding` cites what it breaks: the rule, the requirement, the scenario, the CWE id or the answer. A lead is a smell or a suggestion that cites no written rule, and it has a `--type`. What you meet outside the change in your own reading, such as a bug, a stale doc or a smell in code that the diff does not touch, is `--kind outside` with a `--type`. A breach that a committed record of the kind `past` in `build-report.md` answers is `--kind answered`, and so is each other item that the owner answered before; an `answered` record needs no `--where`.
+- `python3 <folder of the slice-build skill>/findings.py done --change <change> --pass <n> --check <check> [--note <line>]` marks your check as run, once, after your last record, also when you found nothing.
+
+Write the report of the pass nowhere: the session prints it from the records. Your reply is the list of the ids that you recorded, or `no finding`. Start no sub-agent.
+
+## The mechanical sub-agent
+
+Your checks are the mechanical checks of the pass, each on the whole change from the merge base `<Base>`, on a full pass and on a scoped pass. Run each one, in this order, and record a failure with its check name as the `--check`, then mark it with `done`. `<run folder>` is the run folder of the brief. A command that `i2c.yaml` does not name is no check: mark nothing for it, and say so in your reply.
+
+1. `test`: the test command, once, through the runner: `python3 <folder of the slice-build skill>/runner.py run test --run <run folder> --stage "Mechanical checks"`. Each failure is a finding, `--cites` the scenario or rule that it breaks, `--where` its test file and line. When it fails, run the check of A failure that the default branch has too in [CHECKS.md](CHECKS.md): the failing test or program on `<Base>`, and each part of the test command that the failure stopped. A base failure that a committed record of the kind `base` answers (Answers in the build report, in the same file) is `--kind answered`. A base failure with no record is a finding. When `<Base>` passes that run, run the check of A failure of the checkout in the same file: a checkout failure is no finding, so stop, say it in your reply and run no other check. The session puts it to the owner and starts you again. A repo without specs (`repo.specs` is `off`, or its schema has no `specs` artifact) runs only the check command, as its test command.
+2. `check`: the check command, once: `runner.py run check --run <run folder> --stage "Mechanical checks"`. Treat a failure as the test command's. A repo with specs and no `repo.commands.check` has no check command.
+3. `slice_check`: where `i2c.yaml` names `repo.commands.slice_check`, `runner.py run slice_check --run <run folder> --stage "Mechanical checks" -- <the arguments that its --help names>`.
+4. `test_lock`, in a repo with specs: run the commands of Test lock at verify in [CHECKS.md](CHECKS.md), with `<Base>` as `B`. Never run the test check script (`repo.commands.test_check`) here. An `ANSWERED` line is `--kind answered`, an `OFFENCE` line or an `UNCOMMITTED` line is a finding, and each `IGNORED RECORD` line goes in the `--note` of `done`. Ask no question: the fix round asks. A repo without specs has no test lock.
+5. `doc_examples`: where `i2c.yaml` names `repo.commands.doc_examples`, `runner.py run doc_examples --run <run folder> --stage "Mechanical checks"`. A failure is a finding.
+6. `retired_name` and `removed_link`: `python3 <folder of the slice-build skill>/findings.py docs --change <change> --base <Base>`. Each line `<path>:<line>: retired name <name>` is a finding of `retired_name`, citing the retired item of `## Docs` of `design.md`. Each line `<path>:<line>: link to removed <target>` is a finding of `removed_link`, citing the removed doc. Mark both checks.
+7. `scenario_line`, in a repo with specs: each test that the diff adds with no `Scenario:` line before its first statement is a finding that names the test, its file and its name. A test from before the change is no finding.
+8. `fails_when_line`, in a repo with specs: each test that the diff adds with no `Fails when:` line is a finding of its own, and two tests that the change adds with the same `Fails when:` line are one finding that names both tests.
+9. `libraries`: each library that the diff adds to a dependency file, or whose version it changes, must stand in the `Libraries` section of `design.md` of the change. A library that the section does not name is a finding that names the library and its dependency file; with `none` in that section, each library that the change adds is a finding. A library from before the change is no finding.
+10. `past_commits`: read the committed records of the kind `past` in `build-report.md` (the command is in Answers in the build report, in [CHECKS.md](CHECKS.md)). Record each one as `--kind answered`, with the commit and the breach in `--why`.
+
+## Unasked work
+
+Your check is `unasked`. Read the diff of the pass. A requirement, a scenario, a task or a Done when line of the change must ask for each behaviour that the diff adds. Each behaviour that none of them asks for is a finding, and `--cites` says which of them you searched and found none.
+
+## Docs
+
+Your check is `docs`. Read each doc that the diff touched, and each doc of the repo that names a thing that the diff changed: a command, a flag, a key, a file or a behaviour. Find the doc by searching the repo for the old name, also in a doc that the diff did not touch. A sentence that the change made false is a finding of type `docs`: `--where` is that doc and that line, and `--cites` says what the diff changed, with its file. Mark the check with `done` also when every doc is true: the report then shows the check with no finding.
+
+## ADRs
+
+Your check is `adr`, and you start only when the diff adds or changes a file in the repo's ADR folder (`repo.adr_folder` in `i2c.yaml`). Load the `idea-to-code:domain-modeling` skill for this check only, and review each such ADR as Review in its `ADR-FORMAT.md` says. Each "no" is a finding that cites its question.
+
+## Decisions
+
+Your check is `decisions`. Read `decisions.md` of the change and the diff of the pass. Code that breaks an answer of the owner in `decisions.md` is a finding that cites that answer.
+
+## Verify rules
+
+Your check is `verify_rules`, and you start only when `openspec/verify.md` exists. Read all of it and apply every rule in it, and do every check that it names. Load a skill that it names by its full name. The code review, the smell check and the check for unasked work have readers of their own in this pass: skip them where the file names them, and run no review of your own. Each breach and each failed check is a finding that cites its rule.
+
+## OpenSpec's comparison
+
+Your check is `openspec`. Load the repo's `openspec-verify-change` skill for the change (in Claude Code with the Skill tool, in agy with `read_file` on its `SKILL.md`). Its name stays bare, because the repo holds this skill and the plugin does not. In Claude Code, when the session lists it, load it with the Skill tool and never read its `SKILL.md` in its place. Only when the session does not list it, read `.agents/skills/openspec-verify-change/SKILL.md`, else `.claude/skills/openspec-verify-change/SKILL.md`, and follow that text. The mechanical sub-agent already ran the test command, the check command, the slice check script and the test lock: when that skill, the repo guide or the config asks for them, do not run them. Each CRITICAL issue and each WARNING issue of its report is a finding.
+
+## Leads
+
+Your check is `leads`, and you start only on the first pass of a change, where `i2c.yaml` names `repo.commands.coverage` or `repo.commands.planted_bugs`. Run each command that it names through the runner, with the base: `runner.py run coverage --base <Base> --run <run folder> --stage "Reading checks"`, and `runner.py run planted_bugs --base <Base> ...` in the same form. Judge each line that no test ran and each bug that no test noticed with the diff. Each one that you keep is a lead. The exit code of a lead tool decides nothing.

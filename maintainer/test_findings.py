@@ -8,8 +8,7 @@ real. The temporary repo is RepoCase of maintainer/test_debt.py: one commit on `
 working branch `upload` with one commit, and one more commit on `main` after the branch left it, so
 the merge base differs from the tip of `main`. The Done when test of S1 also runs
 `skills/slice-build/runner.py` (row The runner) on the test command of the temporary `i2c.yaml`,
-a test that exits 1. The class TheVerifySkillRunsEachPassThroughTheRecordTool reads
-`skills/verify/SKILL.md` (row The skill texts, task 1.5).
+a test that exits 1.
 
 Expected values come from the finding-records and debt-log specs of the change and from the
 interface sheet of design.md, The verify record tool:
@@ -55,11 +54,10 @@ from pathlib import Path
 
 import yaml
 
-from maintainer.test_debt import DEBT_ID, REPO_ROOT, SLICE_BUILD_DIR, RepoCase, entries_in
+from maintainer.test_debt import DEBT_ID, SLICE_BUILD_DIR, RepoCase, entries_in
 
 FINDINGS = SLICE_BUILD_DIR / "findings.py"
 RUNNER = SLICE_BUILD_DIR / "runner.py"
-VERIFY = REPO_ROOT / "skills" / "verify" / "SKILL.md"
 
 CHANGE = "upload"
 BASE = "main"
@@ -124,28 +122,6 @@ def check_section(body, check):
 
 def holds_place(text, place):
     return re.search(re.escape(place) + r"(?![\d-])", text) is not None
-
-
-def units(text):
-    """The paragraphs, list items and numbered steps of a Markdown text, each with its lines
-    joined."""
-    out, current = [], []
-    for line in text.splitlines():
-        starts = re.match(r"^\s*(?:[-*]|\d+\.)\s", line)
-        if not line.strip() or starts:
-            if current:
-                out.append(" ".join(current))
-            current = [line.strip()] if line.strip() else []
-        else:
-            current.append(line.strip())
-    if current:
-        out.append(" ".join(current))
-    return out
-
-
-def has_unit(text, *patterns):
-    pats = [re.compile(p, re.I) for p in patterns]
-    return any(all(p.search(unit) for p in pats) for unit in units(text))
 
 
 class FindingsCase(RepoCase):
@@ -585,39 +561,6 @@ class DoneWhenOfS1(FindingsCase):
         self.assertIn(SMELL_LEAD["why"], flat(leads), text)
         self.assertIn(debt_id, DEBT_ID.findall(leads), text)
         self.assertNotEqual(finding_id, lead_id)
-
-
-# ---------------------------------------------------------------------------
-# Task 1.5: skills/verify/SKILL.md runs each pass through the record tool
-# ---------------------------------------------------------------------------
-
-
-class TheVerifySkillRunsEachPassThroughTheRecordTool(unittest.TestCase):
-
-    def setUp(self):
-        self.text = VERIFY.read_text(encoding="utf-8") if VERIFY.is_file() else ""
-
-    def test_the_verify_skill_starts_each_pass_with_findings_py_pass(self):
-        # Scenario: A pass is recorded
-        # Fails when: no paragraph, item or step of skills/verify/SKILL.md starts a pass with `findings.py pass`
-        self.assertTrue(has_unit(self.text, r"findings\.py pass\b",
-                                 r"\bstarts?\b|\bbegins?\b|\bopens?\b"),
-                        "skills/verify/SKILL.md starts no pass with `findings.py pass`")
-
-    def test_the_verify_skill_records_a_failure_of_the_test_command_with_findings_py_add(self):
-        # Scenario: A finding of the change
-        # Fails when: skills/verify/SKILL.md records a failure of the test command with no `findings.py add`, so the finding stands in no record
-        self.assertTrue(has_unit(self.text, r"findings\.py add\b",
-                                 r"test command|`repo\.commands\.test`|run test\b|--check test\b",
-                                 r"\bfail|\bfinding"),
-                        "no paragraph, item or step of skills/verify/SKILL.md records a finding "
-                        "of the test command with `findings.py add`")
-
-    def test_the_verify_skill_shows_the_report_of_findings_py_report(self):
-        # Scenario: The report of a pass
-        # Fails when: skills/verify/SKILL.md writes the report of a pass by hand and shows no report of `findings.py report`
-        self.assertTrue(has_unit(self.text, r"findings\.py report\b", r"\bshows?\b|\bshown\b"),
-                        "skills/verify/SKILL.md shows no report of `findings.py report`")
 
 
 if __name__ == "__main__":
