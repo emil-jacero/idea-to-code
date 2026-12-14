@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""A stub model command that answers each pass of the transcript net with its own reply, for the tests of
+context-propose. It reaches no model and no network.
+
+The tests name it by CONTEXT_MODEL as several words, which the core splits and runs with no shell:
+
+    <python> <this file> <calls file> <reply file of call 1> [<reply file of call 2> ...]
+
+Each call appends one JSON line {"argv": [...], "stdin": "..."} to the calls file, as the stub `model` does. The
+call number is one more than the number of lines the calls file held before it; call n prints the n-th reply
+file, and a call past the last reply file prints the last one. It exits 0.
+
+The reply form of the net (an assumption of slice S4 of context-capture, since the interface sheet hides the
+reply form of the model): one JSON object {"candidates": [...]}, as for a message, each candidate one choice
+that the agent made, an object with "ask" (the question that the choice decided), "summary" (one sentence),
+"quote" (the agent's own words, a piece of the transcript text) and "tags" (a list of nouns). A candidate holds
+no "type": every choice of the net is a decision. A reply with no candidate is {"candidates": []}.
+"""
+import json
+import os
+import sys
+
+
+def answer(words):
+    calls, replies = words[0], words[1:]
+    text = sys.stdin.read()
+    done = 0
+    if os.path.exists(calls):
+        with open(calls, encoding="utf-8") as f:
+            done = sum(1 for line in f if line.strip())
+    with open(calls, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"argv": sys.argv, "stdin": text}) + "\n")
+    with open(replies[min(done, len(replies) - 1)], encoding="utf-8") as f:
+        sys.stdout.write(f.read())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(answer(sys.argv[1:]))

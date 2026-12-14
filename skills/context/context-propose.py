@@ -169,7 +169,13 @@ def message(run, source, text):
     return 0
 
 
+def transcript(argv):
+    raise NotImplementedError("context-propose transcript")
+
+
 def run_command(argv):
+    if argv[:1] == ["transcript"]:
+        return transcript(argv[1:])
     if argv[:1] != ["message"]:
         return context_core.wrong("unknown subcommand: %s" % (argv[0] if argv else ""))
     rest = argv[1:]

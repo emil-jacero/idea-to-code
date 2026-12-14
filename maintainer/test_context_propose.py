@@ -527,5 +527,268 @@ class WrongCallTest(StopCase):
         self.assertFalse(os.path.exists(missing))
 
 
+
+# Slice S4: The transcript net.
+#
+# `transcript` on the fixture transcripts of maintainer/fixtures/context/propose/transcript/, copied into Claude
+# Code's project folder under the scratch HOME as `context-artifacts transcript` finds them (REFERENCE.md, 5.4
+# transcript): the session's file at `.claude/projects/<project>/<session id>.jsonl`, the project folder being the
+# path of the scratch repo with each character that is no ASCII letter or digit written as `-`, and its sub-agent's
+# file at `<project>/<session id>/subagents/agent-<agent id>.jsonl` with the `.meta.json` file beside it. The
+# CLAUDE_* variables are removed, so no transcript of the owner is reached. Each call names `--session`.
+#
+# The net runs on a run folder of its own whose two `started` events have fixed times (CONTEXT_NOW): `idea` at
+# 10:00 and `build`, the newest, at 10:30. The session's transcript holds a choice at 10:10, between the two, and
+# the later choices from 10:40; the sub-agent's choice is at 10:42. The stub model command
+# maintainer/fixtures/context/propose/model-passes gives each pass its own reply file; its docstring holds the reply
+# form the tests take: {"candidates": [{"ask", "summary", "quote", "tags"}]}. The texts hold no quote mark, no
+# backslash and no character past ASCII, so they stand the same in a JSON line and as plain text.
+
+MODEL_PASSES = os.path.join(FIXTURES, "propose", "model-passes")
+NET_TRANSCRIPT = os.path.join(FIXTURES, "propose", "transcript")
+NET_A = os.path.join(FIXTURES, "propose", "net-a.json")
+NET_B = os.path.join(FIXTURES, "propose", "net-b.json")
+NET_A_AND_B = os.path.join(FIXTURES, "propose", "net-a-and-b.json")
+NET_RECORDED = os.path.join(FIXTURES, "propose", "net-recorded.json")
+NET_RECORDED_AND_A = os.path.join(FIXTURES, "propose", "net-recorded-and-a.json")
+
+NET_SESSION = "7a3c1e9b-2d4f-4e6a-9b8c-1f2e3d4c5b6a"
+NET_AGENT = "b4e7a1c9d2f5e8a3"
+NO_TRANSCRIPT_SESSION = "0e9d8c7b-6a5f-4e3d-8c2b-1a0f9e8d7c6b"
+OLDER_START = "2026-12-14T10:00:00Z"
+NEWEST_START = "2026-12-14T10:30:00Z"
+
+# The agent's words in the fixture transcripts.
+EARLY_CHOICE = "I will keep the tally in a CSV file, because the notes tool reads CSV."
+CHOICE_A = "I chose to sort the sightings by date, so the newest come first."
+CHOICE_RECORDED = "I picked the plain file store for the tally over the database."
+SUBAGENT_CHOICE = "I named the new column seen_at, to match the field notes."
+RULE_LINE = "The writer runs on the middle model tier."
+
+# The ask of the decision (or question) of the run that the candidate of net-recorded.json restates as
+# "**which store  holds the Tally**.", with case, emphasis marks, spacing and closing punctuation changed.
+RECORDED_ASK = "Which store holds the tally?"
+
+
+class NetCase(KeyCase):
+    """A run folder of the net with two `started` events of fixed times, and the fixture transcripts of one
+    session and its sub-agent in the scratch Claude Code folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.run_dir = os.path.join(self.tmp, "net-run")
+        os.makedirs(self.run_dir)
+        self.record_at(OLDER_START, "add", "event", "--kind", "started", "--step", "idea", "--session", NET_SESSION)
+        self.record_at(NEWEST_START, "add", "event", "--kind", "started", "--step", "build", "--session",
+                       NET_SESSION)
+        project = "".join(c if c.isascii() and c.isalnum() else "-" for c in self.repo)
+        folder = os.path.join(self.home, ".claude", "projects", project)
+        subagents = os.path.join(folder, NET_SESSION, "subagents")
+        os.makedirs(subagents)
+        shutil.copy(os.path.join(NET_TRANSCRIPT, "session.jsonl"), os.path.join(folder, NET_SESSION + ".jsonl"))
+        shutil.copy(os.path.join(NET_TRANSCRIPT, "subagent.jsonl"),
+                    os.path.join(subagents, "agent-%s.jsonl" % NET_AGENT))
+        shutil.copy(os.path.join(NET_TRANSCRIPT, "subagent.meta.json"),
+                    os.path.join(subagents, "agent-%s.meta.json" % NET_AGENT))
+
+    def record_at(self, at, *args):
+        env = self.env()
+        env["CONTEXT_NOW"] = at
+        done = subprocess.run([sys.executable, RECORD, *args, "--run", self.run_dir], capture_output=True,
+                              text=True, env=env, cwd=self.repo)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def net(self, *replies, session=NET_SESSION, extra=()):
+        env = self.env()
+        env["CONTEXT_MODEL"] = shlex.join([sys.executable, MODEL_PASSES, self.calls, *replies])
+        return subprocess.run([sys.executable, PROPOSE, "transcript", "--run", self.run_dir, "--session", session,
+                               *extra], capture_output=True, text=True, env=env, cwd=self.repo, timeout=60)
+
+    def net_ok(self, *replies, extra=()):
+        done = self.net(*replies, extra=extra)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done
+
+    def rules_file(self, text):
+        path = os.path.join(self.tmp, "rules.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def add_decision(self, ask):
+        self.record("add", "decision", "--ask", ask, "--choice", "A plain file", "--choice", "A database",
+                    "--pick", "A plain file", "--reason", "A made-up reason.")
+
+    def add_question(self, ask):
+        self.record("add", "question", "--ask", ask, "--background", "A made-up background.", "--choice",
+                    "A plain file", "--choice", "A database")
+
+    def stdins(self):
+        calls = self.model_calls()
+        self.assertTrue(calls, "the stub model was not run")
+        return [call["stdin"] for call in calls]
+
+    def quotes(self):
+        return sorted(r["body"]["quote"] for r in self.of_type("proposal"))
+
+
+class NoTranscriptTest(NetCase):
+    """Requirement: A wrong call exits 2. Scenario "No transcript": `context-propose transcript` names a session
+    with no transcript file."""
+
+    def test_a_session_with_no_transcript_file_exits_2(self):
+        done = self.net(NET_A, session=NO_TRANSCRIPT_SESSION)
+        self.assertEqual(done.returncode, 2, done.stderr)
+
+    def test_a_session_with_no_transcript_file_exits_2_runs_no_model_and_leaves_the_log_unchanged(self):
+        # A wrong call writes nothing and asks no model.
+        before = self.log_bytes()
+        done = self.net(NET_A, session=NO_TRANSCRIPT_SESSION)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertEqual(self.model_calls(), [])
+        self.assertEqual(self.log_bytes(), before)
+
+
+class UnionTest(NetCase):
+    """Requirement: The net reads the stretch of the phase in two passes. Scenario "The union of two passes"."""
+
+    def test_choice_a_of_the_first_pass_and_choice_b_of_the_second_both_become_proposals(self):
+        # The stub model lists choice A in the first pass and choice B in the second.
+        self.net_ok(NET_A, NET_B)
+        self.assertEqual(self.quotes(), sorted([CHOICE_A, SUBAGENT_CHOICE]))
+
+    def test_two_passes_run_by_default(self):
+        # Requirement text: `--passes` defaults to 2.
+        self.net_ok(NET_A, NET_B)
+        self.assertEqual(len(self.model_calls()), 2)
+
+    def test_a_choice_listed_in_both_passes_is_proposed_once(self):
+        # Requirement text: the union of the lists keeps each choice once.
+        self.net_ok(NET_A, NET_A_AND_B)
+        self.assertEqual(self.quotes(), sorted([CHOICE_A, SUBAGENT_CHOICE]))
+
+    def test_passes_1_runs_one_pass(self):
+        # Requirement text: it runs `--passes` passes.
+        self.net_ok(NET_A, NET_B, extra=("--passes", "1"))
+        self.assertEqual(len(self.model_calls()), 1)
+        self.assertEqual(self.quotes(), [CHOICE_A])
+
+
+class SubagentTest(NetCase):
+    """Scenario "The sub-agent transcripts are read": the session has one sub-agent whose transcript holds a
+    choice."""
+
+    def test_the_stdin_of_the_model_holds_the_sub_agent_transcript_text(self):
+        self.net_ok(NO_CANDIDATES)
+        for stdin in self.stdins():
+            self.assertIn(SUBAGENT_CHOICE, stdin)
+
+    def test_the_stdin_of_the_model_holds_the_session_transcript_text(self):
+        # Requirement text: the transcript of the session itself is read beside its sub-agents'.
+        self.net_ok(NO_CANDIDATES)
+        for stdin in self.stdins():
+            self.assertIn(CHOICE_A, stdin)
+
+
+class StretchTest(NetCase):
+    """Scenario "The stretch starts at the phase start": the transcript holds a choice before the newest `started`
+    event (10:30) and choices after it; no `--since` is given."""
+
+    def test_only_the_text_after_the_newest_started_event_reaches_the_model(self):
+        self.net_ok(NO_CANDIDATES)
+        for stdin in self.stdins():
+            self.assertIn(CHOICE_A, stdin)
+            self.assertNotIn(EARLY_CHOICE, stdin)
+
+    def test_an_earlier_since_lets_the_earlier_text_reach_the_model(self):
+        # Requirement text: the stretch is read from `--since`, which overrides the time of the phase start.
+        self.net_ok(NO_CANDIDATES, extra=("--since", OLDER_START))
+        for stdin in self.stdins():
+            self.assertIn(EARLY_CHOICE, stdin)
+            self.assertIn(CHOICE_A, stdin)
+
+
+class RuleLineTest(NetCase):
+    """Requirement: The net drops what the rules dictate and what the log holds. Scenario "A rule line reaches the
+    model": `--rules` names a file with one line."""
+
+    def test_the_stdin_of_the_model_holds_the_rule_line(self):
+        self.net_ok(NO_CANDIDATES, extra=("--rules", self.rules_file(RULE_LINE + "\n")))
+        for stdin in self.stdins():
+            self.assertIn(RULE_LINE, stdin)
+
+
+class RecordedChoiceTest(NetCase):
+    """Scenario "A recorded choice is dropped": the stub model lists a choice whose ask equals the ask of a
+    `decision` of the run, with case, emphasis marks, spacing and closing punctuation set aside."""
+
+    def test_a_choice_whose_ask_matches_a_decision_writes_no_proposal(self):
+        self.add_decision(RECORDED_ASK)
+        before = self.log_bytes()
+        done = self.net_ok(NET_RECORDED)
+        self.assertEqual(self.of_type("proposal"), [])
+        self.assertEqual(self.log_bytes(), before)
+        self.assertEqual(done.stdout.strip(), "")
+
+    def test_a_choice_whose_ask_matches_a_question_writes_no_proposal(self):
+        # Requirement text: code drops a candidate that matches a `decision` or a `question` of the run.
+        self.add_question(RECORDED_ASK)
+        before = self.log_bytes()
+        self.net_ok(NET_RECORDED)
+        self.assertEqual(self.of_type("proposal"), [])
+        self.assertEqual(self.log_bytes(), before)
+
+    def test_beside_a_recorded_choice_the_unrecorded_one_is_still_proposed(self):
+        # The drop takes only the matching candidate.
+        self.add_decision(RECORDED_ASK)
+        self.net_ok(NET_RECORDED_AND_A)
+        self.assertEqual(self.quotes(), [CHOICE_A])
+
+
+class UnrecordedChoiceTest(NetCase):
+    """Scenario "An unrecorded choice becomes a decision proposal": the stub model lists a choice that no record
+    holds, in both passes."""
+
+    def test_one_decision_proposal_by_model_is_written_with_the_agents_words_as_the_quote(self):
+        self.net_ok(NET_A)
+        proposal = self.one_proposal()
+        self.assertEqual(proposal["body"]["type"], "decision")
+        self.assertEqual(proposal["by"], "model")
+        self.assertEqual(proposal["body"]["quote"], CHOICE_A)
+
+    def test_the_output_is_one_line_id_proposal_decision(self):
+        # Interface sheet, Output: one line per record written, `<id> proposal <type>`.
+        done = self.net_ok(NET_A)
+        proposal = self.one_proposal()
+        self.assertEqual(done.stdout.splitlines(), ["%s proposal decision" % proposal["id"]])
+
+    def test_the_proposal_waits_for_the_batch(self):
+        # Under the default key (`confirm`) a proposal waits, as for a message, and no decision record is written.
+        self.net_ok(NET_A)
+        proposal = self.one_proposal()
+        self.assertIn(proposal["id"], self.state().waiting)
+        self.assertEqual(self.of_type("decision"), [])
+
+
+class NetDoneWhenTest(NetCase):
+    """Done when: `context-propose transcript` on a fixture transcript with a sub-agent writes one `decision`
+    proposal for each choice that no record or rule holds. The run holds a decision whose ask the recorded choice
+    restates, the rules file holds the rule that dictates the tier choice (the stub model leaves it out, as the
+    model drops what a rule dictates), the first pass lists the recorded choice and choice A, the second choice A
+    and the sub-agent's choice B."""
+
+    def test_one_decision_proposal_for_each_choice_that_no_record_or_rule_holds(self):
+        self.add_decision(RECORDED_ASK)
+        done = self.net_ok(NET_RECORDED_AND_A, NET_A_AND_B,
+                           extra=("--rules", self.rules_file(RULE_LINE + "\n")))
+        proposals = self.of_type("proposal")
+        self.assertEqual(sorted(p["body"]["quote"] for p in proposals), sorted([CHOICE_A, SUBAGENT_CHOICE]))
+        self.assertEqual({p["body"]["type"] for p in proposals}, {"decision"})
+        self.assertEqual({p["by"] for p in proposals}, {"model"})
+        self.assertEqual(sorted(done.stdout.splitlines()),
+                         sorted("%s proposal decision" % p["id"] for p in proposals))
+
+
 if __name__ == "__main__":
     unittest.main()
