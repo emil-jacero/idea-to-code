@@ -92,7 +92,7 @@ python3 skills/setup/check_config.py ...
 ```
 
 - The migration program takes a file of the version before to the capture version: it writes the new version on the line of the version and keeps each other byte. It needs no value. Its exit codes are those of `MIGRATE.md`: 0 current or migrated, 1 cannot migrate, 2 no `i2c.yaml`, 3 a value is needed.
-- The check script accepts the key `global.capture.proposals` with the values `confirm`, `direct` and `off`, as change 4 built it; this change does not change that.
+- The check script accepts the key `global.capture.proposals` with the values `confirm`, `direct` and `off`, and refuses another value, another key under `global.capture` and a `capture` that is no mapping. Change 4 makes the proposer and the hooks read the key; the key comes into the check script here, with its version, because the repo raises the version with each key that the check script accepts.
 - The version stands in four places that agree: `CURRENT_VERSION` of the check script, the last entry of `STEPS`, the last section of `MIGRATE.md` and the first line of `examples/i2c.yaml`; the record is `maintainer/fixtures/setup-version/<n>/`.
 - It hides how the program writes the file.
 
@@ -118,6 +118,7 @@ Settled at Slices and tests.
 - `docs/reference/build.md`: the stop on a design flaw and the fix round write questions to the log. Search for `ledger entry` and `event`.
 - `README.md`: the skills table, the count of method skills, and the row of `examples/`. Search for `ledger` and `questions.yaml`.
 - `docs/design/context-system.md`: its status line says that the system is built and converted.
+- The key table of the `global` block lists `global.capture.proposals`. Search the docs for `global.autonomy` and `global.compaction_hooks` to find each table: `skills/setup/CONFIG.md`, `examples/i2c.yaml`, `docs/reference/optional-parts.md`.
 
 ### Retired
 
@@ -213,11 +214,11 @@ Evidence: ../context-core/evidence/01-ledger-today/README.md (the list of every 
 
 ### S10: The config version for the capture key
 
-Delivers: config-migration: "A file of the version before", "A file with comments", "A trial run", "The guide holds the section", "The record lists the key", "The version is the next free one".
+Delivers: config-migration: "A file of the version before", "A file with comments", "A trial run", "The guide holds the section", "The record lists the key", "The version is the next free one"; project-config: "Each value passes", "The key is absent", "Another value", "Another key under capture", "Capture is no mapping", "The key is in the list", "The workspace file states the key".
 Seam: The config key
-May affect: maintainer/test_setup_version.py, maintainer/test_migrate_config.py, maintainer/test_migrate_guide.py, maintainer/test_check_config.py
+May affect: maintainer/test_setup_version.py, maintainer/test_migrate_config.py, maintainer/test_migrate_guide.py, maintainer/test_check_config.py, maintainer/test_config_doc.py
 Depends on: none
-Done when: the migration program takes a file of the version before to the capture version with only the line of the version changed, the four places of the version agree, and the record of the version lists `global.capture.proposals`.
+Done when: the check script accepts each of the three values of `global.capture.proposals` and refuses any other, the migration program takes a file of the version before to the capture version with only the line of the version changed, the four places of the version agree, and the record of the version lists `global.capture.proposals`.
 Evidence: ../context-core/evidence/03-parallel-work/README.md (config versions 4 and 5 are taken by changes in flight, so this version is the next free one at the build).
 
 ### S11: One whole run on the new commands

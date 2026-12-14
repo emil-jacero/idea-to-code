@@ -11,7 +11,7 @@ The context system is built beside the old question ledger, and nothing calls it
 - `hooks/compaction.py` finds the run of a session by the log, and the text after a compaction names the resume print.
 - The features that the Build, Verify and Ship changes (and the workspace and reporting changes) added to the old tool are ported to the log.
 - The specs `ledger-tool` and the ledger parts of `question-ledger` are removed; the specs of the Idea phase, the run folder, the side steps, the unknowns, the evidence for writers, the slice build, the compaction hooks, the chief of staff, the run autonomy and the plugin release are modified to say the log.
-- The config version is raised to the next free one for `global.capture.proposals`, with a step of the migration program, a section of the migration guide and a record of the version.
+- The check script accepts `global.capture.proposals` (moved here from change 4, so that the key and its version land together), and the config version is raised to the next free one for it, with a step of the migration program, a section of the migration guide and a record of the version.
 - One live trial of a whole run on the new commands.
 
 Out of scope: any new record type, command or hook; the conversion of archived ledgers; the merge and the release of the six changes.
@@ -37,6 +37,7 @@ Out of scope: any new record type, command or hook; the conversion of archived l
 - `idea-phase`, `run-folder`, `side-steps`, `unknowns`, `evidence-for-writers`, `slice-build`, `compaction-hooks`, `chief-of-staff`, `plugin-release`: requirements modified to say the log.
 - `run-autonomy`: the tool requirement removed and the rule text added.
 - `config-migration`: a requirement for the capture step.
+- `project-config`: ADDED the key `global.capture.proposals`.
 
 ## Impact
 
